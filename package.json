@@ -16,7 +16,6 @@
     "dev:web": "cargo build -p mosim-cli && node scripts/sign-dev.mjs && concurrently -k -n core,web -c yellow,cyan \"cargo run -p mosim-cli -- serve --no-web\" \"npm run dev -w @mosim/web\"",
     "build": "npm run build -w @mosim/web && cargo build --release -p mosim-cli && npm run build -w @mosim/desktop",
     "dist": "npm run build && npm run dist -w @mosim/desktop",
-    "release": "npm run release -w @mosim/desktop --",
     "test": "cargo nextest run --workspace && npm run test --workspaces --if-present",
     "lint": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && biome check .",
     "format": "cargo fmt --all && biome check --write .",
