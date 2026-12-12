@@ -6,9 +6,11 @@ Thanks for wanting to help. This page says how changes get in and what we look f
 
 1. For anything bigger than a small fix, open an issue first and say what you want to do. It saves you
    from building something that won't be accepted.
-2. Fork the repo, make a branch, and open a pull request against `main`.
+2. Fork the repo, make a branch, and open a pull request against `dev`.
 3. The checks run on Linux, macOS and Windows. All three must be green.
-4. The maintainer reviews and merges. Nobody pushes to `main` directly.
+4. The maintainer reviews and merges. Nobody pushes to `dev` or `main` directly.
+
+`dev` is where work collects. `main` only changes when a release goes out.
 
 Keep a pull request to one thing. Small ones get reviewed fast.
 
