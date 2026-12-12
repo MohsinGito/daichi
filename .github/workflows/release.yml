@@ -53,6 +53,9 @@ jobs:
           VERSION: ${{ inputs.version }}
           # No signing certificates yet.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          # electron-builder skips signing on pull requests; the ad hoc signature needs no secret,
+          # so a pull request packages the same way a release does.
+          CSC_FOR_PULL_REQUEST: "true"
         run: |
           args=()
           # The version comes from the run, not from package.json (a pull request builds as it is).
