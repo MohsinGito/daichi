@@ -3,6 +3,11 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.2.0
+
+- Nothing new inside the app this time.
+- This version checks that Mosim updates itself: if you have 0.1.0, it should offer you 0.2.0.
+
 ## 0.1.0
 
 The first release.
