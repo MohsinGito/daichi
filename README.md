@@ -147,10 +147,10 @@ in `apps/desktop/package.json`, add the version's entry to [CHANGELOG.md](CHANGE
 pull request from `dev` to `main`. Merge it as a merge commit, not a squash, so the two branches
 keep one history. The merge runs the workflow (`.github/workflows/release.yml`), which builds the
 installers on macOS (Apple Silicon), Windows and Linux with that version, then publishes them as
-the GitHub release `v0.2.0` with notes made from the merged pull requests. The release shows up
-only once every file is uploaded. A merge that doesn't raise the version releases nothing. A
-version with a suffix (`0.3.0-beta.1`) is published as a pre-release: only copies that already run
-a pre-release update to it.
+the GitHub release `v0.2.0`. Its notes are the version's CHANGELOG entry, then the merged pull
+requests. The release shows up only once every file is uploaded. A merge that doesn't raise the
+version releases nothing. A version with a suffix (`0.3.0-beta.1`) is published as a pre-release:
+only copies that already run a pre-release update to it.
 
 **Actions → Release → Run workflow** (or `gh workflow run release.yml --ref main -f version=0.2.0`)
 releases by hand, with the version you type.

@@ -117,13 +117,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      # For CHANGELOG.md. Before the download: checking out clears the folder.
+      - uses: actions/checkout@v5
+
       - uses: actions/download-artifact@v4
         with:
           path: installers
           merge-multiple: true
 
       # `gh release create` uploads every file to a draft and publishes it last, so apps only see
-      # the new version once all of it is there.
+      # the new version once all of it is there. The notes start with the version's entry in
+      # CHANGELOG.md, written for the people who use the app (the website shows them too); GitHub
+      # adds the merged pull requests below it.
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,5 +137,7 @@ jobs:
         run: |
           flags=()
           case "$version" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "v$version" installers/* \
-            --title "Mosim $version" --generate-notes --target "$GITHUB_SHA" "${flags[@]}"
+          awk -v entry="## $version" '$0 == entry {on = 1; next} /^## / {on = 0} on' CHANGELOG.md \
+            > notes.md
+          gh release create "v$version" installers/* --notes-file notes.md --generate-notes \
+            --title "Mosim $version" --target "$GITHUB_SHA" "${flags[@]}"
