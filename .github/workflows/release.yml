@@ -137,7 +137,17 @@ jobs:
         run: |
           flags=()
           case "$version" in *-*) flags+=(--prerelease) ;; esac
-          awk -v entry="## $version" '$0 == entry {on = 1; next} /^## / {on = 0} on' CHANGELOG.md \
-            > notes.md
+          # The version's CHANGELOG entry, each wrapped line joined to the one before it: GitHub
+          # shows every line break in release notes.
+          awk -v entry="## $version" '
+            $0 == entry { on = 1; next }
+            /^## / { on = 0 }
+            !on { next }
+            /^ *$/ { flush(); print ""; next }
+            /^(- |#)/ { flush(); text = $0; next }
+            { sub(/^ +/, ""); text = (text == "" ? $0 : text " " $0) }
+            END { flush() }
+            function flush() { if (text != "") print text; text = "" }
+          ' CHANGELOG.md > notes.md
           gh release create "v$version" installers/* --notes-file notes.md --generate-notes \
             --title "Mosim $version" --target "$GITHUB_SHA" "${flags[@]}"
