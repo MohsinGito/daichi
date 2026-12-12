@@ -404,11 +404,15 @@ mod tests {
     fn builds_a_command() {
         let spec = Omp.command(&launch());
         let args = spec.args.join(" ");
-        let dir = "/p/.mosim/local/sessions/s1";
-        assert!(args.contains(&format!("--session-dir {dir}/omp")), "{args}");
-        assert!(args.contains(&format!("--config {dir}/omp.yml")));
-        assert!(args.contains(&format!("-e {dir}/mosim.ts")));
-        assert!(args.contains(&format!("--append-system-prompt {dir}/system.md")));
+        let dir = Path::new("/p/.mosim/local/sessions/s1");
+        let at = |name: &str| dir.join(name).display().to_string();
+        assert!(
+            args.contains(&format!("--session-dir {}", at("omp"))),
+            "{args}"
+        );
+        assert!(args.contains(&format!("--config {}", at("omp.yml"))));
+        assert!(args.contains(&format!("-e {}", at("mosim.ts"))));
+        assert!(args.contains(&format!("--append-system-prompt {}", at("system.md"))));
         assert!(args.contains("--no-extensions") && args.contains("--approval-mode yolo"));
         assert!(args.contains("--add-dir /study/.mosim"));
         assert!(!args.contains("--model") && !args.contains("--thinking"));

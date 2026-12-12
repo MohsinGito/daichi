@@ -163,4 +163,4 @@ macOS updates only work for signed and notarized builds. electron-builder reads 
 `CSC_KEY_PASSWORD` and the `APPLE_*` notarization variables from the environment.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the web and Electron builds on
-macOS and Linux. Windows isn't checked yet: nine tests fail there.
+macOS, Windows and Linux.
