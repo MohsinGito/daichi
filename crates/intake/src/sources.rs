@@ -382,7 +382,7 @@ pub fn local_paths(text: &str) -> Vec<PathBuf> {
                 Some(home) => home.join(rest),
                 None => continue,
             },
-            None if w.starts_with('/') && w.len() > 1 => PathBuf::from(w),
+            None if Path::new(w).is_absolute() && w.len() > 1 => PathBuf::from(w),
             None => continue,
         };
         if path.exists() && !out.contains(&path) {
@@ -1750,7 +1750,7 @@ mod tests {
             mosim_project::init::InitOptions::default(),
         )
         .unwrap();
-        let dir = tmp.path().join("sword-study/.mosim");
+        let dir = tmp.path().join("sword-study").join(".mosim");
         let mut files = vec![
             (
                 "game/brief.md".to_owned(),

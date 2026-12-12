@@ -116,6 +116,8 @@ fn cocos_pack_decodes_with_column_names_and_text() {
     let conn = tables::open(&dir).unwrap();
     let (cols, rows) =
         tables::query(&conn, "select id, name, price from Item order by id", 10).unwrap();
+    // Closed before the re-scan below replaces the file: Windows keeps an open file in place.
+    drop(conn);
     assert_eq!(cols, ["id", "name", "price"]);
     // Text ids resolved through the Language table, XOR-ed prices unscrambled.
     assert_eq!(rows[1], [json!(1002), json!("Gems"), json!(250)]);
