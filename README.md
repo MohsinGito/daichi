@@ -142,12 +142,18 @@ checks the newest release of this GitHub repo (`publish` in `electron-builder.ym
 every 4 hours, downloads only the changed blocks, and installs on restart. Every installed copy
 keeps that owner and repo, so don't reuse the name for another repo if this one moves.
 
-To release, add the version's entry to [CHANGELOG.md](CHANGELOG.md), then open
-**Actions → Release → Run workflow** on GitHub and type the version (`0.2.0`), or run `gh workflow run release.yml -f version=0.2.0`. The workflow (`.github/workflows/release.yml`)
-builds the installers on macOS (Apple Silicon), Windows and Linux with that version, then publishes
-them as the GitHub release `v0.2.0` with notes made from the merged pull requests. The release
-shows up only once every file is uploaded. A version with a suffix (`0.3.0-beta.1`) is published as
-a pre-release: only copies that already run a pre-release update to it.
+Work collects on `dev`; `main` only changes when a release goes out. To release, raise `version`
+in `apps/desktop/package.json`, add the version's entry to [CHANGELOG.md](CHANGELOG.md), and open a
+pull request from `dev` to `main`. Merge it as a merge commit, not a squash, so the two branches
+keep one history. The merge runs the workflow (`.github/workflows/release.yml`), which builds the
+installers on macOS (Apple Silicon), Windows and Linux with that version, then publishes them as
+the GitHub release `v0.2.0` with notes made from the merged pull requests. The release shows up
+only once every file is uploaded. A merge that doesn't raise the version releases nothing. A
+version with a suffix (`0.3.0-beta.1`) is published as a pre-release: only copies that already run
+a pre-release update to it.
+
+**Actions → Release → Run workflow** (or `gh workflow run release.yml --ref main -f version=0.2.0`)
+releases by hand, with the version you type.
 
 To test an update locally, run `npm run dist` for an older and then a newer version
 (`npx electron-builder --publish never -c.extraMetadata.version=0.2.0` in `apps/desktop`), serve

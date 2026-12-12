@@ -1,8 +1,12 @@
 name: Release
 
 # Builds the installers on macOS, Windows and Linux and publishes them as a GitHub release, which is
-# also the update feed installed apps check. Start it from Actions → Release → Run workflow.
+# also the update feed installed apps check. A merge into main releases the version in
+# apps/desktop/package.json, unless that version is already out. Actions → Release → Run workflow
+# does the same by hand for the version you type.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -22,8 +26,36 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      build: ${{ steps.pick.outputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: pick
+        env:
+          TYPED: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="${TYPED#v}"
+          if [ -z "$version" ]; then version=$(jq -r .version apps/desktop/package.json); fi
+          build=true
+          # A merge into main that doesn't raise the version has nothing new to release.
+          if [ "$GITHUB_EVENT_NAME" = push ] && gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released, nothing to do."
+            build=false
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   build:
     name: build ${{ matrix.os }}
+    needs: version
+    if: needs.version.outputs.build == 'true'
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
@@ -50,16 +82,14 @@ jobs:
         shell: bash
         working-directory: apps/desktop
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
           # No signing certificates yet.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
           # electron-builder skips signing on pull requests; the ad hoc signature needs no secret,
           # so a pull request packages the same way a release does.
           CSC_FOR_PULL_REQUEST: "true"
         run: |
-          args=()
-          # The version comes from the run, not from package.json (a pull request builds as it is).
-          if [ -n "$VERSION" ]; then args+=("--config.extraMetadata.version=${VERSION#v}"); fi
+          args=("--config.extraMetadata.version=$VERSION")
           # Until there is an Apple certificate: sign ad hoc, so Apple Silicon Macs can open the app.
           if [ "$RUNNER_OS" = macOS ]; then
             args+=(--config.mac.identity=- --config.mac.hardenedRuntime=false)
@@ -81,8 +111,8 @@ jobs:
 
   publish:
     name: publish
-    if: github.event_name == 'workflow_dispatch'
-    needs: build
+    if: github.event_name != 'pull_request'
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -98,9 +128,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version }}
+          version: ${{ needs.version.outputs.version }}
         run: |
-          version="${VERSION#v}"
           flags=()
           case "$version" in *-*) flags+=(--prerelease) ;; esac
           gh release create "v$version" installers/* \
