@@ -142,8 +142,8 @@ checks the newest release of this GitHub repo (`publish` in `electron-builder.ym
 every 4 hours, downloads only the changed blocks, and installs on restart. Every installed copy
 keeps that owner and repo, so don't reuse the name for another repo if this one moves.
 
-To release, open **Actions → Release → Run workflow** on GitHub and type the version (`0.2.0`), or
-run `gh workflow run release.yml -f version=0.2.0`. The workflow (`.github/workflows/release.yml`)
+To release, add the version's entry to [CHANGELOG.md](CHANGELOG.md), then open
+**Actions → Release → Run workflow** on GitHub and type the version (`0.2.0`), or run `gh workflow run release.yml -f version=0.2.0`. The workflow (`.github/workflows/release.yml`)
 builds the installers on macOS (Apple Silicon), Windows and Linux with that version, then publishes
 them as the GitHub release `v0.2.0` with notes made from the merged pull requests. The release
 shows up only once every file is uploaded. A version with a suffix (`0.3.0-beta.1`) is published as
@@ -161,3 +161,8 @@ notarization variables from the environment.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the web and Electron builds on
 macOS, Windows and Linux.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes get in, and [SECURITY.md](SECURITY.md) to report a
+security problem privately.

@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in Mosim is broken or acts wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, and what Mosim did. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Your computer
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mosim version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent you use, if it matters
+      placeholder: Claude Code, Codex, OpenCode…
