@@ -358,7 +358,8 @@ mod tests {
     #[test]
     fn builds_a_command() {
         let spec = OpenCode.command(&launch());
-        let dir = "/p/.mosim/local/sessions/s1";
+        let dir = Path::new("/p/.mosim/local/sessions/s1");
+        let at = |name: &str| dir.join(name).display().to_string();
         assert_eq!(
             spec.args,
             [
@@ -376,8 +377,8 @@ mod tests {
             config["permissions"],
             json!([{ "action": "shell", "resource": "git push *", "effect": "deny" }])
         );
-        assert_eq!(config["plugins"], json!([format!("{dir}/opencode-plugin")]));
-        assert_eq!(config["instructions"], json!([format!("{dir}/system.md")]));
+        assert_eq!(config["plugins"], json!([at("opencode-plugin")]));
+        assert_eq!(config["instructions"], json!([at("system.md")]));
         let plugin = &spec
             .files
             .iter()
@@ -385,8 +386,10 @@ mod tests {
             .unwrap()
             .1;
         assert!(plugin.contains(r#"const SESSION: string = "ses_u-1";"#));
+        let log = dir.join("opencode").join("ses_u-1.jsonl");
         assert!(plugin.contains(&format!(
-            r#"const LOG: string = "{dir}/opencode/ses_u-1.jsonl";"#
+            "const LOG: string = {};",
+            json!(log.display().to_string())
         )));
 
         // A resumed id keeps its prefix; no message, no prompt.
