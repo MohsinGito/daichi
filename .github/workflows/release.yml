@@ -117,13 +117,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      # For CHANGELOG.md. Before the download: checking out clears the folder.
+      - uses: actions/checkout@v5
+
       - uses: actions/download-artifact@v4
         with:
           path: installers
           merge-multiple: true
 
       # `gh release create` uploads every file to a draft and publishes it last, so apps only see
-      # the new version once all of it is there.
+      # the new version once all of it is there. The notes start with the version's entry in
+      # CHANGELOG.md, written for the people who use the app (the website shows them too); GitHub
+      # adds the merged pull requests below it.
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,5 +137,25 @@ jobs:
         run: |
           flags=()
           case "$version" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "v$version" installers/* \
-            --title "Mosim $version" --generate-notes --target "$GITHUB_SHA" "${flags[@]}"
+          # The version's CHANGELOG entry, each wrapped line joined to the one before it: GitHub
+          # shows every line break in release notes.
+          awk -v entry="## $version" '
+            $0 == entry { on = 1; next }
+            /^## / { on = 0 }
+            !on { next }
+            /^ *$/ { flush(); print ""; next }
+            /^(- |#)/ { flush(); text = $0; next }
+            { sub(/^ +/, ""); text = (text == "" ? $0 : text " " $0) }
+            END { flush() }
+            function flush() { if (text != "") print text; text = "" }
+          ' CHANGELOG.md > notes.md
+          gh release create "v$version" installers/* --notes-file notes.md --generate-notes \
+            --title "Mosim $version" --target "$GITHUB_SHA" "${flags[@]}"
+
+      # The website keeps a copy of the release list in its pages (visitors' browsers also read it
+      # from GitHub). This asks Cloudflare to rebuild it, with the deploy hook from the Worker's
+      # Settings → Builds → Deploy Hooks.
+      - name: Refresh the website
+        env:
+          hook: ${{ secrets.WEBSITE_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$hook"
