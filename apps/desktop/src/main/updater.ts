@@ -4,9 +4,10 @@ import { autoUpdater } from "electron-updater";
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 
 /**
- * Checks the update feed (the `publish` URL in electron-builder.yml, baked into the installed app as
- * `app-update.yml`) on startup and every few hours. Updates download in the background (only the
- * changed blocks) and install on the next quit, or right away if the user picks "Restart now".
+ * Checks the update feed (the GitHub repo under `publish` in electron-builder.yml, baked into the
+ * installed app as `app-update.yml`) on startup and every few hours. Updates download in the
+ * background (only the changed blocks) and install on the next quit, or right away if the user
+ * picks "Restart now".
  *
  * Only runs in packaged builds. Set `MOSIM_DISABLE_UPDATES=1` to turn it off, or `MOSIM_UPDATE_URL`
  * to use a different feed.
@@ -14,8 +15,8 @@ const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 export function startAutoUpdates(): void {
   if (!app.isPackaged || process.env.MOSIM_DISABLE_UPDATES === "1") return;
 
-  // Point an installed build at another feed, e.g. a local folder from `npm run release` served
-  // over HTTP, to test updates without touching the real feed.
+  // Point an installed build at another feed, e.g. `apps/desktop/release` from `npm run dist`
+  // served over HTTP, to test updates without touching the real feed.
   const feedUrl = process.env.MOSIM_UPDATE_URL;
   if (feedUrl) autoUpdater.setFeedURL({ provider: "generic", url: feedUrl });
 

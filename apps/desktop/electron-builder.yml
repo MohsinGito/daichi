@@ -17,11 +17,13 @@ extraResources:
     to: web
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 
-# Update feed for electron-updater. Installed apps keep this URL forever, so it must be a domain we
-# control (point it at the R2 bucket's public custom domain). `npm run release` uploads to it.
+# Update feed for electron-updater: the newest release of this GitHub repo, which the Release
+# workflow publishes. Installed apps keep this owner and repo forever; GitHub redirects a renamed or
+# transferred repo, so don't reuse the old name for another repo.
 publish:
-  provider: generic
-  url: https://updates.mosim.dev
+  provider: github
+  owner: MohsinGito
+  repo: mosim
 
 # The Rust core is bundled per platform from `cargo build --release -p mosim-cli`.
 mac:

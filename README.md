@@ -138,29 +138,26 @@ The installer bundles the release `mosim` binary as `resources/bin/mosim[.exe]` 
 ### Releases and auto-update
 
 The desktop app updates itself with `electron-updater` (`apps/desktop/src/main/updater.ts`). It
-checks the feed in `electron-builder.yml` (`publish.url`, `https://updates.mosim.dev`) on startup
-and every 4 hours, downloads only the changed blocks, and installs on restart. Every installed copy
-keeps that URL, so don't change it once you've shipped.
+checks the newest release of this GitHub repo (`publish` in `electron-builder.yml`) on startup and
+every 4 hours, downloads only the changed blocks, and installs on restart. Every installed copy
+keeps that owner and repo, so don't reuse the name for another repo if this one moves.
 
-To release, bump `version` in `apps/desktop/package.json` and run this on each OS you ship:
+To release, open **Actions → Release → Run workflow** on GitHub and type the version (`0.2.0`), or
+run `gh workflow run release.yml -f version=0.2.0`. The workflow (`.github/workflows/release.yml`)
+builds the installers on macOS (Apple Silicon), Windows and Linux with that version, then publishes
+them as the GitHub release `v0.2.0` with notes made from the merged pull requests. The release
+shows up only once every file is uploaded. A version with a suffix (`0.3.0-beta.1`) is published as
+a pre-release: only copies that already run a pre-release update to it.
 
-```sh
-npm run release                     # build + copy to apps/desktop/release/feed (local test feed)
-npm run release -- --to r2          # build + upload to Cloudflare R2
-npm run release -- --to r2 --rollout 10   # staged rollout to 10% of users
-```
-
-Other flags: `--dir <path>`, `--skip-build`, `--dry-run`, `--force`. For R2, copy
-`apps/desktop/.env.release.example` to `.env.release` and fill it in. Uploads put the installers
-first and the `latest*.yml` manifests last, and the script refuses to publish a version that isn't
-newer than the one already on the feed.
-
-To test an update locally, release an older and then a newer version to the local feed, serve the
-folder with `npx serve apps/desktop/release/feed -l 8080`, and launch the older installed build with
+To test an update locally, run `npm run dist` for an older and then a newer version
+(`npx electron-builder --publish never -c.extraMetadata.version=0.2.0` in `apps/desktop`), serve
+the folder with `npx serve apps/desktop/release -l 8080`, and launch the older installed build with
 `MOSIM_UPDATE_URL=http://127.0.0.1:8080`. `MOSIM_DISABLE_UPDATES=1` turns updates off.
 
-macOS updates only work for signed and notarized builds. electron-builder reads `CSC_LINK`,
-`CSC_KEY_PASSWORD` and the `APPLE_*` notarization variables from the environment.
+Builds aren't signed with a certificate yet. macOS builds are signed ad hoc so they open on Apple
+Silicon after the user allows them in System Settings; macOS updates only work for signed and
+notarized builds. electron-builder reads `CSC_LINK`, `CSC_KEY_PASSWORD` and the `APPLE_*`
+notarization variables from the environment.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the web and Electron builds on
 macOS, Windows and Linux.
