@@ -151,3 +151,11 @@ jobs:
           ' CHANGELOG.md > notes.md
           gh release create "v$version" installers/* --notes-file notes.md --generate-notes \
             --title "Mosim $version" --target "$GITHUB_SHA" "${flags[@]}"
+
+      # The website keeps a copy of the release list in its pages (visitors' browsers also read it
+      # from GitHub). This asks Cloudflare to rebuild it, with the deploy hook from the Worker's
+      # Settings → Builds → Deploy Hooks.
+      - name: Refresh the website
+        env:
+          hook: ${{ secrets.WEBSITE_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$hook"
