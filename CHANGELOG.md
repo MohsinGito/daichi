@@ -3,6 +3,11 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.2.1
+
+- The Mac app now opens normally. Before, macOS could say it can't check the app and refuse
+  to open it.
+
 ## 0.2.0
 
 - Nothing new inside the app this time.

@@ -213,7 +213,13 @@ pub fn new_uuid() -> String {
 
 pub fn save(project: &Project, record: &SessionRecord) -> Result<()> {
     let dir = session_dir(project, &record.id)?;
-    fsutil::write_json(&dir.join("session.json"), record)?;
+    let path = dir.join("session.json");
+    fsutil::write_json(&path, record)?;
+    // Forget the cached read: on Windows two quick saves of the same size can share a file
+    // time, and there is no inode to tell them apart.
+    if let Ok(mut cache) = RECORDS.lock() {
+        cache.remove(&path);
+    }
     Ok(())
 }
 
