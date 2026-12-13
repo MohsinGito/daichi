@@ -1,0 +1,7 @@
+{
+  "id": "cowgirl",
+  "name": "Cowgirl",
+  "dim": "rig",
+  "source": "body.json",
+  "use": "character"
+}

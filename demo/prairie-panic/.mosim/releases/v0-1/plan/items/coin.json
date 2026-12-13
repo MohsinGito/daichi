@@ -1,0 +1,10 @@
+{
+  "type": "image",
+  "src": "media/coin.png",
+  "title": "Coin",
+  "size": [
+    80,
+    80
+  ],
+  "by": "agent"
+}

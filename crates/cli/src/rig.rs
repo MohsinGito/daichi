@@ -71,7 +71,7 @@ pub enum RigCommand {
         boxes: Vec<String>,
     },
     /// What moves in a reference move, per piece group (turn, move, scale) and how densely it is
-    /// keyed: a demo id (`monster-3704`) or a Spine `rig.json[.gz]`. No move: lists its moves.
+    /// keyed: a demo id (`beast-ref`) or a Spine `rig.json[.gz]`. No move: lists its moves.
     Inventory { rig: String, r#move: Option<String> },
     /// How close whole-character drawings are to the master where they should match (colour,
     /// tint, outline offset), to pick between tries.

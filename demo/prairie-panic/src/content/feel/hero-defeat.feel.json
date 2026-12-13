@@ -1,0 +1,132 @@
+{
+  "see": "hero-death",
+  "says": "Her last heart is gone: everything slows while she's knocked out.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "hurt",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "hitstop",
+      "duration": 140,
+      "label": "freeze"
+    },
+    {
+      "t": 0,
+      "type": "flash",
+      "color": "red",
+      "alpha": 0.45,
+      "duration": 320,
+      "label": "red flash"
+    },
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 16,
+      "duration": 320,
+      "label": "shake"
+    },
+    {
+      "t": 0,
+      "type": "camera",
+      "zoom": 1.12,
+      "duration": 1400,
+      "ease": "cubicOut",
+      "label": "zoom on her"
+    },
+    {
+      "t": 140,
+      "type": "slowmo",
+      "scale": 0.4,
+      "duration": 700,
+      "label": "slow-mo"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/hit/hit_02.png",
+        "assets/effects/hit/hit_03.png",
+        "assets/effects/hit/hit_04.png",
+        "assets/effects/hit/hit_05.png",
+        "assets/effects/hit/hit_06.png",
+        "assets/effects/hit/hit_07.png",
+        "assets/effects/hit/hit_08.png"
+      ],
+      "duration": 320,
+      "scale": 0.65,
+      "angle": [
+        -15,
+        15
+      ],
+      "label": "impact"
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "heart",
+      "radius": [
+        20,
+        170
+      ],
+      "width": [
+        14,
+        1
+      ],
+      "duration": 300,
+      "ease": "expoOut",
+      "label": "hit ring"
+    },
+    {
+      "t": 140,
+      "type": "particles",
+      "image": "assets/effects/particles/streak.png",
+      "count": 12,
+      "preset": "sparks",
+      "speed": [
+        400,
+        850
+      ],
+      "gravity": 1100,
+      "life": [
+        180,
+        320
+      ],
+      "size": 0.65,
+      "end": 0.2,
+      "stretch": true,
+      "blend": "add",
+      "color": "heart",
+      "label": "sparks"
+    },
+    {
+      "t": 140,
+      "type": "particles",
+      "image": "assets/effects/particles/star.png",
+      "count": 5,
+      "preset": "sparks",
+      "speed": [
+        100,
+        220
+      ],
+      "angle": [
+        -150,
+        -30
+      ],
+      "gravity": -40,
+      "life": [
+        700,
+        1100
+      ],
+      "size": 0.2,
+      "end": 0.05,
+      "spin": 300,
+      "blend": "add",
+      "color": "gold",
+      "label": "dizzy stars"
+    }
+  ]
+}

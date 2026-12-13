@@ -104,7 +104,7 @@ their source) are worth a section: Design weighs them.
 - Tables: `mosim ref table <T>`, `mosim ref sql "select … from \"TbItem\""`, `mosim ref find <word>`,
   `mosim ref uses <value>`, `mosim ref digest <slug>`.
 - `mosim ref spine <file|folder>`: when a game's Spine skeletons are 3.8 binaries (`.skel` whose first
-  bytes name `3.8.x`; Arknights and Unity games of that age), turns each into Spine 3.8 JSON beside it,
+  bytes name `3.8.x`; older Unity games), turns each into Spine 3.8 JSON beside it,
   which Mosim's rig, the demo packer and Spine viewers read.
 - `mosim ref unity2d --out <dir> <bundle|folder>...`: when a Unity game animates its characters without
   Spine (sprites on bones, flipbooks, parts switched on and off), turns each animated character into

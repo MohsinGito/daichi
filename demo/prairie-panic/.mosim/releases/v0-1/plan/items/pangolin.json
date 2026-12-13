@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/pangolin.png",
+  "title": "Moss Pangolin",
+  "shows": "character:pangolin",
+  "size": [
+    240,
+    190
+  ],
+  "by": "agent"
+}

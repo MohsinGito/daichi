@@ -447,7 +447,7 @@ describe("body, solver and moves", () => {
 
 const REF = join(
   process.env.HOME ?? "",
-  "Desktop/Projects/Mohsin/sword-x-staff-study/.mosim/reference/sword-x-staff/anim/spine/export",
+  "Desktop/Projects/Mohsin/ref-game-study/.mosim/reference/ref-game/anim/spine/export",
 );
 const ref = process.env.MOSIM_REFERENCE_RIGS ?? REF;
 

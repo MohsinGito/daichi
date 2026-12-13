@@ -1,0 +1,75 @@
+{
+  "see": "hero-death",
+  "says": "Her back hits the dirt.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 9,
+      "duration": 200,
+      "label": "shake"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/dust/dust_01.png",
+        "assets/effects/dust/dust_02.png",
+        "assets/effects/dust/dust_03.png",
+        "assets/effects/dust/dust_04.png",
+        "assets/effects/dust/dust_05.png",
+        "assets/effects/dust/dust_06.png",
+        "assets/effects/dust/dust_07.png",
+        "assets/effects/dust/dust_08.png"
+      ],
+      "duration": 520,
+      "scale": 0.75,
+      "offset": [
+        0,
+        -115
+      ],
+      "label": "dust"
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "cream",
+      "radius": [
+        20,
+        160
+      ],
+      "width": [
+        10,
+        1
+      ],
+      "squash": 0.22,
+      "duration": 300,
+      "ease": "expoOut",
+      "label": "ground ring"
+    },
+    {
+      "t": 0,
+      "type": "particles",
+      "image": "assets/effects/particles/debris.png",
+      "count": 6,
+      "preset": "sparks",
+      "speed": [
+        160,
+        330
+      ],
+      "angle": [
+        -165,
+        -15
+      ],
+      "gravity": 1400,
+      "life": [
+        300,
+        480
+      ],
+      "size": 0.12,
+      "end": 0.1,
+      "spin": 500,
+      "label": "pebbles"
+    }
+  ]
+}

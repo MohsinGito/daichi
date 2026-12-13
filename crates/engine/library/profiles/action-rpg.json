@@ -1,7 +1,7 @@
 {
   "id": "action-rpg",
   "name": "Action RPG",
-  "about": "Side view mobile action RPG (the Sword x Staff bar): snappy skills, hits sold by beats, hair and cloth that move by themselves.",
+  "about": "Side view mobile action RPG: snappy skills, hits sold by beats, hair and cloth that move by themselves.",
   "template": "humanoid",
   "facings": "side",
   "actions": [

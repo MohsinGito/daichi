@@ -407,7 +407,7 @@ impl std::str::FromStr for ReferenceMove {
         let rest = s.strip_prefix("ref:").unwrap_or(s);
         let (rig, name) = rest.split_once('/').ok_or_else(|| {
             Error::Invalid(format!(
-                "{s:?}: write ref:<rig>/<move>, e.g. ref:monster-3206/idle_01"
+                "{s:?}: write ref:<rig>/<move>, e.g. ref:boar-ref/idle_01"
             ))
         })?;
         Ok(Self {

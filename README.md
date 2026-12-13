@@ -1,9 +1,120 @@
-# Mosim
+<p align="center"><img src="docs/media/logo.svg" width="64" alt="Mosim"></p>
 
-An editor where AI agents build a web game and the user steers. The coding agent codes, the art agent
-draws, and Mosim makes every agent session cheaper and better than a plain one: the agent starts with exactly what it
-needs, works in formats Mosim can show and edit, and Mosim checks the result for free before any
-model looks at it. The plan lives in [`docs/plan`](docs/plan/00-README.md).
+<h1 align="center">Mosim</h1>
+
+<p align="center">
+  <b>The game editor where AI agents build and you see everything.</b><br>
+  Jump to any moment of your game, tune it while it runs, and watch your characters come alive.
+</p>
+
+<p align="center">
+  <a href="https://github.com/MohsinGito/mosim/releases/latest"><b>Download for Mac, Windows and Linux</b></a>
+  &nbsp;·&nbsp;
+  <a href="demo/prairie-panic">Try the demo game</a>
+  &nbsp;·&nbsp;
+  <a href="#build-mosim-from-source">Build from source</a>
+</p>
+
+<p align="center"><img src="docs/media/animate.gif" width="820" alt="Rigged characters playing their moves in Mosim's Animate tab"></p>
+<p align="center"><sub>Characters rigged and animated by agents in Mosim, shown in its Animate tab.</sub></p>
+
+## No more agents working blind
+
+Coding agents can write a whole game, but you can't see what they made until you play through it. Mosim
+breaks your game into parts you can look at, jump to and change by hand: every level, fight, screen, hit
+and character. Agents build into those parts, so their work shows up the moment it's done, and you steer
+like a director instead of a tester.
+
+Use the agent you already have: Claude Code, Codex, OpenCode and more. Your game stays a plain web game
+(Phaser or Three.js) in your own folder.
+
+## Jump anywhere
+
+Stop replaying ten minutes to test the boss. Every fight, wave and screen the agent builds gets a
+**Scenario**: one click starts the real game right there, fully playable.
+
+<p align="center"><img src="docs/media/scenarios.gif" width="900" alt="Jumping between scenarios: first wave, boss fight, shop, wave 3"></p>
+
+## Tune it while it plays
+
+Boss health, run speed, jump height, wave size: the numbers that matter are **Configs**, live sliders
+beside the running game. Drag one and feel the difference right away, no code and no restart.
+
+<p align="center"><img src="docs/media/tune.gif" width="900" alt="Dragging the wind and windmill sliders while the wave plays"></p>
+
+## Feel every hit
+
+The beats a player feels (a hit, a crit, a coin pickup, a boss slam) are **Moments** you can jump to and
+tune: shake, flash, squash, particles and sound, each in a file you control. Scenarios come with buttons
+like **Slam now**, so you can fire the big moment as often as you like.
+
+<p align="center"><img src="docs/media/slam.gif" width="900" alt="Firing the Moth Queen's slam from the boss fight scenario"></p>
+
+## Teach the feel once
+
+Great game feel is a recipe, not luck. In **Directions**, each kind of moment gets a recipe: its steps on
+one timeline (sound, hit-stop, flash, burst, shake, number) and how much effort it deserves, from
+**Light** to **Showpiece**. Every agent reads the recipe before it makes a moment, so the hundredth hit
+feels as good as the first, and changing the recipe shows every moment that needs an update.
+
+<p align="center"><img src="docs/media/feel-recipes.png" width="900" alt="The Feel direction: each recipe with a picture of its moment"></p>
+
+<p align="center"><img src="docs/media/recipe-hit.gif" width="900" alt="The Hit recipe board: a crit and a normal hit playing beside its nine steps"></p>
+
+<p align="center"><img src="docs/media/recipe-slam.gif" width="900" alt="The Boss slam recipe board: the slam playing beside its eleven steps"></p>
+
+## Characters that really move
+
+Agents paint a character, split it into parts, put it on bones and animate it, planning each move frame
+by frame like an animator. You see every bone, pose and key in **Animation**, and the same rig plays in
+your game.
+
+<p align="center"><img src="docs/media/rig.png" width="900" alt="The Cowgirl's attack move with its bones, poses and timeline"></p>
+
+## Every screen at once
+
+See your game on phones, tablets and desktop side by side, and catch what breaks on each one.
+
+<p align="center"><img src="docs/media/devices.gif" width="900" alt="The game playing on five devices side by side"></p>
+
+## Plan it like a studio
+
+Every release is a board you and the agents share: pictures, storyboards, notes and questions, grouped by
+task. Say "yes" or "not like this" on anything, and the agent picks it up. Switch to **Tasks** to see each
+feature and task, what's done, what's being built, and what's waiting on you.
+
+<p align="center"><img src="docs/media/release-board.png" width="900" alt="The release board, grouped by task"></p>
+
+<p align="center"><img src="docs/media/release-tasks.png" width="900" alt="The release's features and tasks with their progress"></p>
+
+## Make the trailer, then a new look
+
+**Studio** turns your game into video ads, playable ads, store screenshots, key art, trailers and social
+posts. **Reskin** gives the same game a new look, story or pace: describe it, pick a style, then go part
+by part.
+
+<p align="center"><img src="docs/media/studio.png" width="900" alt="Studio: ads, store page and launch assets"></p>
+
+<p align="center"><img src="docs/media/reskin.png" width="900" alt="Reskin: describe the new skin"></p>
+
+## And the rest of making a game
+
+- **Study:** bring in a game you love and see how its screens, systems and best moments are put together.
+- **Design:** your game's plan and rules, written so every agent follows them.
+- **Look, UI, VFX, Animation, Audio and Writing directions:** recipes like the Feel ones, for every part of the game's style.
+- **Economy, Progression, Live ops, Monetization, Retention:** run the game after launch.
+
+## Try it
+
+1. [Download Mosim](https://github.com/MohsinGito/mosim/releases/latest) and open it.
+2. Open a game folder, or the [demo game](demo/prairie-panic) in this repo.
+3. Tell the agent what you want to make.
+
+---
+
+# Build Mosim from source
+
+The plan lives in [`docs/plans`](docs/plans).
 
 ## What's here
 

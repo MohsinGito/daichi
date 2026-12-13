@@ -1,0 +1,7 @@
+{
+  "see": "wave-3",
+  "root": { "name": "Pangolin", "type": "group", "children": [
+    { "name": "Shadow", "type": "shape", "shape": "circle", "fill": "shade", "size": [130, 22] },
+    { "name": "Body", "type": "sprite", "character": "pangolin", "clip": "run", "transform": { "scale": [0.3, 0.3] } }
+  ] }
+}

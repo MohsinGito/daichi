@@ -1,10 +1,10 @@
 # Directions: recipes the user shapes and every agent follows
 
-Status: built (steps 1 to 7, 2026-12-07). Step 8 dropped: the user reviews each moment themselves. Step 3 tried on Claw x Crown (all 7 directions rebuilt as 71 recipes; `fight.hit` rebuilt from `feel/hit`, before/after strips taken); found: `mosim show moment:` can't show a game that plays its moments with its own code; a scenario strip works. Built differently from the text: `direction.state` and `blueprint.state` are live topic parts (`direction`, `blueprint`) rather than one-shot RPCs, so the screens follow agents' writes; a recipe page opens with `recipe.open` (puts its cards on its board), and `recipe.effort` / `recipe.build` back the effort and the one button; a doc, a recipe and the game board open as tabs beside Directions and Blueprint (like Animation), a doc as its words on the left and its board as the canvas (the old reader, side preview, outline, decisions view and the decided-doc gate are gone) · design final · mock: `.mockups/design-tab/` · decisions: `docs/reports/directions-recipes-renderer-decisions.md` · goes with `docs/plans/show-renderer.md` and `docs/plans/board-cards.md`
+Status: built (steps 1 to 7, 2026-12-07). Step 8 dropped: the user reviews each moment themselves. Step 3 tried on the test game (all 7 directions rebuilt as 71 recipes; `fight.hit` rebuilt from `feel/hit`, before/after strips taken); found: `mosim show moment:` can't show a game that plays its moments with its own code; a scenario strip works. Built differently from the text: `direction.state` and `blueprint.state` are live topic parts (`direction`, `blueprint`) rather than one-shot RPCs, so the screens follow agents' writes; a recipe page opens with `recipe.open` (puts its cards on its board), and `recipe.effort` / `recipe.build` back the effort and the one button; a doc, a recipe and the game board open as tabs beside Directions and Blueprint (like Animation), a doc as its words on the left and its board as the canvas (the old reader, side preview, outline, decisions view and the decided-doc gate are gone) · design final · mock: `.mockups/design-tab/` · decisions: `docs/reports/directions-recipes-renderer-decisions.md` · goes with `docs/plans/show-renderer.md` and `docs/plans/board-cards.md`
 
 ## Why
 
-In Claw x Crown the feel guide is long and good: an 8-step recipe for a hit, measured from the reference game.
+In the test game the feel guide is long and good: an 8-step recipe for a hit, measured from the reference game.
 The agent that built Fights never opened it, and the hit it made is thin. Three things in Mosim caused that:
 
 - **The guide never reached the agent.** A brief lists only the cards of the tab the job started from
@@ -112,7 +112,7 @@ agent loads it by its description, the same way it loads `mosim-feel` today.
 A skill is short and has three parts, each from one place:
 
 1. **Its description**, the line that makes an agent load it. The direction's agent writes it into the card's
-   frontmatter (`skill:`), naming the real things this game has: "Claw x Crown's feel: hits, crits, skill
+   frontmatter (`skill:`), naming the real things this game has: "Prairie Panic's feel: hits, crits, skill
    casts, the chest opening, the level-up. Load before making or changing any of them." Until one is written,
    the line is "<Title> direction for this game. Load before making or changing its <title>."
 2. **The direction in a few lines**: the card's body, as today.
@@ -158,7 +158,7 @@ uses, so a recipe and a built moment line up on the same timeline.
     "code": "One feel file plays every step at its time. The camera punch and the white flash are done in code."
   },
   "examples": [{ "ref": "brought:run-attack-clip", "mark": "this" }],
-  "from": ["brought:run-attack-clip", "brought:no-shake", "reference/sword-x-staff/anim/README.md"],
+  "from": ["brought:run-attack-clip", "brought:no-shake", "reference/ref-game/anim/README.md"],
   "log": [{ "at": "2026-12-06", "by": "user", "text": "Camera punch on the hit, no shake." }]
 }
 ```
@@ -360,7 +360,7 @@ Each step leaves Mosim working. Steps 1 to 3 need no new screens.
    `build.md`, `mosim-skill.md`). Done when a test with a fake agent shows a release build task with
    `directions: [feel]` getting a brief that names `direction-feel` and its recipe, and a plain chat session
    having `direction-feel` in its skills.
-3. **The first real proof.** On Claw x Crown: `game.direction` turns `full/feel.md` into recipes, then
+3. **The first real proof.** On the test game: `game.direction` turns `full/feel.md` into recipes, then
    `fight.hit` is rebuilt from its recipe with `mosim show` (needs steps 1 to 4 of the renderer plan). The
    before and after strips go to the user. This is where we learn if the idea works, before any screen is
    built.
@@ -385,7 +385,7 @@ Each step leaves Mosim working. Steps 1 to 3 need no new screens.
 ## Order with the renderer and the board
 
 1. Renderer steps 1 to 4 (one helper, `mosim show`, exact time).
-2. Recipes steps 1 to 3 (agents get recipes; the proof on Claw x Crown).
+2. Recipes steps 1 to 3 (agents get recipes; the proof on the test game).
 3. Board steps 1 to 4 (the field, the +, clips, cards). They wait on nothing and can run earlier.
 4. Renderer steps 5 to 8 (moves, clips, numbers, in the app).
 5. Board step 5 (the Show card).

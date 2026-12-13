@@ -126,7 +126,7 @@ pub enum RefCommand {
     },
     /// Spine 3.8 binary skeletons (`.skel`, `.skel.bytes`) to Spine 3.8 JSON beside each one, which
     /// Mosim's rig and the demo packer read. Use it when a decoded game's Spine files are 3.8
-    /// binaries (Arknights and other Unity games of that age); a folder converts every one in it.
+    /// binaries (older Unity games); a folder converts every one in it.
     Spine {
         /// `.skel` files or folders holding them.
         #[arg(required = true)]

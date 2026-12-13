@@ -1,0 +1,163 @@
+{
+  "name": "Boss slam",
+  "words": "The Eclipse Moth Queen crashes into the ground. The whole screen takes it: a long freeze, a violet flash, a heavy shake, then two shockwaves roll out along the grass for the Cowgirl to jump.",
+  "effort": "showpiece",
+  "steps": [
+    {
+      "id": "sound",
+      "t": 0,
+      "duration": 300,
+      "target": "arena",
+      "label": "Slam sound",
+      "what": "a low crash the moment she lands",
+      "source": "reference"
+    },
+    {
+      "id": "freeze",
+      "t": 0,
+      "duration": 100,
+      "target": "world",
+      "label": "Hit-stop",
+      "what": "everything holds for 100 ms",
+      "source": "reference"
+    },
+    {
+      "id": "flash",
+      "t": 0,
+      "duration": 260,
+      "target": "screen",
+      "label": "Violet flash",
+      "what": "the screen flashes violet (40%) and clears",
+      "source": "reference"
+    },
+    {
+      "id": "shake",
+      "t": 0,
+      "duration": 460,
+      "target": "camera",
+      "label": "Big shake",
+      "what": "24 px, the biggest shake in the game",
+      "source": "reference"
+    },
+    {
+      "id": "zoom",
+      "t": 0,
+      "duration": 320,
+      "target": "camera",
+      "label": "Zoom punch",
+      "what": "the camera zooms in 6% and settles",
+      "source": "reference"
+    },
+    {
+      "id": "glow",
+      "t": 0,
+      "duration": 320,
+      "target": "ground",
+      "label": "Ground glow",
+      "what": "a big violet glow on the ground where she hit",
+      "source": "reference"
+    },
+    {
+      "id": "blast",
+      "t": 0,
+      "duration": 680,
+      "target": "ground",
+      "label": "Eclipse blast",
+      "what": "a hand-drawn eclipse blast of 7 frames, rising above the ground",
+      "source": "reference"
+    },
+    {
+      "id": "wave-gold",
+      "t": 0,
+      "duration": 420,
+      "target": "ground",
+      "label": "Ground wave",
+      "what": "a flat gold ring opens out to 420 px",
+      "source": "reference"
+    },
+    {
+      "id": "wave-violet",
+      "t": 60,
+      "duration": 480,
+      "target": "ground",
+      "label": "Second wave",
+      "what": "a violet ring follows, a hair behind",
+      "source": "reference"
+    },
+    {
+      "id": "streaks",
+      "t": 90,
+      "duration": 420,
+      "target": "ground",
+      "label": "Gold streaks",
+      "what": "14 gold streaks fly up and away",
+      "source": "reference"
+    },
+    {
+      "id": "scales",
+      "t": 140,
+      "duration": 1300,
+      "target": "ground",
+      "label": "Moth scales",
+      "what": "10 soft scales float up slowly and spin",
+      "source": "reference"
+    }
+  ],
+  "lines": [
+    "This is the loudest moment in the game. Nothing else shakes this much.",
+    "The rings must be readable: the player jumps them."
+  ],
+  "uses": [
+    "feel/hit"
+  ],
+  "made": {
+    "pattern": "One feel file. Flash, shake and zoom all start together; the rings and sparks follow within a tenth of a second.",
+    "art": [
+      {
+        "name": "Eclipse blast, 7 frames",
+        "src": "public/assets/effects/slam/slam_02.png"
+      },
+      {
+        "name": "Eclipse ring",
+        "src": "public/assets/effects/eclipse_ring.png"
+      },
+      {
+        "name": "Moth scale",
+        "src": "public/assets/effects/particles/scale.png"
+      }
+    ],
+    "code": "src/content/feel/boss-slam.feel.json; the arena plays it when her slam lands."
+  },
+  "examples": [
+    {
+      "ref": "file:.mosim/direction/recipes/feel/boss-slam/board/media/slam.png",
+      "mark": "this",
+      "note": "The slam landing, from the boss fight."
+    },
+    {
+      "ref": "file:.mosim/direction/recipes/feel/boss-slam/board/media/slam.mp4",
+      "mark": "this",
+      "note": "The slam landing, from the boss fight."
+    },
+    {
+      "ref": "scenario:boss-full.slam",
+      "mark": "this",
+      "note": "Her ground slam at full health."
+    }
+  ],
+  "from": [
+    "src/content/feel/boss-slam.feel.json"
+  ],
+  "log": [
+    {
+      "at": "2026-12-13",
+      "by": "agent",
+      "text": "Written from the game's own boss slam file: the steps and times are what it plays today."
+    },
+    {
+      "at": "2026-12-13",
+      "by": "user",
+      "text": "The slam is the showpiece. Give it its own build, next to the hit."
+    }
+  ]
+}

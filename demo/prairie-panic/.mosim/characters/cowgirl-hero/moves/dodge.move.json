@@ -1,0 +1,345 @@
+{
+  "name": "dodge",
+  "kind": "action",
+  "fps": 30,
+  "length": 12,
+  "poses": [
+    {
+      "at": 0,
+      "spacing": "smooth",
+      "role": "ready"
+    },
+    {
+      "at": 2,
+      "spacing": "smooth",
+      "hip": {
+        "x": -30,
+        "y": -40,
+        "rotate": 6
+      },
+      "chest": {
+        "rotate": 3
+      },
+      "neck": {
+        "rotate": -2
+      },
+      "head": {
+        "rotate": -3
+      },
+      "shoulder.r": {
+        "rotate": -6
+      },
+      "weapon.r": {
+        "rotate": 8
+      },
+      "hair1": {
+        "rotate": 4.8
+      },
+      "coat1": {
+        "rotate": -9.6
+      },
+      "hand.l": {
+        "to": [380, 142],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [150, 110],
+        "in": "root",
+        "pin": false,
+        "rotate": -6
+      },
+      "foot.r": {
+        "to": [-300, 100],
+        "in": "root",
+        "pin": false,
+        "rotate": -6
+      }
+    },
+    {
+      "at": 4,
+      "spacing": "snap",
+      "hip": {
+        "x": -70,
+        "y": -96,
+        "rotate": 18
+      },
+      "chest": {
+        "rotate": 8
+      },
+      "neck": {
+        "rotate": -5
+      },
+      "head": {
+        "rotate": -12
+      },
+      "shoulder.r": {
+        "rotate": -15
+      },
+      "elbow.r": {
+        "rotate": -8
+      },
+      "weapon.r": {
+        "rotate": 20
+      },
+      "hair1": {
+        "rotate": 9.6
+      },
+      "coat1": {
+        "rotate": -19.2
+      },
+      "hat": {
+        "rotate": -6
+      },
+      "hand.l": {
+        "to": [380, 142],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [125, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      },
+      "foot.r": {
+        "to": [-330, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      }
+    },
+    {
+      "at": 7,
+      "spacing": "smooth",
+      "hip": {
+        "x": -74,
+        "y": -90,
+        "rotate": 15
+      },
+      "chest": {
+        "rotate": 5
+      },
+      "neck": {
+        "rotate": -3
+      },
+      "head": {
+        "rotate": -7
+      },
+      "shoulder.r": {
+        "rotate": -13
+      },
+      "elbow.r": {
+        "rotate": -7
+      },
+      "weapon.r": {
+        "rotate": 18
+      },
+      "hair1": {
+        "rotate": 7.2
+      },
+      "coat1": {
+        "rotate": -14.4
+      },
+      "hat": {
+        "rotate": -4
+      },
+      "hand.l": {
+        "to": [380, 142],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [125, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      },
+      "foot.r": {
+        "to": [-330, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      }
+    },
+    {
+      "at": 10,
+      "spacing": "smooth",
+      "hip": {
+        "x": -18,
+        "y": -20,
+        "rotate": 2
+      },
+      "chest": {
+        "rotate": 1
+      },
+      "neck": {
+        "rotate": 0
+      },
+      "head": {
+        "rotate": 1
+      },
+      "shoulder.r": {
+        "rotate": -2
+      },
+      "elbow.r": {
+        "rotate": -1
+      },
+      "weapon.r": {
+        "rotate": 3
+      },
+      "hair1": {
+        "rotate": -4.0
+      },
+      "coat1": {
+        "rotate": 8.0
+      },
+      "hat": {
+        "rotate": 2
+      },
+      "hand.l": {
+        "to": [380, 142],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [172, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      },
+      "foot.r": {
+        "to": [-283, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      }
+    },
+    {
+      "at": 12,
+      "spacing": "smooth",
+      "hip": {
+        "x": 0,
+        "y": 0,
+        "rotate": 0
+      },
+      "chest": {
+        "rotate": 0
+      },
+      "neck": {
+        "rotate": 0
+      },
+      "head": {
+        "rotate": 0
+      },
+      "shoulder.r": {
+        "rotate": 0
+      },
+      "elbow.r": {
+        "rotate": 0
+      },
+      "weapon.r": {
+        "rotate": 0
+      },
+      "hair1": {
+        "rotate": 0
+      },
+      "coat1": {
+        "rotate": 0
+      },
+      "hat": {
+        "rotate": 0
+      },
+      "hand.l": {
+        "to": [380, 142],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [185, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      },
+      "foot.r": {
+        "to": [-270, 75],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      }
+    }
+  ],
+  "offsets": {
+    "neck": 1,
+    "head": 1,
+    "hat": 2,
+    "shoulder.r": 1,
+    "weapon.r": 2,
+    "hair1": 1,
+    "coat1": 1
+  },
+  "layers": [
+    {
+      "name": "lag:hair1",
+      "curves": {
+        "hair2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [1, -3.93, "smooth"],
+            [2, -5.83, "smooth"],
+            [3, -15.07, "smooth"],
+            [4, -1.02, "smooth"],
+            [5, 6.38, "smooth"],
+            [6, 8.44, "smooth"],
+            [7, 3.76, "smooth"],
+            [8, 2.43, "smooth"],
+            [9, 7.04, "smooth"],
+            [11, 1.11, "smooth"],
+            [12, -2.53, "smooth"]
+          ]
+        },
+        "hair3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [2, -2.44, "smooth"],
+            [4, -9.95, "smooth"],
+            [5, -7.76, "smooth"],
+            [7, 7.39, "smooth"],
+            [8, 9.85, "smooth"],
+            [9, 8.56, "smooth"],
+            [11, 4.48, "smooth"],
+            [12, 1.46, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:coat1",
+      "curves": {
+        "coat2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [1, -2.63, "smooth"],
+            [2, 0.23, "smooth"],
+            [3, -4.82, "smooth"],
+            [4, 5.05, "smooth"],
+            [5, 5.16, "smooth"],
+            [6, 2.62, "smooth"],
+            [7, -1.91, "smooth"],
+            [9, 0.62, "smooth"],
+            [10, -7.51, "smooth"],
+            [11, -7.64, "smooth"],
+            [12, 2.28, "smooth"]
+          ]
+        },
+        "coat3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, -1.97, "smooth"],
+            [6, 3.87, "smooth"],
+            [7, 4.63, "smooth"],
+            [8, 2.38, "smooth"],
+            [10, -2.49, "smooth"],
+            [11, -5.67, "smooth"],
+            [12, -7.03, "smooth"]
+          ]
+        }
+      }
+    }
+  ]
+}

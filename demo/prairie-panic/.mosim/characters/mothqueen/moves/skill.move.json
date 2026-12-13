@@ -1,0 +1,2671 @@
+{
+  "name": "skill",
+  "kind": "action",
+  "fps": 30,
+  "length": 54,
+  "poses": [
+    {
+      "at": 0,
+      "spacing": "smooth",
+      "wfn1": {
+        "rotate": 0
+      },
+      "wbn1": {
+        "rotate": 0
+      },
+      "wff1": {
+        "rotate": 0.0
+      },
+      "wbf1": {
+        "rotate": 0.0
+      },
+      "hip": {
+        "x": 0,
+        "y": 0,
+        "rotate": 0
+      },
+      "chest": {
+        "rotate": 0
+      },
+      "head": {
+        "rotate": 0
+      },
+      "abd1": {
+        "rotate": 0
+      },
+      "ann1": {
+        "rotate": 0
+      },
+      "anf1": {
+        "rotate": 0
+      },
+      "leg11": {
+        "rotate": 0.0
+      },
+      "leg21": {
+        "rotate": 0.0
+      },
+      "leg31": {
+        "rotate": 0.0
+      },
+      "leg41": {
+        "rotate": 0.0
+      },
+      "leg51": {
+        "rotate": 0.0
+      },
+      "leg61": {
+        "rotate": 0.0
+      },
+      "tuft11": {
+        "rotate": 0.0
+      },
+      "tuft21": {
+        "rotate": 0
+      },
+      "tuft31": {
+        "rotate": 0.0
+      },
+      "tuft41": {
+        "rotate": 0
+      },
+      "tuft51": {
+        "rotate": 0.0
+      },
+      "tuft61": {
+        "rotate": 0
+      }
+    },
+    {
+      "at": 5,
+      "spacing": "smooth",
+      "wfn1": {
+        "rotate": 12
+      },
+      "wbn1": {
+        "rotate": 8
+      },
+      "wff1": {
+        "rotate": -10.8
+      },
+      "wbf1": {
+        "rotate": -7.2
+      },
+      "hip": {
+        "y": -14,
+        "rotate": -4
+      },
+      "head": {
+        "rotate": -6
+      },
+      "leg11": {
+        "rotate": 6.0
+      },
+      "leg21": {
+        "rotate": 6.0
+      },
+      "leg31": {
+        "rotate": 6.0
+      },
+      "leg41": {
+        "rotate": 6.0
+      },
+      "leg51": {
+        "rotate": 6.0
+      },
+      "leg61": {
+        "rotate": 6.0
+      },
+      "tuft11": {
+        "rotate": 2.8
+      },
+      "tuft21": {
+        "rotate": 4
+      },
+      "tuft31": {
+        "rotate": 2.8
+      },
+      "tuft41": {
+        "rotate": 4
+      },
+      "tuft51": {
+        "rotate": 2.8
+      },
+      "tuft61": {
+        "rotate": 4
+      }
+    },
+    {
+      "at": 16,
+      "spacing": "smooth",
+      "wfn1": {
+        "rotate": -55
+      },
+      "wbn1": {
+        "rotate": -40
+      },
+      "wff1": {
+        "rotate": 49.5
+      },
+      "wbf1": {
+        "rotate": 36.0
+      },
+      "hip": {
+        "x": -20,
+        "y": 70,
+        "rotate": 12
+      },
+      "chest": {
+        "rotate": 8
+      },
+      "head": {
+        "rotate": 22
+      },
+      "abd1": {
+        "rotate": 22
+      },
+      "ann1": {
+        "rotate": -16
+      },
+      "anf1": {
+        "rotate": -14
+      },
+      "leg11": {
+        "rotate": 25.5
+      },
+      "leg21": {
+        "rotate": 22.5
+      },
+      "leg31": {
+        "rotate": 19.5
+      },
+      "leg41": {
+        "rotate": 16.5
+      },
+      "leg51": {
+        "rotate": 13.5
+      },
+      "leg61": {
+        "rotate": 10.5
+      },
+      "tuft11": {
+        "rotate": -5.6
+      },
+      "tuft21": {
+        "rotate": -8
+      },
+      "tuft31": {
+        "rotate": -5.6
+      },
+      "tuft41": {
+        "rotate": -8
+      },
+      "tuft51": {
+        "rotate": -5.6
+      },
+      "tuft61": {
+        "rotate": -8
+      }
+    },
+    {
+      "at": 19,
+      "spacing": "linear",
+      "wfn1": {
+        "rotate": -50
+      },
+      "wbn1": {
+        "rotate": -36
+      },
+      "wff1": {
+        "rotate": 45.0
+      },
+      "wbf1": {
+        "rotate": 32.4
+      },
+      "hip": {
+        "y": 74,
+        "rotate": 10
+      }
+    },
+    {
+      "at": 21,
+      "spacing": "linear",
+      "wfn1": {
+        "rotate": -56
+      },
+      "wbn1": {
+        "rotate": -41
+      },
+      "wff1": {
+        "rotate": 50.4
+      },
+      "wbf1": {
+        "rotate": 36.9
+      },
+      "hip": {
+        "y": 71,
+        "rotate": 13
+      }
+    },
+    {
+      "at": 23,
+      "spacing": "linear",
+      "wfn1": {
+        "rotate": -51
+      },
+      "wbn1": {
+        "rotate": -37
+      },
+      "wff1": {
+        "rotate": 45.9
+      },
+      "wbf1": {
+        "rotate": 33.300000000000004
+      },
+      "hip": {
+        "y": 75,
+        "rotate": 11
+      }
+    },
+    {
+      "at": 26,
+      "spacing": "snap",
+      "wfn1": {
+        "rotate": 60
+      },
+      "wbn1": {
+        "rotate": 46
+      },
+      "wff1": {
+        "rotate": -54.0
+      },
+      "wbf1": {
+        "rotate": -41.4
+      },
+      "hip": {
+        "x": 50,
+        "y": 10,
+        "rotate": -18
+      },
+      "chest": {
+        "rotate": -10
+      },
+      "head": {
+        "rotate": -18
+      },
+      "abd1": {
+        "rotate": -20
+      },
+      "ann1": {
+        "rotate": 26
+      },
+      "anf1": {
+        "rotate": 20
+      },
+      "leg11": {
+        "rotate": -42.5
+      },
+      "leg21": {
+        "rotate": -37.5
+      },
+      "leg31": {
+        "rotate": -32.5
+      },
+      "leg41": {
+        "rotate": -27.5
+      },
+      "leg51": {
+        "rotate": -22.5
+      },
+      "leg61": {
+        "rotate": -17.5
+      },
+      "tuft11": {
+        "rotate": 7.0
+      },
+      "tuft21": {
+        "rotate": 10
+      },
+      "tuft31": {
+        "rotate": 7.0
+      },
+      "tuft41": {
+        "rotate": 10
+      },
+      "tuft51": {
+        "rotate": 7.0
+      },
+      "tuft61": {
+        "rotate": 10
+      }
+    },
+    {
+      "at": 29,
+      "spacing": "smooth",
+      "wfn1": {
+        "rotate": 66
+      },
+      "wbn1": {
+        "rotate": 52
+      },
+      "wff1": {
+        "rotate": -59.4
+      },
+      "wbf1": {
+        "rotate": -46.800000000000004
+      },
+      "hip": {
+        "x": 58,
+        "y": 0,
+        "rotate": -22
+      }
+    },
+    {
+      "at": 32,
+      "spacing": "snap",
+      "wfn1": {
+        "rotate": 30
+      },
+      "wbn1": {
+        "rotate": 20
+      },
+      "wff1": {
+        "rotate": -27.0
+      },
+      "wbf1": {
+        "rotate": -18.0
+      },
+      "hip": {
+        "x": 46,
+        "y": 22,
+        "rotate": -10
+      },
+      "leg11": {
+        "rotate": -12.0
+      },
+      "leg21": {
+        "rotate": -12.0
+      },
+      "leg31": {
+        "rotate": -12.0
+      },
+      "leg41": {
+        "rotate": -12.0
+      },
+      "leg51": {
+        "rotate": -12.0
+      },
+      "leg61": {
+        "rotate": -12.0
+      }
+    },
+    {
+      "at": 35,
+      "spacing": "snap",
+      "wfn1": {
+        "rotate": 56
+      },
+      "wbn1": {
+        "rotate": 42
+      },
+      "wff1": {
+        "rotate": -50.4
+      },
+      "wbf1": {
+        "rotate": -37.800000000000004
+      },
+      "hip": {
+        "x": 54,
+        "y": 8,
+        "rotate": -18
+      },
+      "leg11": {
+        "rotate": -36.0
+      },
+      "leg21": {
+        "rotate": -32.0
+      },
+      "leg31": {
+        "rotate": -28.0
+      },
+      "leg41": {
+        "rotate": -24.0
+      },
+      "leg51": {
+        "rotate": -20.0
+      },
+      "leg61": {
+        "rotate": -16.0
+      }
+    },
+    {
+      "at": 42,
+      "spacing": "smooth",
+      "wfn1": {
+        "rotate": 20
+      },
+      "wbn1": {
+        "rotate": 12
+      },
+      "wff1": {
+        "rotate": -18.0
+      },
+      "wbf1": {
+        "rotate": -10.8
+      },
+      "hip": {
+        "x": 24,
+        "y": 6,
+        "rotate": -6
+      },
+      "head": {
+        "rotate": 2
+      }
+    },
+    {
+      "at": 54,
+      "spacing": "smooth",
+      "wfn1": {
+        "rotate": 0
+      },
+      "wbn1": {
+        "rotate": 0
+      },
+      "wff1": {
+        "rotate": 0.0
+      },
+      "wbf1": {
+        "rotate": 0.0
+      },
+      "hip": {
+        "x": 0,
+        "y": 0,
+        "rotate": 0
+      },
+      "chest": {
+        "rotate": 0
+      },
+      "head": {
+        "rotate": 0
+      },
+      "abd1": {
+        "rotate": 0
+      },
+      "ann1": {
+        "rotate": 0
+      },
+      "anf1": {
+        "rotate": 0
+      },
+      "leg11": {
+        "rotate": 0.0
+      },
+      "leg21": {
+        "rotate": 0.0
+      },
+      "leg31": {
+        "rotate": 0.0
+      },
+      "leg41": {
+        "rotate": 0.0
+      },
+      "leg51": {
+        "rotate": 0.0
+      },
+      "leg61": {
+        "rotate": 0.0
+      },
+      "tuft11": {
+        "rotate": 0.0
+      },
+      "tuft21": {
+        "rotate": 0
+      },
+      "tuft31": {
+        "rotate": 0.0
+      },
+      "tuft41": {
+        "rotate": 0
+      },
+      "tuft51": {
+        "rotate": 0.0
+      },
+      "tuft61": {
+        "rotate": 0
+      }
+    }
+  ],
+  "beats": [
+    {
+      "at": 16,
+      "fx": "eclipse_charge"
+    },
+    {
+      "at": 26,
+      "fx": "eclipse_burst"
+    },
+    {
+      "at": 26,
+      "signal": "hit"
+    },
+    {
+      "at": 35,
+      "signal": "hit"
+    }
+  ],
+  "offsets": {
+    "head": 2,
+    "wbn1": 2,
+    "wbf1": 2,
+    "wff1": 1,
+    "ann1": 2,
+    "anf1": 3,
+    "abd1": 3,
+    "leg11": 2,
+    "leg21": 3,
+    "leg31": 4,
+    "leg41": 3,
+    "leg51": 4,
+    "leg61": 5,
+    "tuft11": 2,
+    "tuft21": 3,
+    "tuft31": 2,
+    "tuft41": 3,
+    "tuft51": 2,
+    "tuft61": 3
+  },
+  "colors": {
+    "head": [
+      [14, "#ffffff"],
+      [18, "#ffe9a8"],
+      [26, "#ffffff"]
+    ]
+  },
+  "layers": [
+    {
+      "name": "lag:wfn1",
+      "curves": {
+        "wfn2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, -3.46, "smooth"],
+            [11, 8.86, "smooth"],
+            [18, -2.58, "smooth"],
+            [21, 2.24, "smooth"],
+            [22, 0.13, "smooth"],
+            [23, -1.56, "smooth"],
+            [24, -31.06, "smooth"],
+            [25, -26.57, "smooth"],
+            [27, 2.34, "smooth"],
+            [28, 6.81, "smooth"],
+            [29, 5.93, "smooth"],
+            [30, 19.08, "smooth"],
+            [31, 13.03, "smooth"],
+            [32, 4.07, "smooth"],
+            [33, -14.54, "smooth"],
+            [34, -12.72, "smooth"],
+            [36, 0.22, "smooth"],
+            [39, 9.29, "smooth"],
+            [42, 1.24, "smooth"],
+            [44, -1.61, "smooth"],
+            [49, 0.99, "smooth"],
+            [54, -0.03, "smooth"]
+          ]
+        },
+        "wfn3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [2, -0.47, "smooth"],
+            [5, -3.21, "smooth"],
+            [12, 9.17, "smooth"],
+            [14, 7.73, "smooth"],
+            [16, 3.25, "smooth"],
+            [19, -2.84, "smooth"],
+            [23, 0.98, "smooth"],
+            [24, -19.18, "smooth"],
+            [25, -20.33, "smooth"],
+            [26, -20.66, "smooth"],
+            [27, -18.72, "smooth"],
+            [28, -9.9, "smooth"],
+            [30, 11.36, "smooth"],
+            [32, 15.43, "smooth"],
+            [34, -2.86, "smooth"],
+            [35, -10.75, "smooth"],
+            [36, -11.8, "smooth"],
+            [38, 0.38, "smooth"],
+            [39, 6.9, "smooth"],
+            [40, 10.24, "smooth"],
+            [41, 10.36, "smooth"],
+            [44, 0.14, "smooth"],
+            [46, -2.5, "smooth"],
+            [50, 1.33, "smooth"],
+            [54, 0.18, "smooth"]
+          ]
+        },
+        "wfn4": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, -0.37, "smooth"],
+            [7, -2.9, "smooth"],
+            [11, 6, "smooth"],
+            [14, 9.57, "smooth"],
+            [21, -3.38, "smooth"],
+            [23, -1.03, "smooth"],
+            [27, -20.48, "smooth"],
+            [29, -14.62, "smooth"],
+            [31, 6.97, "smooth"],
+            [32, 14.71, "smooth"],
+            [33, 16.53, "smooth"],
+            [34, 13.52, "smooth"],
+            [35, 4.78, "smooth"],
+            [36, -5.56, "smooth"],
+            [37, -11.36, "smooth"],
+            [38, -11.43, "smooth"],
+            [40, 1.93, "smooth"],
+            [42, 11.57, "smooth"],
+            [44, 7.6, "smooth"],
+            [46, -1.17, "smooth"],
+            [48, -3.39, "smooth"],
+            [52, 1.76, "smooth"],
+            [54, 1.12, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:wbn1",
+      "curves": {
+        "wbn2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.16, "smooth"],
+            [6, -3.64, "smooth"],
+            [14, 6.81, "smooth"],
+            [18, 1.65, "smooth"],
+            [21, -4.97, "smooth"],
+            [22, 0.84, "smooth"],
+            [23, 4.67, "smooth"],
+            [24, 27.35, "smooth"],
+            [25, 20.55, "smooth"],
+            [26, -32.09, "smooth"],
+            [27, -30.4, "smooth"],
+            [28, -17.94, "smooth"],
+            [29, -0.79, "smooth"],
+            [30, -4.08, "smooth"],
+            [31, -1.08, "smooth"],
+            [32, 21.87, "smooth"],
+            [33, 21.67, "smooth"],
+            [34, 11.58, "smooth"],
+            [35, -14.73, "smooth"],
+            [36, -15.41, "smooth"],
+            [38, -4.01, "smooth"],
+            [40, 6.38, "smooth"],
+            [42, 9.36, "smooth"],
+            [44, 1.74, "smooth"],
+            [46, -3.54, "smooth"],
+            [50, -0.2, "smooth"],
+            [54, 1.02, "smooth"]
+          ]
+        },
+        "wbn3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 0.84, "smooth"],
+            [8, -3.54, "smooth"],
+            [14, 5.99, "smooth"],
+            [16, 6.96, "smooth"],
+            [20, -0.18, "smooth"],
+            [22, -4.15, "smooth"],
+            [23, -2.37, "smooth"],
+            [24, 12.59, "smooth"],
+            [25, 16.25, "smooth"],
+            [26, -7.02, "smooth"],
+            [27, -16.24, "smooth"],
+            [28, -19.01, "smooth"],
+            [29, -21.36, "smooth"],
+            [31, -8.84, "smooth"],
+            [32, 4.49, "smooth"],
+            [33, 15.34, "smooth"],
+            [34, 18.7, "smooth"],
+            [35, 15.21, "smooth"],
+            [36, 2.4, "smooth"],
+            [37, -9.59, "smooth"],
+            [38, -14.03, "smooth"],
+            [39, -11.69, "smooth"],
+            [40, -4.81, "smooth"],
+            [41, 3.21, "smooth"],
+            [43, 10.91, "smooth"],
+            [48, -4.67, "smooth"],
+            [51, -0.94, "smooth"],
+            [54, 1.4, "smooth"]
+          ]
+        },
+        "wbnt1": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 0.63, "smooth"],
+            [10, -3.48, "smooth"],
+            [17, 7.44, "smooth"],
+            [21, 0.79, "smooth"],
+            [23, -3.71, "smooth"],
+            [24, -1.65, "smooth"],
+            [25, 5.72, "smooth"],
+            [26, 8.99, "smooth"],
+            [28, -8.4, "smooth"],
+            [29, -17.86, "smooth"],
+            [30, -20.47, "smooth"],
+            [32, -13.9, "smooth"],
+            [34, 11.23, "smooth"],
+            [35, 17.48, "smooth"],
+            [36, 17.49, "smooth"],
+            [38, -1.18, "smooth"],
+            [39, -10.82, "smooth"],
+            [40, -14.01, "smooth"],
+            [41, -11.28, "smooth"],
+            [42, -3.62, "smooth"],
+            [43, 5.15, "smooth"],
+            [44, 10.68, "smooth"],
+            [45, 11.94, "smooth"],
+            [48, -0.89, "smooth"],
+            [50, -5.86, "smooth"],
+            [54, 1.15, "smooth"]
+          ]
+        },
+        "wbnt2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [6, 0.48, "smooth"],
+            [9, -1.21, "smooth"],
+            [11, -3.3, "smooth"],
+            [14, -0.13, "smooth"],
+            [18, 7.8, "smooth"],
+            [21, 4.49, "smooth"],
+            [24, -2.95, "smooth"],
+            [25, -2.44, "smooth"],
+            [26, 1.43, "smooth"],
+            [27, 5.17, "smooth"],
+            [28, 4.66, "smooth"],
+            [29, -3.33, "smooth"],
+            [30, -13.22, "smooth"],
+            [31, -18.84, "smooth"],
+            [32, -19.78, "smooth"],
+            [33, -16.92, "smooth"],
+            [34, -8.59, "smooth"],
+            [35, 5.16, "smooth"],
+            [36, 15.1, "smooth"],
+            [37, 18.07, "smooth"],
+            [38, 15.83, "smooth"],
+            [39, 7.26, "smooth"],
+            [40, -4.74, "smooth"],
+            [41, -12.48, "smooth"],
+            [42, -14.13, "smooth"],
+            [45, 7.42, "smooth"],
+            [46, 12.2, "smooth"],
+            [47, 12.54, "smooth"],
+            [50, -2.65, "smooth"],
+            [52, -6.98, "smooth"],
+            [53, -5.39, "smooth"],
+            [54, -2.58, "smooth"]
+          ]
+        },
+        "wbnt3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [8, 0.39, "smooth"],
+            [13, -3.35, "smooth"],
+            [20, 8.28, "smooth"],
+            [26, -2.89, "smooth"],
+            [29, 3.55, "smooth"],
+            [30, -0.21, "smooth"],
+            [31, -8.85, "smooth"],
+            [32, -16.13, "smooth"],
+            [33, -19.11, "smooth"],
+            [35, -13.22, "smooth"],
+            [37, 10.89, "smooth"],
+            [38, 17.32, "smooth"],
+            [39, 17.86, "smooth"],
+            [40, 13.42, "smooth"],
+            [41, 2.97, "smooth"],
+            [43, -13.92, "smooth"],
+            [44, -13.91, "smooth"],
+            [45, -8.33, "smooth"],
+            [46, 1.41, "smooth"],
+            [48, 13.46, "smooth"],
+            [49, 12.72, "smooth"],
+            [50, 8.22, "smooth"],
+            [52, -4.66, "smooth"],
+            [54, -7.92, "smooth"]
+          ]
+        },
+        "wbnt4": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [9, 0.35, "smooth"],
+            [15, -3.19, "smooth"],
+            [21, 8.69, "smooth"],
+            [24, 4.45, "smooth"],
+            [27, -2.93, "smooth"],
+            [29, -0.36, "smooth"],
+            [30, 1.67, "smooth"],
+            [31, 0.69, "smooth"],
+            [32, -5.3, "smooth"],
+            [33, -12.91, "smooth"],
+            [34, -17.54, "smooth"],
+            [35, -18.37, "smooth"],
+            [36, -15.68, "smooth"],
+            [37, -7.81, "smooth"],
+            [38, 5.2, "smooth"],
+            [39, 14.97, "smooth"],
+            [40, 18.34, "smooth"],
+            [41, 16.82, "smooth"],
+            [42, 10.02, "smooth"],
+            [43, -1.7, "smooth"],
+            [44, -11.3, "smooth"],
+            [45, -14.9, "smooth"],
+            [46, -13.12, "smooth"],
+            [47, -5.7, "smooth"],
+            [48, 4.66, "smooth"],
+            [49, 12.02, "smooth"],
+            [50, 14.38, "smooth"],
+            [51, 12.43, "smooth"],
+            [52, 6.71, "smooth"],
+            [53, -0.85, "smooth"],
+            [54, -6.82, "smooth"]
+          ]
+        },
+        "wbnt5": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [10, 0.3, "smooth"],
+            [13, -0.88, "smooth"],
+            [16, -3.22, "smooth"],
+            [23, 9.1, "smooth"],
+            [29, -3.3, "smooth"],
+            [32, 0.17, "smooth"],
+            [34, -9.73, "smooth"],
+            [36, -17.76, "smooth"],
+            [38, -11.93, "smooth"],
+            [40, 11.08, "smooth"],
+            [41, 17.51, "smooth"],
+            [42, 18.38, "smooth"],
+            [43, 14.83, "smooth"],
+            [44, 5.56, "smooth"],
+            [45, -6.33, "smooth"],
+            [46, -13.74, "smooth"],
+            [47, -15.28, "smooth"],
+            [48, -11.55, "smooth"],
+            [49, -2.28, "smooth"],
+            [50, 8.03, "smooth"],
+            [51, 13.93, "smooth"],
+            [52, 14.87, "smooth"],
+            [53, 11.57, "smooth"],
+            [54, 4.55, "smooth"]
+          ]
+        },
+        "wbnt6": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [11, 0.26, "smooth"],
+            [18, -3.06, "smooth"],
+            [24, 9.5, "smooth"],
+            [27, 4.51, "smooth"],
+            [29, -1.83, "smooth"],
+            [31, -3.55, "smooth"],
+            [33, -1.1, "smooth"],
+            [34, -2.36, "smooth"],
+            [35, -7.15, "smooth"],
+            [36, -12.92, "smooth"],
+            [37, -16.49, "smooth"],
+            [38, -16.96, "smooth"],
+            [40, -6.5, "smooth"],
+            [41, 5.94, "smooth"],
+            [42, 15.33, "smooth"],
+            [43, 18.72, "smooth"],
+            [44, 17.5, "smooth"],
+            [45, 11.63, "smooth"],
+            [46, 0.3, "smooth"],
+            [47, -10.46, "smooth"],
+            [48, -15.4, "smooth"],
+            [49, -14.95, "smooth"],
+            [50, -9.01, "smooth"],
+            [51, 1.78, "smooth"],
+            [52, 11.23, "smooth"],
+            [53, 15.39, "smooth"],
+            [54, 14.84, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:wff1",
+      "curves": {
+        "wff2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [2, 1.82, "smooth"],
+            [4, 6.28, "smooth"],
+            [8, -6.89, "smooth"],
+            [12, -16.13, "smooth"],
+            [19, 5.14, "smooth"],
+            [21, -3.42, "smooth"],
+            [22, -4.35, "smooth"],
+            [23, 0.57, "smooth"],
+            [24, 28.06, "smooth"],
+            [25, 34.8, "smooth"],
+            [26, 33.2, "smooth"],
+            [27, 16.85, "smooth"],
+            [28, -6.65, "smooth"],
+            [29, -12.04, "smooth"],
+            [30, -17.52, "smooth"],
+            [31, -27.21, "smooth"],
+            [32, -18.76, "smooth"],
+            [33, 1.3, "smooth"],
+            [34, 22.29, "smooth"],
+            [37, -2.73, "smooth"],
+            [38, -10.78, "smooth"],
+            [40, -15.68, "smooth"],
+            [44, 1.64, "smooth"],
+            [49, -6.78, "smooth"],
+            [54, -0.64, "smooth"]
+          ]
+        },
+        "wff3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.36, "smooth"],
+            [6, 5.58, "smooth"],
+            [10, -10, "smooth"],
+            [13, -16.61, "smooth"],
+            [17, -4.88, "smooth"],
+            [20, 5.61, "smooth"],
+            [22, 0.84, "smooth"],
+            [23, -2.24, "smooth"],
+            [24, 10.84, "smooth"],
+            [25, 34.32, "smooth"],
+            [27, 26.68, "smooth"],
+            [28, 22.78, "smooth"],
+            [29, 9.96, "smooth"],
+            [31, -23.32, "smooth"],
+            [32, -23.63, "smooth"],
+            [33, -21.11, "smooth"],
+            [36, 17.13, "smooth"],
+            [37, 16.75, "smooth"],
+            [38, 8.34, "smooth"],
+            [39, -4.48, "smooth"],
+            [41, -17.23, "smooth"],
+            [43, -11.95, "smooth"],
+            [46, 2.6, "smooth"],
+            [51, -7.4, "smooth"],
+            [54, -2.97, "smooth"]
+          ]
+        },
+        "wff4": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.03, "smooth"],
+            [7, 5.2, "smooth"],
+            [9, 2.16, "smooth"],
+            [11, -8.3, "smooth"],
+            [14, -17.24, "smooth"],
+            [17, -10.94, "smooth"],
+            [20, 2.79, "smooth"],
+            [22, 5.95, "smooth"],
+            [24, 2.36, "smooth"],
+            [25, 31.91, "smooth"],
+            [27, 27.81, "smooth"],
+            [28, 27.37, "smooth"],
+            [29, 23.51, "smooth"],
+            [30, 15.89, "smooth"],
+            [31, -3.75, "smooth"],
+            [32, -18.42, "smooth"],
+            [33, -23.69, "smooth"],
+            [35, -15.9, "smooth"],
+            [36, -0.6, "smooth"],
+            [37, 12.78, "smooth"],
+            [38, 17.41, "smooth"],
+            [39, 15.22, "smooth"],
+            [40, 5.13, "smooth"],
+            [41, -8.19, "smooth"],
+            [42, -16.22, "smooth"],
+            [43, -18.29, "smooth"],
+            [48, 3.81, "smooth"],
+            [51, -5.32, "smooth"],
+            [53, -7.95, "smooth"],
+            [54, -6.71, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:wbf1",
+      "curves": {
+        "wbf2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 3.95, "smooth"],
+            [12, -12.7, "smooth"],
+            [16, -4.65, "smooth"],
+            [19, 3.63, "smooth"],
+            [23, -2.27, "smooth"],
+            [24, 27.01, "smooth"],
+            [25, 22.98, "smooth"],
+            [26, 33.51, "smooth"],
+            [27, 28.4, "smooth"],
+            [28, 10.7, "smooth"],
+            [29, -5.19, "smooth"],
+            [30, -16.03, "smooth"],
+            [31, -12.09, "smooth"],
+            [32, -22.83, "smooth"],
+            [33, -9.35, "smooth"],
+            [34, 0.88, "smooth"],
+            [35, 18.03, "smooth"],
+            [37, 4.76, "smooth"],
+            [38, -4.19, "smooth"],
+            [40, -12.91, "smooth"],
+            [42, -9.59, "smooth"],
+            [45, 0.51, "smooth"],
+            [50, -5.03, "smooth"],
+            [54, -0.87, "smooth"]
+          ]
+        },
+        "wbf3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 0.77, "smooth"],
+            [6, 3.64, "smooth"],
+            [9, -1.72, "smooth"],
+            [13, -13.02, "smooth"],
+            [16, -9.35, "smooth"],
+            [19, 0.99, "smooth"],
+            [21, 3.56, "smooth"],
+            [23, 0.08, "smooth"],
+            [24, 10.22, "smooth"],
+            [25, 14.87, "smooth"],
+            [26, 32.12, "smooth"],
+            [27, 28.91, "smooth"],
+            [29, 19.3, "smooth"],
+            [30, 4.66, "smooth"],
+            [31, -9.28, "smooth"],
+            [32, -19.82, "smooth"],
+            [34, -16.27, "smooth"],
+            [37, 14.17, "smooth"],
+            [38, 12.68, "smooth"],
+            [39, 4.61, "smooth"],
+            [40, -5.58, "smooth"],
+            [42, -14.57, "smooth"],
+            [47, 1.34, "smooth"],
+            [50, -4.13, "smooth"],
+            [52, -5.33, "smooth"],
+            [54, -2.94, "smooth"]
+          ]
+        },
+        "wbft1": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 0.59, "smooth"],
+            [8, 3.43, "smooth"],
+            [11, -3.86, "smooth"],
+            [12, -7.92, "smooth"],
+            [15, -13.66, "smooth"],
+            [19, -3.81, "smooth"],
+            [22, 4.21, "smooth"],
+            [24, 3.61, "smooth"],
+            [25, 7.07, "smooth"],
+            [26, 26.99, "smooth"],
+            [27, 26.61, "smooth"],
+            [28, 26.83, "smooth"],
+            [30, 20.86, "smooth"],
+            [31, 11.81, "smooth"],
+            [32, -4.76, "smooth"],
+            [33, -16.43, "smooth"],
+            [34, -20.59, "smooth"],
+            [35, -19.16, "smooth"],
+            [36, -12.38, "smooth"],
+            [37, 0.35, "smooth"],
+            [38, 10.77, "smooth"],
+            [39, 14.34, "smooth"],
+            [40, 11.42, "smooth"],
+            [41, 2.25, "smooth"],
+            [42, -8.15, "smooth"],
+            [43, -14.21, "smooth"],
+            [44, -15.5, "smooth"],
+            [47, -2.5, "smooth"],
+            [49, 2.34, "smooth"],
+            [53, -5.77, "smooth"],
+            [54, -5.6, "smooth"]
+          ]
+        },
+        "wbft2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 0.46, "smooth"],
+            [9, 3.32, "smooth"],
+            [12, -2.19, "smooth"],
+            [14, -10.41, "smooth"],
+            [16, -14.17, "smooth"],
+            [19, -8.97, "smooth"],
+            [22, 2.2, "smooth"],
+            [24, 5.05, "smooth"],
+            [25, 5.23, "smooth"],
+            [26, 15.8, "smooth"],
+            [29, 26.71, "smooth"],
+            [32, 14.82, "smooth"],
+            [34, -13.05, "smooth"],
+            [35, -19.9, "smooth"],
+            [36, -20.61, "smooth"],
+            [38, -7.61, "smooth"],
+            [39, 5.1, "smooth"],
+            [40, 12.98, "smooth"],
+            [41, 14.39, "smooth"],
+            [44, -11.01, "smooth"],
+            [46, -15.98, "smooth"],
+            [49, -0.78, "smooth"],
+            [51, 3.28, "smooth"],
+            [54, -5.05, "smooth"]
+          ]
+        },
+        "wbft3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [6, 0.37, "smooth"],
+            [11, 3.08, "smooth"],
+            [16, -12.64, "smooth"],
+            [18, -14.51, "smooth"],
+            [23, 1.26, "smooth"],
+            [26, 8.55, "smooth"],
+            [28, 21.57, "smooth"],
+            [30, 26.09, "smooth"],
+            [33, 16.41, "smooth"],
+            [34, 6.28, "smooth"],
+            [35, -8.67, "smooth"],
+            [36, -18.32, "smooth"],
+            [37, -21.17, "smooth"],
+            [39, -13.61, "smooth"],
+            [40, -2.01, "smooth"],
+            [42, 14.56, "smooth"],
+            [43, 13.79, "smooth"],
+            [44, 6.55, "smooth"],
+            [45, -5.06, "smooth"],
+            [47, -17.03, "smooth"],
+            [49, -11.61, "smooth"],
+            [52, 4.38, "smooth"],
+            [53, 4.05, "smooth"],
+            [54, 1.05, "smooth"]
+          ]
+        },
+        "wbft4": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [7, 0.29, "smooth"],
+            [12, 3.08, "smooth"],
+            [14, 0.48, "smooth"],
+            [17, -11.78, "smooth"],
+            [19, -15.12, "smooth"],
+            [22, -8.49, "smooth"],
+            [24, 0.06, "smooth"],
+            [27, 9.7, "smooth"],
+            [29, 21.61, "smooth"],
+            [31, 25.66, "smooth"],
+            [34, 17.34, "smooth"],
+            [35, 9.6, "smooth"],
+            [36, -4.1, "smooth"],
+            [37, -16.03, "smooth"],
+            [38, -20.97, "smooth"],
+            [39, -20.96, "smooth"],
+            [40, -17.31, "smooth"],
+            [41, -8.7, "smooth"],
+            [42, 3.85, "smooth"],
+            [43, 12.76, "smooth"],
+            [44, 15.33, "smooth"],
+            [45, 12.23, "smooth"],
+            [46, 2.49, "smooth"],
+            [47, -9.26, "smooth"],
+            [48, -16.16, "smooth"],
+            [49, -17.8, "smooth"],
+            [54, 5.8, "smooth"]
+          ]
+        },
+        "wbft5": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [9, 0.53, "smooth"],
+            [13, 2.95, "smooth"],
+            [16, -1.59, "smooth"],
+            [20, -15.46, "smooth"],
+            [28, 10.71, "smooth"],
+            [30, 21.79, "smooth"],
+            [32, 25.4, "smooth"],
+            [36, 11.72, "smooth"],
+            [38, -13.14, "smooth"],
+            [40, -21.73, "smooth"],
+            [42, -13.68, "smooth"],
+            [44, 9.15, "smooth"],
+            [45, 15.06, "smooth"],
+            [46, 15.18, "smooth"],
+            [49, -13.18, "smooth"],
+            [51, -18.02, "smooth"],
+            [53, -7.7, "smooth"],
+            [54, 0.13, "smooth"]
+          ]
+        },
+        "wbft6": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [10, 0.43, "smooth"],
+            [15, 2.83, "smooth"],
+            [18, -4.3, "smooth"],
+            [20, -13.21, "smooth"],
+            [22, -15.86, "smooth"],
+            [29, 11.44, "smooth"],
+            [31, 22.17, "smooth"],
+            [33, 25.27, "smooth"],
+            [36, 18.4, "smooth"],
+            [37, 13.07, "smooth"],
+            [38, 3.61, "smooth"],
+            [39, -9.85, "smooth"],
+            [40, -18.92, "smooth"],
+            [41, -21.95, "smooth"],
+            [43, -16.95, "smooth"],
+            [44, -8.37, "smooth"],
+            [45, 4.11, "smooth"],
+            [46, 13.26, "smooth"],
+            [47, 16.2, "smooth"],
+            [48, 13.89, "smooth"],
+            [49, 4.92, "smooth"],
+            [50, -7.95, "smooth"],
+            [51, -16.44, "smooth"],
+            [52, -19.11, "smooth"],
+            [53, -17.64, "smooth"],
+            [54, -12.68, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:abd1",
+      "curves": {
+        "abd2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.69, "smooth"],
+            [13, -6.13, "smooth"],
+            [19, 1.58, "smooth"],
+            [21, -1.61, "smooth"],
+            [22, -0.06, "smooth"],
+            [23, 1.15, "smooth"],
+            [24, 20.47, "smooth"],
+            [25, 14.65, "smooth"],
+            [26, 4.36, "smooth"],
+            [27, 25.06, "smooth"],
+            [29, 4.39, "smooth"],
+            [30, -13.67, "smooth"],
+            [31, -13.23, "smooth"],
+            [32, -7.12, "smooth"],
+            [33, 5.11, "smooth"],
+            [34, 6.58, "smooth"],
+            [36, 0.75, "smooth"],
+            [39, -4.87, "smooth"],
+            [43, 1.06, "smooth"],
+            [50, -4.12, "smooth"],
+            [54, -2, "smooth"]
+          ]
+        },
+        "abd3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 1.62, "smooth"],
+            [14, -6.35, "smooth"],
+            [17, -3.35, "smooth"],
+            [20, 1.7, "smooth"],
+            [23, -0.45, "smooth"],
+            [24, 4.36, "smooth"],
+            [25, 10.4, "smooth"],
+            [26, 13.99, "smooth"],
+            [27, 18.18, "smooth"],
+            [29, 16.87, "smooth"],
+            [30, 9.64, "smooth"],
+            [31, -3.31, "smooth"],
+            [32, -12.46, "smooth"],
+            [33, -13.31, "smooth"],
+            [34, -6.36, "smooth"],
+            [36, 6.88, "smooth"],
+            [37, 6.18, "smooth"],
+            [39, -2.66, "smooth"],
+            [41, -6.16, "smooth"],
+            [45, 1.89, "smooth"],
+            [49, -2.91, "smooth"],
+            [52, -4.58, "smooth"],
+            [54, -3.34, "smooth"]
+          ]
+        },
+        "abd4": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [6, 1.5, "smooth"],
+            [15, -6.51, "smooth"],
+            [18, -4.05, "smooth"],
+            [22, 2.18, "smooth"],
+            [24, 0.91, "smooth"],
+            [26, 7.55, "smooth"],
+            [27, 13.36, "smooth"],
+            [29, 19.19, "smooth"],
+            [31, 12.72, "smooth"],
+            [34, -14.36, "smooth"],
+            [35, -13.08, "smooth"],
+            [36, -5.74, "smooth"],
+            [38, 8, "smooth"],
+            [39, 7.41, "smooth"],
+            [41, -3.21, "smooth"],
+            [42, -6.94, "smooth"],
+            [43, -7.37, "smooth"],
+            [45, -1.35, "smooth"],
+            [47, 2.96, "smooth"],
+            [50, -2.13, "smooth"],
+            [53, -5.39, "smooth"],
+            [54, -4.86, "smooth"]
+          ]
+        },
+        "abd5": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 0.44, "smooth"],
+            [8, 1.54, "smooth"],
+            [16, -6.77, "smooth"],
+            [18, -6.04, "smooth"],
+            [20, -2.7, "smooth"],
+            [23, 2.68, "smooth"],
+            [25, 2.13, "smooth"],
+            [27, 6.07, "smooth"],
+            [30, 19.23, "smooth"],
+            [31, 18.86, "smooth"],
+            [32, 15.21, "smooth"],
+            [33, 7.07, "smooth"],
+            [34, -4.65, "smooth"],
+            [35, -13.39, "smooth"],
+            [36, -16, "smooth"],
+            [37, -12.52, "smooth"],
+            [38, -3.82, "smooth"],
+            [40, 9.73, "smooth"],
+            [41, 8.35, "smooth"],
+            [42, 2.47, "smooth"],
+            [43, -4.33, "smooth"],
+            [44, -8.41, "smooth"],
+            [45, -8.52, "smooth"],
+            [47, -0.71, "smooth"],
+            [49, 4.14, "smooth"],
+            [54, -6.48, "smooth"]
+          ]
+        },
+        "abd6": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [6, 0.35, "smooth"],
+            [9, 1.49, "smooth"],
+            [12, -0.46, "smooth"],
+            [17, -7.16, "smooth"],
+            [19, -6.51, "smooth"],
+            [21, -3.34, "smooth"],
+            [25, 3.49, "smooth"],
+            [26, 3.29, "smooth"],
+            [28, 5.36, "smooth"],
+            [30, 15.21, "smooth"],
+            [32, 19.48, "smooth"],
+            [34, 10.92, "smooth"],
+            [37, -16.88, "smooth"],
+            [38, -16.73, "smooth"],
+            [39, -10.83, "smooth"],
+            [40, -0.53, "smooth"],
+            [41, 8.36, "smooth"],
+            [42, 11.65, "smooth"],
+            [43, 8.85, "smooth"],
+            [44, 1.5, "smooth"],
+            [46, -10.15, "smooth"],
+            [47, -9.59, "smooth"],
+            [49, 0.33, "smooth"],
+            [50, 4.43, "smooth"],
+            [51, 5.36, "smooth"],
+            [53, -0.78, "smooth"],
+            [54, -4.75, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:ann1",
+      "curves": {
+        "ann2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 2.84, "smooth"],
+            [10, -5.65, "smooth"],
+            [18, 2.05, "smooth"],
+            [21, -2.78, "smooth"],
+            [22, -0.67, "smooth"],
+            [23, 1.24, "smooth"],
+            [24, 28.84, "smooth"],
+            [25, 20.79, "smooth"],
+            [26, 0.45, "smooth"],
+            [27, -11.95, "smooth"],
+            [28, -12.28, "smooth"],
+            [29, -7.17, "smooth"],
+            [30, -9.85, "smooth"],
+            [31, -2.6, "smooth"],
+            [32, 3.65, "smooth"],
+            [33, 11.48, "smooth"],
+            [36, -3.43, "smooth"],
+            [39, -6.91, "smooth"],
+            [45, 2.37, "smooth"],
+            [48, 0.14, "smooth"],
+            [52, 2.54, "smooth"],
+            [54, 1.12, "smooth"]
+          ]
+        },
+        "ann3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 0.84, "smooth"],
+            [6, 3.13, "smooth"],
+            [11, -7.58, "smooth"],
+            [15, -0.71, "smooth"],
+            [19, 2.6, "smooth"],
+            [23, -2.62, "smooth"],
+            [24, 9.73, "smooth"],
+            [25, 16.76, "smooth"],
+            [26, 21.33, "smooth"],
+            [27, 15.75, "smooth"],
+            [28, -0.59, "smooth"],
+            [29, -14.87, "smooth"],
+            [30, -19.68, "smooth"],
+            [31, -17.16, "smooth"],
+            [32, -8.52, "smooth"],
+            [33, 3.96, "smooth"],
+            [34, 13.48, "smooth"],
+            [35, 15.76, "smooth"],
+            [36, 10.63, "smooth"],
+            [37, 0.56, "smooth"],
+            [39, -12.83, "smooth"],
+            [40, -12.57, "smooth"],
+            [41, -9.45, "smooth"],
+            [43, -1.04, "smooth"],
+            [44, 2.28, "smooth"],
+            [46, 4.32, "smooth"],
+            [48, 0.91, "smooth"],
+            [50, -0.77, "smooth"],
+            [52, 1.97, "smooth"],
+            [54, 3.21, "smooth"]
+          ]
+        },
+        "ann4": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 0.73, "smooth"],
+            [7, 3.4, "smooth"],
+            [12, -9.3, "smooth"],
+            [13, -9.4, "smooth"],
+            [16, -0.05, "smooth"],
+            [19, 4.08, "smooth"],
+            [22, -0.12, "smooth"],
+            [23, -2.31, "smooth"],
+            [24, -2.01, "smooth"],
+            [25, 4.88, "smooth"],
+            [27, 20.98, "smooth"],
+            [28, 20.49, "smooth"],
+            [29, 9.79, "smooth"],
+            [30, -10.06, "smooth"],
+            [31, -22.77, "smooth"],
+            [32, -25.41, "smooth"],
+            [33, -19.8, "smooth"],
+            [34, -3.54, "smooth"],
+            [35, 14.77, "smooth"],
+            [36, 22.77, "smooth"],
+            [37, 21.53, "smooth"],
+            [38, 10.94, "smooth"],
+            [39, -6.19, "smooth"],
+            [40, -18.14, "smooth"],
+            [41, -21.35, "smooth"],
+            [43, -9.46, "smooth"],
+            [44, 0.39, "smooth"],
+            [46, 9.78, "smooth"],
+            [51, -3.31, "smooth"],
+            [53, 0.72, "smooth"],
+            [54, 3.45, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:anf1",
+      "curves": {
+        "anf2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 2.84, "smooth"],
+            [10, -6.47, "smooth"],
+            [17, 2.62, "smooth"],
+            [19, 1.54, "smooth"],
+            [21, -3.17, "smooth"],
+            [22, -0.93, "smooth"],
+            [23, 1.17, "smooth"],
+            [24, 28.88, "smooth"],
+            [25, 20.89, "smooth"],
+            [26, 26.54, "smooth"],
+            [27, -16.64, "smooth"],
+            [28, -23.63, "smooth"],
+            [29, -17.89, "smooth"],
+            [30, -13.87, "smooth"],
+            [31, -0.39, "smooth"],
+            [32, 8.64, "smooth"],
+            [33, 15.41, "smooth"],
+            [35, 1.29, "smooth"],
+            [37, -7.54, "smooth"],
+            [41, -4.59, "smooth"],
+            [44, 2.08, "smooth"],
+            [48, -1.18, "smooth"],
+            [52, 2.69, "smooth"],
+            [54, 1.82, "smooth"]
+          ]
+        },
+        "anf3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [6, 3.13, "smooth"],
+            [11, -8.37, "smooth"],
+            [18, 3.57, "smooth"],
+            [23, -3.27, "smooth"],
+            [24, 9.42, "smooth"],
+            [25, 16.79, "smooth"],
+            [26, 26.96, "smooth"],
+            [27, 23.66, "smooth"],
+            [28, 5.17, "smooth"],
+            [29, -17.35, "smooth"],
+            [30, -27.33, "smooth"],
+            [31, -26.38, "smooth"],
+            [32, -14.82, "smooth"],
+            [33, 6.58, "smooth"],
+            [34, 20.33, "smooth"],
+            [35, 22.44, "smooth"],
+            [37, -0.27, "smooth"],
+            [38, -12.55, "smooth"],
+            [39, -16.83, "smooth"],
+            [41, -9.38, "smooth"],
+            [42, -3.34, "smooth"],
+            [43, 1.16, "smooth"],
+            [45, 4.27, "smooth"],
+            [49, -2.3, "smooth"],
+            [54, 3.95, "smooth"]
+          ]
+        },
+        "anf4": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 0.73, "smooth"],
+            [7, 3.4, "smooth"],
+            [13, -10.38, "smooth"],
+            [16, -0.13, "smooth"],
+            [19, 5.54, "smooth"],
+            [22, -0.43, "smooth"],
+            [23, -3.26, "smooth"],
+            [24, -3.16, "smooth"],
+            [25, 4.07, "smooth"],
+            [26, 18.47, "smooth"],
+            [27, 25.18, "smooth"],
+            [28, 25.35, "smooth"],
+            [29, 16.26, "smooth"],
+            [30, -11.25, "smooth"],
+            [31, -28.09, "smooth"],
+            [32, -31.2, "smooth"],
+            [33, -27.28, "smooth"],
+            [34, -7.01, "smooth"],
+            [35, 19.89, "smooth"],
+            [36, 29.14, "smooth"],
+            [37, 28.14, "smooth"],
+            [38, 15.41, "smooth"],
+            [39, -9.01, "smooth"],
+            [40, -23.72, "smooth"],
+            [41, -26.38, "smooth"],
+            [42, -21.13, "smooth"],
+            [43, -8.75, "smooth"],
+            [44, 4.68, "smooth"],
+            [45, 11.92, "smooth"],
+            [46, 12.47, "smooth"],
+            [47, 8.4, "smooth"],
+            [50, -5.75, "smooth"],
+            [52, -2.72, "smooth"],
+            [54, 4.55, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:leg11",
+      "curves": {
+        "leg12": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.17, "smooth"],
+            [6, -2.88, "smooth"],
+            [8, -1.46, "smooth"],
+            [12, -4.96, "smooth"],
+            [18, 2.49, "smooth"],
+            [21, -2.74, "smooth"],
+            [22, -0.81, "smooth"],
+            [23, 1.06, "smooth"],
+            [24, 20.62, "smooth"],
+            [25, 13.84, "smooth"],
+            [26, 34.49, "smooth"],
+            [27, 22.58, "smooth"],
+            [28, -4.19, "smooth"],
+            [30, -25.94, "smooth"],
+            [31, -16.62, "smooth"],
+            [32, -21.23, "smooth"],
+            [33, 1.23, "smooth"],
+            [34, 13.5, "smooth"],
+            [35, 27.13, "smooth"],
+            [36, 18.07, "smooth"],
+            [37, -0.05, "smooth"],
+            [38, -12.88, "smooth"],
+            [39, -15.34, "smooth"],
+            [41, -2.44, "smooth"],
+            [43, 6.25, "smooth"],
+            [46, -3.38, "smooth"],
+            [48, -6.69, "smooth"],
+            [54, -0.03, "smooth"]
+          ]
+        },
+        "leg13": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.04, "smooth"],
+            [8, -3.4, "smooth"],
+            [10, -2.38, "smooth"],
+            [14, -5.1, "smooth"],
+            [19, 3.92, "smooth"],
+            [23, -3, "smooth"],
+            [24, 2.87, "smooth"],
+            [25, 10.89, "smooth"],
+            [26, 29.83, "smooth"],
+            [27, 27.69, "smooth"],
+            [28, 25.6, "smooth"],
+            [29, 10.8, "smooth"],
+            [30, -16.82, "smooth"],
+            [32, -30.78, "smooth"],
+            [33, -25.63, "smooth"],
+            [34, -9.43, "smooth"],
+            [35, 18.61, "smooth"],
+            [36, 27.95, "smooth"],
+            [37, 28.41, "smooth"],
+            [38, 17.56, "smooth"],
+            [39, -6.09, "smooth"],
+            [40, -21.7, "smooth"],
+            [41, -24.23, "smooth"],
+            [42, -16.8, "smooth"],
+            [43, -1.41, "smooth"],
+            [44, 11.4, "smooth"],
+            [45, 14.98, "smooth"],
+            [49, -12.42, "smooth"],
+            [50, -11.98, "smooth"],
+            [54, 1.49, "smooth"]
+          ]
+        },
+        "leg14": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 0.93, "smooth"],
+            [10, -4.25, "smooth"],
+            [13, -2.93, "smooth"],
+            [16, -4.8, "smooth"],
+            [19, 2.92, "smooth"],
+            [21, 5.4, "smooth"],
+            [24, -3.26, "smooth"],
+            [25, -0.9, "smooth"],
+            [26, 15.61, "smooth"],
+            [28, 29.7, "smooth"],
+            [30, 18.61, "smooth"],
+            [31, -10.98, "smooth"],
+            [32, -30.93, "smooth"],
+            [33, -34.12, "smooth"],
+            [35, -19.64, "smooth"],
+            [36, 14.63, "smooth"],
+            [37, 31.84, "smooth"],
+            [38, 33.68, "smooth"],
+            [39, 29.52, "smooth"],
+            [40, 7.58, "smooth"],
+            [41, -22.05, "smooth"],
+            [42, -30.97, "smooth"],
+            [43, -30.03, "smooth"],
+            [44, -17.95, "smooth"],
+            [45, 7.14, "smooth"],
+            [46, 22.6, "smooth"],
+            [47, 24.56, "smooth"],
+            [48, 15.72, "smooth"],
+            [49, -2.67, "smooth"],
+            [50, -17.31, "smooth"],
+            [51, -21.8, "smooth"],
+            [53, -9.48, "smooth"],
+            [54, 1.04, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:leg21",
+      "curves": {
+        "leg22": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [7, -3.71, "smooth"],
+            [9, -1.58, "smooth"],
+            [13, -3.87, "smooth"],
+            [18, 1.93, "smooth"],
+            [19, 1.88, "smooth"],
+            [21, -2.25, "smooth"],
+            [22, -0.49, "smooth"],
+            [23, 1.12, "smooth"],
+            [24, 20.53, "smooth"],
+            [25, 13.69, "smooth"],
+            [26, 1.12, "smooth"],
+            [27, 29.61, "smooth"],
+            [28, 19.7, "smooth"],
+            [29, -1.67, "smooth"],
+            [30, -22.21, "smooth"],
+            [31, -20.61, "smooth"],
+            [32, -9.9, "smooth"],
+            [33, -10.44, "smooth"],
+            [34, 0.42, "smooth"],
+            [35, 7.6, "smooth"],
+            [36, 20.87, "smooth"],
+            [38, -1.42, "smooth"],
+            [39, -10.58, "smooth"],
+            [40, -11.59, "smooth"],
+            [42, -0.22, "smooth"],
+            [43, 4.07, "smooth"],
+            [44, 4.53, "smooth"],
+            [46, -0.66, "smooth"],
+            [49, -5.51, "smooth"],
+            [54, -1.02, "smooth"]
+          ]
+        },
+        "leg23": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.37, "smooth"],
+            [9, -4.45, "smooth"],
+            [12, -1.66, "smooth"],
+            [15, -3.82, "smooth"],
+            [20, 3.09, "smooth"],
+            [23, -2.08, "smooth"],
+            [25, 10.77, "smooth"],
+            [26, 15.47, "smooth"],
+            [27, 22.32, "smooth"],
+            [28, 20.35, "smooth"],
+            [29, 18.64, "smooth"],
+            [30, 5.2, "smooth"],
+            [31, -13.95, "smooth"],
+            [32, -23.81, "smooth"],
+            [33, -24.62, "smooth"],
+            [35, -4, "smooth"],
+            [36, 13.57, "smooth"],
+            [37, 21.81, "smooth"],
+            [38, 21.85, "smooth"],
+            [40, -6.09, "smooth"],
+            [41, -17.4, "smooth"],
+            [42, -18.53, "smooth"],
+            [44, 1.04, "smooth"],
+            [45, 9.6, "smooth"],
+            [46, 10.98, "smooth"],
+            [48, -1.38, "smooth"],
+            [50, -10.17, "smooth"],
+            [52, -6.25, "smooth"],
+            [54, -0.42, "smooth"]
+          ]
+        },
+        "leg24": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [6, 1.38, "smooth"],
+            [10, -5.48, "smooth"],
+            [14, -1.09, "smooth"],
+            [17, -3.59, "smooth"],
+            [21, 4.29, "smooth"],
+            [23, 1.14, "smooth"],
+            [24, -1.2, "smooth"],
+            [25, 0.47, "smooth"],
+            [26, 7.06, "smooth"],
+            [27, 16.7, "smooth"],
+            [29, 24.2, "smooth"],
+            [31, 10.16, "smooth"],
+            [32, -11.74, "smooth"],
+            [33, -26.06, "smooth"],
+            [34, -29.35, "smooth"],
+            [35, -26.29, "smooth"],
+            [36, -13.13, "smooth"],
+            [37, 11.8, "smooth"],
+            [38, 26.45, "smooth"],
+            [39, 28.87, "smooth"],
+            [40, 23.45, "smooth"],
+            [41, 3.96, "smooth"],
+            [42, -18.18, "smooth"],
+            [43, -26.3, "smooth"],
+            [44, -24.42, "smooth"],
+            [45, -11.71, "smooth"],
+            [46, 7.7, "smooth"],
+            [47, 18.77, "smooth"],
+            [48, 18.94, "smooth"],
+            [50, -4.97, "smooth"],
+            [51, -15.24, "smooth"],
+            [52, -17.78, "smooth"],
+            [53, -14.01, "smooth"],
+            [54, -6.22, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:leg31",
+      "curves": {
+        "leg32": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [8, -4.16, "smooth"],
+            [11, -1.41, "smooth"],
+            [14, -2.7, "smooth"],
+            [19, 1.4, "smooth"],
+            [21, -1.91, "smooth"],
+            [22, -0.07, "smooth"],
+            [23, 1.39, "smooth"],
+            [24, 20.57, "smooth"],
+            [27, -6.87, "smooth"],
+            [28, 26.48, "smooth"],
+            [29, 18.98, "smooth"],
+            [30, -7.68, "smooth"],
+            [31, -16.35, "smooth"],
+            [32, -13.75, "smooth"],
+            [33, 0.39, "smooth"],
+            [34, -9.08, "smooth"],
+            [35, -3.51, "smooth"],
+            [36, 2, "smooth"],
+            [37, 14.77, "smooth"],
+            [39, -0.99, "smooth"],
+            [40, -7.24, "smooth"],
+            [41, -7.53, "smooth"],
+            [42, -3.76, "smooth"],
+            [44, 2.65, "smooth"],
+            [50, -4.35, "smooth"],
+            [54, -1.88, "smooth"]
+          ]
+        },
+        "leg33": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 1.58, "smooth"],
+            [9, -5.29, "smooth"],
+            [13, -0.6, "smooth"],
+            [16, -2.64, "smooth"],
+            [20, 2.05, "smooth"],
+            [23, -1.17, "smooth"],
+            [24, 4.09, "smooth"],
+            [26, 15.38, "smooth"],
+            [27, 11.42, "smooth"],
+            [29, 9.93, "smooth"],
+            [30, 12.11, "smooth"],
+            [33, -16.43, "smooth"],
+            [34, -15.66, "smooth"],
+            [35, -10.88, "smooth"],
+            [36, -3.96, "smooth"],
+            [37, 5.19, "smooth"],
+            [38, 12.78, "smooth"],
+            [39, 14.59, "smooth"],
+            [41, -2.75, "smooth"],
+            [42, -10.92, "smooth"],
+            [43, -12.04, "smooth"],
+            [45, 0.71, "smooth"],
+            [46, 5.89, "smooth"],
+            [47, 6.42, "smooth"],
+            [49, -1.89, "smooth"],
+            [51, -7.39, "smooth"],
+            [53, -4.79, "smooth"],
+            [54, -2.58, "smooth"]
+          ]
+        },
+        "leg34": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 0.23, "smooth"],
+            [6, 1.65, "smooth"],
+            [8, -0.58, "smooth"],
+            [11, -6.5, "smooth"],
+            [15, 0.74, "smooth"],
+            [18, -2.7, "smooth"],
+            [22, 2.64, "smooth"],
+            [24, 0.41, "smooth"],
+            [28, 15.78, "smooth"],
+            [31, 9.12, "smooth"],
+            [32, 3.9, "smooth"],
+            [33, -6.43, "smooth"],
+            [34, -15.84, "smooth"],
+            [35, -19.81, "smooth"],
+            [36, -17.8, "smooth"],
+            [37, -9.53, "smooth"],
+            [38, 3.9, "smooth"],
+            [39, 15.49, "smooth"],
+            [40, 19.79, "smooth"],
+            [41, 16.68, "smooth"],
+            [42, 4.98, "smooth"],
+            [44, -17.72, "smooth"],
+            [45, -16.99, "smooth"],
+            [46, -8.27, "smooth"],
+            [47, 4.01, "smooth"],
+            [48, 11.75, "smooth"],
+            [49, 11.86, "smooth"],
+            [51, -4.11, "smooth"],
+            [52, -10.88, "smooth"],
+            [53, -12.62, "smooth"],
+            [54, -9.91, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:leg41",
+      "curves": {
+        "leg42": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [7, -3.71, "smooth"],
+            [10, -1.48, "smooth"],
+            [13, -2.93, "smooth"],
+            [18, 1.77, "smooth"],
+            [19, 1.57, "smooth"],
+            [21, -2.41, "smooth"],
+            [22, -0.48, "smooth"],
+            [23, 1.22, "smooth"],
+            [24, 20.61, "smooth"],
+            [25, 13.75, "smooth"],
+            [26, 1.12, "smooth"],
+            [27, 22.89, "smooth"],
+            [29, -2.36, "smooth"],
+            [30, -19.28, "smooth"],
+            [31, -16.77, "smooth"],
+            [32, -6.9, "smooth"],
+            [33, -2.61, "smooth"],
+            [34, 3.96, "smooth"],
+            [35, 6.33, "smooth"],
+            [36, 12.97, "smooth"],
+            [37, 5.81, "smooth"],
+            [39, -8.47, "smooth"],
+            [40, -8.14, "smooth"],
+            [41, -4.1, "smooth"],
+            [43, 3.48, "smooth"],
+            [47, -2.98, "smooth"],
+            [49, -4.22, "smooth"],
+            [54, -0.75, "smooth"]
+          ]
+        },
+        "leg43": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.37, "smooth"],
+            [9, -4.44, "smooth"],
+            [12, -1.13, "smooth"],
+            [15, -2.73, "smooth"],
+            [20, 2.55, "smooth"],
+            [23, -2.15, "smooth"],
+            [25, 11.04, "smooth"],
+            [27, 17.83, "smooth"],
+            [28, 16.31, "smooth"],
+            [29, 13.53, "smooth"],
+            [30, 1.56, "smooth"],
+            [31, -13.31, "smooth"],
+            [32, -20.89, "smooth"],
+            [33, -19.7, "smooth"],
+            [34, -10.77, "smooth"],
+            [35, 2.37, "smooth"],
+            [36, 12.94, "smooth"],
+            [37, 16.99, "smooth"],
+            [38, 13.94, "smooth"],
+            [39, 3.62, "smooth"],
+            [41, -14.21, "smooth"],
+            [42, -12.84, "smooth"],
+            [43, -5.59, "smooth"],
+            [45, 8.09, "smooth"],
+            [46, 7.72, "smooth"],
+            [48, -2.44, "smooth"],
+            [50, -7.81, "smooth"],
+            [54, -0.24, "smooth"]
+          ]
+        },
+        "leg44": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [6, 1.38, "smooth"],
+            [10, -5.46, "smooth"],
+            [14, -0.27, "smooth"],
+            [17, -2.46, "smooth"],
+            [21, 3.48, "smooth"],
+            [24, -1.43, "smooth"],
+            [25, 0.73, "smooth"],
+            [26, 7.59, "smooth"],
+            [27, 15.37, "smooth"],
+            [28, 19.87, "smooth"],
+            [29, 20.39, "smooth"],
+            [30, 16.28, "smooth"],
+            [31, 5.19, "smooth"],
+            [32, -12.3, "smooth"],
+            [33, -23.15, "smooth"],
+            [34, -25.35, "smooth"],
+            [35, -20.41, "smooth"],
+            [36, -5.27, "smooth"],
+            [37, 13.68, "smooth"],
+            [38, 23.05, "smooth"],
+            [39, 23.2, "smooth"],
+            [40, 14.37, "smooth"],
+            [41, -3.51, "smooth"],
+            [42, -17.72, "smooth"],
+            [43, -21.79, "smooth"],
+            [44, -17.07, "smooth"],
+            [47, 15.67, "smooth"],
+            [48, 13.33, "smooth"],
+            [49, 4.23, "smooth"],
+            [50, -6.56, "smooth"],
+            [51, -12.97, "smooth"],
+            [52, -13.53, "smooth"],
+            [53, -9.46, "smooth"],
+            [54, -3.22, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:leg51",
+      "curves": {
+        "leg52": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [8, -4.16, "smooth"],
+            [9, -2.75, "smooth"],
+            [11, -1.1, "smooth"],
+            [13, -1.78, "smooth"],
+            [16, -0.47, "smooth"],
+            [18, 1.29, "smooth"],
+            [19, 1.24, "smooth"],
+            [21, -2.23, "smooth"],
+            [22, -0.24, "smooth"],
+            [23, 1.39, "smooth"],
+            [24, 20.64, "smooth"],
+            [26, 1.04, "smooth"],
+            [27, -6.86, "smooth"],
+            [28, 18.38, "smooth"],
+            [29, 12.54, "smooth"],
+            [30, -8.34, "smooth"],
+            [31, -12.89, "smooth"],
+            [32, -9.24, "smooth"],
+            [33, 3.53, "smooth"],
+            [34, -1.17, "smooth"],
+            [35, 0.03, "smooth"],
+            [36, 0.7, "smooth"],
+            [37, 5.76, "smooth"],
+            [38, 1.85, "smooth"],
+            [40, -5.06, "smooth"],
+            [44, 2.05, "smooth"],
+            [47, -1.48, "smooth"],
+            [50, -3.05, "smooth"],
+            [54, -1.34, "smooth"]
+          ]
+        },
+        "leg53": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 1.58, "smooth"],
+            [9, -5.29, "smooth"],
+            [13, -0.07, "smooth"],
+            [16, -1.55, "smooth"],
+            [20, 1.74, "smooth"],
+            [23, -1.54, "smooth"],
+            [24, 4.04, "smooth"],
+            [26, 15.62, "smooth"],
+            [28, 5.44, "smooth"],
+            [29, 4.49, "smooth"],
+            [30, 5.62, "smooth"],
+            [31, 0.03, "smooth"],
+            [32, -8.35, "smooth"],
+            [33, -12.18, "smooth"],
+            [35, -2.45, "smooth"],
+            [36, 2.48, "smooth"],
+            [38, 6.31, "smooth"],
+            [42, -7.03, "smooth"],
+            [46, 4.21, "smooth"],
+            [49, -2.97, "smooth"],
+            [51, -4.91, "smooth"],
+            [54, -1.56, "smooth"]
+          ]
+        },
+        "leg54": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 0.23, "smooth"],
+            [6, 1.65, "smooth"],
+            [8, -0.58, "smooth"],
+            [11, -6.48, "smooth"],
+            [15, 1.56, "smooth"],
+            [18, -1.56, "smooth"],
+            [22, 1.82, "smooth"],
+            [24, -0.25, "smooth"],
+            [27, 14.04, "smooth"],
+            [28, 15.56, "smooth"],
+            [30, 6.68, "smooth"],
+            [32, -2.77, "smooth"],
+            [34, -12.44, "smooth"],
+            [35, -12.47, "smooth"],
+            [37, 0.34, "smooth"],
+            [38, 7.41, "smooth"],
+            [39, 10.65, "smooth"],
+            [40, 9.26, "smooth"],
+            [43, -9.49, "smooth"],
+            [44, -10.27, "smooth"],
+            [46, 0.59, "smooth"],
+            [47, 6.11, "smooth"],
+            [48, 7.54, "smooth"],
+            [50, -0.83, "smooth"],
+            [52, -8.21, "smooth"],
+            [53, -7.55, "smooth"],
+            [54, -4.81, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:leg61",
+      "curves": {
+        "leg62": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [6, -1.33, "smooth"],
+            [8, -4.57, "smooth"],
+            [11, -1.14, "smooth"],
+            [13, -0.49, "smooth"],
+            [15, -0.67, "smooth"],
+            [18, 0.9, "smooth"],
+            [19, 0.89, "smooth"],
+            [21, -2.31, "smooth"],
+            [22, -0.13, "smooth"],
+            [23, 1.55, "smooth"],
+            [24, 20.73, "smooth"],
+            [26, 1.01, "smooth"],
+            [27, -6.91, "smooth"],
+            [28, -7.03, "smooth"],
+            [29, 15.83, "smooth"],
+            [30, 3.37, "smooth"],
+            [32, -5.33, "smooth"],
+            [33, 1.99, "smooth"],
+            [34, 2.52, "smooth"],
+            [35, -2.84, "smooth"],
+            [36, -3.22, "smooth"],
+            [37, -2.75, "smooth"],
+            [38, 0.55, "smooth"],
+            [40, -1.5, "smooth"],
+            [44, 0.81, "smooth"],
+            [47, -1.03, "smooth"],
+            [52, -2.08, "smooth"],
+            [54, -1.61, "smooth"]
+          ]
+        },
+        "leg63": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [5, 1.64, "smooth"],
+            [10, -5.66, "smooth"],
+            [14, 1.01, "smooth"],
+            [17, -0.49, "smooth"],
+            [20, 0.7, "smooth"],
+            [23, -1.28, "smooth"],
+            [24, 4.53, "smooth"],
+            [26, 15.78, "smooth"],
+            [27, 11.6, "smooth"],
+            [29, -5.98, "smooth"],
+            [30, -3.29, "smooth"],
+            [31, 1.77, "smooth"],
+            [32, 2.48, "smooth"],
+            [33, 0.27, "smooth"],
+            [34, -0.53, "smooth"],
+            [35, -0.27, "smooth"],
+            [38, -3.1, "smooth"],
+            [41, -0.19, "smooth"],
+            [43, -0.43, "smooth"],
+            [46, 0.72, "smooth"],
+            [51, -2.4, "smooth"],
+            [54, -1.93, "smooth"]
+          ]
+        },
+        "leg64": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 0.23, "smooth"],
+            [6, 1.72, "smooth"],
+            [8, 0.06, "smooth"],
+            [9, -2.37, "smooth"],
+            [11, -6.72, "smooth"],
+            [12, -6.47, "smooth"],
+            [13, -4.19, "smooth"],
+            [14, -0.83, "smooth"],
+            [16, 3.05, "smooth"],
+            [20, -1.12, "smooth"],
+            [22, -0.04, "smooth"],
+            [23, -0.24, "smooth"],
+            [24, -0.1, "smooth"],
+            [25, 3.12, "smooth"],
+            [26, 9.61, "smooth"],
+            [27, 14.72, "smooth"],
+            [28, 15.17, "smooth"],
+            [31, -8.19, "smooth"],
+            [32, -7.53, "smooth"],
+            [33, -2.74, "smooth"],
+            [35, 3.25, "smooth"],
+            [37, 0.15, "smooth"],
+            [39, -4.21, "smooth"],
+            [40, -4.05, "smooth"],
+            [42, -0.36, "smooth"],
+            [44, 1, "smooth"],
+            [49, -0.49, "smooth"],
+            [53, -2.97, "smooth"],
+            [54, -2.61, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:tuft11",
+      "curves": {
+        "tuft12": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.4, "smooth"],
+            [5, -0.85, "smooth"],
+            [8, -2.38, "smooth"],
+            [17, 1.66, "smooth"],
+            [19, 0.45, "smooth"],
+            [21, -2.85, "smooth"],
+            [22, -0.39, "smooth"],
+            [23, 1.59, "smooth"],
+            [24, 28.95, "smooth"],
+            [25, 20.82, "smooth"],
+            [26, -7.47, "smooth"],
+            [27, -16.46, "smooth"],
+            [28, -12.75, "smooth"],
+            [29, -4.6, "smooth"],
+            [30, -6.72, "smooth"],
+            [31, -0.49, "smooth"],
+            [32, 4.06, "smooth"],
+            [33, 10.74, "smooth"],
+            [35, 0.95, "smooth"],
+            [37, -5.74, "smooth"],
+            [43, 2.06, "smooth"],
+            [45, -1.07, "smooth"],
+            [47, -2.39, "smooth"],
+            [53, 0.73, "smooth"],
+            [54, 0.64, "smooth"]
+          ]
+        },
+        "tuft13": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.25, "smooth"],
+            [9, -3.39, "smooth"],
+            [18, 1.97, "smooth"],
+            [20, 0.58, "smooth"],
+            [22, -2.69, "smooth"],
+            [23, -2.36, "smooth"],
+            [24, 10.46, "smooth"],
+            [26, 20.79, "smooth"],
+            [27, 11.58, "smooth"],
+            [28, -6.56, "smooth"],
+            [29, -18.39, "smooth"],
+            [30, -19.67, "smooth"],
+            [33, 7.49, "smooth"],
+            [34, 14.08, "smooth"],
+            [35, 14.17, "smooth"],
+            [37, -1.6, "smooth"],
+            [38, -9.06, "smooth"],
+            [39, -11.54, "smooth"],
+            [41, -4.31, "smooth"],
+            [42, 1.15, "smooth"],
+            [43, 4.75, "smooth"],
+            [44, 5.44, "smooth"],
+            [48, -4.46, "smooth"],
+            [53, 1.94, "smooth"],
+            [54, 1.73, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:tuft21",
+      "curves": {
+        "tuft22": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [7, -3.47, "smooth"],
+            [17, 2.04, "smooth"],
+            [19, 0.32, "smooth"],
+            [21, -3.17, "smooth"],
+            [22, -0.54, "smooth"],
+            [23, 1.61, "smooth"],
+            [24, 29, "smooth"],
+            [25, 20.91, "smooth"],
+            [26, 1.92, "smooth"],
+            [27, -22.15, "smooth"],
+            [28, -19.49, "smooth"],
+            [29, -8.44, "smooth"],
+            [30, -6.11, "smooth"],
+            [31, 2.57, "smooth"],
+            [32, 7.08, "smooth"],
+            [33, 12.24, "smooth"],
+            [35, -0.03, "smooth"],
+            [37, -6.37, "smooth"],
+            [42, 2.06, "smooth"],
+            [47, -2.51, "smooth"],
+            [52, 1.27, "smooth"],
+            [54, 1.03, "smooth"]
+          ]
+        },
+        "tuft23": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.39, "smooth"],
+            [6, 0.22, "smooth"],
+            [9, -4.58, "smooth"],
+            [12, -1.33, "smooth"],
+            [17, 2.29, "smooth"],
+            [20, 0.42, "smooth"],
+            [22, -3.14, "smooth"],
+            [23, -2.71, "smooth"],
+            [24, 10.41, "smooth"],
+            [25, 17.41, "smooth"],
+            [26, 21.86, "smooth"],
+            [27, 13.26, "smooth"],
+            [28, -6.78, "smooth"],
+            [29, -21.24, "smooth"],
+            [30, -24, "smooth"],
+            [34, 18.25, "smooth"],
+            [35, 16.88, "smooth"],
+            [36, 8.1, "smooth"],
+            [37, -3.77, "smooth"],
+            [38, -11.66, "smooth"],
+            [39, -13.22, "smooth"],
+            [43, 5.7, "smooth"],
+            [44, 5.67, "smooth"],
+            [45, 3.08, "smooth"],
+            [48, -4.78, "smooth"],
+            [53, 2.63, "smooth"],
+            [54, 2.33, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:tuft31",
+      "curves": {
+        "tuft32": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.4, "smooth"],
+            [5, -0.85, "smooth"],
+            [8, -2.38, "smooth"],
+            [17, 1.66, "smooth"],
+            [19, 0.45, "smooth"],
+            [21, -2.85, "smooth"],
+            [22, -0.39, "smooth"],
+            [23, 1.59, "smooth"],
+            [24, 28.95, "smooth"],
+            [25, 20.82, "smooth"],
+            [26, -7.47, "smooth"],
+            [27, -16.46, "smooth"],
+            [28, -12.75, "smooth"],
+            [29, -4.6, "smooth"],
+            [30, -6.72, "smooth"],
+            [31, -0.49, "smooth"],
+            [32, 4.06, "smooth"],
+            [33, 10.74, "smooth"],
+            [35, 0.95, "smooth"],
+            [37, -5.74, "smooth"],
+            [43, 2.06, "smooth"],
+            [45, -1.07, "smooth"],
+            [47, -2.39, "smooth"],
+            [53, 0.73, "smooth"],
+            [54, 0.64, "smooth"]
+          ]
+        },
+        "tuft33": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.25, "smooth"],
+            [9, -3.39, "smooth"],
+            [18, 1.97, "smooth"],
+            [20, 0.58, "smooth"],
+            [22, -2.69, "smooth"],
+            [23, -2.36, "smooth"],
+            [24, 10.46, "smooth"],
+            [26, 20.79, "smooth"],
+            [27, 11.58, "smooth"],
+            [28, -6.56, "smooth"],
+            [29, -18.39, "smooth"],
+            [30, -19.67, "smooth"],
+            [33, 7.49, "smooth"],
+            [34, 14.08, "smooth"],
+            [35, 14.17, "smooth"],
+            [37, -1.6, "smooth"],
+            [38, -9.06, "smooth"],
+            [39, -11.54, "smooth"],
+            [41, -4.31, "smooth"],
+            [42, 1.15, "smooth"],
+            [43, 4.75, "smooth"],
+            [44, 5.44, "smooth"],
+            [48, -4.46, "smooth"],
+            [53, 1.94, "smooth"],
+            [54, 1.73, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:tuft41",
+      "curves": {
+        "tuft42": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [7, -3.47, "smooth"],
+            [17, 2.04, "smooth"],
+            [19, 0.32, "smooth"],
+            [21, -3.17, "smooth"],
+            [22, -0.54, "smooth"],
+            [23, 1.61, "smooth"],
+            [24, 29, "smooth"],
+            [25, 20.91, "smooth"],
+            [26, 1.92, "smooth"],
+            [27, -22.15, "smooth"],
+            [28, -19.49, "smooth"],
+            [29, -8.44, "smooth"],
+            [30, -6.11, "smooth"],
+            [31, 2.57, "smooth"],
+            [32, 7.08, "smooth"],
+            [33, 12.24, "smooth"],
+            [35, -0.03, "smooth"],
+            [37, -6.37, "smooth"],
+            [42, 2.06, "smooth"],
+            [47, -2.51, "smooth"],
+            [52, 1.27, "smooth"],
+            [54, 1.03, "smooth"]
+          ]
+        },
+        "tuft43": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.39, "smooth"],
+            [6, 0.22, "smooth"],
+            [9, -4.58, "smooth"],
+            [12, -1.33, "smooth"],
+            [17, 2.29, "smooth"],
+            [20, 0.42, "smooth"],
+            [22, -3.14, "smooth"],
+            [23, -2.71, "smooth"],
+            [24, 10.41, "smooth"],
+            [25, 17.41, "smooth"],
+            [26, 21.86, "smooth"],
+            [27, 13.26, "smooth"],
+            [28, -6.78, "smooth"],
+            [29, -21.24, "smooth"],
+            [30, -24, "smooth"],
+            [34, 18.25, "smooth"],
+            [35, 16.88, "smooth"],
+            [36, 8.1, "smooth"],
+            [37, -3.77, "smooth"],
+            [38, -11.66, "smooth"],
+            [39, -13.22, "smooth"],
+            [43, 5.7, "smooth"],
+            [44, 5.67, "smooth"],
+            [45, 3.08, "smooth"],
+            [48, -4.78, "smooth"],
+            [53, 2.63, "smooth"],
+            [54, 2.33, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:tuft51",
+      "curves": {
+        "tuft52": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.4, "smooth"],
+            [5, -0.85, "smooth"],
+            [8, -2.38, "smooth"],
+            [17, 1.66, "smooth"],
+            [19, 0.45, "smooth"],
+            [21, -2.85, "smooth"],
+            [22, -0.39, "smooth"],
+            [23, 1.59, "smooth"],
+            [24, 28.95, "smooth"],
+            [25, 20.82, "smooth"],
+            [26, -7.47, "smooth"],
+            [27, -16.46, "smooth"],
+            [28, -12.75, "smooth"],
+            [29, -4.6, "smooth"],
+            [30, -6.72, "smooth"],
+            [31, -0.49, "smooth"],
+            [32, 4.06, "smooth"],
+            [33, 10.74, "smooth"],
+            [35, 0.95, "smooth"],
+            [37, -5.74, "smooth"],
+            [43, 2.06, "smooth"],
+            [45, -1.07, "smooth"],
+            [47, -2.39, "smooth"],
+            [53, 0.73, "smooth"],
+            [54, 0.64, "smooth"]
+          ]
+        },
+        "tuft53": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.25, "smooth"],
+            [9, -3.39, "smooth"],
+            [18, 1.97, "smooth"],
+            [20, 0.58, "smooth"],
+            [22, -2.69, "smooth"],
+            [23, -2.36, "smooth"],
+            [24, 10.46, "smooth"],
+            [26, 20.79, "smooth"],
+            [27, 11.58, "smooth"],
+            [28, -6.56, "smooth"],
+            [29, -18.39, "smooth"],
+            [30, -19.67, "smooth"],
+            [33, 7.49, "smooth"],
+            [34, 14.08, "smooth"],
+            [35, 14.17, "smooth"],
+            [37, -1.6, "smooth"],
+            [38, -9.06, "smooth"],
+            [39, -11.54, "smooth"],
+            [41, -4.31, "smooth"],
+            [42, 1.15, "smooth"],
+            [43, 4.75, "smooth"],
+            [44, 5.44, "smooth"],
+            [48, -4.46, "smooth"],
+            [53, 1.94, "smooth"],
+            [54, 1.73, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:tuft61",
+      "curves": {
+        "tuft62": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 1.6, "smooth"],
+            [7, -3.47, "smooth"],
+            [17, 2.04, "smooth"],
+            [19, 0.32, "smooth"],
+            [21, -3.17, "smooth"],
+            [22, -0.54, "smooth"],
+            [23, 1.61, "smooth"],
+            [24, 29, "smooth"],
+            [25, 20.91, "smooth"],
+            [26, 1.92, "smooth"],
+            [27, -22.15, "smooth"],
+            [28, -19.49, "smooth"],
+            [29, -8.44, "smooth"],
+            [30, -6.11, "smooth"],
+            [31, 2.57, "smooth"],
+            [32, 7.08, "smooth"],
+            [33, 12.24, "smooth"],
+            [35, -0.03, "smooth"],
+            [37, -6.37, "smooth"],
+            [42, 2.06, "smooth"],
+            [47, -2.51, "smooth"],
+            [52, 1.27, "smooth"],
+            [54, 1.03, "smooth"]
+          ]
+        },
+        "tuft63": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [4, 1.39, "smooth"],
+            [6, 0.22, "smooth"],
+            [9, -4.58, "smooth"],
+            [12, -1.33, "smooth"],
+            [17, 2.29, "smooth"],
+            [20, 0.42, "smooth"],
+            [22, -3.14, "smooth"],
+            [23, -2.71, "smooth"],
+            [24, 10.41, "smooth"],
+            [25, 17.41, "smooth"],
+            [26, 21.86, "smooth"],
+            [27, 13.26, "smooth"],
+            [28, -6.78, "smooth"],
+            [29, -21.24, "smooth"],
+            [30, -24, "smooth"],
+            [34, 18.25, "smooth"],
+            [35, 16.88, "smooth"],
+            [36, 8.1, "smooth"],
+            [37, -3.77, "smooth"],
+            [38, -11.66, "smooth"],
+            [39, -13.22, "smooth"],
+            [43, 5.7, "smooth"],
+            [44, 5.67, "smooth"],
+            [45, 3.08, "smooth"],
+            [48, -4.78, "smooth"],
+            [53, 2.63, "smooth"],
+            [54, 2.33, "smooth"]
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,7 +1,9 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { Button, IconButton, PanelHead, Select, Slider } from "@/kit";
+import type { CurveChannel } from "@mosim/runtime/rig";
+import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
+import { Button, ContextMenu, IconButton, type MenuItem, PanelHead, Select, Slider } from "@/kit";
 import {
   ActivityIcon,
+  ChevronRight,
   FeelIcon,
   MusicIcon,
   Plus,
@@ -38,12 +40,34 @@ export interface SheetEffect {
   selected: boolean;
 }
 
+/** One of a joint's own keys (it can be picked, slid, copied and eased). */
+export interface SheetKey {
+  id: string;
+  frame: number;
+  ch: CurveChannel;
+  /** Holds until the next key. */
+  hold: boolean;
+}
+
 export interface SheetRow {
   id: string;
   label: string;
-  /** Whole frames with a key, each once. */
-  frames: number[];
+  /** Whole frames where a pose or a layer moves it (they move with their pose). */
+  fixed: number[];
+  /** Its own keys. */
+  keys: SheetKey[];
 }
+
+/** The channels' names, in the order their lines show under an opened joint. */
+const CHANNEL_WORDS: [CurveChannel, string][] = [
+  ["rotate", "Turn"],
+  ["x", "Move X"],
+  ["y", "Move Y"],
+  ["scaleX", "Size X"],
+  ["scaleY", "Size Y"],
+  ["shearX", "Shear X"],
+  ["shearY", "Shear Y"],
+];
 
 export const EFFECT_ICON: Record<EffectKind, typeof ZapIcon> = {
   signal: StarIcon,
@@ -93,8 +117,10 @@ const EFFECT_TONE: Record<EffectKind, string> = {
 /**
  * The move's timeline (doc 19, Animate): a head (rows to show, length, zoom, + Beat), a frame
  * ruler, the key poses as cards with their picture (the gap between two says how the motion
- * travels; click to change it), the beats, then one row per keyed joint (click a key to go to it
- * and pick the part), with a playhead. The transport sits in the character's bar.
+ * travels; click to change it), the beats, then one row per keyed joint, with a playhead. A
+ * joint's own keys are solid and can be picked (click, Shift-click, or drag a box), slid, copied,
+ * pasted and eased (right-click); the hollow marks are where its poses move it. A joint opens into
+ * one line per channel. The transport sits in the character's bar.
  */
 export function Dopesheet({
   fps,
@@ -109,6 +135,10 @@ export function Dopesheet({
   onFilter,
   selectedRow,
   onSelectRow,
+  keySel,
+  onSelectKeys,
+  onMoveKeys,
+  keyMenu,
   effects,
   onScrub,
   onSelectPose,
@@ -135,6 +165,13 @@ export function Dopesheet({
   onFilter: (value: string) => void;
   selectedRow: string | null;
   onSelectRow: (id: string | null) => void;
+  /** The picked keys' ids. */
+  keySel: ReadonlySet<string>;
+  onSelectKeys: (ids: string[], mode: "replace" | "add" | "toggle") => void;
+  /** Slide keys `by` frames from where the drag began; `done` on release. */
+  onMoveKeys: (ids: string[], by: number, done: boolean) => void;
+  /** What right-clicking the keys offers (acts on the picked ones). */
+  keyMenu: (MenuItem | "separator")[];
   effects: SheetEffect[];
   onScrub: (frame: number) => void;
   onSelectPose: (index: number, extend: boolean) => void;
@@ -159,6 +196,24 @@ export function Dopesheet({
     return Math.max(0, Math.min(end, Math.round((e.clientX - r.left - PAD) / per)));
   };
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const flip = useCallback(
+    (id: string) =>
+      setOpen((o) => {
+        const next = new Set(o);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+    [],
+  );
+  const keysBox = useRef<HTMLDivElement>(null);
+  /** A drag on the keys: sliding picked keys, or a box picking them. */
+  const keyDrag = useRef<
+    | { kind: "slide"; x: number; ids: string[]; by: number; frame: number; row: string }
+    | { kind: "box"; x: number; y: number; add: boolean; moved: boolean; frame: number }
+    | null
+  >(null);
+  const [band, setBand] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   // Stable handlers, so the joint rows (the bulk of a big move) skip re-rendering on scrub.
   const latest = useRef({ onScrub, onSelectRow });
   latest.current = { onScrub, onSelectRow };
@@ -178,7 +233,7 @@ export function Dopesheet({
         actions={
           <>
             <span className="mr-2 hidden truncate text-2xs text-faint 2xl:inline">
-              Double-click a lane to add a pose or beat · ⇧-click a second pose for a range
+              Double-click to add a pose or beat · drag keys to slide them · right-click to ease
             </span>
             <Slider
               label="Timeline zoom"
@@ -435,14 +490,129 @@ export function Dopesheet({
           </div>
 
           {/* Joints */}
-          <JointRows
-            rows={rows}
-            lane={lane}
-            per={per}
-            selected={selectedRow}
-            onSelect={selectRow}
-            onScrub={scrub}
-          />
+          <ContextMenu items={keyMenu}>
+            <div
+              ref={keysBox}
+              className="relative"
+              onPointerDown={(e) => {
+                const el = e.target as HTMLElement;
+                const keyEl = el.closest<HTMLElement>("[data-keys]");
+                const laneEl = el.closest<HTMLElement>("[data-lane]");
+                if (!laneEl) return;
+                const frameHere = frameAt(e, laneEl);
+                const row = laneEl.dataset.lane ?? "";
+                if (keyEl) {
+                  const ids = JSON.parse(keyEl.dataset.keys ?? "[]") as string[];
+                  const all = ids.every((id) => keySel.has(id));
+                  if (e.button === 2) {
+                    if (!all) onSelectKeys(ids, "replace");
+                    return;
+                  }
+                  if (e.button !== 0) return;
+                  if (e.shiftKey || e.metaKey || e.ctrlKey) {
+                    onSelectKeys(ids, "toggle");
+                    return;
+                  }
+                  if (!all) onSelectKeys(ids, "replace");
+                  laneEl.setPointerCapture(e.pointerId);
+                  keyDrag.current = {
+                    kind: "slide",
+                    x: e.clientX,
+                    ids: all ? [...keySel] : ids,
+                    by: 0,
+                    frame: Number(keyEl.dataset.frame ?? frameHere),
+                    row,
+                  };
+                  return;
+                }
+                if (e.button !== 0) return;
+                const fixed = el.closest<HTMLElement>("[data-fixed]");
+                if (fixed) {
+                  scrub(Number(fixed.dataset.fixed));
+                  selectRow(row);
+                  return;
+                }
+                const box = keysBox.current?.getBoundingClientRect();
+                if (!box) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                keyDrag.current = {
+                  kind: "box",
+                  x: e.clientX - box.left,
+                  y: e.clientY - box.top,
+                  add: e.shiftKey || e.metaKey || e.ctrlKey,
+                  moved: false,
+                  frame: frameHere,
+                };
+              }}
+              onPointerMove={(e) => {
+                const d = keyDrag.current;
+                if (!d || e.buttons !== 1) return;
+                if (d.kind === "slide") {
+                  const by = Math.round((e.clientX - d.x) / per);
+                  if (by === d.by) return;
+                  d.by = by;
+                  onMoveKeys(d.ids, by, false);
+                  return;
+                }
+                const box = keysBox.current?.getBoundingClientRect();
+                if (!box) return;
+                const x = e.clientX - box.left;
+                const y = e.clientY - box.top;
+                if (!d.moved && Math.hypot(x - d.x, y - d.y) < 4) return;
+                d.moved = true;
+                const r = {
+                  x: Math.min(x, d.x),
+                  y: Math.min(y, d.y),
+                  w: Math.abs(x - d.x),
+                  h: Math.abs(y - d.y),
+                };
+                setBand(r);
+                const hit: string[] = [];
+                for (const k of keysBox.current?.querySelectorAll<HTMLElement>("[data-keys]") ??
+                  []) {
+                  const b = k.getBoundingClientRect();
+                  const cx = b.left + b.width / 2 - box.left;
+                  const cy = b.top + b.height / 2 - box.top;
+                  if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h)
+                    hit.push(...(JSON.parse(k.dataset.keys ?? "[]") as string[]));
+                }
+                onSelectKeys(hit, d.add ? "add" : "replace");
+              }}
+              onPointerUp={() => {
+                const d = keyDrag.current;
+                keyDrag.current = null;
+                setBand(null);
+                if (!d) return;
+                if (d.kind === "slide") {
+                  if (d.by !== 0) onMoveKeys(d.ids, d.by, true);
+                  else {
+                    scrub(d.frame);
+                    selectRow(d.row);
+                  }
+                } else if (!d.moved) {
+                  if (!d.add) onSelectKeys([], "replace");
+                  scrub(d.frame);
+                }
+              }}
+            >
+              <JointRows
+                rows={rows}
+                lane={lane}
+                per={per}
+                selected={selectedRow}
+                onSelect={selectRow}
+                keySel={keySel}
+                open={open}
+                onOpen={flip}
+              />
+              {band ? (
+                <div
+                  className="pointer-events-none absolute z-20 rounded-[2px] border border-accent/70 bg-accent/10"
+                  style={{ left: band.x, top: band.y, width: band.w, height: band.h }}
+                />
+              ) : null}
+            </div>
+          </ContextMenu>
           {rows.length === 0 ? (
             <div className={cn(rowCls, "h-14")}>
               <div className={labelCls} style={{ width: LABEL }} />
@@ -466,8 +636,9 @@ const ROW_LABEL =
   "sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-line px-3 text-left";
 
 /**
- * One row per keyed joint. Memoised and independent of the playhead, so playing and scrubbing
- * don't touch it; rows scrolled out of view aren't laid out or painted (`content-visibility`).
+ * One row per keyed joint, and a line per channel under an opened one. Memoised and independent
+ * of the playhead, so playing and scrubbing don't touch it; rows scrolled out of view aren't laid
+ * out or painted (`content-visibility`). Pointer work is the sheet's (keys carry their ids).
  */
 const JointRows = memo(function JointRows({
   rows,
@@ -475,61 +646,124 @@ const JointRows = memo(function JointRows({
   per,
   selected,
   onSelect,
-  onScrub,
+  keySel,
+  open,
+  onOpen,
 }: {
   rows: SheetRow[];
   lane: number;
   per: number;
   selected: string | null;
   onSelect: (id: string | null) => void;
-  onScrub: (f: number) => void;
+  keySel: ReadonlySet<string>;
+  open: ReadonlySet<string>;
+  onOpen: (id: string) => void;
 }) {
+  const keyMark = (keys: SheetKey[], frame: number, on: boolean, label: string) => {
+    const picked = keys.some((k) => keySel.has(k.id));
+    const hold = keys.every((k) => k.hold);
+    return (
+      <span
+        key={frame}
+        data-keys={JSON.stringify(keys.map((k) => k.id))}
+        data-frame={frame}
+        title={`${label} · frame ${pad2(frame)}${hold ? " · holds" : ""}`}
+        className={cn(
+          "absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 cursor-pointer",
+          hold ? "rounded-[1px]" : "rotate-45 rounded-[1.5px]",
+          picked
+            ? "bg-accent ring-2 ring-accent/30"
+            : on
+              ? "bg-fg hover:bg-accent-2"
+              : "bg-muted hover:bg-fg",
+        )}
+        style={{ left: PAD + frame * per }}
+      />
+    );
+  };
   return (
     <>
       {rows.map((r) => {
         const on = selected === r.id;
+        const byFrame = new Map<number, SheetKey[]>();
+        for (const k of r.keys) byFrame.set(k.frame, [...(byFrame.get(k.frame) ?? []), k]);
+        const chans = CHANNEL_WORDS.filter(([ch]) => r.keys.some((k) => k.ch === ch));
+        const opened = open.has(r.id) && chans.length > 0;
         return (
-          <div key={r.id} className={cn(ROW, on && "bg-selected")}>
-            <button
-              type="button"
-              aria-pressed={on}
-              onClick={() => onSelect(on ? null : r.id)}
-              className={cn(
-                ROW_LABEL,
-                on ? "bg-[color-mix(in_srgb,var(--accent)_10%,var(--bg))]" : "bg-bg",
-              )}
-              style={{ width: LABEL }}
-            >
-              <span className="size-1.5 shrink-0 rounded-full border border-faint" />
-              <span
-                className={cn("min-w-0 flex-1 truncate text-xs", on ? "text-accent" : "text-fg")}
+          <Fragment key={r.id}>
+            <div className={cn(ROW, on && "bg-selected")}>
+              <div
+                className={cn(
+                  ROW_LABEL,
+                  "pl-1",
+                  on ? "bg-[color-mix(in_srgb,var(--accent)_10%,var(--bg))]" : "bg-bg",
+                )}
+                style={{ width: LABEL }}
               >
-                {r.label}
-              </span>
-              <span className="truncate font-mono text-2xs text-faint">{r.id}</span>
-            </button>
-            <div className="relative" style={{ width: lane }}>
-              {r.frames.map((f) => (
+                {chans.length ? (
+                  <button
+                    type="button"
+                    aria-label={opened ? `Close ${r.label}` : `Open ${r.label}'s channels`}
+                    aria-expanded={opened}
+                    onClick={() => onOpen(r.id)}
+                    className="grid size-4 shrink-0 place-items-center rounded-[var(--radius-small)] text-faint hover:text-fg"
+                  >
+                    <ChevronRight className={cn("size-3", opened && "rotate-90")} />
+                  </button>
+                ) : (
+                  <span className="size-4 shrink-0" />
+                )}
                 <button
-                  key={f}
                   type="button"
-                  title={`${r.label} · frame ${pad2(f)}`}
-                  aria-label={`${r.label} key at frame ${f}`}
-                  onClick={() => {
-                    onScrub(f);
-                    onSelect(r.id);
-                  }}
-                  className={cn(
-                    "absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1.5px]",
-                    on
-                      ? "bg-accent ring-2 ring-accent/25 hover:bg-accent-2"
-                      : "bg-muted hover:bg-fg",
-                  )}
-                  style={{ left: PAD + f * per }}
-                />
-              ))}
+                  aria-pressed={on}
+                  onClick={() => onSelect(on ? null : r.id)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate text-xs",
+                      on ? "text-accent" : "text-fg",
+                    )}
+                  >
+                    {r.label}
+                  </span>
+                  <span className="truncate font-mono text-2xs text-faint">{r.id}</span>
+                </button>
+              </div>
+              <div data-lane={r.id} className="relative" style={{ width: lane }}>
+                {r.fixed.map((f) => (
+                  <span
+                    key={`f${f}`}
+                    data-fixed={f}
+                    title={`${r.label} · moved by a pose at frame ${pad2(f)}`}
+                    className={cn(
+                      "absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 cursor-pointer rounded-[1.5px] border",
+                      on ? "border-accent/70" : "border-faint hover:border-fg",
+                    )}
+                    style={{ left: PAD + f * per }}
+                  />
+                ))}
+                {[...byFrame].map(([f, keys]) => keyMark(keys, f, on, r.label))}
+              </div>
             </div>
-          </div>
+            {opened
+              ? chans.map(([ch, word]) => (
+                  <div key={`${r.id}|${ch}`} className={cn(ROW, "bg-surface-2/40")}>
+                    <div
+                      className={cn(ROW_LABEL, "bg-bg pl-9 text-2xs text-muted")}
+                      style={{ width: LABEL }}
+                    >
+                      {word}
+                    </div>
+                    <div data-lane={r.id} className="relative" style={{ width: lane }}>
+                      {r.keys
+                        .filter((k) => k.ch === ch)
+                        .map((k) => keyMark([k], k.frame, on, `${r.label} ${word}`))}
+                    </div>
+                  </div>
+                ))
+              : null}
+          </Fragment>
         );
       })}
     </>

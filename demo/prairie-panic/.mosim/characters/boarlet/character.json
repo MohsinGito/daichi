@@ -1,0 +1,7 @@
+{
+  "id": "boarlet",
+  "name": "Truffle Boarlet",
+  "dim": "rig",
+  "source": "body.json",
+  "use": "character"
+}
