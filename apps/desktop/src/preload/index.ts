@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
-import type { AppCommand, GoogleSignIn, MosimBridge } from "../shared/bridge";
+import type { AppCommand, GoogleSignIn, MosimBridge, UpdateState } from "../shared/bridge";
 
 // Sandboxed preloads can only require "electron", so these mirror the constants in
 // ../shared/bridge.ts instead of importing them.
@@ -18,6 +18,10 @@ const IPC = {
   fullScreen: "mosim:full-screen",
   googleSignIn: "mosim:google-sign-in",
   capture: "mosim:capture",
+  update: "mosim:update",
+  updateState: "mosim:update-state",
+  updateDownload: "mosim:update-download",
+  updateInstall: "mosim:update-install",
 } as const;
 
 function optionalArg(prefix: string): string | undefined {
@@ -69,6 +73,16 @@ const bridge: MosimBridge = {
       width: Number(rect.width),
       height: Number(rect.height),
     }) as Promise<string | null>,
+  updateState: () => ipcRenderer.invoke(IPC.updateState) as Promise<UpdateState>,
+  onUpdate: (listener: (state: UpdateState) => void) => {
+    const handler = (_event: unknown, state: UpdateState) => listener(state);
+    ipcRenderer.on(IPC.update, handler);
+    return () => {
+      ipcRenderer.removeListener(IPC.update, handler);
+    };
+  },
+  downloadUpdate: () => ipcRenderer.invoke(IPC.updateDownload) as Promise<void>,
+  installUpdate: () => ipcRenderer.invoke(IPC.updateInstall) as Promise<void>,
 };
 
 contextBridge.exposeInMainWorld("mosim", bridge);

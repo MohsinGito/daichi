@@ -54,7 +54,22 @@ export interface MosimBridge {
    * `rect` in CSS pixels from the window's top-left. `null` when nothing could be taken.
    */
   capture(rect: { x: number; y: number; width: number; height: number }): Promise<string | null>;
+  /** The app update: none, one the user can download, downloading, or downloaded. */
+  updateState(): Promise<UpdateState>;
+  /** Runs `listener` whenever the update's state changes. Returns an unsubscribe. */
+  onUpdate(listener: (state: UpdateState) => void): () => void;
+  /** Downloads the update the header offers (only when the user asks). */
+  downloadUpdate(): Promise<void>;
+  /** Quits and installs the downloaded update. */
+  installUpdate(): Promise<void>;
 }
+
+/** Where the app update is. Nothing downloads until the user picks Update. */
+export type UpdateState =
+  | { kind: "none" }
+  | { kind: "available"; version: string }
+  | { kind: "downloading"; version: string; percent: number }
+  | { kind: "ready"; version: string };
 
 /** What "Sign in with Google" read: the email (`""` when the page didn't show it) and the one-time token. */
 export interface GoogleSignIn {
@@ -87,4 +102,8 @@ export const IPC = {
   command: "mosim:command",
   fullScreen: "mosim:full-screen",
   googleSignIn: "mosim:google-sign-in",
+  update: "mosim:update",
+  updateState: "mosim:update-state",
+  updateDownload: "mosim:update-download",
+  updateInstall: "mosim:update-install",
 } as const;
