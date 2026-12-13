@@ -22,6 +22,7 @@ import { useApp } from "@/stores/app";
 import { useKeymap } from "@/stores/keymap";
 import { dockHere } from "./areas";
 import { useOpenProject } from "./projectActions";
+import { UpdateButton } from "./UpdateButton";
 
 /** The desktop app on macOS: the traffic lights sit at the header's left. */
 const MAC_DESKTOP = window.mosim?.platform === "darwin";
@@ -119,6 +120,9 @@ export function TitleBar() {
           toggleDock={toggleDock}
         />
       ) : null}
+      <div className="ml-auto flex shrink-0 items-center empty:hidden">
+        <UpdateButton />
+      </div>
     </header>
   );
 }
