@@ -1,0 +1,13 @@
+{
+  "title": { "font": "display", "size": 64, "min": 40, "color": "cream", "strokeColor": "ink", "stroke": 10 },
+  "heading": { "font": "display", "size": 40, "min": 28, "color": "cream", "strokeColor": "ink", "stroke": 8 },
+  "body": { "font": "body", "size": 24, "min": 18, "color": "ink" },
+  "label": { "font": "display", "size": 22, "min": 16, "color": "ink" },
+  "button": { "font": "display", "size": 30, "min": 22, "color": "ink" },
+  "price": { "font": "display", "size": 28, "min": 20, "color": "cream", "strokeColor": "ink", "stroke": 6 },
+  "number": { "font": "display", "size": 34, "min": 24, "color": "cream", "strokeColor": "ink", "stroke": 7 },
+  "counter": { "font": "display", "size": 30, "min": 22, "color": "cream", "strokeColor": "ink", "stroke": 6 },
+  "crit": { "font": "display", "size": 52, "min": 32, "color": "gold", "strokeColor": "ink", "stroke": 9 },
+  "coin": { "font": "display", "size": 26, "min": 18, "color": "coin", "strokeColor": "ink", "stroke": 6 },
+  "control": { "font": "display", "size": 34, "min": 24, "color": "cream", "strokeColor": "ink", "stroke": 6 }
+}

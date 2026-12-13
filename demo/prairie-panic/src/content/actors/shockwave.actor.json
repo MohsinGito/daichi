@@ -1,0 +1,4 @@
+{
+  "see": "boss-full.slam",
+  "root": { "name": "Shockwave", "type": "sprite", "image": "assets/effects/eclipse_ring.png", "transform": { "scale": [0.6, 0.6] } }
+}

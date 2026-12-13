@@ -1,0 +1,430 @@
+{
+  "id": "arena",
+  "kind": "scene",
+  "see": "first-wave",
+  "layers": [
+    "sky",
+    "far",
+    "fence",
+    "ground",
+    "units",
+    "front"
+  ],
+  "camera": {
+    "name": "Camera",
+    "type": "camera",
+    "size": [
+      1280,
+      720
+    ],
+    "bg": "#a371b7"
+  },
+  "root": {
+    "name": "Arena",
+    "type": "group",
+    "children": [
+      {
+        "name": "Sky",
+        "type": "sprite",
+        "image": "assets/backgrounds/bg_sky.png",
+        "layer": "sky",
+        "transform": {
+          "pos": [
+            900,
+            220
+          ],
+          "scale": [
+            1.6,
+            1.6
+          ]
+        }
+      },
+      {
+        "name": "Cloud",
+        "type": "sprite",
+        "image": "assets/backgrounds/cloud_big.png",
+        "layer": "sky",
+        "transform": {
+          "pos": [
+            180,
+            120
+          ],
+          "scale": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "name": "Cloud2",
+        "type": "sprite",
+        "image": "assets/backgrounds/cloud_small.png",
+        "layer": "sky",
+        "transform": {
+          "pos": [
+            700,
+            250
+          ],
+          "scale": [
+            0.26,
+            0.26
+          ]
+        }
+      },
+      {
+        "name": "Cloud3",
+        "type": "sprite",
+        "image": "assets/backgrounds/cloud_mid.png",
+        "layer": "sky",
+        "transform": {
+          "pos": [
+            1150,
+            90
+          ],
+          "scale": [
+            0.38,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "Cloud4",
+        "type": "sprite",
+        "image": "assets/backgrounds/cloud_wisp.png",
+        "layer": "sky",
+        "transform": {
+          "pos": [
+            1600,
+            210
+          ],
+          "scale": [
+            0.34,
+            0.34
+          ]
+        }
+      },
+      {
+        "name": "Cloud5",
+        "type": "sprite",
+        "image": "assets/backgrounds/cloud_small.png",
+        "layer": "sky",
+        "transform": {
+          "pos": [
+            2150,
+            150
+          ],
+          "scale": [
+            0.3,
+            0.3
+          ]
+        }
+      },
+      {
+        "name": "Cloud6",
+        "type": "sprite",
+        "image": "assets/backgrounds/cloud_mid.png",
+        "layer": "sky",
+        "transform": {
+          "pos": [
+            -350,
+            230
+          ],
+          "scale": [
+            0.3,
+            0.3
+          ]
+        }
+      },
+      {
+        "name": "Barnyard",
+        "type": "sprite",
+        "image": "assets/backgrounds/bg_mid.png",
+        "layer": "far",
+        "transform": {
+          "pos": [
+            380,
+            446
+          ],
+          "scale": [
+            0.36,
+            0.36
+          ]
+        }
+      },
+      {
+        "name": "Barnyard2",
+        "type": "sprite",
+        "image": "assets/backgrounds/bg_mid.png",
+        "layer": "far",
+        "transform": {
+          "pos": [
+            1117,
+            446
+          ],
+          "scale": [
+            0.36,
+            0.36
+          ]
+        }
+      },
+      {
+        "name": "Barnyard3",
+        "type": "sprite",
+        "image": "assets/backgrounds/bg_mid.png",
+        "layer": "far",
+        "transform": {
+          "pos": [
+            1854,
+            446
+          ],
+          "scale": [
+            0.36,
+            0.36
+          ]
+        }
+      },
+      {
+        "name": "Windmill",
+        "type": "sprite",
+        "image": "assets/backgrounds/windmill_wheel.png",
+        "layer": "far",
+        "transform": {
+          "pos": [
+            668,
+            384
+          ],
+          "scale": [
+            0.3,
+            0.3
+          ]
+        }
+      },
+      {
+        "name": "Windmill2",
+        "type": "sprite",
+        "image": "assets/backgrounds/windmill_wheel.png",
+        "layer": "far",
+        "transform": {
+          "pos": [
+            1405,
+            384
+          ],
+          "scale": [
+            0.3,
+            0.3
+          ]
+        }
+      },
+      {
+        "name": "Windmill3",
+        "type": "sprite",
+        "image": "assets/backgrounds/windmill_wheel.png",
+        "layer": "far",
+        "transform": {
+          "pos": [
+            2142,
+            384
+          ],
+          "scale": [
+            0.3,
+            0.3
+          ]
+        }
+      },
+      {
+        "name": "Fence",
+        "type": "sprite",
+        "image": "assets/backgrounds/fence.png",
+        "layer": "fence",
+        "transform": {
+          "pos": [
+            256,
+            560
+          ],
+          "scale": [
+            0.25,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "Fence2",
+        "type": "sprite",
+        "image": "assets/backgrounds/fence.png",
+        "layer": "fence",
+        "transform": {
+          "pos": [
+            768,
+            560
+          ],
+          "scale": [
+            0.25,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "Fence3",
+        "type": "sprite",
+        "image": "assets/backgrounds/fence.png",
+        "layer": "fence",
+        "transform": {
+          "pos": [
+            1280,
+            560
+          ],
+          "scale": [
+            0.25,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "Fence4",
+        "type": "sprite",
+        "image": "assets/backgrounds/fence.png",
+        "layer": "fence",
+        "transform": {
+          "pos": [
+            1792,
+            560
+          ],
+          "scale": [
+            0.25,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "Fence5",
+        "type": "sprite",
+        "image": "assets/backgrounds/fence.png",
+        "layer": "fence",
+        "transform": {
+          "pos": [
+            2304,
+            560
+          ],
+          "scale": [
+            0.25,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "Dirt",
+        "type": "shape",
+        "fill": "#8c4a2b",
+        "size": [
+          4400,
+          1600
+        ],
+        "layer": "ground",
+        "transform": {
+          "pos": [
+            1000,
+            1450
+          ]
+        }
+      },
+      {
+        "name": "Ground",
+        "type": "sprite",
+        "image": "assets/backgrounds/ground.png",
+        "layer": "ground",
+        "transform": {
+          "pos": [
+            0,
+            632
+          ],
+          "scale": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "name": "Ground2",
+        "type": "sprite",
+        "image": "assets/backgrounds/ground.png",
+        "layer": "ground",
+        "transform": {
+          "pos": [
+            1022,
+            632
+          ],
+          "scale": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "name": "Ground3",
+        "type": "sprite",
+        "image": "assets/backgrounds/ground.png",
+        "layer": "ground",
+        "transform": {
+          "pos": [
+            2044,
+            632
+          ],
+          "scale": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "name": "Hero",
+        "type": "sprite",
+        "character": "cowgirl-hero",
+        "clip": "idle",
+        "layer": "units",
+        "transform": {
+          "pos": [
+            620,
+            600
+          ],
+          "scale": [
+            0.18,
+            0.18
+          ]
+        }
+      },
+      {
+        "name": "SpawnLeft",
+        "type": "group",
+        "layer": "units",
+        "transform": {
+          "pos": [
+            -90,
+            600
+          ]
+        }
+      },
+      {
+        "name": "SpawnRight",
+        "type": "group",
+        "layer": "units",
+        "transform": {
+          "pos": [
+            2090,
+            600
+          ]
+        }
+      },
+      {
+        "name": "BossPerch",
+        "type": "group",
+        "layer": "units",
+        "transform": {
+          "pos": [
+            1450,
+            380
+          ]
+        }
+      }
+    ]
+  }
+}

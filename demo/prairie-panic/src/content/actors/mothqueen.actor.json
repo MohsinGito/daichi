@@ -1,0 +1,6 @@
+{
+  "see": "boss-full",
+  "root": { "name": "MothQueen", "type": "group", "children": [
+    { "name": "Body", "type": "sprite", "character": "mothqueen", "clip": "idle", "transform": { "scale": [0.42, 0.42] } }
+  ] }
+}

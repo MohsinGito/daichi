@@ -388,7 +388,7 @@ mod tests {
             &card,
             text.replace(
                 "card: feel\n",
-                "card: feel\nskill: \"Claw x Crown's feel: hits, crits. Load before making any of them.\"\n",
+                "card: feel\nskill: \"Prairie Panic's feel: hits, crits. Load before making any of them.\"\n",
             ),
         )
         .unwrap();
@@ -427,7 +427,7 @@ mod tests {
             .lines()
             .find(|l| l.starts_with("description:"))
             .unwrap();
-        assert!(head.contains("Claw x Crown's feel: hits, crits. Load before making any of them."));
+        assert!(head.contains("Prairie Panic's feel: hits, crits. Load before making any of them."));
         assert!(feel.contains("## This game's feel direction"));
         assert!(feel.contains(
             "- **Run attack** (showpiece, 1 step; uses vfx/burst): The hero dashes in and hits. `recipe:feel/run-attack`"

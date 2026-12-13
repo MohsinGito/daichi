@@ -8,7 +8,7 @@
     "$schema": { "type": "string" },
     "source": {
       "type": "string",
-      "description": "The intake source the rows were generated from (`sword-x-staff-xapk`), when copied."
+      "description": "The intake source the rows were generated from (`my-game-xapk`), when copied."
     },
     "note": { "type": "string" },
     "currencies": {

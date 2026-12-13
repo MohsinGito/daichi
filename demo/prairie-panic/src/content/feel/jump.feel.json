@@ -1,0 +1,57 @@
+{
+  "see": "first-wave",
+  "says": "A little dust puff when she jumps.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "jump",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/dust/dust_01.png",
+        "assets/effects/dust/dust_02.png",
+        "assets/effects/dust/dust_03.png",
+        "assets/effects/dust/dust_04.png",
+        "assets/effects/dust/dust_05.png",
+        "assets/effects/dust/dust_06.png",
+        "assets/effects/dust/dust_07.png",
+        "assets/effects/dust/dust_08.png"
+      ],
+      "duration": 380,
+      "scale": 0.48,
+      "label": "dust kick",
+      "offset": [
+        0,
+        -72
+      ]
+    },
+    {
+      "t": 0,
+      "type": "particles",
+      "image": "assets/effects/particles/debris.png",
+      "count": 3,
+      "label": "pebbles",
+      "preset": "sparks",
+      "speed": [
+        120,
+        240
+      ],
+      "angle": [
+        -150,
+        -30
+      ],
+      "gravity": 1300,
+      "life": [
+        260,
+        380
+      ],
+      "size": 0.1,
+      "end": 0.08,
+      "spin": 400
+    }
+  ]
+}

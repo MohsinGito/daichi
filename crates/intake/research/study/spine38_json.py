@@ -4,7 +4,7 @@ usage: ~/.mosim/research-venv/bin/python -I spine38_json.py <file or folder>... 
 Use it when a reference game ships Spine 3.8 binary skeletons (`.skel`, `.skel.bytes`, or a TextAsset whose first
 string is a version `3.8.x`): Mosim, the Characters → Demos packer and Spine viewers read the JSON it writes. Writes `<name>.json` beside each file; a `.skel` that already holds JSON
 is copied as is. Every file must be read to its last byte, else it is reported and nothing is written for it.
-Checked against Spine's own 3.8 runtime (outside the repo, `~/.mosim/spine-oracle/v38/`) on 260 Arknights skeletons:
+Checked against Spine's own 3.8 runtime (outside the repo, `~/.mosim/spine-oracle/v38/`) on 260 real skeletons:
 bones, colours, attachments and mesh vertices of every move at 6 times matched within 0.011 px.
 For study only: the reference's rigs are learned from; nothing from here goes into our game.
 """

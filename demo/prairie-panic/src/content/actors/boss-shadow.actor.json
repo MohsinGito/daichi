@@ -1,0 +1,4 @@
+{
+  "see": "boss-full",
+  "root": { "name": "BossShadow", "type": "shape", "shape": "circle", "fill": "shade", "size": [220, 34] }
+}

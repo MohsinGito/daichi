@@ -1,0 +1,1805 @@
+{
+ "name": "run",
+ "kind": "loop",
+ "fps": 30,
+ "length": 20,
+ "poses": [
+  {
+   "at": 0,
+   "spacing": "linear",
+   "hip": {
+    "y": -8.444,
+    "rotate": -4.0,
+    "x": 2.436
+   },
+   "root": {
+    "scale": [
+     1.05,
+     0.95
+    ]
+   },
+   "neck": {
+    "y": 10.315,
+    "rotate": 3.382
+   },
+   "fna": {
+    "rotate": 35
+   },
+   "fnb": {
+    "rotate": 0
+   },
+   "bfa": {
+    "rotate": 35
+   },
+   "bfb": {
+    "rotate": 0
+   },
+   "ffa": {
+    "rotate": -35.0
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": -35.0
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -7.0
+   },
+   "tail2": {
+    "rotate": 10.391
+   },
+   "tail3": {
+    "rotate": 4.146
+   },
+   "tail4": {
+    "rotate": 2.932
+   },
+   "tail5": {
+    "rotate": 11.781
+   },
+   "tail6": {
+    "rotate": 19.5
+   },
+   "tail7": {
+    "rotate": 12.708
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -1.854
+   },
+   "ear_f": {
+    "rotate": -4.045
+   },
+   "moss": {
+    "rotate": -1.236
+   },
+   "bnt": {
+    "pin": false
+   },
+   "bft": {
+    "pin": false
+   },
+   "fnt": {
+    "pin": false
+   },
+   "fft": {
+    "pin": false
+   }
+  },
+  {
+   "at": 1,
+   "spacing": "linear",
+   "hip": {
+    "y": -6.818,
+    "rotate": -3.236,
+    "x": 1.951
+   },
+   "root": {
+    "scale": [
+     1.0405,
+     0.9595
+    ]
+   },
+   "neck": {
+    "y": 4.935,
+    "rotate": 1.618
+   },
+   "fna": {
+    "rotate": 33.287
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": 33.287
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": -33.287
+   },
+   "ffb": {
+    "rotate": -8.055
+   },
+   "bna": {
+    "rotate": -33.287
+   },
+   "bnb": {
+    "rotate": -8.055
+   },
+   "tail1": {
+    "rotate": -7.573
+   },
+   "tail2": {
+    "rotate": 12.641
+   },
+   "tail3": {
+    "rotate": 7.146
+   },
+   "tail4": {
+    "rotate": 1.5
+   },
+   "tail5": {
+    "rotate": 6.219
+   },
+   "tail6": {
+    "rotate": 17.495
+   },
+   "tail7": {
+    "rotate": 18.708
+   },
+   "r1": {
+    "rotate": -3.0
+   },
+   "r2": {
+    "rotate": -3.0
+   },
+   "r3": {
+    "rotate": -3.0
+   },
+   "r4": {
+    "rotate": -3.0
+   },
+   "ear_n": {
+    "rotate": 1.854
+   },
+   "ear_f": {
+    "rotate": -1.545
+   },
+   "moss": {
+    "rotate": 1.236
+   }
+  },
+  {
+   "at": 2,
+   "spacing": "linear",
+   "hip": {
+    "y": -2.591,
+    "rotate": -1.236,
+    "x": 0.725
+   },
+   "root": {
+    "scale": [
+     1.0155,
+     0.9845
+    ]
+   },
+   "neck": {
+    "y": -2.33,
+    "rotate": -0.764
+   },
+   "fna": {
+    "rotate": 28.316
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": 28.316
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": -28.316
+   },
+   "ffb": {
+    "rotate": -27.5
+   },
+   "bna": {
+    "rotate": -28.316
+   },
+   "bnb": {
+    "rotate": -27.5
+   },
+   "tail1": {
+    "rotate": -9.073
+   },
+   "tail2": {
+    "rotate": 13.5
+   },
+   "tail3": {
+    "rotate": 10.854
+   },
+   "tail4": {
+    "rotate": 2.932
+   },
+   "tail5": {
+    "rotate": 1.719
+   },
+   "tail6": {
+    "rotate": 12.245
+   },
+   "tail7": {
+    "rotate": 21.0
+   },
+   "r1": {
+    "rotate": -2.561
+   },
+   "r2": {
+    "rotate": -2.561
+   },
+   "r3": {
+    "rotate": -2.561
+   },
+   "r4": {
+    "rotate": -2.561
+   },
+   "ear_n": {
+    "rotate": 4.854
+   },
+   "ear_f": {
+    "rotate": 1.545
+   },
+   "moss": {
+    "rotate": 3.236
+   }
+  },
+  {
+   "at": 3,
+   "spacing": "linear",
+   "hip": {
+    "y": 2.576,
+    "rotate": 1.236,
+    "x": -0.699
+   },
+   "root": {
+    "scale": [
+     0.9907,
+     1.0124
+    ]
+   },
+   "neck": {
+    "y": -8.705,
+    "rotate": -2.854
+   },
+   "fna": {
+    "rotate": 20.572
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": 20.572
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": -20.572
+   },
+   "ffb": {
+    "rotate": -46.945
+   },
+   "bna": {
+    "rotate": -20.572
+   },
+   "bnb": {
+    "rotate": -46.945
+   },
+   "tail1": {
+    "rotate": -10.927
+   },
+   "tail2": {
+    "rotate": 12.641
+   },
+   "tail3": {
+    "rotate": 13.854
+   },
+   "tail4": {
+    "rotate": 6.682
+   },
+   "tail5": {
+    "rotate": 0.0
+   },
+   "tail6": {
+    "rotate": 5.755
+   },
+   "tail7": {
+    "rotate": 18.708
+   },
+   "r1": {
+    "rotate": -1.5
+   },
+   "r2": {
+    "rotate": -1.5
+   },
+   "r3": {
+    "rotate": -1.5
+   },
+   "r4": {
+    "rotate": -1.5
+   },
+   "ear_n": {
+    "rotate": 6.0
+   },
+   "ear_f": {
+    "rotate": 4.045
+   },
+   "moss": {
+    "rotate": 4.0
+   }
+  },
+  {
+   "at": 4,
+   "spacing": "linear",
+   "hip": {
+    "y": 6.713,
+    "rotate": 3.236,
+    "x": -1.775
+   },
+   "root": {
+    "scale": [
+     0.9757,
+     1.0324
+    ]
+   },
+   "neck": {
+    "y": -11.755,
+    "rotate": -3.854
+   },
+   "fna": {
+    "rotate": 10.816
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": 10.816
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": -10.816
+   },
+   "ffb": {
+    "rotate": -55.0
+   },
+   "bna": {
+    "rotate": -10.816
+   },
+   "bnb": {
+    "rotate": -55.0
+   },
+   "tail1": {
+    "rotate": -12.427
+   },
+   "tail2": {
+    "rotate": 10.391
+   },
+   "tail3": {
+    "rotate": 15.0
+   },
+   "tail4": {
+    "rotate": 11.318
+   },
+   "tail5": {
+    "rotate": 1.719
+   },
+   "tail6": {
+    "rotate": 0.505
+   },
+   "tail7": {
+    "rotate": 12.708
+   },
+   "r1": {
+    "rotate": -0.439
+   },
+   "r2": {
+    "rotate": -0.439
+   },
+   "r3": {
+    "rotate": -0.439
+   },
+   "r4": {
+    "rotate": -0.439
+   },
+   "ear_n": {
+    "rotate": 4.854
+   },
+   "ear_f": {
+    "rotate": 5.0
+   },
+   "moss": {
+    "rotate": 3.236
+   }
+  },
+  {
+   "at": 5,
+   "spacing": "linear",
+   "hip": {
+    "y": 8.283,
+    "rotate": 4.0,
+    "x": -2.168
+   },
+   "root": {
+    "scale": [
+     0.97,
+     1.04
+    ]
+   },
+   "neck": {
+    "y": -10.315,
+    "rotate": -3.382
+   },
+   "fna": {
+    "rotate": 0.0
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": 0.0
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": -0.0
+   },
+   "ffb": {
+    "rotate": -48.75
+   },
+   "bna": {
+    "rotate": -0.0
+   },
+   "bnb": {
+    "rotate": -48.75
+   },
+   "tail1": {
+    "rotate": -13.0
+   },
+   "tail2": {
+    "rotate": 7.609
+   },
+   "tail3": {
+    "rotate": 13.854
+   },
+   "tail4": {
+    "rotate": 15.068
+   },
+   "tail5": {
+    "rotate": 6.219
+   },
+   "tail6": {
+    "rotate": -1.5
+   },
+   "tail7": {
+    "rotate": 5.292
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": 1.854
+   },
+   "ear_f": {
+    "rotate": 4.045
+   },
+   "moss": {
+    "rotate": 1.236
+   }
+  },
+  {
+   "at": 6,
+   "spacing": "linear",
+   "hip": {
+    "y": 6.713,
+    "rotate": 3.236,
+    "x": -1.775
+   },
+   "root": {
+    "scale": [
+     0.9757,
+     1.0324
+    ]
+   },
+   "neck": {
+    "y": -4.935,
+    "rotate": -1.618
+   },
+   "fna": {
+    "rotate": -10.816
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": -10.816
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": 10.816
+   },
+   "ffb": {
+    "rotate": -36.25
+   },
+   "bna": {
+    "rotate": 10.816
+   },
+   "bnb": {
+    "rotate": -36.25
+   },
+   "tail1": {
+    "rotate": -12.427
+   },
+   "tail2": {
+    "rotate": 5.359
+   },
+   "tail3": {
+    "rotate": 10.854
+   },
+   "tail4": {
+    "rotate": 16.5
+   },
+   "tail5": {
+    "rotate": 11.781
+   },
+   "tail6": {
+    "rotate": 0.505
+   },
+   "tail7": {
+    "rotate": -0.708
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -1.854
+   },
+   "ear_f": {
+    "rotate": 1.545
+   },
+   "moss": {
+    "rotate": -1.236
+   }
+  },
+  {
+   "at": 7,
+   "spacing": "linear",
+   "hip": {
+    "y": 2.576,
+    "rotate": 1.236,
+    "x": -0.699
+   },
+   "root": {
+    "scale": [
+     0.9907,
+     1.0124
+    ]
+   },
+   "neck": {
+    "y": 2.33,
+    "rotate": 0.764
+   },
+   "fna": {
+    "rotate": -20.572
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": -20.572
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": 20.572
+   },
+   "ffb": {
+    "rotate": -30.0
+   },
+   "bna": {
+    "rotate": 20.572
+   },
+   "bnb": {
+    "rotate": -30.0
+   },
+   "tail1": {
+    "rotate": -10.927
+   },
+   "tail2": {
+    "rotate": 4.5
+   },
+   "tail3": {
+    "rotate": 7.146
+   },
+   "tail4": {
+    "rotate": 15.068
+   },
+   "tail5": {
+    "rotate": 16.281
+   },
+   "tail6": {
+    "rotate": 5.755
+   },
+   "tail7": {
+    "rotate": -3.0
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -4.854
+   },
+   "ear_f": {
+    "rotate": -1.545
+   },
+   "moss": {
+    "rotate": -3.236
+   }
+  },
+  {
+   "at": 8,
+   "spacing": "linear",
+   "hip": {
+    "y": -2.591,
+    "rotate": -1.236,
+    "x": 0.725
+   },
+   "root": {
+    "scale": [
+     1.0155,
+     0.9845
+    ]
+   },
+   "neck": {
+    "y": 8.705,
+    "rotate": 2.854
+   },
+   "fna": {
+    "rotate": -28.316
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": -28.316
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": 28.316
+   },
+   "ffb": {
+    "rotate": -22.5
+   },
+   "bna": {
+    "rotate": 28.316
+   },
+   "bnb": {
+    "rotate": -22.5
+   },
+   "tail1": {
+    "rotate": -9.073
+   },
+   "tail2": {
+    "rotate": 5.359
+   },
+   "tail3": {
+    "rotate": 4.146
+   },
+   "tail4": {
+    "rotate": 11.318
+   },
+   "tail5": {
+    "rotate": 18.0
+   },
+   "tail6": {
+    "rotate": 12.245
+   },
+   "tail7": {
+    "rotate": -0.708
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -6.0
+   },
+   "ear_f": {
+    "rotate": -4.045
+   },
+   "moss": {
+    "rotate": -4.0
+   }
+  },
+  {
+   "at": 9,
+   "spacing": "linear",
+   "hip": {
+    "y": -6.818,
+    "rotate": -3.236,
+    "x": 1.951
+   },
+   "root": {
+    "scale": [
+     1.0405,
+     0.9595
+    ]
+   },
+   "neck": {
+    "y": 11.755,
+    "rotate": 3.854
+   },
+   "fna": {
+    "rotate": -33.287
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": -33.287
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": 33.287
+   },
+   "ffb": {
+    "rotate": -7.5
+   },
+   "bna": {
+    "rotate": 33.287
+   },
+   "bnb": {
+    "rotate": -7.5
+   },
+   "tail1": {
+    "rotate": -7.573
+   },
+   "tail2": {
+    "rotate": 7.609
+   },
+   "tail3": {
+    "rotate": 3.0
+   },
+   "tail4": {
+    "rotate": 6.682
+   },
+   "tail5": {
+    "rotate": 16.281
+   },
+   "tail6": {
+    "rotate": 17.495
+   },
+   "tail7": {
+    "rotate": 5.292
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -4.854
+   },
+   "ear_f": {
+    "rotate": -5.0
+   },
+   "moss": {
+    "rotate": -3.236
+   }
+  },
+  {
+   "at": 10,
+   "spacing": "linear",
+   "hip": {
+    "y": -8.444,
+    "rotate": -4.0,
+    "x": 2.436
+   },
+   "root": {
+    "scale": [
+     1.05,
+     0.95
+    ]
+   },
+   "neck": {
+    "y": 10.315,
+    "rotate": 3.382
+   },
+   "fna": {
+    "rotate": -35.0
+   },
+   "fnb": {
+    "rotate": 0.0
+   },
+   "bfa": {
+    "rotate": -35.0
+   },
+   "bfb": {
+    "rotate": 0.0
+   },
+   "ffa": {
+    "rotate": 35
+   },
+   "ffb": {
+    "rotate": 0
+   },
+   "bna": {
+    "rotate": 35
+   },
+   "bnb": {
+    "rotate": 0
+   },
+   "tail1": {
+    "rotate": -7.0
+   },
+   "tail2": {
+    "rotate": 10.391
+   },
+   "tail3": {
+    "rotate": 4.146
+   },
+   "tail4": {
+    "rotate": 2.932
+   },
+   "tail5": {
+    "rotate": 11.781
+   },
+   "tail6": {
+    "rotate": 19.5
+   },
+   "tail7": {
+    "rotate": 12.708
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -1.854
+   },
+   "ear_f": {
+    "rotate": -4.045
+   },
+   "moss": {
+    "rotate": -1.236
+   }
+  },
+  {
+   "at": 11,
+   "spacing": "linear",
+   "hip": {
+    "y": -6.818,
+    "rotate": -3.236,
+    "x": 1.951
+   },
+   "root": {
+    "scale": [
+     1.0405,
+     0.9595
+    ]
+   },
+   "neck": {
+    "y": 4.935,
+    "rotate": 1.618
+   },
+   "fna": {
+    "rotate": -33.287
+   },
+   "fnb": {
+    "rotate": -8.055
+   },
+   "bfa": {
+    "rotate": -33.287
+   },
+   "bfb": {
+    "rotate": -8.055
+   },
+   "ffa": {
+    "rotate": 33.287
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": 33.287
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -7.573
+   },
+   "tail2": {
+    "rotate": 12.641
+   },
+   "tail3": {
+    "rotate": 7.146
+   },
+   "tail4": {
+    "rotate": 1.5
+   },
+   "tail5": {
+    "rotate": 6.219
+   },
+   "tail6": {
+    "rotate": 17.495
+   },
+   "tail7": {
+    "rotate": 18.708
+   },
+   "r1": {
+    "rotate": -3.0
+   },
+   "r2": {
+    "rotate": -3.0
+   },
+   "r3": {
+    "rotate": -3.0
+   },
+   "r4": {
+    "rotate": -3.0
+   },
+   "ear_n": {
+    "rotate": 1.854
+   },
+   "ear_f": {
+    "rotate": -1.545
+   },
+   "moss": {
+    "rotate": 1.236
+   }
+  },
+  {
+   "at": 12,
+   "spacing": "linear",
+   "hip": {
+    "y": -2.591,
+    "rotate": -1.236,
+    "x": 0.725
+   },
+   "root": {
+    "scale": [
+     1.0155,
+     0.9845
+    ]
+   },
+   "neck": {
+    "y": -2.33,
+    "rotate": -0.764
+   },
+   "fna": {
+    "rotate": -28.316
+   },
+   "fnb": {
+    "rotate": -27.5
+   },
+   "bfa": {
+    "rotate": -28.316
+   },
+   "bfb": {
+    "rotate": -27.5
+   },
+   "ffa": {
+    "rotate": 28.316
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": 28.316
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -9.073
+   },
+   "tail2": {
+    "rotate": 13.5
+   },
+   "tail3": {
+    "rotate": 10.854
+   },
+   "tail4": {
+    "rotate": 2.932
+   },
+   "tail5": {
+    "rotate": 1.719
+   },
+   "tail6": {
+    "rotate": 12.245
+   },
+   "tail7": {
+    "rotate": 21.0
+   },
+   "r1": {
+    "rotate": -2.561
+   },
+   "r2": {
+    "rotate": -2.561
+   },
+   "r3": {
+    "rotate": -2.561
+   },
+   "r4": {
+    "rotate": -2.561
+   },
+   "ear_n": {
+    "rotate": 4.854
+   },
+   "ear_f": {
+    "rotate": 1.545
+   },
+   "moss": {
+    "rotate": 3.236
+   }
+  },
+  {
+   "at": 13,
+   "spacing": "linear",
+   "hip": {
+    "y": 2.576,
+    "rotate": 1.236,
+    "x": -0.699
+   },
+   "root": {
+    "scale": [
+     0.9907,
+     1.0124
+    ]
+   },
+   "neck": {
+    "y": -8.705,
+    "rotate": -2.854
+   },
+   "fna": {
+    "rotate": -20.572
+   },
+   "fnb": {
+    "rotate": -46.945
+   },
+   "bfa": {
+    "rotate": -20.572
+   },
+   "bfb": {
+    "rotate": -46.945
+   },
+   "ffa": {
+    "rotate": 20.572
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": 20.572
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -10.927
+   },
+   "tail2": {
+    "rotate": 12.641
+   },
+   "tail3": {
+    "rotate": 13.854
+   },
+   "tail4": {
+    "rotate": 6.682
+   },
+   "tail5": {
+    "rotate": 0.0
+   },
+   "tail6": {
+    "rotate": 5.755
+   },
+   "tail7": {
+    "rotate": 18.708
+   },
+   "r1": {
+    "rotate": -1.5
+   },
+   "r2": {
+    "rotate": -1.5
+   },
+   "r3": {
+    "rotate": -1.5
+   },
+   "r4": {
+    "rotate": -1.5
+   },
+   "ear_n": {
+    "rotate": 6.0
+   },
+   "ear_f": {
+    "rotate": 4.045
+   },
+   "moss": {
+    "rotate": 4.0
+   }
+  },
+  {
+   "at": 14,
+   "spacing": "linear",
+   "hip": {
+    "y": 6.713,
+    "rotate": 3.236,
+    "x": -1.775
+   },
+   "root": {
+    "scale": [
+     0.9757,
+     1.0324
+    ]
+   },
+   "neck": {
+    "y": -11.755,
+    "rotate": -3.854
+   },
+   "fna": {
+    "rotate": -10.816
+   },
+   "fnb": {
+    "rotate": -55.0
+   },
+   "bfa": {
+    "rotate": -10.816
+   },
+   "bfb": {
+    "rotate": -55.0
+   },
+   "ffa": {
+    "rotate": 10.816
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": 10.816
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -12.427
+   },
+   "tail2": {
+    "rotate": 10.391
+   },
+   "tail3": {
+    "rotate": 15.0
+   },
+   "tail4": {
+    "rotate": 11.318
+   },
+   "tail5": {
+    "rotate": 1.719
+   },
+   "tail6": {
+    "rotate": 0.505
+   },
+   "tail7": {
+    "rotate": 12.708
+   },
+   "r1": {
+    "rotate": -0.439
+   },
+   "r2": {
+    "rotate": -0.439
+   },
+   "r3": {
+    "rotate": -0.439
+   },
+   "r4": {
+    "rotate": -0.439
+   },
+   "ear_n": {
+    "rotate": 4.854
+   },
+   "ear_f": {
+    "rotate": 5.0
+   },
+   "moss": {
+    "rotate": 3.236
+   }
+  },
+  {
+   "at": 15,
+   "spacing": "linear",
+   "hip": {
+    "y": 8.283,
+    "rotate": 4.0,
+    "x": -2.168
+   },
+   "root": {
+    "scale": [
+     0.97,
+     1.04
+    ]
+   },
+   "neck": {
+    "y": -10.315,
+    "rotate": -3.382
+   },
+   "fna": {
+    "rotate": -0.0
+   },
+   "fnb": {
+    "rotate": -48.75
+   },
+   "bfa": {
+    "rotate": -0.0
+   },
+   "bfb": {
+    "rotate": -48.75
+   },
+   "ffa": {
+    "rotate": 0.0
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": 0.0
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -13.0
+   },
+   "tail2": {
+    "rotate": 7.609
+   },
+   "tail3": {
+    "rotate": 13.854
+   },
+   "tail4": {
+    "rotate": 15.068
+   },
+   "tail5": {
+    "rotate": 6.219
+   },
+   "tail6": {
+    "rotate": -1.5
+   },
+   "tail7": {
+    "rotate": 5.292
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": 1.854
+   },
+   "ear_f": {
+    "rotate": 4.045
+   },
+   "moss": {
+    "rotate": 1.236
+   }
+  },
+  {
+   "at": 16,
+   "spacing": "linear",
+   "hip": {
+    "y": 6.713,
+    "rotate": 3.236,
+    "x": -1.775
+   },
+   "root": {
+    "scale": [
+     0.9757,
+     1.0324
+    ]
+   },
+   "neck": {
+    "y": -4.935,
+    "rotate": -1.618
+   },
+   "fna": {
+    "rotate": 10.816
+   },
+   "fnb": {
+    "rotate": -36.25
+   },
+   "bfa": {
+    "rotate": 10.816
+   },
+   "bfb": {
+    "rotate": -36.25
+   },
+   "ffa": {
+    "rotate": -10.816
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": -10.816
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -12.427
+   },
+   "tail2": {
+    "rotate": 5.359
+   },
+   "tail3": {
+    "rotate": 10.854
+   },
+   "tail4": {
+    "rotate": 16.5
+   },
+   "tail5": {
+    "rotate": 11.781
+   },
+   "tail6": {
+    "rotate": 0.505
+   },
+   "tail7": {
+    "rotate": -0.708
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -1.854
+   },
+   "ear_f": {
+    "rotate": 1.545
+   },
+   "moss": {
+    "rotate": -1.236
+   }
+  },
+  {
+   "at": 17,
+   "spacing": "linear",
+   "hip": {
+    "y": 2.576,
+    "rotate": 1.236,
+    "x": -0.699
+   },
+   "root": {
+    "scale": [
+     0.9907,
+     1.0124
+    ]
+   },
+   "neck": {
+    "y": 2.33,
+    "rotate": 0.764
+   },
+   "fna": {
+    "rotate": 20.572
+   },
+   "fnb": {
+    "rotate": -30.0
+   },
+   "bfa": {
+    "rotate": 20.572
+   },
+   "bfb": {
+    "rotate": -30.0
+   },
+   "ffa": {
+    "rotate": -20.572
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": -20.572
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -10.927
+   },
+   "tail2": {
+    "rotate": 4.5
+   },
+   "tail3": {
+    "rotate": 7.146
+   },
+   "tail4": {
+    "rotate": 15.068
+   },
+   "tail5": {
+    "rotate": 16.281
+   },
+   "tail6": {
+    "rotate": 5.755
+   },
+   "tail7": {
+    "rotate": -3.0
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -4.854
+   },
+   "ear_f": {
+    "rotate": -1.545
+   },
+   "moss": {
+    "rotate": -3.236
+   }
+  },
+  {
+   "at": 18,
+   "spacing": "linear",
+   "hip": {
+    "y": -2.591,
+    "rotate": -1.236,
+    "x": 0.725
+   },
+   "root": {
+    "scale": [
+     1.0155,
+     0.9845
+    ]
+   },
+   "neck": {
+    "y": 8.705,
+    "rotate": 2.854
+   },
+   "fna": {
+    "rotate": 28.316
+   },
+   "fnb": {
+    "rotate": -22.5
+   },
+   "bfa": {
+    "rotate": 28.316
+   },
+   "bfb": {
+    "rotate": -22.5
+   },
+   "ffa": {
+    "rotate": -28.316
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": -28.316
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -9.073
+   },
+   "tail2": {
+    "rotate": 5.359
+   },
+   "tail3": {
+    "rotate": 4.146
+   },
+   "tail4": {
+    "rotate": 11.318
+   },
+   "tail5": {
+    "rotate": 18.0
+   },
+   "tail6": {
+    "rotate": 12.245
+   },
+   "tail7": {
+    "rotate": -0.708
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -6.0
+   },
+   "ear_f": {
+    "rotate": -4.045
+   },
+   "moss": {
+    "rotate": -4.0
+   }
+  },
+  {
+   "at": 19,
+   "spacing": "linear",
+   "hip": {
+    "y": -6.818,
+    "rotate": -3.236,
+    "x": 1.951
+   },
+   "root": {
+    "scale": [
+     1.0405,
+     0.9595
+    ]
+   },
+   "neck": {
+    "y": 11.755,
+    "rotate": 3.854
+   },
+   "fna": {
+    "rotate": 33.287
+   },
+   "fnb": {
+    "rotate": -7.5
+   },
+   "bfa": {
+    "rotate": 33.287
+   },
+   "bfb": {
+    "rotate": -7.5
+   },
+   "ffa": {
+    "rotate": -33.287
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": -33.287
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -7.573
+   },
+   "tail2": {
+    "rotate": 7.609
+   },
+   "tail3": {
+    "rotate": 3.0
+   },
+   "tail4": {
+    "rotate": 6.682
+   },
+   "tail5": {
+    "rotate": 16.281
+   },
+   "tail6": {
+    "rotate": 17.495
+   },
+   "tail7": {
+    "rotate": 5.292
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -4.854
+   },
+   "ear_f": {
+    "rotate": -5.0
+   },
+   "moss": {
+    "rotate": -3.236
+   }
+  },
+  {
+   "at": 20,
+   "spacing": "linear",
+   "hip": {
+    "y": -8.444,
+    "rotate": -4.0,
+    "x": 2.436
+   },
+   "root": {
+    "scale": [
+     1.05,
+     0.95
+    ]
+   },
+   "neck": {
+    "y": 10.315,
+    "rotate": 3.382
+   },
+   "fna": {
+    "rotate": 35
+   },
+   "fnb": {
+    "rotate": 0
+   },
+   "bfa": {
+    "rotate": 35
+   },
+   "bfb": {
+    "rotate": 0
+   },
+   "ffa": {
+    "rotate": -35.0
+   },
+   "ffb": {
+    "rotate": 0.0
+   },
+   "bna": {
+    "rotate": -35.0
+   },
+   "bnb": {
+    "rotate": 0.0
+   },
+   "tail1": {
+    "rotate": -7.0
+   },
+   "tail2": {
+    "rotate": 10.391
+   },
+   "tail3": {
+    "rotate": 4.146
+   },
+   "tail4": {
+    "rotate": 2.932
+   },
+   "tail5": {
+    "rotate": 11.781
+   },
+   "tail6": {
+    "rotate": 19.5
+   },
+   "tail7": {
+    "rotate": 12.708
+   },
+   "r1": {
+    "rotate": 0.0
+   },
+   "r2": {
+    "rotate": 0.0
+   },
+   "r3": {
+    "rotate": 0.0
+   },
+   "r4": {
+    "rotate": 0.0
+   },
+   "ear_n": {
+    "rotate": -1.854
+   },
+   "ear_f": {
+    "rotate": -4.045
+   },
+   "moss": {
+    "rotate": -1.236
+   }
+  }
+ ]
+}

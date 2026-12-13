@@ -21,7 +21,7 @@
  *
  * ```ts
  * export const chapters = {
- *   "final-slam": { name: "The Tyrant's final slam", run: async (game, mosim) => { … } },
+ *   "final-slam": { name: "The Warlord's final slam", run: async (game, mosim) => { … } },
  * };
  * ```
  *

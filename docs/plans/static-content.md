@@ -48,8 +48,8 @@ the game:
 
 `<id>.scene.json` (the existing scene format: camera, layers, a node tree under `root`) works for games on
 the copied content loader too (owned files, anywhere in the source), read with `content.scene(scene, id)`.
-A scene places actors (`{ "actor": "vesper", "transform": … }`), so a unit used in many places is one file.
-Code finds placed things by name (`handle.get("Party/Vesper")`) and adds behaviour.
+A scene places actors (`{ "actor": "rosa", "transform": … }`), so a unit used in many places is one file.
+Code finds placed things by name (`handle.get("Party/Rosa")`) and adds behaviour.
 
 ## 3. Kits, split by what they hold
 
@@ -102,11 +102,11 @@ image, slice, colour, text style or actor, and reports what doesn't (the layout 
 Supporting runtime changes: any look value in an actor or screen may read props or data (`"flipX": "@flip"`,
 `"fill": "@edge"`, `"alpha": "@dim"`), so each placed copy can differ without code.
 
-## 6. claw-x-crown
+## 6. the test game
 
 - Kit split into colors/texts/fonts/sizes and `slices/` folders (dialogue, popups, buttons, frames, bars,
   labels), registering the button, frame and panel images that weren't slices yet.
-- The Last Night scene places actors (Vesper, Seraphine, the Tyrant, foot soldiers, brutes) instead of
+- The big battle scene places actors (heroes, foot soldiers, brutes) instead of
   copying the same groups.
 - The title's two heroes are character nodes in `ui:title` instead of rigs code adds after opening it.
 - The bound fill/stroke/alpha fix in the game's `ui/nodes.ts` moves into the runtime, so screens look the
@@ -120,4 +120,4 @@ Supporting runtime changes: any look value in an actor or screen may read props 
 3. Data scenes for loader games; actors placed in scenes.
 4. File list without Scenarios.
 5. Briefs and skills; stage check after jobs.
-6. claw-x-crown moved over.
+6. the test game moved over.

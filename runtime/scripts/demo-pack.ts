@@ -500,7 +500,7 @@ async function character(packDir: string): Promise<string> {
   return `${meta.id}: character ${conv.body.joints.length} joints, ${conv.body.pieces.length} pieces, ${conv.partPaths.length} parts on ${w}×${h}, ${Object.keys(moves).length} moves${conv.notes.length ? `; ${conv.notes.join("; ")}` : ""}`;
 }
 
-/** A pack id from a skeleton name: lowercase words joined by `-` (`monster_3201` → `monster-3201`). */
+/** A pack id from a skeleton name: lowercase words joined by `-` (`enemy_12` → `enemy-12`). */
 export function demoId(name: string): string {
   return name
     .toLowerCase()

@@ -1,0 +1,161 @@
+{
+  "see": "boss-full.slam",
+  "says": "The Moth Queen slams the ground: the big one.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "slam",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "hitstop",
+      "duration": 100,
+      "label": "freeze"
+    },
+    {
+      "t": 0,
+      "type": "flash",
+      "color": "violet",
+      "alpha": 0.4,
+      "duration": 260,
+      "label": "violet flash"
+    },
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 24,
+      "duration": 460,
+      "label": "big shake"
+    },
+    {
+      "t": 0,
+      "type": "camera",
+      "zoom": 1.06,
+      "duration": 320,
+      "label": "zoom punch"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 4.0,
+      "from": 1.4,
+      "duration": 320,
+      "fade": 320,
+      "blend": "add",
+      "color": "violet",
+      "label": "ground glow",
+      "offset": [
+        0,
+        -20
+      ]
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/slam/slam_02.png",
+        "assets/effects/slam/slam_03.png",
+        "assets/effects/slam/slam_04.png",
+        "assets/effects/slam/slam_05.png",
+        "assets/effects/slam/slam_06.png",
+        "assets/effects/slam/slam_07.png",
+        "assets/effects/slam/slam_08.png"
+      ],
+      "duration": 680,
+      "scale": 1.45,
+      "label": "eclipse blast",
+      "offset": [
+        0,
+        -200
+      ]
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "gold",
+      "radius": [
+        40,
+        420
+      ],
+      "width": [
+        18,
+        1
+      ],
+      "squash": 0.2,
+      "duration": 420,
+      "ease": "expoOut",
+      "blend": "add",
+      "label": "ground wave"
+    },
+    {
+      "t": 60,
+      "type": "ring",
+      "color": "violet",
+      "radius": [
+        30,
+        320
+      ],
+      "width": [
+        24,
+        1
+      ],
+      "squash": 0.2,
+      "duration": 480,
+      "ease": "expoOut",
+      "label": "ground wave 2"
+    },
+    {
+      "t": 90,
+      "type": "particles",
+      "image": "assets/effects/particles/streak.png",
+      "count": 14,
+      "label": "gold streaks",
+      "preset": "sparks",
+      "speed": [
+        600,
+        1100
+      ],
+      "angle": [
+        -170,
+        -10
+      ],
+      "gravity": 900,
+      "life": [
+        220,
+        420
+      ],
+      "size": 0.9,
+      "end": 0.2,
+      "stretch": true,
+      "blend": "add",
+      "color": "gold"
+    },
+    {
+      "t": 140,
+      "type": "particles",
+      "image": "assets/effects/particles/scale.png",
+      "count": 10,
+      "label": "moth scales",
+      "preset": "embers",
+      "speed": [
+        120,
+        320
+      ],
+      "angle": [
+        -160,
+        -20
+      ],
+      "gravity": -60,
+      "life": [
+        800,
+        1300
+      ],
+      "size": 0.16,
+      "end": 0.05,
+      "spin": 300
+    }
+  ]
+}

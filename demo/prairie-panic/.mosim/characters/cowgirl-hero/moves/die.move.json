@@ -1,0 +1,561 @@
+{
+  "name": "die",
+  "kind": "reaction",
+  "fps": 30,
+  "length": 40,
+  "offsets": {
+    "neck": 1,
+    "head": 1,
+    "hat": 2,
+    "shoulder.r": 1,
+    "weapon.r": 2,
+    "hair1": 1,
+    "coat1": 1
+  },
+  "follows": {
+    "grip": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        0
+      ]
+    ]
+  },
+  "poses": [
+    {
+      "at": 0,
+      "spacing": "smooth",
+      "role": "ready"
+    },
+    {
+      "at": 2,
+      "spacing": "snap",
+      "role": "contact",
+      "hip": {
+        "x": -30,
+        "y": -10,
+        "rotate": 12
+      },
+      "chest": {
+        "rotate": 14
+      },
+      "neck": {
+        "rotate": 8
+      },
+      "head": {
+        "rotate": 22,
+        "look": "ko"
+      },
+      "shoulder.r": {
+        "rotate": -30
+      },
+      "elbow.r": {
+        "rotate": -20
+      },
+      "weapon.r": {
+        "rotate": 10
+      },
+      "hand.l": {
+        "to": [
+          220,
+          -40
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 10
+      },
+      "hair1": {
+        "rotate": 10
+      },
+      "coat1": {
+        "rotate": 10
+      }
+    },
+    {
+      "at": 7,
+      "spacing": "smooth",
+      "role": "breakdown",
+      "hip": {
+        "x": -80,
+        "y": -50,
+        "rotate": 18
+      },
+      "chest": {
+        "rotate": 18
+      },
+      "neck": {
+        "rotate": 8
+      },
+      "head": {
+        "rotate": 24
+      },
+      "shoulder.r": {
+        "rotate": -70
+      },
+      "elbow.r": {
+        "rotate": -30
+      },
+      "weapon.r": {
+        "rotate": 30
+      },
+      "hand.l": {
+        "to": [
+          140,
+          -120
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 12
+      },
+      "hair1": {
+        "rotate": 4
+      },
+      "coat1": {
+        "rotate": 6
+      },
+      "foot.l": {
+        "to": [
+          40,
+          140
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": -15
+      },
+      "foot.r": {
+        "to": [
+          -295,
+          75
+        ],
+        "in": "root",
+        "pin": true,
+        "rotate": 0
+      }
+    },
+    {
+      "at": 12,
+      "spacing": "snap",
+      "role": "down",
+      "hip": {
+        "x": -150,
+        "y": -300,
+        "rotate": 24
+      },
+      "chest": {
+        "rotate": 14
+      },
+      "neck": {
+        "rotate": -4
+      },
+      "head": {
+        "rotate": -14
+      },
+      "shoulder.r": {
+        "rotate": -20
+      },
+      "elbow.r": {
+        "rotate": -10
+      },
+      "weapon.r": {
+        "rotate": 40
+      },
+      "hand.l": {
+        "to": [
+          150,
+          -200
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 2
+      },
+      "hair1": {
+        "rotate": -10
+      },
+      "coat1": {
+        "rotate": -61.0
+      },
+      "foot.l": {
+        "to": [
+          200,
+          40
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 10
+      },
+      "foot.r": {
+        "to": [
+          -40,
+          40
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 10
+      }
+    },
+    {
+      "at": 15,
+      "spacing": "smooth",
+      "role": "hold",
+      "hip": {
+        "x": -160,
+        "y": -310,
+        "rotate": 34
+      },
+      "chest": {
+        "rotate": 16
+      },
+      "neck": {
+        "rotate": -2
+      },
+      "head": {
+        "rotate": -10
+      },
+      "shoulder.r": {
+        "rotate": -30
+      },
+      "elbow.r": {
+        "rotate": -14
+      },
+      "weapon.r": {
+        "rotate": 44
+      },
+      "hand.l": {
+        "to": [
+          120,
+          -220
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 4
+      },
+      "hair1": {
+        "rotate": 6
+      },
+      "coat1": {
+        "rotate": -55.0
+      },
+      "foot.l": {
+        "to": [
+          230,
+          40
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 12
+      },
+      "foot.r": {
+        "to": [
+          -10,
+          40
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 12
+      }
+    },
+    {
+      "at": 20,
+      "spacing": "linear",
+      "role": "down",
+      "hip": {
+        "x": -170,
+        "y": -180,
+        "rotate": 86
+      },
+      "chest": {
+        "rotate": 6
+      },
+      "neck": {
+        "rotate": 4
+      },
+      "head": {
+        "rotate": 14
+      },
+      "shoulder.r": {
+        "rotate": -90
+      },
+      "elbow.r": {
+        "rotate": -10
+      },
+      "weapon.r": {
+        "rotate": 14
+      },
+      "hand.l": {
+        "to": [
+          -60,
+          -260
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 30,
+        "x": -30,
+        "y": 40
+      },
+      "hair1": {
+        "rotate": 22.0
+      },
+      "coat1": {
+        "rotate": 37.0
+      },
+      "foot.l": {
+        "to": [
+          250,
+          120
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 30
+      },
+      "foot.r": {
+        "to": [
+          80,
+          150
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 40
+      }
+    },
+    {
+      "at": 23,
+      "spacing": "smooth",
+      "role": "overshoot",
+      "hip": {
+        "x": -170,
+        "y": -168,
+        "rotate": 80
+      },
+      "chest": {
+        "rotate": 4
+      },
+      "neck": {
+        "rotate": 2
+      },
+      "head": {
+        "rotate": 4
+      },
+      "shoulder.r": {
+        "rotate": -98
+      },
+      "elbow.r": {
+        "rotate": -14
+      },
+      "weapon.r": {
+        "rotate": 20
+      },
+      "hand.l": {
+        "to": [
+          -40,
+          -240
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 46,
+        "x": -60,
+        "y": 60
+      },
+      "hair1": {
+        "rotate": 38.0
+      },
+      "coat1": {
+        "rotate": 53.0
+      },
+      "foot.l": {
+        "to": [
+          270,
+          170
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 40
+      },
+      "foot.r": {
+        "to": [
+          110,
+          210
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 50
+      }
+    },
+    {
+      "at": 29,
+      "spacing": "smooth",
+      "role": "settle",
+      "hip": {
+        "x": -170,
+        "y": -182,
+        "rotate": 88
+      },
+      "chest": {
+        "rotate": 5
+      },
+      "neck": {
+        "rotate": 4
+      },
+      "head": {
+        "rotate": 16
+      },
+      "shoulder.r": {
+        "rotate": -92
+      },
+      "elbow.r": {
+        "rotate": -8
+      },
+      "weapon.r": {
+        "rotate": 12
+      },
+      "hand.l": {
+        "to": [
+          -60,
+          -260
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 60,
+        "x": -70,
+        "y": 20
+      },
+      "hair1": {
+        "rotate": 30.0
+      },
+      "coat1": {
+        "rotate": 45.0
+      },
+      "foot.l": {
+        "to": [
+          300,
+          40
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 8
+      },
+      "foot.r": {
+        "to": [
+          150,
+          90
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 20
+      }
+    },
+    {
+      "at": 40,
+      "spacing": "smooth",
+      "role": "hold",
+      "hip": {
+        "x": -170,
+        "y": -184,
+        "rotate": 89
+      },
+      "chest": {
+        "rotate": 5
+      },
+      "neck": {
+        "rotate": 4
+      },
+      "head": {
+        "rotate": 17
+      },
+      "shoulder.r": {
+        "rotate": -92
+      },
+      "elbow.r": {
+        "rotate": -8
+      },
+      "weapon.r": {
+        "rotate": 12
+      },
+      "hand.l": {
+        "to": [
+          -60,
+          -262
+        ],
+        "in": "chest"
+      },
+      "hat": {
+        "rotate": 62,
+        "x": -72,
+        "y": 16
+      },
+      "hair1": {
+        "rotate": 30.0
+      },
+      "coat1": {
+        "rotate": 45.0
+      },
+      "foot.l": {
+        "to": [
+          305,
+          38
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 6
+      },
+      "foot.r": {
+        "to": [
+          160,
+          85
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 18
+      }
+    }
+  ],
+  "beats": [
+    {
+      "at": 2,
+      "signal": "hurt"
+    },
+    {
+      "at": 12,
+      "signal": "sit"
+    },
+    {
+      "at": 20,
+      "signal": "fall"
+    }
+  ],
+  "order": [
+    {
+      "at": 0,
+      "back": [
+        "hat",
+        "coat_back",
+        "arm_far_upper",
+        "arm_far_fore",
+        "hand_far",
+        "thigh_f",
+        "boot_f",
+        "foot_f",
+        "thigh_n",
+        "boot_n",
+        "foot_n",
+        "torso",
+        "pelvis",
+        "hair_back",
+        "fork",
+        "arm_near_upper",
+        "head",
+        "arm_near_fore",
+        "hand_near"
+      ]
+    }
+  ]
+}

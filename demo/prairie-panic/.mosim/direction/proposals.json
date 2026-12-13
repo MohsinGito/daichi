@@ -1,0 +1,16 @@
+[
+  {
+    "id": "p1a26eae6db100",
+    "card": "responsive",
+    "text": "The game draws at the screen's full pixel density (sharp on phones and retina); art is kept at about twice its on-screen size.",
+    "source": "agent",
+    "created": "2026-12-13"
+  },
+  {
+    "id": "p1a26ec146b800",
+    "card": "vfx",
+    "text": "Effects are hand-drawn flipbook animations layered with glow, aimed sparks and rings, never a single still picture",
+    "source": "agent",
+    "created": "2026-12-13"
+  }
+]

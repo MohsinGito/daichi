@@ -1,0 +1,21 @@
+{
+  "see": "wave-clear",
+  "states": {
+    "default": { "title": "Wave 2 Clear!", "sub": "+50 coins", "retry": false },
+    "boss": { "title": "Prairie Saved!", "sub": "The Moth Queen flew off", "retry": true },
+    "defeat": { "title": "Run Over", "sub": "Reached wave 3", "retry": true },
+    "long": { "title": "Wave 12 Clear! Yeehaw!", "sub": "+99999 coins and a whole lot more", "retry": true }
+  },
+  "root": {
+    "name": "WaveClear", "type": "group", "rect": { "anchor": "stretch" },
+    "children": [
+      { "name": "Banner", "type": "slice", "slice": "ribbon", "rect": { "anchor": "center", "offset": [0, -120], "size": [760, 150] },
+        "children": [
+          { "name": "Title", "type": "text", "style": "title", "text": "@title", "fit": "shrink", "rect": { "anchor": "center", "offset": [0, -10], "size": [500, 84] } }
+        ] },
+      { "name": "Sub", "type": "text", "style": "heading", "text": "@sub", "fit": "shrink", "rect": { "anchor": "center", "offset": [0, -10], "size": [700, 54] } },
+      { "name": "Retry", "bind": "retry", "type": "slice", "slice": "button", "visible": "@retry", "rect": { "anchor": "center", "offset": [0, 90], "size": [300, 96] },
+        "children": [ { "name": "RetryLabel", "type": "text", "style": "button", "text": "Ride again", "fit": "shrink", "rect": { "anchor": "center", "offset": [0, -5], "size": [240, 50] } } ] }
+    ]
+  }
+}

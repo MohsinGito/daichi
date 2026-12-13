@@ -1,0 +1,2887 @@
+{
+  "name": "run",
+  "kind": "loop",
+  "fps": 30,
+  "length": 20,
+  "poses": [
+    {
+      "at": 0,
+      "spacing": "linear",
+      "hip": {
+        "rotate": -6,
+        "y": 18.8
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1.5
+      },
+      "head": {
+        "rotate": 3
+      },
+      "shoulder.r": {
+        "rotate": -5
+      },
+      "shoulder.l": {
+        "rotate": 2.5
+      },
+      "weapon.r": {
+        "rotate": 3
+      },
+      "hair1": {
+        "rotate": -6
+      },
+      "coat1": {
+        "rotate": -7
+      },
+      "hat": {
+        "rotate": 0
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": 7.5
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": -20
+      },
+      "thigh.l": {
+        "rotate": 0.3
+      },
+      "knee.l": {
+        "rotate": -1.8
+      },
+      "thigh.r": {
+        "rotate": 5.3
+      },
+      "knee.r": {
+        "rotate": -75.3
+      }
+    },
+    {
+      "at": 3,
+      "spacing": "smooth",
+      "hip": {
+        "rotate": -8,
+        "y": -9.9
+      },
+      "chest": {
+        "rotate": -5
+      },
+      "neck": {
+        "rotate": 2.5
+      },
+      "head": {
+        "rotate": 5
+      },
+      "shoulder.r": {
+        "rotate": 0
+      },
+      "shoulder.l": {
+        "rotate": 0
+      },
+      "weapon.r": {
+        "rotate": 0
+      },
+      "hair1": {
+        "rotate": -1
+      },
+      "coat1": {
+        "rotate": -1
+      },
+      "hat": {
+        "rotate": 3
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": 70.5
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": -30
+      },
+      "thigh.l": {
+        "rotate": -15.7
+      },
+      "knee.l": {
+        "rotate": -46.8
+      },
+      "thigh.r": {
+        "rotate": 31.3
+      },
+      "knee.r": {
+        "rotate": -105.3
+      }
+    },
+    {
+      "at": 5,
+      "spacing": "snap",
+      "hip": {
+        "rotate": -6,
+        "y": 5.9
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1.5
+      },
+      "head": {
+        "rotate": 2
+      },
+      "shoulder.r": {
+        "rotate": 4
+      },
+      "shoulder.l": {
+        "rotate": -2
+      },
+      "weapon.r": {
+        "rotate": -2.4
+      },
+      "hair1": {
+        "rotate": -8.5
+      },
+      "coat1": {
+        "rotate": -10
+      },
+      "hat": {
+        "rotate": 0
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": 53.5
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": -10
+      },
+      "thigh.l": {
+        "rotate": -49.7
+      },
+      "knee.l": {
+        "rotate": 2.2
+      },
+      "thigh.r": {
+        "rotate": 67.3
+      },
+      "knee.r": {
+        "rotate": -100.3
+      }
+    },
+    {
+      "at": 7,
+      "spacing": "smooth",
+      "hip": {
+        "rotate": -6,
+        "y": 43
+      },
+      "chest": {
+        "rotate": -2
+      },
+      "neck": {
+        "rotate": 1
+      },
+      "head": {
+        "rotate": 1
+      },
+      "shoulder.r": {
+        "rotate": 6
+      },
+      "shoulder.l": {
+        "rotate": -3
+      },
+      "weapon.r": {
+        "rotate": -3.5999999999999996
+      },
+      "hair1": {
+        "rotate": -12.2
+      },
+      "coat1": {
+        "rotate": -14.4
+      },
+      "hat": {
+        "rotate": -2
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": -25
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": 5
+      },
+      "thigh.l": {
+        "rotate": -59.7
+      },
+      "knee.l": {
+        "rotate": -53.8
+      },
+      "thigh.r": {
+        "rotate": 95.3
+      },
+      "knee.r": {
+        "rotate": -18.3
+      }
+    },
+    {
+      "at": 10,
+      "spacing": "linear",
+      "hip": {
+        "rotate": -6,
+        "y": 15
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1.5
+      },
+      "head": {
+        "rotate": 3
+      },
+      "shoulder.r": {
+        "rotate": 5
+      },
+      "shoulder.l": {
+        "rotate": -2.5
+      },
+      "weapon.r": {
+        "rotate": -3
+      },
+      "hair1": {
+        "rotate": -6
+      },
+      "coat1": {
+        "rotate": -7
+      },
+      "hat": {
+        "rotate": 0
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": -20
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": -47
+      },
+      "thigh.r": {
+        "rotate": 63.3
+      },
+      "knee.r": {
+        "rotate": -10.3
+      },
+      "thigh.l": {
+        "rotate": -57.7
+      },
+      "knee.l": {
+        "rotate": -66.8
+      }
+    },
+    {
+      "at": 13,
+      "spacing": "smooth",
+      "hip": {
+        "rotate": -8,
+        "y": -15.4
+      },
+      "chest": {
+        "rotate": -5
+      },
+      "neck": {
+        "rotate": 2.5
+      },
+      "head": {
+        "rotate": 5
+      },
+      "shoulder.r": {
+        "rotate": 0
+      },
+      "shoulder.l": {
+        "rotate": 0
+      },
+      "weapon.r": {
+        "rotate": 0
+      },
+      "hair1": {
+        "rotate": -1
+      },
+      "coat1": {
+        "rotate": -1
+      },
+      "hat": {
+        "rotate": 3
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": -30
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": 16
+      },
+      "thigh.r": {
+        "rotate": 47.3
+      },
+      "knee.r": {
+        "rotate": -55.3
+      },
+      "thigh.l": {
+        "rotate": -31.7
+      },
+      "knee.l": {
+        "rotate": -96.8
+      }
+    },
+    {
+      "at": 15,
+      "spacing": "snap",
+      "hip": {
+        "rotate": -6,
+        "y": 2.4
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1.5
+      },
+      "head": {
+        "rotate": 2
+      },
+      "shoulder.r": {
+        "rotate": -4
+      },
+      "shoulder.l": {
+        "rotate": 2
+      },
+      "weapon.r": {
+        "rotate": 2.4
+      },
+      "hair1": {
+        "rotate": -8.5
+      },
+      "coat1": {
+        "rotate": -10
+      },
+      "hat": {
+        "rotate": 0
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": -10
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": -1
+      },
+      "thigh.r": {
+        "rotate": 13.3
+      },
+      "knee.r": {
+        "rotate": -6.3
+      },
+      "thigh.l": {
+        "rotate": 4.3
+      },
+      "knee.l": {
+        "rotate": -91.8
+      }
+    },
+    {
+      "at": 17,
+      "spacing": "smooth",
+      "hip": {
+        "rotate": -6,
+        "y": 46.8
+      },
+      "chest": {
+        "rotate": -2
+      },
+      "neck": {
+        "rotate": 1
+      },
+      "head": {
+        "rotate": 1
+      },
+      "shoulder.r": {
+        "rotate": -6
+      },
+      "shoulder.l": {
+        "rotate": 3
+      },
+      "weapon.r": {
+        "rotate": 3.5999999999999996
+      },
+      "hair1": {
+        "rotate": -12.2
+      },
+      "coat1": {
+        "rotate": -14.4
+      },
+      "hat": {
+        "rotate": -2
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": 5
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": -25
+      },
+      "thigh.r": {
+        "rotate": 3.3
+      },
+      "knee.r": {
+        "rotate": -62.3
+      },
+      "thigh.l": {
+        "rotate": 32.3
+      },
+      "knee.l": {
+        "rotate": -9.8
+      }
+    },
+    {
+      "at": 20,
+      "spacing": "linear",
+      "hip": {
+        "rotate": -6,
+        "y": 18.8
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1.5
+      },
+      "head": {
+        "rotate": 3
+      },
+      "shoulder.r": {
+        "rotate": -5
+      },
+      "shoulder.l": {
+        "rotate": 2.5
+      },
+      "weapon.r": {
+        "rotate": 3
+      },
+      "hair1": {
+        "rotate": -6
+      },
+      "coat1": {
+        "rotate": -7
+      },
+      "hat": {
+        "rotate": 0
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "pin": false,
+        "rotate": 7.5
+      },
+      "foot.r": {
+        "pin": false,
+        "rotate": -20
+      },
+      "thigh.l": {
+        "rotate": 0.3
+      },
+      "knee.l": {
+        "rotate": -1.8
+      },
+      "thigh.r": {
+        "rotate": 5.3
+      },
+      "knee.r": {
+        "rotate": -75.3
+      }
+    }
+  ],
+  "beats": [
+    {
+      "at": 0,
+      "signal": "step"
+    },
+    {
+      "at": 10,
+      "signal": "step"
+    }
+  ],
+  "offsets": {
+    "neck": 1,
+    "head": 1,
+    "hat": 2,
+    "shoulder.r": 1,
+    "shoulder.l": 1,
+    "weapon.r": 2,
+    "hair1": 2,
+    "coat1": 2
+  },
+  "layers": [
+    {
+      "name": "blow:coat",
+      "curves": {
+        "coat1": {
+          "rotate": [
+            [
+              0,
+              -10.35,
+              "smooth"
+            ],
+            [
+              1,
+              -8.0,
+              "smooth"
+            ],
+            [
+              2,
+              -5.65,
+              "smooth"
+            ],
+            [
+              3,
+              -4.2,
+              "smooth"
+            ],
+            [
+              4,
+              -4.2,
+              "smooth"
+            ],
+            [
+              5,
+              -5.65,
+              "smooth"
+            ],
+            [
+              6,
+              -8.0,
+              "smooth"
+            ],
+            [
+              7,
+              -10.35,
+              "smooth"
+            ],
+            [
+              8,
+              -11.8,
+              "smooth"
+            ],
+            [
+              9,
+              -11.8,
+              "smooth"
+            ],
+            [
+              10,
+              -10.35,
+              "smooth"
+            ],
+            [
+              11,
+              -8.0,
+              "smooth"
+            ],
+            [
+              12,
+              -5.65,
+              "smooth"
+            ],
+            [
+              13,
+              -4.2,
+              "smooth"
+            ],
+            [
+              14,
+              -4.2,
+              "smooth"
+            ],
+            [
+              15,
+              -5.65,
+              "smooth"
+            ],
+            [
+              16,
+              -8.0,
+              "smooth"
+            ],
+            [
+              17,
+              -10.35,
+              "smooth"
+            ],
+            [
+              18,
+              -11.8,
+              "smooth"
+            ],
+            [
+              19,
+              -11.8,
+              "smooth"
+            ],
+            [
+              20,
+              -10.35,
+              "smooth"
+            ]
+          ]
+        },
+        "coat2": {
+          "rotate": [
+            [
+              0,
+              -16.97,
+              "smooth"
+            ],
+            [
+              1,
+              -13.1,
+              "smooth"
+            ],
+            [
+              2,
+              -4.21,
+              "smooth"
+            ],
+            [
+              3,
+              2.32,
+              "smooth"
+            ],
+            [
+              4,
+              1.81,
+              "smooth"
+            ],
+            [
+              5,
+              -2.94,
+              "smooth"
+            ],
+            [
+              6,
+              -6.29,
+              "smooth"
+            ],
+            [
+              7,
+              -7.21,
+              "smooth"
+            ],
+            [
+              8,
+              -9.34,
+              "smooth"
+            ],
+            [
+              9,
+              -14.07,
+              "smooth"
+            ],
+            [
+              10,
+              -16.97,
+              "smooth"
+            ],
+            [
+              11,
+              -13.1,
+              "smooth"
+            ],
+            [
+              12,
+              -4.21,
+              "smooth"
+            ],
+            [
+              13,
+              2.32,
+              "smooth"
+            ],
+            [
+              14,
+              1.81,
+              "smooth"
+            ],
+            [
+              15,
+              -2.94,
+              "smooth"
+            ],
+            [
+              16,
+              -6.29,
+              "smooth"
+            ],
+            [
+              17,
+              -7.21,
+              "smooth"
+            ],
+            [
+              18,
+              -9.34,
+              "smooth"
+            ],
+            [
+              19,
+              -14.07,
+              "smooth"
+            ],
+            [
+              20,
+              -16.97,
+              "smooth"
+            ]
+          ]
+        },
+        "coat3": {
+          "rotate": [
+            [
+              0,
+              -10.92,
+              "smooth"
+            ],
+            [
+              1,
+              -17.61,
+              "smooth"
+            ],
+            [
+              2,
+              -19.62,
+              "smooth"
+            ],
+            [
+              3,
+              -11.9,
+              "smooth"
+            ],
+            [
+              4,
+              0.1,
+              "smooth"
+            ],
+            [
+              5,
+              5.97,
+              "smooth"
+            ],
+            [
+              6,
+              2.35,
+              "smooth"
+            ],
+            [
+              7,
+              -4.21,
+              "smooth"
+            ],
+            [
+              8,
+              -6.92,
+              "smooth"
+            ],
+            [
+              9,
+              -7.26,
+              "smooth"
+            ],
+            [
+              10,
+              -10.92,
+              "smooth"
+            ],
+            [
+              11,
+              -17.61,
+              "smooth"
+            ],
+            [
+              12,
+              -19.62,
+              "smooth"
+            ],
+            [
+              13,
+              -11.9,
+              "smooth"
+            ],
+            [
+              14,
+              0.1,
+              "smooth"
+            ],
+            [
+              15,
+              5.97,
+              "smooth"
+            ],
+            [
+              16,
+              2.35,
+              "smooth"
+            ],
+            [
+              17,
+              -4.21,
+              "smooth"
+            ],
+            [
+              18,
+              -6.92,
+              "smooth"
+            ],
+            [
+              19,
+              -7.26,
+              "smooth"
+            ],
+            [
+              20,
+              -10.92,
+              "smooth"
+            ]
+          ]
+        },
+        "coat4": {
+          "rotate": [
+            [
+              0,
+              -7.06,
+              "smooth"
+            ],
+            [
+              1,
+              -7.55,
+              "smooth"
+            ],
+            [
+              2,
+              -13.71,
+              "smooth"
+            ],
+            [
+              3,
+              -21.75,
+              "smooth"
+            ],
+            [
+              4,
+              -21.03,
+              "smooth"
+            ],
+            [
+              5,
+              -8.57,
+              "smooth"
+            ],
+            [
+              6,
+              5.31,
+              "smooth"
+            ],
+            [
+              7,
+              8.61,
+              "smooth"
+            ],
+            [
+              8,
+              1.49,
+              "smooth"
+            ],
+            [
+              9,
+              -5.74,
+              "smooth"
+            ],
+            [
+              10,
+              -7.06,
+              "smooth"
+            ],
+            [
+              11,
+              -7.55,
+              "smooth"
+            ],
+            [
+              12,
+              -13.71,
+              "smooth"
+            ],
+            [
+              13,
+              -21.75,
+              "smooth"
+            ],
+            [
+              14,
+              -21.03,
+              "smooth"
+            ],
+            [
+              15,
+              -8.57,
+              "smooth"
+            ],
+            [
+              16,
+              5.31,
+              "smooth"
+            ],
+            [
+              17,
+              8.61,
+              "smooth"
+            ],
+            [
+              18,
+              1.49,
+              "smooth"
+            ],
+            [
+              19,
+              -5.74,
+              "smooth"
+            ],
+            [
+              20,
+              -7.06,
+              "smooth"
+            ]
+          ]
+        },
+        "coatu1": {
+          "rotate": [
+            [
+              0,
+              -15.0,
+              "smooth"
+            ],
+            [
+              1,
+              -16.8,
+              "smooth"
+            ],
+            [
+              2,
+              -11.53,
+              "smooth"
+            ],
+            [
+              3,
+              -2.47,
+              "smooth"
+            ],
+            [
+              4,
+              2.8,
+              "smooth"
+            ],
+            [
+              5,
+              1.0,
+              "smooth"
+            ],
+            [
+              6,
+              -3.86,
+              "smooth"
+            ],
+            [
+              7,
+              -6.59,
+              "smooth"
+            ],
+            [
+              8,
+              -7.41,
+              "smooth"
+            ],
+            [
+              9,
+              -10.14,
+              "smooth"
+            ],
+            [
+              10,
+              -15.0,
+              "smooth"
+            ],
+            [
+              11,
+              -16.8,
+              "smooth"
+            ],
+            [
+              12,
+              -11.53,
+              "smooth"
+            ],
+            [
+              13,
+              -2.47,
+              "smooth"
+            ],
+            [
+              14,
+              2.8,
+              "smooth"
+            ],
+            [
+              15,
+              1.0,
+              "smooth"
+            ],
+            [
+              16,
+              -3.86,
+              "smooth"
+            ],
+            [
+              17,
+              -6.59,
+              "smooth"
+            ],
+            [
+              18,
+              -7.41,
+              "smooth"
+            ],
+            [
+              19,
+              -10.14,
+              "smooth"
+            ],
+            [
+              20,
+              -15.0,
+              "smooth"
+            ]
+          ]
+        },
+        "coatu2": {
+          "rotate": [
+            [
+              0,
+              -7.6,
+              "smooth"
+            ],
+            [
+              1,
+              -12.2,
+              "smooth"
+            ],
+            [
+              2,
+              -18.66,
+              "smooth"
+            ],
+            [
+              3,
+              -18.84,
+              "smooth"
+            ],
+            [
+              4,
+              -9.5,
+              "smooth"
+            ],
+            [
+              5,
+              2.04,
+              "smooth"
+            ],
+            [
+              6,
+              5.9,
+              "smooth"
+            ],
+            [
+              7,
+              0.98,
+              "smooth"
+            ],
+            [
+              8,
+              -5.14,
+              "smooth"
+            ],
+            [
+              9,
+              -6.99,
+              "smooth"
+            ],
+            [
+              10,
+              -7.6,
+              "smooth"
+            ],
+            [
+              11,
+              -12.2,
+              "smooth"
+            ],
+            [
+              12,
+              -18.66,
+              "smooth"
+            ],
+            [
+              13,
+              -18.84,
+              "smooth"
+            ],
+            [
+              14,
+              -9.5,
+              "smooth"
+            ],
+            [
+              15,
+              2.04,
+              "smooth"
+            ],
+            [
+              16,
+              5.9,
+              "smooth"
+            ],
+            [
+              17,
+              0.98,
+              "smooth"
+            ],
+            [
+              18,
+              -5.14,
+              "smooth"
+            ],
+            [
+              19,
+              -6.99,
+              "smooth"
+            ],
+            [
+              20,
+              -7.6,
+              "smooth"
+            ]
+          ]
+        },
+        "coatu3": {
+          "rotate": [
+            [
+              0,
+              -6.45,
+              "smooth"
+            ],
+            [
+              1,
+              -6.94,
+              "smooth"
+            ],
+            [
+              2,
+              -8.26,
+              "smooth"
+            ],
+            [
+              3,
+              -15.49,
+              "smooth"
+            ],
+            [
+              4,
+              -22.61,
+              "smooth"
+            ],
+            [
+              5,
+              -19.31,
+              "smooth"
+            ],
+            [
+              6,
+              -5.43,
+              "smooth"
+            ],
+            [
+              7,
+              7.03,
+              "smooth"
+            ],
+            [
+              8,
+              7.75,
+              "smooth"
+            ],
+            [
+              9,
+              -0.29,
+              "smooth"
+            ],
+            [
+              10,
+              -6.45,
+              "smooth"
+            ],
+            [
+              11,
+              -6.94,
+              "smooth"
+            ],
+            [
+              12,
+              -8.26,
+              "smooth"
+            ],
+            [
+              13,
+              -15.49,
+              "smooth"
+            ],
+            [
+              14,
+              -22.61,
+              "smooth"
+            ],
+            [
+              15,
+              -19.31,
+              "smooth"
+            ],
+            [
+              16,
+              -5.43,
+              "smooth"
+            ],
+            [
+              17,
+              7.03,
+              "smooth"
+            ],
+            [
+              18,
+              7.75,
+              "smooth"
+            ],
+            [
+              19,
+              -0.29,
+              "smooth"
+            ],
+            [
+              20,
+              -6.45,
+              "smooth"
+            ]
+          ]
+        },
+        "coath1": {
+          "rotate": [
+            [
+              0,
+              -13.15,
+              "smooth"
+            ],
+            [
+              1,
+              -12.43,
+              "smooth"
+            ],
+            [
+              2,
+              -6.35,
+              "smooth"
+            ],
+            [
+              3,
+              0.36,
+              "smooth"
+            ],
+            [
+              4,
+              2.27,
+              "smooth"
+            ],
+            [
+              5,
+              -0.75,
+              "smooth"
+            ],
+            [
+              6,
+              -4.27,
+              "smooth"
+            ],
+            [
+              7,
+              -5.55,
+              "smooth"
+            ],
+            [
+              8,
+              -6.5,
+              "smooth"
+            ],
+            [
+              9,
+              -9.63,
+              "smooth"
+            ],
+            [
+              10,
+              -13.15,
+              "smooth"
+            ],
+            [
+              11,
+              -12.43,
+              "smooth"
+            ],
+            [
+              12,
+              -6.35,
+              "smooth"
+            ],
+            [
+              13,
+              0.36,
+              "smooth"
+            ],
+            [
+              14,
+              2.27,
+              "smooth"
+            ],
+            [
+              15,
+              -0.75,
+              "smooth"
+            ],
+            [
+              16,
+              -4.27,
+              "smooth"
+            ],
+            [
+              17,
+              -5.55,
+              "smooth"
+            ],
+            [
+              18,
+              -6.5,
+              "smooth"
+            ],
+            [
+              19,
+              -9.63,
+              "smooth"
+            ],
+            [
+              20,
+              -13.15,
+              "smooth"
+            ]
+          ]
+        },
+        "coath2": {
+          "rotate": [
+            [
+              0,
+              -7.08,
+              "smooth"
+            ],
+            [
+              1,
+              -11.99,
+              "smooth"
+            ],
+            [
+              2,
+              -15.92,
+              "smooth"
+            ],
+            [
+              3,
+              -12.83,
+              "smooth"
+            ],
+            [
+              4,
+              -3.6,
+              "smooth"
+            ],
+            [
+              5,
+              3.87,
+              "smooth"
+            ],
+            [
+              6,
+              3.73,
+              "smooth"
+            ],
+            [
+              7,
+              -1.44,
+              "smooth"
+            ],
+            [
+              8,
+              -5.12,
+              "smooth"
+            ],
+            [
+              9,
+              -5.61,
+              "smooth"
+            ],
+            [
+              10,
+              -7.08,
+              "smooth"
+            ],
+            [
+              11,
+              -11.99,
+              "smooth"
+            ],
+            [
+              12,
+              -15.92,
+              "smooth"
+            ],
+            [
+              13,
+              -12.83,
+              "smooth"
+            ],
+            [
+              14,
+              -3.6,
+              "smooth"
+            ],
+            [
+              15,
+              3.87,
+              "smooth"
+            ],
+            [
+              16,
+              3.73,
+              "smooth"
+            ],
+            [
+              17,
+              -1.44,
+              "smooth"
+            ],
+            [
+              18,
+              -5.12,
+              "smooth"
+            ],
+            [
+              19,
+              -5.61,
+              "smooth"
+            ],
+            [
+              20,
+              -7.08,
+              "smooth"
+            ]
+          ]
+        },
+        "coatr1": {
+          "rotate": [
+            [
+              0,
+              -5.23,
+              "smooth"
+            ],
+            [
+              1,
+              -6.73,
+              "smooth"
+            ],
+            [
+              2,
+              -5.78,
+              "smooth"
+            ],
+            [
+              3,
+              -2.42,
+              "smooth"
+            ],
+            [
+              4,
+              0.61,
+              "smooth"
+            ],
+            [
+              5,
+              0.97,
+              "smooth"
+            ],
+            [
+              6,
+              -0.78,
+              "smooth"
+            ],
+            [
+              7,
+              -2.35,
+              "smooth"
+            ],
+            [
+              8,
+              -2.83,
+              "smooth"
+            ],
+            [
+              9,
+              -3.46,
+              "smooth"
+            ],
+            [
+              10,
+              -5.23,
+              "smooth"
+            ],
+            [
+              11,
+              -6.73,
+              "smooth"
+            ],
+            [
+              12,
+              -5.78,
+              "smooth"
+            ],
+            [
+              13,
+              -2.42,
+              "smooth"
+            ],
+            [
+              14,
+              0.61,
+              "smooth"
+            ],
+            [
+              15,
+              0.97,
+              "smooth"
+            ],
+            [
+              16,
+              -0.78,
+              "smooth"
+            ],
+            [
+              17,
+              -2.35,
+              "smooth"
+            ],
+            [
+              18,
+              -2.83,
+              "smooth"
+            ],
+            [
+              19,
+              -3.46,
+              "smooth"
+            ],
+            [
+              20,
+              -5.23,
+              "smooth"
+            ]
+          ]
+        },
+        "coatr2": {
+          "rotate": [
+            [
+              0,
+              -2.83,
+              "smooth"
+            ],
+            [
+              1,
+              -3.92,
+              "smooth"
+            ],
+            [
+              2,
+              -6.54,
+              "smooth"
+            ],
+            [
+              3,
+              -7.99,
+              "smooth"
+            ],
+            [
+              4,
+              -5.64,
+              "smooth"
+            ],
+            [
+              5,
+              -0.84,
+              "smooth"
+            ],
+            [
+              6,
+              2.25,
+              "smooth"
+            ],
+            [
+              7,
+              1.44,
+              "smooth"
+            ],
+            [
+              8,
+              -1.23,
+              "smooth"
+            ],
+            [
+              9,
+              -2.7,
+              "smooth"
+            ],
+            [
+              10,
+              -2.83,
+              "smooth"
+            ],
+            [
+              11,
+              -3.92,
+              "smooth"
+            ],
+            [
+              12,
+              -6.54,
+              "smooth"
+            ],
+            [
+              13,
+              -7.99,
+              "smooth"
+            ],
+            [
+              14,
+              -5.64,
+              "smooth"
+            ],
+            [
+              15,
+              -0.84,
+              "smooth"
+            ],
+            [
+              16,
+              2.25,
+              "smooth"
+            ],
+            [
+              17,
+              1.44,
+              "smooth"
+            ],
+            [
+              18,
+              -1.23,
+              "smooth"
+            ],
+            [
+              19,
+              -2.7,
+              "smooth"
+            ],
+            [
+              20,
+              -2.83,
+              "smooth"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "blow:hair",
+      "curves": {
+        "hair1": {
+          "rotate": [
+            [
+              0,
+              -7.65,
+              "smooth"
+            ],
+            [
+              1,
+              -6.0,
+              "smooth"
+            ],
+            [
+              2,
+              -4.35,
+              "smooth"
+            ],
+            [
+              3,
+              -3.34,
+              "smooth"
+            ],
+            [
+              4,
+              -3.34,
+              "smooth"
+            ],
+            [
+              5,
+              -4.35,
+              "smooth"
+            ],
+            [
+              6,
+              -6.0,
+              "smooth"
+            ],
+            [
+              7,
+              -7.65,
+              "smooth"
+            ],
+            [
+              8,
+              -8.66,
+              "smooth"
+            ],
+            [
+              9,
+              -8.66,
+              "smooth"
+            ],
+            [
+              10,
+              -7.65,
+              "smooth"
+            ],
+            [
+              11,
+              -6.0,
+              "smooth"
+            ],
+            [
+              12,
+              -4.35,
+              "smooth"
+            ],
+            [
+              13,
+              -3.34,
+              "smooth"
+            ],
+            [
+              14,
+              -3.34,
+              "smooth"
+            ],
+            [
+              15,
+              -4.35,
+              "smooth"
+            ],
+            [
+              16,
+              -6.0,
+              "smooth"
+            ],
+            [
+              17,
+              -7.65,
+              "smooth"
+            ],
+            [
+              18,
+              -8.66,
+              "smooth"
+            ],
+            [
+              19,
+              -8.66,
+              "smooth"
+            ],
+            [
+              20,
+              -7.65,
+              "smooth"
+            ]
+          ]
+        },
+        "hairu1": {
+          "rotate": [
+            [
+              0,
+              -11.5,
+              "smooth"
+            ],
+            [
+              1,
+              -16.44,
+              "smooth"
+            ],
+            [
+              2,
+              -15.85,
+              "smooth"
+            ],
+            [
+              3,
+              -7.74,
+              "smooth"
+            ],
+            [
+              4,
+              1.82,
+              "smooth"
+            ],
+            [
+              5,
+              5.12,
+              "smooth"
+            ],
+            [
+              6,
+              1.36,
+              "smooth"
+            ],
+            [
+              7,
+              -3.67,
+              "smooth"
+            ],
+            [
+              8,
+              -5.83,
+              "smooth"
+            ],
+            [
+              9,
+              -7.28,
+              "smooth"
+            ],
+            [
+              10,
+              -11.5,
+              "smooth"
+            ],
+            [
+              11,
+              -16.44,
+              "smooth"
+            ],
+            [
+              12,
+              -15.85,
+              "smooth"
+            ],
+            [
+              13,
+              -7.74,
+              "smooth"
+            ],
+            [
+              14,
+              1.82,
+              "smooth"
+            ],
+            [
+              15,
+              5.12,
+              "smooth"
+            ],
+            [
+              16,
+              1.36,
+              "smooth"
+            ],
+            [
+              17,
+              -3.67,
+              "smooth"
+            ],
+            [
+              18,
+              -5.83,
+              "smooth"
+            ],
+            [
+              19,
+              -7.28,
+              "smooth"
+            ],
+            [
+              20,
+              -11.5,
+              "smooth"
+            ]
+          ]
+        },
+        "hairu2": {
+          "rotate": [
+            [
+              0,
+              -6.18,
+              "smooth"
+            ],
+            [
+              1,
+              -9.0,
+              "smooth"
+            ],
+            [
+              2,
+              -16.1,
+              "smooth"
+            ],
+            [
+              3,
+              -21.57,
+              "smooth"
+            ],
+            [
+              4,
+              -17.03,
+              "smooth"
+            ],
+            [
+              5,
+              -3.55,
+              "smooth"
+            ],
+            [
+              6,
+              7.86,
+              "smooth"
+            ],
+            [
+              7,
+              8.55,
+              "smooth"
+            ],
+            [
+              8,
+              1.45,
+              "smooth"
+            ],
+            [
+              9,
+              -4.43,
+              "smooth"
+            ],
+            [
+              10,
+              -6.18,
+              "smooth"
+            ],
+            [
+              11,
+              -9.0,
+              "smooth"
+            ],
+            [
+              12,
+              -16.1,
+              "smooth"
+            ],
+            [
+              13,
+              -21.57,
+              "smooth"
+            ],
+            [
+              14,
+              -17.03,
+              "smooth"
+            ],
+            [
+              15,
+              -3.55,
+              "smooth"
+            ],
+            [
+              16,
+              7.86,
+              "smooth"
+            ],
+            [
+              17,
+              8.55,
+              "smooth"
+            ],
+            [
+              18,
+              1.45,
+              "smooth"
+            ],
+            [
+              19,
+              -4.43,
+              "smooth"
+            ],
+            [
+              20,
+              -6.18,
+              "smooth"
+            ]
+          ]
+        },
+        "hairm1": {
+          "rotate": [
+            [
+              0,
+              -15.7,
+              "smooth"
+            ],
+            [
+              1,
+              -16.63,
+              "smooth"
+            ],
+            [
+              2,
+              -9.76,
+              "smooth"
+            ],
+            [
+              3,
+              0.23,
+              "smooth"
+            ],
+            [
+              4,
+              5.13,
+              "smooth"
+            ],
+            [
+              5,
+              2.44,
+              "smooth"
+            ],
+            [
+              6,
+              -2.85,
+              "smooth"
+            ],
+            [
+              7,
+              -5.6,
+              "smooth"
+            ],
+            [
+              8,
+              -6.83,
+              "smooth"
+            ],
+            [
+              9,
+              -10.43,
+              "smooth"
+            ],
+            [
+              10,
+              -15.7,
+              "smooth"
+            ],
+            [
+              11,
+              -16.63,
+              "smooth"
+            ],
+            [
+              12,
+              -9.76,
+              "smooth"
+            ],
+            [
+              13,
+              0.23,
+              "smooth"
+            ],
+            [
+              14,
+              5.13,
+              "smooth"
+            ],
+            [
+              15,
+              2.44,
+              "smooth"
+            ],
+            [
+              16,
+              -2.85,
+              "smooth"
+            ],
+            [
+              17,
+              -5.6,
+              "smooth"
+            ],
+            [
+              18,
+              -6.83,
+              "smooth"
+            ],
+            [
+              19,
+              -10.43,
+              "smooth"
+            ],
+            [
+              20,
+              -15.7,
+              "smooth"
+            ]
+          ]
+        },
+        "hairm2": {
+          "rotate": [
+            [
+              0,
+              -8.07,
+              "smooth"
+            ],
+            [
+              1,
+              -14.51,
+              "smooth"
+            ],
+            [
+              2,
+              -21.08,
+              "smooth"
+            ],
+            [
+              3,
+              -18.88,
+              "smooth"
+            ],
+            [
+              4,
+              -6.49,
+              "smooth"
+            ],
+            [
+              5,
+              6.31,
+              "smooth"
+            ],
+            [
+              6,
+              9.29,
+              "smooth"
+            ],
+            [
+              7,
+              3.04,
+              "smooth"
+            ],
+            [
+              8,
+              -3.64,
+              "smooth"
+            ],
+            [
+              9,
+              -5.96,
+              "smooth"
+            ],
+            [
+              10,
+              -8.07,
+              "smooth"
+            ],
+            [
+              11,
+              -14.51,
+              "smooth"
+            ],
+            [
+              12,
+              -21.08,
+              "smooth"
+            ],
+            [
+              13,
+              -18.88,
+              "smooth"
+            ],
+            [
+              14,
+              -6.49,
+              "smooth"
+            ],
+            [
+              15,
+              6.31,
+              "smooth"
+            ],
+            [
+              16,
+              9.29,
+              "smooth"
+            ],
+            [
+              17,
+              3.04,
+              "smooth"
+            ],
+            [
+              18,
+              -3.64,
+              "smooth"
+            ],
+            [
+              19,
+              -5.96,
+              "smooth"
+            ],
+            [
+              20,
+              -8.07,
+              "smooth"
+            ]
+          ]
+        },
+        "hairm3": {
+          "rotate": [
+            [
+              0,
+              -4.65,
+              "smooth"
+            ],
+            [
+              1,
+              -6.39,
+              "smooth"
+            ],
+            [
+              2,
+              -10.61,
+              "smooth"
+            ],
+            [
+              3,
+              -20.2,
+              "smooth"
+            ],
+            [
+              4,
+              -26.14,
+              "smooth"
+            ],
+            [
+              5,
+              -18.36,
+              "smooth"
+            ],
+            [
+              6,
+              -0.35,
+              "smooth"
+            ],
+            [
+              7,
+              12.86,
+              "smooth"
+            ],
+            [
+              8,
+              11.75,
+              "smooth"
+            ],
+            [
+              9,
+              2.08,
+              "smooth"
+            ],
+            [
+              10,
+              -4.65,
+              "smooth"
+            ],
+            [
+              11,
+              -6.39,
+              "smooth"
+            ],
+            [
+              12,
+              -10.61,
+              "smooth"
+            ],
+            [
+              13,
+              -20.2,
+              "smooth"
+            ],
+            [
+              14,
+              -26.14,
+              "smooth"
+            ],
+            [
+              15,
+              -18.36,
+              "smooth"
+            ],
+            [
+              16,
+              -0.35,
+              "smooth"
+            ],
+            [
+              17,
+              12.86,
+              "smooth"
+            ],
+            [
+              18,
+              11.75,
+              "smooth"
+            ],
+            [
+              19,
+              2.08,
+              "smooth"
+            ],
+            [
+              20,
+              -4.65,
+              "smooth"
+            ]
+          ]
+        },
+        "hair2": {
+          "rotate": [
+            [
+              0,
+              -17.15,
+              "smooth"
+            ],
+            [
+              1,
+              -12.51,
+              "smooth"
+            ],
+            [
+              2,
+              -2.57,
+              "smooth"
+            ],
+            [
+              3,
+              4.52,
+              "smooth"
+            ],
+            [
+              4,
+              3.84,
+              "smooth"
+            ],
+            [
+              5,
+              -1.39,
+              "smooth"
+            ],
+            [
+              6,
+              -5.11,
+              "smooth"
+            ],
+            [
+              7,
+              -6.35,
+              "smooth"
+            ],
+            [
+              8,
+              -9.0,
+              "smooth"
+            ],
+            [
+              9,
+              -14.26,
+              "smooth"
+            ],
+            [
+              10,
+              -17.15,
+              "smooth"
+            ],
+            [
+              11,
+              -12.51,
+              "smooth"
+            ],
+            [
+              12,
+              -2.57,
+              "smooth"
+            ],
+            [
+              13,
+              4.52,
+              "smooth"
+            ],
+            [
+              14,
+              3.84,
+              "smooth"
+            ],
+            [
+              15,
+              -1.39,
+              "smooth"
+            ],
+            [
+              16,
+              -5.11,
+              "smooth"
+            ],
+            [
+              17,
+              -6.35,
+              "smooth"
+            ],
+            [
+              18,
+              -9.0,
+              "smooth"
+            ],
+            [
+              19,
+              -14.26,
+              "smooth"
+            ],
+            [
+              20,
+              -17.15,
+              "smooth"
+            ]
+          ]
+        },
+        "hair3": {
+          "rotate": [
+            [
+              0,
+              -12.18,
+              "smooth"
+            ],
+            [
+              1,
+              -19.67,
+              "smooth"
+            ],
+            [
+              2,
+              -20.79,
+              "smooth"
+            ],
+            [
+              3,
+              -10.84,
+              "smooth"
+            ],
+            [
+              4,
+              3.18,
+              "smooth"
+            ],
+            [
+              5,
+              9.64,
+              "smooth"
+            ],
+            [
+              6,
+              5.4,
+              "smooth"
+            ],
+            [
+              7,
+              -2.07,
+              "smooth"
+            ],
+            [
+              8,
+              -5.6,
+              "smooth"
+            ],
+            [
+              9,
+              -7.07,
+              "smooth"
+            ],
+            [
+              10,
+              -12.18,
+              "smooth"
+            ],
+            [
+              11,
+              -19.67,
+              "smooth"
+            ],
+            [
+              12,
+              -20.79,
+              "smooth"
+            ],
+            [
+              13,
+              -10.84,
+              "smooth"
+            ],
+            [
+              14,
+              3.18,
+              "smooth"
+            ],
+            [
+              15,
+              9.64,
+              "smooth"
+            ],
+            [
+              16,
+              5.4,
+              "smooth"
+            ],
+            [
+              17,
+              -2.07,
+              "smooth"
+            ],
+            [
+              18,
+              -5.6,
+              "smooth"
+            ],
+            [
+              19,
+              -7.07,
+              "smooth"
+            ],
+            [
+              20,
+              -12.18,
+              "smooth"
+            ]
+          ]
+        },
+        "hairl1": {
+          "rotate": [
+            [
+              0,
+              -6.57,
+              "smooth"
+            ],
+            [
+              1,
+              -10.54,
+              "smooth"
+            ],
+            [
+              2,
+              -13.67,
+              "smooth"
+            ],
+            [
+              3,
+              -11.25,
+              "smooth"
+            ],
+            [
+              4,
+              -3.69,
+              "smooth"
+            ],
+            [
+              5,
+              2.95,
+              "smooth"
+            ],
+            [
+              6,
+              3.63,
+              "smooth"
+            ],
+            [
+              7,
+              -0.25,
+              "smooth"
+            ],
+            [
+              8,
+              -3.71,
+              "smooth"
+            ],
+            [
+              9,
+              -4.9,
+              "smooth"
+            ],
+            [
+              10,
+              -6.57,
+              "smooth"
+            ],
+            [
+              11,
+              -10.54,
+              "smooth"
+            ],
+            [
+              12,
+              -13.67,
+              "smooth"
+            ],
+            [
+              13,
+              -11.25,
+              "smooth"
+            ],
+            [
+              14,
+              -3.69,
+              "smooth"
+            ],
+            [
+              15,
+              2.95,
+              "smooth"
+            ],
+            [
+              16,
+              3.63,
+              "smooth"
+            ],
+            [
+              17,
+              -0.25,
+              "smooth"
+            ],
+            [
+              18,
+              -3.71,
+              "smooth"
+            ],
+            [
+              19,
+              -4.9,
+              "smooth"
+            ],
+            [
+              20,
+              -6.57,
+              "smooth"
+            ]
+          ]
+        },
+        "hairl2": {
+          "rotate": [
+            [
+              0,
+              -4.2,
+              "smooth"
+            ],
+            [
+              1,
+              -5.3,
+              "smooth"
+            ],
+            [
+              2,
+              -8.62,
+              "smooth"
+            ],
+            [
+              3,
+              -14.69,
+              "smooth"
+            ],
+            [
+              4,
+              -17.17,
+              "smooth"
+            ],
+            [
+              5,
+              -10.83,
+              "smooth"
+            ],
+            [
+              6,
+              0.53,
+              "smooth"
+            ],
+            [
+              7,
+              7.44,
+              "smooth"
+            ],
+            [
+              8,
+              5.46,
+              "smooth"
+            ],
+            [
+              9,
+              -0.62,
+              "smooth"
+            ],
+            [
+              10,
+              -4.2,
+              "smooth"
+            ],
+            [
+              11,
+              -5.3,
+              "smooth"
+            ],
+            [
+              12,
+              -8.62,
+              "smooth"
+            ],
+            [
+              13,
+              -14.69,
+              "smooth"
+            ],
+            [
+              14,
+              -17.17,
+              "smooth"
+            ],
+            [
+              15,
+              -10.83,
+              "smooth"
+            ],
+            [
+              16,
+              0.53,
+              "smooth"
+            ],
+            [
+              17,
+              7.44,
+              "smooth"
+            ],
+            [
+              18,
+              5.46,
+              "smooth"
+            ],
+            [
+              19,
+              -0.62,
+              "smooth"
+            ],
+            [
+              20,
+              -4.2,
+              "smooth"
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -11,32 +11,32 @@ answered: is the problem the rig, the art, or the motion the agent writes?
 
 ## What we found (all measured; pictures and clips listed under "Where things are")
 
-1. **The demo heroes need far fewer bones than they have.** Edward (Epic Seven) has 220 bones: about 21 main
+1. **The demo heroes need far fewer bones than they have.** One demo hero has 220 bones: about 21 main
    skeleton, 14 helpers (kneecaps, toes, a second forearm bone, elbow helpers, two hip bones that squash), and
-   about 185 for coat, collar, hair and face. Aki has 440: 35 main, 56 helpers, about 350 cloth, hair and face.
+   about 185 for coat, collar, hair and face. Another has 440: 35 main, 56 helpers, about 350 cloth, hair and face.
    Our Drifter had 33: 16 main, 0 helpers, 17 cloth. Of 937 demo humanoids with a run, the median has 135 bones.
-2. **Edward's run is carried by about 23 bones.** Drifter repainted onto Edward's skeleton and given Edward's
+2. **The demo hero's run is carried by about 23 bones.** Drifter repainted onto the demo hero's skeleton and given the demo hero's
    run, keeping only the bones each version has:
-   - 21 main bones: runs well, but at the widest stride the back leg stretches far too long. Edward's legs
+   - 21 main bones: runs well, but at the widest stride the back leg stretches far too long. The demo hero's legs
      lengthen as they swing toward the camera (thigh `scaleX` up to about +1.0), and two hip helpers (`bone8`,
      `bone9`) squash to balance that.
    - 21 + those 2 hip helpers (`drifter-lean23`): almost the same as all 220 bones. The only thing missing is
      the coat trailing behind.
-3. **Edward's rest pose faces the viewer, like Drifter's.** His run looks side-on because the move swaps in 61
+3. **The demo hero's rest pose faces the viewer, like Drifter's.** His run looks side-on because the move swaps in 61
    alternate drawings (16 hand poses, side-view boots and knees), changes which arm and leg are in front, and
    stretches limbs. So the extra hand and foot drawings matter for humanoids; the bone count doesn't.
 4. **Motion swap (experiment 05).** Copying the body motion between two different rigs, limb by limb by its
-   direction on screen, matched within 1° both ways. Edward with our agent's run still read as a run; the old
-   Drifter with Edward's run still looked broken (one stiff coat sheet, knees and elbows parting).
-5. **Painting over the demo's rest pose lines everything up.** The art agent repainted Drifter over Edward's
-   rest pose (as its edit target) and every part landed on its bone on the first try. Cut into Edward's pieces,
-   with hidden parts filled from Edward's drawings recoloured, then the art agent repainted two sheets in place:
-   arms and hands (40 drawings) and boots (20 drawings). The repainted drawings matched Edward's outlines at 0.77–0.87 overlap.
+   direction on screen, matched within 1° both ways. The demo hero with our agent's run still read as a run; the old
+   Drifter with the demo hero's run still looked broken (one stiff coat sheet, knees and elbows parting).
+5. **Painting over the demo's rest pose lines everything up.** The art agent repainted Drifter over the demo hero's
+   rest pose (as its edit target) and every part landed on its bone on the first try. Cut into the demo hero's pieces,
+   with hidden parts filled from the demo hero's drawings recoloured, then the art agent repainted two sheets in place:
+   arms and hands (40 drawings) and boots (20 drawings). The repainted drawings matched the demo hero's outlines at 0.77–0.87 overlap.
 6. **The motion is the problem, not the rig.** Claude wrote a step-in punch on the new rig itself. It took 7
    passes. The rig never broke (no folding knees, no parting limbs); every failure was the motion: arm angles
    written relative to a leaning body (the punch pointed at the floor), punching with the arm that crosses the
    face, a fist that scooped up instead of travelling straight, a guard hand over the mouth, coat sway put on
-   the collar and scarf bones. Claude's estimate: about 5/10, readable but stiff next to Edward's own skills.
+   the collar and scarf bones. Claude's estimate: about 5/10, readable but stiff next to the demo hero's own skills.
    User's verdict: the problem is the animations, mostly humanoids and complex creatures.
 
 ## The strategy (user's decision)
@@ -66,7 +66,7 @@ For humanoids and complex creatures, start from the closest demo instead of a bl
   `crates/cli/src/anim.rs` (`Bones` command and `bones_cmd`).
 - Guide: `sections/animation/skill.md`, new section "Starting from a demo's bones" (the steps above, short).
 - Checked: `npm run lint` passes; `cargo nextest run -p mosim-engine -p mosim-cli` passes (484). Not run: the
-  full `npm test` and typecheck (no TypeScript changed). No unit test for the tool yet. Tried on Edward with the
+  full `npm test` and typecheck (no TypeScript changed). No unit test for the tool yet. Tried on the demo hero with the
   23 bones above: the made character ran straight away.
 - Known rough edges: `pose.png` includes the demo's ground shadow; turn ranges over 360° are shown raw; moves'
   `looks`, `colors` and `order` still name the demo's pieces (they work while the piece names stay the same).
@@ -107,15 +107,15 @@ the next tools); the films next to the bar; how long it took. The user rates the
   - `build.mjs`: bundles a script with the runtime's rig code (`runtime/src/core/rig`) for node.
 - `.experiments/04-humanoid/run-1/.mosim/characters/`:
   - `drifter`: experiment 04's agent result (2/10), untouched.
-  - `drifter-e`: Drifter on all of Edward's bones, with the repainted pieces; its `punch` move is Claude's
+  - `drifter-e`: Drifter on all of the demo hero's bones, with the repainted pieces; its `punch` move is Claude's
     (canvas widened to 1400).
   - `drifter-lean`: 21 bones; `drifter-lean23`: 21 + the two hip helpers.
-  - `demo-edward`, `demo-aki`: the demos.
-- `.experiments/04-humanoid/run-1/bones/`: `edward-bones.png`, `aki-bones.png`, `drifter-bones.png` (main
-  skeleton orange, helpers blue, the rest grey), their `*-run-bones.gif`, `run-compare.gif`/`.png` (Edward, old
+  - `demo-hero`, `demo-hero-2`: the demos.
+- `.experiments/04-humanoid/run-1/bones/`: `hero-bones.png`, `hero2-bones.png`, `drifter-bones.png` (main
+  skeleton orange, helpers blue, the rest grey), their `*-run-bones.gif`, `run-compare.gif`/`.png` (the demo hero, old
   Drifter, 21, 23 and 220 bones), `punch-by-claude.gif`/`.png`.
 - `.experiments/04-humanoid/run-1/.mosim/art/characters/drifter-e/`: the three art requests (master over
-  Edward's pose, arms sheet, boots sheet) and what came back.
+  the demo hero's pose, arms sheet, boots sheet) and what came back.
 
 ## Loose ends
 

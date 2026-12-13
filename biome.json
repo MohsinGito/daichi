@@ -16,6 +16,7 @@
       "!target",
       "!docs/mocks",
       "!.mockups",
+      "!demo",
       "!crates/engine/src/checks/layout-lint.js",
       "!crates/engine/src/anim-tool.js",
       "!crates/engine/src/retention-tool.js",

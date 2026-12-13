@@ -1,0 +1,564 @@
+{
+  "name": "attack",
+  "kind": "action",
+  "fps": 30,
+  "length": 16,
+  "poses": [
+    {
+      "at": 0,
+      "spacing": "smooth",
+      "role": "ready"
+    },
+    {
+      "at": 3,
+      "spacing": "smooth",
+      "hip": {
+        "x": -34,
+        "y": -22,
+        "rotate": 6
+      },
+      "chest": {
+        "rotate": 7
+      },
+      "neck": {
+        "rotate": -2
+      },
+      "head": {
+        "rotate": -4
+      },
+      "shoulder.r": {
+        "rotate": -22
+      },
+      "elbow.r": {
+        "rotate": -12
+      },
+      "weapon.r": {
+        "rotate": 12
+      },
+      "hair1": {
+        "rotate": 4
+      },
+      "coat1": {
+        "rotate": 5
+      },
+      "hat": {
+        "rotate": 3
+      },
+      "hand.l": {
+        "to": [
+          379,
+          142
+        ],
+        "in": "weapon.r"
+      }
+    },
+    {
+      "at": 5,
+      "spacing": "snap",
+      "hip": {
+        "x": 10,
+        "y": -30,
+        "rotate": -3
+      },
+      "chest": {
+        "rotate": -2
+      },
+      "neck": {
+        "rotate": 0
+      },
+      "head": {
+        "rotate": 0
+      },
+      "shoulder.r": {
+        "rotate": 5
+      },
+      "elbow.r": {
+        "rotate": 5
+      },
+      "weapon.r": {
+        "rotate": -25
+      },
+      "hair1": {
+        "rotate": 2
+      },
+      "coat1": {
+        "rotate": 3
+      },
+      "hand.l": {
+        "to": [
+          308,
+          105
+        ],
+        "in": "weapon.r"
+      }
+    },
+    {
+      "at": 6,
+      "spacing": "snap",
+      "hip": {
+        "x": 40,
+        "y": -50,
+        "rotate": -10
+      },
+      "chest": {
+        "rotate": -8
+      },
+      "neck": {
+        "rotate": 3
+      },
+      "head": {
+        "rotate": 6
+      },
+      "shoulder.r": {
+        "rotate": 30
+      },
+      "elbow.r": {
+        "rotate": 25
+      },
+      "weapon.r": {
+        "rotate": -66
+      },
+      "hair1": {
+        "rotate": -8
+      },
+      "coat1": {
+        "rotate": -10
+      },
+      "hat": {
+        "rotate": -4
+      },
+      "hand.l": {
+        "to": [
+          245,
+          71
+        ],
+        "in": "weapon.r"
+      }
+    },
+    {
+      "at": 8,
+      "spacing": "smooth",
+      "hip": {
+        "x": 46,
+        "y": -56,
+        "rotate": -11
+      },
+      "chest": {
+        "rotate": -9
+      },
+      "neck": {
+        "rotate": 3
+      },
+      "head": {
+        "rotate": 7
+      },
+      "shoulder.r": {
+        "rotate": 36
+      },
+      "elbow.r": {
+        "rotate": 28
+      },
+      "weapon.r": {
+        "rotate": -72
+      },
+      "hair1": {
+        "rotate": -5
+      },
+      "coat1": {
+        "rotate": -6
+      },
+      "hat": {
+        "rotate": -6
+      },
+      "hand.l": {
+        "to": [
+          237,
+          67
+        ],
+        "in": "weapon.r"
+      }
+    },
+    {
+      "at": 11,
+      "spacing": "hold",
+      "hip": {
+        "x": 40,
+        "y": -50,
+        "rotate": -9
+      },
+      "chest": {
+        "rotate": -7
+      },
+      "neck": {
+        "rotate": 2
+      },
+      "head": {
+        "rotate": 5
+      },
+      "shoulder.r": {
+        "rotate": 31
+      },
+      "elbow.r": {
+        "rotate": 24
+      },
+      "weapon.r": {
+        "rotate": -66
+      },
+      "hair1": {
+        "rotate": -2
+      },
+      "coat1": {
+        "rotate": -3
+      },
+      "hat": {
+        "rotate": -3
+      },
+      "hand.l": {
+        "to": [
+          245,
+          71
+        ],
+        "in": "weapon.r"
+      }
+    },
+    {
+      "at": 16,
+      "spacing": "smooth",
+      "hip": {
+        "x": 0,
+        "y": 0,
+        "rotate": 0
+      },
+      "chest": {
+        "rotate": 0
+      },
+      "neck": {
+        "rotate": 0
+      },
+      "head": {
+        "rotate": 0
+      },
+      "shoulder.r": {
+        "rotate": 0
+      },
+      "elbow.r": {
+        "rotate": 0
+      },
+      "weapon.r": {
+        "rotate": 0
+      },
+      "hair1": {
+        "rotate": 0
+      },
+      "coat1": {
+        "rotate": 0
+      },
+      "hat": {
+        "rotate": 0
+      },
+      "hand.l": {
+        "to": [
+          379,
+          142
+        ],
+        "in": "weapon.r"
+      }
+    }
+  ],
+  "beats": [
+    {
+      "at": 6,
+      "signal": "hit"
+    }
+  ],
+  "offsets": {
+    "neck": 1,
+    "head": 1,
+    "hat": 2,
+    "hair1": 1,
+    "coat1": 1
+  },
+  "layers": [
+    {
+      "name": "lag:hair1",
+      "curves": {
+        "hair2": {
+          "rotate": [
+            [
+              0,
+              0,
+              "smooth"
+            ],
+            [
+              1,
+              -2.64,
+              "smooth"
+            ],
+            [
+              2,
+              -6.98,
+              "smooth"
+            ],
+            [
+              3,
+              -4.6,
+              "smooth"
+            ],
+            [
+              4,
+              14.37,
+              "smooth"
+            ],
+            [
+              5,
+              7.8,
+              "smooth"
+            ],
+            [
+              6,
+              12.37,
+              "smooth"
+            ],
+            [
+              7,
+              4.81,
+              "smooth"
+            ],
+            [
+              8,
+              -3.73,
+              "smooth"
+            ],
+            [
+              9,
+              -7.94,
+              "smooth"
+            ],
+            [
+              10,
+              -5.68,
+              "smooth"
+            ],
+            [
+              11,
+              -5.26,
+              "smooth"
+            ],
+            [
+              12,
+              -1.71,
+              "smooth"
+            ],
+            [
+              13,
+              -1.4,
+              "smooth"
+            ],
+            [
+              14,
+              -2.35,
+              "smooth"
+            ],
+            [
+              15,
+              -1.71,
+              "smooth"
+            ],
+            [
+              16,
+              0.58,
+              "smooth"
+            ]
+          ]
+        },
+        "hair3": {
+          "rotate": [
+            [
+              0,
+              0,
+              "smooth"
+            ],
+            [
+              2,
+              -2.06,
+              "smooth"
+            ],
+            [
+              3,
+              -4.73,
+              "smooth"
+            ],
+            [
+              4,
+              -3.29,
+              "smooth"
+            ],
+            [
+              7,
+              13.45,
+              "smooth"
+            ],
+            [
+              8,
+              10.83,
+              "smooth"
+            ],
+            [
+              9,
+              2.44,
+              "smooth"
+            ],
+            [
+              10,
+              -6.57,
+              "smooth"
+            ],
+            [
+              11,
+              -11.06,
+              "smooth"
+            ],
+            [
+              12,
+              -10.51,
+              "smooth"
+            ],
+            [
+              14,
+              -1.79,
+              "smooth"
+            ],
+            [
+              16,
+              1.18,
+              "smooth"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:coat1",
+      "curves": {
+        "coat2": {
+          "rotate": [
+            [
+              0,
+              0,
+              "smooth"
+            ],
+            [
+              3,
+              -5.5,
+              "smooth"
+            ],
+            [
+              4,
+              4.86,
+              "smooth"
+            ],
+            [
+              5,
+              6.78,
+              "smooth"
+            ],
+            [
+              6,
+              9.59,
+              "smooth"
+            ],
+            [
+              7,
+              14.41,
+              "smooth"
+            ],
+            [
+              8,
+              2.84,
+              "smooth"
+            ],
+            [
+              9,
+              -6.23,
+              "smooth"
+            ],
+            [
+              10,
+              -7.37,
+              "smooth"
+            ],
+            [
+              12,
+              -5.12,
+              "smooth"
+            ],
+            [
+              13,
+              -2.33,
+              "smooth"
+            ],
+            [
+              15,
+              -1.49,
+              "smooth"
+            ],
+            [
+              16,
+              -0.31,
+              "smooth"
+            ]
+          ]
+        },
+        "coat3": {
+          "rotate": [
+            [
+              0,
+              0,
+              "smooth"
+            ],
+            [
+              2,
+              -1.09,
+              "smooth"
+            ],
+            [
+              4,
+              -4,
+              "smooth"
+            ],
+            [
+              5,
+              -0.6,
+              "smooth"
+            ],
+            [
+              8,
+              13.41,
+              "smooth"
+            ],
+            [
+              12,
+              -11.77,
+              "smooth"
+            ],
+            [
+              13,
+              -10.57,
+              "smooth"
+            ],
+            [
+              14,
+              -6.2,
+              "smooth"
+            ],
+            [
+              16,
+              1.18,
+              "smooth"
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -42,7 +42,7 @@ describe("scenariosFor", () => {
   it("puts the Scenario most of the changed knobs name first", () => {
     const list = [
       scenario("night", "The Last Night"),
-      scenario("night.assault", "Vesper's assault", "night"),
+      scenario("night.assault", "Rosa's assault", "night"),
       scenario("shop", "Shop"),
     ];
     const knobs = [{ see: "night.assault" }, { see: "night.assault" }, { see: "night" }, {}];
