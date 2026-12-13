@@ -1,4 +1,5 @@
 {
+  "recipe": "feel/hit",
   "see": "hits.crit",
   "says": "A critical hit: bigger freeze, gold burst and a big number.",
   "layers": [
@@ -6,13 +7,13 @@
       "t": 0,
       "type": "sound",
       "sound": "crit",
-      "label": "sound"
+      "label": "sound", "step": "sound"
     },
     {
       "t": 0,
       "type": "hitstop",
       "duration": 120,
-      "label": "freeze"
+      "label": "freeze", "step": "freeze"
     },
     {
       "t": 0,
@@ -20,7 +21,7 @@
       "color": "gold",
       "alpha": 0.22,
       "duration": 140,
-      "label": "gold flash"
+      "label": "gold flash", "step": "flash"
     },
     {
       "t": 0,
@@ -39,7 +40,7 @@
       "fade": 220,
       "blend": "add",
       "color": "white",
-      "label": "white core"
+      "label": "white core", "step": "flash"
     },
     {
       "t": 0,
@@ -55,7 +56,7 @@
       ],
       "duration": 420,
       "scale": 0.85,
-      "label": "crit burst",
+      "label": "crit burst", "step": "burst",
       "angle": [
         -10,
         10
@@ -83,7 +84,7 @@
       "type": "particles",
       "image": "assets/effects/particles/streak.png",
       "count": 18,
-      "label": "spark streaks",
+      "label": "spark streaks", "step": "sparks",
       "preset": "sparks",
       "speed": [
         600,
@@ -104,7 +105,7 @@
       "type": "particles",
       "image": "assets/effects/particles/star.png",
       "count": 7,
-      "label": "gold twinkles",
+      "label": "gold twinkles", "step": "twinkles",
       "preset": "sparks",
       "speed": [
         160,
@@ -126,14 +127,14 @@
       "target": "Body",
       "amount": 0.32,
       "duration": 190,
-      "label": "squash"
+      "label": "squash", "step": "squash"
     },
     {
       "t": 0,
       "type": "shake",
       "amount": 11,
       "duration": 180,
-      "label": "shake"
+      "label": "shake", "step": "shake"
     },
     {
       "t": 40,
@@ -143,7 +144,7 @@
       "rise": 120,
       "scale": 1.0,
       "duration": 900,
-      "label": "crit number"
+      "label": "crit number", "step": "number"
     }
   ]
 }

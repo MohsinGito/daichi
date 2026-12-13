@@ -40,16 +40,28 @@ Stop replaying ten minutes to test the boss. Every fight, wave and screen the ag
 Boss health, run speed, jump height, wave size: the numbers that matter are **Configs**, live sliders
 beside the running game. Drag one and feel the difference right away, no code and no restart.
 
-<p align="center"><img src="docs/media/play.png" width="900" alt="The boss fight scenario running with its settings beside it"></p>
-
-<p align="center"><img src="docs/media/configs.png" width="900" alt="Every config of the game in one list"></p>
+<p align="center"><img src="docs/media/tune.gif" width="900" alt="Dragging the wind and windmill sliders while the wave plays"></p>
 
 ## Feel every hit
 
 The beats a player feels (a hit, a crit, a coin pickup, a boss slam) are **Moments** you can jump to and
-tune: shake, flash, squash, particles and sound, each in a file you control.
+tune: shake, flash, squash, particles and sound, each in a file you control. Scenarios come with buttons
+like **Slam now**, so you can fire the big moment as often as you like.
 
-<p align="center"><img src="docs/media/moments.png" width="900" alt="Jumping straight to a critical hit and tuning crit chance"></p>
+<p align="center"><img src="docs/media/slam.gif" width="900" alt="Firing the Moth Queen's slam from the boss fight scenario"></p>
+
+## Teach the feel once
+
+Great game feel is a recipe, not luck. In **Directions**, each kind of moment gets a recipe: its steps on
+one timeline (sound, hit-stop, flash, burst, shake, number) and how much effort it deserves, from
+**Light** to **Showpiece**. Every agent reads the recipe before it makes a moment, so the hundredth hit
+feels as good as the first, and changing the recipe shows every moment that needs an update.
+
+<p align="center"><img src="docs/media/feel-recipes.png" width="900" alt="The Feel direction with its Hit and Boss slam recipes"></p>
+
+<p align="center"><img src="docs/media/recipe-hit.png" width="900" alt="The Hit recipe: nine steps on one timeline and how it's made"></p>
+
+<p align="center"><img src="docs/media/recipe-slam.png" width="900" alt="The Boss slam recipe, a showpiece with eleven steps"></p>
 
 ## Characters that really move
 
@@ -63,7 +75,7 @@ your game.
 
 See your game on phones, tablets and desktop side by side, and catch what breaks on each one.
 
-<p align="center"><img src="docs/media/devices.png" width="900" alt="The game on five devices side by side"></p>
+<p align="center"><img src="docs/media/devices.gif" width="900" alt="The game playing on five devices side by side"></p>
 
 ## Plan it like a studio
 
@@ -89,6 +101,7 @@ by part.
 
 - **Study:** bring in a game you love and see how its screens, systems and best moments are put together.
 - **Design:** your game's plan and rules, written so every agent follows them.
+- **Look, UI, VFX, Animation, Audio and Writing directions:** recipes like the Feel ones, for every part of the game's style.
 - **Economy, Progression, Live ops, Monetization, Retention:** run the game after launch.
 
 ## Try it
