@@ -89,6 +89,10 @@ describe("Studio home", () => {
     // A running Studio session that hasn't written into anything listed gets its own card.
     const fresh = session("s3", {});
     expect(pendingMakes(items, [busy, fresh]).map((s) => s.id)).toEqual(["s3"]);
+    // A file an agent uses stays a plain file, never covered by "Making…".
+    const user = session("s4", { touched: [".mosim/studio/captures/boss-run.mp4"] });
+    const used = workItems(studio, [], [], [user]).find((i) => i.key.endsWith(".mp4"));
+    expect(used?.making).toBeUndefined();
   });
 
   it("keeps untouched recordings in Files and changed pictures in Your work", () => {

@@ -119,7 +119,8 @@ The rail on the left, top to bottom:
   frame-by-frame plan (`moves/<name>.plan.md`) written before it is animated. A rigged character has Scene,
   Animate and Requests (the plan's jobs that name it). Outfits live in Scene: an Outfit switch shows one, and the
   user edits its layers there like the base look (`outfits` and a piece's `outfit` in `scene.json`); Animate has
-  the same switch to watch moves in it.
+  the same switch to watch moves in it. In Animate the user also keys parts by hand (click the art, drag; slide,
+  copy and ease keys on the timeline): those keys are the move's `curves`, on top of its poses.
 - **Studio**: videos, ads and screenshots. **Reskin**: a new look, story or pace for the game.
 - **The game's tabs** (below Mosim's fixed ones): **Economy** and **Progression** (currencies, prices, curves,
   unlocks), **Live ops**, **Monetization**, **Retention** (running the live game), and any tab the game adds.

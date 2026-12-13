@@ -122,7 +122,8 @@ export function workItems(
       },
       media: m,
       lib,
-      making: makingIn(folder, live),
+      // Files are what agents use, not what they make: never covered while an agent reads them.
+      making: raw ? undefined : makingIn(folder, live),
     });
   }
   for (const e of edits) {

@@ -9,9 +9,12 @@ import {
   type CurveSet,
   feelTiming,
   fineValue,
+  type KeyKind,
+  kindOf,
   type MoveFile,
   sortKeys,
   timeOfFrame,
+  withKind,
   wrapDeg,
 } from "@mosim/runtime/rig";
 
@@ -96,14 +99,172 @@ export function jointValues(
   };
 }
 
+/**
+ * A zero key on a pose's frame is an anchor: keying a part adds them so the change eases back to
+ * the poses either side. They are part of the curve but not keys the user made.
+ */
+function anchorAt(move: MoveFile): (key: CurveKey) => boolean {
+  const poses = new Set(move.poses.map((p) => p.at));
+  return (key) => key[1] === 0 && poses.has(key[0]);
+}
+
 /** Frames on screen where the joint has its own keys. */
 export function jointKeyFrames(move: MoveFile, joint: string): Set<number> {
+  return new Set(ownKeys(move, joint).map((k) => k.frame));
+}
+
+/** A key on the timeline: its joint, channel and written frame (`joint|channel|frame`). */
+export type KeyId = string;
+
+export const keyId = (joint: string, ch: CurveChannel, at: number): KeyId => `${joint}|${ch}|${at}`;
+
+function parseKey(id: KeyId): { joint: string; ch: CurveChannel; at: number } {
+  const b = id.lastIndexOf("|");
+  const a = id.lastIndexOf("|", b - 1);
+  return {
+    joint: id.slice(0, a),
+    ch: id.slice(a + 1, b) as CurveChannel,
+    at: Number(id.slice(b + 1)),
+  };
+}
+
+/** One of a joint's own keys: where it is written, where it shows, and how it leaves. */
+export interface OwnKey {
+  id: KeyId;
+  joint: string;
+  ch: CurveChannel;
+  /** Written frame (before feel). */
+  at: number;
+  /** Whole frame on screen. */
+  frame: number;
+  value: number;
+  kind: KeyKind | "tangent";
+}
+
+/** The joint's own keys (the fine layer, without the anchors at poses), in time order. */
+export function ownKeys(move: MoveFile, joint: string): OwnKey[] {
   const timing = feelTiming(move);
-  const out = new Set<number>();
-  for (const keys of Object.values(move.curves?.[joint] ?? {}))
+  const anchor = anchorAt(move);
+  const out: OwnKey[] = [];
+  for (const [ch, keys] of Object.entries(move.curves?.[joint] ?? {}) as [
+    CurveChannel,
+    CurveKey[] | undefined,
+  ][])
     for (const k of keys ?? [])
-      if (k[1] !== 0) out.add(Math.round(timeOfFrame(k[0], move, timing)));
-  return out;
+      if (!anchor(k))
+        out.push({
+          id: keyId(joint, ch, k[0]),
+          joint,
+          ch,
+          at: k[0],
+          frame: Math.round(timeOfFrame(k[0], move, timing)),
+          value: k[1],
+          kind: kindOf(k),
+        });
+  return out.sort((a, b) => a.frame - b.frame);
+}
+
+/** Whether the joint has its own key on these channels at the frame on screen, elsewhere, or none. */
+export function keyState(
+  move: MoveFile,
+  joint: string,
+  frame: number,
+  chans: readonly CurveChannel[],
+): "here" | "elsewhere" | "none" {
+  const keys = ownKeys(move, joint).filter((k) => chans.includes(k.ch));
+  if (keys.some((k) => k.frame === Math.round(frame))) return "here";
+  return keys.length ? "elsewhere" : "none";
+}
+
+/** Rewrites the fine keys: `edit` gets each joint channel's keys and returns the new ones. */
+function editKeys(
+  move: MoveFile,
+  ids: Iterable<KeyId>,
+  edit: (joint: string, ch: CurveChannel, keys: CurveKey[], at: Set<number>) => CurveKey[],
+): MoveFile {
+  const by = new Map<string, Set<number>>();
+  for (const id of ids) {
+    const { joint, ch, at } = parseKey(id);
+    const k = `${joint}|${ch}`;
+    by.set(k, (by.get(k) ?? new Set()).add(at));
+  }
+  const curves: CurveSet = { ...move.curves };
+  for (const [k, at] of by) {
+    const { joint, ch } = parseKey(`${k}|0`);
+    const chans = { ...curves[joint] };
+    const next = sortKeys(edit(joint, ch, chans[ch] ?? [], at));
+    // A channel left all zero changes nothing: it goes.
+    chans[ch] = next.some((key) => key[1] !== 0) ? next : [];
+    curves[joint] = chans;
+  }
+  return withCurves(move, curves);
+}
+
+/** The move without these keys. */
+export function deleteKeys(move: MoveFile, ids: Iterable<KeyId>): MoveFile {
+  return editKeys(move, ids, (_j, _c, keys, at) => keys.filter((k) => !at.has(k[0])));
+}
+
+/** These keys leave by `kind` (smooth, linear or a hold). */
+export function setKeyKind(move: MoveFile, ids: Iterable<KeyId>, kind: KeyKind): MoveFile {
+  return editKeys(move, ids, (_j, _c, keys, at) =>
+    keys.map((k) => (at.has(k[0]) ? withKind(k, kind) : k)),
+  );
+}
+
+/** These keys slid `by` frames on screen (a key landing on another replaces it); their new ids. */
+export function shiftKeys(
+  move: MoveFile,
+  ids: Iterable<KeyId>,
+  by: number,
+): { move: MoveFile; ids: KeyId[] } {
+  const timing = feelTiming(move);
+  const moved: KeyId[] = [];
+  const next = editKeys(move, ids, (joint, ch, keys, at) => {
+    const going = keys.filter((k) => at.has(k[0]));
+    const out = keys.filter((k) => !at.has(k[0]));
+    for (const k of going) {
+      const to = Math.max(0, Math.round(timeOfFrame(k[0], move, timing)) + by);
+      const written = writtenFrame(move, to);
+      out.push([written, ...k.slice(1)] as CurveKey);
+      moved.push(keyId(joint, ch, written));
+    }
+    return out;
+  });
+  return { move: next, ids: moved };
+}
+
+/** Copied keys: each one's place, and its frame on screen counted from the first copied. */
+export type KeyClip = { joint: string; ch: CurveChannel; offset: number; key: CurveKey }[];
+
+export function copyKeys(move: MoveFile, ids: Iterable<KeyId>): KeyClip {
+  const timing = feelTiming(move);
+  const out: (KeyClip[number] & { frame: number })[] = [];
+  for (const id of ids) {
+    const { joint, ch, at } = parseKey(id);
+    const key = move.curves?.[joint]?.[ch]?.find((k) => k[0] === at);
+    if (key) out.push({ joint, ch, offset: 0, key, frame: timeOfFrame(at, move, timing) });
+  }
+  const first = Math.min(...out.map((k) => k.frame));
+  return out.map(({ frame, ...k }) => ({ ...k, offset: Math.round(frame - first) }));
+}
+
+/** Copied keys put back with the first at the frame on screen; their new ids. */
+export function pasteKeys(
+  move: MoveFile,
+  clip: KeyClip,
+  frame: number,
+): { move: MoveFile; ids: KeyId[] } {
+  const curves: CurveSet = { ...move.curves };
+  const ids: KeyId[] = [];
+  for (const { joint, ch, offset, key } of clip) {
+    const written = writtenFrame(move, Math.round(frame) + offset);
+    const chans = { ...curves[joint] };
+    chans[ch] = sortKeys([...(chans[ch] ?? []), [written, ...key.slice(1)] as CurveKey]);
+    curves[joint] = chans;
+    ids.push(keyId(joint, ch, written));
+  }
+  return { move: withCurves(move, curves), ids };
 }
 
 /**

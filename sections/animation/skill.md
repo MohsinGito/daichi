@@ -16,6 +16,23 @@ kinds:
 `craft.md` beside this skill is about good motion; `rigging.md` is the rig kit's plan format. This game's own
 motion style, its move recipes and the user's latest decisions are at the end of this skill.
 
+## The scene comes first
+
+Every rigged character has its scene set up before its skeleton or any move. The scene (`scene.json`) is every
+piece back to front with its picture, its joint and where it sits over the master, and it is the Scene tab: the
+one place the user sees the parts as layers, moves and sizes them, and comments on them. Characters rigged
+without one opened to an empty Scene tab, so the user couldn't check or fix the art, and it cost rounds of rework.
+
+The order of `pieces` in `scene.json` is the layer order, back to front, the same as Bring forward / Send
+backward in the Scene tab, and Mosim rebuilds the rig from it when the file changes. When one piece shows over
+another the wrong way (a head poking through a hat), moving it in the list fixes it with the picture untouched.
+
+Whichever way the parts come, finish with the scene: plan and draw the pieces through it ("Parts from a scene
+plan" below), or let `mosim rig build` write it from the rig plan. When parts arrive some other way (an art sheet
+cut into `parts/`, a copy or slimmed-down version of another character, your own script), write `scene.json`
+yourself with every piece in it before going on. `mosim anim scene <char>` should list every piece of the body;
+show the user the scene, and when they approve it the character's art is done.
+
 ## Parts from the art agent
 
 The art agent paints the parts: `mosim art new characters/<char>/parts --ref master.png …`, then
