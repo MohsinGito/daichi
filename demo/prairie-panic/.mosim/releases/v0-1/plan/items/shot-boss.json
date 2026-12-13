@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/shot-boss-full.png",
+  "title": "Boss at full health",
+  "shows": "scenario:boss-full",
+  "size": [
+    400,
+    225
+  ],
+  "by": "agent"
+}

@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/shot-first-wave.png",
+  "title": "Wave 1",
+  "shows": "scenario:first-wave",
+  "size": [
+    320,
+    180
+  ],
+  "by": "agent"
+}

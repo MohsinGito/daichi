@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/shot-hits.crit.png",
+  "title": "A critical hit",
+  "shows": "scenario:hits.crit",
+  "size": [
+    400,
+    225
+  ],
+  "by": "agent"
+}

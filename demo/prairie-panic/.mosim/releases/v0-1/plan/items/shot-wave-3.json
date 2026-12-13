@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/shot-wave-3.png",
+  "title": "Wave 3",
+  "shows": "scenario:wave-3",
+  "size": [
+    320,
+    180
+  ],
+  "by": "agent"
+}
