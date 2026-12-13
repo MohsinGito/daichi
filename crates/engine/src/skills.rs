@@ -427,7 +427,9 @@ mod tests {
             .lines()
             .find(|l| l.starts_with("description:"))
             .unwrap();
-        assert!(head.contains("Prairie Panic's feel: hits, crits. Load before making any of them."));
+        assert!(
+            head.contains("Prairie Panic's feel: hits, crits. Load before making any of them.")
+        );
         assert!(feel.contains("## This game's feel direction"));
         assert!(feel.contains(
             "- **Run attack** (showpiece, 1 step; uses vfx/burst): The hero dashes in and hits. `recipe:feel/run-attack`"
