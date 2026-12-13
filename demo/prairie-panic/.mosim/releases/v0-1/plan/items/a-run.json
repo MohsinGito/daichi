@@ -1,0 +1,43 @@
+{
+  "type": "storyboard",
+  "title": "One run, start to finish",
+  "size": [
+    480,
+    270
+  ],
+  "panels": [
+    {
+      "title": "First wave",
+      "picture": "media/shot-first-wave.png",
+      "does": "run",
+      "sees": "Truffle Boarlets charge in from both sides",
+      "secs": 20,
+      "feel": 2
+    },
+    {
+      "title": "Pangolins join",
+      "picture": "media/shot-wave-3.png",
+      "does": "tap",
+      "sees": "Moss Pangolins walk in; the fork connects",
+      "secs": 25,
+      "feel": 3
+    },
+    {
+      "title": "The shop",
+      "picture": "media/shot-shop-1000.png",
+      "does": "choose",
+      "sees": "Spend coins on the Sharp Fork or Tough Boots",
+      "secs": 15,
+      "feel": 1
+    },
+    {
+      "title": "The Moth Queen",
+      "picture": "media/shot-boss-full.png",
+      "does": "wait",
+      "sees": "She arrives and slams the ground",
+      "secs": 40,
+      "feel": 5
+    }
+  ],
+  "by": "agent"
+}

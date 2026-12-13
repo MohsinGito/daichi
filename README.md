@@ -65,12 +65,30 @@ See your game on phones, tablets and desktop side by side, and catch what breaks
 
 <p align="center"><img src="docs/media/devices.png" width="900" alt="The game on five devices side by side"></p>
 
+## Plan it like a studio
+
+Every release is a board you and the agents share: pictures, storyboards, notes and questions, grouped by
+task. Say "yes" or "not like this" on anything, and the agent picks it up. Switch to **Tasks** to see each
+feature and task, what's done, what's being built, and what's waiting on you.
+
+<p align="center"><img src="docs/media/release-board.png" width="900" alt="The release board, grouped by task"></p>
+
+<p align="center"><img src="docs/media/release-tasks.png" width="900" alt="The release's features and tasks with their progress"></p>
+
+## Make the trailer, then a new look
+
+**Studio** turns your game into video ads, playable ads, store screenshots, key art, trailers and social
+posts. **Reskin** gives the same game a new look, story or pace: describe it, pick a style, then go part
+by part.
+
+<p align="center"><img src="docs/media/studio.png" width="900" alt="Studio: ads, store page and launch assets"></p>
+
+<p align="center"><img src="docs/media/reskin.png" width="900" alt="Reskin: describe the new skin"></p>
+
 ## And the rest of making a game
 
 - **Study:** bring in a game you love and see how its screens, systems and best moments are put together.
-- **Design and Directions:** your game's plan, look and feel, written so every agent follows it.
-- **Releases:** the plan from prototype to launch, one board per release.
-- **Studio and Reskin:** trailers, ads and screenshots, or a whole new look for the same game.
+- **Design:** your game's plan and rules, written so every agent follows them.
 - **Economy, Progression, Live ops, Monetization, Retention:** run the game after launch.
 
 ## Try it

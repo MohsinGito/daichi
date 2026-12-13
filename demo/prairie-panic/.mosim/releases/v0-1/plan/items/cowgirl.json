@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/cowgirl.png",
+  "title": "Cowgirl",
+  "shows": "character:cowgirl-hero",
+  "size": [
+    300,
+    300
+  ],
+  "by": "agent"
+}
