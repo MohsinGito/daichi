@@ -3,6 +3,16 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.3.0
+
+- Key a character's parts by hand in Animate: click the art and drag, then slide, copy and ease keys on
+  the timeline.
+- Agents now set up a character's Scene (its parts as layers) before rigging it, so you can always see
+  and fix the art first.
+- Reference rigs and demos open in place with a Back button instead of filling your tabs.
+- A demo game, Prairie Panic, is on GitHub: open it in Mosim to try scenarios, live tuning, game feel,
+  rigged characters, a release board and Feel recipes.
+
 ## 0.2.1
 
 - The Mac app now opens normally. Before, macOS could say it can't check the app and refuse
