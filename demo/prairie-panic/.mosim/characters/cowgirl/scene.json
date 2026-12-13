@@ -1,0 +1,367 @@
+{
+  "canvas": [1146.0, 1373.0],
+  "reference": "master.png",
+  "pieces": [
+    {
+      "name": "hair_back_l",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [250.0, 291.0],
+        [604.0, 291.0],
+        [604.0, 644.0],
+        [250.0, 644.0]
+      ],
+      "image": "scene/pieces/hair_back_l-2.png",
+      "previous": "scene/pieces/hair_back_l.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "hair_back_r",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [753.0, 281.0],
+        [1043.0, 281.0],
+        [1043.0, 607.0],
+        [753.0, 607.0]
+      ],
+      "image": "scene/pieces/hair_back_r-2.png",
+      "previous": "scene/pieces/hair_back_r.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "hair_back_mid",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [502.0, 239.0],
+        [864.0, 239.0],
+        [864.0, 613.0],
+        [502.0, 613.0]
+      ],
+      "image": "scene/pieces/hair_back_mid-2.png",
+      "previous": "scene/pieces/hair_back_mid.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_low",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [355.0, 721.0],
+        [797.0, 721.0],
+        [797.0, 1368.0],
+        [355.0, 1368.0]
+      ],
+      "image": "scene/pieces/leg_low-e2.png",
+      "previous": "scene/pieces/leg_low-e1.png",
+      "x": 568.5,
+      "y": 1044.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_raised",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [325.0, 655.0],
+        [685.0, 655.0],
+        [685.0, 999.0],
+        [325.0, 999.0]
+      ],
+      "image": "scene/pieces/leg_raised-2.png",
+      "previous": "scene/pieces/leg_raised.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "torso",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [623.0, 339.0],
+        [846.0, 339.0],
+        [846.0, 712.0],
+        [623.0, 712.0]
+      ],
+      "image": "scene/pieces/torso-e1.png",
+      "previous": "scene/pieces/torso-3.png",
+      "x": 734.5,
+      "y": 525.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "arm_l_fore",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [801.0, 310.0],
+        [950.0, 310.0],
+        [950.0, 457.0],
+        [801.0, 457.0]
+      ],
+      "image": "scene/pieces/arm_l_fore-3.png",
+      "previous": "scene/pieces/arm_l_fore-2.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "arm_l_upper",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [791.0, 405.0],
+        [954.0, 405.0],
+        [954.0, 484.0],
+        [791.0, 484.0]
+      ],
+      "image": "scene/pieces/arm_l_upper-e1.png",
+      "previous": "scene/pieces/arm_l_upper-3.png",
+      "x": 875.5,
+      "y": 445.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "hips",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [561.0, 640.0],
+        [779.0, 640.0],
+        [779.0, 798.0],
+        [561.0, 798.0]
+      ],
+      "image": "scene/pieces/hips-e1.png",
+      "previous": "scene/pieces/hips-3.png",
+      "x": 663.0,
+      "y": 713.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "coat_front_r",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [706.0, 543.0],
+        [896.0, 543.0],
+        [896.0, 942.0],
+        [706.0, 942.0]
+      ],
+      "image": "scene/pieces/coat_front_r-3.png",
+      "previous": "scene/pieces/coat_front_r-2.png",
+      "x": 642.0,
+      "y": 619.0,
+      "scale": 1.0,
+      "rotate": -24.9,
+      "flip": false
+    },
+    {
+      "name": "arm_r_fore",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [308.0, 303.0],
+        [504.0, 303.0],
+        [504.0, 418.0],
+        [308.0, 418.0]
+      ],
+      "image": "scene/pieces/arm_r_fore-3.png",
+      "previous": "scene/pieces/arm_r_fore-2.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "pitchfork",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [123.0, 34.0],
+        [598.0, 34.0],
+        [598.0, 867.0],
+        [123.0, 867.0]
+      ],
+      "image": "scene/pieces/pitchfork-3.png",
+      "previous": "scene/pieces/pitchfork-2.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "hand_r",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [254.0, 276.0],
+        [375.0, 276.0],
+        [375.0, 380.0],
+        [254.0, 380.0]
+      ],
+      "image": "scene/pieces/hand_r-e1.png",
+      "previous": "scene/pieces/hand_r-2.png",
+      "x": 301.0,
+      "y": 304.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "arm_r_upper",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [420.0, 340.0],
+        [693.0, 340.0],
+        [693.0, 493.0],
+        [420.0, 493.0]
+      ],
+      "image": "scene/pieces/arm_r_upper-e1.png",
+      "previous": "scene/pieces/arm_r_upper-3.png",
+      "x": 565.0,
+      "y": 417.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "coat_front_l",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [553.0, 322.0],
+        [765.0, 322.0],
+        [765.0, 665.0],
+        [553.0, 665.0]
+      ],
+      "image": "scene/pieces/coat_front_l-3.png",
+      "previous": "scene/pieces/coat_front_l-2.png",
+      "x": 490.0,
+      "y": 756.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "earring",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [732.0, 290.0],
+        [782.0, 290.0],
+        [782.0, 345.0],
+        [732.0, 345.0]
+      ],
+      "image": "scene/pieces/earring-3.png",
+      "previous": "scene/pieces/earring-2.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "hat",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [363.0, 49.0],
+        [930.0, 49.0],
+        [930.0, 337.0],
+        [363.0, 337.0]
+      ],
+      "image": "scene/pieces/hat-2.png",
+      "previous": "scene/pieces/hat.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "head",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [598.0, 207.0],
+        [777.0, 207.0],
+        [777.0, 415.0],
+        [598.0, 415.0]
+      ],
+      "image": "scene/pieces/head-e1.png",
+      "previous": "scene/pieces/head-3.png",
+      "x": 687.5,
+      "y": 308.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "hair_front",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [538.0, 192.0],
+        [839.0, 192.0],
+        [839.0, 481.0],
+        [538.0, 481.0]
+      ],
+      "image": "scene/pieces/hair_front-2.png",
+      "previous": "scene/pieces/hair_front.png",
+      "x": 573.0,
+      "y": 686.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "hand_l",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [716.0, 233.0],
+        [841.0, 233.0],
+        [841.0, 363.0],
+        [716.0, 363.0]
+      ],
+      "image": "scene/pieces/hand_l-e1.png",
+      "previous": "scene/pieces/hand_l-2.png",
+      "x": 772.5,
+      "y": 291.5,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    }
+  ],
+  "comments": []
+}

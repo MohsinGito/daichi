@@ -1,0 +1,34 @@
+{
+  "id": "hero",
+  "name": "Cowgirl",
+  "says": "How the Cowgirl runs, jumps, dodges and swings her pitchfork.",
+  "see": "first-wave",
+  "values": {
+    "run": { "speed": 360, "accel": 3200 },
+    "jump": { "height": 200, "gravity": 2400 },
+    "dodge": { "distance": 230, "safeMs": 380, "cooldownMs": 550 },
+    "attack": { "damage": 10, "reach": 150, "critChance": 0.18, "critTimes": 2.2, "knockback": 260 },
+    "maxHearts": 5,
+    "hurtSafeMs": 900
+  },
+  "knobs": {
+    "run.speed": { "name": "Run speed", "says": "How fast she runs across the arena.", "min": 180, "max": 600, "step": 10, "unit": "px/s", "low": "plodding", "high": "zippy", "key": true },
+    "jump.height": { "name": "Jump height", "says": "How high her jump goes.", "min": 80, "max": 400, "step": 5, "unit": "px", "low": "hop", "high": "moon jump", "key": true },
+    "jump.gravity": { "name": "Fall weight", "says": "How hard she is pulled back down; higher makes the jump quicker and snappier.", "min": 1200, "max": 4200, "step": 50, "low": "floaty", "high": "heavy" },
+    "attack.damage": { "name": "Fork damage", "says": "Damage of one pitchfork swing before upgrades.", "min": 2, "max": 40, "low": "tickle", "high": "one-shot", "see": "hits.hit" },
+    "attack.critChance": { "name": "Crit chance", "says": "Chance that a swing is a critical hit.", "min": 0, "max": 1, "step": 0.01, "low": "never", "high": "always", "see": "hits.crit" },
+    "dodge.distance": { "name": "Dodge distance", "says": "How far her dodge dash carries her.", "min": 80, "max": 420, "unit": "px", "low": "sidestep", "high": "long dash" },
+    "run.accel": { "advanced": true, "says": "How quickly she reaches full speed and stops." },
+    "attack.reach": { "advanced": true, "says": "How far in front of her a swing connects.", "unit": "px" },
+    "attack.critTimes": { "advanced": true, "says": "Damage multiplier on a crit." },
+    "attack.knockback": { "advanced": true, "says": "How far enemies are pushed back by a hit.", "unit": "px/s" },
+    "dodge.safeMs": { "advanced": true, "says": "How long she can't be hurt during a dodge.", "unit": "ms" },
+    "dodge.cooldownMs": { "advanced": true, "unit": "ms" },
+    "maxHearts": { "name": "Hearts", "says": "Hearts she starts each run with.", "min": 1, "max": 10, "step": 1 },
+    "hurtSafeMs": { "advanced": true, "says": "Grace time after getting hurt.", "unit": "ms" }
+  },
+  "presets": {
+    "Arcade": { "run": { "speed": 430 }, "jump": { "height": 230, "gravity": 3000 } },
+    "Heavy": { "run": { "speed": 280 }, "jump": { "height": 160, "gravity": 3400 } }
+  }
+}

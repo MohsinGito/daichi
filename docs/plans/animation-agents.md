@@ -1,7 +1,7 @@
 # Animation an agent can do at the demo bar
 
-Status: steps 1–5 built (2026-12-07); step 6, the test, run three times (2026-12-08, see "Test results") · 2026-12-07 · the bar: Claw X Crown `monster-3206` (boar) and `monster-3286` (bat);
-later `monster-3641` and `monster-3643` · the test: Truffle Boarlet in `~/Desktop/Projects/Mohsin/rig-lab/` ·
+Status: steps 1–5 built (2026-12-07); step 6, the test, run three times (2026-12-08, see "Test results") · 2026-12-07 · the bar: the test game `boar-ref` (boar) and `wing-ref` (bat);
+later `beast-ref-2` and `beast-ref-3` · the test: Truffle Boarlet in `~/Desktop/Projects/Mohsin/rig-lab/` ·
 the first try: `reports/Rig experiment - boarlet bend.gif`, `reports/Rig experiment - boarlet idle.gif`
 
 ## Why
@@ -12,7 +12,7 @@ This plan makes the agent better at seeing and writing motion. It does not add a
 
 ### What the demo rigs actually are
 
-Measured from the rigs' own Spine files (`~/.mosim/demos/Claw X Crown/<id>/rig.json.gz`):
+Measured from the rigs' own Spine files (`~/.mosim/demos/<game>/<id>/rig.json.gz`):
 
 | | joints | pieces | pieces that bend | feet with IK | idle: keys / key frames | hit: key frames | run: key frames |
 |---|---|---|---|---|---|---|---|
@@ -52,8 +52,8 @@ Checked by running Mosim's own tools on the boarlet and the boar:
 4. **Every agent writes its own follow-through.** `craft.md` describes the trick (key the base of a chain and let
    each joint follow like a spring), but there is no command for it, so each agent scripts it from scratch or
    skips it.
-5. **Small breaks:** `mosim rig inventory monster-3206` fails because demos sit in game folders
-   (`~/.mosim/demos/Claw X Crown/monster-3206`). And bringing a built rig in writes a trimmed render over the
+5. **Small breaks:** `mosim rig inventory boar-ref` fails because demos sit in game folders
+   (`~/.mosim/demos/<game>/boar-ref`). And bringing a built rig in writes a trimmed render over the
    original painting (`convert.ts` yields `master.png`; 1254×1254 became 1160×1153 in the lab), after which
    `rig compose` crashes on the size mismatch.
 
@@ -87,10 +87,10 @@ structure, but their numbers never go into a game.
 ### 1. The reference reader finds the demos
 
 **Fix:** `anim::references` (`crates/engine/src/anim.rs`) also reads the demos folder, so `ref:<demo>/<move>`
-works for any demo (`ref:monster-3206/idle_01`). Then `measure --vs`, `target --vs` and the new `--graph --vs`
+works for any demo (`ref:boar-ref/idle_01`). Then `measure --vs`, `target --vs` and the new `--graph --vs`
 all read the pro's real keys. The player, the bake and the move format stay untouched.
 
-**Done when:** `mosim anim measure boarlet idle --vs ref:monster-3206/idle_01` prints the boar's real numbers
+**Done when:** `mosim anim measure boarlet idle --vs ref:boar-ref/idle_01` prints the boar's real numbers
 (mostly eased, about 39 keys a second) beside ours.
 
 **Later, if wanted: imports keep their keys.** Importing a demo would then keep each joint's own keys instead of
@@ -186,7 +186,7 @@ Short edits only, following the "skills teach purpose and tools" rule:
 ## The test
 
 Rerun the boarlet in rig-lab with a fresh agent session (Opus 5.5, high effort), given only the painting, the
-guides and this brief: "rig and animate this boar to the level of `monster-3206`: idle, run, hit". No
+guides and this brief: "rig and animate this boar to the level of `boar-ref`: idle, run, hit". No
 step-by-step instructions and no help partway through. We check:
 
 - the skeleton (about 25–35 joints: legs in two parts with planted feet, two-joint ears, a tail chain, a body
@@ -194,7 +194,7 @@ step-by-step instructions and no help partway through. We check:
 - the boarlet's idle, run and hit next to the 3206 boar's, played on loop, judged by the user
 - how many times we had to ask again (the goal is none)
 
-Then do the same with a winged body against `monster-3286`. If both pass, the next step is 3641/3643. Those
+Then do the same with a winged body against `wing-ref`. If both pass, the next step is the next two. Those
 need 50+ pieces cut from one painting, which is mostly art splitting work, so it gets its own plan.
 
 ## Test results

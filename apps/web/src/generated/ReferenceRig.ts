@@ -5,7 +5,7 @@
  */
 export type ReferenceRig = { 
 /**
- * The intake source id (`sword-x-staff`).
+ * The intake source id (`ref-game`).
  */
 source: string, 
 /**

@@ -1,0 +1,149 @@
+{
+  "see": "hits.crit",
+  "says": "A critical hit: bigger freeze, gold burst and a big number.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "crit",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "hitstop",
+      "duration": 120,
+      "label": "freeze"
+    },
+    {
+      "t": 0,
+      "type": "flash",
+      "color": "gold",
+      "alpha": 0.22,
+      "duration": 140,
+      "label": "gold flash"
+    },
+    {
+      "t": 0,
+      "type": "camera",
+      "zoom": 1.07,
+      "duration": 240,
+      "label": "zoom punch"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 2.6,
+      "from": 1.4,
+      "duration": 220,
+      "fade": 220,
+      "blend": "add",
+      "color": "white",
+      "label": "white core"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/crit/crit_02.png",
+        "assets/effects/crit/crit_03.png",
+        "assets/effects/crit/crit_04.png",
+        "assets/effects/crit/crit_05.png",
+        "assets/effects/crit/crit_06.png",
+        "assets/effects/crit/crit_07.png",
+        "assets/effects/crit/crit_08.png"
+      ],
+      "duration": 420,
+      "scale": 0.85,
+      "label": "crit burst",
+      "angle": [
+        -10,
+        10
+      ]
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "gold",
+      "radius": [
+        30,
+        190
+      ],
+      "width": [
+        16,
+        1
+      ],
+      "duration": 300,
+      "ease": "expoOut",
+      "blend": "add",
+      "label": "shock ring"
+    },
+    {
+      "t": 100,
+      "type": "particles",
+      "image": "assets/effects/particles/streak.png",
+      "count": 18,
+      "label": "spark streaks",
+      "preset": "sparks",
+      "speed": [
+        600,
+        1200
+      ],
+      "gravity": 1200,
+      "life": [
+        180,
+        340
+      ],
+      "size": 0.8,
+      "end": 0.2,
+      "stretch": true,
+      "blend": "add"
+    },
+    {
+      "t": 120,
+      "type": "particles",
+      "image": "assets/effects/particles/star.png",
+      "count": 7,
+      "label": "gold twinkles",
+      "preset": "sparks",
+      "speed": [
+        160,
+        360
+      ],
+      "gravity": 250,
+      "life": [
+        350,
+        600
+      ],
+      "size": 0.22,
+      "end": 0,
+      "blend": "add",
+      "color": "gold"
+    },
+    {
+      "t": 0,
+      "type": "squash",
+      "target": "Body",
+      "amount": 0.32,
+      "duration": 190,
+      "label": "squash"
+    },
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 11,
+      "duration": 180,
+      "label": "shake"
+    },
+    {
+      "t": 40,
+      "type": "number",
+      "style": "crit",
+      "value": "@amount",
+      "rise": 120,
+      "scale": 1.0,
+      "duration": 900,
+      "label": "crit number"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "see": "first-wave",
+  "root": { "name": "Boarlet", "type": "group", "children": [
+    { "name": "Shadow", "type": "shape", "shape": "circle", "fill": "shade", "size": [96, 20] },
+    { "name": "Body", "type": "sprite", "character": "boarlet", "clip": "run", "transform": { "scale": [0.16, 0.16] } }
+  ] }
+}

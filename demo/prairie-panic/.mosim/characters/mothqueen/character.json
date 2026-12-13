@@ -1,0 +1,7 @@
+{
+  "id": "mothqueen",
+  "name": "Eclipse Moth Queen",
+  "dim": "rig",
+  "source": "body.json",
+  "use": "character"
+}

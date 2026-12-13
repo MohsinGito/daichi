@@ -115,7 +115,7 @@ export const name = "The Last Night";
 export async function run(game: Phaser.Game, mosim: ScenarioKit) { /* the whole fight */ }
 export const chapters = {
   "final-slam": {
-    name: "The Tyrant's final slam",
+    name: "The Warlord's final slam",
     run: async (game: Phaser.Game, mosim: ScenarioKit) => {
       const fight = await stageFight(game, { round: 9 }); // shared setup, right before it
       await fight.finalSlam();                             // the moment itself, awaited

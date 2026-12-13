@@ -1,0 +1,7 @@
+{
+  "id": "pangolin",
+  "name": "Moss Pangolin",
+  "dim": "rig",
+  "source": "body.json",
+  "use": "character"
+}

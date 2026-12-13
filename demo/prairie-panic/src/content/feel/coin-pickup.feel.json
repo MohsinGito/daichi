@@ -1,0 +1,70 @@
+{
+  "see": "hits.coin-pickup",
+  "says": "A coin flies into her pocket.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "coin",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 1.5,
+      "from": 1.4,
+      "duration": 260,
+      "fade": 260,
+      "blend": "add",
+      "color": "coin",
+      "label": "glint glow"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/star.png",
+      "scale": 0.8,
+      "from": 0.2,
+      "duration": 300,
+      "fade": 180,
+      "blend": "add",
+      "angle": [
+        0,
+        45
+      ],
+      "label": "glint"
+    },
+    {
+      "t": 0,
+      "type": "particles",
+      "image": "assets/effects/particles/star.png",
+      "count": 6,
+      "label": "twinkles",
+      "preset": "sparks",
+      "speed": [
+        120,
+        260
+      ],
+      "gravity": -60,
+      "life": [
+        300,
+        480
+      ],
+      "size": 0.22,
+      "end": 0,
+      "blend": "add",
+      "color": "coin"
+    },
+    {
+      "t": 0,
+      "type": "number",
+      "style": "coin",
+      "value": "@amount",
+      "rise": 55,
+      "duration": 560,
+      "scale": 0.85,
+      "label": "+coins"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "design": { "width": 1280, "height": 720, "match": 0.5 },
+  "space": [0, 8, 16, 24, 32, 48],
+  "radius": { "s": 8, "m": 16, "l": 28 },
+  "touch": { "min": 88 }
+}

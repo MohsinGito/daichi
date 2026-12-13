@@ -1,0 +1,4 @@
+{
+  "see": "hits.coin-pickup",
+  "root": { "name": "Coin", "type": "sprite", "image": "assets/props/coin.png", "transform": { "scale": [0.16, 0.16] } }
+}

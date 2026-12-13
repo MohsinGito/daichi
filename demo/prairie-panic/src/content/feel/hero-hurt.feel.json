@@ -1,0 +1,103 @@
+{
+  "see": "first-wave",
+  "says": "The Cowgirl takes a hit and loses a heart.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "hurt",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "hitstop",
+      "duration": 90,
+      "label": "freeze"
+    },
+    {
+      "t": 0,
+      "type": "flash",
+      "color": "red",
+      "alpha": 0.32,
+      "duration": 220,
+      "label": "red flash"
+    },
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 13,
+      "duration": 240,
+      "label": "shake"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 2.0,
+      "from": 1.4,
+      "duration": 200,
+      "fade": 200,
+      "blend": "add",
+      "color": "heart",
+      "label": "hurt glow"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/hit/hit_02.png",
+        "assets/effects/hit/hit_03.png",
+        "assets/effects/hit/hit_04.png",
+        "assets/effects/hit/hit_05.png",
+        "assets/effects/hit/hit_06.png",
+        "assets/effects/hit/hit_07.png",
+        "assets/effects/hit/hit_08.png"
+      ],
+      "duration": 300,
+      "scale": 0.6,
+      "label": "impact",
+      "angle": [
+        -20,
+        20
+      ]
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "heart",
+      "radius": [
+        20,
+        150
+      ],
+      "width": [
+        14,
+        1
+      ],
+      "duration": 260,
+      "ease": "expoOut",
+      "label": "hurt ring"
+    },
+    {
+      "t": 80,
+      "type": "particles",
+      "image": "assets/effects/particles/streak.png",
+      "count": 10,
+      "label": "sparks",
+      "preset": "sparks",
+      "speed": [
+        400,
+        800
+      ],
+      "gravity": 1200,
+      "life": [
+        160,
+        300
+      ],
+      "size": 0.6,
+      "end": 0.2,
+      "stretch": true,
+      "blend": "add",
+      "color": "heart"
+    }
+  ]
+}

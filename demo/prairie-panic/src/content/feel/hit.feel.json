@@ -1,0 +1,123 @@
+{
+  "see": "hits.hit",
+  "says": "A normal pitchfork hit landing on a critter.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "hit",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "hitstop",
+      "duration": 55,
+      "label": "freeze"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 1.5,
+      "from": 1.4,
+      "duration": 140,
+      "fade": 140,
+      "blend": "add",
+      "color": "gold",
+      "label": "hot glow"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/hit/hit_02.png",
+        "assets/effects/hit/hit_03.png",
+        "assets/effects/hit/hit_04.png",
+        "assets/effects/hit/hit_05.png",
+        "assets/effects/hit/hit_06.png",
+        "assets/effects/hit/hit_07.png",
+        "assets/effects/hit/hit_08.png"
+      ],
+      "duration": 300,
+      "scale": 0.6,
+      "label": "impact burst",
+      "angle": [
+        -25,
+        25
+      ]
+    },
+    {
+      "t": 50,
+      "type": "particles",
+      "image": "assets/effects/particles/streak.png",
+      "count": 9,
+      "label": "spark streaks",
+      "preset": "sparks",
+      "speed": [
+        420,
+        820
+      ],
+      "angle": [
+        -165,
+        -15
+      ],
+      "gravity": 1400,
+      "life": [
+        160,
+        300
+      ],
+      "size": 0.55,
+      "end": 0.2,
+      "stretch": true,
+      "blend": "add"
+    },
+    {
+      "t": 70,
+      "type": "particles",
+      "image": "assets/effects/particles/star.png",
+      "count": 3,
+      "label": "twinkles",
+      "preset": "sparks",
+      "speed": [
+        120,
+        260
+      ],
+      "angle": [
+        -165,
+        -15
+      ],
+      "gravity": 300,
+      "life": [
+        260,
+        420
+      ],
+      "size": 0.16,
+      "end": 0,
+      "blend": "add"
+    },
+    {
+      "t": 0,
+      "type": "squash",
+      "target": "Body",
+      "amount": 0.2,
+      "duration": 140,
+      "label": "squash"
+    },
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 5,
+      "duration": 100,
+      "label": "shake"
+    },
+    {
+      "t": 20,
+      "type": "number",
+      "style": "number",
+      "value": "@amount",
+      "rise": 80,
+      "duration": 650,
+      "label": "damage"
+    }
+  ]
+}

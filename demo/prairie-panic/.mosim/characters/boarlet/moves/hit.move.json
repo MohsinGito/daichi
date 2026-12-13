@@ -1,0 +1,438 @@
+{
+  "name": "hit",
+  "kind": "reaction",
+  "fps": 30,
+  "length": 16,
+  "poses": [
+    {
+      "at": 0,
+      "role": "contact",
+      "spacing": "snap",
+      "hip": {
+        "x": -26,
+        "y": -10,
+        "rotate": 14,
+        "scale": [1.1, 0.9]
+      },
+      "head": {
+        "rotate": 8,
+        "x": -6,
+        "y": -6
+      },
+      "jaw": {
+        "rotate": 4,
+        "y": -2
+      },
+      "ear.n1": {
+        "rotate": -22
+      },
+      "ear.f1": {
+        "rotate": -20
+      },
+      "tail.1": {
+        "rotate": -30
+      },
+      "saddle": {
+        "rotate": 12
+      },
+      "leaf.1": {
+        "rotate": -30
+      },
+      "foot.fl": {
+        "pin": false
+      },
+      "foot.fr": {
+        "pin": false
+      },
+      "foot.bl": {
+        "pin": false
+      },
+      "foot.br": {
+        "pin": false
+      },
+      "shoulder.fr": {
+        "rotate": 26
+      },
+      "elbow.fr": {
+        "rotate": -10
+      },
+      "shoulder.fl": {
+        "rotate": 20
+      },
+      "elbow.fl": {
+        "rotate": -8
+      },
+      "thigh.br": {
+        "rotate": -4
+      },
+      "thigh.bl": {
+        "rotate": -4
+      }
+    },
+    {
+      "at": 3,
+      "role": "extreme",
+      "spacing": "smooth",
+      "hip": {
+        "x": -34,
+        "y": -4,
+        "rotate": 20,
+        "scale": [1.04, 0.96]
+      },
+      "head": {
+        "rotate": 11,
+        "x": -7,
+        "y": -2
+      },
+      "jaw": {
+        "rotate": 6,
+        "y": -3
+      },
+      "ear.n1": {
+        "rotate": -30
+      },
+      "ear.f1": {
+        "rotate": -26
+      },
+      "tail.1": {
+        "rotate": -36
+      },
+      "saddle": {
+        "rotate": 8
+      },
+      "leaf.1": {
+        "rotate": -36
+      },
+      "shoulder.fr": {
+        "rotate": 34
+      },
+      "elbow.fr": {
+        "rotate": -18
+      },
+      "shoulder.fl": {
+        "rotate": 28
+      },
+      "elbow.fl": {
+        "rotate": -14
+      },
+      "thigh.br": {
+        "rotate": -10
+      },
+      "thigh.bl": {
+        "rotate": -10
+      }
+    },
+    {
+      "at": 7,
+      "role": "breakdown",
+      "spacing": "smooth",
+      "hip": {
+        "x": -14,
+        "y": 12,
+        "rotate": 6,
+        "scale": [0.93, 1.08]
+      },
+      "head": {
+        "rotate": 4,
+        "x": -2,
+        "y": 4
+      },
+      "jaw": {
+        "rotate": 4,
+        "y": 0
+      },
+      "ear.n1": {
+        "rotate": 14
+      },
+      "ear.f1": {
+        "rotate": 12
+      },
+      "tail.1": {
+        "rotate": 10
+      },
+      "saddle": {
+        "rotate": -6
+      },
+      "leaf.1": {
+        "rotate": 14
+      },
+      "shoulder.fr": {
+        "rotate": -8
+      },
+      "elbow.fr": {
+        "rotate": 10
+      },
+      "shoulder.fl": {
+        "rotate": -6
+      },
+      "elbow.fl": {
+        "rotate": 8
+      },
+      "thigh.br": {
+        "rotate": 8
+      },
+      "thigh.bl": {
+        "rotate": 8
+      },
+      "knee.br": {
+        "rotate": -10
+      },
+      "knee.bl": {
+        "rotate": -10
+      }
+    },
+    {
+      "at": 11,
+      "role": "overshoot",
+      "spacing": "smooth",
+      "hip": {
+        "x": 4,
+        "y": -4,
+        "rotate": -5,
+        "scale": [1.05, 0.95]
+      },
+      "head": {
+        "rotate": -6,
+        "x": 2,
+        "y": -3
+      },
+      "jaw": {
+        "rotate": -2,
+        "y": 0
+      },
+      "ear.n1": {
+        "rotate": -6
+      },
+      "ear.f1": {
+        "rotate": -5
+      },
+      "tail.1": {
+        "rotate": 14
+      },
+      "saddle": {
+        "rotate": -4
+      },
+      "leaf.1": {
+        "rotate": 10
+      },
+      "shoulder.fr": {
+        "rotate": -4
+      },
+      "elbow.fr": {
+        "rotate": 0
+      },
+      "shoulder.fl": {
+        "rotate": -4
+      },
+      "elbow.fl": {
+        "rotate": 0
+      },
+      "thigh.br": {
+        "rotate": 3
+      },
+      "thigh.bl": {
+        "rotate": 3
+      },
+      "knee.br": {
+        "rotate": 0
+      },
+      "knee.bl": {
+        "rotate": 0
+      }
+    },
+    {
+      "at": 16,
+      "role": "settle",
+      "spacing": "smooth",
+      "hip": {
+        "x": 0,
+        "y": 0,
+        "rotate": 0,
+        "scale": [1, 1]
+      },
+      "head": {
+        "rotate": 0,
+        "x": 0,
+        "y": 0
+      },
+      "jaw": {
+        "rotate": 0,
+        "y": 0
+      },
+      "ear.n1": {
+        "rotate": 0
+      },
+      "ear.f1": {
+        "rotate": 0
+      },
+      "tail.1": {
+        "rotate": 0
+      },
+      "saddle": {
+        "rotate": 0
+      },
+      "leaf.1": {
+        "rotate": 0
+      },
+      "shoulder.fr": {
+        "rotate": 0
+      },
+      "elbow.fr": {
+        "rotate": 0
+      },
+      "shoulder.fl": {
+        "rotate": 0
+      },
+      "elbow.fl": {
+        "rotate": 0
+      },
+      "thigh.br": {
+        "rotate": 0
+      },
+      "thigh.bl": {
+        "rotate": 0
+      },
+      "knee.br": {
+        "rotate": 0
+      },
+      "knee.bl": {
+        "rotate": 0
+      }
+    }
+  ],
+  "curves": {
+    "head": {
+      "x": [
+        [0, 0],
+        [1, 5],
+        [2, -5],
+        [3, 4],
+        [4, -3],
+        [5, 2],
+        [6, 0]
+      ]
+    }
+  },
+  "looks": {
+    "eyes": [
+      [0, "hurt"],
+      [10, "shut"],
+      [12, "open"]
+    ]
+  },
+  "beats": [
+    {
+      "at": 0,
+      "flash": "#ffffff",
+      "for": 3
+    }
+  ],
+  "layers": [
+    {
+      "name": "lag:ear.n1",
+      "curves": {
+        "ear.n2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [2, -2.48, "smooth"],
+            [3, -1.88, "smooth"],
+            [4, -3.34, "smooth"],
+            [5, -10.08, "smooth"],
+            [6, -12.36, "smooth"],
+            [8, 7.2, "smooth"],
+            [9, 20.97, "smooth"],
+            [10, 24.39, "smooth"],
+            [12, -4.6, "smooth"],
+            [13, -15.68, "smooth"],
+            [14, -17.63, "smooth"],
+            [15, -12.08, "smooth"],
+            [16, -1.99, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:ear.f1",
+      "curves": {
+        "ear.f2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [2, 0.21, "smooth"],
+            [4, -1.39, "smooth"],
+            [5, -4.28, "smooth"],
+            [6, -5.35, "smooth"],
+            [7, -2.82, "smooth"],
+            [8, 4.36, "smooth"],
+            [9, 13.8, "smooth"],
+            [10, 16.46, "smooth"],
+            [12, -3.12, "smooth"],
+            [13, -10.54, "smooth"],
+            [14, -11.92, "smooth"],
+            [15, -7.96, "smooth"],
+            [16, -1.23, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:tail.1",
+      "curves": {
+        "tail.2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [2, 0.7, "smooth"],
+            [3, 0.69, "smooth"],
+            [4, -2.77, "smooth"],
+            [6, -16.47, "smooth"],
+            [7, -10.14, "smooth"],
+            [8, 2.54, "smooth"],
+            [9, 11.48, "smooth"],
+            [10, 12.81, "smooth"],
+            [11, 6.95, "smooth"],
+            [12, -0.12, "smooth"],
+            [13, -2.93, "smooth"],
+            [16, 0.6, "smooth"]
+          ]
+        },
+        "tail.3": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [2, 1.14, "smooth"],
+            [6, -4.85, "smooth"],
+            [8, -14.41, "smooth"],
+            [9, -11.37, "smooth"],
+            [10, -0.69, "smooth"],
+            [11, 11.24, "smooth"],
+            [12, 15.94, "smooth"],
+            [13, 12.42, "smooth"],
+            [14, 4.33, "smooth"],
+            [15, -2.94, "smooth"],
+            [16, -5.94, "smooth"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lag:leaf.1",
+      "curves": {
+        "leaf.2": {
+          "rotate": [
+            [0, 0, "smooth"],
+            [3, 0.32, "smooth"],
+            [4, -2.8, "smooth"],
+            [5, -10.38, "smooth"],
+            [6, -13.31, "smooth"],
+            [8, 4.02, "smooth"],
+            [9, 12.72, "smooth"],
+            [10, 14.27, "smooth"],
+            [11, 7.47, "smooth"],
+            [12, -1.46, "smooth"],
+            [13, -6.05, "smooth"],
+            [14, -6.13, "smooth"],
+            [16, -0.27, "smooth"]
+          ]
+        }
+      }
+    }
+  ]
+}

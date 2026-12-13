@@ -1,0 +1,403 @@
+{
+  "canvas": [1400.0, 1400.0],
+  "reference": "master.png",
+  "pieces": [
+    {
+      "name": "wing_front_far",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [860.0, 453.0],
+        [1064.0, 453.0],
+        [1064.0, 643.0],
+        [860.0, 643.0]
+      ],
+      "image": "scene/pieces/wing_front_far-2.png",
+      "previous": "scene/pieces/wing_front_far.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "wing_back_far",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [855.0, 670.0],
+        [1052.0, 670.0],
+        [1052.0, 1008.0],
+        [855.0, 1008.0]
+      ],
+      "image": "scene/pieces/wing_back_far-2.png",
+      "previous": "scene/pieces/wing_back_far.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_4",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [730.0, 675.0],
+        [814.0, 675.0],
+        [814.0, 861.0],
+        [730.0, 861.0]
+      ],
+      "image": "scene/pieces/leg_4-2.png",
+      "previous": "scene/pieces/leg_4.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_5",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [802.0, 678.0],
+        [868.0, 678.0],
+        [868.0, 866.0],
+        [802.0, 866.0]
+      ],
+      "image": "scene/pieces/leg_5-2.png",
+      "previous": "scene/pieces/leg_5.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_6",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [877.0, 676.0],
+        [944.0, 676.0],
+        [944.0, 857.0],
+        [877.0, 857.0]
+      ],
+      "image": "scene/pieces/leg_6-2.png",
+      "previous": "scene/pieces/leg_6.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "wing_back_near",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [329.0, 618.0],
+        [693.0, 618.0],
+        [693.0, 1049.0],
+        [329.0, 1049.0]
+      ],
+      "image": "scene/pieces/wing_back_near-2.png",
+      "previous": "scene/pieces/wing_back_near.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "wing_front_near",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [335.0, 340.0],
+        [749.0, 340.0],
+        [749.0, 636.0],
+        [335.0, 636.0]
+      ],
+      "image": "scene/pieces/wing_front_near-2.png",
+      "previous": "scene/pieces/wing_front_near.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "abdomen",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [579.0, 677.0],
+        [763.0, 677.0],
+        [763.0, 1015.0],
+        [579.0, 1015.0]
+      ],
+      "image": "scene/pieces/abdomen-2.png",
+      "previous": "scene/pieces/abdomen.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "thorax",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [720.0, 580.0],
+        [881.0, 580.0],
+        [881.0, 740.0],
+        [720.0, 740.0]
+      ],
+      "image": "scene/pieces/thorax-2.png",
+      "previous": "scene/pieces/thorax.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_1",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [678.0, 686.0],
+        [787.0, 686.0],
+        [787.0, 886.0],
+        [678.0, 886.0]
+      ],
+      "image": "scene/pieces/leg_1-2.png",
+      "previous": "scene/pieces/leg_1.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_2",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [752.0, 697.0],
+        [839.0, 697.0],
+        [839.0, 902.0],
+        [752.0, 902.0]
+      ],
+      "image": "scene/pieces/leg_2-2.png",
+      "previous": "scene/pieces/leg_2.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "leg_3",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [825.0, 695.0],
+        [896.0, 695.0],
+        [896.0, 897.0],
+        [825.0, 897.0]
+      ],
+      "image": "scene/pieces/leg_3-2.png",
+      "previous": "scene/pieces/leg_3.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "fur_back",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [662.0, 514.0],
+        [944.0, 514.0],
+        [944.0, 693.0],
+        [662.0, 693.0]
+      ],
+      "image": "scene/pieces/fur_back-2.png",
+      "previous": "scene/pieces/fur_back.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "tuft_1",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [649.0, 578.0],
+        [749.0, 578.0],
+        [749.0, 672.0],
+        [649.0, 672.0]
+      ],
+      "image": "scene/pieces/tuft_1-2.png",
+      "previous": "scene/pieces/tuft_1.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "tuft_2",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [715.0, 602.0],
+        [784.0, 602.0],
+        [784.0, 697.0],
+        [715.0, 697.0]
+      ],
+      "image": "scene/pieces/tuft_2-2.png",
+      "previous": "scene/pieces/tuft_2.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "tuft_3",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [766.0, 616.0],
+        [846.0, 616.0],
+        [846.0, 714.0],
+        [766.0, 714.0]
+      ],
+      "image": "scene/pieces/tuft_3-2.png",
+      "previous": "scene/pieces/tuft_3.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "tuft_4",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [819.0, 608.0],
+        [891.0, 608.0],
+        [891.0, 703.0],
+        [819.0, 703.0]
+      ],
+      "image": "scene/pieces/tuft_4-2.png",
+      "previous": "scene/pieces/tuft_4.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "tuft_5",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [858.0, 583.0],
+        [932.0, 583.0],
+        [932.0, 677.0],
+        [858.0, 677.0]
+      ],
+      "image": "scene/pieces/tuft_5-2.png",
+      "previous": "scene/pieces/tuft_5.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "tuft_6",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [682.0, 523.0],
+        [757.0, 523.0],
+        [757.0, 617.0],
+        [682.0, 617.0]
+      ],
+      "image": "scene/pieces/tuft_6-2.png",
+      "previous": "scene/pieces/tuft_6.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "antenna_far",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [875.0, 357.0],
+        [993.0, 357.0],
+        [993.0, 555.0],
+        [875.0, 555.0]
+      ],
+      "image": "scene/pieces/antenna_far-2.png",
+      "previous": "scene/pieces/antenna_far.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "antenna_near",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [695.0, 326.0],
+        [886.0, 326.0],
+        [886.0, 557.0],
+        [695.0, 557.0]
+      ],
+      "image": "scene/pieces/antenna_near-2.png",
+      "previous": "scene/pieces/antenna_near.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    },
+    {
+      "name": "head",
+      "joint": "root",
+      "make": "cut",
+      "outline": [
+        [785.0, 470.0],
+        [929.0, 470.0],
+        [929.0, 614.0],
+        [785.0, 614.0]
+      ],
+      "image": "scene/pieces/head-2.png",
+      "previous": "scene/pieces/head.png",
+      "x": 700.0,
+      "y": 700.0,
+      "scale": 1.0,
+      "rotate": 0.0,
+      "flip": false
+    }
+  ],
+  "comments": []
+}

@@ -1,0 +1,59 @@
+{
+  "see": "first-wave",
+  "says": "Her dodge dash kicks up dust.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/dust/dust_01.png",
+        "assets/effects/dust/dust_02.png",
+        "assets/effects/dust/dust_03.png",
+        "assets/effects/dust/dust_04.png",
+        "assets/effects/dust/dust_05.png",
+        "assets/effects/dust/dust_06.png",
+        "assets/effects/dust/dust_07.png",
+        "assets/effects/dust/dust_08.png"
+      ],
+      "duration": 420,
+      "scale": 0.45,
+      "label": "dust kick",
+      "offset": [
+        0,
+        -50
+      ]
+    },
+    {
+      "t": 0,
+      "type": "trail",
+      "color": "cream",
+      "size": 0.5,
+      "duration": 260,
+      "label": "trail"
+    },
+    {
+      "t": 0,
+      "type": "particles",
+      "image": "assets/effects/particles/smoke.png",
+      "count": 5,
+      "label": "puffs",
+      "preset": "snow",
+      "speed": [
+        60,
+        160
+      ],
+      "angle": [
+        -180,
+        0
+      ],
+      "gravity": -40,
+      "life": [
+        320,
+        520
+      ],
+      "size": 0.24,
+      "end": 0.05,
+      "radius": 20
+    }
+  ]
+}

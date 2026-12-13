@@ -1,0 +1,119 @@
+{
+  "folder": "public/SpriteSheets",
+  "sheets": {
+    "backgrounds": {
+      "pages": [
+        "backgrounds.webp"
+      ],
+      "hash": "ae7ea702ca119e12",
+      "frames": [
+        "backgrounds/bg_sky.png",
+        "backgrounds/cloud_big.png",
+        "backgrounds/cloud_mid.png",
+        "backgrounds/cloud_small.png",
+        "backgrounds/cloud_wisp.png",
+        "backgrounds/windmill_wheel.png"
+      ]
+    },
+    "effects": {
+      "pages": [
+        "effects.webp",
+        "effects-2.webp",
+        "effects-3.webp"
+      ],
+      "hash": "c73f88ce3eeea909",
+      "frames": [
+        "effects/crit/crit_01.png",
+        "effects/crit/crit_02.png",
+        "effects/crit/crit_03.png",
+        "effects/crit/crit_04.png",
+        "effects/crit/crit_05.png",
+        "effects/crit/crit_06.png",
+        "effects/crit/crit_07.png",
+        "effects/crit/crit_08.png",
+        "effects/dust/dust_01.png",
+        "effects/dust/dust_02.png",
+        "effects/dust/dust_03.png",
+        "effects/dust/dust_04.png",
+        "effects/dust/dust_05.png",
+        "effects/dust/dust_06.png",
+        "effects/dust/dust_07.png",
+        "effects/dust/dust_08.png",
+        "effects/eclipse_ring.png",
+        "effects/hit/hit_01.png",
+        "effects/hit/hit_02.png",
+        "effects/hit/hit_03.png",
+        "effects/hit/hit_04.png",
+        "effects/hit/hit_05.png",
+        "effects/hit/hit_06.png",
+        "effects/hit/hit_07.png",
+        "effects/hit/hit_08.png",
+        "effects/particles/debris.png",
+        "effects/particles/glow.png",
+        "effects/particles/scale.png",
+        "effects/particles/smoke.png",
+        "effects/particles/star.png",
+        "effects/particles/streak.png",
+        "effects/poof/poof_01.png",
+        "effects/poof/poof_02.png",
+        "effects/poof/poof_03.png",
+        "effects/poof/poof_04.png",
+        "effects/poof/poof_05.png",
+        "effects/poof/poof_06.png",
+        "effects/poof/poof_07.png",
+        "effects/poof/poof_08.png",
+        "effects/rage/rage_01.png",
+        "effects/rage/rage_02.png",
+        "effects/rage/rage_03.png",
+        "effects/rage/rage_04.png",
+        "effects/rage/rage_05.png",
+        "effects/rage/rage_06.png",
+        "effects/rage/rage_07.png",
+        "effects/rage/rage_08.png",
+        "effects/slam/slam_01.png",
+        "effects/slam/slam_02.png",
+        "effects/slam/slam_03.png",
+        "effects/slam/slam_04.png",
+        "effects/slam/slam_05.png",
+        "effects/slam/slam_06.png",
+        "effects/slam/slam_07.png",
+        "effects/slam/slam_08.png",
+        "effects/slash/slash_01.png",
+        "effects/slash/slash_02.png",
+        "effects/slash/slash_03.png",
+        "effects/slash/slash_04.png",
+        "effects/slash/slash_05.png",
+        "effects/slash/slash_06.png",
+        "effects/slash/slash_07.png",
+        "effects/slash/slash_08.png"
+      ]
+    },
+    "props": {
+      "pages": [
+        "props.webp"
+      ],
+      "hash": "9b09a24f928dd706",
+      "frames": [
+        "props/coin.png",
+        "props/heart.png",
+        "props/icon_boots.png",
+        "props/icon_fork.png",
+        "props/icon_heart_plus.png"
+      ]
+    },
+    "ui": {
+      "pages": [
+        "ui.webp"
+      ],
+      "hash": "014b039ed2ee5194",
+      "frames": [
+        "ui/bar_frame.png",
+        "ui/button.png",
+        "ui/button_dark.png",
+        "ui/chip.png",
+        "ui/panel.png",
+        "ui/ribbon.png"
+      ]
+    }
+  }
+}

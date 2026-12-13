@@ -23,5 +23,5 @@ they came from, so the user sees the release's look in one place.
 
 The pictures are the release's reference, used all through it. Tasks name what they draw from in their items'
 `## References` (`- art:mockups/v0-3 — its shop.png is the approved look; cut the panels and buttons from it`,
-`- art:characters/vesper/master — the approved Vesper; rig this`), so what's built matches what was approved.
+`- art:characters/rosa/master — the approved Rosa; rig this`), so what's built matches what was approved.
 

@@ -1,0 +1,117 @@
+{
+  "see": "hits.enemy-defeat",
+  "says": "A critter pops: dust, a pop and a little ring.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "pop",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "hitstop",
+      "duration": 75,
+      "label": "freeze"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 2.0,
+      "from": 1.4,
+      "duration": 180,
+      "fade": 180,
+      "blend": "add",
+      "color": "cream",
+      "label": "pop glow"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/poof/poof_02.png",
+        "assets/effects/poof/poof_03.png",
+        "assets/effects/poof/poof_04.png",
+        "assets/effects/poof/poof_05.png",
+        "assets/effects/poof/poof_06.png",
+        "assets/effects/poof/poof_07.png",
+        "assets/effects/poof/poof_08.png"
+      ],
+      "duration": 480,
+      "scale": 0.62,
+      "label": "poof"
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "cream",
+      "radius": [
+        20,
+        130
+      ],
+      "width": [
+        12,
+        1
+      ],
+      "duration": 280,
+      "ease": "expoOut",
+      "label": "pop ring"
+    },
+    {
+      "t": 70,
+      "type": "particles",
+      "image": "assets/effects/particles/star.png",
+      "count": 6,
+      "label": "stars",
+      "preset": "confetti",
+      "speed": [
+        220,
+        420
+      ],
+      "angle": [
+        -170,
+        -10
+      ],
+      "gravity": 900,
+      "life": [
+        450,
+        700
+      ],
+      "size": 0.2,
+      "end": 0.05,
+      "spin": 600
+    },
+    {
+      "t": 70,
+      "type": "particles",
+      "image": "assets/effects/particles/debris.png",
+      "count": 5,
+      "label": "chunks",
+      "preset": "confetti",
+      "speed": [
+        200,
+        400
+      ],
+      "angle": [
+        -160,
+        -20
+      ],
+      "gravity": 1500,
+      "life": [
+        400,
+        600
+      ],
+      "size": 0.13,
+      "end": 0.1,
+      "spin": 700
+    },
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 7,
+      "duration": 130,
+      "label": "shake"
+    }
+  ]
+}

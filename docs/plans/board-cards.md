@@ -220,7 +220,7 @@ an agent sees.
 ## Order with the other plans
 
 1. Renderer steps 1 to 4 (one helper, `mosim show`, exact time).
-2. Recipes steps 1 to 3 (agents get recipes; the proof on Claw x Crown).
+2. Recipes steps 1 to 3 (agents get recipes; the proof on the test game).
 3. Board steps 1 to 4. They can also run earlier; they wait on nothing.
 4. Renderer steps 5 to 8 (moves, clips, numbers, in the app).
 5. Board step 5 (the Show card).
