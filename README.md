@@ -57,11 +57,11 @@ one timeline (sound, hit-stop, flash, burst, shake, number) and how much effort 
 **Light** to **Showpiece**. Every agent reads the recipe before it makes a moment, so the hundredth hit
 feels as good as the first, and changing the recipe shows every moment that needs an update.
 
-<p align="center"><img src="docs/media/feel-recipes.png" width="900" alt="The Feel direction with its Hit and Boss slam recipes"></p>
+<p align="center"><img src="docs/media/feel-recipes.png" width="900" alt="The Feel direction: each recipe with a picture of its moment"></p>
 
-<p align="center"><img src="docs/media/recipe-hit.png" width="900" alt="The Hit recipe: nine steps on one timeline and how it's made"></p>
+<p align="center"><img src="docs/media/recipe-hit.gif" width="900" alt="The Hit recipe board: a crit and a normal hit playing beside its nine steps"></p>
 
-<p align="center"><img src="docs/media/recipe-slam.png" width="900" alt="The Boss slam recipe, a showpiece with eleven steps"></p>
+<p align="center"><img src="docs/media/recipe-slam.gif" width="900" alt="The Boss slam recipe board: the slam playing beside its eleven steps"></p>
 
 ## Characters that really move
 
