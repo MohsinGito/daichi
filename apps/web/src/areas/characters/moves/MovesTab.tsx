@@ -9,6 +9,7 @@ import {
   feelTiming,
   type Goal,
   goalsOf,
+  type KeyKind,
   type MoveFile,
   mirrorPose,
   type PoseFile,
@@ -111,8 +112,24 @@ import { useWornOutfit } from "../outfits/worn";
 import { useLibrary } from "../rig/assets";
 import { RigStage, type StageApi, useLive } from "../rig/RigStage";
 import type { BodyKit } from "../rig/useBody";
-import { JointGizmo, type JointTool } from "./JointGizmo";
-import { jointKeyFrames, jointValues, type KeyedChannel, keyJoint, unkeyJoint } from "./keying";
+import { type Axes, type JointEdit, JointGizmo, type JointTool } from "./JointGizmo";
+import {
+  copyKeys,
+  deleteKeys,
+  jointKeyFrames,
+  jointValues,
+  KEYED_CHANNELS,
+  type KeyClip,
+  type KeyedChannel,
+  type KeyId,
+  keyJoint,
+  keyState,
+  ownKeys,
+  pasteKeys,
+  setKeyKind,
+  shiftKeys,
+  unkeyJoint,
+} from "./keying";
 
 /** Step back: the step-forward glyph, mirrored. */
 function StepBack(props: React.ComponentProps<typeof StepForward>) {
@@ -376,8 +393,8 @@ function useMoveDraft(id: string, entry: MoveEntry) {
   };
 }
 
-/** Whole frames where each joint changes in a move: poses that move it, and its curve keys. */
-function keyedFrames(move: MoveFile, timedAt: Map<number, number>): Map<string, Set<number>> {
+/** Whole frames where poses or layers move each joint (its own keys are `ownKeys`). */
+function fixedFrames(move: MoveFile, timedAt: Map<number, number>): Map<string, Set<number>> {
   const timing = feelTiming(move);
   const out = new Map<string, Set<number>>();
   const add = (name: string, f: number) => {
@@ -388,7 +405,7 @@ function keyedFrames(move: MoveFile, timedAt: Map<number, number>): Map<string, 
   move.poses.forEach((p, i) => {
     for (const name of Object.keys(goalsOf(p))) add(name, timedAt.get(i) ?? p.at);
   });
-  const curves: CurveSet[] = [move.curves ?? {}, ...(move.layers ?? []).map((l) => l.curves)];
+  const curves: CurveSet[] = (move.layers ?? []).map((l) => l.curves);
   for (const set of curves)
     for (const [joint, chans] of Object.entries(set))
       for (const keys of Object.values(chans ?? {}))
@@ -448,9 +465,17 @@ export function MoveWorkspace({
   /** Shift-click a second pose: the selection spans both (Ask Mosim works on that range). */
   const [rangeTo, setRangeTo] = useState<number | null>(null);
   const [beatIndex, setBeatIndex] = useState<number | null>(null);
-  const [joint, setJoint] = useState<string | null>(null);
+  /** The picked parts; the first leads (the inspector, the timeline row, the handles). */
+  const [picked, setPicked] = useState<string[]>([]);
+  const joint = picked[0] ?? null;
+  const setJoint = useCallback((name: string | null) => setPicked(name ? [name] : []), []);
+  /** The timeline's picked keys. */
+  const [keySel, setKeySel] = useState<ReadonlySet<KeyId>>(new Set());
+  /** A key slide in progress: the move and keys it began from. */
+  const slide = useRef<{ base: MoveFile; ids: KeyId[] } | null>(null);
   /** Pose drags the dots; Move, Turn, Size and Shear pick a part and key it at the frame on screen. */
   const tool = useStageViews((s) => s.tool);
+  const axes = useStageViews((s) => s.axes);
   const setTool = useCallback((t: StageTool) => useStageViews.setState({ tool: t }), []);
   const [filter, setFilter] = useState("all");
   const [deleting, setDeleting] = useState(false);
@@ -521,8 +546,23 @@ export function MoveWorkspace({
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement | null)?.closest("input, textarea, [role=slider]")) return;
       const k = e.key.toLowerCase();
+      const mod = e.metaKey || e.ctrlKey;
       if (e.key === "Escape" && commenting) {
         // Comment mode ends on its own.
+      } else if (e.key === "Escape") {
+        if (keySel.size) setKeySel(new Set());
+        else setPicked([]);
+      } else if (mod && !e.altKey && k === "c" && keySel.size) {
+        e.preventDefault();
+        keyClip = copyKeys(move, keySel);
+        toast(`Copied ${keySel.size === 1 ? "1 key" : `${keySel.size} keys`}`);
+      } else if (mod && !e.altKey && k === "v" && keyClip?.length) {
+        e.preventDefault();
+        const pasted = pasteKeys(move, keyClip, frame);
+        commit(pasted.move);
+        setKeySel(new Set(pasted.ids));
+      } else if (!mod && !e.altKey && k === "k" && picked.length) {
+        keyPicked();
       } else if (!e.metaKey && !e.ctrlKey && !e.altKey && k === "f") {
         // Frame the picked part (and what hangs from it), or the whole character.
         const box = joint && rig && built ? partBox(rig, kit.resolve, joint, built.height) : null;
@@ -530,6 +570,10 @@ export function MoveWorkspace({
         setFit((n) => n + 1);
       } else if (!e.metaKey && !e.ctrlKey && !e.altKey && k in TOOL_KEYS) {
         setTool(TOOL_KEYS[k] ?? "pose");
+      } else if ((e.key === "Delete" || e.key === "Backspace") && keySel.size) {
+        e.preventDefault();
+        commit(deleteKeys(move, keySel));
+        setKeySel(new Set());
       } else if ((e.key === "Delete" || e.key === "Backspace") && joint && jointKeys.has(frame)) {
         e.preventDefault();
         commit(unkeyJoint(move, joint, frame));
@@ -698,9 +742,102 @@ export function MoveWorkspace({
   const jointNow = baked && built && joint ? jointValues(baked, built, joint, frame) : null;
   /** Keys the picked part at the frame on screen so it reads `want`. */
   const editJoint = (want: Partial<Record<KeyedChannel, number>>, local = false) => {
-    if (!baked || !built || !joint || playing) return;
-    commit(keyJoint(move, baked, built, joint, frame, want), local);
+    if (joint) editJoints([{ joint, want }], local);
   };
+  /** Keys each part at the frame on screen so it reads what it wants. */
+  const editJoints = (edits: JointEdit[], local = false) => {
+    if (!baked || !built || playing || !edits.length) return;
+    let next = move;
+    for (const e of edits) next = keyJoint(next, baked, built, e.joint, frame, e.want);
+    commit(next, local);
+  };
+  const valuesOf = (name: string) =>
+    baked && built ? jointValues(baked, built, name, frame) : null;
+  /** The channels the tool on the stage changes (all of them for Pose and Pan). */
+  const toolChannels: readonly KeyedChannel[] =
+    tool === "rotate" || tool === "move" || tool === "scale" || tool === "shear"
+      ? TOOL_CHANNELS[tool]
+      : KEYED_CHANNELS;
+  /** The lead part's own key on those channels: at this frame, elsewhere, or none. */
+  const leadKey = joint ? keyState(move, joint, frame, toolChannels) : "none";
+  /** Key the picked parts as they are now, on the tool's channels (K); keyed here: unkey. */
+  const keyPicked = () => {
+    if (leadKey === "here") {
+      const ids = picked.flatMap((n) =>
+        ownKeys(move, n)
+          .filter((k) => k.frame === Math.round(frame) && toolChannels.includes(k.ch))
+          .map((k) => k.id),
+      );
+      commit(deleteKeys(move, ids));
+      return;
+    }
+    editJoints(
+      picked.flatMap((n) => {
+        const v = valuesOf(n);
+        return v
+          ? [{ joint: n, want: Object.fromEntries(toolChannels.map((c) => [c, v[c]])) }]
+          : [];
+      }),
+    );
+  };
+  const selectKeys = (ids: string[], mode: "replace" | "add" | "toggle") =>
+    setKeySel((old) => {
+      if (mode === "replace") return new Set(ids);
+      const next = new Set(old);
+      for (const id of ids) {
+        if (mode === "toggle" && next.has(id)) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  const moveKeys = (ids: string[], by: number, done: boolean) => {
+    if (!slide.current) slide.current = { base: move, ids };
+    const r = shiftKeys(slide.current.base, slide.current.ids, by);
+    commit(r.move, !done);
+    if (done) {
+      slide.current = null;
+      setKeySel(new Set(r.ids));
+    }
+  };
+  const easeKeys = (kind: KeyKind) => commit(setKeyKind(move, keySel, kind));
+  const keyMenu: (MenuItem | "separator")[] = [
+    { label: "Smooth", onSelect: () => easeKeys("smooth"), disabled: !keySel.size },
+    { label: "Straight", onSelect: () => easeKeys("linear"), disabled: !keySel.size },
+    { label: "Hold", onSelect: () => easeKeys("step"), disabled: !keySel.size },
+    "separator",
+    {
+      label: "Copy",
+      shortcut: "⌘C",
+      icon: Copy,
+      disabled: !keySel.size,
+      onSelect: () => {
+        keyClip = copyKeys(move, keySel);
+      },
+    },
+    {
+      label: "Paste at playhead",
+      shortcut: "⌘V",
+      disabled: !keyClip?.length,
+      onSelect: () => {
+        if (!keyClip) return;
+        const pasted = pasteKeys(move, keyClip, frame);
+        commit(pasted.move);
+        setKeySel(new Set(pasted.ids));
+      },
+    },
+    "separator",
+    {
+      label: "Delete",
+      icon: Trash2,
+      danger: true,
+      shortcut: "⌫",
+      disabled: !keySel.size,
+      onSelect: () => {
+        commit(deleteKeys(move, keySel));
+        setKeySel(new Set());
+      },
+    },
+  ];
   const togglePin = (name: string) => {
     if (!pose || poseIndex === null) return;
     const g = (pose[name] as Goal | undefined) ?? {};
@@ -756,7 +893,26 @@ export function MoveWorkspace({
     () => new Set((kit.body?.dangles ?? []).flatMap(dangleJointNames)),
     [kit.body?.dangles],
   );
-  const keyed = useMemo(() => keyedFrames(move, timedAt), [move, timedAt]);
+  const fixed = useMemo(() => fixedFrames(move, timedAt), [move, timedAt]);
+  const own = useMemo(() => {
+    const m = new Map<string, ReturnType<typeof ownKeys>>();
+    for (const j of Object.keys(move.curves ?? {})) {
+      const keys = ownKeys(move, j);
+      if (keys.length) m.set(j, keys);
+    }
+    return m;
+  }, [move]);
+  /** Every frame each joint changes at: its poses, layers and own keys. */
+  const keyed = useMemo(() => {
+    const m = new Map<string, Set<number>>();
+    for (const [j, f] of fixed) m.set(j, new Set(f));
+    for (const [j, keys] of own) {
+      const set = m.get(j) ?? new Set<number>();
+      for (const k of keys) set.add(k.frame);
+      m.set(j, set);
+    }
+    return m;
+  }, [fixed, own]);
   const keyedNames = useMemo(() => new Set(keyed.keys()), [keyed]);
   const jointOrder = useMemo(
     () => new Map((kit.body?.joints ?? []).map((j, i) => [j.name, i])),
@@ -780,8 +936,18 @@ export function MoveWorkspace({
           ([a], [b]) =>
             (jointOrder.get(a) ?? 1e9) - (jointOrder.get(b) ?? 1e9) || a.localeCompare(b),
         )
-        .map(([n, f]) => ({ id: n, label: partName(n), frames: [...f].sort((a, b) => a - b) })),
-    [keyed, filter, swayJoints, jointOrder],
+        .map(([n]) => ({
+          id: n,
+          label: partName(n),
+          fixed: [...(fixed.get(n) ?? [])].sort((a, b) => a - b),
+          keys: (own.get(n) ?? []).map((k) => ({
+            id: k.id,
+            frame: k.frame,
+            ch: k.ch,
+            hold: k.kind === "step",
+          })),
+        })),
+    [keyed, fixed, own, filter, swayJoints, jointOrder],
   );
 
   const beat = beatIndex !== null ? move.beats?.[beatIndex] : undefined;
@@ -876,12 +1042,14 @@ export function MoveWorkspace({
             <JointGizmo
               api={api}
               rig={rig}
+              resolve={kit.resolve}
               tool={tool}
+              axes={axes}
               bones={bones}
-              selected={joint && built ? built.joint(joint) : -1}
-              values={jointNow}
-              onPick={setJoint}
-              onEdit={editJoint}
+              selected={picked}
+              valuesOf={valuesOf}
+              onPick={setPicked}
+              onEdit={editJoints}
             />
           ) : null}
           {playing ? null : <Commentable surface={commentOn(api)} />}
@@ -896,14 +1064,14 @@ export function MoveWorkspace({
     ["Joints", "See the joints through the art", xray, setXray],
     ["Silhouette", "The character as one flat shape, to read the pose", silhouette, setSilhouette],
   ] as const;
-  const picked = beat
+  const heading = beat
     ? `Beat · ${EFFECT_WORDS[effectKind(beat)].label}`
     : pose
       ? `Pose · frame ${pad2(timedAt.get(poseIndex ?? -1) ?? pose.at)}`
       : joint
         ? `Joint · ${partName(joint)}`
         : null;
-  const showing = picked ? tab : "move";
+  const showing = heading ? tab : "move";
   const duplicatePose = () => {
     if (!pose) return;
     const at = Math.min(move.length, Math.round(pose.at) + 4);
@@ -1053,6 +1221,20 @@ export function MoveWorkspace({
                 }}
               />
             </FloatBar>
+            {joint && jointNow && tool !== "pose" && tool !== "pan" && !playing ? (
+              <PartBar
+                name={
+                  picked.length > 1 ? `${partName(joint)} +${picked.length - 1}` : partName(joint)
+                }
+                tool={tool}
+                values={jointNow}
+                keyed={leadKey}
+                axes={axes}
+                onAxes={(a) => useStageViews.setState({ axes: a })}
+                onEdit={(want) => editJoints(picked.map((n) => ({ joint: n, want })))}
+                onKey={keyPicked}
+              />
+            ) : null}
             <PanelToggle
               side="left"
               name="the list"
@@ -1089,7 +1271,7 @@ export function MoveWorkspace({
             className="flex flex-col border-l border-line bg-bg"
           >
             <PanelHead
-              title={picked ? undefined : title(move.name)}
+              title={heading ? undefined : title(move.name)}
               actions={
                 more.length ? (
                   <Menu
@@ -1099,13 +1281,13 @@ export function MoveWorkspace({
                 ) : null
               }
             >
-              {picked ? (
+              {heading ? (
                 <Tabs
                   size="sm"
                   value={showing}
                   onChange={setTab}
                   tabs={[
-                    { value: "picked", label: picked },
+                    { value: "picked", label: heading },
                     { value: "move", label: "Move" },
                   ]}
                   className="min-w-0"
@@ -1253,6 +1435,10 @@ export function MoveWorkspace({
             onFilter={setFilter}
             selectedRow={joint}
             onSelectRow={setJoint}
+            keySel={keySel}
+            onSelectKeys={selectKeys}
+            onMoveKeys={moveKeys}
+            keyMenu={keyMenu}
             effects={(move.beats ?? []).map((b, i) => ({
               index: i,
               at: b.at,
@@ -1388,6 +1574,7 @@ type StageTool = "pan" | "pose" | JointTool;
 /** The stage tool and view toggles, kept while switching between moves. */
 type StageViews = {
   tool: StageTool;
+  axes: Axes;
   arcs: boolean;
   autoKey: boolean;
   bones: boolean;
@@ -1397,6 +1584,7 @@ type StageViews = {
 };
 const useStageViews = create<StageViews>(() => ({
   tool: "move",
+  axes: "world",
   arcs: true,
   autoKey: true,
   bones: true,
@@ -1404,7 +1592,9 @@ const useStageViews = create<StageViews>(() => ({
   silhouette: false,
   xray: false,
 }));
-function useStageView(key: Exclude<keyof StageViews, "tool">): [boolean, (on: boolean) => void] {
+function useStageView(
+  key: Exclude<keyof StageViews, "tool" | "axes">,
+): [boolean, (on: boolean) => void] {
   const on = useStageViews((s) => s[key]);
   const set = useCallback((v: boolean) => useStageViews.setState({ [key]: v }), [key]);
   return [on, set];
@@ -1419,16 +1609,127 @@ const TOOLS: {
   /** Left out of the bar on the stage (still on its key). */
   icon?: IconType;
 }[] = [
-  { value: "pan", name: "Pan", label: "Pan: drag to move the view", key: "H", icon: Hand },
-  { value: "move", name: "Move", label: "Move a part", key: "G", icon: Move },
+  { value: "pan", name: "Pan", label: "Pan: drag to move the view", key: "Q", icon: Hand },
+  { value: "move", name: "Move", label: "Move a part", key: "W", icon: Move },
   { value: "pose", name: "Pose", label: "Pose: drag the dots", key: "P" },
-  { value: "rotate", name: "Turn", label: "Turn a part", key: "R", icon: RotateCw },
-  { value: "scale", name: "Size", label: "Size a part", key: "S", icon: ScalingIcon },
-  { value: "shear", name: "Shear", label: "Shear a part", key: "X", icon: ShearIcon },
+  { value: "rotate", name: "Turn", label: "Turn a part", key: "E", icon: RotateCw },
+  { value: "scale", name: "Size", label: "Size a part", key: "R", icon: ScalingIcon },
+  { value: "shear", name: "Shear", label: "Shear a part", key: "T", icon: ShearIcon },
 ];
+/** The channels each part tool changes (what its key button keys). */
+const TOOL_CHANNELS: Record<JointTool, readonly KeyedChannel[]> = {
+  rotate: ["rotate"],
+  move: ["x", "y"],
+  scale: ["scaleX", "scaleY"],
+  shear: ["shearX", "shearY"],
+};
+
+/** Keys copied on the timeline (kept across moves: paste them into another). */
+let keyClip: KeyClip | null = null;
+
 const TOOL_KEYS: Record<string, StageTool> = Object.fromEntries(
   TOOLS.map((t) => [t.key.toLowerCase(), t.value]),
 );
+
+const KEY_WORDS = {
+  here: "Keyed at this frame. Click to remove the key",
+  elsewhere: "Keyed at other frames. Click to key it here",
+  none: "Not keyed yet. Click to key it here",
+} as const;
+
+/**
+ * Under the stage while a part is picked: its name, the numbers the tool changes (typed values
+ * go to every picked part), Move's axes, and the key button (Spine's toolbar, in one row).
+ */
+function PartBar({
+  name,
+  tool,
+  values,
+  keyed,
+  axes,
+  onAxes,
+  onEdit,
+  onKey,
+}: {
+  name: string;
+  tool: JointTool;
+  values: Record<KeyedChannel, number>;
+  keyed: "here" | "elsewhere" | "none";
+  axes: Axes;
+  onAxes: (axes: Axes) => void;
+  onEdit: (want: Partial<Record<KeyedChannel, number>>) => void;
+  onKey: () => void;
+}) {
+  const round = (ch: KeyedChannel) =>
+    ch.startsWith("scale") ? Math.round(values[ch] * 100) / 100 : Math.round(values[ch] * 10) / 10;
+  const pair = (a: KeyedChannel, b: KeyedChannel, step: number, suffix?: string) =>
+    ([a, b] as const).map((ch, k) => (
+      <div key={ch} className="w-[84px]">
+        <AxisField
+          axis={k ? "y" : "x"}
+          value={round(ch)}
+          step={step}
+          {...(suffix ? { suffix } : {})}
+          onCommit={(v) => onEdit({ [ch]: v })}
+        />
+      </div>
+    ));
+  return (
+    <FloatBar className="bottom-6 left-1/2 max-w-[calc(100%-2rem)] -translate-x-1/2 gap-1.5 px-2">
+      <span className="max-w-32 truncate text-xs font-medium text-fg">{name}</span>
+      <FloatDivider />
+      {tool === "rotate" ? (
+        <div className="w-24">
+          <NumberField
+            label="Turn"
+            value={round("rotate")}
+            step={1}
+            suffix="°"
+            onCommit={(v) => onEdit({ rotate: v })}
+          />
+        </div>
+      ) : tool === "move" ? (
+        pair("x", "y", 1)
+      ) : tool === "scale" ? (
+        pair("scaleX", "scaleY", 0.05)
+      ) : (
+        pair("shearX", "shearY", 1, "°")
+      )}
+      {tool === "move" ? (
+        <Segmented
+          size="sm"
+          label="Arrows follow"
+          value={axes}
+          onChange={onAxes}
+          options={[
+            { value: "local", label: "Local", hint: "Along the part itself" },
+            { value: "parent", label: "Parent", hint: "Along the part it hangs from" },
+            { value: "world", label: "World", hint: "Along the screen" },
+          ]}
+        />
+      ) : null}
+      <FloatDivider />
+      <button
+        type="button"
+        onClick={onKey}
+        title={`${KEY_WORDS[keyed]} (K)`}
+        aria-label={KEY_WORDS[keyed]}
+        className="grid size-7 place-items-center rounded-[var(--radius-control)] hover:bg-surface-3"
+      >
+        <span
+          className={cn(
+            "size-2.5 rotate-45 rounded-[2px] border-2",
+            keyed === "here"
+              ? "border-ok bg-ok"
+              : keyed === "elsewhere"
+                ? "border-accent"
+                : "border-faint",
+          )}
+        />
+      </button>
+    </FloatBar>
+  );
+}
 
 function JointSection({
   name,

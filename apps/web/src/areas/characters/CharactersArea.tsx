@@ -192,21 +192,14 @@ export default function CharactersArea() {
     if (projectId && openKey)
       useAnimTabs.getState().add(projectId, { key: openKey, path: pathKey.split("/") });
   }, [projectId, openKey, pathKey]);
-  // A deleted character's tab goes with it.
+  // A deleted character's tab goes with it (and any tab that isn't one of the project's characters).
   useEffect(() => {
     if (!projectId || !characters) return;
     for (const t of useAnimTabs.getState().open[projectId] ?? []) {
-      if (
-        !t.key.startsWith(`${REF}/`) &&
-        !t.key.startsWith(`${DEMOS}/`) &&
-        !characters.some((c) => c.id === t.key)
-      )
-        useAnimTabs.getState().remove(projectId, t.key);
+      if (!characters.some((c) => c.id === t.key)) useAnimTabs.getState().remove(projectId, t.key);
     }
   }, [projectId, characters]);
   const tabLabel = (key: string) => {
-    if (key.startsWith(`${REF}/`)) return key.split("/").slice(1).join(" / ");
-    if (key.startsWith(`${DEMOS}/`)) return key.slice(DEMOS.length + 1);
     const c = characters?.find((e) => e.id === key);
     const name = (c?.data as JsonObject | null | undefined)?.name;
     return typeof name === "string" && name ? name : key;
@@ -233,11 +226,7 @@ export default function CharactersArea() {
               key: t.key,
               label: tabLabel(t.key),
               title: t.key,
-              icon: t.key.startsWith(`${REF}/`)
-                ? Box
-                : t.key.startsWith(`${DEMOS}/`)
-                  ? Play
-                  : Clapperboard,
+              icon: Clapperboard,
               on: t.key === openKey,
               onClick: () => navigate("characters", t.path),
               onClose: () => closeTab(t.key),

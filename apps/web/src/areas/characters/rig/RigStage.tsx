@@ -91,7 +91,7 @@ export function useLive<T>(read: () => T, on: boolean): T {
  * A rig on a WebGL canvas. `tick(dt)` runs before drawing (advance a player, pose a frame);
  * `layers()` are drawn behind (onion skins); `overlay` is SVG/HTML in screen space built from the
  * stage's transform, rebuilt when the rig is posed again (with `liveOverlay`) or the view moves.
- * Off screen, nothing is drawn. Wheel zooms, Alt/middle-drag (or any drag with `panning`) pans,
+ * Off screen, nothing is drawn. Wheel zooms, right-, middle- or Alt-drag (any drag with `panning`) pans,
  * F refits.
  *
  * With `live` (the default) it poses and draws every animation frame. With `live` off (a paused
@@ -370,7 +370,7 @@ export function RigStage({
         redraw.current();
       }}
       onPointerDown={(e) => {
-        if (e.button === 1 || e.altKey || (panning && e.button === 0)) {
+        if (e.button === 1 || e.button === 2 || e.altKey || (panning && e.button === 0)) {
           e.currentTarget.setPointerCapture(e.pointerId);
           pan.current = { x: e.clientX, y: e.clientY };
         }
@@ -386,6 +386,8 @@ export function RigStage({
       onPointerUp={() => {
         pan.current = null;
       }}
+      // Right-drag pans, so the stage keeps the browser's menu away.
+      onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if (e.key === "f" || e.key === "F") {
           view.current = null;

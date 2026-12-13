@@ -1,0 +1,82 @@
+import type { MoveFile } from "@mosim/runtime/rig";
+import { describe, expect, it } from "vitest";
+import {
+  copyKeys,
+  deleteKeys,
+  keyId,
+  keyState,
+  ownKeys,
+  pasteKeys,
+  setKeyKind,
+  shiftKeys,
+} from "./keying";
+
+const move = (): MoveFile => ({
+  name: "wave",
+  kind: "action",
+  fps: 30,
+  length: 30,
+  poses: [{ at: 0 }, { at: 20 }],
+  curves: {
+    arm: {
+      // Anchors at the poses, a key at 10.
+      rotate: [
+        [0, 0, "smooth"],
+        [10, 30, "smooth"],
+        [20, 0, "smooth"],
+      ],
+      x: [[6, 4]],
+    },
+  },
+});
+
+describe("own keys", () => {
+  it("leaves out the anchors at poses", () => {
+    expect(ownKeys(move(), "arm").map((k) => [k.ch, k.frame])).toEqual([
+      ["x", 6],
+      ["rotate", 10],
+    ]);
+  });
+
+  it("tells keyed here, elsewhere and none", () => {
+    expect(keyState(move(), "arm", 10, ["rotate"])).toBe("here");
+    expect(keyState(move(), "arm", 6, ["rotate"])).toBe("elsewhere");
+    expect(keyState(move(), "arm", 6, ["scaleX"])).toBe("none");
+  });
+
+  it("keeps a zero key between poses (the user made it)", () => {
+    const m = move();
+    m.curves = { arm: { rotate: [[8, 0]] } };
+    expect(ownKeys(m, "arm")).toHaveLength(1);
+  });
+});
+
+describe("key edits", () => {
+  it("deletes keys, and a channel left all zero goes", () => {
+    const next = deleteKeys(move(), [keyId("arm", "rotate", 10)]);
+    expect(next.curves?.arm?.rotate).toBeUndefined();
+    expect(next.curves?.arm?.x).toEqual([[6, 4]]);
+  });
+
+  it("slides keys and returns their new ids", () => {
+    const { move: next, ids } = shiftKeys(move(), [keyId("arm", "rotate", 10)], 3);
+    expect(ids).toEqual([keyId("arm", "rotate", 13)]);
+    expect(next.curves?.arm?.rotate?.map((k) => k[0])).toEqual([0, 13, 20]);
+  });
+
+  it("sets how a key leaves", () => {
+    const next = setKeyKind(move(), [keyId("arm", "rotate", 10)], "step");
+    expect(next.curves?.arm?.rotate?.[1]).toEqual([10, 30, "step"]);
+  });
+
+  it("copies and pastes keys at the playhead, keeping their spacing", () => {
+    const clip = copyKeys(move(), [keyId("arm", "x", 6), keyId("arm", "rotate", 10)]);
+    expect(clip.map((c) => c.offset).sort()).toEqual([0, 4]);
+    const { move: next, ids } = pasteKeys(move(), clip, 22);
+    expect(ids.sort()).toEqual([keyId("arm", "rotate", 26), keyId("arm", "x", 22)].sort());
+    expect(next.curves?.arm?.x).toEqual([
+      [6, 4],
+      [22, 4],
+    ]);
+  });
+});
