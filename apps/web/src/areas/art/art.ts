@@ -3,7 +3,7 @@ import type { Job } from "../shared/JobDialog";
 
 /**
  * The character a picture is animated as: the request's own for a character master
- * (`characters/<id>/master`), else the file's name (`seraphine.png` → `seraphine`).
+ * (`characters/<id>/master`), else the file's name (`mira.png` → `mira`).
  */
 export function characterIdFor(req: ArtRequest, image: string): string {
   const own = /^characters\/([^/]+)\/master/.exec(req.id)?.[1];

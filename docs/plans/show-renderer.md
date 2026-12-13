@@ -4,7 +4,7 @@ Status: built (steps 1–8; the board's Show card waits on board cards, `board-c
 
 ## Why
 
-An agent can only make a hit feel good if it can see the hit. Today it can't. In Claw x Crown, the agent that
+An agent can only make a hit feel good if it can see the hit. Today it can't. In the test game, the agent that
 built Fights took still pictures of screens and never once looked at how a hit plays over time. It marked the
 hit done with four of the feel guide's steps missing.
 
@@ -107,11 +107,11 @@ same run gives the same frames every time, because Scenarios already seed the ga
 (`runtime/src/link/check.ts`).
 
 **Step 1 result.** Chrome's held clock did not work: frames drew unevenly (9 of 30) and screenshots hung.
-The game's own clock wasn't enough either (Claw x Crown times its effects with plain timers). What works is
+The game's own clock wasn't enough either (the test game times its effects with plain timers). What works is
 the page's own clock: `show/clock.js` is put in the page before its code and holds timers, animation frames,
 `performance.now()` and `Date.now()`; the helper steps it 1/60 s at a time, only once nothing is loading (the
-game's server replies then land at the same game time). On Claw x Crown two runs of 12 frames were identical,
-pixel for pixel. Claw x Crown plays its moments with its own code, so `show moment:` can't find them there;
+game's server replies then land at the same game time). On the test game two runs of 12 frames were identical,
+pixel for pixel. the test game plays its moments with its own code, so `show moment:` can't find them there;
 it says so and points to `show scenario:<id> --from/--to`.
 
 **This was the one unproven part, so it was step 1.** If Chrome's held clock doesn't drive the game's drawing
@@ -182,7 +182,7 @@ board's `media/` and adds it as an item, as `board grab` does now.
 
 Each step leaves Mosim working.
 
-1. **Prove exact frames.** On Claw x Crown's `fight.hit`: hold the clock, step 1/60 s, shoot 12 frames, twice.
+1. **Prove exact frames.** On the test game's `fight.hit`: hold the clock, step 1/60 s, shoot 12 frames, twice.
    Done when both runs give the same frames (measured with the pixel compare `scenarios.rs` already has) and a
    one-frame camera punch shows in exactly one frame. If it fails, switch to the fallback above before going
    on.
@@ -205,7 +205,7 @@ Each step leaves Mosim working.
 Tests use a small fixture game and a fake agent CLI, never a paid one. Headless runs pass `--mute-audio`.
 
 Order with recipes: steps 1 to 4 here come first, then the first three recipe steps (agents get recipes, and
-the proof on Claw x Crown), then steps 5 to 8 here, then the recipe screens. See "Order with the renderer" in
+the proof on the test game), then steps 5 to 8 here, then the recipe screens. See "Order with the renderer" in
 `docs/plans/directions-recipes.md`.
 
 ## Open questions

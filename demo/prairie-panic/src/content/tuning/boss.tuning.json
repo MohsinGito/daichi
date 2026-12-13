@@ -1,0 +1,26 @@
+{
+  "id": "boss",
+  "name": "Eclipse Moth Queen",
+  "says": "The boss: her health, how often she slams, and when she gets angry.",
+  "see": "boss-full",
+  "values": {
+    "hp": 600,
+    "speed": 170,
+    "slamEveryMs": 4200,
+    "swipeEveryMs": 2600,
+    "waveSpeed": 520,
+    "rageAt": 0.35,
+    "rageSpeedUp": 1.5,
+    "coins": 30
+  },
+  "knobs": {
+    "hp": { "name": "Boss health", "says": "How much damage the Moth Queen takes to defeat.", "min": 100, "max": 3000, "step": 50, "low": "pushover", "high": "marathon", "key": true },
+    "slamEveryMs": { "name": "Slam every", "says": "Time between her ground slams.", "min": 1500, "max": 9000, "unit": "ms", "low": "relentless", "high": "lazy", "see": "boss-full.slam" },
+    "waveSpeed": { "name": "Shockwave speed", "says": "How fast her slam's shockwave rolls along the ground.", "min": 200, "max": 1200, "unit": "px/s", "see": "boss-full.slam" },
+    "rageAt": { "name": "Rage at", "says": "Health share where she turns angry and speeds up.", "min": 0, "max": 1, "step": 0.05, "see": "boss-low" },
+    "rageSpeedUp": { "advanced": true, "says": "How much faster she acts when angry.", "unit": "×", "see": "boss-low" },
+    "speed": { "advanced": true, "unit": "px/s", "says": "How fast she drifts after the Cowgirl." },
+    "swipeEveryMs": { "advanced": true, "unit": "ms", "says": "Time between wing swipes when close." },
+    "coins": { "advanced": true, "says": "Coins she drops when defeated." }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "steps",
+  "type": "card",
+  "by": "agent",
+  "card": "steps",
+  "of": "recipe:feel/hit"
+}

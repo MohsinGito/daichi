@@ -1,0 +1,468 @@
+{
+  "see": "first-wave",
+  "states": {
+    "default": {
+      "hearts": [
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#5a3d36"
+        }
+      ],
+      "coins": 120,
+      "wave": "Wave 1",
+      "boss": false,
+      "bossName": "Eclipse Moth Queen",
+      "touch": false
+    },
+    "boss": {
+      "hearts": [
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#5a3d36"
+        }
+      ],
+      "coins": 860,
+      "wave": "Boss",
+      "boss": true,
+      "bossName": "Eclipse Moth Queen",
+      "touch": false
+    },
+    "phone": {
+      "hearts": [
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        }
+      ],
+      "coins": 40,
+      "wave": "Wave 2",
+      "boss": false,
+      "bossName": "Eclipse Moth Queen",
+      "touch": true
+    },
+    "long": {
+      "hearts": [
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        },
+        {
+          "tint": "#ffffff"
+        }
+      ],
+      "coins": 99999,
+      "wave": "Wave 12",
+      "boss": true,
+      "bossName": "Eclipse Moth Queen",
+      "touch": true
+    }
+  },
+  "root": {
+    "name": "HUD",
+    "type": "group",
+    "safe": true,
+    "rect": {
+      "anchor": "stretch"
+    },
+    "children": [
+      {
+        "name": "Hearts",
+        "type": "stack",
+        "dir": "row",
+        "gap": 0,
+        "align": "center",
+        "rect": {
+          "anchor": "top-left",
+          "offset": [
+            24,
+            18
+          ],
+          "size": [
+            380,
+            50
+          ]
+        },
+        "repeat": {
+          "each": "@hearts",
+          "actor": "heart-icon"
+        }
+      },
+      {
+        "name": "Coins",
+        "type": "slice",
+        "slice": "chip",
+        "rect": {
+          "anchor": "top-right",
+          "offset": [
+            -24,
+            20
+          ],
+          "size": [
+            200,
+            62
+          ]
+        },
+        "children": [
+          {
+            "name": "CoinIcon",
+            "type": "sprite",
+            "image": "assets/props/coin.png",
+            "rect": {
+              "anchor": "left",
+              "offset": [
+                34,
+                0
+              ],
+              "size": [
+                46,
+                46
+              ],
+              "fit": "contain"
+            }
+          },
+          {
+            "name": "CoinCount",
+            "type": "text",
+            "style": "counter",
+            "text": "@coins",
+            "fit": "shrink",
+            "rect": {
+              "anchor": "right",
+              "offset": [
+                -22,
+                0
+              ],
+              "size": [
+                120,
+                50
+              ]
+            },
+            "align": "right"
+          }
+        ]
+      },
+      {
+        "name": "Wave",
+        "type": "slice",
+        "slice": "chip",
+        "rect": {
+          "anchor": "top-left",
+          "offset": [
+            24,
+            76
+          ],
+          "size": [
+            190,
+            58
+          ]
+        },
+        "children": [
+          {
+            "name": "WaveLabel",
+            "type": "text",
+            "style": "counter",
+            "text": "@wave",
+            "fit": "shrink",
+            "rect": {
+              "anchor": "center",
+              "size": [
+                180,
+                50
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "BossBar",
+        "type": "group",
+        "visible": "@boss",
+        "rect": {
+          "anchor": "bottom",
+          "offset": [
+            0,
+            -20
+          ],
+          "size": [
+            600,
+            90
+          ]
+        },
+        "children": [
+          {
+            "name": "BossName",
+            "type": "text",
+            "style": "counter",
+            "text": "@bossName",
+            "fit": "shrink",
+            "rect": {
+              "anchor": "top",
+              "size": [
+                560,
+                36
+              ]
+            }
+          },
+          {
+            "name": "BarFrame",
+            "type": "slice",
+            "slice": "bar-frame",
+            "rect": {
+              "anchor": "bottom",
+              "offset": [
+                0,
+                0
+              ],
+              "size": [
+                600,
+                58
+              ]
+            }
+          },
+          {
+            "name": "BossFill",
+            "bind": "bossFill",
+            "type": "shape",
+            "shape": "rounded",
+            "fill": "violet",
+            "radius": "s",
+            "rect": {
+              "anchor": "bottom",
+              "offset": [
+                0,
+                -15
+              ],
+              "size": [
+                548,
+                28
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Touch",
+        "type": "group",
+        "visible": "@touch",
+        "rect": {
+          "anchor": "stretch"
+        },
+        "children": [
+          {
+            "name": "Left",
+            "bind": "left",
+            "type": "shape",
+            "shape": "circle",
+            "fill": "#2a1a1299",
+            "stroke": "cream",
+            "strokeWidth": 4,
+            "rect": {
+              "anchor": "bottom-left",
+              "offset": [
+                74,
+                -78
+              ],
+              "size": [
+                108,
+                108
+              ]
+            },
+            "children": [
+              {
+                "name": "LeftArrow",
+                "type": "text",
+                "style": "control",
+                "text": "\u25c0",
+                "rect": {
+                  "anchor": "center",
+                  "size": [
+                    80,
+                    80
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "name": "Right",
+            "bind": "right",
+            "type": "shape",
+            "shape": "circle",
+            "fill": "#2a1a1299",
+            "stroke": "cream",
+            "strokeWidth": 4,
+            "rect": {
+              "anchor": "bottom-left",
+              "offset": [
+                200,
+                -78
+              ],
+              "size": [
+                108,
+                108
+              ]
+            },
+            "children": [
+              {
+                "name": "RightArrow",
+                "type": "text",
+                "style": "control",
+                "text": "\u25b6",
+                "rect": {
+                  "anchor": "center",
+                  "size": [
+                    80,
+                    80
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "name": "Attack",
+            "bind": "attack",
+            "type": "shape",
+            "shape": "circle",
+            "fill": "#d9453bcc",
+            "stroke": "cream",
+            "strokeWidth": 4,
+            "rect": {
+              "anchor": "bottom-right",
+              "offset": [
+                -86,
+                -92
+              ],
+              "size": [
+                132,
+                132
+              ]
+            },
+            "children": [
+              {
+                "name": "AttackIcon",
+                "type": "sprite",
+                "image": "assets/props/icon_fork.png",
+                "rect": {
+                  "anchor": "center",
+                  "size": [
+                    84,
+                    84
+                  ],
+                  "fit": "contain"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Jump",
+            "bind": "jump",
+            "type": "shape",
+            "shape": "circle",
+            "fill": "#2a1a1299",
+            "stroke": "cream",
+            "strokeWidth": 4,
+            "rect": {
+              "anchor": "bottom-right",
+              "offset": [
+                -222,
+                -62
+              ],
+              "size": [
+                100,
+                100
+              ]
+            },
+            "children": [
+              {
+                "name": "JumpLabel",
+                "type": "text",
+                "style": "control",
+                "text": "\u25b2",
+                "rect": {
+                  "anchor": "center",
+                  "size": [
+                    80,
+                    80
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "name": "Dodge",
+            "bind": "dodge",
+            "type": "shape",
+            "shape": "circle",
+            "fill": "#2a1a1299",
+            "stroke": "cream",
+            "strokeWidth": 4,
+            "rect": {
+              "anchor": "bottom-right",
+              "offset": [
+                -92,
+                -232
+              ],
+              "size": [
+                92,
+                92
+              ]
+            },
+            "children": [
+              {
+                "name": "DodgeIcon",
+                "type": "sprite",
+                "image": "assets/props/icon_boots.png",
+                "rect": {
+                  "anchor": "center",
+                  "size": [
+                    58,
+                    58
+                  ],
+                  "fit": "contain"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

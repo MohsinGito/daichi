@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/boarlet.png",
+  "title": "Truffle Boarlet",
+  "shows": "character:boarlet",
+  "size": [
+    240,
+    240
+  ],
+  "by": "agent"
+}

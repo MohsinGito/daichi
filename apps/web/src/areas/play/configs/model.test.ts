@@ -4,8 +4,8 @@ import { axisLabels } from "./model";
 describe("axisLabels", () => {
   it("names a two-number range Min and Max", () => {
     const knob = {
-      name: "Damage tyrant burn",
-      path: "damage.tyrantBurn",
+      name: "Damage warlord burn",
+      path: "damage.warlordBurn",
       says: "Damage range of the fire.",
     };
     expect(axisLabels(knob, 2)).toEqual(["Min", "Max"]);

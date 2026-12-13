@@ -1,0 +1,8 @@
+{
+  "type": "arrow",
+  "from": "shot-first-wave",
+  "to": "shot-wave-3",
+  "relation": "leads to",
+  "label": "2 waves later",
+  "by": "agent"
+}

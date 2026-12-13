@@ -102,7 +102,7 @@ pub struct Library {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ReferenceRig {
-    /// The intake source id (`sword-x-staff`).
+    /// The intake source id (`ref-game`).
     pub source: String,
     /// The rig folder name (`character_Female_1`).
     pub name: String,

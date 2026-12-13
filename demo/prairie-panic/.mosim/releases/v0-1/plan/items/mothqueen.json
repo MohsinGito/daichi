@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/mothqueen.png",
+  "title": "Eclipse Moth Queen",
+  "shows": "character:mothqueen",
+  "size": [
+    280,
+    280
+  ],
+  "by": "agent"
+}

@@ -1,0 +1,11 @@
+{
+  "type": "image",
+  "src": "media/shot-hits.png",
+  "title": "A normal hit",
+  "shows": "scenario:hits.hit",
+  "size": [
+    400,
+    225
+  ],
+  "by": "agent"
+}

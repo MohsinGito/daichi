@@ -1,0 +1,276 @@
+{
+  "name": "jump",
+  "kind": "action",
+  "fps": 30,
+  "length": 10,
+  "poses": [
+    {
+      "at": 0,
+      "spacing": "smooth",
+      "role": "ready"
+    },
+    {
+      "at": 2,
+      "spacing": "snap",
+      "hip": {
+        "x": 10,
+        "y": 120,
+        "rotate": 2
+      },
+      "chest": {
+        "rotate": 3
+      },
+      "neck": {
+        "rotate": -2
+      },
+      "head": {
+        "rotate": -5
+      },
+      "shoulder.r": {
+        "rotate": 12
+      },
+      "elbow.r": {
+        "rotate": 8
+      },
+      "weapon.r": {
+        "rotate": 6
+      },
+      "hair1": {
+        "rotate": 6.0
+      },
+      "coat1": {
+        "rotate": 8.0
+      },
+      "hat": {
+        "rotate": -4
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [
+          180,
+          150
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": -20
+      },
+      "foot.r": {
+        "to": [
+          -250,
+          130
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": -25
+      },
+      "role": "up"
+    },
+    {
+      "at": 6,
+      "spacing": "smooth",
+      "hip": {
+        "x": 0,
+        "y": 200,
+        "rotate": -6
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1
+      },
+      "head": {
+        "rotate": 4
+      },
+      "shoulder.r": {
+        "rotate": 6
+      },
+      "elbow.r": {
+        "rotate": 4
+      },
+      "weapon.r": {
+        "rotate": 8
+      },
+      "hair1": {
+        "rotate": -7.800000000000001
+      },
+      "coat1": {
+        "rotate": -10.4
+      },
+      "hat": {
+        "rotate": 5
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [
+          120,
+          450
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 10
+      },
+      "foot.r": {
+        "to": [
+          -110,
+          420
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": -10
+      },
+      "role": "extreme"
+    },
+    {
+      "at": 8,
+      "spacing": "smooth",
+      "hip": {
+        "x": 0,
+        "y": 202,
+        "rotate": -5
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1
+      },
+      "head": {
+        "rotate": 3
+      },
+      "shoulder.r": {
+        "rotate": 5
+      },
+      "elbow.r": {
+        "rotate": 4
+      },
+      "weapon.r": {
+        "rotate": 7
+      },
+      "hair1": {
+        "rotate": -5.4
+      },
+      "coat1": {
+        "rotate": -7.2
+      },
+      "hat": {
+        "rotate": 3
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [
+          115,
+          445
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 8
+      },
+      "foot.r": {
+        "to": [
+          -110,
+          416
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": -8
+      },
+      "role": "settle"
+    },
+    {
+      "at": 10,
+      "spacing": "smooth",
+      "hip": {
+        "x": 0,
+        "y": 202,
+        "rotate": -5
+      },
+      "chest": {
+        "rotate": -3
+      },
+      "neck": {
+        "rotate": 1
+      },
+      "head": {
+        "rotate": 3
+      },
+      "shoulder.r": {
+        "rotate": 5
+      },
+      "elbow.r": {
+        "rotate": 4
+      },
+      "weapon.r": {
+        "rotate": 7
+      },
+      "hair1": {
+        "rotate": -6.0
+      },
+      "coat1": {
+        "rotate": -8.0
+      },
+      "hat": {
+        "rotate": 4
+      },
+      "hand.l": {
+        "to": [
+          380,
+          142
+        ],
+        "in": "weapon.r"
+      },
+      "foot.l": {
+        "to": [
+          115,
+          445
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": 8
+      },
+      "foot.r": {
+        "to": [
+          -110,
+          416
+        ],
+        "in": "root",
+        "pin": false,
+        "rotate": -8
+      },
+      "role": "hold"
+    }
+  ],
+  "beats": [
+    {
+      "at": 0,
+      "signal": "launch"
+    }
+  ],
+  "offsets": {
+    "neck": 1,
+    "head": 1,
+    "hat": 2,
+    "shoulder.r": 1,
+    "weapon.r": 2,
+    "hair1": 1,
+    "coat1": 1
+  }
+}

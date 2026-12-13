@@ -91,7 +91,7 @@ pub fn inline_list(value: &str) -> Vec<String> {
 /// Most characters of a request's title (its words before `: `).
 const REQUEST_TITLE_MAX: usize = 80;
 
-/// A task's checklist lines tagged for a tab (`- [ ] [animation] Vesper moves: …`), each
+/// A task's checklist lines tagged for a tab (`- [ ] [animation] Rosa moves: …`), each
 /// `request:<task>/<n>` with `n` counting every checklist line from 1.
 fn requests(task: &str, text: &str, facts: &mut FileFacts) {
     let mut inside = false;
@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn tagged_checklist_lines_are_requests() {
-        let text = "---\ntitle: Prologue\n---\n## Why\n- [ ] [art] not a checklist line\n## Checklist\n\n- [ ] [art] Vesper master: field master\n- [ ] Stage 20 replay\n- [x] [animation] Vesper moves: idle, walk · done when: lint passes\n## Notes\n";
+        let text = "---\ntitle: Prologue\n---\n## Why\n- [ ] [art] not a checklist line\n## Checklist\n\n- [ ] [art] Rosa master: field master\n- [ ] Stage 20 replay\n- [x] [animation] Rosa moves: idle, walk · done when: lint passes\n## Notes\n";
         let facts = analyze(&MarkdownKind::Task("prologue".into()), text);
         let requests: Vec<_> = facts
             .items
@@ -286,10 +286,10 @@ mod tests {
         assert_eq!(
             requests,
             [
-                ("prologue/1", Some("Vesper master"), Some("art"), Some(8)),
+                ("prologue/1", Some("Rosa master"), Some("art"), Some(8)),
                 (
                     "prologue/3",
-                    Some("Vesper moves"),
+                    Some("Rosa moves"),
                     Some("animation"),
                     Some(10)
                 ),

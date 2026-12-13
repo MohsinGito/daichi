@@ -1,0 +1,64 @@
+{
+  "see": "shop-1000",
+  "states": {
+    "default": { "coins": 260, "forkLevel": "Lv 1", "forkPrice": 120, "forkCan": true, "bootsLevel": "Lv 0", "bootsPrice": 100, "bootsCan": true, "next": "Wave 3" },
+    "rich": { "coins": 1000, "forkLevel": "Lv 2", "forkPrice": 210, "forkCan": true, "bootsLevel": "Lv 1", "bootsPrice": 180, "bootsCan": true, "next": "Boss" },
+    "broke": { "coins": 0, "forkLevel": "Lv 0", "forkPrice": 120, "forkCan": false, "bootsLevel": "Lv 0", "bootsPrice": 100, "bootsCan": false, "next": "Wave 2" },
+    "long": { "coins": 99999, "forkLevel": "Lv 12", "forkPrice": 99999, "forkCan": true, "bootsLevel": "Lv 12", "bootsPrice": 99999, "bootsCan": false, "next": "Wave 12" }
+  },
+  "root": {
+    "name": "Shop", "type": "group", "rect": { "anchor": "stretch" },
+    "children": [
+      { "name": "Dim", "type": "shape", "fill": "dim", "rect": { "anchor": "stretch" } },
+      { "name": "Panel", "type": "slice", "slice": "panel", "rect": { "anchor": "center", "offset": [0, 10], "size": [760, 520] },
+        "children": [
+          { "name": "Sign", "type": "slice", "slice": "ribbon", "rect": { "anchor": "top", "offset": [0, -40], "size": [560, 104] },
+            "children": [ { "name": "Title", "type": "text", "style": "heading", "text": "General Store", "fit": "shrink", "rect": { "anchor": "center", "offset": [0, -6], "size": [380, 60] } } ] },
+          { "name": "Wallet", "type": "slice", "slice": "chip", "rect": { "anchor": "top", "offset": [0, 80], "size": [220, 60] },
+            "children": [
+              { "name": "WalletIcon", "type": "sprite", "image": "assets/props/coin.png", "rect": { "anchor": "left", "offset": [32, 0], "size": [44, 44], "fit": "contain" } },
+              { "name": "WalletCount", "type": "text", "style": "counter", "text": "@coins", "fit": "shrink", "rect": { "anchor": "right", "offset": [-22, 0], "size": [140, 48] } }
+            ] },
+          { "name": "Items", "type": "stack", "dir": "row", "gap": 4, "justify": "center", "rect": { "anchor": "center", "offset": [0, 30], "size": [660, 250] },
+            "children": [
+              { "name": "Fork", "type": "shape", "shape": "rounded", "fill": "#00000022", "radius": "m", "rect": { "size": [300, 250] },
+                "children": [
+                  { "name": "ForkIcon", "type": "sprite", "image": "assets/props/icon_fork.png", "rect": { "anchor": "top-left", "offset": [14, 10], "size": [96, 96], "fit": "contain" } },
+                  { "name": "ForkName", "type": "text", "style": "label", "text": "Sharp Fork", "fit": "shrink", "align": "left", "rect": { "anchor": "top-right", "offset": [-12, 22], "size": [170, 34] } },
+                  { "name": "ForkLevel", "type": "text", "style": "body", "text": "@forkLevel", "align": "left", "rect": { "anchor": "top-right", "offset": [-12, 60], "size": [170, 30] } },
+                  { "name": "ForkInfo", "type": "text", "style": "body", "text": "Hit harder", "fit": "shrink", "rect": { "anchor": "top", "offset": [0, 116], "size": [270, 30] } },
+                  { "name": "ForkBuy", "bind": "buy-fork", "type": "slice", "slice": "button", "visible": "@forkCan", "rect": { "anchor": "bottom", "offset": [0, -14], "size": [240, 82] },
+                    "children": [
+                      { "name": "ForkCoin", "type": "sprite", "image": "assets/props/coin.png", "rect": { "anchor": "left", "offset": [44, -4], "size": [38, 38], "fit": "contain" } },
+                      { "name": "ForkPrice", "type": "text", "style": "button", "text": "@forkPrice", "fit": "shrink", "rect": { "anchor": "center", "offset": [20, -4], "size": [140, 44] } }
+                    ] },
+                  { "name": "ForkLocked", "type": "slice", "slice": "button-dark", "visible": "!@forkCan", "rect": { "anchor": "bottom", "offset": [0, -14], "size": [240, 82] },
+                    "children": [
+                      { "name": "ForkCoinDim", "type": "sprite", "image": "assets/props/coin.png", "tint": "#8c7a6a", "rect": { "anchor": "left", "offset": [44, -4], "size": [38, 38], "fit": "contain" } },
+                      { "name": "ForkPriceDim", "type": "text", "style": "price", "text": "@forkPrice", "fit": "shrink", "rect": { "anchor": "center", "offset": [20, -4], "size": [140, 44] } }
+                    ] }
+                ] },
+              { "name": "Boots", "type": "shape", "shape": "rounded", "fill": "#00000022", "radius": "m", "rect": { "size": [300, 250] },
+                "children": [
+                  { "name": "BootsIcon", "type": "sprite", "image": "assets/props/icon_heart_plus.png", "rect": { "anchor": "top-left", "offset": [14, 10], "size": [96, 96], "fit": "contain" } },
+                  { "name": "BootsName", "type": "text", "style": "label", "text": "Tough Boots", "fit": "shrink", "align": "left", "rect": { "anchor": "top-right", "offset": [-12, 22], "size": [170, 34] } },
+                  { "name": "BootsLevel", "type": "text", "style": "body", "text": "@bootsLevel", "align": "left", "rect": { "anchor": "top-right", "offset": [-12, 60], "size": [170, 30] } },
+                  { "name": "BootsInfo", "type": "text", "style": "body", "text": "+1 heart, full heal", "fit": "shrink", "rect": { "anchor": "top", "offset": [0, 116], "size": [270, 30] } },
+                  { "name": "BootsBuy", "bind": "buy-boots", "type": "slice", "slice": "button", "visible": "@bootsCan", "rect": { "anchor": "bottom", "offset": [0, -14], "size": [240, 82] },
+                    "children": [
+                      { "name": "BootsCoin", "type": "sprite", "image": "assets/props/coin.png", "rect": { "anchor": "left", "offset": [44, -4], "size": [38, 38], "fit": "contain" } },
+                      { "name": "BootsPrice", "type": "text", "style": "button", "text": "@bootsPrice", "fit": "shrink", "rect": { "anchor": "center", "offset": [20, -4], "size": [140, 44] } }
+                    ] },
+                  { "name": "BootsLocked", "type": "slice", "slice": "button-dark", "visible": "!@bootsCan", "rect": { "anchor": "bottom", "offset": [0, -14], "size": [240, 82] },
+                    "children": [
+                      { "name": "BootsCoinDim", "type": "sprite", "image": "assets/props/coin.png", "tint": "#8c7a6a", "rect": { "anchor": "left", "offset": [44, -4], "size": [38, 38], "fit": "contain" } },
+                      { "name": "BootsPriceDim", "type": "text", "style": "price", "text": "@bootsPrice", "fit": "shrink", "rect": { "anchor": "center", "offset": [20, -4], "size": [140, 44] } }
+                    ] }
+                ] }
+            ] },
+          { "name": "Next", "bind": "next", "type": "slice", "slice": "button", "rect": { "anchor": "bottom", "offset": [0, 30], "size": [320, 96] },
+            "children": [ { "name": "NextLabel", "type": "text", "style": "button", "text": "Ride on!", "fit": "shrink", "rect": { "anchor": "center", "offset": [0, -5], "size": [260, 50] } } ] }
+        ] }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "props": { "tint": { "type": "string", "default": "#ffffff" } },
+  "root": { "name": "Heart", "type": "sprite", "image": "assets/props/heart.png", "tint": "@tint", "rect": { "size": [46, 46], "fit": "contain" } }
+}

@@ -817,7 +817,7 @@ const DEFAULT_CARDS: &[(&str, &str)] = &[
     ),
     (
         "responsive",
-        "# Responsive\n\n- Target devices and orientation:\n- Text never below its token minimum.\n- Full screens respect the safe area.\n",
+        "# Responsive\n\n- Target devices and orientation:\n- Text never below its token minimum.\n- Full screens respect the safe area.\n- Sharp screens (phones, Macs) have 2-3 pixels per screen point: a game drawn at one pixel per point, or art smaller than its shown size there, looks blurry.\n",
     ),
     (
         "done",

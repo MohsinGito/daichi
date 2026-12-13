@@ -1,0 +1,8 @@
+{
+  "type": "arrow",
+  "from": "shot-hits",
+  "to": "shot-crit",
+  "relation": "becomes",
+  "label": "turned up",
+  "by": "agent"
+}

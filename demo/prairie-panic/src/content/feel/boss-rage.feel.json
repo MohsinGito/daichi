@@ -1,0 +1,125 @@
+{
+  "see": "boss-low",
+  "says": "The Moth Queen gets angry at low health.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "flash",
+      "color": "violet",
+      "alpha": 0.42,
+      "duration": 320,
+      "label": "flash"
+    },
+    {
+      "t": 0,
+      "type": "shake",
+      "amount": 14,
+      "duration": 420,
+      "label": "shake"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 4.0,
+      "from": 1.4,
+      "duration": 420,
+      "fade": 420,
+      "blend": "add",
+      "color": "violet",
+      "label": "violet glow"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "frames": [
+        "assets/effects/rage/rage_02.png",
+        "assets/effects/rage/rage_03.png",
+        "assets/effects/rage/rage_04.png",
+        "assets/effects/rage/rage_05.png",
+        "assets/effects/rage/rage_06.png",
+        "assets/effects/rage/rage_07.png",
+        "assets/effects/rage/rage_08.png"
+      ],
+      "duration": 640,
+      "scale": 1.2,
+      "label": "eclipse burst"
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "gold",
+      "radius": [
+        60,
+        380
+      ],
+      "width": [
+        16,
+        1
+      ],
+      "duration": 520,
+      "ease": "expoOut",
+      "blend": "add",
+      "label": "rage ring"
+    },
+    {
+      "t": 90,
+      "type": "ring",
+      "color": "violet",
+      "radius": [
+        40,
+        300
+      ],
+      "width": [
+        22,
+        1
+      ],
+      "duration": 560,
+      "ease": "expoOut",
+      "label": "rage ring 2"
+    },
+    {
+      "t": 0,
+      "type": "particles",
+      "image": "assets/effects/particles/streak.png",
+      "count": 16,
+      "label": "gold streaks",
+      "preset": "sparks",
+      "speed": [
+        500,
+        950
+      ],
+      "gravity": 0,
+      "life": [
+        240,
+        420
+      ],
+      "size": 0.85,
+      "end": 0.2,
+      "stretch": true,
+      "blend": "add",
+      "color": "gold"
+    },
+    {
+      "t": 100,
+      "type": "particles",
+      "image": "assets/effects/particles/scale.png",
+      "count": 16,
+      "label": "moth scales",
+      "preset": "embers",
+      "speed": [
+        80,
+        260
+      ],
+      "gravity": -120,
+      "life": [
+        900,
+        1500
+      ],
+      "size": 0.18,
+      "end": 0.05,
+      "spin": 400,
+      "radius": 80
+    }
+  ]
+}

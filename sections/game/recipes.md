@@ -11,7 +11,7 @@ Sound (`mosim-animation`…), its own skill `direction-<card>` for the others. M
 from three things you keep current:
 
 1. **The card's `skill:` line** (frontmatter of `.mosim/direction/<card>.md`): the line that makes an agent load
-   it (in a tab's skill it joins that skill's description). Name the real things this game has: `skill: "Claw x Crown's feel: hits, crits, skill casts, the chest
+   it (in a tab's skill it joins that skill's description). Name the real things this game has: `skill: "Prairie Panic's feel: hits, crits, skill casts, the chest
    opening, the level-up. Load before making or changing any of them."` Each time a direction changes, keep the
    line true to what it now covers.
 2. **The card's body**: the direction in a few lines, under 100 words.
@@ -44,7 +44,7 @@ One per kind of moment or thing: `.mosim/direction/recipes/<card>/<id>.recipe.js
   "made": { "pattern": "A hit in five beats.", "art": [{ "name": "Burst", "src": "assets/vfx/burst.png" }],
             "code": "One feel file plays every step at its time." },
   "examples": [{ "ref": "brought:run-attack-clip", "mark": "this" }],
-  "from": ["reference/sword-x-staff/anim/README.md"],
+  "from": ["reference/ref-game/anim/README.md"],
   "log": [{ "at": "2026-12-06", "by": "user", "text": "Camera punch on the hit, no shake." }]
 }
 ```

@@ -1,0 +1,132 @@
+{
+  "see": "wave-clear",
+  "says": "The last critter falls: slow-mo, confetti and a cheer.",
+  "layers": [
+    {
+      "t": 0,
+      "type": "sound",
+      "sound": "clear",
+      "label": "sound"
+    },
+    {
+      "t": 0,
+      "type": "slowmo",
+      "scale": 0.35,
+      "duration": 450,
+      "label": "slow-mo"
+    },
+    {
+      "t": 0,
+      "type": "camera",
+      "zoom": 1.08,
+      "duration": 700,
+      "label": "zoom in"
+    },
+    {
+      "t": 0,
+      "type": "flash",
+      "color": "cream",
+      "alpha": 0.4,
+      "duration": 260,
+      "label": "flash"
+    },
+    {
+      "t": 0,
+      "type": "sprite",
+      "image": "assets/effects/particles/glow.png",
+      "scale": 3.5,
+      "from": 1.4,
+      "duration": 400,
+      "fade": 400,
+      "blend": "add",
+      "color": "gold",
+      "label": "burst glow"
+    },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "gold",
+      "radius": [
+        40,
+        420
+      ],
+      "width": [
+        16,
+        1
+      ],
+      "duration": 520,
+      "ease": "expoOut",
+      "blend": "add",
+      "label": "win ring"
+    },
+    {
+      "t": 120,
+      "type": "particles",
+      "preset": "confetti",
+      "count": 44,
+      "speed": [
+        300,
+        700
+      ],
+      "angle": [
+        -160,
+        -20
+      ],
+      "gravity": 700,
+      "life": [
+        1000,
+        1500
+      ],
+      "duration": 1400,
+      "label": "confetti"
+    },
+    {
+      "t": 60,
+      "type": "particles",
+      "image": "assets/effects/particles/streak.png",
+      "count": 18,
+      "label": "streaks",
+      "preset": "sparks",
+      "speed": [
+        500,
+        1000
+      ],
+      "gravity": 500,
+      "life": [
+        300,
+        500
+      ],
+      "size": 0.8,
+      "end": 0.2,
+      "stretch": true,
+      "blend": "add",
+      "color": "gold"
+    },
+    {
+      "t": 120,
+      "type": "particles",
+      "image": "assets/effects/particles/star.png",
+      "count": 14,
+      "label": "twinkles",
+      "preset": "sparks",
+      "speed": [
+        150,
+        420
+      ],
+      "angle": [
+        -170,
+        -10
+      ],
+      "gravity": 200,
+      "life": [
+        600,
+        1000
+      ],
+      "size": 0.22,
+      "end": 0,
+      "spin": 300,
+      "blend": "add",
+      "color": "gold"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "question",
+  "text": "How long should the boss fight last?",
+  "about": "boss-rule",
+  "answers": [
+    "About a minute",
+    "Two minutes",
+    "A real marathon"
+  ],
+  "by": "agent"
+}

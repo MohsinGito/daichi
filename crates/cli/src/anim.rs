@@ -50,7 +50,7 @@ pub enum AnimCommand {
         r#move: Option<String>,
     },
     /// Timing numbers (keys/s, gap histogram, curve mix), optionally beside a reference move:
-    /// `--vs ref:monster-3206/idle_01` (a decoded export or a demo id).
+    /// `--vs ref:boar-ref/idle_01` (a decoded export or a demo id).
     Measure {
         character: String,
         r#move: String,
