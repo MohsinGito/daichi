@@ -3,6 +3,14 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.4.0
+
+- Antigravity, Google's coding agent, now works in Mosim like Claude Code, Codex and the others.
+- Settings has a new Tabs page: turn the tabs on the left on or off, or add a new tab by saying what
+  it should show, and an agent builds it.
+- When a new version is out, an Update button shows at the top right instead of a system popup.
+- A new readme and website that show what Mosim does in the first few seconds.
+
 ## 0.3.0
 
 - Key a character's parts by hand in Animate: click the art and drag, then slide, copy and ease keys on

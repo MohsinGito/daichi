@@ -5,7 +5,8 @@ import { ChevronDown, ChevronRight, type IconType } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useNewAreas } from "@/news";
 import { type AreaId, useApp } from "@/stores/app";
-import { type AreaDef, preloadArea, SHOWN_AREAS } from "./areas";
+import { tabShown, usePreferences } from "@/stores/preferences";
+import { type AreaDef, preloadArea, shownAreas } from "./areas";
 import { useGameTabs } from "./gameTabs";
 
 /** Mosim's fixed sections of the rail. `top` has no label. The game's own tabs follow them. */
@@ -149,9 +150,10 @@ export function ActivityBar({
   };
   const { collapsed, toggle } = useCollapsed();
   const iconsOnly = useApp((s) => s.railCollapsed);
+  const tabs = usePreferences((s) => s.tabs);
   const gameTabs = useGameTabs();
   const news = useNewAreas();
-  const shown = SHOWN_AREAS;
+  const shown = shownAreas(tabs);
   // ⌘1–9 follow the rail's order (`hotkeys.ts`).
   const shortcutOf = (id: AreaId) => {
     const i = shown.findIndex((a) => a.id === id);
@@ -181,31 +183,33 @@ export function ActivityBar({
     ...gameTabs.map((g) => ({
       id: `game:${g.name}`,
       label: g.name || undefined,
-      entries: g.tabs.map((t) =>
-        t.area ? (
-          <RailItem
-            key={t.id}
-            icon={t.icon}
-            label={t.label}
-            active={active === t.area}
-            count={badges[t.area] ?? 0}
-            dot={dots[t.area] || news[t.area] || false}
-            iconOnly={iconsOnly}
-            onClick={() => navigate(t.area as AreaId)}
-            onPreload={() => preloadArea(t.area as AreaId)}
-          />
-        ) : (
-          <RailItem
-            key={t.id}
-            icon={t.icon}
-            label={t.label}
-            active={active === "section" && activeSection === t.id}
-            iconOnly={iconsOnly}
-            onClick={() => navigate("section", [t.id])}
-            onPreload={() => preloadArea("section")}
-          />
+      entries: g.tabs
+        .filter((t) => tabShown(tabs, t.id))
+        .map((t) =>
+          t.area ? (
+            <RailItem
+              key={t.id}
+              icon={t.icon}
+              label={t.label}
+              active={active === t.area}
+              count={badges[t.area] ?? 0}
+              dot={dots[t.area] || news[t.area] || false}
+              iconOnly={iconsOnly}
+              onClick={() => navigate(t.area as AreaId)}
+              onPreload={() => preloadArea(t.area as AreaId)}
+            />
+          ) : (
+            <RailItem
+              key={t.id}
+              icon={t.icon}
+              label={t.label}
+              active={active === "section" && activeSection === t.id}
+              iconOnly={iconsOnly}
+              onClick={() => navigate("section", [t.id])}
+              onPreload={() => preloadArea("section")}
+            />
+          ),
         ),
-      ),
     })),
   ].filter((g) => g.entries.length > 0);
 

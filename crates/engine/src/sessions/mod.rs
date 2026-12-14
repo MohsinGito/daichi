@@ -5,6 +5,7 @@
 //! and files, so the CLI (`mosim cost`) and the tests share it. CLI-specific parsing lives in
 //! [`harness`] implementations.
 
+pub mod antigravity;
 pub mod claude;
 pub mod codex;
 pub mod cost;
@@ -55,7 +56,7 @@ impl SessionStatus {
 #[ts(export)]
 pub struct SessionRecord {
     pub id: String,
-    /// The harness that runs it (`claude-code`, `codex`, `omp`, `pi`, `opencode`). A session stays on the CLI it
+    /// The harness that runs it (`claude-code`, `codex`, `omp`, `pi`, `opencode`, `antigravity`). A session stays on the CLI it
     /// started on.
     pub harness: String,
     /// The section (tab) that invoked it.

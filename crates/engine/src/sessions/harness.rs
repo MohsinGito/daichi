@@ -1,4 +1,4 @@
-//! Harnesses: the agent CLIs Mosim drives (Claude Code, Codex, OMP, Pi, `OpenCode`, and any added later).
+//! Harnesses: the agent CLIs Mosim drives (Claude Code, Codex, OMP, Pi, `OpenCode`, Antigravity, and any added later).
 //!
 //! Every session runs the CLI's own interactive screen in a terminal (a PTY the UI shows), so
 //! Mosim never reads its screen. It learns what happens from two side channels instead: the
@@ -548,6 +548,7 @@ static CODEX: super::codex::Codex = super::codex::Codex;
 static OMP: super::omp::Omp = super::omp::Omp;
 static PI: super::pi::Pi = super::pi::Pi;
 static OPENCODE: super::opencode::OpenCode = super::opencode::OpenCode;
+static ANTIGRAVITY: super::antigravity::Antigravity = super::antigravity::Antigravity;
 
 /// Whether a CLI's file is named for this conversation (its id in the file name).
 #[must_use]
@@ -561,7 +562,7 @@ pub fn named_for(path: &Path, cli_session: &str) -> bool {
 /// Every known harness. Add new CLIs here.
 #[must_use]
 pub fn all() -> Vec<&'static dyn Harness> {
-    vec![&CLAUDE, &CODEX, &OMP, &PI, &OPENCODE]
+    vec![&CLAUDE, &CODEX, &OMP, &PI, &OPENCODE, &ANTIGRAVITY]
 }
 
 /// The harness with this id.

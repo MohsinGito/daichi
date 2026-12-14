@@ -11,7 +11,7 @@ byDay: Array<CostRow>,
  */
 byWeek: Array<CostRow>, bySection: Array<CostRow>, 
 /**
- * Keyed by harness id (`claude-code`, `codex`, `omp`, `pi`, `opencode`).
+ * Keyed by harness id (`claude-code`, `codex`, `omp`, `pi`, `opencode`, `antigravity`).
  */
 byAgent: Array<CostRow>, 
 /**

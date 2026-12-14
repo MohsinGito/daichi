@@ -20,6 +20,7 @@ import {
   UsersIcon,
 } from "@/kit/icons";
 import type { AreaId, Route } from "@/stores/app";
+import { tabShown } from "@/stores/preferences";
 
 export interface AreaDef {
   id: AreaId;
@@ -202,6 +203,11 @@ export const AREAS = [
 
 /** The areas the rail shows, in its order (⌘1–9 follow it). */
 export const SHOWN_AREAS: AreaDef[] = AREAS.filter((a) => !("hidden" in a && a.hidden));
+
+/** The areas the user shows (Settings · Tabs), in the rail's order. */
+export function shownAreas(tabs: Record<string, boolean>): AreaDef[] {
+  return SHOWN_AREAS.filter((a) => tabShown(tabs, a.id));
+}
 
 export function areaDef(id: AreaId) {
   return AREAS.find((a) => a.id === id) ?? AREAS[0];
