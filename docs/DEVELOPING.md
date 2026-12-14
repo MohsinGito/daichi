@@ -157,7 +157,8 @@ and notarized builds. Windows and Linux builds aren't signed. electron-builder r
 `CSC_KEY_PASSWORD` and the `APPLE_*` notarization variables from the environment.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the web and Electron builds on
-macOS, Windows and Linux.
+macOS, Windows and Linux, once: on each pull request into `dev`. A release (`dev` to `main`) reuses
+that result and runs no tests again.
 
 ## Contributing
 
