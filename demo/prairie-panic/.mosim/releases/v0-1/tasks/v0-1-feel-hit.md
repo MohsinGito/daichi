@@ -3,7 +3,7 @@ id: v0-1-feel-hit
 title: Hit and crit feel
 kind: feature
 feature: feel
-status: review
+status: done
 order: 5
 after: [v0-1-cowgirl]
 touches: [moment:hit, moment:crit, moment:enemy-defeat, moment:coin-pickup]

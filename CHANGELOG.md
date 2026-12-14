@@ -3,6 +3,10 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.4.1
+
+- Agents now start on Windows. Before, the agent panel stayed blank and the agent never began.
+
 ## 0.4.0
 
 - Antigravity, Google's coding agent, now works in Mosim like Claude Code, Codex and the others.

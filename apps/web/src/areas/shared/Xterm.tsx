@@ -62,6 +62,9 @@ function createTerm(input: boolean): { term: XTerm; fit: FitAddon; stopTheme: ()
   term.loadAddon(fit);
   term.loadAddon(new Unicode11Addon());
   term.unicode.activeVersion = "11";
+  // The core answers "where is the cursor" (it holds the screen); a window answering too would
+  // type a second reply into the program.
+  term.parser.registerCsiHandler({ final: "n" }, (params) => params[0] === 6);
   // Follow theme changes (dark/light) on the root element.
   const themeWatch = new MutationObserver(() => {
     term.options.theme = themeFromTokens();
