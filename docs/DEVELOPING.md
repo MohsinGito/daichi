@@ -119,7 +119,7 @@ cargo run -p mosim-cli -- serve            # API + built web UI from apps/web/di
 | Command | Output |
 | --- | --- |
 | `npm run build` | `apps/web/dist`, `target/release/mosim`, `apps/desktop/dist` |
-| `npm run dist` | Runs `build`, then makes an installer for the current OS in `apps/desktop/release/`: `.dmg` (macOS), NSIS `.exe` (Windows), `.AppImage` + `.deb` (Linux) |
+| `npm run dist` | Runs `build`, then makes an installer for the current OS in `apps/desktop/release/`: `.dmg` (macOS), NSIS `.exe` (Windows), `.AppImage` + `.deb` + `.rpm` (Linux; the `.rpm` needs `rpmbuild`, from the `rpm` package on Ubuntu) |
 
 The installer bundles the release `mosim` binary as `resources/bin/mosim[.exe]` and the web UI as
 `resources/web`. On Linux the app's executable is `mosim-desktop`, so it doesn't clash with the

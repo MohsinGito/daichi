@@ -78,6 +78,11 @@ jobs:
       - name: Build (web UI, Rust release binary, Electron main)
         run: npm run build
 
+      # electron-builder makes the Fedora .rpm with rpmbuild, which Ubuntu doesn't have.
+      - name: Install rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
       - name: Package the installers
         shell: bash
         working-directory: apps/desktop
@@ -106,6 +111,7 @@ jobs:
             apps/desktop/release/*.exe
             apps/desktop/release/*.AppImage
             apps/desktop/release/*.deb
+            apps/desktop/release/*.rpm
             apps/desktop/release/*.blockmap
             apps/desktop/release/latest*.yml
 

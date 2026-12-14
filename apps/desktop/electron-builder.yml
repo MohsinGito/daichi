@@ -44,7 +44,7 @@ nsis:
 linux:
   # Distinct from the `mosim` CLI binary (and from the scoped npm package name).
   executableName: mosim-desktop
-  target: [AppImage, deb]
+  target: [AppImage, deb, rpm]
   category: Development
   maintainer: Mosim <maintainers@mosim.dev>
   extraResources:
