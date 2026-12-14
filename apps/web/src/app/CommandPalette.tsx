@@ -27,7 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { usePreferences } from "@/stores/preferences";
-import { AREAS, areaDef, dockHere } from "./areas";
+import { areaDef, dockHere, shownAreas } from "./areas";
 import { routeForRef } from "./navigation";
 import { openNewWindow } from "./projectActions";
 import { sectionIcon } from "./sectionIcon";
@@ -53,6 +53,7 @@ export function CommandPalette() {
   const projectId = useProjectId();
   const theme = usePreferences((s) => s.theme);
   const setPrefs = usePreferences((s) => s.set);
+  const tabs = usePreferences((s) => s.tabs);
   const route = useApp((s) => s.route);
   const setDraft = useDock((s) => s.setDraft);
   const [query, setQuery] = useState("");
@@ -288,7 +289,7 @@ export function CommandPalette() {
 
           {shown("places") ? (
             <Command.Group heading="Go to">
-              {AREAS.filter((a) => !("hidden" in a && a.hidden)).map((a, i) => (
+              {shownAreas(tabs).map((a, i) => (
                 <PaletteItem
                   key={a.id}
                   value={`go ${a.label} ${a.hint}`}

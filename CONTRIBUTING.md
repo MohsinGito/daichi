@@ -16,7 +16,7 @@ Keep a pull request to one thing. Small ones get reviewed fast.
 
 ## Get it running
 
-The [README](README.md#prerequisites) has the full list. The short version:
+[docs/DEVELOPING.md](docs/DEVELOPING.md#prerequisites) has the full list. The short version:
 
 ```sh
 npm run setup   # checks your tools and installs what it can

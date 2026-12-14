@@ -7,7 +7,7 @@ import type { TokenUsage } from "./TokenUsage";
  */
 export type SessionRecord = { id: string, 
 /**
- * The harness that runs it (`claude-code`, `codex`, `omp`, `pi`, `opencode`). A session stays on the CLI it
+ * The harness that runs it (`claude-code`, `codex`, `omp`, `pi`, `opencode`, `antigravity`). A session stays on the CLI it
  * started on.
  */
 harness: string, 

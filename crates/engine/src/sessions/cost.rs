@@ -38,7 +38,7 @@ pub struct CostReport {
     /// ISO-ish weeks (`YYYY-MM-DD` of the Monday), oldest first.
     pub by_week: Vec<CostRow>,
     pub by_section: Vec<CostRow>,
-    /// Keyed by harness id (`claude-code`, `codex`, `omp`, `pi`, `opencode`).
+    /// Keyed by harness id (`claude-code`, `codex`, `omp`, `pi`, `opencode`, `antigravity`).
     pub by_agent: Vec<CostRow>,
     /// `section.job`.
     pub by_job: Vec<CostRow>,

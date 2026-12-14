@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { useComments } from "@/comments/store";
 import { useApp } from "@/stores/app";
 import { actionFor, comboOf } from "@/stores/keymap";
-import { SHOWN_AREAS } from "./areas";
+import { usePreferences } from "@/stores/preferences";
+import { shownAreas } from "./areas";
 import { openNewWindow } from "./projectActions";
 
 function isTyping(target: EventTarget | null): boolean {
@@ -43,7 +44,7 @@ export function useGlobalHotkeys() {
       if (!mod || e.altKey) return;
       const key = e.key.toLowerCase();
       if (/^[1-9]$/.test(key) && !isTyping(e.target)) {
-        const area = SHOWN_AREAS[Number(key) - 1];
+        const area = shownAreas(usePreferences.getState().tabs)[Number(key) - 1];
         if (area) {
           e.preventDefault();
           app.navigate(area.id);

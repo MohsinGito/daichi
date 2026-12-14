@@ -14,8 +14,8 @@ Mosim is an AI game engine editor. This is a Cargo + npm workspace monorepo.
   `npm run build:lint -w @mosim/runtime`; a vitest fails when stale). The lint runs it under `node` if present.
   `sessions/`: agent session records (`.mosim/local/sessions/<id>/`), transcript, snapshots/undo, command
   guard, cost. **Every agent CLI is a `Harness`** (`sessions/harness.rs`: command line, live input, stream
-  parsing into `AgentEvent`s, resume, terminal attach, the roles it can fill); Claude Code, Codex, OMP, Pi and
-  OpenCode are `claude.rs`, `codex.rs`, `omp.rs`, `pi.rs` and `opencode.rs`. A job runs as a role (`coding`, `art`) and `settings.agents` says which
+  parsing into `AgentEvent`s, resume, terminal attach, the roles it can fill); Claude Code, Codex, OMP, Pi,
+  OpenCode and Antigravity are `claude.rs`, `codex.rs`, `omp.rs`, `pi.rs`, `opencode.rs` and `antigravity.rs`. A job runs as a role (`coding`, `art`) and `settings.agents` says which
   CLI fills each; Mosim never picks a model. A new CLI is one file plus one line in `harness::all()`; nothing
   else may know CLI flags.
 - `crates/core` (`mosim-core`): the daemon. `server.rs` (HTTP, `/ws`, `/f/<project>/<path>`, CORS, token),

@@ -12,6 +12,8 @@ interface Preferences {
   reduceMotion: boolean;
   accent: Accent;
   fontSize: FontSize;
+  /** Tabs the user turned on or off in Settings · Tabs; the rest follow `tabShown`'s defaults. */
+  tabs: Record<string, boolean>;
   set: (patch: Partial<Omit<Preferences, "set">>) => void;
 }
 
@@ -41,20 +43,38 @@ export const usePreferences = create<Preferences>()((set, get) => ({
   reduceMotion: false,
   accent: "mint",
   fontSize: "default",
+  tabs: {},
   ...load(),
   set: (patch) => {
     set(patch);
-    const { theme, density, reduceMotion, accent, fontSize } = get();
+    const { theme, density, reduceMotion, accent, fontSize, tabs } = get();
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ v: VERSION, theme, density, reduceMotion, accent, fontSize }),
+        JSON.stringify({ v: VERSION, theme, density, reduceMotion, accent, fontSize, tabs }),
       );
     } catch {
       // storage unavailable
     }
   },
 }));
+
+/** Tabs that start off (Settings · Tabs turns them on): Code, Build and the Grow tabs. */
+const OFF_AT_FIRST = new Set([
+  "code",
+  "build",
+  "economy",
+  "progression",
+  "liveops",
+  "monetization",
+  "retention",
+]);
+
+/** Whether a rail tab shows: Play always; the rest as the user set them, else their default. */
+export function tabShown(tabs: Record<string, boolean>, id: string): boolean {
+  if (id === "play") return true;
+  return tabs[id] ?? !OFF_AT_FIRST.has(id);
+}
 
 /** Applies preferences to `<html>` (theme tokens, motion). */
 export function applyPreferences(

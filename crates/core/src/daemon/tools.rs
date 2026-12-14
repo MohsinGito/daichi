@@ -17,7 +17,7 @@ use crate::api::{Empty, KeySetParams, RpcErrorCode, ToolInfo, ToolParams, ToolUp
 use crate::keys::KeysState;
 
 /// `(binary, label, purpose, version args, install hint)`.
-const TOOLS: [(&str, &str, &str, &str, &str); 20] = [
+const TOOLS: [(&str, &str, &str, &str, &str); 21] = [
     (
         "claude",
         "Claude Code",
@@ -52,6 +52,13 @@ const TOOLS: [(&str, &str, &str, &str, &str); 20] = [
         "Coding agent",
         "--version",
         "npm install -g @opencode/cli",
+    ),
+    (
+        "agy",
+        "Antigravity",
+        "Coding agent",
+        "--version",
+        "brew install --cask antigravity-cli",
     ),
     (
         "node",
