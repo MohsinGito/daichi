@@ -242,6 +242,16 @@ impl Pty {
         self.end.subscribe()
     }
 
+    /// The cursor as (row, col), from 0.
+    fn cursor(&self) -> (u16, u16) {
+        self.output
+            .lock()
+            .expect("pty output lock poisoned")
+            .term
+            .screen()
+            .cursor_position()
+    }
+
     /// Whether a window is showing this terminal now.
     pub fn watched(&self) -> bool {
         self.end.receiver_count() > 0
@@ -531,7 +541,16 @@ impl Daemon {
             loop {
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
-                    Ok(n) => pty2.push(&buf[..n]),
+                    Ok(n) => {
+                        pty2.push(&buf[..n]);
+                        // A program asking where the cursor is (`ESC[6n`) waits for the answer;
+                        // Windows' console asks at every start. The core holds the screen, so it
+                        // answers; windows only draw.
+                        if buf[..n].windows(4).any(|w| w == b"\x1b[6n") {
+                            let (row, col) = pty2.cursor();
+                            pty2.write(format!("\x1b[{};{}R", row + 1, col + 1).as_bytes());
+                        }
+                    }
                 }
             }
         });
