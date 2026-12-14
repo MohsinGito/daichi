@@ -1,9 +1,9 @@
 name: CI
 
+# Once, on the way into dev: what reaches dev is tested, and main only gets dev.
 on:
-  push:
-    branches: [main, dev]
   pull_request:
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
