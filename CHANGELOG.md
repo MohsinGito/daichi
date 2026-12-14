@@ -3,6 +3,11 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.4.2
+
+- More fixes for agents on Windows: they now start when your user folder has a space in its name, and
+  terminals open in your game's folder instead of the Windows folder.
+
 ## 0.4.1
 
 - Agents now start on Windows. Before, the agent panel stayed blank and the agent never began.

@@ -15,6 +15,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -417,6 +418,40 @@ fn default_shell() -> Vec<String> {
     }
 }
 
+/// An npm `.cmd` wrapper (`codex.cmd`) run as the script it wraps, with `node`. Windows starts a
+/// `.cmd` through `cmd /c`, which drops the outer quotes of a line holding more than two, so a CLI
+/// under a folder with a space (`C:\Users\First Last\…`) never starts. Anything else as given.
+fn unwrap_npm_cmd(command: &[String]) -> Vec<String> {
+    let as_given = command.to_vec();
+    let Some(first) = command.first() else {
+        return as_given;
+    };
+    if !cfg!(windows) || !first.to_ascii_lowercase().ends_with(".cmd") {
+        return as_given;
+    }
+    let shim = Path::new(first);
+    let (Some(dir), Ok(text)) = (shim.parent(), std::fs::read_to_string(shim)) else {
+        return as_given;
+    };
+    // npm's wrapper ends `"%_prog%"  "%dp0%\node_modules\<pkg>\bin\<cli>.js" %*`.
+    let Some(script) = text
+        .split('"')
+        .filter_map(|part| part.strip_prefix(r"%dp0%\"))
+        .rfind(|rest| !rest.eq_ignore_ascii_case("node.exe"))
+    else {
+        return as_given;
+    };
+    let local_node = dir.join("node.exe");
+    let node = if local_node.is_file() {
+        local_node.display().to_string()
+    } else {
+        "node".to_owned()
+    };
+    let mut run = vec![node, dir.join(script).display().to_string()];
+    run.extend_from_slice(&command[1..]);
+    run
+}
+
 impl Daemon {
     pub(crate) fn publish_terminals(&self) {
         if self.hub.is_watched("terminals")
@@ -466,8 +501,9 @@ impl Daemon {
                 pixel_height: 0,
             })
             .map_err(|e| failed(e.to_string()))?;
-        let mut builder = CommandBuilder::new(&command[0]);
-        builder.args(&command[1..]);
+        let run = unwrap_npm_cmd(&command);
+        let mut builder = CommandBuilder::new(&run[0]);
+        builder.args(&run[1..]);
         builder.cwd(&cwd);
         builder.env_remove("MOSIM_TOKEN");
         builder.env("TERM", "xterm-256color");
