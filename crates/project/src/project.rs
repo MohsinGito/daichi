@@ -22,7 +22,7 @@ impl Project {
     /// Opens the project whose root is `root` (the folder that holds `.mosim/project.json`).
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
-        let root = root.canonicalize().map_err(|e| Error::io(&root, e))?;
+        let root = plain_path(root.canonicalize().map_err(|e| Error::io(&root, e))?);
         let config_path = root.join(META_DIR).join(CONFIG_FILE);
         if !config_path.is_file() {
             return Err(Error::NotAProject(root));
@@ -128,4 +128,16 @@ impl Project {
     pub fn relative(&self, path: &Path) -> Option<String> {
         fsutil::relative_slash(&self.root, path)
     }
+}
+
+/// `\\?\D:\game` (what `canonicalize` gives on Windows) as `D:\game`: cmd.exe, and so npm and
+/// the agents' terminals, won't start in the long form.
+fn plain_path(path: PathBuf) -> PathBuf {
+    if cfg!(windows)
+        && let Some(short) = path.to_str().and_then(|s| s.strip_prefix(r"\\?\"))
+        && !short.starts_with(r"UNC\")
+    {
+        return PathBuf::from(short);
+    }
+    path
 }

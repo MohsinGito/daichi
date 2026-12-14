@@ -15,7 +15,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -418,18 +418,6 @@ fn default_shell() -> Vec<String> {
     }
 }
 
-/// `\\?\D:\game` (what `canonicalize` gives on Windows) as `D:\game`: cmd.exe won't start in the
-/// long form, it falls back to the Windows folder.
-fn plain_path(path: &Path) -> PathBuf {
-    if cfg!(windows)
-        && let Some(short) = path.to_str().and_then(|s| s.strip_prefix(r"\\?\"))
-        && !short.starts_with(r"UNC\")
-    {
-        return PathBuf::from(short);
-    }
-    path.to_path_buf()
-}
-
 /// An npm `.cmd` wrapper (`codex.cmd`) run as the script it wraps, with `node`. Windows starts a
 /// `.cmd` through `cmd /c`, which drops the outer quotes of a line holding more than two, so a CLI
 /// under a folder with a space (`C:\Users\First Last\…`) never starts. Anything else as given.
@@ -449,8 +437,7 @@ fn unwrap_npm_cmd(command: &[String]) -> Vec<String> {
     let Some(script) = text
         .split('"')
         .filter_map(|part| part.strip_prefix(r"%dp0%\"))
-        .filter(|rest| !rest.eq_ignore_ascii_case("node.exe"))
-        .next_back()
+        .rfind(|rest| !rest.eq_ignore_ascii_case("node.exe"))
     else {
         return as_given;
     };
@@ -517,7 +504,7 @@ impl Daemon {
         let run = unwrap_npm_cmd(&command);
         let mut builder = CommandBuilder::new(&run[0]);
         builder.args(&run[1..]);
-        builder.cwd(plain_path(&cwd));
+        builder.cwd(&cwd);
         builder.env_remove("MOSIM_TOKEN");
         builder.env("TERM", "xterm-256color");
         builder.env("COLORTERM", "truecolor");
