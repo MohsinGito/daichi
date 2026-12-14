@@ -95,7 +95,17 @@ async fn terminals_and_processes() {
         .iter()
         .map(|h| h["id"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["claude-code", "codex", "omp", "pi", "opencode"]);
+    assert_eq!(
+        ids,
+        [
+            "claude-code",
+            "codex",
+            "omp",
+            "pi",
+            "opencode",
+            "antigravity"
+        ]
+    );
     // Each says which roles it can fill; no models.
     assert_eq!(harnesses[0]["roles"], json!(["coding"]));
     assert_eq!(harnesses[1]["roles"], json!(["coding", "art"]));

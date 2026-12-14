@@ -127,9 +127,11 @@ The rail on the left, top to bottom:
   Each has Mosim's own pages; when the user asks, an agent can add a custom page (`views/<id>.html`) in
   Mosim's look unless the user wants another. Retention opens on where most players quit; its **More** menu
   holds Try a change, Player types, Replays, A/B tests, Steps and levels, Agent help and custom pages.
-- **Settings** (top right): agents, budgets, project, appearance. Most screens have the agent chat dock. When a
-  new Mosim version is out, an **Update** button shows at the far top right; it downloads only when clicked, then
-  offers a restart.
+- **Settings** (top right): agents, budgets, project, appearance, and **Tabs**: which tabs show on the left
+  (Code, Build, Economy, Progression, Live ops, Monetization and Retention start off; Play is always there),
+  and **New tab**, where the user names a tab and says what it should show, and an agent builds it (a game
+  section, below). Most screens have the agent chat dock. When a new Mosim version is out, an **Update**
+  button shows at the far top right; it downloads only when clicked, then offers a restart.
 - A yellow dot means **new or updated** since the user last looked: a scenario, action, config, character,
   video, playable, skin or design doc. The dot leads to the thing: the tab on the left, the tab inside it
   (Play's Scenarios, Configs, Actions; a Design folder), then the thing itself (in Play, in a "New and

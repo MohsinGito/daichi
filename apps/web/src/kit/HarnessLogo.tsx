@@ -15,12 +15,16 @@ const PI =
 /** The OpenCode mark (a hollow block), in the text colour. */
 const OPENCODE = "M6 4.5h12v15H6zM9 7.5v9h6v-9z";
 
+/** An arch (Antigravity), in the text colour. */
+const ANTIGRAVITY = "M12 3 21 21h-4.2L12 11.2 7.2 21H3z";
+
 const MARKS: Record<string, { path: string; fill: string; label: string }> = {
   "claude-code": { path: CLAUDE, fill: "#d97757", label: "Claude Code" },
   codex: { path: OPENAI, fill: "currentColor", label: "Codex" },
   omp: { path: PI, fill: "currentColor", label: "OMP" },
   pi: { path: PI, fill: "currentColor", label: "Pi" },
   opencode: { path: OPENCODE, fill: "currentColor", label: "OpenCode" },
+  antigravity: { path: ANTIGRAVITY, fill: "currentColor", label: "Antigravity" },
 };
 
 /** The mark of the CLI a session runs in (`SessionRecord.harness`); a bot for any other. */

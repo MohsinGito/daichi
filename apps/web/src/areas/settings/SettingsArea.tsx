@@ -9,6 +9,7 @@ import {
   Hammer,
   type IconType,
   Palette,
+  PanelLeft,
   Search,
   SquareTerminal,
   Users,
@@ -22,6 +23,7 @@ import { Appearance, ProjectSettings } from "./Project";
 import { Recording } from "./Recording";
 import { Shortcuts } from "./Shortcuts";
 import { CostView } from "./Spend";
+import { TabsSettings } from "./Tabs";
 import { Tools } from "./Tools";
 
 interface Page {
@@ -59,6 +61,15 @@ const GROUPS: { label: string; pages: Page[] }[] = [
         Body: Appearance,
       },
       {
+        id: "tabs",
+        label: "Tabs",
+        icon: PanelLeft,
+        says: "Which tabs show on the left, and new tabs an agent makes for you.",
+        finds:
+          "tabs rail sidebar show hide code build grow economy progression live ops monetization retention studio new custom section",
+        Body: TabsSettings,
+      },
+      {
         id: "shortcuts",
         label: "Shortcuts",
         icon: SquareTerminal,
@@ -78,7 +89,7 @@ const GROUPS: { label: string; pages: Page[] }[] = [
         icon: Cpu,
         says: "Who makes each thing.",
         finds:
-          "agents coding art image picture video sound music voice direct key api provider openai openrouter seedance elevenlabs keychain claude codex omp pi opencode path model auto-run parallel",
+          "agents coding art image picture video sound music voice direct key api provider openai openrouter seedance elevenlabs keychain claude codex omp pi opencode antigravity agy path model auto-run parallel",
         Body: Agent,
         wide: true,
       },
