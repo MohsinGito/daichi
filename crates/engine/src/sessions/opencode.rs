@@ -2,7 +2,7 @@
 //! agent. It runs on a private server (`--standalone`), so the settings Mosim hands it through
 //! `OPENCODE_CONFIG_CONTENT` reach only this session: the brief (`system.md`, as instructions),
 //! Mosim's skills folder, the deny rules and one plugin (`opencode-plugin/index.ts`) that calls
-//! Mosim's hooks (session start, prompt, the pre-write snapshot, the command guard, the turn end).
+//! Mosim's hooks (session start, prompt, the pre-write snapshot, the turn end).
 //! `OpenCode` keeps its conversations in a database, so the plugin also copies this session's
 //! events to `<session>/opencode/<id>.jsonl`: the log Mosim tails, with `OpenCode`'s own tokens and
 //! cost per step, so Mosim prices nothing.
@@ -31,7 +31,7 @@ fn session_id(id: &str) -> String {
 }
 
 /// Claude-style deny rules (`Bash(git push:*)`) as `OpenCode` shell rules (`git push *`). Rules
-/// for other tools are skipped (the guard still sees commands).
+/// for other tools are skipped.
 fn shell_rule(rule: &str) -> Option<Value> {
     let inner = rule.strip_prefix("Bash(")?.strip_suffix(')')?;
     let inner = inner
@@ -42,12 +42,11 @@ fn shell_rule(rule: &str) -> Option<Value> {
 }
 
 /// The plugin: calls Mosim's hooks with JSON on stdin the way Claude Code's do, and copies this
-/// session's events to the log. The guard denies a command when it exits 2.
+/// session's events to the log.
 fn plugin(launch: &Launch, session: &str, log: &Path) -> String {
     let js = |v: &Value| serde_json::to_string(v).unwrap_or_else(|_| "null".into());
     let hook = js(&json!(launch.hook));
     let snapshot = js(&json!(launch.snapshot_hook));
-    let guard = js(&json!(launch.guard_hook));
     let session = js(&json!(session));
     let log = js(&json!(log.display().to_string()));
     format!(
@@ -58,7 +57,6 @@ import {{ dirname }} from "node:path";
 
 const HOOK: string[] | null = {hook};
 const SNAPSHOT: string | null = {snapshot};
-const GUARD: string | null = {guard};
 const SESSION: string = {session};
 const LOG: string = {log};
 
@@ -91,17 +89,6 @@ export default {{
       if (event.sessionID !== SESSION || !SNAPSHOT) return;
       if (event.tool === "write" || event.tool === "edit") {{
         run(["sh", "-c", SNAPSHOT], {{ tool_name: event.tool, tool_input: event.input }});
-      }}
-    }});
-    await ctx.permission.hook("evaluate", (event: any) => {{
-      if (event.sessionID !== SESSION || event.action !== "shell" || !GUARD) return;
-      for (const command of event.resources ?? []) {{
-        const r = run(["sh", "-c", GUARD], {{ tool_name: "shell", tool_input: {{ command }} }});
-        if (r.status === 2) {{
-          event.effect = "deny";
-          event.message = (r.stderr || "Blocked by Mosim").trim();
-          return;
-        }}
       }}
     }});
     const controller = new AbortController();
@@ -210,7 +197,7 @@ impl Harness for OpenCode {
         let mut config = json!({
             "permissions": launch.deny.iter().filter_map(|r| shell_rule(r)).collect::<Vec<_>>(),
         });
-        if launch.hook.is_some() || launch.snapshot_hook.is_some() || launch.guard_hook.is_some() {
+        if launch.hook.is_some() || launch.snapshot_hook.is_some() {
             let plugin_dir = dir.join("opencode-plugin");
             let log = dir.join("opencode").join(format!("{session}.jsonl"));
             files.push((plugin_dir.join("index.ts"), plugin(launch, &session, &log)));
@@ -232,7 +219,7 @@ impl Harness for OpenCode {
         let mut args: Vec<String> = vec![
             // A private server reads this session's settings; the shared one would not.
             "--standalone".into(),
-            // It decides tool calls itself; the deny rules and the guard still block.
+            // It decides tool calls itself; the deny rules still apply.
             "--auto".into(),
         ];
         if launch.resume.is_some() || launch.new_session.is_some() {
@@ -350,7 +337,6 @@ mod tests {
             deny: vec!["Bash(git push:*)".into(), "Read(./node_modules/**)".into()],
             hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
             snapshot_hook: Some("mosim session snapshot".into()),
-            guard_hook: Some("mosim session guard".into()),
             ..Launch::default()
         }
     }

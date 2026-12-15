@@ -59,10 +59,11 @@ export const usePreferences = create<Preferences>()((set, get) => ({
   },
 }));
 
-/** Tabs that start off (Settings · Tabs turns them on): Code, Build and the Grow tabs. */
+/** Tabs that start off (Settings · Tabs turns them on): Code, Build, Reskin and the Grow tabs. */
 const OFF_AT_FIRST = new Set([
   "code",
   "build",
+  "reskin",
   "economy",
   "progression",
   "liveops",

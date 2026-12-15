@@ -36,6 +36,9 @@ its frames, numbered and on the same canvas so they line up. Two layers play it:
 - `particles` with `image` (one path or a list) bursts the art instead of dots; `preset` still gives the motion,
   `size` scales it.
 
+An effect the game's code draws (a slash, a burst) is one whole piece the code plays anywhere, with its own VFX
+Scenario (`mosim-test`) that plays it alone so the user can see and tune it.
+
 ## Target
 
 `target` is `at` (whatever code passed), a named part of it (`Reward`), `camera` or `screen`. Layers may override it.

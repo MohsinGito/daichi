@@ -255,6 +255,9 @@ pub struct ScenarioMeta {
     pub inputs: Option<serde_json::Value>,
     /// `(key, name, inputs)`, in file order.
     pub events: Vec<(String, Option<String>, Option<serde_json::Value>)>,
+    /// `export const quickJump = true`: it cleans up after whatever ran before, so the running
+    /// game can jump to it without a fresh page.
+    pub quick_jump: bool,
 }
 
 #[must_use]
@@ -270,6 +273,8 @@ pub fn scenario_meta(lang: Lang, text: &str) -> ScenarioMeta {
             .into_iter()
             .map(|e| (e.key, e.name, e.inputs))
             .collect(),
+        quick_jump: exported_value(root, text.as_bytes(), "quickJump")
+            .is_some_and(|v| v.kind() == "true"),
     }
 }
 
@@ -1195,6 +1200,12 @@ export { economy as eco };
             (meta.events[1].0.as_str(), meta.events[1].1.as_deref()),
             ("angry", None)
         );
+        assert!(!meta.quick_jump);
+        let quick = |t: &str| scenario_meta(Lang::TypeScript, t).quick_jump;
+        assert!(quick(
+            "export const quickJump = true;\nexport function run() {}\n"
+        ));
+        assert!(!quick("export const quickJump = false;\n"));
         assert_eq!(
             scene_file_id("src/scenes/forest.scene.ts").as_deref(),
             Some("forest")

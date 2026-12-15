@@ -142,6 +142,11 @@ export type RuntimeMessage =
   | { type: "scenarios"; scenarios: ScenarioInfo[] }
   /** An action Mosim asked for (`action`) has run: what it said back, or why it failed. */
   | { type: "action-done"; id: string; ok: boolean; message?: string }
+  /**
+   * The Scenario Mosim asked for is on (`ok`), or couldn't open: it threw, or the game never
+   * registered it.
+   */
+  | { type: "scenario-done"; id: string; ok: boolean }
   /** What the player did since the take started, when Mosim asked (`take`, doc 18). */
   | { type: "take"; take: Take }
   /** Live numbers that changed since the last report, at most 4× a second (doc 18). */
@@ -479,6 +484,8 @@ export function forwardProbes(
   seedEngine: (seed: number) => void = () => {},
   /** After a scenario Mosim asked for has run: this open game sends its picture (doc 29). */
   pictureScenario: (id: string) => void = () => {},
+  /** How the Scenario this page opened on (`?scenario=`) went (`MosimRuntime.ready`). */
+  opened: Promise<boolean> = Promise.resolve(true),
 ): () => void {
   const offScenarios = probes.onScenarios((scenarios) =>
     link.send({ type: "scenarios", scenarios }),
@@ -501,24 +508,34 @@ export function forwardProbes(
   recorder.start(null);
   let stopReplay: (() => void) | undefined;
   // The Scenario this page opened on (`?scenario=`, a fresh start): the runtime runs it itself.
-  let openedOn =
+  const openedOn =
     typeof location === "undefined" ? null : new URLSearchParams(location.search).get("scenario");
   let picks = 0;
+  if (openedOn)
+    void opened.then((ok) => {
+      if (picks === 0) link.send({ type: "scenario-done", id: openedOn, ok });
+    });
+  // A pick jumps in this game (a quick jump); one that isn't registered, fails or hangs here
+  // (where the game is now may not let it run) opens in a fresh page instead, which says how it
+  // went.
   const off = link.on("scenario", (m) => {
     const pick = ++picks;
     stopReplay?.();
     recorder.start(m.id);
-    const fresh = m.id === openedOn;
-    openedOn = null;
-    if (fresh) return;
+    const fresh = () => {
+      if (pick !== picks || typeof location === "undefined") return;
+      const url = new URL(location.href);
+      url.searchParams.set("scenario", m.id);
+      if (m.inputs) url.searchParams.set("inputs", JSON.stringify(m.inputs));
+      else url.searchParams.delete("inputs");
+      location.replace(url);
+    };
     // A game that just connected may not have registered its scenarios yet: wait (5 s at most).
-    // Only the newest pick runs. One that fails or hangs in this game (where it is now may not
-    // let it run) opens in a fresh page instead of leaving the game stuck where it was.
     const waitFrom = performance.now();
     const wait = async () => {
       if (pick !== picks) return;
       if (!probes.scenarioList().some((s) => s.id === m.id)) {
-        if (performance.now() - waitFrom > 5000) console.warn(`[mosim] no scenario "${m.id}"`);
+        if (performance.now() - waitFrom > 5000) fresh();
         else setTimeout(() => void wait(), 50);
         return;
       }
@@ -527,14 +544,9 @@ export function forwardProbes(
         new Promise<false>((r) => setTimeout(() => r(false), SWITCH_MS)),
       ]);
       if (pick !== picks) return;
-      if (ran) pictureScenario(m.id);
-      else if (typeof location !== "undefined") {
-        const url = new URL(location.href);
-        url.searchParams.set("scenario", m.id);
-        if (m.inputs) url.searchParams.set("inputs", JSON.stringify(m.inputs));
-        else url.searchParams.delete("inputs");
-        location.replace(url);
-      }
+      if (!ran) return fresh();
+      link.send({ type: "scenario-done", id: m.id, ok: true });
+      pictureScenario(m.id);
     };
     void wait();
   });

@@ -37,12 +37,12 @@ pub struct InstallOptions {
     pub game_files: bool,
 }
 
-/// Reads agents never need: dependencies, build output, Mosim's derived state, and keys.
+/// Reads agents never need: dependencies, build output, and Mosim's own state and keys.
 /// `.mosim/local/build/` stays readable: a build fix edits the wrapper project there, and so do
 /// `.mosim/local/shots/` and `.mosim/local/show/`: agents look at the pictures `mosim show` writes.
 /// In a session's folder only the records are denied: Claude Code won't write a file a Read rule
 /// covers, and agents write their `handoff.md` there.
-pub const DENY_READ: [&str; 21] = [
+pub const DENY_READ: [&str; 15] = [
     "Read(./node_modules/**)",
     "Read(./dist/**)",
     "Read(./build/**)",
@@ -58,25 +58,6 @@ pub const DENY_READ: [&str; 21] = [
     "Read(./.mosim/local/keys*)",
     "Read(./.mosim/local/build/**/node_modules/**)",
     "Read(./**/*.min.js)",
-    "Read(./**/*.jks)",
-    "Read(./**/*.keystore)",
-    "Read(./**/*.p12)",
-    "Read(./**/*.pfx)",
-    "Read(./**/*.p8)",
-    "Read(./**/*.mobileprovision)",
-];
-
-/// Never release: blocked here and by the session runner's command guard.
-pub const DENY_RELEASE: [&str; 9] = [
-    "Bash(git push:*)",
-    "Bash(npm publish:*)",
-    "Bash(pnpm publish:*)",
-    "Bash(yarn publish:*)",
-    "Bash(bun publish:*)",
-    "Bash(firebase deploy:*)",
-    "Bash(vercel deploy:*)",
-    "Bash(netlify deploy:*)",
-    "Bash(fastlane:*)",
 ];
 
 /// What [`install`] changed.
@@ -305,8 +286,7 @@ fn install_game_files(root: &std::path::Path, report: &mut InstallReport) -> Res
         .expect("checked object")
         .entry("permissions")
         .or_insert_with(|| json!({}));
-    let deny: Vec<&str> = DENY_READ.iter().chain(&DENY_RELEASE).copied().collect();
-    let mut changed = merge_list(permissions, "deny", &deny);
+    let mut changed = merge_list(permissions, "deny", &DENY_READ);
     changed |= merge_list(permissions, "allow", &["Bash(mosim:*)"]);
     if changed {
         fsutil::write_json(&settings_path, &settings)?;
@@ -328,7 +308,7 @@ mod tests {
         let registry = Registry::builtin();
         let first = install(&project, &registry, InstallOptions::default()).unwrap();
         // Every section's skill, and the guide, content, board, mockups and testing skills, once.
-        assert_eq!(first.skills.len(), 22);
+        assert_eq!(first.skills.len(), 23);
         // The Mosim block, so an agent the user opens finds the guide.
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(!first.permissions);
@@ -365,7 +345,7 @@ mod tests {
         let game = InstallOptions { game_files: true };
         let first = install(&project, &registry, game).unwrap();
         // Every skill in `.mosim/`, then for Claude Code and for Codex.
-        assert_eq!(first.skills.len(), 66);
+        assert_eq!(first.skills.len(), 69);
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(first.permissions);
         assert!(!install(&project, &registry, game).unwrap().changed());
@@ -373,7 +353,7 @@ mod tests {
         assert_eq!(settings["x"], 1);
         assert_eq!(settings["permissions"]["deny"][0], "Read(./secret)");
         let deny = settings["permissions"]["deny"].as_array().unwrap();
-        assert!(deny.iter().any(|r| r == "Read(./**/*.jks)"));
+        assert!(deny.iter().any(|r| r == "Read(./node_modules/**)"));
         assert!(
             dir.path()
                 .join(".claude/skills/mosim-ui/SKILL.md")

@@ -25,12 +25,14 @@ import {
   Box,
   CircleX,
   Clapperboard,
+  FileText,
   LayoutTemplate,
   Palette,
   Play,
   Puzzle,
   Sparkles,
   Trash2,
+  Type,
 } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
@@ -51,7 +53,8 @@ export const KINDS: Record<Tab, string[]> = {
   scenes: ["scene"],
   actors: ["actor"],
   screens: ["ui"],
-  kits: ["component"],
+  // Kits are the kit's own groups (Slices, Colors, Text, Fonts), not files.
+  kits: [],
 };
 
 /**
@@ -77,9 +80,9 @@ export function useScenarios(): Scenario[] {
  */
 export function useContentTabs(): { value: ContentTab; label: string; count: number }[] {
   const items = useContent() ?? [];
-  // The kit's one card (colours, text styles, fonts) and its Slices folder count too.
+  // Kits counts its groups: Slices, Colors, Text, Fonts.
   const kit = useKit() as Record<string, unknown> | undefined;
-  const parts = (hasStyles(kit) ? 1 : 0) + (useKitSlices().length > 0 ? 1 : 0);
+  const parts = kitGroups(kit).length + (useKitSlices().length > 0 ? 1 : 0);
   const count = (t: Tab) =>
     items.filter((i) => KINDS[t].includes(i.kind) && inPlay(i)).length + (t === "kits" ? parts : 0);
   return [
@@ -90,9 +93,15 @@ export function useContentTabs(): { value: ContentTab; label: string; count: num
   ];
 }
 
-/** Whether the game's kit has any colours, text styles or fonts (they share one card in Kits). */
-const hasStyles = (kit: Record<string, unknown> | undefined) =>
-  ["color", "text", "font"].some((k) => Object.keys(Object(kit?.[k])).length > 0);
+/** The kit's groups that have entries, each a card in Kits that opens its own panel. */
+const KIT_GROUPS = [
+  { key: "color", tab: "colours", label: "Colors" },
+  { key: "text", tab: "text", label: "Text" },
+  { key: "font", tab: "fonts", label: "Fonts" },
+] as const;
+type KitGroup = (typeof KIT_GROUPS)[number];
+const kitGroups = (kit: Record<string, unknown> | undefined) =>
+  KIT_GROUPS.filter((g) => Object.keys(Object(kit?.[g.key])).length > 0);
 
 /** A tab's count, or nothing when zero. */
 export function countBadge(n: number | undefined, tone: Tone = "neutral"): ReactNode {
@@ -203,12 +212,11 @@ function ItemBrowser({
   const lint = useChecks()?.layouts;
   const errors = (id: string) =>
     lint?.find((l) => l.id === id)?.issues.filter((i) => i.severity === "error").length ?? 0;
-  const draggable = tab === "actors" || tab === "kits";
+  const draggable = tab === "actors";
   const Icon = { scenes: Clapperboard, actors: Box, screens: LayoutTemplate, kits: Puzzle }[tab];
-  // Kits lead with the kit's own parts: the Slices folder, then one card for its colours, text
-  // styles and fonts.
+  // Kits are the kit's own groups: the Slices folder, then Colors, Text and Fonts.
   const kit = useKit() as Record<string, unknown> | undefined;
-  const kitTile = tab === "kits" && top && hasStyles(kit);
+  const groups = tab === "kits" && top ? kitGroups(kit) : [];
   const slicesTile = tab === "kits" && top && slices.length > 0;
 
   return (
@@ -227,7 +235,7 @@ function ItemBrowser({
             onGo={(next) => go([SLICES, ...next])}
             onOpen={(slice) => onOpenKit({ slice })}
           />
-        ) : list.length === 0 && view.folders.length === 0 && !kitTile && !slicesTile ? (
+        ) : list.length === 0 && view.folders.length === 0 && groups.length === 0 && !slicesTile ? (
           <EmptyState compact art="compass" title={`No ${tab} yet`}>
             Ask the dock to make one.
           </EmptyState>
@@ -243,7 +251,9 @@ function ItemBrowser({
                 onOpen={() => go([SLICES])}
               />
             ) : null}
-            {kitTile ? <KitTile kit={kit} onOpen={onOpenKit} /> : null}
+            {groups.map((g) => (
+              <KitTile key={g.key} group={g} kit={kit} onOpen={onOpenKit} />
+            ))}
             {list.map((i) => (
               <button
                 key={i.ref}
@@ -253,15 +263,14 @@ function ItemBrowser({
                 onDragStart={(e) => {
                   setRef(e.dataTransfer, i.ref, i.title ?? i.id);
                   if (!draggable) return;
-                  const actor = tab === "kits" ? `kit/${i.id}` : i.id;
-                  e.dataTransfer.setData("application/x-mosim-actor", actor);
-                  setDragging(actor);
+                  e.dataTransfer.setData("application/x-mosim-actor", i.id);
+                  setDragging(i.id);
                 }}
                 onDragEnd={() => {
                   if (draggable) setDragging(null);
                 }}
                 onClick={() => setPicked(i.ref)}
-                onDoubleClick={() => (tab === "kits" ? onOpenKit() : onOpen(i.ref))}
+                onDoubleClick={() => onOpen(i.ref)}
                 title={`${i.ref}${i.see ? ` · Scenario ${i.see}` : ""} · ${i.uses} uses${draggable ? " · drag onto the canvas" : ""} · double-click to open`}
                 aria-pressed={chosen === i.ref}
                 className={cn(
@@ -312,38 +321,37 @@ function ItemBrowser({
 /** Kits › Slices: the kit's slices, in their folders. */
 const SLICES = "Slices";
 
-/** The kit's colours, text styles and fonts as one tile; double-click opens them. */
+/** One of the kit's groups (Colors, Text, Fonts) as a tile; double-click opens its panel. */
 function KitTile({
+  group,
   kit,
   onOpen,
 }: {
+  group: KitGroup;
   kit: Record<string, unknown> | undefined;
   onOpen: (start?: KitStart) => void;
 }) {
-  const colors = Object.values(Object(kit?.color) as Record<string, unknown>)
+  const values = Object.values(Object(kit?.[group.key]) as Record<string, unknown>);
+  const colors = values
     .filter((c): c is string => typeof c === "string" && /^#([0-9a-f]{3,8})$/i.test(c))
     .slice(0, 8);
   const font = Object.values(Object(kit?.font) as Record<string, unknown>).find(
     (f): f is string => typeof f === "string",
   );
+  const open = () => onOpen({ tab: group.tab });
+  const Icon = group.key === "color" ? Palette : group.key === "text" ? FileText : Type;
   return (
     <button
       type="button"
-      onDoubleClick={() => onOpen()}
+      onDoubleClick={open}
       onKeyDown={(e) => {
-        if (e.key === "Enter") onOpen();
+        if (e.key === "Enter") open();
       }}
-      title="Colors, text styles and fonts · double-click to open"
+      title={`${group.label} · double-click to open`}
       className="group flex w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-left transition-colors hover:border-line-2 hover:bg-surface-2 focus-visible:outline-1 focus-visible:outline-accent"
     >
       <div className="grid aspect-[4/3] w-full place-content-center justify-items-center gap-2 border-b border-line bg-bg p-3">
-        <span
-          className="text-3xl leading-none text-muted"
-          style={{ fontFamily: fontStack(font, "var(--font-ui)") }}
-        >
-          Aa
-        </span>
-        {colors.length > 0 ? (
+        {group.key === "color" ? (
           <div className="grid grid-cols-4 gap-1.5">
             {colors.map((c) => (
               <span
@@ -353,13 +361,21 @@ function KitTile({
               />
             ))}
           </div>
-        ) : null}
+        ) : (
+          <span
+            className="text-3xl leading-none text-muted"
+            style={{ fontFamily: fontStack(font, "var(--font-ui)") }}
+          >
+            Aa
+          </span>
+        )}
       </div>
       <div className="flex min-w-0 items-center gap-1.5 px-2.5 py-2">
-        <Palette className="size-3.5 shrink-0 text-faint" />
+        <Icon className="size-3.5 shrink-0 text-faint" />
         <span className="min-w-0 flex-1 truncate text-xs text-muted group-hover:text-fg">
-          Colors & fonts
+          {group.label}
         </span>
+        <span className="shrink-0 text-2xs text-faint tabular-nums">{values.length}</span>
       </div>
     </button>
   );
@@ -533,6 +549,7 @@ export function Console({
   const toggleDock = useApp((s) => s.toggleDock);
   const [level, setLevel] = useState<Level>("all");
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const all = session?.logs ?? [];
   const count = (l: Level) =>
     all.filter((x) => (l === "info" ? x.level === "info" || x.level === "log" : x.level === l))
@@ -609,46 +626,76 @@ export function Console({
           getKey={(r, i) => `${r.log.at}-${i}`}
           render={({ log: l, times }) => {
             const from = sourceOf(l.stack);
+            const id = `${l.at}:${l.level}:${l.message}`;
+            const toggle = () =>
+              setOpen((s) => {
+                const next = new Set(s);
+                if (!next.delete(id)) next.add(id);
+                return next;
+              });
             return (
               <div
                 className={cn(
-                  "grid h-6 grid-cols-[70px_16px_minmax(0,1fr)_auto] items-center gap-2 border-b border-line px-3 font-mono text-2xs text-muted",
+                  "border-b border-line font-mono text-2xs text-muted",
                   l.level === "error" && "bg-bad/6 text-fg",
                   l.level === "warn" && "bg-warn/5",
                 )}
-                title={l.stack ?? l.message}
               >
-                <span className="text-faint">{clock(l.at)}</span>
-                <span>
-                  {l.level === "error" ? (
-                    <CircleX className="size-3 text-bad" />
-                  ) : l.level === "warn" ? (
-                    <AlertTriangle className="size-3 text-warn" />
-                  ) : null}
-                </span>
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="selectable truncate">{l.message}</span>
-                  {times > 1 ? <Badge className="h-4">×{times}</Badge> : null}
-                  {l.level === "error" ? (
-                    <Button
-                      size="sm"
-                      variant="iris"
-                      icon={Sparkles}
-                      className="h-[18px] shrink-0 px-1.5 font-sans"
-                      onClick={() => {
-                        setDraft(
-                          `Explain and fix this error from the game${times > 1 ? ` (it happened ${times} times in a row)` : ""}:\n${l.message}${l.stack ? `\n${l.stack}` : ""}`,
-                        );
-                        toggleDock(true);
-                      }}
-                    >
-                      Explain & fix
-                    </Button>
-                  ) : null}
-                </span>
-                <span className="selectable truncate text-faint" title={from}>
-                  {from ?? ""}
-                </span>
+                {/* biome-ignore lint/a11y/useSemanticElements: the row holds its own "Explain & fix" button, and buttons can't nest */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={open.has(id)}
+                  className="grid h-6 cursor-pointer grid-cols-[70px_16px_minmax(0,1fr)_auto] items-center gap-2 px-3"
+                  onClick={() => {
+                    if (!window.getSelection()?.toString()) toggle();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggle();
+                    }
+                  }}
+                >
+                  <span className="text-faint">{clock(l.at)}</span>
+                  <span>
+                    {l.level === "error" ? (
+                      <CircleX className="size-3 text-bad" />
+                    ) : l.level === "warn" ? (
+                      <AlertTriangle className="size-3 text-warn" />
+                    ) : null}
+                  </span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="selectable truncate">{l.message}</span>
+                    {times > 1 ? <Badge className="h-4">×{times}</Badge> : null}
+                    {l.level === "error" ? (
+                      <Button
+                        size="sm"
+                        variant="iris"
+                        icon={Sparkles}
+                        className="h-[18px] shrink-0 px-1.5 font-sans"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDraft(
+                            `Explain and fix this error from the game${times > 1 ? ` (it happened ${times} times in a row)` : ""}:\n${l.message}${l.stack ? `\n${l.stack}` : ""}`,
+                          );
+                          toggleDock(true);
+                        }}
+                      >
+                        Explain & fix
+                      </Button>
+                    ) : null}
+                  </span>
+                  <span className="selectable truncate text-faint" title={from}>
+                    {from ?? ""}
+                  </span>
+                </div>
+                {open.has(id) ? (
+                  <pre className="selectable whitespace-pre-wrap break-words px-3 pb-2 pl-[98px] font-mono text-2xs">
+                    {l.message}
+                    {l.stack ? <span className="block pt-1 text-faint">{l.stack}</span> : null}
+                  </pre>
+                ) : null}
               </div>
             );
           }}

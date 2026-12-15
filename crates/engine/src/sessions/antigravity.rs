@@ -5,8 +5,9 @@
 //! Antigravity settings. Permission rules go in `--settings` (this session only, never saved).
 //! The hooks name the conversation and its transcript
 //! (`~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl`), which the
-//! runner tails for text, tools and tokens. It has no system-prompt flag, so the brief leads
-//! the first message (as with Codex). Its log carries tokens, not cost: cost is not measured.
+//! runner tails for text, tools and tokens. It has no system-prompt flag, so the brief is an
+//! always-on rule in the session's `.agents/rules/`. Its log carries tokens, not cost: cost is
+//! not measured.
 
 use std::path::{Path, PathBuf};
 
@@ -25,8 +26,7 @@ const MAX_OUTPUT: usize = 2000;
 const WRITE_TOOLS: [(&str, &str); 2] = [("write_file", "Path"), ("edit_file", "Path")];
 
 /// Claude-style rules (`Bash(git push:*)`) as `agy` command rules (`command(git push)`), which
-/// match commands that start with the text. Rules for other tools are skipped (the guard still
-/// sees commands).
+/// match commands that start with the text. Rules for other tools are skipped.
 fn command_rule(rule: &str) -> Option<String> {
     let inner = rule.strip_prefix("Bash(")?.strip_suffix(')')?;
     let inner = inner.strip_suffix(":*").unwrap_or(inner).trim();
@@ -56,9 +56,6 @@ fn hooks_file(launch: &Launch) -> Option<Value> {
             "matcher": format!("^({})$", names.join("|")),
             "hooks": [handler(snapshot.clone())],
         }));
-    }
-    if let Some(guard) = &launch.guard_hook {
-        pre_tool.push(json!({ "matcher": "^run_command$", "hooks": [handler(guard.clone())] }));
     }
     if !pre_tool.is_empty() {
         hooks.insert("PreToolUse".into(), Value::Array(pre_tool));
@@ -135,8 +132,7 @@ impl Harness for Antigravity {
             settings_path.clone(),
             serde_json::to_string_pretty(&settings).unwrap_or_default(),
         )];
-        // Auto mode: it decides tool calls itself instead of stopping to ask the user. The deny
-        // rules and the guard hook still block what Mosim never allows.
+        // Auto mode: it decides tool calls itself instead of stopping to ask the user.
         let mut args: Vec<String> = vec![
             "--mode".into(),
             "auto".into(),
@@ -148,6 +144,20 @@ impl Harness for Antigravity {
                 dir.join(".agents/hooks.json"),
                 serde_json::to_string_pretty(&hooks).unwrap_or_default(),
             ));
+        }
+        // The guide is an always-on rule, which `agy` puts in its system prompt every turn: the
+        // first message is only what the user (or the job) says, and an idle session waits.
+        if !launch.system.trim().is_empty() {
+            files.push((
+                dir.join(".agents/rules/mosim.md"),
+                format!("---\ntrigger: always_on\n---\n\n{}\n", launch.system.trim()),
+            ));
+        }
+        // The session folder joins the workspace so `agy` finds its `.agents/` files.
+        if files
+            .iter()
+            .any(|(p, _)| p.starts_with(dir.join(".agents")))
+        {
             args.push("--add-dir".into());
             args.push(dir.display().to_string());
         }
@@ -160,20 +170,11 @@ impl Harness for Antigravity {
             args.push("--conversation".into());
             args.push(id.clone());
         }
-        // No system-prompt flag: the stable blocks lead the first message. An idle session (no
-        // message yet) sends just the guide, then waits for the user to type.
-        let prompt = if launch.system.trim().is_empty() || launch.resume.is_some() {
-            launch.message.clone()
-        } else if launch.message.trim().is_empty() {
-            launch.system.trim().to_owned()
-        } else {
-            format!("{}\n\n---\n\n{}", launch.system.trim(), launch.message)
-        };
-        if !prompt.trim().is_empty() {
+        if !launch.message.trim().is_empty() {
             // `-i` runs the prompt and keeps the screen open; it takes the next argument whole,
             // so a message starting with `-` is never read as a flag.
             args.push("-i".into());
-            args.push(prompt);
+            args.push(launch.message.clone());
         }
         CommandSpec {
             program: self.program(),
@@ -323,7 +324,6 @@ mod tests {
             deny: vec!["Bash(git push:*)".into(), "Read(./node_modules/**)".into()],
             hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
             snapshot_hook: Some("mosim session snapshot".into()),
-            guard_hook: Some("mosim session guard".into()),
             read_dirs: vec!["/refs".into()],
             ..Launch::default()
         }
@@ -345,9 +345,15 @@ mod tests {
                 "--add-dir",
                 "/refs",
                 "-i",
-                "# How Mosim works\n\n---\n\n# Task\nBuild it",
+                "# Task\nBuild it",
             ]
         );
+        let (_, rule) = spec
+            .files
+            .iter()
+            .find(|(p, _)| p == &dir.join(".agents/rules/mosim.md"))
+            .unwrap();
+        assert_eq!(rule, "---\ntrigger: always_on\n---\n\n# How Mosim works\n");
         let file = |name: &str| -> Value {
             let (_, text) = spec
                 .files
@@ -365,14 +371,20 @@ mod tests {
             hooks["mosim"]["Stop"][0]["command"],
             "/bin/mosim session hook stop"
         );
-        assert_eq!(
-            hooks["mosim"]["PreToolUse"][1],
-            json!({ "matcher": "^run_command$", "hooks": [
-                { "type": "command", "command": "mosim session guard", "timeout": 10 },
-            ] })
+
+        // Idle (no message yet): the guide as a rule, nothing sent.
+        let idle = Antigravity.command(&Launch {
+            message: String::new(),
+            hook: None,
+            ..launch()
+        });
+        assert!(!idle.args.contains(&"-i".to_owned()));
+        assert!(
+            idle.args
+                .contains(&"/p/.mosim/local/sessions/s1".to_owned())
         );
 
-        // Resumed: the conversation, and no guide again.
+        // Resumed: the conversation, and the message alone.
         let resumed = Antigravity.command(&Launch {
             resume: Some("c-1".into()),
             message: "more".into(),

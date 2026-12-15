@@ -362,19 +362,19 @@ impl Harness for Codex {
                     .map(|p| format!("--image={}", p.display())),
             );
         }
-        // Codex has no system-prompt flag: the stable blocks lead the prompt.
-        // An idle session (no message yet) sends just the guide as the first prompt: Codex has no
-        // other way here to take it, and it then waits for the user to type.
-        let prompt = if launch.system.trim().is_empty() || launch.resume.is_some() {
-            launch.message.clone()
-        } else if launch.message.trim().is_empty() {
-            launch.system.trim().to_owned()
-        } else {
-            format!("{}\n\n---\n\n{}", launch.system.trim(), launch.message)
-        };
-        if !prompt.trim().is_empty() {
+        // The guide rides as developer instructions, out of the conversation: the first message is
+        // only what the user (or the job) says, and an idle session opens and waits. A JSON string
+        // is a valid TOML string, so the text arrives as written.
+        if !launch.system.trim().is_empty() {
+            args.push("-c".into());
+            args.push(format!(
+                "developer_instructions={}",
+                serde_json::to_string(&launch.system).unwrap_or_default()
+            ));
+        }
+        if !launch.message.trim().is_empty() {
             args.push("--".into());
-            args.push(prompt);
+            args.push(launch.message.clone());
         }
         CommandSpec {
             program: self.program(),
@@ -550,11 +550,29 @@ mod tests {
         assert_eq!(end.usage.cache_read, 40);
         let spec = h.command(&Launch {
             resume: Some("th_1".into()),
+            system: "# How \"Mosim\" works\n- a".into(),
             message: "again".into(),
             ..Launch::default()
         });
         assert_eq!(&spec.args[..2], &["resume", "th_1"]);
         assert_eq!(spec.args.last().map(String::as_str), Some("again"));
+        // The guide is developer instructions, never part of the message.
+        assert!(
+            spec.args
+                .contains(&r##"developer_instructions="# How \"Mosim\" works\n- a""##.to_owned())
+        );
+        // Idle (no message yet): nothing is sent, Codex waits for the user.
+        let spec = h.command(&Launch {
+            system: "# How Mosim works".into(),
+            ..Launch::default()
+        });
+        assert!(!spec.args.contains(&"--".to_owned()));
+        assert!(
+            spec.args
+                .last()
+                .unwrap()
+                .starts_with("developer_instructions=")
+        );
         assert!(!spec.args.contains(&"exec".to_owned()));
         // References ride along as images on a new conversation, never as the prompt.
         let spec = h.command(&Launch {

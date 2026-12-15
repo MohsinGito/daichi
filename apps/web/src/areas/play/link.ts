@@ -55,6 +55,8 @@ export interface Session {
   space: string | null;
   /** Situations the game can jump to (doc 18). */
   scenarios: { id: string; name: string }[];
+  /** The last Scenario Mosim asked for and whether it opened; `at` is when Mosim heard. */
+  opened: { id: string; ok: boolean; at: number } | null;
   /** Live numbers the game reports (doc 18). */
   watches: Record<string, { value: number | string | boolean | null; unit?: string }>;
   /** The selected code-made object's properties (doc 25). */

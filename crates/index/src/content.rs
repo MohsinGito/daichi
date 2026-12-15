@@ -105,19 +105,22 @@ pub fn analyze(file: &ContentFile, text: &str) -> FileFacts {
         ContentKind::Feel => format!("moment:{id}"),
         _ => String::new(),
     };
-    if let Some(recipe) = json
-        .get("recipe")
-        .and_then(Value::as_str)
-        .filter(|_| !from.is_empty())
-    {
-        cx.reference("recipe", recipe.trim_start_matches("recipe:"), Some(&from));
+    // …and the Scenario that shows it in the game (`"see": "fight.boss"`).
+    for (key, kind) in [("recipe", "recipe"), ("see", "scenario")] {
+        if let Some(to) = json
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|_| !from.is_empty())
+        {
+            cx.reference(kind, to.trim_start_matches("recipe:"), Some(&from));
+        }
     }
     facts
 }
 
 /// Analyzes one of the game's own content files (doc 30). It defines what the same file in the
 /// content folder would, and also: a screen carries its sample states (`states`), the theme its
-/// `slices`, and a file may name the Scenario that shows it in the game (`see`).
+/// `slices`.
 #[must_use]
 pub fn analyze_owned(file: &ContentFile, text: &str) -> FileFacts {
     let mut facts = analyze(file, text);
@@ -129,19 +132,6 @@ pub fn analyze_owned(file: &ContentFile, text: &str) -> FileFacts {
         facts: &mut facts,
     };
     let id = file.id.clone().unwrap_or_default();
-    let from = match file.kind {
-        ContentKind::Layout => format!("ui:{id}"),
-        ContentKind::Actor => format!("actor:{id}"),
-        ContentKind::Feel => format!("moment:{id}"),
-        _ => String::new(),
-    };
-    if let Some(see) = json
-        .get("see")
-        .and_then(Value::as_str)
-        .filter(|_| !from.is_empty())
-    {
-        cx.reference("scenario", see, Some(&from));
-    }
     if file.kind == ContentKind::Tokens
         && let Some(slices) = json.get("slices")
     {

@@ -78,4 +78,9 @@ inputs?: Record<string, { type: string; label?: string; default?: number | strin
 /**
  * Buttons that fire while it runs (`export const events`, its file's for a chapter).
  */
-events: Array<ScenarioEvent>, };
+events: Array<ScenarioEvent>, 
+/**
+ * `export const quickJump = true` (its file's for a chapter): the running game jumps to it
+ * instead of loading a fresh page.
+ */
+quickJump: boolean, };

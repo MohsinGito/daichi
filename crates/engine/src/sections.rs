@@ -164,6 +164,7 @@ builtin_sections!(
     "feel",
     "audio",
     "art",
+    "models",
     "studio",
     "liveops",
     "monetization",
@@ -445,7 +446,7 @@ mod tests {
     #[test]
     fn builtins_load_with_jobs() {
         let registry = Registry::builtin();
-        assert_eq!(registry.all().len(), 17);
+        assert_eq!(registry.all().len(), 18);
         for s in registry.all() {
             assert!(!s.manifest.jobs.is_empty(), "{}", s.manifest.id);
             assert!(s.manifest.direction.len() <= 4, "{}", s.manifest.id);

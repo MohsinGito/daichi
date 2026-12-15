@@ -162,7 +162,7 @@ export function LiveGame({
   }, [scenarios, query]);
 
   const playAt = (s: Scenario | null) => {
-    if (s) playScenarioInGame(s.id);
+    if (s) playScenarioInGame(s.id, "game", undefined, s.quickJump);
     else useGame.getState().reload("game", null);
   };
 

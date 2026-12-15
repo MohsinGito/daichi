@@ -15,7 +15,7 @@ type Tab = "scene" | "animate" | "requests";
 
 /** Animate is `moves`; old rig routes (`body`, `scene/<step>`, `outfits`) open Scene. */
 function tabOf(segment: string | undefined): Tab {
-  if (segment === "moves" || segment === "animate") return "animate";
+  if (segment === "moves" || segment === "animate" || segment === "pose") return "animate";
   if (segment === "requests") return segment;
   return "scene";
 }
@@ -71,7 +71,23 @@ export function RigDetail({ entry }: { entry: CharacterEntry }) {
           </span>
         }
         center={
-          tab === "animate" ? <div ref={setSlot} className="flex items-center gap-2" /> : undefined
+          tab === "animate" ? (
+            <span className="flex items-center gap-3">
+              <Segmented<"moves" | "pose">
+                size="sm"
+                label="Animate mode"
+                value={path[1] === "pose" ? "pose" : "moves"}
+                onChange={(m) =>
+                  navigate("characters", m === "pose" ? [entry.id, "pose"] : [entry.id, "moves"])
+                }
+                options={[
+                  { value: "moves", label: "Moves" },
+                  { value: "pose", label: "Default pose" },
+                ]}
+              />
+              <div ref={setSlot} className="flex items-center gap-2" />
+            </span>
+          ) : undefined
         }
         actions={<EditBar entry={entry} />}
       />
@@ -142,7 +158,7 @@ function EditBar({ entry }: { entry: CharacterEntry }) {
     </div>
   );
 }
-/** Where the game's copy stands: made from the moves as they are, catching up, or changed in the game. */
+/** Where the game's copy stands: made from the character as it is, or catching up. */
 function GameCopyBadge({ entry }: { entry: CharacterEntry }) {
   if (!entry.registered) return null;
   const where = entry.shippedPath ?? "";
@@ -151,16 +167,6 @@ function GameCopyBadge({ entry }: { entry: CharacterEntry }) {
       return (
         <Badge tone="info" className="ml-1" title={`Updating ${where} with the latest moves`}>
           Updating game
-        </Badge>
-      );
-    case "edited":
-      return (
-        <Badge
-          tone="warn"
-          className="ml-1"
-          title={`${where} was changed in the game, so Mosim left it alone. Replace it from the More menu.`}
-        >
-          Changed in game
         </Badge>
       );
     default:

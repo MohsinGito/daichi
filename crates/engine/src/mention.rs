@@ -57,6 +57,14 @@ pub fn describe_under(
         }
         // What a line starts with: the message's `@name`, else the ref.
         let head = label.map_or_else(|| raw.to_owned(), |l| format!("@{l}"));
+        // A game file from Assets: what it is and what uses it.
+        if let Some(entry) = raw
+            .strip_prefix("file:")
+            .and_then(|p| asset_entry(index, p).transpose())
+        {
+            let _ = write!(out, "- {head}{}", entry?);
+            continue;
+        }
         // A file, or a piece of a character being made, dragged in from its tab.
         if let Some(entry) = studio_entry(project, raw) {
             let _ = write!(out, "- {head}");
@@ -111,6 +119,53 @@ pub fn describe_under(
         out.push_str(&studio_details(project, &item.kind, &item.id));
     }
     Ok(out)
+}
+
+/// Most places an asset's entry names as its users.
+const MAX_USERS: usize = 8;
+
+/// A picture, video, sound, model or font the index lists: its kind, size and what names it
+/// (content items, or code by file and line). `None` for any other file.
+fn asset_entry(index: &Index, path: &str) -> Result<Option<String>> {
+    let path = path.trim_start_matches("./");
+    let Some(asset) = index.assets()?.into_iter().find(|a| a.path == path) else {
+        return Ok(None);
+    };
+    let mut out = format!(": {} `{path}` (", asset.kind.as_str());
+    if let (Some(w), Some(h)) = (asset.width, asset.height) {
+        let _ = write!(out, "{w}×{h}, ");
+    }
+    let _ = write!(out, "{} KB)", asset.bytes.div_ceil(1024));
+    // Content names a file as the game loads it: the end of its path.
+    let mut users: Vec<String> = Vec::new();
+    for u in index.refs_of_kind("asset")? {
+        let id = u
+            .to_ref
+            .trim_start_matches("asset:")
+            .trim_start_matches(['.', '/']);
+        if id.is_empty() || !(path == id || path.ends_with(&format!("/{id}"))) {
+            continue;
+        }
+        let user = u.from_ref.clone().unwrap_or_else(|| match u.line {
+            Some(l) => format!("{}:{l}", u.path),
+            None => u.path.clone(),
+        });
+        if !users.contains(&user) {
+            users.push(user);
+        }
+    }
+    if users.is_empty() {
+        out.push_str(", no game file names it");
+    } else {
+        let more = users.len().saturating_sub(MAX_USERS);
+        users.truncate(MAX_USERS);
+        let _ = write!(out, ", used by {}", users.join(", "));
+        if more > 0 {
+            let _ = write!(out, " and {more} more");
+        }
+    }
+    out.push('\n');
+    Ok(Some(out))
 }
 
 /// Most entries a folder lists.
@@ -765,6 +820,31 @@ mod tests {
         );
         let code = studio_entry(&project, "node:src/Fx.ts:205").unwrap();
         assert!(code.contains("made by code at `src/Fx.ts:205`"), "{code}");
+    }
+
+    #[test]
+    fn a_dragged_game_file_says_what_it_is_and_what_uses_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let project =
+            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+                .unwrap();
+        std::fs::create_dir_all(dir.path().join("public/assets/ui")).unwrap();
+        std::fs::write(dir.path().join("public/assets/ui/gem.png"), b"x").unwrap();
+        let ui = project.content_dir().join("ui");
+        std::fs::create_dir_all(&ui).unwrap();
+        std::fs::write(
+            ui.join("shop.layout.json"),
+            r#"{ "root": { "type": "image", "image": "ui/gem.png" } }"#,
+        )
+        .unwrap();
+        let mut index = Index::open(&project).unwrap();
+        index.rebuild().unwrap();
+        let refs = vec!["Gem\tfile:public/assets/ui/gem.png".to_owned()];
+        let text = describe(&project, &index, &refs).unwrap();
+        assert!(
+            text.contains("- @Gem: image `public/assets/ui/gem.png` (1 KB), used by ui:shop"),
+            "{text}"
+        );
     }
 
     #[test]

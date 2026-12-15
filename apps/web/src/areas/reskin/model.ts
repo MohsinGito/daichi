@@ -100,11 +100,11 @@ export const STEP_ORDER = Object.keys(STEP_INFO) as StepId[];
 
 /** Where each group of What's in the game opens. */
 export const GROUP_OPENS: Record<string, { area: string; label: string; bottom?: string }> = {
-  art: { area: "play", label: "Art", bottom: "art" },
+  art: { area: "assets", label: "Assets" },
   characters: { area: "characters", label: "Animation" },
   kit: { area: "play", label: "Kits", bottom: "kits" },
   words: { area: "play", label: "Screens", bottom: "screens" },
-  sounds: { area: "play", label: "Audio", bottom: "audio" },
+  sounds: { area: "assets", label: "Assets" },
   story: { area: "design", label: "Design" },
   pace: { area: "play", label: "Configs" },
   screens: { area: "play", label: "Screens", bottom: "screens" },

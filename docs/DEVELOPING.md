@@ -33,7 +33,7 @@ that keep their content in `.mosim/content/` and import `@mosim/runtime`.
   learned lines agents propose with `mosim direction learn` and the user accepts.
 - **Sections.** Every area has a manifest, an agent skill and jobs, each run by the coding or art agent.
   `mosim init`/`install` puts the skills in `.claude/skills/`, one short block in `CLAUDE.md`, and
-  permission rules that block reading build output and any release command.
+  permission rules that skip reading build output and Mosim's own state.
 - **Brief compiler.** Core guide, game card, Direction, section (cached prefix), then the target with
   its uses, goldens and lint, then the task. About 1.6k tokens for a UI tweak; budget 4k.
 - **Free checks.** Gate (the game's own commands), schema, refs and a static UI lint over every

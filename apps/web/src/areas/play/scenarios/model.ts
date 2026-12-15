@@ -4,18 +4,27 @@ import type { Scenario } from "@/generated/Scenario";
 import type { ScenarioTrace } from "@/generated/ScenarioTrace";
 import { isCell } from "../configs/model";
 
-/** Where a Scenario shows, by its top folder: `feel/`, `gameplay/`, else a screen. */
-export type ScenarioKind = "screens" | "feel" | "gameplay";
+/** Where a Scenario shows, by its top folder: `gameplay/`, `vfx/`, else a screen. */
+export type ScenarioKind = "screens" | "gameplay" | "vfx";
+
+const KINDS: readonly string[] = ["screens", "gameplay", "vfx"];
 
 export function scenarioKind(s: Scenario): ScenarioKind {
-  const top = s.group?.split("/")[0];
-  return top === "feel" || top === "gameplay" ? top : "screens";
+  const top = s.group?.split("/")[0] ?? "";
+  return top !== "screens" && KINDS.includes(top) ? (top as ScenarioKind) : "screens";
 }
+
+/** What each kind is called. */
+export const KIND_NAME: Record<ScenarioKind, string> = {
+  gameplay: "Gameplay",
+  screens: "Screens",
+  vfx: "VFX",
+};
 
 /** Its folders inside where it shows: `gameplay/fights` → `["fights"]`, `store` → `["store"]`. */
 export function scenarioDirs(s: Scenario): string[] {
   const d = s.group ? s.group.split("/") : [];
-  return d[0] === "feel" || d[0] === "gameplay" || d[0] === "screens" ? d.slice(1) : d;
+  return KINDS.includes(d[0] ?? "") ? d.slice(1) : d;
 }
 
 export type ScenarioFilter = "all" | ScenarioKind;
@@ -50,9 +59,7 @@ export function groupScenarios(
     if (filter !== "all" && scenarioKind(s) !== filter) continue;
     if (q && !hit(s) && !chaptersOf(list, s.id).some(hit)) continue;
     const kind = scenarioKind(s);
-    const name =
-      scenarioDirs(s)[0] ??
-      (kind === "gameplay" ? "Gameplay" : kind === "feel" ? "Feel" : "Screens");
+    const name = scenarioDirs(s)[0] ?? KIND_NAME[kind];
     groups.set(name, [...(groups.get(name) ?? []), s]);
   }
   return [...groups.entries()]

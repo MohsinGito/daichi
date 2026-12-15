@@ -65,12 +65,6 @@ fn session_settings(launch: &Launch) -> Value {
             "hooks": [{ "type": "command", "command": hook, "timeout": 10 }],
         }));
     }
-    if let Some(hook) = &launch.guard_hook {
-        pre_tool.push(json!({
-            "matcher": "Bash",
-            "hooks": [{ "type": "command", "command": hook, "timeout": 10 }],
-        }));
-    }
     if !pre_tool.is_empty() {
         hooks.insert("PreToolUse".into(), Value::Array(pre_tool));
     }
@@ -164,8 +158,7 @@ impl Harness for ClaudeCode {
     fn command(&self, launch: &Launch) -> CommandSpec {
         let settings_path = launch.session_dir.join("claude-settings.json");
         let settings = session_settings(launch);
-        // Auto mode: it decides tool calls itself instead of stopping to ask the user. The deny
-        // rules and the guard hook still block what Mosim never allows.
+        // Auto mode: it decides tool calls itself instead of stopping to ask the user.
         let mut args: Vec<String> = vec!["--permission-mode".into(), "auto".into()];
         args.push("--settings".into());
         args.push(settings_path.display().to_string());
@@ -475,16 +468,14 @@ mod tests {
             ..Launch::default()
         });
         assert_eq!(resumed.args.last().map(String::as_str), Some("abc"));
-        let guarded = h.command(&Launch {
+        let snap = h.command(&Launch {
             snapshot_hook: Some("mosim session snapshot".into()),
-            guard_hook: Some("mosim session guard".into()),
             ..Launch::default()
         });
-        let settings: serde_json::Value = serde_json::from_str(&guarded.files[0].1).unwrap();
+        let settings: serde_json::Value = serde_json::from_str(&snap.files[0].1).unwrap();
         let pre = settings["hooks"]["PreToolUse"].as_array().unwrap();
-        assert_eq!(pre.len(), 2);
-        assert_eq!(pre[1]["matcher"], "Bash");
-        assert_eq!(pre[1]["hooks"][0]["command"], "mosim session guard");
+        assert_eq!(pre.len(), 1);
+        assert_eq!(pre[0]["hooks"][0]["command"], "mosim session snapshot");
         // A folder the user dropped is read where it is.
         let reads = h.command(&Launch {
             read_dirs: vec!["/study/.mosim".into()],

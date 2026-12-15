@@ -188,16 +188,12 @@ pub struct Launch {
     pub agent_dir: Option<PathBuf>,
     /// Commands the agent may run without asking (Mosim's own CLI, the game's scripts).
     pub allow: Vec<String>,
-    /// Commands it must never run.
+    /// Tool calls it skips (reads of build output and Mosim's own state).
     pub deny: Vec<String>,
     /// A command that snapshots a file before a write tool runs (it reads the tool call as
     /// JSON on stdin). Harnesses with pre-tool hooks install it; the runner also snapshots
     /// from the event stream for those without.
     pub snapshot_hook: Option<String>,
-    /// A command that checks a shell call against the release guard before it runs (tool call
-    /// as JSON on stdin, exit 2 blocks it). Harnesses with pre-tool hooks install it; the
-    /// runner also stops a session whose stream shows a blocked command.
-    pub guard_hook: Option<String>,
     /// `mosim session hook` as argv: harnesses append the hook kind and register it for their
     /// session start, prompt and turn end events. `None` in tests (the fake CLI writes
     /// `hooks.jsonl` itself).

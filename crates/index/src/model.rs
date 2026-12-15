@@ -161,6 +161,7 @@ pub enum AssetKind {
     Audio,
     Model,
     Font,
+    Video,
 }
 
 impl AssetKind {
@@ -171,6 +172,7 @@ impl AssetKind {
             Self::Audio => "audio",
             Self::Model => "model",
             Self::Font => "font",
+            Self::Video => "video",
         }
     }
 
@@ -180,6 +182,7 @@ impl AssetKind {
             "audio" => Self::Audio,
             "model" => Self::Model,
             "font" => Self::Font,
+            "video" => Self::Video,
             _ => Self::Image,
         }
     }

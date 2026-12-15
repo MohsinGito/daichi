@@ -120,7 +120,7 @@ export function registerScenarios(
   const runners = new Map<string, (inputs?: Inputs) => Promise<void>>();
   const modules = new Map<string, () => Promise<ScenarioModule>>();
   // What it uses is noted from its start until a little after `run` settles (doc 29).
-  const traced = (id: string, label: string, body: () => Promise<unknown>) => {
+  const traced = (id: string, body: () => Promise<unknown>) => {
     const run = trace.begin(id);
     return body()
       .then(() => {
@@ -128,8 +128,8 @@ export function registerScenarios(
       })
       .catch((err) => {
         trace.end(run);
-        if (err instanceof Superseded) return;
-        console.error(`[mosim] scenario "${label}" failed`, err);
+        // A newer pick replaced it; any other failure is the caller's to report.
+        if (!(err instanceof Superseded)) throw err;
       });
   };
   const addChapters = (id: string, m: ScenarioModule) => {
@@ -137,7 +137,7 @@ export function registerScenarios(
       if (!CHAPTER_KEY.test(key) || typeof ch?.run !== "function") continue;
       const cid = `${id}.${key}`;
       const go = (inputs?: Inputs) =>
-        traced(cid, cid, async () => ch.run(game as never, kit(), withDefaults(m.inputs, inputs)));
+        traced(cid, async () => ch.run(game as never, kit(), withDefaults(m.inputs, inputs)));
       runners.set(cid, go);
       probes.scenario(cid, { name: ch.name || key }, go);
     }
@@ -153,7 +153,7 @@ export function registerScenarios(
     if (!id) continue;
     modules.set(id, load);
     const start = (inputs?: Inputs) =>
-      traced(id, path, async () => {
+      traced(id, async () => {
         const m = await load();
         if (typeof m.run !== "function") throw new Error(`${path} doesn't export run`);
         await m.run(game as never, kit(), withDefaults(m.inputs, inputs));

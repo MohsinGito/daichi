@@ -10,6 +10,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  Field,
   IconButton,
   Input,
   Menu,
@@ -18,6 +19,8 @@ import {
   PanelHead,
   Popover,
   SearchInput,
+  Segmented,
+  Slider,
 } from "@/kit";
 import { AlertTriangle, CheckIcon, GlobeIcon, PlusIcon, TrashIcon } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
@@ -516,13 +519,19 @@ interface Made {
   problems: string[];
 }
 
+/** How a design is exported: which versions, file type, quality and scale. */
+export interface ExportOpts {
+  /** Default: every version. */
+  versions?: View[];
+  /** Default: the first type each size takes. */
+  type?: string;
+  quality?: number;
+  scale?: number;
+}
+
 /**
- * Exports every size of every version of the design: one file each, in the first file type the
- * size takes, checked against its rules (exact size, file type, file size).
- */
-/**
- * Draws every size in `sizes` (default all) of every version of the design: one file each, in
- * the first file type the size takes, checked against its rules (exact size, file type, size).
+ * Draws every size in `sizes` (default all) of the asked versions of the design (default all):
+ * one file each, checked against the size's rules (exact size, file type, file size).
  */
 export async function designFiles(
   engine: PictureEngine,
@@ -530,14 +539,16 @@ export async function designFiles(
   format: PictureFormat | null,
   stem: string,
   sizes = sizesOf(doc, mainName(doc, format)),
+  opts: ExportOpts = {},
   onEach?: (done: number) => void,
 ): Promise<{ files: { name: string; blob: Blob }[]; made: Made[] }> {
-  const versions = allVersions(doc);
+  const versions = opts.versions ?? allVersions(doc);
+  const scale = opts.scale ?? 1;
   const files: { name: string; blob: Blob }[] = [];
   const out: Made[] = [];
   for (const s of sizes) {
     const rule = ruleOf(format, s.id, s.width, s.height);
-    const type = TYPES[rule?.types.find((t) => TYPES[t]) ?? "png"] ?? TYPES.png;
+    const type = TYPES[opts.type ?? rule?.types.find((t) => TYPES[t]) ?? "png"] ?? TYPES.png;
     if (!type) continue;
     const opaque = rule?.opaque || type.mime === "image/jpeg";
     for (const v of versions) {
@@ -545,13 +556,14 @@ export async function designFiles(
       const { blob } = await engine.ask<"export">({
         t: "exportDoc",
         doc: shown,
-        scale: 1,
+        scale,
         type: type.mime,
-        ...(type.mime === "image/png" ? {} : { quality: 0.92 }),
+        ...(type.mime === "image/png" ? {} : { quality: opts.quality ?? 0.92 }),
         ...(opaque && !doc.background ? { background: "#ffffff" } : {}),
       });
       const vn = versionName(doc, v);
-      const file = `${stem}-${s.id ?? "main"}${vn ? `-${vn}` : ""}.${type.ext}`;
+      const at = scale !== 1 ? `@${scale}x` : "";
+      const file = `${stem}-${s.id ?? "main"}${vn ? `-${vn}` : ""}${at}.${type.ext}`;
       files.push({ name: file, blob });
       out.push({
         name: file,
@@ -559,8 +571,8 @@ export async function designFiles(
         bytes: blob.size,
         problems: rule
           ? fileProblems(rule, {
-              width: shown.width,
-              height: shown.height,
+              width: Math.round(shown.width * scale),
+              height: Math.round(shown.height * scale),
               type: type.ext,
               bytes: blob.size,
             })
@@ -572,6 +584,12 @@ export async function designFiles(
   return { files, made: out };
 }
 
+const SCALES = ["0.5", "1", "2", "3"] as const;
+
+/**
+ * Export, like a picture app's "Export as": the size you're looking at (tick more if you want),
+ * this version or every one, the file type, quality and scale. Files go to Studio's Exports.
+ */
 export function DesignExport({
   doc,
   name,
@@ -580,6 +598,7 @@ export function DesignExport({
   engine,
   exportFiles,
   format,
+  view,
 }: {
   doc: PicDoc;
   name: string;
@@ -588,26 +607,41 @@ export function DesignExport({
   engine: PictureEngine;
   exportFiles: (files: { name: string; blob: Blob }[]) => Promise<string[]>;
   format: PictureFormat | null;
+  /** What's shown in the editor: its size starts ticked, its version is "this one". */
+  view: View;
 }) {
   const sizes = sizesOf(doc, mainName(doc, format));
   const versions = allVersions(doc);
+  const key = (id: string | null) => id ?? "main";
+  const shownKey = key(view.board);
+  const shownRule = (() => {
+    const s = sizes.find((x) => key(x.id) === shownKey);
+    return s ? ruleOf(format, s.id, s.width, s.height) : null;
+  })();
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [every, setEvery] = useState<"one" | "all">("one");
+  const [type, setType] = useState("png");
+  const [quality, setQuality] = useState(0.9);
+  const [scale, setScale] = useState<(typeof SCALES)[number]>("1");
   const [busy, setBusy] = useState<{ done: number; of: number } | null>(null);
   const [made, setMade] = useState<Made[] | null>(null);
-  const key = (id: string | null) => id ?? "main";
   // biome-ignore lint/correctness/useExhaustiveDependencies: start over each time it opens
   useEffect(() => {
     if (!open) return;
-    setPicked(new Set(sizes.map((s) => key(s.id))));
+    setPicked(new Set([shownKey]));
+    setType(shownRule?.types.find((t) => TYPES[t]) ?? "png");
     setMade(null);
   }, [open]);
   const chosen = sizes.filter((s) => picked.has(key(s.id)));
-  const count = chosen.length * versions.length;
+  const which = every === "all" ? versions : [{ ...view, board: null }];
+  const count = chosen.length * which.length;
+  const k = Number(scale);
   const stem = name.replace(/[^A-Za-z0-9_.-]+/g, "-").replace(/^[-.]+/, "") || "design";
   const run = async () => {
     setBusy({ done: 0, of: count });
     try {
-      const { files, made: out } = await designFiles(engine, doc, format, stem, chosen, (n) =>
+      const opts = { versions: which, type, quality, scale: k };
+      const { files, made: out } = await designFiles(engine, doc, format, stem, chosen, opts, (n) =>
         setBusy({ done: n, of: count }),
       );
       const written = await exportFiles(files);
@@ -626,12 +660,8 @@ export function DesignExport({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Export every size"
-      description={
-        versions.length > 1
-          ? `${versions.length} versions × the sizes you pick. Files go to Studio, in Exports.`
-          : "Files go to Studio, in Exports."
-      }
+      title="Export"
+      description="Files go to Studio, in Exports."
       footer={
         made ? (
           <Button variant="primary" onClick={() => onOpenChange(false)}>
@@ -688,54 +718,100 @@ export function DesignExport({
           </div>
         </div>
       ) : (
-        <div className="grid max-h-80 gap-0.5 overflow-auto" data-scroll>
-          {sizes.map((s) => {
-            const rule = ruleOf(format, s.id, s.width, s.height);
-            const on = picked.has(key(s.id));
-            return (
-              <button
-                key={key(s.id)}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  const next = new Set(picked);
-                  if (on) next.delete(key(s.id));
-                  else next.add(key(s.id));
-                  setPicked(next);
-                }}
-                className={cn(
-                  "flex items-center gap-2 rounded-[var(--radius-small)] px-2 py-1.5 text-left text-xs",
-                  on ? "bg-selected text-fg" : "text-muted hover:bg-surface-3",
-                )}
-              >
-                <span
-                  className={cn(
-                    "grid size-4 shrink-0 place-items-center rounded-[3px] border",
-                    on ? "border-accent bg-accent text-white" : "border-line-2",
-                  )}
-                >
-                  {on ? <CheckIcon aria-hidden className="size-3" /> : null}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {s.name}{" "}
-                  <span className="text-faint">
-                    · {s.width}×{s.height}
-                  </span>
-                </span>
-                <span className="truncate text-2xs text-faint">
-                  {rule
-                    ? [
-                        rule.group,
-                        rule.types.join("/"),
-                        rule.maxBytes !== null ? `max ${kb(rule.maxBytes)}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "your own size"}
-                </span>
-              </button>
-            );
-          })}
+        <div className="grid gap-3">
+          <Field label="Format">
+            <Segmented
+              label="Format"
+              value={type}
+              onChange={setType}
+              options={Object.keys(TYPES).map((t) => ({ value: t, label: t.toUpperCase() }))}
+            />
+          </Field>
+          {type !== "png" ? (
+            <Field label={`Quality ${Math.round(quality * 100)}%`}>
+              <Slider
+                label="Quality"
+                value={quality}
+                min={0.4}
+                max={1}
+                step={0.01}
+                onChange={setQuality}
+              />
+            </Field>
+          ) : null}
+          <Field label="Scale">
+            <Segmented
+              label="Scale"
+              value={scale}
+              onChange={setScale}
+              options={SCALES.map((v) => ({ value: v, label: `${v}x` }))}
+            />
+          </Field>
+          {versions.length > 1 ? (
+            <Field label="Versions">
+              <Segmented
+                label="Versions"
+                value={every}
+                onChange={setEvery}
+                options={[
+                  { value: "one", label: "This one" },
+                  { value: "all", label: `All ${versions.length}` },
+                ]}
+              />
+            </Field>
+          ) : null}
+          <Field label="Sizes">
+            <div className="grid max-h-64 gap-0.5 overflow-auto" data-scroll>
+              {sizes.map((s) => {
+                const rule = ruleOf(format, s.id, s.width, s.height);
+                const on = picked.has(key(s.id));
+                return (
+                  <button
+                    key={key(s.id)}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      const next = new Set(picked);
+                      if (on) next.delete(key(s.id));
+                      else next.add(key(s.id));
+                      setPicked(next);
+                    }}
+                    className={cn(
+                      "flex items-center gap-2 rounded-[var(--radius-small)] px-2 py-1.5 text-left text-xs",
+                      on ? "bg-selected text-fg" : "text-muted hover:bg-surface-3",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "grid size-4 shrink-0 place-items-center rounded-[3px] border",
+                        on ? "border-accent bg-accent text-white" : "border-line-2",
+                      )}
+                    >
+                      {on ? <CheckIcon aria-hidden className="size-3" /> : null}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {s.name}{" "}
+                      <span className="text-faint">
+                        · {Math.round(s.width * k)}×{Math.round(s.height * k)}
+                        {key(s.id) === shownKey ? " · showing" : ""}
+                      </span>
+                    </span>
+                    <span className="truncate text-2xs text-faint">
+                      {rule
+                        ? [
+                            rule.group,
+                            rule.types.join("/"),
+                            rule.maxBytes !== null ? `max ${kb(rule.maxBytes)}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : "your own size"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
         </div>
       )}
     </Dialog>

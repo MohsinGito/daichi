@@ -219,6 +219,7 @@ import type { RecipeParams } from "./RecipeParams";
 import type { RecipeState } from "./RecipeState";
 import type { RecordSettings } from "./RecordSettings";
 import type { ReferenceRig } from "./ReferenceRig";
+import type { RefsParams } from "./RefsParams";
 import type { Release } from "./Release";
 import type { ReleaseCreateParams } from "./ReleaseCreateParams";
 import type { ReleaseIdParams } from "./ReleaseIdParams";
@@ -323,6 +324,7 @@ export interface RpcMethods {
   "index.where": { params: WhereParams; result: WhereResult };
   "index.uses": { params: UsesParams; result: Array<Usage> };
   "index.assets": { params: ProjectRef; result: Array<Asset> };
+  "index.refs": { params: RefsParams; result: Array<Usage> };
   "file.read": { params: FileParams; result: FileText };
   "code.files": { params: ProjectRef; result: CodeFiles };
   "code.dir": { params: CodeDirParams; result: Array<CodeEntry> };
@@ -418,6 +420,7 @@ export interface RpcMethods {
   "studio.setRecordSettings": { params: StudioRecordSettingsParams; result: RecordSettings };
   "studio.saveReplay": { params: StudioSaveReplayParams; result: string };
   "studio.rename": { params: StudioRenameParams; result: string };
+  "studio.importGameFile": { params: FileParams; result: string };
   "studio.formats": { params: Empty; result: Array<StudioFormat> };
   "playable.networks": { params: Empty; result: Array<Network> };
   "playable.create": { params: PlayableCreateParams; result: PlayableState };

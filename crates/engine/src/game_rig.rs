@@ -4,25 +4,22 @@
 //! game keeps it among its own files, wherever it already is, else in [`GAME_DIR`].
 //!
 //! The file names its sources and carries their fingerprint (`"mosim": { "from", "source" }`),
-//! so Mosim can tell a copy that is current from one behind its sources. Beside the sources,
-//! [`RECORD`] keeps the fingerprint of the file as Mosim last wrote it, so a copy edited in the
-//! game is noticed instead of overwritten.
+//! so Mosim can tell a copy that is current from one behind its sources. The file is Mosim's
+//! output: every change to the sources bakes it again, so a change made in the file itself is
+//! lost at the next save. Size and the like belong in the sources (`atlasScale` in
+//! `character.json`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use mosim_project::Project;
 use mosim_project::content::ContentKind;
-use mosim_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-use crate::error::Result;
-
 /// Where a game not on `@mosim/runtime` gets a character it doesn't have yet.
 pub const GAME_DIR: &str = "src/characters";
-/// Beside the character's sources: the game file Mosim last wrote and that file's fingerprint.
-const RECORD: &str = "in-game.json";
 /// The sources a bake reads, in the character's folder. Renders and films stay out: they don't
 /// change what the game plays.
 const SOURCES: [&str; 4] = ["body.json", "mixes.json", "moves", "parts"];
@@ -36,14 +33,6 @@ pub enum GameCopy {
     Current,
     /// The sources changed since; the next bake brings it up to date.
     Behind,
-    /// Changed in the game since Mosim wrote it; Mosim leaves it until asked to bake again.
-    Edited,
-}
-
-#[derive(Debug, Default, Serialize, Deserialize)]
-struct Record {
-    file: String,
-    fingerprint: String,
 }
 
 fn hex(digest: &[u8]) -> String {
@@ -52,10 +41,6 @@ fn hex(digest: &[u8]) -> String {
         let _ = write!(s, "{b:02x}");
         s
     })
-}
-
-fn fingerprint(bytes: &[u8]) -> String {
-    hex(&Sha256::digest(bytes))
 }
 
 fn character_dir(project: &Project, id: &str) -> PathBuf {
@@ -121,6 +106,13 @@ pub fn source_fingerprint(project: &Project, id: &str) -> String {
         hash.update(&bytes);
         hash.update([0]);
     }
+    // The picture size in `character.json` changes the bake too (the rest of that file doesn't).
+    let scale = mosim_project::fsutil::read_json::<serde_json::Value>(&dir.join("character.json"))
+        .ok()
+        .and_then(|v| v.get("atlasScale").cloned());
+    if let Some(scale) = scale {
+        hash.update(format!("atlasScale={scale}").as_bytes());
+    }
     hex(&hash.finalize())
 }
 
@@ -155,30 +147,10 @@ pub fn stamp(project: &Project, id: &str, text: &str) -> String {
     format!("{{\"mosim\":{head}{sep}{rest}")
 }
 
-/// Notes the game's copy as Mosim just wrote it.
-pub fn remember(project: &Project, id: &str, file: &Path) -> Result<()> {
-    let bytes = std::fs::read(file).map_err(|e| mosim_project::Error::io(file, e))?;
-    let record = Record {
-        file: project.relative(file).unwrap_or_default(),
-        fingerprint: fingerprint(&bytes),
-    };
-    fsutil::write_json(&character_dir(project, id).join(RECORD), &record)?;
-    Ok(())
-}
-
-/// Forgets the game's copy (it left the game).
-pub fn forget(project: &Project, id: &str) {
-    let _ = std::fs::remove_file(character_dir(project, id).join(RECORD));
-}
-
 /// How the game's copy at `file` compares with `id`'s sources (`None` when there is no copy).
 #[must_use]
 pub fn compare(project: &Project, id: &str, file: &Path) -> Option<GameCopy> {
     let bytes = std::fs::read(file).ok()?;
-    let record: Option<Record> = fsutil::read_json(&character_dir(project, id).join(RECORD)).ok();
-    if record.is_some_and(|r| r.fingerprint != fingerprint(&bytes)) {
-        return Some(GameCopy::Edited);
-    }
     let made_from = stamped_source(&bytes);
     Some(
         if made_from.as_deref() == Some(&*source_fingerprint(project, id)) {
@@ -205,8 +177,7 @@ fn stamped_source(bytes: &[u8]) -> Option<String> {
 }
 
 /// Character files a game not on `@mosim/runtime` can't play yet: it has no character player
-/// beside its content loader. A copy changed in the game is noted too, since Mosim stopped
-/// keeping it in step.
+/// beside its content loader.
 #[must_use]
 pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
     use crate::checks::{Issue, Severity};
@@ -229,21 +200,6 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
             ..Issue::default()
         });
     }
-    for (id, file) in &game {
-        if compare(project, id, file) == Some(GameCopy::Edited) {
-            out.push(Issue {
-                severity: Severity::Info,
-                code: "character.edited-in-game".into(),
-                message: format!(
-                    "{id}.rig.json was changed in the game, so Mosim stopped updating it; edit the \
-                     character in Mosim and replace the game's copy (`mosim anim bake {id}`)"
-                ),
-                path: project.relative(file),
-                r#ref: Some(format!("character:{id}")),
-                ..Issue::default()
-            });
-        }
-    }
     out
 }
 
@@ -264,7 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn the_stamp_tells_current_behind_and_edited_apart() {
+    fn the_stamp_tells_current_from_behind() {
         let (_dir, project) = plain_game();
         let file = path(&project, "wren");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -273,7 +229,6 @@ mod tests {
         assert_eq!(json["mosim"]["from"], ".mosim/characters/wren");
         assert!(json["joints"].is_array());
         std::fs::write(&file, &text).unwrap();
-        remember(&project, "wren", &file).unwrap();
         assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Current));
 
         // A move changed in Mosim: the copy is behind.
@@ -281,16 +236,23 @@ mod tests {
         std::fs::write(moves.join("idle.move.json"), "{\"keys\":[]}").unwrap();
         assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Behind));
 
-        // Changed in the game: noticed, whatever the sources say.
-        std::fs::write(&file, text.replace("\"joints\":[]", "\"joints\":[1]")).unwrap();
-        assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Edited));
-
         // A bake writes it again and it is current.
         let text = stamp(&project, "wren", "{}");
         std::fs::write(&file, &text).unwrap();
-        remember(&project, "wren", &file).unwrap();
         assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Current));
         assert!(serde_json::from_str::<serde_json::Value>(&text).is_ok());
+
+        // The copy changed by hand is still made from the same sources: the next save bakes over it.
+        std::fs::write(&file, text.replace('{', "{\"x\":1,")).unwrap();
+        assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Current));
+
+        // Its picture size lives in character.json: changing it makes the copy behind.
+        std::fs::write(
+            project.meta_dir().join("characters/wren/character.json"),
+            "{\"atlasScale\":0.5}",
+        )
+        .unwrap();
+        assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Behind));
 
         // No character player beside a content loader yet: said, with the fix.
         let codes = |p: &Project| findings(p).into_iter().map(|i| i.code).collect::<Vec<_>>();

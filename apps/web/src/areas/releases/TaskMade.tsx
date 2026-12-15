@@ -17,8 +17,8 @@ import { TaskPictures } from "./TaskPictures";
 const useTaskGame = create<{ open: boolean }>(() => ({ open: false }));
 
 /** Plays a Scenario in the live game in the corner of the tasks canvas, opening it. */
-function playHere(id: string) {
-  playScenarioInGame(id);
+function playHere(s: Scenario) {
+  playScenarioInGame(s.id, "game", undefined, s.quickJump);
   useTaskGame.setState({ open: true });
 }
 
@@ -80,7 +80,7 @@ function Tiles({ items }: { items: Scenario[] }) {
           <li key={s.id} className="grid min-w-0 content-start gap-1.5">
             <button
               type="button"
-              onClick={() => playHere(s.id)}
+              onClick={() => playHere(s)}
               title="Play"
               className="group relative aspect-[2/1] overflow-hidden rounded-[var(--radius-card)] border border-line bg-bg outline-none transition-[border-color] duration-[var(--dur-fast)] hover:border-line-2 focus-visible:ring-2 focus-visible:ring-accent"
             >

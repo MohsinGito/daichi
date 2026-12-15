@@ -8,7 +8,16 @@ import { useConfigs, useContent, useKit, useProjectId } from "@/data/project";
 import type { Scenario } from "@/generated/Scenario";
 import type { ScenarioEvent } from "@/generated/ScenarioEvent";
 import type { Shown } from "@/generated/Shown";
-import { Button, IconButton, InspectorSection, PanelHead, Slider, Spinner, Tooltip } from "@/kit";
+import {
+  Button,
+  IconButton,
+  InspectorSection,
+  PanelHead,
+  SearchInput,
+  Slider,
+  Spinner,
+  Tooltip,
+} from "@/kit";
 import {
   ArrowLeft,
   Check,
@@ -39,15 +48,7 @@ import { LAYER_TONE } from "../feel/model";
 import { patchContent, type Session, sendLink, useContentFile, useFileOf } from "../link";
 import { scenarioPicture, useScenariosState } from "../ScenarioTiles";
 import { chaptersOf, knobsUsed, noteOf, scenarioName } from "./model";
-import { scenarioTone } from "./ScenarioList";
 import { referAgent, useScenarioInputs, useScenarioPick } from "./store";
-
-const STATUS: Record<Scenario["play"], string> = {
-  works: "works",
-  broken: "broken",
-  "looks-different": "looks different",
-  "not-checked": "not checked",
-};
 
 /** The layers of a feel file that are objects. */
 function layersOf(feel: JsonObject | undefined): JsonObject[] {
@@ -215,23 +216,20 @@ function ScenarioPanel({
   onReplay: () => void;
   onSelect: (id: string) => void;
 }) {
-  const project = useProjectId();
   const list = useScenariosState()?.scenarios ?? [];
   const fileId = s.chapterOf ?? s.id;
   const file = list.find((x) => x.id === fileId) ?? s;
   const chapters = chaptersOf(list, fileId);
+  const project = useProjectId();
   const live = Boolean(session?.connected);
-  const tone = scenarioTone(s);
   const problems = [...s.problems.map((p) => p.message), ...s.playProblems];
-  const note = noteOf(s.trace);
   const moments = s.trace?.moments ?? [];
   const setPick = useScenarioPick((p) => p.setPick);
   const picture = project ? scenarioPicture(project, s) : undefined;
-  const name = scenarioName(file);
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
-      {/* The situation itself, big: its picture, name and how it's doing. */}
-      <div className="relative h-28 w-full overflow-hidden border-b border-line bg-surface">
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* The situation itself: just its picture, in a slim strip. */}
+      <div className="dot-grid relative h-20 w-full shrink-0 overflow-hidden border-b border-line bg-surface">
         {picture ? (
           <img
             src={picture}
@@ -239,10 +237,7 @@ function ScenarioPanel({
             draggable={false}
             className="absolute inset-0 size-full object-cover"
           />
-        ) : (
-          <div className="dot-grid absolute inset-0" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
+        ) : null}
         <Tooltip content="Open the agent's terminal with this scenario in it">
           <button
             type="button"
@@ -253,18 +248,9 @@ function ScenarioPanel({
             <SquareTerminal aria-hidden className="size-3.5" />
           </button>
         </Tooltip>
-        <div className="absolute inset-x-0 bottom-0 grid gap-0.5 px-3 pb-2.5">
-          <span className="flex items-center gap-1.5 text-2xs text-muted">
-            <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
-            {s.link === "broken" ? "Broken" : STATUS[s.play]}
-            {s.chapterOf ? <span className="text-faint">· {scenarioName(s)}</span> : null}
-          </span>
-          <h2 className="truncate text-base leading-tight font-semibold text-fg">{name}</h2>
-          {note && note !== name ? <p className="truncate text-xs text-muted">{note}</p> : null}
-        </div>
       </div>
       {problems.length > 0 ? (
-        <div className="m-3.5 mb-0 grid gap-1.5 rounded-[var(--radius-card)] bg-bad/10 p-3">
+        <div className="m-3.5 mb-0 grid shrink-0 gap-1.5 rounded-[var(--radius-card)] bg-bad/10 p-3">
           {problems.slice(0, 3).map((p) => (
             <span key={p} className="text-xs text-bad">
               {p}
@@ -272,56 +258,56 @@ function ScenarioPanel({
           ))}
         </div>
       ) : null}
+      {/* Jump to gets up to half the panel while settings sit below; with nothing below it takes it all. */}
       {chapters.length > 0 ? (
-        <Section title="Jump to" icon={Film}>
-          <Beats
-            beats={[file, ...chapters]}
-            current={s.id}
-            first={file.id}
-            onPick={(id) => (id === s.id ? onReplay() : onSelect(id))}
-          />
-        </Section>
+        <div className="max-h-1/2 shrink-0 overflow-auto [&:has(+:empty)]:max-h-none [&:has(+:empty)]:flex-1">
+          <Section title="Jump to" icon={Film}>
+            <Beats
+              beats={[file, ...chapters]}
+              current={s.id}
+              first={file.id}
+              onPick={(id) => (id === s.id ? onReplay() : onSelect(id))}
+            />
+          </Section>
+        </div>
       ) : null}
-      <StartWith scenario={s} onReplay={onReplay} />
-      {s.events.length > 0 ? (
-        <Section title="Events" icon={Zap}>
-          {!live ? <span className="text-xs text-faint">Play the game to fire these.</span> : null}
-          <div className="grid grid-cols-2 gap-2">
-            {s.events.map((e) => (
-              <EventTile key={e.id} event={e} live={live} />
-            ))}
-          </div>
-        </Section>
-      ) : null}
-      {moments.length > 0 ? (
-        <Section title="Moments" icon={Sparkles}>
-          <div className="flex flex-wrap gap-1.5">
-            {moments.map((m) => (
-              <button
-                key={m}
-                type="button"
-                {...dragRef(`moment:${m}`, m)}
-                onClick={() => setPick(`moment:${m}`)}
-                className="flex h-7 items-center gap-1 rounded-full border border-line-2 bg-surface pr-2 pl-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
-              >
-                {m}
-                <ChevronRight aria-hidden className="size-3 text-faint" />
-              </button>
-            ))}
-          </div>
-        </Section>
-      ) : null}
-      <Settings scenario={s} session={session} />
+      <div className="min-h-0 flex-1 overflow-auto empty:hidden">
+        <StartWith scenario={s} onReplay={onReplay} />
+        {s.events.length > 0 ? (
+          <Section title="Events" icon={Zap}>
+            {!live ? (
+              <span className="text-xs text-faint">Play the game to fire these.</span>
+            ) : null}
+            <div className="grid grid-cols-2 gap-2">
+              {s.events.map((e) => (
+                <EventTile key={e.id} event={e} live={live} />
+              ))}
+            </div>
+          </Section>
+        ) : null}
+        {moments.length > 0 ? (
+          <Section title="Moments" icon={Sparkles}>
+            <div className="flex flex-wrap gap-1.5">
+              {moments.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  {...dragRef(`moment:${m}`, m)}
+                  onClick={() => setPick(`moment:${m}`)}
+                  className="flex h-7 items-center gap-1 rounded-full border border-line-2 bg-surface pr-2 pl-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
+                >
+                  {m}
+                  <ChevronRight aria-hidden className="size-3 text-faint" />
+                </button>
+              ))}
+            </div>
+          </Section>
+        ) : null}
+        <Settings scenario={s} session={session} />
+      </div>
     </div>
   );
 }
-
-const DOT: Record<string, string> = {
-  ok: "bg-ok",
-  bad: "bg-bad",
-  warn: "bg-warn",
-  neutral: "bg-faint",
-};
 
 /**
  * A Scenario's jump points, one slim card per row: its picture, name, and one line of what it
@@ -340,9 +326,27 @@ function Beats({
 }) {
   const project = useProjectId();
   const files = useConfigs()?.files;
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const shown = beats
+    .map((b, i) => ({ b, i }))
+    .filter(
+      ({ b }) =>
+        !q ||
+        [b.id === first ? "From the start" : scenarioName(b), noteOf(b.trace) ?? ""].some((t) =>
+          t.toLowerCase().includes(q),
+        ),
+    );
   return (
     <div className="grid gap-1">
-      {beats.map((b, i) => {
+      <SearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder="Find a scenario"
+        className="mb-1"
+      />
+      {shown.length === 0 ? <p className="px-1 py-1 text-xs text-faint">Nothing matches.</p> : null}
+      {shown.map(({ b, i }) => {
         const on = b.id === current;
         const picture = project ? scenarioPicture(project, b) : undefined;
         const settings = knobsUsed(files ?? [], b.id).length;

@@ -4,7 +4,7 @@
   "name": "Audio",
   "description": "Sounds and music: what the game loads and plays, generated clips, and the mix.",
   "makes": "sound effects, music and mix buses",
-  "shows": "Audio tab",
+  "shows": "Assets tab",
   "icon": "audio-lines",
   "group": "make",
   "owns": [".mosim/content/audio/events.json", ".mosim/content/audio/buses.json"],

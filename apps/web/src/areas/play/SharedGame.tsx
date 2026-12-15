@@ -95,8 +95,7 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const params = usePlayParams();
   const slots = useGame((s) => s.slots);
   const nonce = useGame((s) => s.nonce[name]);
-  const on = useGame((s) => s.on[name]);
-  const inputs = useGame((s) => s.inputs[name]);
+  const opened = useGame((s) => s.opened[name]);
   const pauseHidden = usePlay((s) => s.pauseHidden);
   const playing = usePlay((s) => s.playing);
   const session = useSession(name);
@@ -105,8 +104,8 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const [started, setStarted] = useState(false);
   const slot = activeSlot(slots, name);
   const device = deviceFromParams(project?.devices ?? [], params);
-  // It loads on its Scenario itself (`?scenario=`), so every pick starts from a fresh page.
-  const src = sharedGameSrc(devUrl, projectId, device, params, name, on, inputs);
+  // A reload opens on its Scenario (`?scenario=`); a quick jump happens in the running game.
+  const src = sharedGameSrc(devUrl, projectId, device, params, name, opened.on, opened.inputs);
   // Play's Game view loads the game on Play and unloads it on Stop, like an engine's play mode.
   const wants = !!slot && (!slot.waitForPlay || playing);
   if (wants && !started) setStarted(true);

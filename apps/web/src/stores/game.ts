@@ -38,9 +38,13 @@ interface GameState {
    */
   on: Record<GameSession, string | null>;
   inputs: Record<GameSession, Record<string, unknown> | undefined>;
+  /** What each game's page address opens on (its last reload); a quick jump doesn't change it. */
+  opened: Record<GameSession, { on: string | null; inputs?: Record<string, unknown> | undefined }>;
   setSlot: (owner: string, slot: GameSlot | null) => void;
   /** Loads the game fresh: on Scenario `on` (`null`: its start; left out: where it was). */
   reload: (session?: GameSession, on?: string | null, inputs?: Record<string, unknown>) => void;
+  /** Notes that the running game was asked to jump to Scenario `on` itself (a quick jump). */
+  jump: (session: GameSession, on: string, inputs?: Record<string, unknown>) => void;
 }
 
 export const useGame = create<GameState>()((set) => ({
@@ -48,6 +52,7 @@ export const useGame = create<GameState>()((set) => ({
   nonce: { game: 0 },
   on: { game: null },
   inputs: { game: undefined },
+  opened: { game: { on: null } },
   setSlot: (owner, slot) =>
     set((s) => {
       const slots = { ...s.slots };
@@ -61,12 +66,18 @@ export const useGame = create<GameState>()((set) => ({
       return { slots };
     }),
   reload: (session = "game", on, inputs) =>
-    set((s) => ({
-      nonce: { ...s.nonce, [session]: s.nonce[session] + 1 },
-      ...(on === undefined
-        ? {}
-        : { on: { ...s.on, [session]: on }, inputs: { ...s.inputs, [session]: inputs } }),
-    })),
+    set((s) => {
+      const next =
+        on === undefined ? { on: s.on[session], inputs: s.inputs[session] } : { on, inputs };
+      return {
+        nonce: { ...s.nonce, [session]: s.nonce[session] + 1 },
+        on: { ...s.on, [session]: next.on },
+        inputs: { ...s.inputs, [session]: next.inputs },
+        opened: { ...s.opened, [session]: next },
+      };
+    }),
+  jump: (session, on, inputs) =>
+    set((s) => ({ on: { ...s.on, [session]: on }, inputs: { ...s.inputs, [session]: inputs } })),
 }));
 
 /**

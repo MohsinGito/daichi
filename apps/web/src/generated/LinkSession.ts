@@ -51,6 +51,10 @@ scenarios: Array<JsonValue>,
  */
 ran: JsonValue | null, 
 /**
+ * The last Scenario the game was asked to open and whether it did: `{ id, ok, at }`.
+ */
+opened: JsonValue | null, 
+/**
  * Live numbers the game reports (doc 18): id → `{ value, unit? }`.
  */
 watches: { [key in string]?: JsonValue }, 

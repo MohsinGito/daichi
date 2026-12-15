@@ -47,7 +47,7 @@ import {
   useFormats,
 } from "./DesignPanels";
 import { CanvasDialog, ExportDialog, ResizeDialog } from "./Dialogs";
-import { isDesign, layout, MAIN_VIEW, route, type View, versionCount } from "./design";
+import { isDesign, layout, MAIN_VIEW, route, type View } from "./design";
 import {
   gameLayer,
   type Pt,
@@ -933,8 +933,6 @@ export function PictureEditor({
         ]
       : []),
   ];
-  const sizeCount = 1 + doc.boards.length;
-  const exportCount = sizeCount * versionCount(doc);
   const selectItems: (MenuItem | "separator")[] = [
     { label: "All", shortcut: "Mod+A", onSelect: () => engine.select({ op: "all" }) },
     {
@@ -1092,7 +1090,7 @@ export function PictureEditor({
               items={selectItems}
             />
             <Button size="sm" variant="ghost" icon={UploadIcon} onClick={() => setDialog("export")}>
-              {design ? `Export ${exportCount}` : "Export"}
+              Export
             </Button>
             {naming !== null ? (
               <span className="flex items-center gap-1">
@@ -1238,7 +1236,7 @@ export function PictureEditor({
                     onChange={setSideTab}
                     tabs={[
                       { value: "layers", label: "Layers" },
-                      { value: "sizes", label: `Sizes · ${sizeCount}` },
+                      { value: "sizes", label: `Sizes · ${1 + doc.boards.length}` },
                     ]}
                   />
                 </div>
@@ -1378,6 +1376,7 @@ export function PictureEditor({
           engine={engine}
           exportFiles={kit.exportFiles}
           format={format}
+          view={view}
         />
       ) : (
         <ExportDialog
