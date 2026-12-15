@@ -33,7 +33,7 @@ that keep their content in `.mosim/content/` and import `@mosim/runtime`.
   learned lines agents propose with `mosim direction learn` and the user accepts.
 - **Sections.** Every area has a manifest, an agent skill and jobs, each run by the coding or art agent.
   `mosim init`/`install` puts the skills in `.claude/skills/`, one short block in `CLAUDE.md`, and
-  permission rules that block reading build output and any release command.
+  permission rules that skip reading build output and Mosim's own state.
 - **Brief compiler.** Core guide, game card, Direction, section (cached prefix), then the target with
   its uses, goldens and lint, then the task. About 1.6k tokens for a UI tweak; budget 4k.
 - **Free checks.** Gate (the game's own commands), schema, refs and a static UI lint over every
@@ -157,7 +157,8 @@ and notarized builds. Windows and Linux builds aren't signed. electron-builder r
 `CSC_KEY_PASSWORD` and the `APPLE_*` notarization variables from the environment.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the web and Electron builds on
-macOS, Windows and Linux.
+macOS, Windows and Linux, once: on each pull request into `dev`. A release (`dev` to `main`) reuses
+that result and runs no tests again.
 
 ## Contributing
 

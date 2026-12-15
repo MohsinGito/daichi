@@ -108,6 +108,7 @@ function useFreshPictures() {
     if (before && changed.size === 0) return;
     // A picture added, redrawn or removed changes the game's image list (the Art tab).
     void client.invalidateQueries({ queryKey: ["index.assets"] });
+    void client.invalidateQueries({ queryKey: ["index.refs"] });
     void client.invalidateQueries({ queryKey: ["art.sheets"] });
     // Any file added, changed or removed: the Code area's file list and open files follow.
     void client.invalidateQueries({ queryKey: ["code.files"] });

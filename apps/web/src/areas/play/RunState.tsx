@@ -11,7 +11,7 @@ import { useApp } from "@/stores/app";
 import { type GameSession, useGame } from "@/stores/game";
 import { usePlay } from "@/stores/play";
 import { useDevProc } from "./DevServer";
-import { type Session, useDevUrl } from "./link";
+import { type Session, sendLink, useDevUrl } from "./link";
 
 /*
  * Where a run stands, step by step, so the user always sees what is happening (doc 28): the
@@ -147,14 +147,33 @@ export function useAutoServer(shown: boolean) {
   }, [project, off, shown]);
 }
 
-/** Loads the shared game fresh on a Scenario, so nothing from where it was gets in the way. */
+/**
+ * Plays a Scenario in the shared game: on a fresh page, so nothing from where it was gets in the
+ * way, or, for one marked `quickJump`, in the running game (paused or not), which opens a fresh
+ * page itself when the jump fails. With no game running it always loads fresh.
+ */
 export function playScenarioInGame(
   id: string,
   session: GameSession = "game",
   /** What the user set for it to start with ("Start with"). */
   inputs?: Record<string, unknown>,
+  /** Its file says `export const quickJump = true`. */
+  quick = false,
 ) {
-  useGame.getState().reload(session, id, inputs);
+  const game = useGame.getState();
+  const project = useApp.getState().projectId;
+  if (!quick || !project) return game.reload(session, id, inputs);
+  game.jump(session, id, inputs);
+  void (async () => {
+    await sendLink(project, session, { type: "play" });
+    const sent = await sendLink(project, session, {
+      type: "scenario",
+      id,
+      ...(inputs ? { inputs } : {}),
+    });
+    if (!sent?.delivered && useGame.getState().on[session] === id)
+      useGame.getState().reload(session, id, inputs);
+  })();
 }
 
 /**

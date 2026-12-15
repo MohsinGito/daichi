@@ -18,7 +18,7 @@ use crate::error::{Error, Result};
 use crate::game_rig::{self, GameCopy};
 
 /// Fields that stay in `.mosim/` (Mosim's knowledge, not the game's).
-const PRIVATE: [&str; 2] = ["notes", "use"];
+const PRIVATE: [&str; 3] = ["notes", "use", "atlasScale"];
 
 /// One character as the Animation tab sees it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -271,7 +271,6 @@ pub fn unregister(project: &Project, id: &str) -> Result<CharacterEntry> {
             std::fs::remove_file(&shipped).map_err(|e| mosim_project::Error::io(&shipped, e))?;
         }
     }
-    game_rig::forget(project, id);
     Ok(entry(project, id))
 }
 

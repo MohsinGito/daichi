@@ -94,7 +94,7 @@ export function Menu({
     <M.Root>
       <M.Trigger asChild>{trigger}</M.Trigger>
       <M.Portal>
-        <M.Content align={align} sideOffset={4} className={MENU_CLASS}>
+        <M.Content align={align} sideOffset={4} className={MENU_CLASS} onCloseAutoFocus={keepFocus}>
           {items.map((item, i) =>
             item === "separator" ? (
               // biome-ignore lint/suspicious/noArrayIndexKey: separators have no identity
@@ -163,6 +163,12 @@ export function Popover({
   );
 }
 
+/** A closing menu hands focus back to its button, unless an item already moved it (a rename box). */
+function keepFocus(e: Event) {
+  const now = document.activeElement;
+  if (now && now !== document.body) e.preventDefault();
+}
+
 const MENU_CLASS =
   "z-50 min-w-44 animate-fade-in rounded-[var(--radius-card)] border border-line-2 bg-surface-2 p-1 shadow-float [&_[role=separator]]:-mx-1";
 
@@ -180,7 +186,7 @@ export function ContextMenu({
     <C.Root>
       <C.Trigger asChild>{children}</C.Trigger>
       <C.Portal>
-        <C.Content className={MENU_CLASS}>
+        <C.Content className={MENU_CLASS} onCloseAutoFocus={keepFocus}>
           {items.map((item, i) =>
             item === "separator" ? (
               // biome-ignore lint/suspicious/noArrayIndexKey: separators have no identity

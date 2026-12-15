@@ -57,6 +57,7 @@ export function connect(m: MosimThree): Link | undefined {
     undefined,
     // The Scenario's picture comes from this same game once it has had a moment to show it.
     (id) => void new Promise((r) => setTimeout(r, SETTLE_MS)).then(() => sendShot(m, link, id)),
+    m.runtime.ready,
   );
   if (m.runtime.retention.recording) forwardRetention(link, m.runtime.retention);
   forwardCapture(link, {
@@ -453,12 +454,13 @@ export function connect(m: MosimThree): Link | undefined {
   // The Scene view of a Scenario (`edit=1`): the game runs the Scenario, is given a moment to
   // finish what it shows, then holds still so its objects can be selected and edited. Picking
   // another Scenario loads a fresh page on it (Scene view changes the page's `?scenario=`).
-  // Play's Game view opens each Scenario on a fresh page too: it sends the picture and runs on.
+  // Play's Game view's page sends the picture of the Scenario it opened on and runs on.
   const first = m.runtime.mode.scenario;
   if (first)
     void m.runtime.ready
-      .then(() => new Promise<void>((r) => setTimeout(r, SETTLE_MS)))
-      .then(() => {
+      .then((ok) => ok && new Promise<boolean>((r) => setTimeout(() => r(true), SETTLE_MS)))
+      .then((ok) => {
+        if (!ok) return;
         sendShot(m, link, first);
         if (!m.runtime.mode.edit) return;
         shown = first;

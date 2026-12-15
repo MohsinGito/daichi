@@ -41,25 +41,13 @@ interface PlayState {
   pauseHidden: boolean;
   /** The user pressed Play and not Pause since: the game keeps running while hidden. */
   playing: boolean;
-  /** The Audio tab's mixer shows in the inspector (until something is selected). */
-  mixer: boolean;
-  setMixer: (open: boolean) => void;
   /** The Game view's left side tab. */
   side: PlaySide;
   setSide: (side: PlaySide) => void;
   /**
-   * Bottom panel tab: a content kind, audio, art, the console or lint.
+   * Bottom panel tab: a content kind, the console or lint.
    */
-  bottom:
-    | "scenes"
-    | "actors"
-    | "screens"
-    | "gameplay"
-    | "kits"
-    | "audio"
-    | "art"
-    | "console"
-    | "lint";
+  bottom: "scenes" | "actors" | "screens" | "gameplay" | "kits" | "console" | "lint";
   /** The open folder of each Content section (a content kind, audio or art). */
   folders: Partial<Record<string, string[]>>;
   setFolder: (section: string, at: string[]) => void;
@@ -147,8 +135,6 @@ export const usePlay = create<PlayState>()((set, get) => {
     stats: stored.stats ?? false,
     pauseHidden: true,
     playing: false,
-    mixer: false,
-    setMixer: (mixer) => set({ mixer }),
     side: (["settings", "actions", "devices"] as const).includes(stored.side as never)
       ? (stored.side as PlaySide)
       : "scenarios",
@@ -183,7 +169,6 @@ export const usePlay = create<PlayState>()((set, get) => {
     setSelected: (selected) =>
       set((s) => ({
         selected,
-        ...(selected ? { mixer: false } : {}),
         selection: selected ? (s.selection.includes(selected) ? s.selection : [selected]) : [],
       })),
     setSelection: (selection, selected) => set({ selection, selected }),

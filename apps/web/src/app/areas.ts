@@ -9,6 +9,7 @@ import {
   GemIcon,
   HammerIcon,
   type IconType,
+  LayoutGridIcon,
   LightbulbIcon,
   LiveOpsIcon,
   MonetizationIcon,
@@ -53,6 +54,15 @@ export const AREAS = [
     dock: true,
     hint: "Scene view and Game view",
     load: () => import("@/areas/play/PlayArea"),
+  }),
+  area({
+    id: "assets",
+    label: "Assets",
+    icon: LayoutGridIcon,
+    group: "top",
+    dock: true,
+    hint: "Every picture, video, effect, model, sound and font the game uses",
+    load: () => import("@/areas/assets/AssetsArea"),
   }),
   area({
     id: "code",

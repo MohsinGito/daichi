@@ -364,6 +364,16 @@ impl Index {
         )
     }
 
+    /// Every reference of one kind outside docs (all `asset` refs: which file uses which picture).
+    pub fn refs_of_kind(&self, kind: &str) -> Result<Vec<Usage>> {
+        self.collect(
+            "SELECT to_ref, from_path, line, col, source, from_ref, snippet FROM refs
+             WHERE kind = ?1 AND source != 'doc' ORDER BY to_ref, from_path, line",
+            [kind],
+            usage_from_row,
+        )
+    }
+
     /// The references a file makes, optionally of one kind (`config` reads in `src/player.ts`).
     pub fn refs_in(&self, path: &str, kind: Option<&str>) -> Result<Vec<Usage>> {
         self.collect(

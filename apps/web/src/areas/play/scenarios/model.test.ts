@@ -14,6 +14,7 @@ const scenario = (id: string, name: string, chapterOf?: string): Scenario => ({
   playProblems: [],
   takes: [],
   events: [],
+  quickJump: false,
 });
 
 describe("groupScenarios", () => {

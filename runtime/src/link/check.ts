@@ -84,21 +84,23 @@ export function installCheck(
         probes.jump(input.scenario);
         ran = Promise.resolve();
       }
-      void ran.then(() => {
-        if (input.take) replay(input.take);
-        const ms = (input.take?.ms ?? input.ms ?? SCENARIO_MS) + SETTLE_MS;
-        // Waits (a little) for the trace too: it closes shortly after `run` settles.
-        const until = performance.now() + ms + TRACE_TAIL_MS + 500;
-        const finish = () => {
-          if (!traced && performance.now() < until) {
-            setTimeout(finish, 100);
-            return;
-          }
-          off();
-          result = { happened: happened.list.slice(), ...(traced ? { trace: traced } : {}) };
-        };
-        setTimeout(finish, ms);
-      });
+      void ran
+        .catch((err) => console.error(`[mosim] scenario "${input.scenario}" failed`, err))
+        .then(() => {
+          if (input.take) replay(input.take);
+          const ms = (input.take?.ms ?? input.ms ?? SCENARIO_MS) + SETTLE_MS;
+          // Waits (a little) for the trace too: it closes shortly after `run` settles.
+          const until = performance.now() + ms + TRACE_TAIL_MS + 500;
+          const finish = () => {
+            if (!traced && performance.now() < until) {
+              setTimeout(finish, 100);
+              return;
+            }
+            off();
+            result = { happened: happened.list.slice(), ...(traced ? { trace: traced } : {}) };
+          };
+          setTimeout(finish, ms);
+        });
     },
     result: () => result,
     played: () => played.list.slice(),

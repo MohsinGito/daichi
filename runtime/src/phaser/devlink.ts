@@ -56,6 +56,7 @@ export function connect(g: MosimGame): DevLink | undefined {
     (seed) => Phaser.Math.RND.sow([String(seed)]),
     // The Scenario's picture comes from this same game once what it shows has come in.
     (id) => void settled(game).then(() => sendShot(link, game, id)),
+    g.runtime.ready,
   );
   if (g.runtime.retention.recording) forwardRetention(link, g.runtime.retention);
   forwardCapture(link, phaserCapture(g));
@@ -315,18 +316,18 @@ export function connect(g: MosimGame): DevLink | undefined {
     // shows has finished coming in (a screen still sliding in would freeze halfway). Picking
     // another Scenario loads a fresh page on it (Scene view changes the page's `?scenario=`).
     // With no Scenario yet, the page is Scene view getting the game ready ahead of the first
-    // pick: it keeps running (silent) so the game finishes loading. Play's Game view opens each
-    // Scenario on a fresh page too, so it sends the picture the same way and keeps running.
+    // pick: it keeps running (silent) so the game finishes loading. Play's Game view's page
+    // sends the picture of the Scenario it opened on the same way and keeps running.
     const first = g.runtime.mode.scenario;
     if (first)
-      void g.runtime.ready
-        .then(() => settled(game))
-        .then(() => sendShot(link, game, first))
-        .then(() => {
-          if (!g.runtime.mode.edit) return;
-          shown = first;
-          edit(true);
-        });
+      void g.runtime.ready.then(async (ok) => {
+        if (!ok) return;
+        await settled(game);
+        await sendShot(link, game, first);
+        if (!g.runtime.mode.edit) return;
+        shown = first;
+        edit(true);
+      });
   }
   return dev;
 }

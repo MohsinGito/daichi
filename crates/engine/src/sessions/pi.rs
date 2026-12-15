@@ -1,9 +1,9 @@
 //! Pi, interactive: the real `pi` screen in the session's terminal, as a coding agent. Mosim gives
 //! it two files in the session folder: the brief (`system.md`, appended to its system prompt) and
 //! one extension (`mosim.ts`) that calls Mosim's hooks: session start, prompt, the pre-write
-//! snapshot, the command guard and the turn end. Its session log (`<session>/pi/*.jsonl`) carries
+//! snapshot and the turn end. Its session log (`<session>/pi/*.jsonl`) carries
 //! the tools, the tokens and the CLI's own cost per request, so Mosim prices nothing. Pi never
-//! asks before a tool call; the guard still blocks.
+//! asks before a tool call.
 
 use std::path::{Path, PathBuf};
 
@@ -51,19 +51,17 @@ fn text_of(content: &Value) -> String {
 
 /// The extension that calls Mosim's hooks. Each hook gets JSON on stdin the way Claude Code's do
 /// (`session_id`, `transcript_path`, `tool_name`/`tool_input`), so `mosim session hook`,
-/// `snapshot` and `guard` read it unchanged. The guard blocks a command when it exits 2.
+/// and `snapshot` read it unchanged.
 fn extension(launch: &Launch) -> String {
     let js = |v: &Value| serde_json::to_string(v).unwrap_or_else(|_| "null".into());
     let hook = js(&json!(launch.hook));
     let snapshot = js(&json!(launch.snapshot_hook));
-    let guard = js(&json!(launch.guard_hook));
     format!(
         r#"// Written by Mosim for one session: calls Mosim's hooks. Don't edit.
 import {{ spawnSync }} from "node:child_process";
 
 const HOOK: string[] | null = {hook};
 const SNAPSHOT: string | null = {snapshot};
-const GUARD: string | null = {guard};
 
 function run(argv: string[], input: unknown) {{
   return spawnSync(argv[0], argv.slice(1), {{
@@ -107,10 +105,6 @@ export default function (pi: any) {{
     const call = {{ tool_name: event.toolName, tool_input: event.input }};
     if (SNAPSHOT && (event.toolName === "write" || event.toolName === "edit")) {{
       run(["sh", "-c", SNAPSHOT], call);
-    }}
-    if (GUARD && event.toolName === "bash") {{
-      const r = run(["sh", "-c", GUARD], call);
-      if (r.status === 2) return {{ block: true, reason: (r.stderr || "Blocked by Mosim").trim() }};
     }}
     return undefined;
   }});
@@ -196,7 +190,7 @@ impl Harness for Pi {
             args.push("--skill".into());
             args.push(skills.display().to_string());
         }
-        if launch.hook.is_some() || launch.snapshot_hook.is_some() || launch.guard_hook.is_some() {
+        if launch.hook.is_some() || launch.snapshot_hook.is_some() {
             let ext = dir.join("mosim.ts");
             files.push((ext.clone(), extension(launch)));
             args.push("-e".into());
@@ -356,7 +350,6 @@ mod tests {
             new_session: Some("u-1".into()),
             hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
             snapshot_hook: Some("mosim session snapshot".into()),
-            guard_hook: Some("mosim session guard".into()),
             ..Launch::default()
         }
     }
@@ -383,7 +376,6 @@ mod tests {
             .find(|(p, _)| p.ends_with("mosim.ts"))
             .unwrap()
             .1;
-        assert!(ext.contains(r#"const GUARD: string | null = "mosim session guard";"#));
         for event in [
             "session_start",
             "before_agent_start",

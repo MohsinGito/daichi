@@ -12,6 +12,7 @@ mod content;
 mod daemon_client;
 mod device;
 mod generate;
+mod model;
 mod ops;
 mod pic;
 mod playable;
@@ -351,6 +352,15 @@ enum Command {
         project: ProjectArgs,
     },
 
+    /// 3D models: make one from its Sculta or Blender source into the game's `.glb`, with a
+    /// picture of it.
+    Model {
+        #[command(subcommand)]
+        command: model::ModelCommand,
+        #[command(flatten)]
+        project: ProjectArgs,
+    },
+
     /// Make a sound, music, voice line (ElevenLabs) or video (Seedance) through Mosim, which
     /// holds the keys and adds the cost to the session.
     Gen {
@@ -504,6 +514,7 @@ fn main() -> Result<()> {
         Command::Players { command, project } => retention::cmd_players(&project, &command)?,
         Command::Ops { command, project } => ops::cmd_ops(&project, command)?,
         Command::Section { command, project } => ops::cmd_section(&project, command)?,
+        Command::Model { command, project } => model::cmd_model(&project, command)?,
         Command::Gen { args, project } => generate::cmd_gen(&project, &args)?,
         Command::Cost { project } => session::cmd_cost(&project)?,
         Command::Session { command, project } => session::cmd_session(&project, command)?,

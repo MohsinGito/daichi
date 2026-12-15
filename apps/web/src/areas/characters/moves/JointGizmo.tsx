@@ -86,9 +86,10 @@ function artOutlines(rig: Rig, resolve: ResolveRegion, joints: Set<number>): Flo
 
 /**
  * Pick parts on the stage and turn, move, size or shear them (doc 19, Animate), the way a skeletal
- * editor does. Click a part's picture or bone to pick it, and press and drag to change it in one
- * go; Shift-click adds parts. With parts picked, a drag on empty stage changes them too, and a
- * click there lets go. Turn follows the pointer around the joint (Shift: 15° steps); Move slides
+ * editor does. Click a part's picture or bone to pick it; with nothing picked, press and drag
+ * changes it in one go. Shift-click adds parts. With parts picked, a drag anywhere changes them
+ * (it never picks another part under the pointer), and a plain click picks the part there, or lets
+ * go on empty stage. Turn follows the pointer around the joint (Shift: 15° steps); Move slides
  * along the chosen axes (an arrow holds one; Shift holds the main one); Size grows with drag
  * distance; Shear leans one axis. A number by the pointer says how much. Each drag reports the
  * parts' wanted local values; the workspace keys them at the frame on screen.
@@ -127,7 +128,8 @@ export function JointGizmo({
     parts: { name: string; index: number; parent: number; from: Values }[];
     origin: Pt;
     axis: Axis;
-    fromEmpty: boolean;
+    /** What a plain click (no drag) picks: another part, nothing, or (undefined) no change. */
+    click: string[] | undefined;
     angle: number;
     turned: number;
     last: JointEdit[];
@@ -277,7 +279,7 @@ export function JointGizmo({
     };
   };
 
-  const startDrag = (p: Pt, names: string[], axis: Axis, fromEmpty: boolean) => {
+  const startDrag = (p: Pt, names: string[], axis: Axis, click?: string[]) => {
     const parts = names.flatMap((name) => {
       const i = index(name);
       const from = valuesOf(name);
@@ -293,7 +295,7 @@ export function JointGizmo({
       parts,
       origin,
       axis,
-      fromEmpty,
+      click,
       angle: Math.atan2(at[1] - origin[1], at[0] - origin[0]) * DEG,
       turned: 0,
       last: [],
@@ -345,28 +347,27 @@ export function JointGizmo({
         const p = screen(e);
         const axis = picked.length ? grabbed(p) : "both";
         let names = selected;
-        let fromEmpty = false;
+        let click: string[] | undefined;
         if (axis === "both") {
-          const hit = pickAt(p);
-          const name = hit.joint >= 0 ? (joints[hit.joint]?.name ?? null) : null;
-          // Inside the turn ring, only a bone line picks another part; the rest turns this one.
-          const inRing =
-            tool === "rotate" && o !== null && Math.hypot(p[0] - o[0], p[1] - o[1]) < ring + 8;
+          const hit = pickAt(p).joint;
+          const name = hit >= 0 ? (joints[hit]?.name ?? null) : null;
           if (name && (e.shiftKey || e.metaKey || e.ctrlKey)) {
             onPick(
               selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name],
             );
             return;
           }
-          if (name && !selected.includes(name) && !(inRing && !hit.bone)) {
+          if (!picked.length) {
+            // Nothing picked yet: press on a part picks it and a drag changes it right away.
+            if (!name) return;
             names = [name];
             onPick(names);
-          } else if (!name || (inRing && !hit.bone && !selected.includes(name))) {
-            if (!selected.length) return;
-            fromEmpty = !name;
+          } else if (!name || !selected.includes(name)) {
+            // With parts picked, a drag changes them; only a plain click picks what is here.
+            click = name ? [name] : [];
           }
         }
-        if (!startDrag(p, names, axis, fromEmpty)) return;
+        if (!startDrag(p, names, axis, click)) return;
         e.stopPropagation();
         (e.target as Element).setPointerCapture(e.pointerId);
       }}
@@ -394,7 +395,7 @@ export function JointGizmo({
         setLive(null);
         if (!d) return;
         if (d.moved && d.last.length) onEdit(d.last, false);
-        else if (!d.moved && d.fromEmpty) onPick([]);
+        else if (!d.moved && d.click) onPick(d.click);
       }}
     >
       <g className="pointer-events-none">

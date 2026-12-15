@@ -116,7 +116,10 @@ export function GameTransport({
         value={String(play.timescale)}
         onChange={(v) => {
           play.setTimescale(Number(v));
-          void sendLink(projectId, undefined, { type: "timescale", scale: Number(v) });
+          void sendLink(projectId, undefined, {
+            type: "timescale",
+            scale: Number(v),
+          });
         }}
         options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))}
       />
@@ -336,7 +339,8 @@ export function LandscapeButton() {
 
 /**
  * The Game view (doc 28): the shared game over a slot, with landscape, safe area, Stats and the
- * tab's own `tools` floating top left, safe area, mute and pop-out top right; the canvas pans and zooms (PanZoom).
+ * tab's own `tools` floating top left, the tab's `banner` in the middle, safe area, mute and pop-out
+ * top right, in one row that wraps when the view is narrow; the canvas pans and zooms (PanZoom).
  * Before Play the device shows blank; while starting, the game's slot shows each step.
  */
 export function GameView({
@@ -344,6 +348,7 @@ export function GameView({
   session = "game",
   active,
   tools,
+  banner,
   selected = null,
   tab = "game",
   className,
@@ -355,6 +360,8 @@ export function GameView({
   session?: GameSession;
   active: boolean;
   tools?: ReactNode;
+  /** Shown between the left and right bars, e.g. which Scenario is playing. */
+  banner?: ReactNode;
   /** A node to outline. */
   selected?: string | null;
   className?: string;
@@ -388,61 +395,64 @@ export function GameView({
         ) : null}
       </div>
       {ready && active ? (
-        // Landscape works before Play too: the game starts the way it will show.
-        <FloatBar className="top-3 left-3 z-20">
-          <LandscapeButton />
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start gap-2 *:pointer-events-auto">
+          {/* Landscape works before Play too: the game starts the way it will show. */}
+          <FloatBar className="static">
+            <LandscapeButton />
+            {play.playing ? (
+              <>
+                <FloatDivider />
+                <IconButton
+                  icon={Smartphone}
+                  label="Safe area"
+                  active={safeOn}
+                  onClick={() => setParams({ safe: safeOn ? "0" : undefined })}
+                />
+                <IconButton
+                  icon={Gauge}
+                  label="Stats"
+                  active={play.stats}
+                  onClick={() => play.setStats(!play.stats)}
+                />
+                {tools}
+              </>
+            ) : null}
+          </FloatBar>
+          {banner}
           {play.playing ? (
-            <>
-              <FloatDivider />
-              <IconButton
-                icon={Smartphone}
-                label="Safe area"
-                active={safeOn}
-                onClick={() => setParams({ safe: safeOn ? "0" : undefined })}
-              />
-              <IconButton
-                icon={Gauge}
-                label="Stats"
-                active={play.stats}
-                onClick={() => play.setStats(!play.stats)}
-              />
-              {tools}
-            </>
+            <FloatBar className="static ml-auto">
+              {game?.connected ? (
+                <>
+                  <CaptureButtons session={session} tab={tab} />
+                  <FloatDivider />
+                </>
+              ) : null}
+              {CAN_MUTE ? (
+                <>
+                  <IconButton
+                    icon={play.muted ? VolumeX : Volume2}
+                    label={play.muted ? "Unmute" : "Mute"}
+                    onClick={() => play.setMuted(!play.muted)}
+                  />
+                  <FloatDivider />
+                </>
+              ) : null}
+              {src && device ? (
+                <IconButton
+                  icon={ExternalLink}
+                  label="Pop out at true size"
+                  onClick={() =>
+                    window.open(
+                      src.replace("session%3Dgame", "session%3Dpopout"),
+                      "mosim-game",
+                      `width=${device.width},height=${device.height}`,
+                    )
+                  }
+                />
+              ) : null}
+            </FloatBar>
           ) : null}
-        </FloatBar>
-      ) : null}
-      {ready && play.playing && active ? (
-        <FloatBar className="top-3 right-3 z-20">
-          {game?.connected ? (
-            <>
-              <CaptureButtons session={session} tab={tab} />
-              <FloatDivider />
-            </>
-          ) : null}
-          {CAN_MUTE ? (
-            <>
-              <IconButton
-                icon={play.muted ? VolumeX : Volume2}
-                label={play.muted ? "Unmute" : "Mute"}
-                onClick={() => play.setMuted(!play.muted)}
-              />
-              <FloatDivider />
-            </>
-          ) : null}
-          {src && device ? (
-            <IconButton
-              icon={ExternalLink}
-              label="Pop out at true size"
-              onClick={() =>
-                window.open(
-                  src.replace("session%3Dgame", "session%3Dpopout"),
-                  "mosim-game",
-                  `width=${device.width},height=${device.height}`,
-                )
-              }
-            />
-          ) : null}
-        </FloatBar>
+        </div>
       ) : null}
     </div>
   );

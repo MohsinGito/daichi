@@ -2,7 +2,7 @@
 //! agent. Mosim gives it three files in the session folder: the brief (`system.md`, appended to
 //! its system prompt), a settings overlay (`omp.yml`: Mosim's skills folder, the deny rules) and
 //! one extension (`mosim.ts`) that calls Mosim's hooks: session start, prompt, the pre-write
-//! snapshot, the command guard and the turn end. Its session log (`<session>/omp/*.jsonl`)
+//! snapshot and the turn end. Its session log (`<session>/omp/*.jsonl`)
 //! carries the tools, the tokens and the CLI's own cost per request, so Mosim prices nothing.
 
 use std::path::{Path, PathBuf};
@@ -55,7 +55,7 @@ fn text_of(content: &Value) -> String {
 }
 
 /// Claude-style allow/deny rules (`Bash(git push:*)`) as OMP bash patterns (`git push*`). Rules
-/// for other tools have no OMP form and are skipped (the runner's guard still sees commands).
+/// for other tools have no OMP form and are skipped.
 fn bash_pattern(rule: &str) -> Option<String> {
     let inner = rule.strip_prefix("Bash(")?.strip_suffix(')')?;
     let inner = inner
@@ -92,19 +92,17 @@ fn overlay(launch: &Launch) -> Value {
 
 /// The extension that calls Mosim's hooks. Each hook gets JSON on stdin the way Claude Code's do
 /// (`session_id`, `transcript_path`, `tool_name`/`tool_input`), so `mosim session hook`,
-/// `snapshot` and `guard` read it unchanged. The guard blocks a command when it exits 2.
+/// and `snapshot` read it unchanged.
 fn extension(launch: &Launch) -> String {
     let js = |v: &Value| serde_json::to_string(v).unwrap_or_else(|_| "null".into());
     let hook = js(&json!(launch.hook));
     let snapshot = js(&json!(launch.snapshot_hook));
-    let guard = js(&json!(launch.guard_hook));
     format!(
         r#"// Written by Mosim for one session: calls Mosim's hooks. Don't edit.
 import {{ spawnSync }} from "node:child_process";
 
 const HOOK: string[] | null = {hook};
 const SNAPSHOT: string | null = {snapshot};
-const GUARD: string | null = {guard};
 
 function run(argv: string[], input: unknown) {{
   return spawnSync(argv[0], argv.slice(1), {{
@@ -151,10 +149,6 @@ export default function (pi: any) {{
     const call = {{ tool_name: event.toolName, tool_input: event.input }};
     if (SNAPSHOT && (event.toolName === "write" || event.toolName === "edit")) {{
       run(["sh", "-c", SNAPSHOT], call);
-    }}
-    if (GUARD && event.toolName === "bash") {{
-      const r = run(["sh", "-c", GUARD], call);
-      if (r.status === 2) return {{ block: true, reason: (r.stderr || "Blocked by Mosim").trim() }};
     }}
     return undefined;
   }});
@@ -226,7 +220,7 @@ impl Harness for Omp {
             // Only Mosim's extension loads, so nothing the user installed changes a session.
             "--no-extensions".into(),
             "--no-title".into(),
-            // It decides tool calls itself; the deny rules and the guard still block.
+            // It decides tool calls itself; the deny rules still apply.
             "--approval-mode".into(),
             "yolo".into(),
             "--session-dir".into(),
@@ -239,7 +233,7 @@ impl Harness for Omp {
         ));
         args.push("--config".into());
         args.push(config.display().to_string());
-        if launch.hook.is_some() || launch.snapshot_hook.is_some() || launch.guard_hook.is_some() {
+        if launch.hook.is_some() || launch.snapshot_hook.is_some() {
             let ext = dir.join("mosim.ts");
             files.push((ext.clone(), extension(launch)));
             args.push("-e".into());
@@ -394,7 +388,6 @@ mod tests {
             deny: vec!["Bash(git push:*)".into(), "Read(./node_modules/**)".into()],
             hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
             snapshot_hook: Some("mosim session snapshot".into()),
-            guard_hook: Some("mosim session guard".into()),
             read_dirs: vec!["/study/.mosim".into()],
             ..Launch::default()
         }
@@ -435,7 +428,6 @@ mod tests {
         assert_eq!(config["tools"]["approval"]["eval"], "deny");
         let ext = file("mosim.ts");
         assert!(ext.contains(r#"const HOOK: string[] | null = ["/bin/mosim","session","hook"];"#));
-        assert!(ext.contains(r#"const GUARD: string | null = "mosim session guard";"#));
         for event in [
             "session_start",
             "before_agent_start",

@@ -5,7 +5,7 @@ import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useKit, useProject, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
-import { Badge, Card, EmptyState, Popover, PopoverClose, Skeleton, Slider, Tabs } from "@/kit";
+import { Card, EmptyState, Popover, PopoverClose, Skeleton, Slider } from "@/kit";
 import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
 import { NineSlice } from "@/picture/NineSlice";
@@ -345,22 +345,20 @@ function useKitFonts(
   }, [key]);
 }
 
-/** The kit as data: text styles, colours, fonts, slices (doc 02, Kit), with live controls. */
+/** One group of the kit (doc 02, Kit): text styles, colours, fonts or slices, with live controls. */
 export function KitView({
   onOpenRef,
   start,
 }: {
   /** Opens a screen, actor or scene (the host closes the kit). */
   onOpenRef?: (ref: string) => void;
-  /** The tab (and slice) it opens on. */
+  /** The group (and slice) it shows. */
   start?: KitStart | undefined;
 } = {}) {
   const project = useProject();
   const projectId = useProjectId();
   const [editing, setEditing] = useState<string | null>(start?.slice ?? null);
-  const [tab, setTab] = useState<"text" | "colours" | "fonts" | "slices">(
-    start?.slice ? "slices" : (start?.tab ?? "text"),
-  );
+  const tab = start?.slice ? "slices" : (start?.tab ?? "text");
   const kit = useKit() as JsonObject | undefined;
   const text = (kit?.text ?? {}) as Record<string, JsonObject>;
   const colors = (kit?.color ?? {}) as Record<string, string>;
@@ -380,7 +378,6 @@ export function KitView({
   const grouped = [...folders.entries()].sort(([a], [b]) =>
     a === "" ? 1 : b === "" ? -1 : a.localeCompare(b),
   );
-  const count = (n: number) => <Badge>{n}</Badge>;
   /** A slice's picture, project-relative. */
   const sliceImage = (def: JsonObject | undefined) =>
     typeof def?.image === "string" && project?.config.assets.images
@@ -402,17 +399,6 @@ export function KitView({
   }
   return (
     <div className="flex h-[min(680px,72vh)] min-h-0 flex-col">
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        className="shrink-0 border-b border-line px-6"
-        tabs={[
-          { value: "text", label: "Text styles", badge: count(Object.keys(text).length) },
-          { value: "colours", label: "Colours", badge: count(Object.keys(colors).length) },
-          { value: "fonts", label: "Fonts", badge: count(Object.keys(fonts).length) },
-          { value: "slices", label: "Slices", badge: count(sliceDefs.length) },
-        ]}
-      />
       <div className="min-h-0 flex-1 overflow-auto p-6">
         {tab === "text" ? (
           <Card className="grid divide-y divide-line">
@@ -445,7 +431,7 @@ export function KitView({
                 project={projectId}
                 name={name}
                 hex={hex}
-                onOpen={(ref) => (ref.startsWith("style:") ? setTab("text") : onOpenRef?.(ref))}
+                onOpen={(ref) => onOpenRef?.(ref)}
               />
             ))}
           </div>
@@ -599,6 +585,7 @@ function SliceCard({
 
 /** Where the kit opens: a tab, and a slice to edit. */
 export type KitStart = {
+  /** Colors, Text, Fonts or Slices: each opens in its own panel. */
   tab?: "text" | "colours" | "fonts" | "slices" | undefined;
   slice?: string | undefined;
 };

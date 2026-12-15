@@ -502,7 +502,12 @@ pub fn bake(project: &Project, id: &str) -> Result<Baked> {
     let raw = call(project, id, "bake", extra);
     let packed = raw.and_then(|raw| {
         let images: Vec<String> = decode(raw.get("images").cloned().unwrap_or(json!([])))?;
-        let page = pack_page(&tmp, &character_dir(project, id), &images)?;
+        let page = pack_page(
+            &tmp,
+            &character_dir(project, id),
+            &images,
+            atlas_scale(project, id),
+        )?;
         Ok((raw, page))
     });
     let (raw, (bytes, atlas_bytes, size)) = match packed {
@@ -520,7 +525,6 @@ pub fn bake(project: &Project, id: &str) -> Result<Baked> {
         return Err(mosim_project::Error::io(&tmp, e).into());
     }
     std::fs::rename(&tmp, &out).map_err(|e| mosim_project::Error::io(&out, e))?;
-    crate::game_rig::remember(project, id, &out)?;
     if mosim_project::init::uses_runtime(project.root()) {
         // The game needs the player for what was just baked; keep its copy there and current.
         crate::runtime_pkg::ensure(project)?;
@@ -540,10 +544,30 @@ pub fn bake(project: &Project, id: &str) -> Result<Baked> {
     })
 }
 
+/// WebP quality of a baked rig's page.
+const PAGE_QUALITY: f32 = 90.0;
+
+/// How big the parts' pictures ship, as a share of their painted size: `atlasScale` in the
+/// character's `character.json`, else 1.
+fn atlas_scale(project: &Project, id: &str) -> f64 {
+    mosim_project::fsutil::read_json::<Value>(&character_dir(project, id).join("character.json"))
+        .ok()
+        .and_then(|v| v.get("atlasScale").and_then(Value::as_f64))
+        .filter(|s| *s > 0.0 && *s < 1.0)
+        .unwrap_or(1.0)
+}
+
 /// Packs the pictures a baked rig draws onto one page (`rig::atlas`, free rectangles; shelves
 /// if they don't fit under 4096 px) and writes the atlas into the rig file at the bake's marker.
-/// Returns the file's bytes, the page's PNG bytes and the page size.
-fn pack_page(rig: &Path, dir: &Path, images: &[String]) -> Result<(u64, u64, [u32; 2])> {
+/// Below 1, `scale` shrinks each picture first; the atlas keeps its numbers in painted pixels
+/// (the page smaller than its `width` × `height`), so the player draws it at the same size.
+/// Returns the file's bytes, the page's image bytes and the page size in pixels.
+fn pack_page(
+    rig: &Path,
+    dir: &Path,
+    images: &[String],
+    scale: f64,
+) -> Result<(u64, u64, [u32; 2])> {
     use crate::rig::atlas;
     use base64::Engine as _;
     let mut pictures = Vec::with_capacity(images.len());
@@ -560,6 +584,19 @@ fn pack_page(rig: &Path, dir: &Path, images: &[String]) -> Result<(u64, u64, [u3
             pictures.push((name.clone(), img));
         }
     }
+    // Painted size of each picture, to give back after shrinking.
+    let painted: std::collections::HashMap<String, [u32; 2]> = pictures
+        .iter()
+        .map(|(n, img)| (n.clone(), [img.width, img.height]))
+        .collect();
+    if scale < 1.0 {
+        // Below 1, so it fits in u32.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let side = |px: u32| ((f64::from(px) * scale).round() as u32).max(1);
+        for (_, img) in &mut pictures {
+            *img = crate::sheets::resize(img, side(img.width), side(img.height));
+        }
+    }
     let tight = atlas::Options {
         packing: atlas::Packing::MaxRects,
         ..atlas::Options::default()
@@ -567,17 +604,53 @@ fn pack_page(rig: &Path, dir: &Path, images: &[String]) -> Result<(u64, u64, [u3
     let packed = atlas::pack(&pictures, &tight)
         .or_else(|| atlas::pack(&pictures, &atlas::Options::default()))
         .ok_or_else(|| Error::Invalid("the parts don't fit on one atlas page".into()))?;
-    // The page holds the parts' own (straight alpha) pixels.
-    let png = crate::rig::png::encode(&packed.page)?;
+    // The page holds the parts' own (straight alpha) pixels, as WebP: a few times smaller than
+    // PNG, which matters since the rig ships whole. WebP can't go past 16383 px a side.
+    let (kind, page) = if packed.page.width.max(packed.page.height) <= 16383 {
+        let p = &packed.page;
+        let webp = webp::Encoder::from_rgba(&p.data, p.width, p.height).encode(PAGE_QUALITY);
+        ("webp", webp.to_vec())
+    } else {
+        ("png", crate::rig::png::encode(&packed.page)?)
+    };
+    let painted_units = |px: f64| (px / scale * 1000.0).round() / 1000.0;
     let regions: Map<String, Value> = packed
         .regions
         .iter()
-        .map(|(n, r)| (n.clone(), json!(r.shipped())))
+        .map(|(n, r)| {
+            if scale >= 1.0 {
+                return (n.clone(), json!(r.shipped()));
+            }
+            let [orig_w, orig_h] = painted.get(n).copied().unwrap_or([r.orig_w, r.orig_h]);
+            let at = |px: u32| painted_units(f64::from(px));
+            let off_y = painted_units(f64::from(i32::try_from(r.off_y).unwrap_or(0)));
+            (
+                n.clone(),
+                json!([
+                    at(r.x),
+                    at(r.y),
+                    at(r.w),
+                    at(r.h),
+                    at(r.off_x),
+                    off_y,
+                    orig_w,
+                    orig_h
+                ]),
+            )
+        })
         .collect();
+    let (width, height) = if scale < 1.0 {
+        (
+            json!(painted_units(f64::from(packed.page.width))),
+            json!(painted_units(f64::from(packed.page.height))),
+        )
+    } else {
+        (json!(packed.page.width), json!(packed.page.height))
+    };
     let value = json!({
-        "width": packed.page.width,
-        "height": packed.page.height,
-        "image": format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(&png)),
+        "width": width,
+        "height": height,
+        "image": format!("data:image/{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(&page)),
         "regions": regions,
     });
     let text = std::fs::read_to_string(rig).map_err(|e| mosim_project::Error::io(rig, e))?;
@@ -591,7 +664,7 @@ fn pack_page(rig: &Path, dir: &Path, images: &[String]) -> Result<(u64, u64, [u3
     std::fs::write(rig, &text).map_err(|e| mosim_project::Error::io(rig, e))?;
     Ok((
         text.len() as u64,
-        png.len() as u64,
+        page.len() as u64,
         [packed.page.width, packed.page.height],
     ))
 }

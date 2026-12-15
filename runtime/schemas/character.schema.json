@@ -39,6 +39,12 @@
       "exclusiveMinimum": 0,
       "description": "3D: uniform scale fix. Rig: world units per art pixel in 3D games (default 0.01)."
     },
+    "atlasScale": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "description": "Rig: how big the parts' pictures ship in the game's rig file, as a share of their painted size (default 1). Lower makes the file smaller; every bake and save applies it. Stays in .mosim/."
+    },
     "forward": { "enum": ["+z", "-z", "+x", "-x"], "description": "3D: the axis the model faces." },
     "clips": {
       "type": "array",

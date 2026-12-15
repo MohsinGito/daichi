@@ -118,5 +118,6 @@ export const Users = I.UsersIcon;
 export const Volume2 = I.VolumeIcon;
 export const VolumeX = I.VolumeXIcon;
 export const Wand2 = I.WandIcon;
+export const Type = I.TypeIcon;
 export const X = I.XIcon;
 export const Zap = I.ZapIcon;

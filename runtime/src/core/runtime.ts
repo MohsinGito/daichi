@@ -50,8 +50,11 @@ export class MosimRuntime extends ContentStore {
   readonly retention: Retention;
   readonly sounds: SoundEvents;
   declare readonly mode: LinkMode;
-  /** Settles once `?scenario=` has run (at once without one), for the Scene view's `edit`. */
-  readonly ready: Promise<void> = Promise.resolve();
+  /**
+   * Settles once `?scenario=` has run (at once without one), for the Scene view's `edit`: false
+   * when it threw or the game never registered it.
+   */
+  readonly ready: Promise<boolean> = Promise.resolve(true);
   /** Split-test variants this player is in (doc 22), by test id. */
   variants: Record<string, string> = {};
 
@@ -175,26 +178,35 @@ export class MosimRuntime extends ContentStore {
   }
 }
 
+/** Longest a page opened on a Scenario waits for the game to register it. */
+const OPEN_MS = 15000;
+
 /**
  * `?mosim=game&scenario=<id>` (a Before shot, doc 28): jumps to the Scenario as soon as the game
- * registers it, after the frame that registered it. Settles once the Scenario's run has.
+ * registers it, after the frame that registered it. Settles once the Scenario's run has: false
+ * when it threw, or when the game didn't register it in time.
  */
 function jumpWhenRegistered(
   probes: Probes,
   id: string,
   inputs: Record<string, unknown> | undefined,
-): Promise<void> {
+): Promise<boolean> {
   return new Promise((resolve) => {
     let done = false;
+    const late = setTimeout(() => {
+      if (done) return;
+      done = true;
+      off();
+      console.warn(`[mosim] no scenario "${id}"`);
+      resolve(false);
+    }, OPEN_MS);
     const off = probes.onScenarios((list) => {
       if (done || !list.some((s) => s.id === id)) return;
       done = true;
+      clearTimeout(late);
       setTimeout(() => {
         off();
-        void probes.run(id, inputs).then((ran) => {
-          if (!ran) console.warn(`[mosim] no scenario "${id}"`);
-          resolve();
-        });
+        void probes.run(id, inputs).then(resolve);
       }, 0);
     });
   });

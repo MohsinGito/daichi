@@ -19,6 +19,7 @@ Everything you build gets a **Scenario** so the user can jump to it, and inside 
 | **Scenario** | the real game started at one situation ("boss fight, full health"), fully playable from there; chapters jump to each beat of a longer one | `.mosim/scenarios/<group>/<id>.scenario.ts` (`mosim-test`) |
 | **Config** | a number the user tunes while playing (a speed, a wave size) | a tuning/config file, one per system (`mosim-config`) |
 | **Moment** | the punch of a beat: shake, flash, squash, particles, a sound | a feel file (`mosim-feel`) |
+| **VFX** | effects (a slash, a hit spark) alone in empty space, again and again, to look at and tune | a Scenario in `.mosim/scenarios/vfx/`, a chapter per effect (`mosim-test`) |
 | **Scene** | a place: what is placed where (a level, a hall, a map) | a scene file; it places actors (`mosim-play`) |
 | **Actor** | a character or object placed or reused (an enemy, a chest) | an actor file (`mosim-play`) |
 | **Screen** | a screen, popup or HUD piece | a screen file (`mosim-ui`) |
@@ -54,6 +55,8 @@ its own is out of Mosim's sight and goes stale. Mosim sets `PORT` for each one.
   Places and beats need one; a single object (an Actor) doesn't, it is seen inside the Scenario of the place
   it stands in. A screen, scene, actor, feel or tuning file (or one config in it) names its Scenario with
   `"see": "<id>"`, and the recipe it was made from with `"recipe": "<card>/<id>"`.
+- **A VFX Scenario for each effect you make or change**: the effect is one whole piece the game plays
+  wherever it's needed (like a prefab an attack drops in), and a VFX Scenario shows it alone in empty space.
 - **Few Configs, the ones a designer would really reach for.** One "Run speed" that drives the four speeds
   behind it beats four separate rows. Data (ids, lists of options, names, art paths) is not a Config. The
   first time, show the handful that matter; the user can ask for more.
@@ -66,7 +69,7 @@ its own is out of Mosim's sight and goes stale. Mosim sets `PORT` for each one.
 The rail on the left, top to bottom:
 
 - **Play**: the game itself.
-  - **Game view**: the running game. Left side tabs: **Scenarios** (jump anywhere), **Configs** (tune
+  - **Game view**: the running game. Left side tabs: **Scenarios** (jump anywhere; the VFX group plays each effect alone), **Configs** (tune
     numbers live), **Actions** (buttons that change the game), **Devices** (the game on several screen
     sizes side by side; Add device picks a phone, tablet or own size). Bottom: Content, Console, Problems.
     A picked Scenario's right side: Jump to (its chapters), **Start with** (values it starts from),
@@ -74,7 +77,13 @@ The rail on the left, top to bottom:
     strip of the moment the user can step through) and its Settings.
   - **Scene view**: opens a Scene, Actor or Screen on its own, Photoshop-like: Outliner, move/rotate/scale
     tools, Inspector on the right (its **Moments** section previews effects). The library at the bottom lists
-    **Scenes, Actors, Screens, Kits** (colours, text styles, fonts).
+    **Scenes, Actors, Screens, Kits** (Slices, Colors, Text, Fonts: each opens its own panel).
+- **Assets**: every picture, video, 3D model, sound and font the game has, in one grid with a big preview and
+  where each is used, biggest first (or A–Z). Effects are in Play › Scenarios › VFX instead. A tile's
+  pencil opens a picture or video in Studio on its copy there (the game's file stays as it is). Any tile drags
+  into the chat: you get its file, kind, size and what uses it. Groups come from the file's folder and from what uses it, so
+  keep assets in folders that say what they are (`ui/`, `characters/`, `textures/`). 3D models are made from
+  a source file with `mosim model make` (`mosim-models`).
 - **Code**: the game's files in an editor. **Build**: targets and builds.
 - **Study**: other games brought in and taken apart for reference. Its games, X-ray areas, screens,
   characters, systems, feel moments and tables drag into the chat; you get what was learned and where.
@@ -99,8 +108,7 @@ The rail on the left, top to bottom:
 - **Releases**: the plan, one release at a time: Release → Feature → Task → Build, with a board per release.
   A task opens in a side panel with three tabs (four when blocked: Questions comes first, one answer box per
   blocker; "Fixed, continue" sends them once all are answered): Plan (its corner of that board; the user's notes there are
-  their comments on the task), Checklist, and Made (what it built: its Scenarios grouped as
-  Screens, Gameplay and Feel, each with Play, which opens the live game in the corner of the tasks canvas,
+  their comments on the task), Checklist, and Made (what it built: its Scenarios, each with Play, which opens the live game in the corner of the tasks canvas,
   and each screen it touches beside its plan picture; then the pictures it made, to approve, and the images
   and sounds its sessions wrote or made with `mosim gen`). Its Scenarios are the ones its sessions wrote.
 - **Boards** (the game board, a doc's, a recipe's, a release, a session, a task's corner) are one board: tools
@@ -120,7 +128,11 @@ The rail on the left, top to bottom:
   Animate and Requests (the plan's jobs that name it). Outfits live in Scene: an Outfit switch shows one, and the
   user edits its layers there like the base look (`outfits` and a piece's `outfit` in `scene.json`); Animate has
   the same switch to watch moves in it. In Animate the user also keys parts by hand (click the art, drag; slide,
-  copy and ease keys on the timeline): those keys are the move's `curves`, on top of its poses.
+  copy and ease keys on the timeline): those keys are the move's `curves`, on top of its poses. Animate's
+  **Default pose** switch (top bar) is where the user sets how the character stands before any move: Turn and
+  Shift change `stance` in `body.json`, Move joint slides a joint's spot on the drawing (`joints[].at`, `tip`). Every save there
+  rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
+  edit replaces it. Size goes in `atlasScale` (`character.json`).
 - **Studio**: videos, ads and screenshots. **Reskin**: a new look, story or pace for the game.
 - **The game's tabs** (below Mosim's fixed ones): **Economy** and **Progression** (currencies, prices, curves,
   unlocks), **Live ops**, **Monetization**, **Retention** (running the live game), and any tab the game adds.
@@ -128,12 +140,12 @@ The rail on the left, top to bottom:
   Mosim's look unless the user wants another. Retention opens on where most players quit; its **More** menu
   holds Try a change, Player types, Replays, A/B tests, Steps and levels, Agent help and custom pages.
 - **Settings** (top right): agents, budgets, project, appearance, and **Tabs**: which tabs show on the left
-  (Code, Build, Economy, Progression, Live ops, Monetization and Retention start off; Play is always there),
+  (Code, Build, Reskin, Economy, Progression, Live ops, Monetization and Retention start off; Play is always there),
   and **New tab**, where the user names a tab and says what it should show, and an agent builds it (a game
   section, below). Most screens have the agent chat dock. When a new Mosim version is out, an **Update**
   button shows at the far top right; it downloads only when clicked, then offers a restart.
 - A yellow dot means **new or updated** since the user last looked: a scenario, action, config, character,
-  video, playable, skin or design doc. The dot leads to the thing: the tab on the left, the tab inside it
+  video, playable, skin, design doc or asset (picture, sound, model, effect…). The dot leads to the thing: the tab on the left, the tab inside it
   (Play's Scenarios, Configs, Actions; a Design folder), then the thing itself (in Play, in a "New and
   updated" group on top); it goes once the user has seen it. **What's new** (the sparkle, top right) lists
   each one by name and opens where it is. In the agent chat dock, the sparkle at the top shows as cards

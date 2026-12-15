@@ -255,6 +255,19 @@ impl Daemon {
         Ok(out)
     }
 
+    /// `studio.importGameFile`: a game file's copy in Studio, to edit there (Assets' pencil).
+    pub(crate) async fn studio_import_game_file(
+        self: &Arc<Self>,
+        params: FileParams,
+    ) -> RpcResult<String> {
+        let handle = self.project(&params.project)?;
+        let project = params.project.clone();
+        let out = blocking(move || Ok(studio::import_game_file(&handle.project(), &params.path)?))
+            .await?;
+        self.publish_part(&project, "studio").await;
+        Ok(out)
+    }
+
     pub(crate) async fn studio_rename(
         self: &Arc<Self>,
         params: StudioRenameParams,

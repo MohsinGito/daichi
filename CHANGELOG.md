@@ -3,6 +3,16 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.4.3
+
+- A new Assets tab shows every picture, video, 3D model, sound and font the game uses in one grid, with a big
+  preview and where each one is used. It replaces the old Art and Audio panels.
+- Agents can now make 3D models for the game (free, with Sculta or Blender) and check a picture of each one.
+- Effects get their own VFX group in Play's Scenarios, where each one plays alone so you can look at it and
+  tune it.
+- In Animate, the Default pose switch sets how a character stands before any move.
+- Mosim no longer stops agents from pushing, publishing or deploying: you and your agents decide.
+
 ## 0.4.2
 
 - More fixes for agents on Windows: they now start when your user folder has a space in its name, and

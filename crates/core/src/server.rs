@@ -382,7 +382,8 @@ async fn serve_project_file(
         return StatusCode::FORBIDDEN.into_response();
     };
     // `.mosim/local` is private, except capture shots, Scenario play check shots, `show`
-    // pictures, UI thumbnails (PNGs) and the frames of retention quit strips.
+    // pictures, UI thumbnails (PNGs), effect thumbnails (WebPs) and the frames of retention quit
+    // strips.
     let ext = std::path::Path::new(&path)
         .extension()
         .and_then(|e| e.to_str())
@@ -395,6 +396,7 @@ async fn serve_project_file(
                 || path.starts_with(".mosim/local/cache/thumbs/")
         }
         Some("jpg") => path.starts_with(".mosim/local/retention/strips/"),
+        Some("webp") => path.starts_with(".mosim/local/cache/thumbs/effects/"),
         _ => false,
     };
     if (path.starts_with(".mosim/local") && !shot) || !file.is_file() {

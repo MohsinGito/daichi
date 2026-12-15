@@ -313,11 +313,12 @@ export class Probes {
   jump(id: string, inputs?: Record<string, unknown>): boolean {
     const w = this.scenarios.get(id);
     if (!w) return false;
+    const failed = (err: unknown) => console.error(`[mosim] scenario "${id}" failed`, err);
     try {
-      w.run(inputs);
+      void Promise.resolve(w.run(inputs)).catch(failed);
       return true;
     } catch (err) {
-      console.error(`[mosim] scenario "${id}" failed`, err);
+      failed(err);
       return false;
     }
   }
