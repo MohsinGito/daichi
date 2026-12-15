@@ -65,6 +65,8 @@ pub struct LinkSession {
     pub scenarios: Vec<Value>,
     /// The last action run: `{ id, ok, message?, at }`.
     pub ran: Option<Value>,
+    /// The last Scenario the game was asked to open and whether it did: `{ id, ok, at }`.
+    pub opened: Option<Value>,
     /// Live numbers the game reports (doc 18): id → `{ value, unit? }`.
     pub watches: BTreeMap<String, Value>,
     /// The selected code-made object (doc 25): `{ id, info: { type, name, site?, n, count,
@@ -177,6 +179,7 @@ impl Links {
                 info.selected = None;
                 info.scenarios.clear();
                 info.ran = None;
+                info.opened = None;
                 info.watches.clear();
                 info.props = None;
                 info.applied = None;
@@ -205,6 +208,11 @@ impl Links {
                 let mut done = msg.clone();
                 done["at"] = Value::from(now_ms());
                 info.ran = Some(done);
+            }
+            Some("scenario-done") => {
+                let mut done = msg.clone();
+                done["at"] = Value::from(now_ms());
+                info.opened = Some(done);
             }
             Some("watch") => {
                 let units = msg.get("units").and_then(Value::as_object);

@@ -660,9 +660,7 @@ function CharacterCard({
             </Badge>
             {data.demo ? <Badge tone="iris">Demo</Badge> : null}
             {entry.registered ? (
-              entry.gameCopy === "edited" ? (
-                <Badge tone="warn">changed in game</Badge>
-              ) : entry.gameCopy === "behind" ? (
+              entry.gameCopy === "behind" ? (
                 <Badge tone="info">updating game</Badge>
               ) : (
                 <Badge tone="ok">in game</Badge>

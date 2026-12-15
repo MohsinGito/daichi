@@ -28,7 +28,7 @@ Mosim serves the game from its dev server: `.mosim/project.json` `run.client` ha
 
 A Scenario is a test-only shortcut into one situation ("level 2, 0 coins", "boss fight, full health"): a file in
 Mosim's folder, `.mosim/scenarios/<group>/<id>.scenario.ts`, never in the game's code. The top folder says where
-the user finds it: `screens/` (a screen or popup: Screens), `feel/` (where an effect plays: Feel), `gameplay/`
+the user finds it: `screens/` (a screen or popup: Screens), `vfx/` (one effect on its own: VFX), `gameplay/`
 (anything else happening in play: Gameplay). Below that, group freely (`gameplay/fights/`); the id is the file
 name, so it must be unique. The game never imports them, so builds
 never contain them; Mosim's link loads them. Several Scenarios starting a level the same way share one helper you
@@ -74,6 +74,45 @@ so Play shows its effects. Configs name the Scenario they show in themselves (`"
 file, the `mosim-config` skill), so a Scenario that really plays the thing (jumps, gets hit, buys) inside `run`
 is the one to name; one that only teleports into the end state shows nothing changing.
 
+### VFX: effects on their own
+
+Each visual effect (a slash, a hit spark, an explosion, a heal glow) is one whole piece in the game's code that
+plays wherever it's needed (`playGaleSlash(scene, x, y, opts)`), the way a prefab is dropped into an attack.
+Effects get Scenarios in `vfx/` that show **only the effect**, in empty space, again and again: a 2D effect in
+plain 2D space, a 3D one in an empty 3D scene the user can turn. Nothing else is drawn: no characters, enemies,
+bars, numbers, floor, HUD or camera shake. It's the one Scenario that isn't the game at a moment.
+
+- One Scenario per family of effects (`arts`, `hits`, `deaths`), one chapter per effect; its own `run` plays them
+  all one after another.
+- An effect that aims from a caster at targets, or follows a body, gets them invisible: hidden stand-ins on
+  the spots they'd hold, so the effect lands where it would and nothing but it shows.
+- Always centred, the same way for every effect: its main part (where it lands; the caster for one on itself)
+  sits in the exact middle of the view on any screen size, never where the game happens to place it. Nothing
+  (a level's edges, a camera's limits) may push it off. Check it in a picture on a tall and a wide screen.
+- A plain background, dark by default; an `inputs` choice switches it (light, checker) and the speed.
+- Its numbers (size, speed, colour, count) are Configs that name its Scenario (`"see"`), so the sliders sit
+  beside it and a change is the game's own.
+- The empty stage is written once in `.mosim/scenarios/shared/` and reused; the game never imports it.
+
+```ts
+// .mosim/scenarios/vfx/arts.scenario.ts
+import type Phaser from "phaser";
+import type { ScenarioKit } from "@mosim/runtime/scenario";
+import { playAlone } from "../shared/vfx-stage"; // yours: empty space, hidden stand-ins, a loop
+
+const ARTS = { "gale-slash": { name: "Gale Slash", play: "art.skill.gale-slash" } /* … */ };
+export const name = "Arts";
+export const inputs = {
+  back: { type: "choice", label: "Background", options: ["Dark", "Light", "Checker"], default: "Dark" },
+};
+export async function run(game: Phaser.Game, mosim: ScenarioKit, i: { back: string }) {
+  await playAlone(game, Object.values(ARTS), i);
+}
+export const chapters = {
+  "gale-slash": { name: "Gale Slash", run: (g: Phaser.Game, m: ScenarioKit, i: { back: string }) => playAlone(g, [ARTS["gale-slash"]], i) },
+};
+```
+
 ### Start with and Events: what the user changes
 
 Play shows a picked Scenario's controls on the right, so the user can try things without asking you:
@@ -101,6 +140,19 @@ export const events = {
   },
 };
 ```
+
+### Quick jump: switching without a restart
+
+By default, picking a Scenario restarts the game on a fresh page, so nothing from before gets in its way.
+That is reliable but takes as long as the game takes to load. A Scenario whose `run` puts the game in its
+situation from wherever it is now (it stops a running fight, closes screens, resets the player and the scene,
+the way a fresh start would) can say so, and Play then jumps to it in the running game, close to instantly:
+
+```ts
+export const quickJump = true;
+```
+
+Its chapters share it. If a quick jump throws or hangs, the game restarts on it anyway.
 
 ### Chapters: one jump point per moment
 

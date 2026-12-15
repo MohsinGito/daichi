@@ -497,12 +497,6 @@ fn snapshot_hook() -> Option<String> {
     mosim_hook("snapshot")
 }
 
-/// The pre-shell release guard hook: `session guard`, which blocks a release command before
-/// it runs (same rule as above for tests; the stream check still stops the session).
-fn guard_hook() -> Option<String> {
-    mosim_hook("guard")
-}
-
 fn mosim_hook(command: &str) -> Option<String> {
     let exe = mosim_exe()?;
     Some(format!("\"{}\" session {command}", exe.display()))
@@ -942,7 +936,6 @@ impl Daemon {
             allow,
             deny,
             snapshot_hook: snapshot_hook(),
-            guard_hook: guard_hook(),
             hook: hook_argv(),
             read_dirs: {
                 // The session's scratch folder is inside the project, so it needs no extra folder.

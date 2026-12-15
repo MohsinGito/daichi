@@ -23,10 +23,10 @@ use crate::api::{
     ItemIdParams, KeySetParams, LicenceAcceptParams, LinkSendParams, LinkSent, LinkSessionParams,
     OpsApplyParams, OpsCallParams, PathParams, ProcParams, ProjectConfigParams, ProjectInitParams,
     ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState, ProposalParams, PtyIdParams,
-    PtyOpenParams, PtyResizeParams, PtyTypeParams, ReleaseCreateParams, ReleaseIdParams,
-    ReleaseUpdateParams, RepairParams, RepairResult, RoadmapPlanParams, SectionNewParams,
-    SessionCommentParams, SessionContext, SessionIdParams, SessionReplyParams, SessionStartParams,
-    SessionUndoParams, SettingsSetParams, ShowRenderParams, StudioDeleteParams,
+    PtyOpenParams, PtyResizeParams, PtyTypeParams, RefsParams, ReleaseCreateParams,
+    ReleaseIdParams, ReleaseUpdateParams, RepairParams, RepairResult, RoadmapPlanParams,
+    SectionNewParams, SessionCommentParams, SessionContext, SessionIdParams, SessionReplyParams,
+    SessionStartParams, SessionUndoParams, SettingsSetParams, ShowRenderParams, StudioDeleteParams,
     StudioDerivedParams, StudioEditApplyParams, StudioEditCreateParams, StudioEditParams,
     StudioEditUndoParams, StudioRecordSettingsParams, StudioRenameParams, StudioSaveReplayParams,
     TaskAccepted, TaskChecklistParams, TaskCommentParams, TaskCreateParams, TaskIdParams,
@@ -213,6 +213,7 @@ rpc_table! {
     "index.where" => index_where(WhereParams) -> mosim_index::WhereResult;
     "index.uses" => index_uses(UsesParams) -> Vec<mosim_index::Usage>;
     "index.assets" => index_assets(ProjectRef) -> Vec<mosim_index::Asset>;
+    "index.refs" => index_refs(RefsParams) -> Vec<mosim_index::Usage>;
     "file.read" => file_read(FileParams) -> FileText;
     "code.files" => code_files(ProjectRef) -> CodeFiles;
     "code.dir" => code_dir(CodeDirParams) -> Vec<CodeEntry>;
@@ -308,6 +309,7 @@ rpc_table! {
     "studio.setRecordSettings" => studio_set_record_settings(StudioRecordSettingsParams) -> mosim_engine::studio::RecordSettings;
     "studio.saveReplay" => studio_save_replay(StudioSaveReplayParams) -> String;
     "studio.rename" => studio_rename(StudioRenameParams) -> String;
+    "studio.importGameFile" => studio_import_game_file(FileParams) -> String;
     "studio.formats" => studio_formats(Empty) -> Vec<mosim_engine::studio::formats::StudioFormat>;
     "playable.networks" => playable_networks(Empty) -> Vec<mosim_engine::studio::playable::networks::Network>;
     "playable.create" => playable_create(PlayableCreateParams) -> mosim_engine::studio::playable::PlayableState;

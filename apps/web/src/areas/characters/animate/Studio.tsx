@@ -44,6 +44,7 @@ export function CharacterPanel({
   joint,
   onJoint,
   keyed,
+  openJoints,
 }: {
   kit: BodyKit;
   moves: MoveEntry[];
@@ -55,6 +56,8 @@ export function CharacterPanel({
   onJoint?: (name: string | null) => void;
   /** Joints the open move keys (a dot beside them). */
   keyed?: Set<string>;
+  /** Show the joints open (Default pose works on them). */
+  openJoints?: boolean;
 }) {
   const [find, setFind] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -151,7 +154,7 @@ export function CharacterPanel({
           <SparklesIcon aria-hidden className="size-3.5" />
           Describe a new move…
         </button>
-        <Group label="Joints" count={joints.length} force={!!q}>
+        <Group label="Joints" count={joints.length} force={!!q || Boolean(openJoints)}>
           {() => (
             <JointList
               joints={shownJoints}

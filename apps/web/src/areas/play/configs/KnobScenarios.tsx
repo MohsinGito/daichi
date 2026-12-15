@@ -9,13 +9,11 @@ import { cn } from "@/lib/utils";
 import { usePlay } from "@/stores/play";
 import { type Session, sendLink } from "../link";
 import { scenarioPicture, useScenariosState } from "../ScenarioTiles";
-import { scenarioKind, scenarioName, scenarioOf } from "../scenarios/model";
+import { KIND_NAME, scenarioKind, scenarioName, scenarioOf } from "../scenarios/model";
 import { scenarioTone } from "../scenarios/ScenarioList";
 import { inputsOf } from "../scenarios/store";
 import { fullPath } from "./model";
 import { SESSION, useTune, useTuning } from "./store";
-
-const KIND = { gameplay: "Gameplay", screens: "Screens", feel: "Feel" } as const;
 
 /**
  * The agent job that gives a knob a Scenario: what the knob is, what's wrong with its link, and
@@ -130,7 +128,7 @@ export function KnobScenarios({
               <span className="truncate text-sm font-medium text-fg">{scenarioName(s)}</span>
               <span className="flex items-center gap-1.5 text-2xs text-faint">
                 <Dot tone={scenarioTone(s)} />
-                {KIND[scenarioKind(s)]} ·{" "}
+                {KIND_NAME[scenarioKind(s)]} ·{" "}
                 {s.play === "not-checked" ? "not checked" : s.play.replace("-", " ")}
               </span>
             </span>

@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 export type AreaId =
   | "play"
+  | "assets"
   | "code"
   | "directions"
   | "releases"
@@ -21,6 +22,7 @@ export type AreaId =
 
 export const AREA_IDS: readonly AreaId[] = [
   "play",
+  "assets",
   "code",
   "directions",
   "releases",

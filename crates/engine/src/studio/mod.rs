@@ -554,6 +554,23 @@ pub fn save_picture(
     Ok(project.relative(&to).unwrap_or_default())
 }
 
+/// Studio's imports folder, made with its `studio.json` the first time.
+fn imports_dir(project: &Project) -> Result<PathBuf> {
+    let dir = studio_dir(project).join(IMPORTS);
+    let meta = dir.join("studio.json");
+    if !meta.is_file() {
+        fsutil::write_json(
+            &meta,
+            &StudioMeta {
+                name: Some("Imported".to_owned()),
+                kind: Some(IMPORTS.to_owned()),
+                ..StudioMeta::default()
+            },
+        )?;
+    }
+    Ok(dir)
+}
+
 /// Where an imported file goes: `.mosim/studio/imports/<name>.<ext>` (a free name), made with its
 /// `studio.json` the first time. Refuses what Studio can't show.
 pub fn import_path(project: &Project, file_name: &str) -> Result<PathBuf> {
@@ -568,18 +585,7 @@ pub fn import_path(project: &Project, file_name: &str) -> Result<PathBuf> {
             "{file_name}: Studio takes pictures, videos, sounds and color tables (.cube)"
         )));
     }
-    let dir = studio_dir(project).join(IMPORTS);
-    let meta = dir.join("studio.json");
-    if !meta.is_file() {
-        fsutil::write_json(
-            &meta,
-            &StudioMeta {
-                name: Some("Imported".to_owned()),
-                kind: Some(IMPORTS.to_owned()),
-                ..StudioMeta::default()
-            },
-        )?;
-    }
+    let dir = imports_dir(project)?;
     let ext = p
         .extension()
         .and_then(|e| e.to_str())
@@ -590,6 +596,29 @@ pub fn import_path(project: &Project, file_name: &str) -> Result<PathBuf> {
         s => s,
     };
     Ok(free_name(&dir, &base, &ext))
+}
+
+/// A game file brought into Studio to edit (Assets' pencil): its copy in imports, named after its
+/// whole path so the same file opens the same copy (with its edits) every time. The game's own
+/// file never changes.
+pub fn import_game_file(project: &Project, path: &str) -> Result<String> {
+    let from = project.resolve(path)?;
+    if !from.is_file() || kind_of(&from).is_none() {
+        return Err(Error::Invalid(format!(
+            "{path} isn't a picture, video or sound"
+        )));
+    }
+    let ext = from
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let name = slug(&Path::new(path).with_extension("").to_string_lossy());
+    let made = imports_dir(project)?.join(format!("{name}.{ext}"));
+    if !made.is_file() {
+        std::fs::copy(&from, &made).map_err(|e| mosim_project::Error::io(&made, e))?;
+    }
+    Ok(project.relative(&made).unwrap_or_default())
 }
 
 /// Where every encoded sample of a video or sound file sits (the editor's decoder reads those
@@ -958,6 +987,26 @@ mod tests {
         assert!(!out.join("ad-tiktok.mp4").exists());
         assert!(!out.join("ad-tiktok.export.json").exists());
         assert!(list(&project).iter().all(|p| p.id != EXPORTS));
+    }
+
+    #[test]
+    fn a_game_file_opens_the_same_copy_every_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let project =
+            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+                .unwrap();
+        std::fs::create_dir_all(dir.path().join("public/ui")).unwrap();
+        std::fs::write(dir.path().join("public/ui/gem.png"), png()).unwrap();
+        let copy = import_game_file(&project, "public/ui/gem.png").unwrap();
+        assert_eq!(copy, ".mosim/studio/imports/public-ui-gem.png");
+        // An edit to the copy stays: the next open answers it, untouched.
+        std::fs::write(dir.path().join(&copy), b"edited").unwrap();
+        assert_eq!(
+            import_game_file(&project, "public/ui/gem.png").unwrap(),
+            copy
+        );
+        assert_eq!(std::fs::read(dir.path().join(&copy)).unwrap(), b"edited");
+        assert!(import_game_file(&project, "public/ui/missing.png").is_err());
     }
 
     #[test]

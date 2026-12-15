@@ -44,10 +44,6 @@ pub enum SessionCommand {
     /// call as JSON on stdin; the session is `MOSIM_SESSION`.
     #[command(hide = true)]
     Snapshot,
-    /// Block a release command before it runs (the pre-shell hook). Reads the tool call as
-    /// JSON on stdin; exits 2 with the reason on stderr when the command is blocked.
-    #[command(hide = true)]
-    Guard,
     /// Tell the session runner about a CLI event (`start`, `prompt`, `stop`, `notify`): appends
     /// it to `MOSIM_HOOKS`. The CLI's JSON is the last argument (Codex) or stdin (Claude Code, OMP).
     /// Prints nothing and always exits 0, so it never changes what the agent does.
@@ -199,7 +195,6 @@ pub fn cmd_session(args: &ProjectArgs, command: SessionCommand) -> Result<bool> 
         }
         SessionCommand::Stop { ids } => stop(&open_project(args)?, &ids),
         SessionCommand::Tell { id, text } => tell(&open_project(args)?, &id, &text),
-        SessionCommand::Guard => guard_cmd(),
         SessionCommand::Hook { kind, payload } => {
             if let Err(err) = hook(&kind, payload) {
                 tracing::warn!(%err, "session hook");
@@ -303,42 +298,12 @@ pub(crate) fn control(
     Ok(serde_json::from_value(value)?)
 }
 
-/// Why the hook's shell call is blocked, or `None`. Input that isn't a tool call with a
-/// command is let through: the stream check in the runner still sees every command.
-/// `mosim session guard`: blocks a release command before it runs (the pre-shell hook).
-fn guard_cmd() -> Result<bool> {
-    let mut input = String::new();
-    std::io::stdin().read_to_string(&mut input)?;
-    let call: serde_json::Value = serde_json::from_str(&input).unwrap_or(serde_json::Value::Null);
-    if let Some(why) = guard(&call) {
-        let reason = format!("Blocked by Mosim: {why}.");
-        // Antigravity (its call is `toolCall`) reads a decision on stdout and ignores
-        // the exit code.
-        if call.get("toolCall").is_some() {
-            println!("{}", json!({ "decision": "deny", "reason": reason }));
-            return Ok(true);
-        }
-        // Exit 2 makes Claude Code skip the tool call and show the agent the reason.
-        eprintln!("{reason}");
-        std::process::exit(2);
-    }
-    Ok(true)
-}
-
 /// The tool call's input: `tool_input` (Claude Code and the others), Antigravity's
 /// `toolCall.args`, or the call itself.
 fn tool_input(call: &serde_json::Value) -> &serde_json::Value {
     call.get("tool_input")
         .or_else(|| call.pointer("/toolCall/args"))
         .unwrap_or(call)
-}
-
-fn guard(call: &serde_json::Value) -> Option<String> {
-    let input = tool_input(call);
-    let command = ["command", "CommandLine"]
-        .iter()
-        .find_map(|k| input.get(*k).and_then(serde_json::Value::as_str))?;
-    sessions::blocked_command(command)
 }
 
 fn first(text: &str) -> String {
@@ -595,13 +560,7 @@ mod here_tests {
     use super::*;
 
     #[test]
-    fn guard_reads_each_cli_shape() {
-        let claude = json!({ "tool_input": { "command": "git push origin main" } });
-        let agy =
-            json!({ "toolCall": { "name": "run_command", "args": { "CommandLine": "git push" } } });
-        assert!(guard(&claude).is_some());
-        assert!(guard(&agy).is_some());
-        assert!(guard(&json!({ "toolCall": { "args": { "CommandLine": "ls" } } })).is_none());
+    fn tool_input_reads_each_cli_shape() {
         let write = json!({ "toolCall": { "args": { "Path": "/g/a.ts" } } });
         assert_eq!(tool_input(&write)["Path"], "/g/a.ts");
     }

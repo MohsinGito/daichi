@@ -3,6 +3,7 @@ node_modules/
 
 .experiments/
 .mockups/
+.claude/
 
 # Build output
 target/

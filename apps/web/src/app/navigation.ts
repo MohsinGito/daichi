@@ -21,7 +21,7 @@ export function routeForRef(
       return { area: "play", path: ["game"], params: { ...params, moment: id } };
     case "sound":
     case "bus":
-      return { area: "play", path: [], params: { ...params, bottom: "audio", sound: id } };
+      return { area: "assets", path: [], params: { kind: "audio" } };
     case "product":
     case "placement":
       return { area: "monetization", path: [id], params };
@@ -39,8 +39,18 @@ export function routeForRef(
     case "style":
     case "color":
     case "font":
-    case "slice":
-      return { area: "play", path: ["scene"], params: { bottom: "kits", kit: "1" } };
+    case "slice": {
+      // Each kit group opens in its own panel.
+      const kitTab =
+        ({ style: "text", color: "colours", font: "fonts" } as Record<string, string>)[kind] ??
+        "slices";
+      const slice = kind === "slice" ? { kitSlice: id } : {};
+      return {
+        area: "play",
+        path: ["scene"],
+        params: { bottom: "kits", kit: "1", kitTab, ...slice },
+      };
+    }
     case "step":
     case "level":
       return { area: "retention", path: ["funnel"], params };

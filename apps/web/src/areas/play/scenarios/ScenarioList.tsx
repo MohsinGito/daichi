@@ -120,7 +120,7 @@ export function ScenarioList({
               { value: "all", label: "All" },
               { value: "gameplay", label: "Gameplay" },
               { value: "screens", label: "Screens" },
-              { value: "feel", label: "Feel" },
+              { value: "vfx", label: "VFX" },
             ]}
           />
         </div>

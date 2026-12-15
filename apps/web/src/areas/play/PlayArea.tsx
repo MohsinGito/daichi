@@ -43,15 +43,13 @@ import { NewMark, useHasNew } from "@/news";
 import { useApp } from "@/stores/app";
 import { type GameSession, useGame } from "@/stores/game";
 import { usePlay } from "@/stores/play";
-import { ArtBar, ArtPanel, type ArtShow } from "../art/ArtPanel";
-import { AudioBar, AudioPanel, type AudioShow } from "../audio/AudioPanel";
-import { MixerPanel } from "../audio/Mixer";
 import { useAskBack, useOpenRequest } from "../shared/TaskAsks";
 import { type KitStart, KitView } from "../ui/KitView";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import {
   Console,
   ContentBrowser,
+  type ContentTab,
   countBadge,
   inPlay,
   isContentTab,
@@ -67,7 +65,7 @@ import { UnsavedBar } from "./configs/UnsavedBar";
 import { DevicesPanel } from "./devices/DevicesPanel";
 import { DevicesView } from "./devices/DevicesView";
 import { DevicePicker, GameTransport, GameView, useGameDevice } from "./GameView";
-import { ContentDrawer, type Section, sectionLabel } from "./Library";
+import { ContentDrawer, sectionLabel } from "./Library";
 import { LiveInspector } from "./LiveInspector";
 import { type Session, sendLink, targetOf, useDevUrl, useLink, usePlayParams } from "./link";
 import { playScenarioInGame, useStartServer } from "./RunState";
@@ -130,13 +128,15 @@ export default function PlayArea() {
   const scenarioPath = scenarioOpen?.path;
   const gameConnected = !!game?.connected;
   const scenarioOn = useGame((s) => s.on.game);
+  // The game said the Scenario it opened on couldn't open (it threw or isn't there).
+  const openFailed = game?.opened?.ok === false && game.opened.id === scenarioOn;
   const { start: startServer } = useStartServer();
   const replayScenario = useCallback(() => {
     if (!projectId || !scenarioId) return;
     useTune.getState().set({ run: null, lastScenario: scenarioId });
     usePlay.getState().setPlaying(true);
-    playScenarioInGame(scenarioId, "game", inputsOf(scenarioPath));
-  }, [projectId, scenarioId, scenarioPath]);
+    playScenarioInGame(scenarioId, "game", inputsOf(scenarioPath), scenarioOpen?.quickJump);
+  }, [projectId, scenarioId, scenarioPath, scenarioOpen?.quickJump]);
   useEffect(() => {
     if (showGame && scenarioId && scenarioOn !== scenarioId) replayScenario();
   }, [showGame, scenarioId, scenarioOn, replayScenario]);
@@ -150,7 +150,10 @@ export default function PlayArea() {
     }
     const { scenario: _, ...rest } = route.params;
     if (id) {
-      navigate("play", [view === "split" ? "split" : "game"], { ...rest, scenario: id });
+      navigate("play", [view === "split" ? "split" : "game"], {
+        ...rest,
+        scenario: id,
+      });
       return;
     }
     // The start: a game on a Scenario starts over.
@@ -172,10 +175,13 @@ export default function PlayArea() {
     const { moment: _, ...rest } = route.params;
     navigate("play", ["game"], { ...rest, scenario: plays.id });
   }, [askedMoment, scenarios, route.params, navigate]);
-  // An opened setting (a ref, the dock) shows in Configs.
+  // A newly opened setting (a ref, the dock) shows in Configs; coming back to Play keeps the tab.
   const knobParam = route.area === "play" ? route.params.knob : undefined;
+  const shownKnob = useRef<string>(undefined);
   useEffect(() => {
-    if (knobParam) usePlay.getState().setSide("settings");
+    if (!knobParam || knobParam === shownKnob.current) return;
+    shownKnob.current = knobParam;
+    usePlay.getState().setSide("settings");
   }, [knobParam]);
   const side = play.side;
   const visible = route.area === "play";
@@ -187,17 +193,9 @@ export default function PlayArea() {
   // Links can ask for a bottom tab (`bottom=screens`) or the kit's tokens and slices (`kit=1`).
   const askedBottom = route.params.bottom;
   useEffect(() => {
-    if (
-      askedBottom &&
-      ["scenes", "actors", "screens", "kits", "audio", "art", "lint"].includes(askedBottom)
-    )
+    if (askedBottom && ["scenes", "actors", "screens", "kits", "lint"].includes(askedBottom))
       usePlay.getState().setBottom(askedBottom as "scenes");
   }, [askedBottom]);
-  // A picture request opened from a task: the Images tab is where it lands.
-  const askedRequest = Boolean(route.params.ask);
-  useEffect(() => {
-    if (askedRequest) usePlay.getState().setBottom("art");
-  }, [askedRequest]);
   const kitOpen = visible && route.params.kit === "1";
   // The tab (and slice) the kit opens on: Kits › Colors, Text styles, Fonts, a slice.
   const kitStart: KitStart = {
@@ -292,7 +290,11 @@ export default function PlayArea() {
       const [kind, a = ""] = (scenarioPick ?? "").split(":");
       if (kind === "moment" || kind === "effect")
         select({ ref: `moment:${a}`, label: a, section: "feel" });
-      else select({ ref: `scenario:${scenarioOpen.id}`, label: scenarioName(scenarioOpen) });
+      else
+        select({
+          ref: `scenario:${scenarioOpen.id}`,
+          label: scenarioName(scenarioOpen),
+        });
       return;
     }
     // An open knob is what the dock works on: its config agent tunes it.
@@ -333,6 +335,10 @@ export default function PlayArea() {
       setKitOpen(true);
       return;
     }
+    if (r.startsWith("style:")) {
+      setKitOpen(true, { tab: "text" });
+      return;
+    }
     // Opening something always leaves the kit dialog: it would cover the Scene view.
     const { kit: _, ...params } = route.params;
     navigate("play", [view === "split" ? "split" : "scene", r], params);
@@ -344,17 +350,13 @@ export default function PlayArea() {
   useSceneKeys(visible, showScene);
 
   const [contentQuery, setContentQuery] = useState("");
-  const [audioShow, setAudioShow] = useState<AudioShow>("sounds");
-  const [audioQuery, setAudioQuery] = useState("");
-  const [artShow, setArtShow] = useState<ArtShow>("images");
-  const [artQuery, setArtQuery] = useState("");
   // The Content tab reopens on the kind last shown.
-  const [lastContent, setLastContent] = useState<Section>("scenes");
-  const inContent = isContentTab(play.bottom) || play.bottom === "audio" || play.bottom === "art";
+  const [lastContent, setLastContent] = useState<ContentTab>("scenes");
+  const inContent = isContentTab(play.bottom);
   const bottom = play.bottom;
   useEffect(() => {
-    if (inContent) setLastContent(play.bottom as Section);
-  }, [inContent, play.bottom]);
+    if (isContentTab(play.bottom)) setLastContent(play.bottom);
+  }, [play.bottom]);
 
   if (!project || !projectId) return null;
   const lintCount = (showScene ? scene : game)?.lint.length ?? 0;
@@ -535,7 +537,7 @@ export default function PlayArea() {
   // The inspector follows the left tab: the Scenario the game starts from, the open setting, or
   // what's picked in the game.
   const inspector =
-    shownSide === "scenarios" && scenarioOpen && !play.mixer ? (
+    shownSide === "scenarios" && scenarioOpen ? (
       <WithUnsaved session={game}>
         <ScenarioInspector
           scenario={scenarioOpen}
@@ -544,29 +546,15 @@ export default function PlayArea() {
           onSelect={(id) => playFrom(id)}
         />
       </WithUnsaved>
-    ) : shownSide === "settings" && !play.mixer ? (
+    ) : shownSide === "settings" ? (
       <WithUnsaved session={game}>
         <KnobPanel path={knobPath} scenario={undefined} session={game} />
       </WithUnsaved>
     ) : (
       <div className="flex h-full min-h-0 flex-col bg-bg">
-        <PanelHead
-          title={play.mixer ? "Mixer" : "Inspector"}
-          actions={
-            play.mixer ? (
-              <IconButton
-                size="sm"
-                icon={X}
-                label="Close mixer"
-                onClick={() => play.setMixer(false)}
-              />
-            ) : null
-          }
-        />
+        <PanelHead title="Inspector" />
         <div className="min-h-0 flex-1 overflow-auto">
-          {play.mixer ? (
-            <MixerPanel />
-          ) : showScene && target ? (
+          {showScene && target ? (
             <SceneInspector target={ref} device={device} onOpenRef={(r) => openRef(r)} />
           ) : showGame ? (
             <LiveInspector
@@ -630,22 +618,22 @@ export default function PlayArea() {
                       <JumpTo session={game} onOpen={(r) => openRef(r)} />
                     </>
                   }
+                  banner={
+                    view !== "split" && play.playing && scenarioOn && gameConnected ? (
+                      <ScenarioBanner
+                        name={scenarioName(
+                          scenarios.find((s) => s.id === scenarioOn) ?? {
+                            id: scenarioOn,
+                          },
+                        )}
+                        failed={openFailed}
+                        onReplay={() => useGame.getState().reload()}
+                        onStart={() => playFrom(null)}
+                      />
+                    ) : null
+                  }
                 />
                 {devicesOn ? <DevicesView devUrl={devUrl} /> : null}
-                {showGame &&
-                view !== "split" &&
-                !comparing &&
-                play.playing &&
-                scenarioOn &&
-                gameConnected ? (
-                  <ScenarioBanner
-                    name={scenarioName(
-                      scenarios.find((s) => s.id === scenarioOn) ?? { id: scenarioOn },
-                    )}
-                    onReplay={() => useGame.getState().reload()}
-                    onStart={() => playFrom(null)}
-                  />
-                ) : null}
                 <PanelToggle
                   side="left"
                   name="the outliner"
@@ -709,43 +697,17 @@ export default function PlayArea() {
                         placeholder={`Search ${sectionLabel(play.bottom).toLowerCase()}`}
                         className="ml-auto w-48 min-w-24 shrink"
                       />
-                    ) : play.bottom === "audio" ? (
-                      <>
-                        <span className="grow" />
-                        <AudioBar
-                          show={audioShow}
-                          onShow={setAudioShow}
-                          query={audioQuery}
-                          onQuery={setAudioQuery}
-                        />
-                      </>
-                    ) : play.bottom === "art" ? (
-                      <>
-                        <span className="grow" />
-                        <ArtBar
-                          show={artShow}
-                          onShow={setArtShow}
-                          query={artQuery}
-                          onQuery={setArtQuery}
-                        />
-                      </>
                     ) : null}
                   </PanelHead>
-                  {inContent ? (
-                    <ContentDrawer section={play.bottom as Section} onSection={play.setBottom}>
-                      {isContentTab(play.bottom) ? (
-                        <ContentBrowser
-                          tab={play.bottom}
-                          query={contentQuery}
-                          current={ref}
-                          onOpen={(r) => openRef(r)}
-                          onOpenKit={(start) => setKitOpen(true, start)}
-                        />
-                      ) : play.bottom === "audio" ? (
-                        <AudioPanel show={audioShow} query={audioQuery} />
-                      ) : (
-                        <ArtPanel show={artShow} query={artQuery} />
-                      )}
+                  {isContentTab(play.bottom) ? (
+                    <ContentDrawer section={play.bottom} onSection={play.setBottom}>
+                      <ContentBrowser
+                        tab={play.bottom}
+                        query={contentQuery}
+                        current={ref}
+                        onOpen={(r) => openRef(r)}
+                        onOpenKit={(start) => setKitOpen(true, start)}
+                      />
                     </ContentDrawer>
                   ) : bottom === "console" ? (
                     <Console
@@ -793,8 +755,12 @@ export default function PlayArea() {
       <Dialog
         open={kitOpen}
         onOpenChange={setKitOpen}
-        title="Kit"
-        description="Text styles, colours, fonts and slices every screen builds from."
+        title={
+          { text: "Text", colours: "Colors", fonts: "Fonts", slices: "Slices" }[
+            kitStart.slice ? "slices" : (kitStart.tab ?? "text")
+          ]
+        }
+        description="Part of the kit every screen builds from."
         className="w-[min(1100px,92vw)]"
       >
         <KitView
@@ -807,7 +773,6 @@ export default function PlayArea() {
   );
 }
 
-/** Over the game while it plays from a Scenario: which one, play it again, or the game's start. */
 /** An inspector with the unsaved changes' Save and Reset at its foot. */
 function WithUnsaved({ session, children }: { session: Session | undefined; children: ReactNode }) {
   return (
@@ -818,21 +783,38 @@ function WithUnsaved({ session, children }: { session: Session | undefined; chil
   );
 }
 
+/**
+ * Over the game while it plays from a Scenario: which one (or that it couldn't open), play it
+ * again, or the game's start.
+ */
 function ScenarioBanner({
   name,
+  failed,
   onReplay,
   onStart,
 }: {
   name: string;
+  failed: boolean;
   onReplay: () => void;
   onStart: () => void;
 }) {
   return (
-    <FloatBar className="top-3 left-1/2 z-20 -translate-x-1/2 gap-1.5 pl-2.5">
-      <Clapperboard aria-label="Scenario" className="size-3.5 shrink-0 text-iris-2" />
-      <span className="max-w-40 truncate text-sm font-semibold text-fg">{name}</span>
+    <FloatBar className="static mx-auto min-w-0 gap-1.5 pl-2.5">
+      {failed ? (
+        <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warn" />
+      ) : (
+        <Clapperboard aria-label="Scenario" className="size-3.5 shrink-0 text-iris-2" />
+      )}
+      <span className="max-w-40 min-w-0 truncate text-sm font-semibold text-fg">
+        {failed ? `Couldn't open ${name}` : name}
+      </span>
       <FloatDivider />
-      <IconButton size="sm" icon={RotateCcw} label="Play again" onClick={onReplay} />
+      <IconButton
+        size="sm"
+        icon={RotateCcw}
+        label={failed ? "Try again" : "Play again"}
+        onClick={onReplay}
+      />
       <IconButton size="sm" icon={X} label="Back to the start" onClick={onStart} />
     </FloatBar>
   );

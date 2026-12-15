@@ -41,6 +41,7 @@ pub mod install;
 pub mod kit;
 pub mod loader;
 pub mod mention;
+pub mod models;
 pub mod picture;
 pub mod previews;
 pub mod prompts;

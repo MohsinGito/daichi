@@ -24,8 +24,8 @@ use crate::api::{
     FsEntry, FsListParams, FsListing, FsMkdirParams, GoldenRemoveParams, HereSetParams,
     LinkSendParams, LinkSent, LinkSessionParams, PathParams, ProjectConfigParams,
     ProjectInitParams, ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState,
-    ProposalParams, RecentProject, RpcErrorCode, SettingsSetParams, TokenSetParams, Tool,
-    UsesParams, WhereParams,
+    ProposalParams, RecentProject, RefsParams, RpcErrorCode, SettingsSetParams, TokenSetParams,
+    Tool, UsesParams, WhereParams,
 };
 
 /// The link session actions run in: the game Play shows.
@@ -416,6 +416,18 @@ impl Daemon {
                 .lock()
                 .expect("index lock poisoned")
                 .uses(&params.r#ref)?)
+        })
+        .await
+    }
+
+    pub(crate) async fn index_refs(self: &Arc<Self>, params: RefsParams) -> RpcResult<Vec<Usage>> {
+        let handle = self.project(&params.project)?;
+        blocking(move || {
+            Ok(handle
+                .index
+                .lock()
+                .expect("index lock poisoned")
+                .refs_of_kind(&params.kind)?)
         })
         .await
     }

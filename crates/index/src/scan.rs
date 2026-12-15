@@ -41,6 +41,7 @@ fn asset_kind(rel: &str) -> Option<AssetKind> {
         "mp3" | "ogg" | "wav" | "m4a" | "aac" | "flac" | "opus" => AssetKind::Audio,
         "glb" | "gltf" | "fbx" | "obj" => AssetKind::Model,
         "ttf" | "otf" | "woff" | "woff2" => AssetKind::Font,
+        "mp4" | "webm" | "mov" | "m4v" => AssetKind::Video,
         _ => return None,
     })
 }

@@ -4,6 +4,7 @@ import { Plus } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { MoveWorkspace, NewMoveDialog } from "../moves/MovesTab";
 import { useBody } from "../rig/useBody";
+import { DefaultPose } from "./DefaultPose";
 import { CharacterPanel } from "./Studio";
 import { useBodyKey } from "./thumbs";
 
@@ -11,7 +12,7 @@ import { useBodyKey } from "./thumbs";
  * Animate (doc 19): one workspace for a rigged character's moves, in docked panels. The
  * moves (and joints) on the left, then the stage, the inspector and, under both,
  * the timeline. The rig comes from Scene's pieces; until it is ready this points there. Route:
- * `[id, "moves", name?]`.
+ * `[id, "moves", name?]`, or `[id, "pose"]` for the default pose every move starts from.
  */
 export function AnimateTab({ id }: { id: string }) {
   const kit = useBody(id);
@@ -55,6 +56,7 @@ export function AnimateTab({ id }: { id: string }) {
       </div>
     );
 
+  const posing = path[1] === "pose";
   const side = (extra: {
     joint?: string | null;
     onJoint?: (name: string | null) => void;
@@ -63,7 +65,8 @@ export function AnimateTab({ id }: { id: string }) {
     <CharacterPanel
       kit={kit}
       moves={moves}
-      move={name}
+      move={posing ? null : name}
+      openJoints={posing}
       onMove={(n) => navigate("characters", [id, "moves", n])}
       onNewMove={() => setCreating(true)}
       {...extra}
@@ -72,7 +75,9 @@ export function AnimateTab({ id }: { id: string }) {
 
   return (
     <div className="relative flex min-h-0 flex-1 bg-bg">
-      {entry ? (
+      {posing ? (
+        <DefaultPose kit={kit} moves={moves} side={side} />
+      ) : entry ? (
         <MoveWorkspace key={`${id}/${entry.name}`} kit={kit} entry={entry} side={side} />
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1">

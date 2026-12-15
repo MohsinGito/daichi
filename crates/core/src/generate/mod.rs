@@ -22,12 +22,13 @@ use mosim_build::publish::http::Http;
 /// One generation.
 #[derive(Debug, Clone, Default)]
 pub struct GenRequest {
-    /// `sfx`, `music`, `voice`, `video`.
+    /// `sfx`, `music`, `voice`, `video`, `image`, `model` (a 3D `.glb`).
     pub kind: String,
     pub prompt: String,
     /// Length, when the kind takes one.
     pub seconds: Option<f64>,
-    /// A first-frame image (video), or the picture to change (image), absolute.
+    /// A first-frame image (video), the picture to change (image), or the picture to build from
+    /// (model), absolute.
     pub image: Option<PathBuf>,
     /// What to change in `image` (PNG, opaque = change), absolute.
     pub mask: Option<PathBuf>,

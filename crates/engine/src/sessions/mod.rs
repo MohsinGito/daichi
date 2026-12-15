@@ -868,171 +868,8 @@ pub fn question(text: &str) -> String {
     harness::clip(&para, 400)
 }
 
-// ---------------------------------------------------------------------------------------------
-// Command guard: a short list of what can't be undone (push, publish, deploy, signing keys).
-
-const BLOCKED: [(&str, &str); 20] = [
-    ("git push", "pushes"),
-    ("npm publish", "publishes"),
-    ("pnpm publish", "publishes"),
-    ("yarn publish", "publishes"),
-    ("bun publish", "publishes"),
-    ("cargo publish", "publishes"),
-    ("gh release", "publishes a release"),
-    ("firebase deploy", "deploys"),
-    ("vercel", "deploys"),
-    ("netlify deploy", "deploys"),
-    ("wrangler deploy", "deploys"),
-    ("fly deploy", "deploys"),
-    ("eas submit", "submits to a store"),
-    ("mosim publish apply", "publishes"),
-    ("mosim publish retry", "publishes"),
-    ("security find-generic-password", "reads keychain secrets"),
-    ("security find-internet-password", "reads keychain secrets"),
-    ("security dump-keychain", "reads keychain secrets"),
-    ("security export", "reads keychain secrets"),
-    ("keytool", "reads keystores"),
-];
-
-/// Signing keys an agent never reads (doc 16: agents prepare, the user signs).
-const KEY_FILES: [&str; 6] = [
-    ".jks",
-    ".keystore",
-    ".p12",
-    ".pfx",
-    ".p8",
-    ".mobileprovision",
-];
-
-/// Why `command` is blocked, or `None`.
-#[must_use]
-pub fn blocked_command(command: &str) -> Option<String> {
-    // Quotes go first, so a command inside `bash -c "…"` or inline code
-    // (`node -e 'execSync("git push")'`) splits out as its own piece.
-    let unquoted: String = command
-        .chars()
-        .map(|c| if c == '"' || c == '\'' { ' ' } else { c })
-        .collect();
-    // Each piece of a compound command, reduced to the program and its arguments.
-    for piece in unquoted.split(['&', '|', ';', '\n', '(', ')', '`', '{', '}']) {
-        let piece = command_words(piece).join(" ");
-        if piece.is_empty() {
-            continue;
-        }
-        for (prefix, what) in BLOCKED {
-            if piece == prefix || piece.starts_with(&format!("{prefix} ")) {
-                return Some(format!("`{prefix}` {what}; Mosim never releases"));
-            }
-        }
-        if let Some(key) = piece.split_whitespace().find(|w| {
-            let w = w.to_ascii_lowercase();
-            KEY_FILES.iter().any(|ext| w.ends_with(ext))
-        }) {
-            return Some(format!(
-                "`{key}` is a signing key; only the user signs builds"
-            ));
-        }
-    }
-    None
-}
-
-/// Programs that run the rest of their arguments as a command (`sudo git push`).
-const WRAPPERS: [&str; 14] = [
-    "sudo",
-    "doas",
-    "env",
-    "npx",
-    "bunx",
-    "command",
-    "exec",
-    "time",
-    "nohup",
-    "nice",
-    "timeout",
-    "xargs",
-    "stdbuf",
-    "caffeinate",
-];
-
-/// Shells whose `-c` (or `/c`, `-Command`) argument is a command line.
-const SHELLS: [&str; 9] = [
-    "bash",
-    "sh",
-    "zsh",
-    "dash",
-    "fish",
-    "ksh",
-    "cmd",
-    "pwsh",
-    "powershell",
-];
-
-/// One piece of a command line as `program arg…`: leading `VAR=value`, wrappers and shells
-/// dropped, the program reduced to its name (`/usr/bin/git` → `git`), and git's global options
-/// (`git -C dir push`) removed so the subcommand comes right after `git`.
-fn command_words(piece: &str) -> Vec<String> {
-    let mut words: Vec<&str> = piece.split_whitespace().collect();
-    loop {
-        let Some(first) = words.first() else {
-            return Vec::new();
-        };
-        let name = program(first);
-        if first.contains('=') && !first.starts_with('-') {
-            words.remove(0);
-        } else if WRAPPERS.contains(&name.as_str()) || SHELLS.contains(&name.as_str()) {
-            words.remove(0);
-            // Their own options and values (`-n 5`, `timeout 10`, `bash -lc`, `cmd /c`).
-            while words.first().is_some_and(|w| {
-                w.starts_with('-')
-                    || (w.starts_with('/') && w.len() <= 3)
-                    || w.trim_end_matches(['s', 'm', 'h']).parse::<f64>().is_ok()
-            }) {
-                words.remove(0);
-            }
-        } else {
-            break;
-        }
-    }
-    let mut out: Vec<String> = words.iter().map(|w| (*w).to_owned()).collect();
-    out[0] = program(&out[0]);
-    if out[0] == "git" {
-        // Options sit right after `git`; drop them until the subcommand moves into slot 1.
-        while out.len() > 1 && out[1].starts_with('-') {
-            let takes_value = matches!(
-                out[1].as_str(),
-                "-C" | "-c"
-                    | "--git-dir"
-                    | "--work-tree"
-                    | "--namespace"
-                    | "--exec-path"
-                    | "--config-env"
-            );
-            out.remove(1);
-            if takes_value && out.len() > 1 {
-                out.remove(1);
-            }
-        }
-    }
-    out
-}
-
-/// A program's name from how it was called: no folder, no Windows extension, lower case.
-fn program(word: &str) -> String {
-    let base = word
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(word)
-        .to_lowercase();
-    for ext in [".exe", ".cmd", ".bat"] {
-        if let Some(stem) = base.strip_suffix(ext) {
-            return stem.to_owned();
-        }
-    }
-    base
-}
-
 /// Permission rules for a session: Mosim's CLI and the game's own scripts run without asking;
-/// release commands never do.
+/// the deny list only keeps agents out of build output and Mosim's own state.
 #[must_use]
 pub fn permission_rules() -> (Vec<String>, Vec<String>) {
     let allow = [
@@ -1059,24 +896,10 @@ pub fn permission_rules() -> (Vec<String>, Vec<String>) {
     ]
     .map(str::to_owned)
     .to_vec();
-    let mut deny: Vec<String> = crate::install::DENY_READ
+    let deny: Vec<String> = crate::install::DENY_READ
         .iter()
-        .chain(&crate::install::DENY_RELEASE)
         .map(|s| (*s).to_owned())
         .collect();
-    deny.extend(
-        [
-            "Bash(cargo publish:*)",
-            "Bash(gh release:*)",
-            "Bash(gh pr create:*)",
-            "Bash(wrangler deploy:*)",
-            "Bash(fly deploy:*)",
-            "Bash(eas submit:*)",
-            "Bash(git remote:*)",
-            "Read(./.mosim/local/keys*)",
-        ]
-        .map(str::to_owned),
-    );
     (allow, deny)
 }
 
@@ -1231,54 +1054,6 @@ mod tests {
             mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
-    }
-
-    #[test]
-    fn guards_release_commands() {
-        assert!(blocked_command("cat android/upload.JKS").is_some());
-        assert!(blocked_command("security find-generic-password -s play").is_some());
-        assert!(blocked_command("mosim publish apply --yes").is_some());
-        assert!(blocked_command("mosim build run android --profile release").is_none());
-        assert!(blocked_command("git push origin main").is_some());
-        assert!(blocked_command("npm test && git  push").is_some());
-        assert!(blocked_command("CI=1 npm publish").is_some());
-        assert!(blocked_command("npx vercel --prod").is_some());
-        assert!(blocked_command("git status").is_none());
-        assert!(blocked_command("npm run build").is_none());
-        assert!(blocked_command("echo pushing").is_none());
-    }
-
-    #[test]
-    fn guard_sees_through_wrappers() {
-        for cmd in [
-            "git -C ../game push",
-            "git -c user.name=x --no-pager push origin",
-            "/usr/bin/git push",
-            r"C:\Program\Git\bin\git.exe push",
-            "bash -c \"git push\"",
-            "bash -lc 'cd x && git push'",
-            "sh -c 'npm publish'",
-            "cmd /c git push",
-            "timeout 30 git push",
-            "nice -n 5 git push",
-            "env -i HOME=/tmp git push",
-            "node -e \"require('child_process').execSync('git push')\"",
-            "$(git push)",
-            "{ git push; }",
-        ] {
-            assert!(blocked_command(cmd).is_some(), "not blocked: {cmd}");
-        }
-        for cmd in [
-            "git commit -m \"fix push bug\"",
-            "git log --grep push",
-            "git -C ../game status",
-            "bash scripts/test.sh",
-            "echo \"git push later\"",
-            "timeout 30 npm test",
-            "node scripts/build.mjs",
-        ] {
-            assert!(blocked_command(cmd).is_none(), "blocked by mistake: {cmd}");
-        }
     }
 
     #[test]

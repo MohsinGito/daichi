@@ -143,6 +143,10 @@ pub struct Scenario {
     /// Buttons that fire while it runs (`export const events`, its file's for a chapter).
     #[serde(default)]
     pub events: Vec<ScenarioEvent>,
+    /// `export const quickJump = true` (its file's for a chapter): the running game jumps to it
+    /// instead of loading a fresh page.
+    #[serde(default)]
+    pub quick_jump: bool,
 }
 
 /// One of a Scenario's events ("Drop a loot box"): runs in the game as the action
@@ -490,6 +494,7 @@ fn stamp(project: &Project, reach: &BTreeSet<String>, takes: &[&TakeFile]) -> St
 }
 
 /// Every Scenario with both checks, and the saved takes.
+#[allow(clippy::too_many_lines)]
 pub fn state(project: &Project, index: &Index, running: &[String]) -> Result<ScenariosState> {
     let takes = read_takes(project);
     let list = files(index)?;
@@ -572,6 +577,7 @@ pub fn state(project: &Project, index: &Index, running: &[String]) -> Result<Sce
             trace: fsutil::read_json(&trace_path(project, id)).ok(),
             inputs: meta.inputs,
             events,
+            quick_jump: meta.quick_jump,
         });
     }
     let takes = takes

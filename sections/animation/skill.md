@@ -212,8 +212,11 @@ picture is from it. `mosim anim key` removes a flat background.
 
 The character's sources stay in `.mosim/characters/<id>/`; "Use in game" (or `mosim anim bake <char>`) writes the one
 file the game plays, `<id>.rig.json`, in `src/characters/` the first time. The game may move it to any folder: Mosim finds
-it by name and keeps it current when moves change. Edit moves in Mosim, not that file; Mosim leaves a copy changed in the
-game alone and says so. The player comes with the content loader (`mosim content add`, or `mosim content update` for
+it by name and bakes it again a moment after any change to the sources (a move, or the user erasing or painting a part in
+Scene), so what the user edits shows up in the game. That file is Mosim's output: anything changed in it directly, by
+hand or by a script, is lost at the next save, and the user's own edits would seem to never reach the game. So change the
+sources, never the baked file. To ship the pictures smaller (load size, or a page too big to fit), set `atlasScale` in
+the character's `character.json` (e.g. `0.5` of painted size) and bake; every later save keeps it. The player comes with the content loader (`mosim content add`, or `mosim content update` for
 an older copy): `import { characters } from "<loader>/characters"`, `await characters.load(["<id>"])`, then
 `characters.add(scene, "<id>", x, y)` gives a container with `play(name, { loop, mix })`, `queue(name)`, `wear(outfits)`;
 `signal` beats arrive on the scene as `mosim:signal`. It needs Phaser 4. A game on `@mosim/runtime` gets the file in

@@ -1,4 +1,5 @@
 import { type Ref, useEffect, useMemo, useRef, useState } from "react";
+import { useEntries } from "@/areas/assets/entries";
 import { fullPath, isCell } from "@/areas/play/configs/model";
 import { openKnob } from "@/areas/play/configs/store";
 import { scenarioPicture, useScenariosState } from "@/areas/play/ScenarioTiles";
@@ -25,10 +26,11 @@ import {
   Film,
   Hand,
   type IconType,
+  LayoutGridIcon,
   Palette,
   Zap,
 } from "@/kit/icons";
-import { fileUrl } from "@/lib/core";
+import { fileUrl, previewUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
 import { type AreaId, useApp } from "@/stores/app";
 import { type PlaySide, usePlay } from "@/stores/play";
@@ -52,7 +54,8 @@ export type NewsKind =
   | "edit"
   | "playable"
   | "skin"
-  | "doc";
+  | "doc"
+  | "asset";
 
 interface Thing extends Stamped {
   name: string;
@@ -166,6 +169,25 @@ const SOURCES: Source[] = [
       );
     },
     open: (id) => openKnob(id),
+  },
+  {
+    kind: "asset",
+    area: "assets",
+    place: "Assets",
+    icon: LayoutGridIcon,
+    useThings: () => {
+      const project = useProjectId();
+      return useEntries()?.map((e) => ({
+        id: e.key,
+        name: e.name,
+        // A file whose size changes was redrawn, re-recorded or re-exported.
+        stamp: e.asset ? String(e.asset.bytes) : "",
+        at: e.path,
+        picture: project && e.kind === "image" ? previewUrl(project, e.path) : undefined,
+      }));
+    },
+    // Every kind shows, so the new one is in the grid, open in the preview.
+    open: (id) => useApp.getState().navigate("assets", [], { pick: id }),
   },
   {
     kind: "character",

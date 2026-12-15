@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useMemo } from "react";
-import { useArt, useContent } from "@/data/project";
+import { useContent } from "@/data/project";
 import { TileZoom, TreeRow } from "@/kit";
 import {
   Box,
@@ -7,28 +7,22 @@ import {
   Folder,
   FolderOpen,
   type IconType,
-  ImageIcon,
   LayoutTemplate,
-  Music,
   Puzzle,
 } from "@/kit/icons";
 import { usePlay } from "@/stores/play";
-import { useGameImages } from "../art/images";
-import { useAudio } from "../audio/data";
-import { dirParts, openFolder, relativeDirs, soundDirs } from "../shared/folders";
+import { openFolder, relativeDirs } from "../shared/folders";
 import { useKitSlices } from "../ui/KitView";
 import { type ContentTab, inPlay, KINDS, useContentTabs } from "./Bottom";
 
-/** A Content section: a kind of game content, or the game's images or sounds. */
-export type Section = ContentTab | "art" | "audio";
+/** A Content section: a kind of game content. Pictures and sounds live in Assets. */
+export type Section = ContentTab;
 
 const ICONS: Record<Section, IconType> = {
   scenes: Clapperboard,
   actors: Box,
   screens: LayoutTemplate,
   kits: Puzzle,
-  art: ImageIcon,
-  audio: Music,
 };
 
 const LABELS: Record<Section, string> = {
@@ -36,8 +30,6 @@ const LABELS: Record<Section, string> = {
   actors: "Actors",
   screens: "Screens",
   kits: "Kits",
-  art: "Images",
-  audio: "Audio",
 };
 
 export function sectionLabel(s: Section): string {
@@ -49,28 +41,20 @@ function useLibrary(section: Section) {
   const tabs = useContentTabs();
   const items = useContent();
   const slices = useKitSlices();
-  const images = useGameImages(useArt());
-  const audio = useAudio();
-  const counts: Record<Section, number> = {
-    ...(Object.fromEntries(tabs.map((t) => [t.value, t.count])) as Record<ContentTab, number>),
-    art: images?.length ?? 0,
-    audio: audio.eventList.length,
-  };
+  const counts = Object.fromEntries(tabs.map((t) => [t.value, t.count])) as Record<Section, number>;
   const dirs = useMemo((): string[][] => {
-    if (section === "art") return (images ?? []).map((i) => dirParts(i.rel));
-    if (section === "audio") return audio.eventList.map(([id]) => soundDirs(id));
     const all = (items ?? []).filter((i) => KINDS[section].includes(i.kind) && inPlay(i));
     const files = [...relativeDirs(all, (i) => i.path).values()];
     // Kits › Slices and the folders the slices are arranged in.
     if (section === "kits")
       return [...files, ...slices.map((s) => ["Slices", ...(s.folder ? s.folder.split("/") : [])])];
     return files;
-  }, [section, items, slices, images, audio.eventList]);
+  }, [section, items, slices]);
   return { counts, dirs };
 }
 
 /**
- * The Content tab: the library on the left — game content (Scenes, Actors, Screens, Kits) and media (Images, Audio), each with a count, the open section showing its folders down
+ * The Content tab: the library on the left — game content (Scenes, Actors, Screens, Kits), each with a count, the open section showing its folders down
  * to the one open — and the shelf (`children`) on the right, with a count and a tile size slider.
  */
 export function ContentDrawer({
@@ -144,10 +128,7 @@ export function ContentDrawer({
         aria-label="Content library"
         className="w-44 shrink-0 overflow-auto border-r border-line px-1 py-1.5"
       >
-        <Group label="Game" />
         {(["scenes", "actors", "screens", "kits"] as const).map(row)}
-        <Group label="Media" />
-        {(["art", "audio"] as const).map(row)}
       </nav>
       <div
         className="flex min-w-0 flex-1 flex-col"
@@ -163,14 +144,6 @@ export function ContentDrawer({
           </span>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Group({ label }: { label: string }) {
-  return (
-    <div className="px-2 pt-2 pb-1 text-2xs font-semibold tracking-wide text-faint uppercase">
-      {label}
     </div>
   );
 }

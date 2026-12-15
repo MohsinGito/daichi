@@ -52,7 +52,7 @@ export async function makeFrom(project: string, f: StudioFormat): Promise<Attach
       return { name: f.name, kind: "picture", path: p.image, folder: folderOf(p.image) };
     }
     if (f.editor === "sound") {
-      useApp.getState().navigate("play", [], { bottom: "audio" });
+      useApp.getState().navigate("assets", [], { kind: "audio" });
       return { name: f.name, kind: "sound" };
     }
     if (f.editor === "video") {

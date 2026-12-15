@@ -4,9 +4,8 @@
 # `notify` (the hook Mosim registers, here written straight to $MOSIM_HOOKS), and then stays
 # open in its terminal like the real one.
 printf '%s\n' "$@" > .codex-args.txt
-for last; do :; done
 # The newest results folder the task names is where it saves (a change also names its source).
-out=$(printf '%s' "$last" | grep -o '\.mosim/art/[^`,]*/results/v[0-9]*/' | sort -u | tail -n 1)
+out=$(printf '%s\n' "$@" | grep -o '\.mosim/art/[^`,]*/results/v[0-9]*/' | sort -u | tail -n 1)
 mkdir -p "$out"
 printf '\211PNG\r\n\032\n' > "${out}gem.png"
 printf done > "$(dirname "$MOSIM_HOOKS")/ending"; printf '%s\n' '{"kind":"notify","payload":{"type":"agent-turn-complete","thread-id":"th_art","last-assistant-message":"Saved gem.png."}}' >> "$MOSIM_HOOKS"

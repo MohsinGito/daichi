@@ -328,6 +328,14 @@ pub struct UsesParams {
     pub r#ref: String,
 }
 
+/// Every reference of one kind (`asset`, `moment`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RefsParams {
+    pub project: String,
+    pub kind: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct FileParams {

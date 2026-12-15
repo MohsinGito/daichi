@@ -3,4 +3,4 @@
 /**
  * How the game's copy compares with the character's sources.
  */
-export type GameCopy = "current" | "behind" | "edited";
+export type GameCopy = "current" | "behind";

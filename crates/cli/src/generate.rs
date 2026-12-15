@@ -11,7 +11,8 @@ use crate::daemon_client;
 
 #[derive(Debug, Args)]
 pub struct GenArgs {
-    /// `sfx`, `music`, `voice`, `video` or `image`, made by the service Settings · Agent picks
+    /// `sfx`, `music`, `voice`, `video`, `image` or `model` (3D, `.glb`), made by the service
+    /// Settings · Agent picks
     /// (`--opt provider=<id>` for another).
     pub kind: String,
     /// What to make (for `voice`, the words to say).
@@ -25,7 +26,8 @@ pub struct GenArgs {
     /// How many to make (`<out>-1`, `<out>-2`…), 1–8.
     #[arg(long)]
     pub count: Option<u32>,
-    /// Project-relative first-frame image (video), or the picture to change (image).
+    /// Project-relative first-frame image (video), the picture to change (image), or the
+    /// picture to build from (model).
     #[arg(long)]
     pub image: Option<String>,
     /// Provider options, repeatable: `voice=<id>`, `model=<id>`, `loop=true`,

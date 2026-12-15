@@ -4,7 +4,7 @@
   "name": "Art",
   "description": "Art requests and their results: icons, panels, backgrounds, sprites, character paintings and parts. The coding agent writes each request with its references and checks what comes back; the art agent draws, and changes the image open in the Art tab when the user asks there.",
   "makes": "every image: icons, panels, backgrounds, sprites, a character's painting and parts",
-  "shows": "Art tab",
+  "shows": "Assets tab",
   "icon": "image",
   "group": "make",
   "owns": [".mosim/art/**/request.md", ".mosim/art/**/reference/**", ".mosim/art/**/results/**"],
