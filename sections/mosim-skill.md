@@ -107,8 +107,10 @@ The rail on the left, top to bottom:
   Study's takes a game to study.
 - **Releases**: the plan, one release at a time: Release → Feature → Task → Build, with a board per release.
   A task opens in a side panel with three tabs (four when blocked: Questions comes first, one answer box per
-  blocker; "Fixed, continue" sends them once all are answered): Plan (its corner of that board; the user's notes there are
-  their comments on the task), Checklist, and Made (what it built: its Scenarios, each with Play, which opens the live game in the corner of the tasks canvas,
+  blocker; "Fixed, continue" sends them once all are answered): Plan (its corner of that board told as a page to scroll: what the player gets,
+  each screen or moment in play order beside the game's own screen, and the questions to answer, with
+  "This is it" / "Not like this" on each picture; **Board** switches to the corner itself, where the user's notes
+  are their comments on the task; **Expand** opens either one big), Checklist, and Made (what it built: its Scenarios, each with Play, which opens the live game in the corner of the tasks canvas,
   and each screen it touches beside its plan picture; then the pictures it made, to approve, and the images
   and sounds its sessions wrote or made with `mosim gen`). Its Scenarios are the ones its sessions wrote.
 - **Boards** (the game board, a doc's, a recipe's, a release, a session, a task's corner) are one board: tools

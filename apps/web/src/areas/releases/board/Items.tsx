@@ -516,7 +516,7 @@ function NameInput({ initial, onDone }: { initial: string; onDone: (text: string
   );
 }
 
-function ItemBody({
+export function ItemBody({
   item,
   plan,
   editing,

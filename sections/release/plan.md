@@ -118,16 +118,24 @@ or a ref:
 
 ## Task sub-plans
 
-When the user opens a task, its sub-plan tells them what will get done before they read: Mosim shows that
-corner of the plan board as a small board of its own in the task's Overview, with the items where they sit.
-So each task with something to see has one `group` on the plan board, titled with what it makes ("Story
-dialogue, lesson and UNLOCKED"), holding its plan:
+When the user opens a task, its Plan tab tells them what will get done before they read: Mosim turns the
+task's corner of the plan board into a page they scroll, top to bottom, and the same corner as a small board
+is one click away. Nothing is written twice: the page is drawn from the board items. So each task with
+something to see has one `group` on the plan board, holding its plan. What you put in the group is what the
+page shows:
 
-- each screen or moment it makes: a mockup or wireframe, or an image or sketch already on the board, with `shows`
-  naming what it pictures (`"shows": "ui:dialogue"`; `mosim board add --shows`), the checklist item about it
-  naming that ref in its done-when (`` `ui:dialogue` renders `default` ``);
-- arrows between them in the order the player meets them, and what else makes the task clear at a glance: a
-  short note of what gets done, the kit pieces or art it uses, a question pinned to what's still open.
+| On the page | What it's drawn from |
+|---|---|
+| **What you'll get** | The group's title, said as what the player gets ("A gift every day they come back"), and your short note of what gets done, in plain words (no file names, no refs). |
+| **How it plays** | Each screen or moment it makes, in the order the player meets it: a mockup or wireframe, a storyboard, or an image or sketch already on the board. The order comes from the arrows between them; an arrow's `label` says what the player does to get there ("taps the gift"). Each one's `title` is its step's name. |
+| **Now and after** | `shows` on a picture names what it pictures (`"shows": "ui:dialogue"`; `mosim board add --shows`), and the checklist item about it names that ref in its done-when (`` `ui:dialogue` renders `default` ``). When the game already has that screen, the page puts it beside the plan, and once the task is built, what got built. |
+| **Your call** | A `question` pinned (`about`) to the picture it's about, with `answers` to tap; a `compare` when the choice is between options to look at. |
+
+The user answers on the page, marks a picture "This is it" or "Not like this", and points at a part of an
+HTML mockup to say what to change there; marks, answers and picks land on the board items and their words on
+the task as comments naming the item, where you read them. On this page an HTML mockup takes taps (its own
+buttons and scripts work), so the user can try the idea before it's built: when a still wouldn't show a new
+screen or mechanic, make its first picture one they can tap through (the `mosim-mockups` skill).
 
 The task's `from:` names the group (its build reads everything inside it). Tasks that build the same screens
 (their screens, then the logic behind them) share one group; a picture lives once on the board, in one group,
