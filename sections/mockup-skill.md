@@ -38,7 +38,9 @@ the right look. They suit a session's board, where an idea is still being though
   so anything loaded from outside (fonts, CDNs, images by URL, `fetch`) doesn't appear.
 - Make it at the game's size (`.mosim/project.json` `devices`, else portrait 390×844) and give the board item that
   `size`. It should fill that size without scrollbars.
-- Moving mockups loop on their own; they get no game input.
+- Moving mockups loop on their own; they get no game input. On a task's plan page the user can tap an HTML
+  mockup, and its own buttons and scripts work there: a flow they can tap through (open the popup, claim the
+  gift) lets them try the idea before it's built.
 - An SVG has a `viewBox` and no script (it's shown as a picture).
 
 ## The look

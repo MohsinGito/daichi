@@ -35,7 +35,7 @@ function boardVisual(board: Board, item: BoardItem): Visual | null {
 }
 
 /** The built screen's thumbnail for a `ui:` ref: its own state, else `default`, else any. */
-function gameVisual(
+export function gameVisual(
   ref: string,
   shots: Record<string, number | undefined>,
   dir: string,
@@ -119,4 +119,109 @@ export function subPlan(board: Board | undefined, from: readonly string[]): Boar
     if (i.type === "arrow" && i.from && i.to && ids.has(i.from) && ids.has(i.to)) ids.add(i.id);
   }
   return items.filter((i) => ids.has(i.id));
+}
+
+/** One thing to see on a task's plan page, with what's asked about it. */
+export interface PlanStep {
+  item: BoardItem;
+  /** The questions pinned to it. */
+  questions: BoardItem[];
+  /** The words on the arrow from it to the next step, when one joins them. */
+  next?: string;
+}
+
+/**
+ * A task's sub-plan told as a page: what the agent says gets done, the things to see in the
+ * order the player meets them, and what's the user's to decide.
+ */
+export interface PlanStory {
+  /** What it makes: the title of the group the task names. */
+  title: string;
+  /** The agent's notes. */
+  says: BoardItem[];
+  steps: PlanStep[];
+  /** Choices to make: compares, and questions about nothing shown as a step. */
+  calls: BoardItem[];
+  /** The user's own notes and voice notes (their comments on the task). */
+  yours: BoardItem[];
+}
+
+const STEP_TYPES = new Set(["mockup", "image", "sketch", "clip", "storyboard", "card"]);
+/** Items this close in height read as one row, left to right. */
+const ROW = 300;
+
+/** Reading order: rows top to bottom, each left to right; unplaced items last, as they came. */
+function inReadingOrder(items: BoardItem[]): BoardItem[] {
+  const row = (i: BoardItem) => (i.at ? Math.round(i.at[1] / ROW) : Number.POSITIVE_INFINITY);
+  return items
+    .map((item, n) => ({ item, n }))
+    .sort((a, b) => {
+      const byRow = row(a.item) - row(b.item);
+      if (byRow) return byRow;
+      const byX = (a.item.at?.[0] ?? 0) - (b.item.at?.[0] ?? 0);
+      return byX || a.n - b.n;
+    })
+    .map((x) => x.item);
+}
+
+/**
+ * The sub-plan (`subPlan`) as a page. Steps follow the arrows between them (what an arrow points
+ * at comes after what it leaves), and read left to right, top to bottom where no arrow says.
+ */
+export function planStory(items: readonly BoardItem[], from: readonly string[]): PlanStory {
+  const seen = inReadingOrder(items.filter((i) => STEP_TYPES.has(i.type)));
+  const ids = new Set(seen.map((i) => i.id));
+  const arrows = items.filter(
+    (i) => i.type === "arrow" && i.from && i.to && ids.has(i.from) && ids.has(i.to),
+  );
+  const ordered: BoardItem[] = [];
+  const left = [...seen];
+  for (let first = left[0]; first; first = left[0]) {
+    // The next in reading order, after whatever still points at it (a loop: itself).
+    let pick = first;
+    const walked = new Set<string>();
+    for (;;) {
+      walked.add(pick.id);
+      const at = pick.id;
+      const before = left.find(
+        (i) => i.id !== at && arrows.some((a) => a.from === i.id && a.to === at),
+      );
+      if (!before) break;
+      if (walked.has(before.id)) {
+        pick = first;
+        break;
+      }
+      pick = before;
+    }
+    ordered.push(pick);
+    left.splice(left.indexOf(pick), 1);
+  }
+  const questions = items.filter((i) => i.type === "question");
+  const steps = ordered.map((item, n): PlanStep => {
+    const after = ordered[n + 1];
+    const arrow = after && arrows.find((a) => a.from === item.id && a.to === after.id);
+    const next = arrow?.label ?? arrow?.relation;
+    return {
+      item,
+      questions: questions.filter((q) => q.about === item.id),
+      ...(next ? { next } : {}),
+    };
+  });
+  const words = inReadingOrder(
+    items.filter((i) => i.type === "note" || i.type === "text" || i.type === "voice"),
+  );
+  return {
+    title: items
+      .filter((i) => i.type === "group" && from.includes(i.id) && i.title)
+      .map((i) => i.title)
+      .join(" · "),
+    says: words.filter((i) => i.by === "agent" && i.type !== "voice"),
+    steps,
+    calls: inReadingOrder(
+      items.filter(
+        (i) => i.type === "compare" || (i.type === "question" && !(i.about && ids.has(i.about))),
+      ),
+    ),
+    yours: words.filter((i) => i.by !== "agent" || i.type === "voice"),
+  };
 }

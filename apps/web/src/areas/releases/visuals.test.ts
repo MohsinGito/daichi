@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Board } from "@/generated/Board";
 import type { Task } from "@/generated/Task";
-import { subPlan, taskVisuals } from "./visuals";
+import { planStory, subPlan, taskVisuals } from "./visuals";
 
 const board = {
   dir: ".mosim/releases/v0-2/plan",
@@ -49,5 +49,42 @@ describe("sub-plan", () => {
     expect(subPlan(plan, ["grp"]).map((i) => i.id)).toEqual(["grp", "a", "b", "ab", "qa"]);
     expect(subPlan(plan, ["far", "b"]).map((i) => i.id)).toEqual(["b", "far", "bfar", "q"]);
     expect(subPlan(plan, ["gone"])).toEqual([]);
+  });
+});
+
+describe("plan page", () => {
+  it("tells the sub-plan in the order the player meets it, with its questions and choices", () => {
+    const items = [
+      { id: "grp", type: "group", title: "Daily gift", at: [0, 0], size: [1200, 700] },
+      { id: "popup", type: "mockup", at: [40, 60] },
+      { id: "home", type: "mockup", at: [400, 60] },
+      { id: "coins", type: "storyboard", at: [760, 60] },
+      { id: "go", type: "arrow", from: "home", to: "popup", label: "taps the gift" },
+      { id: "then", type: "arrow", from: "popup", to: "coins", relation: "leads to" },
+      { id: "what", type: "note", by: "agent", text: "A gift each day", at: [40, 600] },
+      { id: "mine", type: "note", by: "user", text: "Make it sparkle", at: [400, 600] },
+      { id: "q", type: "question", about: "popup", text: "Seven days?", at: [40, 500] },
+      { id: "big", type: "question", text: "Day 7 prize?", at: [760, 500] },
+      { id: "pick", type: "compare", at: [0, 900] },
+    ] as unknown as Board["items"];
+    const story = planStory(items, ["grp"]);
+    expect(story.title).toBe("Daily gift");
+    expect(story.steps.map((s) => s.item.id)).toEqual(["home", "popup", "coins"]);
+    expect(story.steps.map((s) => s.next ?? null)).toEqual(["taps the gift", "leads to", null]);
+    expect(story.steps[1]?.questions.map((q) => q.id)).toEqual(["q"]);
+    expect(story.says.map((i) => i.id)).toEqual(["what"]);
+    expect(story.yours.map((i) => i.id)).toEqual(["mine"]);
+    expect(story.calls.map((i) => i.id)).toEqual(["big", "pick"]);
+  });
+
+  it("reads left to right, top to bottom where no arrow says, and survives a loop", () => {
+    const items = [
+      { id: "c", type: "image", at: [0, 700] },
+      { id: "b", type: "image", at: [500, 20] },
+      { id: "a", type: "image", at: [0, 0] },
+      { id: "ab", type: "arrow", from: "a", to: "b" },
+      { id: "ba", type: "arrow", from: "b", to: "a" },
+    ] as unknown as Board["items"];
+    expect(planStory(items, []).steps.map((s) => s.item.id)).toEqual(["a", "b", "c"]);
   });
 });

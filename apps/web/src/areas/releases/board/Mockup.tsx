@@ -31,16 +31,19 @@ const INPUT_WIDTH = 288;
  * An HTML mockup in a closed frame (no network, no access to Mosim), or an SVG as a picture. The
  * frame only runs while it's on screen and big enough to see; otherwise a light card stands in.
  * Opened (a double-click), it takes the pointer: a click on a part, or words highlighted, opens
- * a note on exactly that part for the agent, and its choices keep the user's picks.
+ * a note on exactly that part for the agent, and its choices keep the user's picks. `play` lets
+ * the pointer through while it's closed, so the mockup's own buttons work (a task's plan page).
  */
 export function Mockup({
   item,
   plan,
   open,
+  play = false,
 }: {
   item: BoardItem;
   plan: PlanBoardState;
   open: boolean;
+  play?: boolean;
 }) {
   const projectId = useProjectId();
   const { canvas } = useBoard();
@@ -204,7 +207,7 @@ export function Mockup({
             }}
             className={cn(
               "absolute top-0 left-0 origin-top-left border-0",
-              !open && "pointer-events-none",
+              !open && !play && "pointer-events-none",
             )}
             style={{ width: size[0], height: size[1], transform: `scale(${k})` }}
           />
