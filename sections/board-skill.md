@@ -39,8 +39,8 @@ then change.
 
 When a job names a board, start there: `mosim board status <board>` shows what the user put on it and said.
 Either way, a few strong items beat many weak ones. Once tasks are made from a release's board, each task's plan
-is a named `group` on it (the `mosim-release` skill's `plan.md`, Task sub-plans): the user sees that group when
-they open the task.
+is a named `group` on it (the `mosim-release` skill's `plan.md`, Task sub-plans): the user reads that group as a
+page when they open the task.
 
 ## Show it, don't write it
 

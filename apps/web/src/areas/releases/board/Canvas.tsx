@@ -257,6 +257,8 @@ export interface BoardContext {
   canvas: CanvasView;
 }
 const Ctx = createContext<BoardContext | null>(null);
+/** Gives a board's items what they share when they're drawn off the canvas (a task's plan page). */
+export const BoardProvider = Ctx.Provider;
 export function useBoard(): BoardContext {
   const c = useContext(Ctx);
   if (!c) throw new Error("useBoard outside a board canvas");

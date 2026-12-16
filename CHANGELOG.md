@@ -3,6 +3,14 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.4.4
+
+- A task's Plan now opens as a page you scroll: what you'll get, each screen in the order you play it next
+  to how the game looks today, and the agent's questions with answers to tap. The board is one click away.
+- On each picture you can press "This is it" or "Not like this", say what to change, or point at one part
+  of a mockup and comment on just that.
+- Mockups on that page can be tapped, so you can try an idea before it's built.
+
 ## 0.4.3
 
 - A new Assets tab shows every picture, video, 3D model, sound and font the game uses in one grid, with a big
