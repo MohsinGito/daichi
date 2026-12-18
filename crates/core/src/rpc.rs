@@ -14,25 +14,25 @@ use crate::api::{
     BuildTargetParams, BuildTargetSaveParams, CardSaveParams, CharacterCreateParams,
     CharacterSaveParams, ChecksRunParams, ChecksState, CodeDirParams, CodeEntry, CodeFiles,
     ContentDoc, ContentFileParams, ContentPatchParams, ContentSee, DeviceActionParams,
-    DeviceActionResult, DeviceConnectParams, DeviceLogsParams, DevicePairParams, DocSaveParams,
-    DocsSearchParams, EditStepResult, Empty, FeatureAddParams, FeatureCommentParams,
-    FeatureIdParams, FileParams, FileSaveParams, FileText, FsEntry, FsListParams, FsListing,
-    FsMkdirParams, GenModelsParams, GenParams, GenProvider, GenResult, GoldenRemoveParams,
-    HereSetParams, IntakeAddParams, IntakeCopyParams, IntakeGameParams, IntakeInstallParams,
-    IntakePickParams, IntakeScanParams, IntakeStudyParams, IntakeTable, IntakeTableParams,
-    ItemIdParams, KeySetParams, LicenceAcceptParams, LinkSendParams, LinkSent, LinkSessionParams,
-    OpsApplyParams, OpsCallParams, PathParams, ProcParams, ProjectConfigParams, ProjectInitParams,
-    ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState, ProposalParams, PtyIdParams,
-    PtyOpenParams, PtyResizeParams, PtyTypeParams, RefsParams, ReleaseCreateParams,
-    ReleaseIdParams, ReleaseUpdateParams, RepairParams, RepairResult, RoadmapPlanParams,
-    SectionNewParams, SessionCommentParams, SessionContext, SessionIdParams, SessionReplyParams,
-    SessionStartParams, SessionUndoParams, SettingsSetParams, ShowRenderParams, StudioDeleteParams,
-    StudioDerivedParams, StudioEditApplyParams, StudioEditCreateParams, StudioEditParams,
-    StudioEditUndoParams, StudioRecordSettingsParams, StudioRenameParams, StudioSaveReplayParams,
-    TaskAccepted, TaskChecklistParams, TaskCommentParams, TaskCreateParams, TaskIdParams,
-    TaskItemParams, TaskRunParams, TaskUnblockParams, TaskUpdateParams, ThumbsRenderParams,
-    TickParams, TokenSetParams, ToolInfo, ToolLocateParams, ToolParams, ToolUpdate, UsesParams,
-    WhereParams,
+    DeviceActionResult, DeviceConnectParams, DeviceLogsParams, DevicePairParams, DocPicture,
+    DocPictureParams, DocSaveParams, DocsSearchParams, EditStepResult, Empty, FeatureAddParams,
+    FeatureCommentParams, FeatureIdParams, FileParams, FileSaveParams, FileText, FsEntry,
+    FsListParams, FsListing, FsMkdirParams, GenModelsParams, GenParams, GenProvider, GenResult,
+    GoldenRemoveParams, HereSetParams, IntakeAddParams, IntakeCopyParams, IntakeGameParams,
+    IntakeInstallParams, IntakePickParams, IntakeScanParams, IntakeStudyParams, IntakeTable,
+    IntakeTableParams, ItemIdParams, KeySetParams, LicenceAcceptParams, LinkSendParams, LinkSent,
+    LinkSessionParams, OpsApplyParams, OpsCallParams, PathParams, ProcParams, ProjectConfigParams,
+    ProjectInitParams, ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState,
+    ProposalParams, PtyIdParams, PtyOpenParams, PtyResizeParams, PtyTypeParams, RefsParams,
+    ReleaseCreateParams, ReleaseIdParams, ReleaseUpdateParams, RepairParams, RepairResult,
+    RoadmapPlanParams, SectionNewParams, SessionCommentParams, SessionContext, SessionIdParams,
+    SessionReplyParams, SessionStartParams, SessionUndoParams, SettingsSetParams, ShowRenderParams,
+    StudioDeleteParams, StudioDerivedParams, StudioEditApplyParams, StudioEditCreateParams,
+    StudioEditParams, StudioEditUndoParams, StudioRecordSettingsParams, StudioRenameParams,
+    StudioSaveReplayParams, TaskAccepted, TaskChecklistParams, TaskCommentParams, TaskCreateParams,
+    TaskIdParams, TaskItemParams, TaskRunParams, TaskUnblockParams, TaskUpdateParams,
+    ThumbsRenderParams, TickParams, TokenSetParams, ToolInfo, ToolLocateParams, ToolParams,
+    ToolUpdate, UsesParams, WhereParams,
 };
 use crate::daemon::anim::{
     AnimBodySaveParams, AnimCreateParams, AnimFromArtParams, AnimIdParams, AnimMoveParams,
@@ -44,7 +44,7 @@ use crate::daemon::board::{
     BoardMoveParams, BoardSendParams, BoardSent, BoardWriteParams,
 };
 use crate::daemon::configs::{ConfigKnobsForParams, ConfigPresetParams, KnobsFor};
-use crate::daemon::design::{DesignBringParams, DesignStartParams};
+use crate::daemon::design::{DesignBringParams, DesignLookParams, DesignStartParams};
 use crate::daemon::economy::{
     EconomyChangeParams, EconomyFileParams, EconomyFiles, EconomyReference, EconomyWriteParams,
 };
@@ -78,6 +78,8 @@ use crate::daemon::skins::{
     SkinReleaseParams, SkinStepParams, SkinUnpickParams,
 };
 use crate::daemon::stills::{StillsMade, StudioStillsDrawnParams, StudioStillsParams};
+use crate::daemon::study::{StudyItemsParams, StudyPageParams};
+use crate::daemon::testing::{TestsRunParams, TestsRunRef, TestsSortParams, TestsStartParams};
 use crate::daemon::{Daemon, RpcResult};
 
 macro_rules! rpc_table {
@@ -219,6 +221,7 @@ rpc_table! {
     "code.dir" => code_dir(CodeDirParams) -> Vec<CodeEntry>;
     "code.save" => code_save(FileSaveParams) -> FileText;
     "doc.save" => doc_save(DocSaveParams) -> Ack;
+    "doc.picture" => doc_picture(DocPictureParams) -> DocPicture;
     "docs.search" => docs_search(DocsSearchParams) -> Vec<mosim_engine::docs::DocHit>;
     "roadmap.plan" => roadmap_plan(RoadmapPlanParams) -> mosim_engine::sessions::SessionRecord;
     "roadmap.accept" => roadmap_accept(ProjectRef) -> mosim_engine::releases::Roadmap;
@@ -403,6 +406,14 @@ rpc_table! {
     "design.state" => design_state(ProjectRef) -> mosim_engine::design::DesignState;
     "design.start" => design_start(DesignStartParams) -> mosim_engine::design::DesignState;
     "design.bring" => design_bring(DesignBringParams) -> mosim_engine::sessions::SessionRecord;
+    "design.look" => design_look(DesignLookParams) -> mosim_engine::design::journey::Journey;
+    "tests.state" => tests_state(ProjectRef) -> mosim_engine::testing::TestsState;
+    "tests.start" => tests_start(TestsStartParams) -> mosim_engine::testing::TestRun;
+    "tests.run" => tests_run(TestsRunParams) -> Ack;
+    "tests.pause" => tests_pause(TestsRunRef) -> Ack;
+    "tests.resume" => tests_resume(TestsRunRef) -> Ack;
+    "tests.plan_fixes" => tests_plan_fixes(TestsRunRef) -> Ack;
+    "tests.sort" => tests_sort(TestsSortParams) -> Ack;
     "recipe.open" => recipe_open(RecipeParams) -> mosim_engine::recipes::RecipeState;
     "recipe.effort" => recipe_effort(RecipeEffortParams) -> mosim_engine::recipes::RecipeInfo;
     "recipe.build" => recipe_build(RecipeParams) -> mosim_engine::sessions::SessionRecord;
@@ -411,11 +422,12 @@ rpc_table! {
     "intake.study" => intake_study(IntakeStudyParams) -> mosim_intake::IntakeState;
     "intake.copy" => intake_copy(IntakeCopyParams) -> mosim_intake::IntakeState;
     "intake.table" => intake_table(IntakeTableParams) -> IntakeTable;
-    "intake.game" => intake_game(IntakeGameParams) -> mosim_intake::study::GameDetail;
-    "intake.pick" => intake_pick(IntakePickParams) -> mosim_intake::study::GameDetail;
+    "intake.pick" => intake_pick(IntakePickParams) -> Vec<mosim_intake::study::PickRow>;
     "intake.bring" => intake_bring(IntakeGameParams) -> mosim_intake::study::BringResult;
     "intake.forget" => intake_forget(IntakeGameParams) -> mosim_intake::IntakeState;
     "intake.install" => intake_install(IntakeInstallParams) -> mosim_intake::IntakeState;
+    "study.page" => study_page(StudyPageParams) -> mosim_intake::study::catalog::GamePage;
+    "study.items" => study_items(StudyItemsParams) -> mosim_intake::study::catalog::ItemPage;
     "fetch.ways" => fetch_ways(Empty) -> Vec<mosim_intake::fetch::WayInfo>;
     "fetch.check" => fetch_check(Empty) -> Vec<mosim_intake::fetch::WayInfo>;
     "accounts.state" => accounts_state(Empty) -> FetchAccounts;

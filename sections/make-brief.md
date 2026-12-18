@@ -45,7 +45,7 @@ let the user tune it:
 - A thing loaded and used by a plain name (`this.load.audio("jump", …)`, `this.sound.play("jump")`) is linked
   to where it's loaded and used.
 
-Only what the game loads ships; raw art, rig sources and tries live in `.mosim/` or the scratch folder. Mosim
+Only what the game loads ships; raw art and rig sources live in `.mosim/`, tries in the scratch folder. Mosim
 runs the game (for Scenarios) with `.mosim/project.json` `run.client` (start command and port).
 
 A game that already uses `@mosim/runtime` keeps its files in `.mosim/content/` (`scenes/`, `actors/`, `ui/`,

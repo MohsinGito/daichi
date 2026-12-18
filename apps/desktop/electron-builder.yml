@@ -44,6 +44,9 @@ nsis:
 linux:
   # Distinct from the `mosim` CLI binary (and from the scoped npm package name).
   executableName: mosim-desktop
+  # The .desktop file is named after desktopName (package.json), the id Electron gives its windows,
+  # so the dock matches the running window to it and shows the Mosim icon.
+  syncDesktopName: true
   target: [AppImage, deb, rpm]
   category: Development
   maintainer: Mosim <maintainers@mosim.dev>

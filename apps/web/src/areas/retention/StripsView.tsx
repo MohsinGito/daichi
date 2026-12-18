@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";
 import type { StripInfo } from "@/generated/StripInfo";
@@ -6,7 +7,7 @@ import { Badge, Button, confirmDelete, EmptyState, Select } from "@/kit";
 import { Play } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
 import { useApp } from "@/stores/app";
-import { clearPlays } from "./data";
+import { clearPlays, stripDir } from "./data";
 
 /** One strip as a reel tile: its last frame with a play button; tap to play it in place, tap again to pause. */
 function StripCard({ strip, place }: { strip: StripInfo; place: (at?: string) => string }) {
@@ -33,7 +34,10 @@ function StripCard({ strip, place }: { strip: StripInfo; place: (at?: string) =>
     : [];
   const secs = (t: number) => `${Math.round((t - strip.t) / 1000)} s`;
   return (
-    <div className="grid content-start gap-1.5">
+    <div
+      {...dragRef(`file:${stripDir(strip.id)}`, `Replay: ${place(strip.at)}`)}
+      className="grid content-start gap-1.5"
+    >
       {frame ? (
         <button
           type="button"

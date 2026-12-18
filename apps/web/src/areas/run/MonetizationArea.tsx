@@ -2,7 +2,7 @@ import catalogSchema from "@mosim/runtime/schemas/monetization.schema.json";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTabName } from "@/app/gameTabs";
-import { dragRef } from "@/data/attach";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useJsonFile } from "@/data/files";
 import { useContent, useItems, useMissing, useProject, useProjectId, useRun } from "@/data/project";
@@ -76,8 +76,7 @@ export default function MonetizationArea() {
   const run = useRun();
   const path = useApp((s) => s.route.path);
   const navigate = useApp((s) => s.navigate);
-  const content = project?.config.content ?? "mosim";
-  const file = `${content}/catalog/monetization.json`;
+  const file = useCatalogFile();
   const catalog = useJsonFile<Obj>(file);
   const section = run?.sections.find((s) => s.id === "monetization");
   const title = useTabName("monetization", "Monetization");
@@ -184,6 +183,7 @@ export default function MonetizationArea() {
       {tab === "overview" ||
       (!onCatalog && ["products", "placements", "triggers", "rules"].includes(tab)) ? (
         <MonetizationOverview
+          file={file}
           catalog={catalog.data}
           section={section}
           runtime={runtime}
@@ -215,6 +215,11 @@ export default function MonetizationArea() {
       ) : null}
     </>
   );
+}
+
+/** The catalog file, project-relative (`.mosim/content/catalog/monetization.json`). */
+function useCatalogFile(): string {
+  return `${useProject()?.config.content ?? "mosim"}/catalog/monetization.json`;
 }
 
 function TabCount({ n }: { n: number | undefined }) {
@@ -251,6 +256,7 @@ function ListTab({
   save: (ops: object[], label: string) => Promise<void>;
 }) {
   const items = (Array.isArray(catalog[list]) ? catalog[list] : []).filter(isObject) as Obj[];
+  const file = useCatalogFile();
   const content = useContent();
   const missing = useMissing();
   const currency = typeof catalog.currency === "string" ? catalog.currency : "USD";
@@ -338,6 +344,10 @@ function ListTab({
               {unknown.map((m) => (
                 <code
                   key={m.ref}
+                  {...dragRef(
+                    m.uses[0]?.line ? spotRef(m.uses[0].path, m.uses[0].line) : m.ref,
+                    `${m.id}: asked for in code`,
+                  )}
                   className="mr-1 font-mono text-fg"
                   title={m.uses.map((u) => `${u.path}:${u.line ?? ""}`).join("\n")}
                 >
@@ -376,9 +386,12 @@ function ListTab({
                     type="button"
                     aria-current={p === current || undefined}
                     onClick={() => onSelect(String(p.id))}
-                    {...(list !== "triggers"
-                      ? dragRef(`${KIND[list]}:${String(p.id)}`, String(p.name ?? p.id))
-                      : {})}
+                    {...dragRef(
+                      list === "triggers"
+                        ? spotRef(file, `/triggers/${items.indexOf(p)}`)
+                        : `${KIND[list]}:${String(p.id)}`,
+                      String(p.name ?? p.id),
+                    )}
                     className={cn(
                       "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 text-left hover:bg-surface",
                       p === current &&
@@ -419,7 +432,15 @@ function ListTab({
         {current ? (
           <div className="grid max-w-[760px] gap-4">
             <div className="flex items-start gap-3">
-              <div className="grid min-w-0 gap-0.5">
+              <div
+                {...dragRef(
+                  list === "triggers"
+                    ? spotRef(file, `/triggers/${index}`)
+                    : `${kind}:${String(current.id)}`,
+                  String(current.name ?? current.id),
+                )}
+                className="grid min-w-0 gap-0.5"
+              >
                 <h2 className="truncate text-lg font-semibold tracking-[-0.01em]">
                   {String(current.name ?? current.id)}
                 </h2>
@@ -464,6 +485,10 @@ function ListTab({
                     shownBy.map((t) => (
                       <span
                         key={String(t.id)}
+                        {...dragRef(
+                          spotRef(file, `/triggers/${triggers.indexOf(t)}`),
+                          `Trigger ${String(t.id)}`,
+                        )}
                         className="inline-flex h-[22px] items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--iris)_14%,transparent)] px-2.5 font-mono text-2xs text-iris-2"
                       >
                         <Zap className="size-3" />
@@ -593,6 +618,9 @@ function FormPane({
   save: (ops: object[], label: string, draft: Json) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<Json>(value);
+  const file = useCatalogFile();
+  const id = isObject(value) && value.id !== undefined ? ` ${String(value.id)}` : "";
+  const drag = dragRef(spotRef(file, pointer), title ?? `${heading ?? "Catalog"}${id}`);
   const json = JSON.stringify(value);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new value on disk resets the draft
   useEffect(() => setDraft(value), [json]);
@@ -632,14 +660,18 @@ function FormPane({
   if (!title)
     return (
       <Card className="overflow-hidden">
-        {heading ? <CardHead title={heading} /> : null}
+        {heading ? (
+          <div {...drag}>
+            <CardHead title={heading} />
+          </div>
+        ) : null}
         <div className="p-3.5">{form}</div>
       </Card>
     );
   return (
     <div className="min-h-0 flex-1 overflow-auto px-7 py-5">
       <div className="grid max-w-[760px] gap-4">
-        <div className="grid gap-0.5">
+        <div {...drag} className="grid gap-0.5">
           <h2 className="text-lg font-semibold tracking-[-0.01em]">{title}</h2>
           {description ? <p className="text-xs text-faint">{description}</p> : null}
         </div>
@@ -684,7 +716,10 @@ function StoreScreen({ screen }: { screen: string }) {
           />
         ) : null}
       </PanelHead>
-      <div className="grid min-h-0 flex-1 content-start justify-items-center gap-3 overflow-auto bg-bg-2 px-4 py-5">
+      <div
+        {...dragRef(`ui:${screen}`, screen)}
+        className="grid min-h-0 flex-1 content-start justify-items-center gap-3 overflow-auto bg-bg-2 px-4 py-5"
+      >
         {layout.length === 0 ? (
           <p className="text-sm text-bad">There is no screen {screen}.</p>
         ) : device ? (

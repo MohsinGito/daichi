@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import type { StudioMedia } from "@/generated/StudioMedia";
 import type { StudioProject } from "@/generated/StudioProject";
@@ -7,6 +8,7 @@ import { Button, ContextMenu, Menu } from "@/kit";
 import { CopyIcon, ImageIcon, PlusIcon } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { displayName, pagesOf, useLastPage } from "./items";
+import { openRef } from "./work";
 
 /*
  * A design's work can hold several pictures (a set of store screenshots, one per screen), like
@@ -87,6 +89,7 @@ export function PageTabs({
                     : undefined
                 }
                 onClick={() => !on && onOpen(m.path)}
+                {...dragRef(openRef({ kind: "picture", path: m.path }), displayName(m.path))}
                 className={cn(
                   "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs",
                   on ? "bg-selected text-fg" : "text-muted hover:bg-surface-3 hover:text-fg",

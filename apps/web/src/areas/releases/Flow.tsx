@@ -667,6 +667,7 @@ function ShipNode({
       selected={selected}
       onSelect={onSelect}
       label={shipped ? "Shipped" : "Ship"}
+      {...dragRef(`release:${release.id}`, `${shipped ? "Shipped" : "Ship"} ${release.name}`)}
       ports={["top"]}
     >
       <span className="flex h-full items-center gap-3.5 px-4">

@@ -9,7 +9,7 @@ use std::sync::Arc;
 use mosim_engine::brief::BriefRequest;
 use mosim_engine::sessions::{SessionRecord, SessionStatus};
 use mosim_intake::state::{COPY, STUDY};
-use mosim_intake::study::{self, BringResult, GameDetail};
+use mosim_intake::study::{self, BringResult, PickRow};
 use mosim_intake::{IntakeState, jobs, sources};
 
 use super::handlers::blocking;
@@ -36,7 +36,7 @@ impl Daemon {
     }
 
     pub(super) async fn publish_intake(self: &Arc<Self>, handle: &Arc<ProjectHandle>) {
-        self.publish_parts(handle, &["intake"]).await;
+        self.publish_parts(handle, &["intake", "study"]).await;
     }
 
     /// Runs the free steps of some sources, one at a time, publishing as each finishes.
@@ -296,32 +296,17 @@ impl Daemon {
         .await
     }
 
-    /// `intake.game`: one game's page.
-    pub(crate) async fn intake_game(
-        self: &Arc<Self>,
-        params: IntakeGameParams,
-    ) -> RpcResult<GameDetail> {
-        let handle = self.project(&params.project)?;
-        let project = handle.project();
-        blocking(move || {
-            let source = sources::load(&project, &params.source)?;
-            Ok(study::detail(&project, &source))
-        })
-        .await
-    }
-
     /// `intake.pick`: Skip, Idea or Copy for one area of a game. Design reads the picks.
     pub(crate) async fn intake_pick(
         self: &Arc<Self>,
         params: IntakePickParams,
-    ) -> RpcResult<GameDetail> {
+    ) -> RpcResult<Vec<PickRow>> {
         let handle = self.project(&params.project)?;
         let project = handle.project();
         blocking(move || {
             study::set_pick(&project, &params.source, &params.area, params.pick)
                 .map_err(invalid)?;
-            let source = sources::load(&project, &params.source)?;
-            Ok(study::detail(&project, &source))
+            Ok(study::pick_rows(&project, &params.source))
         })
         .await
     }
@@ -346,14 +331,27 @@ impl Daemon {
         Ok(out)
     }
 
-    /// `intake.forget`: deletes one studied game and everything learned from it.
+    /// `intake.forget`: deletes one studied game, the sources it made, and everything learned.
     pub(crate) async fn intake_forget(
         self: &Arc<Self>,
         params: IntakeGameParams,
     ) -> RpcResult<IntakeState> {
         let handle = self.project(&params.project)?;
         let project = handle.project();
-        blocking(move || Ok(sources::forget(&project, &params.source)?)).await?;
+        let gone = blocking(move || {
+            let game = sources::load(&project, &params.source)?;
+            sources::forget(&project, &game.id)?;
+            for id in &game.made {
+                if let Err(e) = sources::forget(&project, id) {
+                    tracing::warn!(source = id, err = %e, "forget: a part of the game stayed");
+                }
+            }
+            Ok(std::iter::once(game.id)
+                .chain(game.made)
+                .collect::<Vec<_>>())
+        })
+        .await?;
+        handle.studies.changed(&gone);
         self.publish_intake(&handle).await;
         self.publish_parts(&handle, &["design"]).await;
         self.intake_state(&handle).await

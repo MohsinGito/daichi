@@ -226,3 +226,219 @@ fn fit_places_the_template_on_the_parts_without_saving() {
         before
     );
 }
+
+/// A `w`×`h` picture with a 40 px square of `rgba` on it.
+fn square_on(w: u32, h: u32, rgba: [u8; 4]) -> mosim_engine::rig::png::Bitmap {
+    let mut img = mosim_engine::rig::png::Bitmap {
+        width: w,
+        height: h,
+        data: vec![0; (w * h * 4) as usize],
+    };
+    for y in 100..140 {
+        for x in 120..160 {
+            let i = ((y * w + x) * 4) as usize;
+            img.data[i..i + 4].copy_from_slice(&rgba);
+        }
+    }
+    img
+}
+
+/// An apply whose body step fails (a body that doesn't pass its schema) records what it drew, so
+/// the next apply doesn't take the same redrawn part again: each take saves the scene, and the
+/// watcher would apply again forever (2,400 torso copies in one game). The body takes the pieces
+/// it missed once it can.
+#[test]
+fn a_failed_body_step_does_not_apply_again_and_again() {
+    use mosim_engine::rig::png;
+    use mosim_engine::{anim_tool, scene};
+
+    let dir = tempfile::tempdir().unwrap();
+    let project =
+        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+    anim::create(&project, "tansy", "blob", None, None).unwrap();
+    let character = dir.path().join(".mosim/characters/tansy");
+    let (w, h) = (256u32, 256u32);
+    let square = |rgba| square_on(w, h, rgba);
+    png::write(
+        &character.join("scene/pieces/arm.png"),
+        &square([200, 80, 40, 255]),
+    )
+    .unwrap();
+    let mut placed = scene::Scene {
+        canvas: Some([f64::from(w), f64::from(h)]),
+        pieces: vec![scene::ScenePiece {
+            name: "arm".into(),
+            joint: Some("root".into()),
+            image: Some("scene/pieces/arm.png".into()),
+            x: Some(f64::from(w) / 2.0),
+            y: Some(f64::from(h) / 2.0),
+            scale: Some(1.0),
+            ..scene::ScenePiece::default()
+        }],
+        ..scene::Scene::default()
+    };
+    scene::save(&project, "tansy", &placed).unwrap();
+    anim_tool::scene_apply(&project, "tansy").unwrap();
+
+    // A body that fails its schema (one bone where two are needed), with an arm the scene will
+    // set again (so every apply tries to save it) and a stale box on it.
+    let body_path = character.join("body.json");
+    let mut bad: Value = fsutil::read_json(&body_path).unwrap();
+    let pieces = bad["pieces"].as_array_mut().unwrap();
+    let arm = pieces.iter_mut().find(|p| p["name"] == "arm").unwrap();
+    arm["image"] = json!("parts/old-arm.png");
+    arm["box"] = json!([1, 2, 3, 4]);
+    pieces.push(
+        json!({ "name": "junk", "image": "parts/junk.png", "joint": "root", "bones": ["root"] }),
+    );
+    fsutil::write_json(&body_path, &bad).unwrap();
+    let pictures = || {
+        std::fs::read_dir(character.join("scene/pieces"))
+            .unwrap()
+            .count()
+    };
+    let image = || {
+        scene::read(&project, "tansy").unwrap().unwrap().pieces[0]
+            .image
+            .clone()
+    };
+    let tick = || std::thread::sleep(std::time::Duration::from_millis(5));
+
+    // The part redrawn in place (an agent's redraw): taken into the scene once, not on every try.
+    tick();
+    png::write(
+        &character.join("parts/arm.png"),
+        &square([40, 80, 200, 255]),
+    )
+    .unwrap();
+    for _ in 0..3 {
+        tick();
+        assert!(
+            anim_tool::scene_apply(&project, "tansy").is_err(),
+            "the body fails"
+        );
+    }
+    assert_eq!(pictures(), 2, "one copy of the redrawn part");
+    let taken = image();
+    assert_ne!(taken.as_deref(), Some("scene/pieces/arm.png"));
+
+    // A piece moved while the body can't be saved: its part is drawn once, the body takes it later.
+    placed = scene::read(&project, "tansy").unwrap().unwrap();
+    placed.pieces[0].x = Some(f64::from(w) / 2.0 - 20.0);
+    scene::save(&project, "tansy", &placed).unwrap();
+    tick();
+    assert!(anim_tool::scene_apply(&project, "tansy").is_err());
+    let part = || {
+        std::fs::metadata(character.join("parts/arm.png"))
+            .unwrap()
+            .modified()
+            .unwrap()
+    };
+    let drawn = part();
+    tick();
+    assert!(anim_tool::scene_apply(&project, "tansy").is_err());
+    assert_eq!(part(), drawn, "nothing drawn again");
+    assert_eq!(image(), taken);
+
+    // The body fixed by hand: the next apply gives it the moved arm (its old box goes).
+    let pieces = bad["pieces"].as_array_mut().unwrap();
+    pieces.retain(|p| p["name"] != "junk");
+    fsutil::write_json(&body_path, &bad).unwrap();
+    anim_tool::scene_apply(&project, "tansy").unwrap();
+    let body: Value = fsutil::read_json(&body_path).unwrap();
+    let arm = body["pieces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "arm")
+        .unwrap();
+    assert_ne!(
+        arm.get("box"),
+        Some(&json!([1, 2, 3, 4])),
+        "the body took the moved arm"
+    );
+    assert_eq!(pictures(), 2);
+}
+
+/// A scene piece whose picture is its own part file (parts drawn in place, then listed in the
+/// scene) is moved once: applying again changes nothing, and a save that still points at the part
+/// file (one from before the apply) doesn't move it again.
+#[test]
+fn scene_piece_on_its_own_part_is_placed_once() {
+    use mosim_engine::rig::png::{self, Bitmap};
+    use mosim_engine::{anim_tool, scene};
+
+    let dir = tempfile::tempdir().unwrap();
+    let project =
+        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+    anim::create(&project, "tansy", "blob", None, None).unwrap();
+    let character = dir.path().join(".mosim/characters/tansy");
+    let part = character.join("parts/arm.png");
+    // A 40 px square, in place on the canvas.
+    let (w, h) = (256u32, 256u32);
+    let mut img = Bitmap {
+        width: w,
+        height: h,
+        data: vec![0; (w * h * 4) as usize],
+    };
+    for y in 100..140 {
+        for x in 120..160 {
+            let i = ((y * w + x) * 4) as usize;
+            img.data[i..i + 4].copy_from_slice(&[200, 80, 40, 255]);
+        }
+    }
+    png::write(&part, &img).unwrap();
+    // Left, top, right, bottom of what is drawn.
+    let drawn = || {
+        let pic = png::read(&part).unwrap();
+        let mut at = [i64::MAX, i64::MAX, i64::MIN, i64::MIN];
+        for y in 0..pic.height {
+            for x in 0..pic.width {
+                if pic.data[((y * pic.width + x) * 4 + 3) as usize] > 127 {
+                    let (x, y) = (i64::from(x), i64::from(y));
+                    at = [at[0].min(x), at[1].min(y), at[2].max(x), at[3].max(y)];
+                }
+            }
+        }
+        at
+    };
+    let on_part = scene::Scene {
+        canvas: Some([f64::from(w), f64::from(h)]),
+        pieces: vec![scene::ScenePiece {
+            name: "arm".into(),
+            joint: Some("root".into()),
+            image: Some("parts/arm.png".into()),
+            x: Some(f64::from(w) / 2.0 - 18.0),
+            y: Some(f64::from(h) / 2.0 + 9.0),
+            scale: Some(1.0),
+            ..scene::ScenePiece::default()
+        }],
+        ..scene::Scene::default()
+    };
+    let image = || {
+        let s = scene::read(&project, "tansy").unwrap().unwrap();
+        s.pieces[0].image.clone().unwrap()
+    };
+
+    scene::save(&project, "tansy", &on_part).unwrap();
+    for _ in 0..3 {
+        // Each write gets its own time, as the watcher's applies do.
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        anim_tool::scene_apply(&project, "tansy").unwrap();
+    }
+    assert_eq!(drawn(), [102, 109, 141, 148], "moved by (-18, +9), once");
+    let kept = image();
+    assert_ne!(kept, "parts/arm.png", "the scene holds its own copy");
+
+    scene::save(&project, "tansy", &on_part).unwrap();
+    for _ in 0..2 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        anim_tool::scene_apply(&project, "tansy").unwrap();
+    }
+    assert_eq!(
+        drawn(),
+        [102, 109, 141, 148],
+        "an old save doesn't move it again"
+    );
+    assert_eq!(image(), kept);
+}

@@ -688,6 +688,26 @@ pub struct DocSaveParams {
     pub text: String,
 }
 
+/// `doc.picture`: a picture dropped or pasted into a doc (`path`), saved beside it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DocPictureParams {
+    pub project: String,
+    /// The doc (`docs/features/pets.md`).
+    pub path: String,
+    /// The picture's file name (`shot.png`).
+    pub name: String,
+    /// Base64 of the picture's bytes.
+    pub data: String,
+}
+
+/// Where `doc.picture` saved it, as the doc names it (`images/pets/shot.png`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DocPicture {
+    pub src: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct DocsSearchParams {
@@ -1206,7 +1226,7 @@ pub struct IntakeCopyParams {
     pub message: Option<String>,
 }
 
-/// `intake.game`: one game's page (Study): screens, systems, feel, characters, picks.
+/// A studied game (`intake.bring`, `intake.forget`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct IntakeGameParams {

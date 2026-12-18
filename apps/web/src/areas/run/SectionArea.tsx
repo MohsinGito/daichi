@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { sectionIcon } from "@/app/sectionIcon";
+import { dragRef } from "@/data/attach";
 import { useProjectId, useSections } from "@/data/project";
 import { useRpcMutation } from "@/data/queries";
 import { AreaHeader, Button, Card, EmptyState, Field, Input } from "@/kit";
@@ -62,6 +63,7 @@ function Sections() {
                 return (
                   <Card
                     key={s.id}
+                    {...dragRef(`file:.mosim/sections/${s.id}`, s.name)}
                     interactive
                     onClick={() => navigate("section", [s.id])}
                     className="flex items-center gap-3"

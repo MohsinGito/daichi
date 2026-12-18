@@ -3,6 +3,21 @@
 What changed in each version of Mosim, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/mosim/releases).
 
+## 0.4.5
+
+- A new Testing tab: say what to test (or pick a starter like "Full game check") and agents play your game,
+  even overnight. You see a map of what they tested, the problems they found and a plan to fix them, then
+  press Start fixing.
+- Design opens on your game's page: the whole game in the order a player lives it, what is built and what is
+  only planned, and short checks to play with "Looks right" or "Something's off".
+- Docs now open as a page you type on like a Google Doc, with their pictures in place.
+- Each game in Study is now one page: what it does well and badly, its areas, characters, and See all for
+  everything it has, with search and filters.
+- Characters now have two tabs, Pose and Moves. Joints, turn and shift are tools right on the picture, and
+  one Save keeps both.
+- You can drag almost anything on screen into the agent chat.
+- On Linux, the dock now shows the Mosim icon.
+
 ## 0.4.4
 
 - A task's Plan now opens as a page you scroll: what you'll get, each screen in the order you play it next

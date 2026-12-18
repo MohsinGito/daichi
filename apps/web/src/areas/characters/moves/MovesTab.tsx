@@ -33,6 +33,7 @@ import {
   type Surface,
   useComments,
 } from "@/comments";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
@@ -109,7 +110,7 @@ import {
 import { DeleteDialog } from "../DeleteDialog";
 import { dropDraft, useDraft } from "../drafts";
 import { useWornOutfit } from "../outfits/worn";
-import { useLibrary } from "../rig/assets";
+import { characterPath, useLibrary } from "../rig/assets";
 import { RigStage, type StageApi, useLive } from "../rig/RigStage";
 import type { BodyKit } from "../rig/useBody";
 import { type Axes, type JointEdit, JointGizmo, type JointTool } from "./JointGizmo";
@@ -376,7 +377,7 @@ function useMoveDraft(id: string, entry: MoveEntry) {
     },
     [project, id, entry.name],
   );
-  // Written on Save; the file's own changes come in when there is nothing unsaved here.
+  // Written on Save; the file's own changes come in under what is unsaved here.
   const h = useDraft(`${project}/${id}/move/${entry.name}`, saved, write);
   /** `local`: preview only (a drag in progress); the next commit is the undo step. */
   const commit = useCallback(
@@ -918,6 +919,18 @@ export function MoveWorkspace({
     () => new Map((kit.body?.joints ?? []).map((j, i) => [j.name, i])),
     [kit.body?.joints],
   );
+  const file = characterPath(id, `moves/${entry.name}.move.json`);
+  /** A joint as it drags into Ask Mosim: its own keys in this move, else its place in the body. */
+  const jointRef = useCallback(
+    (n: string) => {
+      if (own.has(n)) return spotRef(file, `/curves/${n}`);
+      const at = jointOrder.get(n);
+      return at === undefined
+        ? undefined
+        : spotRef(characterPath(id, "body.json"), `/joints/${at}`);
+    },
+    [own, jointOrder, file, id],
+  );
   const filters = useMemo(
     () => [
       { value: "all", label: "All keyed joints" },
@@ -939,6 +952,7 @@ export function MoveWorkspace({
         .map(([n]) => ({
           id: n,
           label: partName(n),
+          drag: jointRef(n),
           fixed: [...(fixed.get(n) ?? [])].sort((a, b) => a - b),
           keys: (own.get(n) ?? []).map((k) => ({
             id: k.id,
@@ -947,7 +961,7 @@ export function MoveWorkspace({
             hold: k.kind === "step",
           })),
         })),
-    [keyed, fixed, own, filter, swayJoints, jointOrder],
+    [keyed, fixed, own, filter, swayJoints, jointOrder, jointRef],
   );
 
   const beat = beatIndex !== null ? move.beats?.[beatIndex] : undefined;
@@ -1271,7 +1285,13 @@ export function MoveWorkspace({
             className="flex flex-col border-l border-line bg-bg"
           >
             <PanelHead
-              title={heading ? undefined : title(move.name)}
+              title={
+                heading ? undefined : (
+                  <span {...dragRef(`move:${id}/${entry.name}`, title(move.name))}>
+                    {title(move.name)}
+                  </span>
+                )
+              }
               actions={
                 more.length ? (
                   <Menu
@@ -1309,10 +1329,16 @@ export function MoveWorkspace({
                   />
                   {move.layers?.length ? (
                     <InspectorSection title="Layers">
-                      <LayersList move={move} commit={commit} />
+                      <LayersList file={file} move={move} commit={commit} />
                     </InspectorSection>
                   ) : null}
-                  <InspectorSection title="Settings">
+                  <InspectorSection
+                    title={
+                      <span {...dragRef(`move:${id}/${entry.name}`, title(move.name))}>
+                        Settings
+                      </span>
+                    }
+                  >
                     <MoveSettings
                       move={move}
                       fps={fps}
@@ -1323,7 +1349,16 @@ export function MoveWorkspace({
                 </>
               ) : beat && beatIndex !== null ? (
                 <InspectorSection
-                  title={`Beat · ${EFFECT_WORDS[effectKind(beat)].label}`}
+                  title={
+                    <span
+                      {...dragRef(
+                        spotRef(file, `/beats/${beatIndex}`),
+                        `Beat · ${EFFECT_WORDS[effectKind(beat)].label}`,
+                      )}
+                    >
+                      Beat · {EFFECT_WORDS[effectKind(beat)].label}
+                    </span>
+                  }
                   meta={
                     <span className="ml-auto font-mono text-2xs text-faint">
                       frame {pad2(beat.at)}
@@ -1362,6 +1397,7 @@ export function MoveWorkspace({
                 <>
                   {pose && poseIndex !== null ? (
                     <PosePanel
+                      drag={spotRef(file, `/poses/${poseIndex}`)}
                       pose={pose}
                       number={posNumber + 1}
                       count={order.length}
@@ -1381,6 +1417,7 @@ export function MoveWorkspace({
                   {joint ? (
                     <JointSection
                       name={joint}
+                      drag={jointRef(joint)}
                       frame={frame}
                       values={jointNow}
                       keyedHere={jointKeys.has(frame)}
@@ -1415,6 +1452,7 @@ export function MoveWorkspace({
           outerClassName={cn(!panels.bottom && "hidden")}
         >
           <Dopesheet
+            file={file}
             fps={fps}
             total={total}
             frame={frame}
@@ -1733,6 +1771,7 @@ function PartBar({
 
 function JointSection({
   name,
+  drag,
   frame,
   values,
   keyedHere,
@@ -1743,6 +1782,8 @@ function JointSection({
   onDelay,
 }: {
   name: string;
+  /** What its header drags into Ask Mosim as. */
+  drag: string | undefined;
   frame: number;
   /** Its values at this frame (null while the move bakes). */
   values: Record<KeyedChannel, number> | null;
@@ -1776,7 +1817,7 @@ function JointSection({
   );
   return (
     <InspectorSection
-      title={`Joint · ${partName(name)}`}
+      title={<span {...(drag ? dragRef(drag, partName(name)) : {})}>Joint · {partName(name)}</span>}
       meta={
         frames.length ? (
           <Badge tone="accent" mono>
@@ -1891,9 +1932,12 @@ function FeelSection({
 }
 
 function LayersList({
+  file,
   move,
   commit,
 }: {
+  /** The move's file. */
+  file: string;
   move: MoveFile;
   commit: (next: MoveFile, local?: boolean) => void;
 }) {
@@ -1911,7 +1955,12 @@ function LayersList({
       {layers.map((l, i) => (
         <div key={l.name} className="grid gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm text-fg">{title(l.name)}</span>
+            <span
+              className="min-w-0 flex-1 truncate text-sm text-fg"
+              {...dragRef(spotRef(file, `/layers/${i}`), title(l.name))}
+            >
+              {title(l.name)}
+            </span>
             <Switch
               label={`${title(l.name)} on`}
               checked={!l.mute}
@@ -1940,6 +1989,7 @@ function LayersList({
 
 /** The picked pose: what it is, how it travels to the next, pins and hand shapes. */
 function PosePanel({
+  drag,
   pose,
   number,
   count,
@@ -1953,6 +2003,8 @@ function PosePanel({
   onTravel,
   onTogglePin,
 }: {
+  /** What its header drags into Ask Mosim as. */
+  drag: string;
   pose: PoseFile;
   number: number;
   count: number;
@@ -1975,7 +2027,7 @@ function PosePanel({
   return (
     <>
       <InspectorSection
-        title="This pose"
+        title={<span {...dragRef(drag, `Pose ${number}`)}>This pose</span>}
         meta={
           <span className="ml-auto font-mono text-2xs text-faint">
             {number} of {count}

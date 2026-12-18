@@ -240,24 +240,6 @@ pub enum AnimCommand {
     /// Checks the piece plan in `scene.json` and writes its guide (the master faint, each
     /// outline in its own colour) with one key line per piece.
     Plan { character: String },
-    /// A tight crop of the master per piece for the art agent (`scene/crops/<piece>.png`, the crop saved
-    /// on the piece); `make: "cut"` pieces are cut straight from the master and placed.
-    Crops {
-        character: String,
-        /// Only these pieces: `--only arm_f,hand_f`.
-        #[arg(long, value_delimiter = ',')]
-        only: Vec<String>,
-    },
-    /// Places drawn pieces (`<piece>.png`, files or folders) back by their crops, then applies
-    /// the scene to the rig (`parts/` and the body's pieces).
-    Place {
-        character: String,
-        #[arg(required = true)]
-        files: Vec<std::path::PathBuf>,
-        /// Remove the flat background the pieces were drawn on.
-        #[arg(long)]
-        key: bool,
-    },
     /// Stacks every piece and compares it with the master: a picture (red: not covered, blue:
     /// spill) and the pieces most outside the master first.
     Assemble { character: String },
@@ -550,7 +532,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
                         &file,
                         note.as_deref(),
                     )?;
-                    println!("{rel} added: it shows in the Scene tab's masters");
+                    println!("{rel} added: it shows in the Pose tab's canvases");
                 }
                 MasterCommand::Remove { name } => {
                     mosim_engine::scene::remove_master(&project, &character, &name)?;
@@ -574,53 +556,6 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
             let issues = r["issues"].as_array().cloned().unwrap_or_default();
             print_lines(&r["issues"], "fix: ");
             Ok(issues.is_empty())
-        }
-        AnimCommand::Crops { character, only } => {
-            let r = anim_tool::scene_crops(&project, &character, &only)?;
-            if args.json {
-                print_json(&r)?;
-                return Ok(true);
-            }
-            for c in r["crops"].as_array().into_iter().flatten() {
-                println!(
-                    "{} {}",
-                    c["name"].as_str().unwrap_or("?"),
-                    c["file"].as_str().unwrap_or("?")
-                );
-            }
-            let cut = r["cut"].as_array().map_or(0, Vec::len);
-            if cut > 0 {
-                println!("cut from the master and placed: {cut}");
-            }
-            print_applied(&r["applied"]);
-            print_lines(&r["issues"], "fix: ");
-            Ok(r["issues"].as_array().is_none_or(Vec::is_empty))
-        }
-        AnimCommand::Place {
-            character,
-            files,
-            key,
-        } => {
-            let files = expand_pngs(&files)?;
-            let r = anim_tool::scene_place(&project, &character, &files, key)?;
-            if args.json {
-                print_json(&r)?;
-                return Ok(true);
-            }
-            for p in r["placed"].as_array().into_iter().flatten() {
-                let note = p["note"]
-                    .as_str()
-                    .map(|n| format!(" · {n}"))
-                    .unwrap_or_default();
-                println!(
-                    "{} → {}{note}",
-                    p["name"].as_str().unwrap_or("?"),
-                    p["image"].as_str().unwrap_or("?")
-                );
-            }
-            print_applied(&r["applied"]);
-            print_lines(&r["issues"], "fix: ");
-            Ok(r["issues"].as_array().is_none_or(Vec::is_empty))
         }
         AnimCommand::Assemble { character } => {
             let r = anim_tool::scene_assemble(&project, &character)?;
@@ -1381,45 +1316,6 @@ fn print_lines(v: &Value, prefix: &str) {
     for line in v.as_array().into_iter().flatten() {
         println!("{prefix}{}", line.as_str().unwrap_or(""));
     }
-}
-
-/// What applying the scene to the rig did, in one or two lines.
-fn print_applied(v: &Value) {
-    if v.is_null() {
-        return;
-    }
-    let n = |k: &str| v[k].as_array().map_or(0, Vec::len);
-    println!(
-        "rig: {} parts written, {} removed",
-        n("written"),
-        n("removed")
-    );
-    print_lines(&v["skipped"], "not in the rig: ");
-}
-
-/// PNG files, with folders expanded to the PNGs in them.
-fn expand_pngs(paths: &[std::path::PathBuf]) -> Result<Vec<std::path::PathBuf>> {
-    let mut out = Vec::new();
-    for p in paths {
-        if p.is_dir() {
-            let mut found: Vec<_> = std::fs::read_dir(p)?
-                .flatten()
-                .map(|e| e.path())
-                .filter(|f| {
-                    f.extension()
-                        .and_then(|e| e.to_str())
-                        .is_some_and(|e| e.eq_ignore_ascii_case("png"))
-                })
-                .collect();
-            found.sort();
-            out.extend(found);
-        } else if p.is_file() {
-            out.push(p.clone());
-        } else {
-            anyhow::bail!("no file {}", p.display());
-        }
-    }
-    Ok(out)
 }
 
 /// `mosim anim bones <from> [--keep … --to <new>]`: the bone tree, or a new character on some of it.

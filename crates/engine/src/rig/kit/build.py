@@ -52,7 +52,7 @@ def main(args):
     for n in order:
         f = os.path.join(pic_dir, f'{n}.png')
         if not os.path.exists(f):
-            C.die(f'no picture for {n} ({f}): cut, fit or compose first')
+            C.die(f'no picture for {n} ({f}): cut or compose first')
         pics[n] = np.array(Image.open(f).convert('RGBA'))
     H, W = next(iter(pics.values())).shape[:2]
     masks = {n: im[..., 3] > 128 for n, im in pics.items()}

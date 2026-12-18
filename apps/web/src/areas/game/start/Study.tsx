@@ -1,3 +1,4 @@
+import { dragRef } from "@/data/attach";
 import type { IntakeState } from "@/generated/IntakeState";
 import { cn } from "@/lib/utils";
 import { sourceKind, sourceStatus } from "./model";
@@ -22,6 +23,7 @@ export function References({ intake }: { intake: IntakeState }) {
             return (
               <li
                 key={s.id}
+                {...dragRef(`study:${s.id}`, s.name)}
                 className="grid gap-0.5 rounded-[var(--radius-card)] border border-line px-2.5 py-2"
               >
                 <span className="truncate text-sm text-fg">{s.name}</span>

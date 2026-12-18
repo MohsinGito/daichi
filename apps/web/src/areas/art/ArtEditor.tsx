@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { boxIn, Commentable, placeWords, type Surface, useComments, whereOn } from "@/comments";
-import { MOSIM_FILE, setRef } from "@/data/attach";
+import { dragRef, MOSIM_FILE, setRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { askMosim } from "@/dock/ask";
@@ -186,7 +186,7 @@ export function ArtEditor({
                   const id = characterIdFor(r, img);
                   try {
                     const made = await rpc("anim.fromArt", { project: projectId, id, image: img });
-                    navigate("characters", [made.id, "scene"]);
+                    navigate("characters", [made.id, "pose"]);
                   } catch (e) {
                     toast.error((e as Error).message);
                   }
@@ -279,6 +279,9 @@ function pictureSurface(
   };
 }
 
+/** The folder a project file is in. */
+const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
+
 function Filmstrip({
   request: r,
   selected,
@@ -315,7 +318,10 @@ function Filmstrip({
       ) : (
         r.versions.map((v) => (
           <section key={v.version} className="grid gap-2">
-            <h3 className="flex items-center gap-1.5 text-xs text-muted">
+            <h3
+              className="flex items-center gap-1.5 text-xs text-muted"
+              {...dragRef(`file:${folderOf(v.images[0] ?? r.path)}`, `${r.title} v${v.version}`)}
+            >
               <span className="font-mono text-fg">v{v.version}</span>
               {v.version === r.version ? <span className="text-faint">current</span> : null}
               <span className="ml-auto text-faint tabular-nums">{v.images.length}</span>
@@ -326,7 +332,12 @@ function Filmstrip({
       )}
       {r.references.length > 0 ? (
         <section className="grid gap-2 border-t border-line pt-4">
-          <h3 className="text-xs text-muted">References</h3>
+          <h3
+            className="text-xs text-muted"
+            {...dragRef(`file:${folderOf(r.references[0] ?? r.path)}`, `${r.title} references`)}
+          >
+            References
+          </h3>
           <Thumbs images={r.references} selected={selected} onSelect={onSelect} menuFor={menuFor} />
         </section>
       ) : null}
@@ -421,8 +432,12 @@ function InfoBox({
   ];
   return (
     <div className="grid w-60 gap-2 rounded-[var(--radius-sheet)] border border-line-2 bg-surface/95 p-3 shadow-float">
-      <div className="grid gap-0.5">
-        <span className="truncate text-sm font-medium text-fg" title={r.title}>
+      <div className="grid gap-0.5" {...dragRef(`file:${img}`, fileName(img))}>
+        <span
+          className="truncate text-sm font-medium text-fg"
+          title={r.title}
+          {...(plain ? {} : dragRef(`art:${r.id}`, r.title))}
+        >
           {r.title}
         </span>
         <span className="truncate font-mono text-2xs text-faint" title={img}>

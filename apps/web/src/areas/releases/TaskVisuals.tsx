@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { dragRef } from "@/data/attach";
 import { useProjectId, useThumbs } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import type { Release } from "@/generated/Release";
@@ -27,6 +28,7 @@ export function VisualThumb({ visual, size = "sm" }: { visual: Visual; size?: "s
   return (
     <span
       title={`${visual.from === "board" ? "Plan board" : "In the game"} · ${visual.title}`}
+      {...dragRef(`file:${visual.path}`, visual.title)}
       className={cn(
         "shrink-0 self-start overflow-hidden rounded-[var(--radius-small)] border border-line bg-bg-2",
         size === "md" ? "h-24 w-14" : "h-12 w-8",

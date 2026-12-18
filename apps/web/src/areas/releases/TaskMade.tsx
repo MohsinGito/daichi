@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo } from "react";
 import { create } from "zustand";
+import { dragRef } from "@/data/attach";
 import { useProjectId, useSessions } from "@/data/project";
 import type { Scenario } from "@/generated/Scenario";
 import type { Task } from "@/generated/Task";
@@ -77,7 +78,11 @@ function Tiles({ items }: { items: Scenario[] }) {
       {items.map((s) => {
         const picture = scenarioPicture(projectId, s);
         return (
-          <li key={s.id} className="grid min-w-0 content-start gap-1.5">
+          <li
+            key={s.id}
+            {...dragRef(`scenario:${s.id}`, scenarioName(s))}
+            className="grid min-w-0 content-start gap-1.5"
+          >
             <button
               type="button"
               onClick={() => playHere(s)}
@@ -107,7 +112,12 @@ function Sounds({ paths }: { paths: string[] }) {
       <ul className="grid gap-2">
         {paths.map((p) => (
           <li key={p} className="grid gap-1">
-            <span className="truncate text-xs text-fg" title={p}>
+            {/* The name drags, not the player: its seek bar is dragged too. */}
+            <span
+              {...dragRef(`file:${p}`, fileName(p))}
+              className="truncate text-xs text-fg"
+              title={p}
+            >
               {fileName(p)}
             </span>
             {/* biome-ignore lint/a11y/useMediaCaption: a sound effect has no words to caption */}

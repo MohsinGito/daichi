@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useMemo } from "react";
+import { dragRef } from "@/data/attach";
 import { useContent } from "@/data/project";
 import { TileZoom, TreeRow } from "@/kit";
 import {
@@ -11,7 +12,7 @@ import {
   Puzzle,
 } from "@/kit/icons";
 import { usePlay } from "@/stores/play";
-import { openFolder, relativeDirs } from "../shared/folders";
+import { commonParts, dirParts, openFolder, relativeDirs } from "../shared/folders";
 import { useKitSlices } from "../ui/KitView";
 import { type ContentTab, inPlay, KINDS, useContentTabs } from "./Bottom";
 
@@ -67,6 +68,22 @@ export function ContentDrawer({
   children: ReactNode;
 }) {
   const { counts, dirs } = useLibrary(section);
+  const items = useContent();
+  // The folder each section's files share: rows drag as real folders (Kits' are the kit's own).
+  const tops = useMemo(
+    () =>
+      Object.fromEntries(
+        (["scenes", "actors", "screens"] as const).map((s) => [
+          s,
+          commonParts(
+            (items ?? [])
+              .filter((i) => KINDS[s].includes(i.kind) && inPlay(i))
+              .map((i) => dirParts(i.path)),
+          ),
+        ]),
+      ) as Partial<Record<Section, string[]>>,
+    [items],
+  );
   const tile = usePlay((s) => s.tile);
   const setTile = usePlay((s) => s.setTile);
   const at = usePlay((s) => s.folders[section]) ?? [];
@@ -87,9 +104,13 @@ export function ContentDrawer({
 
   const row = (s: Section) => {
     const open = s === section;
+    const top = tops[s] ?? [];
+    const folder = (path: string[], name: string) =>
+      top.length + path.length > 0 ? dragRef(`file:${[...top, ...path].join("/")}`, name) : {};
     return (
       <div key={s}>
         <TreeRow
+          {...folder([], LABELS[s])}
           icon={ICONS[s]}
           name={LABELS[s]}
           open={open && levels.length > 0 ? true : undefined}
@@ -106,6 +127,7 @@ export function ContentDrawer({
               return (
                 <TreeRow
                   key={l.path.join("/")}
+                  {...(s === "kits" ? {} : folder(l.path, l.name))}
                   depth={l.depth}
                   icon={here ? FolderOpen : Folder}
                   name={l.name}

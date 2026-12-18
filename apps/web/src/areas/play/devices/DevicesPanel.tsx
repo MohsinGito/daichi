@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { useRpc } from "@/data/queries";
 import type { Device } from "@/generated/Device";
 import {
@@ -39,7 +40,7 @@ const KINDS: { kind: Device["kind"]; label: string }[] = [
  * device the game is checked on (show, hide, order, remove).
  */
 export function DevicesPanel({ tabs }: { tabs: ReactNode }) {
-  const { devices, ids, save } = useDeviceList();
+  const { devices, ids, save, refOf } = useDeviceList();
   const v = useDevicesView();
   const shownCount = devices.filter((d) => !v.hidden.includes(d.id)).length;
 
@@ -83,6 +84,7 @@ export function DevicesPanel({ tabs }: { tabs: ReactNode }) {
               <DeviceCard
                 key={d.id}
                 device={d}
+                drag={refOf(d.id)}
                 on={!v.hidden.includes(d.id)}
                 onShow={() => show(d.id)}
                 menu={[
@@ -118,11 +120,14 @@ export function DevicesPanel({ tabs }: { tabs: ReactNode }) {
 /** One device the game is checked on: its shape, name, size; click to show or hide it. */
 function DeviceCard({
   device,
+  drag,
   on,
   onShow,
   menu,
 }: {
   device: Device;
+  /** Its entry in the project's device list, dragged into Ask Mosim. */
+  drag: string | undefined;
   on: boolean;
   onShow: () => void;
   menu: Parameters<typeof Menu>[0]["items"];
@@ -132,6 +137,7 @@ function DeviceCard({
   const k = 36 / Math.max(device.width, device.height);
   return (
     <div
+      {...(drag ? dragRef(drag, device.name) : {})}
       className={cn(
         "group flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-2 transition-colors duration-[var(--dur-fast)] hover:border-line-2 hover:bg-surface-2",
         !on && "opacity-60",

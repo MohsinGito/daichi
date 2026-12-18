@@ -52,9 +52,12 @@ export function CanvasViewport({
   overlay,
   onBackground,
   handle,
+  tall,
   children,
 }: {
   label: string;
+  /** Fitting shows the content's full width from its top, for content too tall to read whole. */
+  tall?: boolean;
   /** Fits once per key, when `ready`. */
   fitKey: string;
   ready?: boolean;
@@ -105,10 +108,11 @@ export function CanvasViewport({
       touched.current = false;
       // Room below for the bar.
       const box = { x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight };
-      const v = fitBox(box, size.w, size.h - 72, 56, 1.5);
+      if (tall) box.h = Math.min(box.h, (box.w * (size.h - 72)) / size.w);
+      const v = fitBox(box, size.w, size.h - 72, 56, tall ? 1 : 1.5);
       setView({ ...v, y: v.y + 8 });
     },
-    [size.w, size.h],
+    [size.w, size.h, tall],
   );
   useLayoutEffect(() => {
     if (!ready || size.w === 0 || fittedFor.current === fitKey) return;

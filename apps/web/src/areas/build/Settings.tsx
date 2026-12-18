@@ -1,6 +1,7 @@
 import targetSchema from "@mosim/runtime/schemas/build-target.schema.json";
 import { useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import type { Target } from "@/generated/Target";
@@ -11,7 +12,7 @@ import { draftKey, useBuildPrefs } from "@/stores/build";
 import type { Json, JsonSchema } from "../run/model";
 import { SchemaForm } from "../run/SchemaForm";
 import { AgentFilled } from "./Agents";
-import { stillAgentFilled } from "./model";
+import { stillAgentFilled, targetFile } from "./model";
 
 const ROOT = targetSchema as unknown as JsonSchema;
 /** Identity without the build number: Mosim writes it, the form only shows it. */
@@ -104,13 +105,18 @@ export function TargetSettings({ target }: { target: Target }) {
     }
   };
   const { build: _build, ...identity } = draft.identity;
+  const file = targetFile(target.id);
+  // A section's title drags as its part of the target file.
+  const title = (name: string, at: string) => (
+    <span {...dragRef(spotRef(file, at), name)}>{name}</span>
+  );
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="grid max-w-[760px] gap-6 p-5">
         <AgentFilled fields={stillAgentFilled(target, draft)} />
         <Section
-          title="Identity"
+          title={title("Identity", "/identity")}
           description="What players see. The build number goes up by itself."
         >
           <Card className="p-4">
@@ -128,7 +134,10 @@ export function TargetSettings({ target }: { target: Target }) {
           </Card>
         </Section>
         {settingsSchema ? (
-          <Section title="Build" description="How Mosim builds and packages the game.">
+          <Section
+            title={title("Build", "/settings")}
+            description="How Mosim builds and packages the game."
+          >
             <Card className="grid gap-4 p-4">
               {DESKTOP.has(target.platform) ? (
                 <SchemaForm
@@ -154,7 +163,7 @@ export function TargetSettings({ target }: { target: Target }) {
         ) : null}
         {signing ? (
           <Section
-            title="Signing"
+            title={title("Signing", "/signing")}
             description="Only you change this: agents never do. Keys and passwords stay in the keychain."
           >
             <Card className="p-4">
@@ -178,7 +187,7 @@ export function TargetSettings({ target }: { target: Target }) {
           </Section>
         ) : null}
         <Section
-          title="Size budget"
+          title={title("Size budget", "/budget")}
           description="A build over budget fails its checks, with the biggest files listed."
         >
           <Card className="p-4">
@@ -195,7 +204,9 @@ export function TargetSettings({ target }: { target: Target }) {
             Remove target
           </Button>
           <span className="ml-auto text-xs text-faint">
-            <span className="font-mono">.mosim/build/targets/{target.id}.target.json</span>
+            <span className="font-mono" {...dragRef(`file:${file}`, target.id)}>
+              {file}
+            </span>
           </span>
           <Button variant="ghost" disabled={!dirty} onClick={() => setDraft(target)}>
             Reset

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import type { Release } from "@/generated/Release";
@@ -78,6 +79,7 @@ export function ShipPanel({
           </>
         }
         title={done ? "Shipped" : "Ship"}
+        drag={`release:${release.id}`}
         onClose={onClose}
       >
         {open > 0 && !done ? (
@@ -184,9 +186,14 @@ function ExitLines({ release }: { release: Release }) {
       ) : (
         <Card className="grid divide-y divide-line">
           {release.exit.map((e, i) => {
+            // An exit line is a line of its release's file; it goes in as the release.
+            const drag = dragRef(
+              `release:${release.id}`,
+              e.text.length > 48 ? `${e.text.slice(0, 47)}…` : e.text,
+            );
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: lines are numbered by position
-              <div key={`${i}-${e.text}`} className="flex gap-2.5 px-3 py-2.5">
+              <div key={`${i}-${e.text}`} {...drag} className="flex gap-2.5 px-3 py-2.5">
                 <button
                   type="button"
                   aria-label={e.done ? "Untick" : "Tick"}

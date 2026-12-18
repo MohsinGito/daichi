@@ -1,111 +1,67 @@
+import { create } from "zustand";
 import type { AreaLight } from "@/generated/AreaLight";
-import type { GameXray } from "@/generated/GameXray";
-import type { Source } from "@/generated/Source";
-import type { XrayArea } from "@/generated/XrayArea";
+import type { ItemKind } from "@/generated/ItemKind";
+import type { PartInfo } from "@/generated/PartInfo";
 
-/** The nine areas of a game, in X-ray order, in plain words. Ids are the backend's (`bank.rs`). */
-export const AREAS = [
-  { id: "loop", name: "Core loop" },
-  { id: "economy", name: "Economy" },
-  { id: "progression", name: "Progression" },
-  { id: "look", name: "Look" },
-  { id: "ui", name: "Screens & UI" },
-  { id: "feel", name: "Feel" },
-  { id: "audio", name: "Sound" },
-  { id: "story", name: "Story & world" },
-  { id: "monetization", name: "Making money" },
-] as const;
-
-export type AreaId = (typeof AREAS)[number]["id"];
-
-export function areaName(id: string): string {
-  return AREAS.find((a) => a.id === id)?.name ?? id;
-}
-
-/** The game page's tabs (`#/study/game/<source>/<tab>`). */
-export const TABS = [
-  { value: "xray", label: "X-ray" },
-  { value: "screens", label: "Screens" },
-  { value: "characters", label: "Characters" },
-  { value: "systems", label: "Systems" },
-  { value: "numbers", label: "Numbers" },
-  { value: "feel", label: "Feel" },
-] as const;
-
-export type GameTab = (typeof TABS)[number]["value"] | "copy";
-
-/** Where Study is, from its route path. */
+/** Where Study is, from its route path (`docs/plans/study.md`). */
 export type StudyRoute =
-  | { page: "shelf" }
+  | { page: "home" }
   | { page: "bring" }
   | { page: "ours" }
-  | { page: "game"; source: string; tab: GameTab; area?: string };
+  /** `#/study/game/<game>[/<section>]`: the game's page, scrolled to a section. */
+  | { page: "game"; game: string; section?: string }
+  /** `#/study/game/<game>/all[/<kind>[/<item>]]`: everything it has. */
+  | { page: "all"; game: string; kind?: ItemKind; item?: string };
 
 export function parseRoute(path: readonly string[]): StudyRoute {
-  const [first, source, tab, area] = path;
+  const [first, game, second, kind, item] = path;
   if (first === "bring" || first === "ours") return { page: first };
-  if (first === "game" && source) {
-    const known = tab === "copy" || TABS.some((t) => t.value === tab);
-    return {
-      page: "game",
-      source,
-      tab: known ? (tab as GameTab) : "xray",
-      ...(area ? { area } : {}),
-    };
+  if (first === "game" && game) {
+    if (second === "all") {
+      const known = KINDS.find((k) => k.kind === kind)?.kind;
+      return {
+        page: "all",
+        game,
+        ...(known ? { kind: known } : {}),
+        ...(known && item ? { item } : {}),
+      };
+    }
+    return { page: "game", game, ...(second ? { section: second } : {}) };
   }
-  return { page: "shelf" };
+  return { page: "home" };
 }
 
-/** The games Study shows: everything brought but the user's own words. */
-export function gamesOf(sources: readonly Source[]): Source[] {
-  return sources.filter((s) => s.kind !== "idea");
+/** The route path of a game's "See all", on one kind and one thing. */
+export function allPath(game: string, kind?: ItemKind, item?: string): string[] {
+  return ["game", game, "all", ...(kind ? [kind] : []), ...(kind && item ? [item] : [])];
 }
 
-/** How many of the nine areas are learned. */
-export function learned(x: GameXray | undefined): number {
-  return x ? x.areas.filter((a) => a.light === "learned").length : 0;
+/** The kinds of things a game has, in plain words. */
+export const KINDS: { kind: ItemKind; label: string; one: string }[] = [
+  { kind: "character", label: "Characters", one: "character" },
+  { kind: "screen", label: "Screens", one: "screen" },
+  { kind: "art", label: "Art", one: "picture" },
+  { kind: "clip", label: "Clips", one: "clip" },
+  { kind: "sound", label: "Sounds", one: "sound" },
+  { kind: "doc", label: "Docs", one: "doc" },
+  { kind: "table", label: "Tables", one: "table" },
+  { kind: "timing", label: "Timings", one: "timing" },
+];
+
+export function kindLabel(kind: ItemKind): string {
+  return KINDS.find((k) => k.kind === kind)?.label ?? kind;
 }
 
-/** A game's one-line state on the shelf. */
-export function shelfLine(
-  source: Source,
-  x: GameXray | undefined,
-  studying: boolean,
-): { text: string; live: boolean; tone: "warn" | "muted" | "ok" } {
-  const waiting = source.steps.find((s) => s.status !== "ok" && s.needs.length > 0);
-  if (waiting) return { text: "Waiting for you to install a tool", live: false, tone: "warn" };
-  if (studying && x?.now) return { text: x.now, live: true, tone: "muted" };
-  if (studying && x?.areas.some((a) => a.light === "reading")) {
-    return { text: "Being read now", live: true, tone: "muted" };
-  }
-  const n = learned(x);
-  if (n === AREAS.length) return { text: "Fully studied", live: false, tone: "ok" };
-  if (n > 0) return { text: `${n} of ${AREAS.length} known`, live: false, tone: "muted" };
-  if (x?.areas.some((a) => a.light === "found")) {
-    return { text: "Tools found things to read", live: false, tone: "muted" };
-  }
-  return { text: "Not studied yet", live: false, tone: "muted" };
+/** `3 screens`, `1 clip`. */
+export function countOf(n: number, kind: ItemKind): string {
+  const one = KINDS.find((k) => k.kind === kind)?.one ?? kind;
+  return `${n.toLocaleString()} ${n === 1 ? one : one === "character" ? "characters" : `${one}s`}`;
 }
 
-/** How an area's light reads. */
-export function lightWord(a: Pick<XrayArea, "light" | "facts">): string {
-  const words: Record<AreaLight, string> = {
-    learned: a.facts.length
-      ? `${a.facts.length} fact${a.facts.length === 1 ? "" : "s"}`
-      : "learned",
-    reading: "reading now",
-    found: "found, not read yet",
-    none: "not found yet",
-  };
-  return words[a.light];
-}
-
-/** The short tag a store type shows on a shelf card. */
-export function kindTag(source: Source): string {
-  if (source.kind === "link") {
-    return { store: "Store page", video: "Video", wiki: "Wiki", web: "Web game" }[
-      source.link ?? "web"
-    ];
+/** What a part of a game is, in a word or two. */
+export function partLabel(p: PartInfo): string {
+  if (p.kind === "link") {
+    return { store: "Store page", video: "Video", wiki: "Wiki", web: "Web game" }[p.link ?? "web"];
   }
   return {
     idea: "Idea",
@@ -113,10 +69,55 @@ export function kindTag(source: Source): string {
     image: "Pictures",
     video: "Video",
     link: "Link",
-    app: source.engine ? `App · ${source.engine}` : "App",
+    app: "App",
     folder: "Folder",
     other: "File",
-  }[source.kind];
+  }[p.kind];
+}
+
+/** How each light reads, and its tone. */
+export const LIGHTS: Record<AreaLight, { word: string; tone: "ok" | "iris" | "info" | "muted" }> = {
+  learned: { word: "Known", tone: "ok" },
+  reading: { word: "Reading now", tone: "iris" },
+  found: { word: "Found, not read yet", tone: "info" },
+  none: { word: "Not found yet", tone: "muted" },
+};
+
+/** A light, as it reads while the study runs (or doesn't: nobody is reading then). */
+export function lightNow(light: AreaLight, studying: boolean, known: boolean): AreaLight {
+  if (light === "reading" && !studying) return known ? "learned" : "none";
+  return light;
+}
+
+/** A cited or shown file: its path and the second it points at (`clip.mp4@3.2`). */
+export function splitAt(at: string): { path: string; seconds?: number } {
+  const i = at.lastIndexOf("@");
+  const t = i > 0 ? Number(at.slice(i + 1)) : Number.NaN;
+  return Number.isFinite(t) ? { path: at.slice(0, i), seconds: t } : { path: at };
+}
+
+const ext = (path: string) => path.split(".").pop()?.toLowerCase() ?? "";
+
+export function isPicture(path: string): boolean {
+  return ["png", "jpg", "jpeg", "webp", "gif", "img"].includes(ext(path));
+}
+
+export function isClip(path: string): boolean {
+  return ["mp4", "webm", "mov", "m4v"].includes(ext(path));
+}
+
+export function isSound(path: string): boolean {
+  return ["ogg", "mp3", "wav", "m4a", "aac", "flac", "opus"].includes(ext(path));
+}
+
+/** Pictures the core makes small previews of (`/fp/`): PNG, WebP and redrawn pages. */
+export function hasPreview(path: string): boolean {
+  return ["png", "webp", "html"].includes(ext(path));
+}
+
+/** Words cut short, for the name a thing drags into the chat by. */
+export function short(text: string, max = 48): string {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 /** `12.4` → `0:12`. */
@@ -125,12 +126,20 @@ export function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** `280` → `0.28s`; `1450` → `1.45s`. */
-export function secs(ms: number): string {
-  return `${Number((ms / 1000).toFixed(2))}s`;
+/** `1234567` → `1.2 MB`. */
+export function bytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** The table a find line names (`table TbHat (…)`, `columns TbHat.price`, `TbHat.name row 3: …`). */
-export function foundTable(line: string): string | undefined {
-  return line.replace(/^(table|columns) /, "").split(/[.\s(]/)[0] || undefined;
-}
+/** The picture or clip shown big over the page (one at a time). */
+export const useLightbox = create<{
+  open: { path: string; seconds?: number; caption?: string } | null;
+  show: (at: string, caption?: string) => void;
+  close: () => void;
+}>((set) => ({
+  open: null,
+  show: (at, caption) => set({ open: { ...splitAt(at), ...(caption ? { caption } : {}) } }),
+  close: () => set({ open: null }),
+}));

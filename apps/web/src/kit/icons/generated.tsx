@@ -23,6 +23,10 @@ export const BoardIcon = createIcon(
   "board",
   <path d="M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3ZM9 3v18M15 3v18M6 7v5M12 7v8M18 7v3" />,
 );
+export const BoldIcon = createIcon(
+  "bold",
+  <path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" />,
+);
 export const BoneIcon = createIcon(
   "bone",
   <path d="M3.5 18.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M8 16.5 10.5 10 20 4 14 13.5Z" />,
@@ -209,10 +213,15 @@ export const ImagePlayIcon = createIcon(
   "image-play",
   <path d="M19.9632 10.1263V5.4421Q19.9632 3.5684 18.0895 3.5684H4.9737Q3.1 3.5684 3.1 5.4421V18.5579Q3.1 20.4316 4.9737 20.4316H9.6579M3.1 16.6842L7.7842 12L11.5316 15.7474M15.2789 12.9368V20.4316L20.9 16.6842ZM6.8474 8.2526A0.9368 0.9368 0 1 0 8.7211 8.2526A0.9368 0.9368 0 1 0 6.8474 8.2526" />,
 );
+export const ImagePlusIcon = createIcon(
+  "image-plus",
+  <path d="M16 5h6M19 2v6M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5M3 16l5-5 4 4 2-2 4 4M9 8a1 1 0 1 0 0 .01" />,
+);
 export const ImageIcon = createIcon(
   "image",
   <path d="M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3ZM7 8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M3 17l5-5 4 4 4-6 5 7" />,
 );
+export const ItalicIcon = createIcon("italic", <path d="M19 4h-9M14 20H5M15 4L9 20" />);
 export const KeyIcon = createIcon(
   "key",
   <path d="M3.1 8.2526A4.6842 4.6842 0 1 0 12.4684 8.2526A4.6842 4.6842 0 1 0 3.1 8.2526M11.0632 11.5316L19.9632 20.4316M15.2789 15.7474L18.0895 12.9368M18.0895 18.5579L20.9 15.7474" />,
@@ -244,6 +253,14 @@ export const LightbulbIcon = createIcon(
 export const ListChecksIcon = createIcon(
   "list-checks",
   <path d="M3 6l2 2 3-4M11 6h10M3 13l2 2 3-4M11 13h10M3 20h4M11 20h10" />,
+);
+export const ListOrderedIcon = createIcon(
+  "list-ordered",
+  <path d="M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />,
+);
+export const ListIcon = createIcon(
+  "list",
+  <path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13" />,
 );
 export const LiveOpsIcon = createIcon(
   "live-ops",
@@ -348,6 +365,7 @@ export const PuzzleIcon = createIcon(
   "puzzle",
   <path d="M9 3H5q-2 0-2 2v4q4-2 4 2t-4 2v6q0 2 2 2h4q-2-4 2-4t2 4h6q2 0 2-2v-6q-4 2-4-2t4-2V5q0-2-2-2h-6q2 4-2 4T9 3Z" />,
 );
+export const QuoteIcon = createIcon("quote", <path d="M17 5H3M21 12H8M21 19H8M3 12v7" />);
 export const RadioIcon = createIcon(
   "radio",
   <path d="M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 7q-5 5 0 10M16 7q5 5 0 10M5 4Q1 12 5 20M19 4q4 8 0 16" />,
@@ -448,6 +466,10 @@ export const StopIcon = createIcon(
     stroke="none"
   />,
 );
+export const StrikethroughIcon = createIcon(
+  "strikethrough",
+  <path d="M16 4H9a3 3 0 0 0-2.83 4M14 12a4 4 0 0 1 0 8H6M4 12h16" />,
+);
 export const StudioIcon = createIcon(
   "studio",
   <path d="M3.2956 10.1418H20.9V18.944Q20.9 20.9 18.944 20.9H5.2516Q3.2956 20.9 3.2956 18.944ZM3.2956 10.1418L3.1 6.3275Q3.0022 5.3495 4.078 5.1538L18.944 3.1Q19.922 3.0022 20.1176 4.078L20.9 7.7945ZM8.1857 4.567L10.533 9.2615M14.0538 3.7846L16.4011 8.4791" />,
@@ -509,6 +531,7 @@ export const ICON_FILES = [
   "arrow-up",
   "bar-chart",
   "board",
+  "bold",
   "bone",
   "book-open",
   "bookmark-plus",
@@ -560,7 +583,9 @@ export const ICON_FILES = [
   "history",
   "home",
   "image-play",
+  "image-plus",
   "image",
+  "italic",
   "key",
   "lasso",
   "layers",
@@ -569,6 +594,8 @@ export const ICON_FILES = [
   "layout-template",
   "lightbulb",
   "list-checks",
+  "list-ordered",
+  "list",
   "live-ops",
   "lock",
   "log-out",
@@ -597,6 +624,7 @@ export const ICON_FILES = [
   "plus",
   "pointer",
   "puzzle",
+  "quote",
   "radio",
   "rectangle",
   "redo",
@@ -624,6 +652,7 @@ export const ICON_FILES = [
   "step-forward",
   "sticky-note",
   "stop",
+  "strikethrough",
   "studio",
   "swords",
   "table",

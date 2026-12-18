@@ -4,7 +4,7 @@ use mosim_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::util::split_frontmatter;
 
 /// One doc in the Docs outline.
@@ -19,6 +19,100 @@ pub struct DocEntry {
     /// `draft` or `decided` (frontmatter `status`), `draft` when absent.
     pub status: String,
     pub words: u32,
+    /// Its first picture, project-relative (what its card shows).
+    pub cover: Option<String>,
+    /// Its opening words, as plain text (a card without a picture shows them).
+    pub intro: String,
+}
+
+impl DocEntry {
+    /// An entry for the doc at `path` (project-relative), read from its body.
+    fn read(path: String, id: String, title: String, status: String, body: &str) -> Self {
+        let cover = cover_of(&path, body);
+        Self {
+            words: u32::try_from(body.split_whitespace().count()).unwrap_or(u32::MAX),
+            intro: intro_of(body),
+            cover,
+            path,
+            id,
+            title,
+            status,
+        }
+    }
+}
+
+/// The first picture a doc shows (`![…](images/pets/shop.webp)`), project-relative; pictures on
+/// the web don't count.
+fn cover_of(path: &str, body: &str) -> Option<String> {
+    let src = body.lines().find_map(|line| {
+        let rest = &line[line.find("![")?..];
+        let start = rest.find("](")? + 2;
+        let end = rest[start..].find([')', ' '])? + start;
+        Some(&rest[start..end])
+    })?;
+    if src.contains(':') {
+        return None;
+    }
+    let mut parts: Vec<&str> = path.split('/').collect();
+    parts.pop();
+    for seg in src.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            seg => parts.push(seg),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+/// A doc's first paragraph as plain text, at most 240 chars: headings, pictures, tables and
+/// code skipped, marks and link targets dropped.
+fn intro_of(body: &str) -> String {
+    let mut words: Vec<&str> = Vec::new();
+    let mut code = false;
+    for line in body.lines() {
+        let t = line.trim();
+        if t.starts_with("```") {
+            code = !code;
+            continue;
+        }
+        if code || t.starts_with('#') || t.starts_with("![") || t.starts_with('|') {
+            continue;
+        }
+        if t.is_empty() {
+            if words.is_empty() {
+                continue;
+            }
+            break;
+        }
+        words.push(t.trim_start_matches(['>', '-', '*', ' ']));
+    }
+    let mut text = String::new();
+    let joined = words.join(" ");
+    let mut rest = joined.as_str();
+    // `[label](target)` reads as its label.
+    while let Some(open) = rest.find('[') {
+        text.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        match after.find("](").zip(after.find(')')) {
+            Some((mid, close)) if mid < close => {
+                text.push_str(&after[..mid]);
+                rest = &after[close + 1..];
+            }
+            _ => {
+                text.push('[');
+                rest = after;
+            }
+        }
+    }
+    text.push_str(rest);
+    let text = text.replace(['*', '`'], "");
+    match text.char_indices().nth(240) {
+        Some((i, _)) => format!("{}…", text[..i].trim_end()),
+        None => text,
+    }
 }
 
 /// Lists docs, the conventional ones first (brief, world, gdd, economy, decisions).
@@ -47,18 +141,18 @@ pub fn with_skins(project: &Project) -> Result<Vec<DocEntry>> {
     for skin in crate::skins::list(project) {
         let text = std::fs::read_to_string(project.root().join(&skin.path)).unwrap_or_default();
         let (_, body) = split_frontmatter(&text);
-        out.push(DocEntry {
-            path: skin.path,
-            id: format!("skins/{}", skin.id),
-            title: skin.title,
-            status: if skin.status == crate::skins::SkinStatus::Draft {
-                "draft"
-            } else {
-                "decided"
-            }
-            .to_owned(),
-            words: u32::try_from(body.split_whitespace().count()).unwrap_or(u32::MAX),
-        });
+        let status = if skin.status == crate::skins::SkinStatus::Draft {
+            "draft"
+        } else {
+            "decided"
+        };
+        out.push(DocEntry::read(
+            skin.path,
+            format!("skins/{}", skin.id),
+            skin.title,
+            status.to_owned(),
+            body,
+        ));
     }
     Ok(out)
 }
@@ -79,19 +173,65 @@ fn walk(project: &Project, root: &std::path::Path, out: &mut Vec<DocEntry>) {
             .trim_end_matches(".md")
             .to_owned();
         let status = status_of(&text);
-        let (_, body) = split_frontmatter(&text);
-        let title = body
-            .lines()
-            .find_map(|l| l.strip_prefix("# "))
-            .map_or_else(|| id.clone(), |t| t.trim().to_owned());
-        out.push(DocEntry {
-            path: rel,
-            id,
-            title,
-            status,
-            words: u32::try_from(body.split_whitespace().count()).unwrap_or(u32::MAX),
-        });
+        let (front, body) = split_frontmatter(&text);
+        let title = title_of(front, body).unwrap_or_else(|| id.clone());
+        out.push(DocEntry::read(rel, id, title, status, body));
     }
+}
+
+/// A doc's name: its `# heading`, else its frontmatter `title:` or `name:`.
+fn title_of(front: Option<&str>, body: &str) -> Option<String> {
+    let named = |key: &str| {
+        front?
+            .lines()
+            .find_map(|l| l.strip_prefix(key))
+            .map(|v| v.trim().trim_matches(['"', '\'']).to_owned())
+            .filter(|v| !v.is_empty())
+    };
+    body.lines()
+        .find_map(|l| l.strip_prefix("# "))
+        .map(|t| t.trim().to_owned())
+        .or_else(|| named("title:"))
+        .or_else(|| named("name:"))
+}
+
+/// Saves a picture into a doc (`docs/features/pets.md`): it goes in the folder of pictures beside
+/// the doc (`docs/features/images/pets/`) under a free name, and the doc names it by the path this
+/// returns (`images/pets/shot.png`, as in `![shot](images/pets/shot.png)`).
+pub fn save_picture(project: &Project, doc: &str, name: &str, bytes: &[u8]) -> Result<String> {
+    let stem_of_doc = doc
+        .strip_prefix("docs/")
+        .and_then(|p| p.strip_suffix(".md"))
+        .and_then(|p| p.rsplit('/').next())
+        .ok_or_else(|| Error::Invalid(format!("{doc:?} is not a doc (docs/**/*.md)")))?;
+    let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
+    let ext = ext.to_ascii_lowercase();
+    if !["png", "jpg", "jpeg", "webp", "gif", "svg"].contains(&ext.as_str()) {
+        return Err(Error::Invalid(format!("{name:?} is not a picture")));
+    }
+    let stem: String = stem
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let stem = stem.trim_matches('-');
+    let stem = if stem.is_empty() { "picture" } else { stem };
+    let folder = format!("images/{stem_of_doc}");
+    let path = project.resolve(doc)?;
+    let dir = path.parent().unwrap_or(&path).join(&folder);
+    let mut free = format!("{stem}.{ext}");
+    let mut n = 1;
+    while dir.join(&free).exists() {
+        n += 1;
+        free = format!("{stem}-{n}.{ext}");
+    }
+    mosim_project::fsutil::write_atomic(&dir.join(&free), bytes)?;
+    Ok(format!("{folder}/{free}"))
 }
 
 /// A doc that matches a Docs search.
@@ -255,5 +395,54 @@ mod tests {
         assert_eq!(d[1].body, "One currency.\nWhy: readable.");
         assert_eq!(status_of("---\nstatus: decided\n---\n# T"), "decided");
         assert_eq!(status_of("# T"), "draft");
+    }
+
+    #[test]
+    fn a_doc_card_shows_its_first_picture_and_opening_words() {
+        let body = "# Pets\n\n> **Draft.** See [the shop](shop.md) and `pet_id`.\n\n## Rules\n\n![Shop](images/pets/shop.webp)\n";
+        assert_eq!(
+            cover_of("docs/features/pets.md", body).as_deref(),
+            Some("docs/features/images/pets/shop.webp")
+        );
+        assert_eq!(
+            cover_of("docs/features/pets.md", "![x](../art/a.png)").as_deref(),
+            Some("docs/art/a.png")
+        );
+        assert_eq!(cover_of("docs/a.md", "![x](https://e.com/a.png)"), None);
+        assert_eq!(intro_of(body), "Draft. See the shop and pet_id.");
+        assert_eq!(
+            title_of(Some("name: \"Feats\""), "Intro."),
+            Some("Feats".into())
+        );
+        assert_eq!(title_of(Some("name: x"), "# Pets\n"), Some("Pets".into()));
+        assert_eq!(title_of(None, "Intro."), None);
+    }
+
+    #[test]
+    fn pictures_go_beside_their_doc_under_free_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let project =
+            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+                .unwrap();
+        let save = |doc: &str, name: &str| save_picture(&project, doc, name, b"png");
+        assert_eq!(
+            save("docs/features/pets.md", "My Shot.PNG").unwrap(),
+            "images/pets/my-shot.png"
+        );
+        assert_eq!(
+            save("docs/features/pets.md", "My Shot.PNG").unwrap(),
+            "images/pets/my-shot-2.png"
+        );
+        assert_eq!(
+            save("docs/brief.md", "pasted.png").unwrap(),
+            "images/brief/pasted.png"
+        );
+        assert!(
+            dir.path()
+                .join("docs/features/images/pets/my-shot-2.png")
+                .is_file()
+        );
+        assert!(save("docs/brief.md", "notes.txt").is_err());
+        assert!(save(".mosim/x.md", "a.png").is_err());
     }
 }

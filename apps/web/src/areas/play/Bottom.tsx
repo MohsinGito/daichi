@@ -1,7 +1,7 @@
-import type { LintIssue } from "@mosim/runtime";
+import type { LintIssue, TreeNode } from "@mosim/runtime";
 import { fontStack } from "@mosim/runtime";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { dragRef, setRef } from "@/data/attach";
+import { dragRef, setRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useChecks, useContent, useKit, useProject, useThumbs } from "@/data/project";
 import { useDock } from "@/dock/store";
@@ -39,11 +39,12 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { usePlay } from "@/stores/play";
 import { FolderPath, FolderTile } from "../shared/FolderTiles";
-import { folderExists, openFolder, relativeDirs } from "../shared/folders";
+import { commonParts, dirParts, folderExists, openFolder, relativeDirs } from "../shared/folders";
 import { type KitStart, SliceShelf, useKitSlices } from "../ui/KitView";
 import { type TileData, TileImage, useTileData } from "../ui/Tiles";
 import { DevServer } from "./DevServer";
-import type { Session } from "./link";
+import { type Session, useProjectPath } from "./link";
+import { refOfNode } from "./refs";
 import { useScenariosState } from "./ScenarioTiles";
 
 export type ContentTab = "scenes" | "actors" | "screens" | "kits";
@@ -156,6 +157,8 @@ function ItemBrowser({
     [content, tab],
   );
   const dirs = useMemo(() => relativeDirs(all, (i) => i.path), [all]);
+  // The folder they all share, so a folder tile drags as its real folder.
+  const shared = useMemo(() => commonParts(all.map((i) => dirParts(i.path))), [all]);
   const dirOf = (i: ItemSummary) => dirs.get(i) ?? [];
   // A screen file that names its Scenario (`see`) shows a play mark.
   const allScenarios = useScenarios();
@@ -242,7 +245,13 @@ function ItemBrowser({
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--tile,132px),1fr))] gap-3">
             {view.folders.map((f) => (
-              <FolderTile key={f.name} folder={f} large onOpen={() => go([...at, f.name])} />
+              <FolderTile
+                key={f.name}
+                folder={f}
+                large
+                drag={`file:${[...shared, ...at, f.name].join("/")}`}
+                onOpen={() => go([...at, f.name])}
+              />
             ))}
             {slicesTile ? (
               <FolderTile
@@ -340,9 +349,19 @@ function KitTile({
   );
   const open = () => onOpen({ tab: group.tab });
   const Icon = group.key === "color" ? Palette : group.key === "text" ? FileText : Type;
+  // Drags as the group's own kit file, else its key in the one-file theme.
+  const toPath = useProjectPath();
+  const part = (kit?.$parts as Record<string, string> | undefined)?.[group.key];
+  const theme = typeof kit?.$file === "string" ? kit.$file : undefined;
+  const ref = part
+    ? `file:${toPath(part)}`
+    : theme
+      ? spotRef(toPath(theme), `/${group.key}`)
+      : undefined;
   return (
     <button
       type="button"
+      {...(ref ? dragRef(ref, group.label) : {})}
       onDoubleClick={open}
       onKeyDown={(e) => {
         if (e.key === "Enter") open();
@@ -686,7 +705,19 @@ export function Console({
                       </Button>
                     ) : null}
                   </span>
-                  <span className="selectable truncate text-faint" title={from}>
+                  <span
+                    {...(from
+                      ? dragRef(
+                          spotRef(
+                            from.slice(0, from.lastIndexOf(":")),
+                            Number(from.slice(from.lastIndexOf(":") + 1)),
+                          ),
+                          l.message.split("\n")[0]?.slice(0, 48),
+                        )
+                      : {})}
+                    className="selectable truncate text-faint"
+                    title={from}
+                  >
                     {from ?? ""}
                   </span>
                 </div>
@@ -708,29 +739,36 @@ export function Console({
 /** Lint from the runtime's layout engine for what's open, plus a jump to the node. */
 export function LintList({
   issues,
+  tree,
   onSelect,
 }: {
   issues: LintIssue[];
+  /** The game's nodes, so a row drags as the node it is on. */
+  tree: readonly TreeNode[] | undefined;
   onSelect: (node: string) => void;
 }) {
   if (issues.length === 0)
     return <p className="px-3 py-2 text-xs text-faint">No layout problems in this view.</p>;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      {issues.map((i) => (
-        <button
-          key={`${i.node}-${i.code}`}
-          type="button"
-          onClick={() => onSelect(i.node)}
-          className="flex w-full items-center gap-2 border-b border-line px-3 py-1 text-left text-xs hover:bg-surface-2"
-        >
-          <Badge tone={i.severity === "error" ? "bad" : "warn"}>{i.code}</Badge>
-          <span className="truncate font-mono text-2xs text-muted">
-            {i.node.replace(/^ui:/, "")}
-          </span>
-          <span className="truncate text-fg">{i.message}</span>
-        </button>
-      ))}
+      {issues.map((i) => {
+        const node = tree?.find((n) => n.id === i.node);
+        return (
+          <button
+            key={`${i.node}-${i.code}`}
+            type="button"
+            {...(node ? dragRef(refOfNode(node.source), `${i.code} · ${node.name}`) : {})}
+            onClick={() => onSelect(i.node)}
+            className="flex w-full items-center gap-2 border-b border-line px-3 py-1 text-left text-xs hover:bg-surface-2"
+          >
+            <Badge tone={i.severity === "error" ? "bad" : "warn"}>{i.code}</Badge>
+            <span className="truncate font-mono text-2xs text-muted">
+              {i.node.replace(/^ui:/, "")}
+            </span>
+            <span className="truncate text-fg">{i.message}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

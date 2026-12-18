@@ -1,4 +1,5 @@
 import { type ComponentType, useState } from "react";
+import { dragRef } from "@/data/attach";
 import { Input } from "@/kit";
 import { LayersIcon, X } from "@/kit/icons";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,8 @@ export interface OpenTab {
   onClose?: () => void;
   /** Can be renamed: a click on it while it's open edits its name. */
   onRename?: ((name: string) => void) | undefined;
+  /** What it drags into the agent chat as (`doc:<id>`, `character:<id>`). */
+  drag?: string | undefined;
 }
 
 export function OpenTabs({
@@ -58,6 +61,7 @@ function Tab({
   onClick,
   onClose,
   onRename,
+  drag,
 }: {
   label: string;
   title?: string | undefined;
@@ -66,6 +70,7 @@ function Tab({
   onClick: () => void;
   onClose?: (() => void) | undefined;
   onRename?: ((name: string) => void) | undefined;
+  drag?: string | undefined;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const done = () => {
@@ -92,6 +97,7 @@ function Tab({
     );
   return (
     <div
+      {...(drag ? dragRef(drag, label) : {})}
       className={cn(
         "group inline-flex h-7 max-w-52 shrink-0 items-center rounded-[var(--radius-control)] text-xs",
         on ? "bg-selected text-fg" : "text-muted hover:bg-surface-3 hover:text-fg",

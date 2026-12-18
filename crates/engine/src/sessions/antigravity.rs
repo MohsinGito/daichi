@@ -147,10 +147,12 @@ impl Harness for Antigravity {
         }
         // The guide is an always-on rule, which `agy` puts in its system prompt every turn: the
         // first message is only what the user (or the job) says, and an idle session waits.
-        if !launch.system.trim().is_empty() {
+        // `agy` finds no skills in Mosim's folder, so the guide lists them.
+        let system = super::harness::with_skills(launch);
+        if !system.is_empty() {
             files.push((
                 dir.join(".agents/rules/mosim.md"),
-                format!("---\ntrigger: always_on\n---\n\n{}\n", launch.system.trim()),
+                format!("---\ntrigger: always_on\n---\n\n{system}\n"),
             ));
         }
         // The session folder joins the workspace so `agy` finds its `.agents/` files.

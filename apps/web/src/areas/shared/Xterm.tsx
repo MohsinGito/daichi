@@ -359,7 +359,8 @@ function PtyXterm({
     const term = live.get(pty)?.term;
     const item = itemRef(data.getData(MOSIM_REF));
     if (item) {
-      term?.paste(`@${item} `);
+      // One word at the prompt (a name's spaces as `%20`): Mosim tells the agent what it is.
+      term?.paste(`@${item.replaceAll(" ", "%20")} `);
       term?.focus();
       return;
     }

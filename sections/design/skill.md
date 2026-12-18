@@ -1,6 +1,6 @@
 ---
 name: mosim-design
-description: Load when drawing this game on its design board (.mosim/design/board/) or on one part's board (.mosim/design/parts/), when the user changes something about the game's design, or when writing the game's docs and Direction from the boards.
+description: Load when drawing this game on its design board (.mosim/design/board/), when putting pictures in a doc, when the user changes something about the game's design, when writing the game's docs and Direction from the board, or when writing or updating the game's page (.mosim/design/page/).
 ---
 
 # Design: the user sees the game before anyone writes it down
@@ -14,25 +14,29 @@ The design board is a board like the release and session boards: the `mosim-boar
 (its key is `design`, its folder `.mosim/design/board/`), and the `mosim-mockups` skill how to make mockups. You
 see it as the user does with `mosim board status design` and `mosim show board:design/<item>`.
 
-## Parts: one doc, its own board
+## The page: the game from start to end
 
-In the Design tab the game is split into areas (the folders of `docs/`) and parts (one doc each). Every
-part has a board of its own for its pictures: key `design:<doc id>` (`design:features/pets`), folder
-`.mosim/design/parts/<doc id with / as -->/`. The user opens a part and sees its pictures first, its doc
-under them.
+Design opens on **the game's page**: the whole game in the order a player lives it, one chapter per stop
+(the first minutes, the first session, each world, what comes later). Each chapter says what happens, what
+is in it and how much of that is built, and gives the user **checks**: one thing to play, with what to look
+for, and two buttons (**Looks right**, **Something's off**). The user reads this instead of the docs, so it
+has to be true. You write it in `.mosim/design/page/` (`page.md` beside this skill has the format);
+`mosim design page` shows it as Mosim draws it, with the user's marks and their words.
 
-**The doc is the truth.** Everything that builds the game reads the docs, so:
+Beside Home, Design has **Docs** (every doc, with search), **Rules** and **The game board**.
 
-- What the user decides on a part's board (a mark, an answer, a picked choice, their words) goes into that
-  part's doc in the same turn, in the doc's own words. Nothing decided lives only on a board.
-- When the doc changes, the board follows where a picture would help the user see the change.
-- Once a part is built, its board can show the real game: take a shot of that screen and
-  `mosim board add design:<doc id> <file>`. The tile in Design shows the board's top-left picture (or the one
-  marked "This is it").
-- "Draw this part" means: read the doc, then show it on the part's board (mockups in the game's look,
-  the screens and moments it describes, references the user gave, questions where the doc is unsure).
-- Marks: **This is it** is a target to match; **Not like this** is something to stay away from. Name them in
-  the doc where they matter (the item's file path), so whoever builds it can look.
+## Docs are pages, with their pictures in them
+
+A doc opens in its own tab as a page the user reads and types on, like a Google Doc, with its pictures in
+place. What they type saves straight into the markdown; a picture they drop or paste in is saved beside the
+doc. **The doc is the truth**: everything that builds the game reads the docs.
+
+- A doc's pictures live beside it, in `images/<doc name>/` (`docs/features/images/pets/` for
+  `docs/features/pets.md`), and show where the doc names them: `![What it shows](images/pets/shop.webp)` on a
+  line of its own, under the part it illustrates. The words in `[...]` are what the picture shows.
+- Show what the words describe: mockups in the game's look, the screens and moments, references the user gave.
+  Once a part is built, a shot of the real screen in its place. Keep pictures light: the docs are shared with
+  the game (`mosim art fit --max 1600` shrinks a big PNG).
 
 ## What a good design board does
 
@@ -46,6 +50,7 @@ under them.
 
 ## Guides beside this skill
 
+- `page.md`: writing the game's page (the `page` job), and keeping it true as the game is built.
 - `board.md`: drawing the game on the board (a starting shape for the map).
 - `docs.md`: writing the docs, the Direction and its recipes from the board (the `docs` job).
 - `data.md`: when the board copies or twists a reference's numbers, feel or animation.

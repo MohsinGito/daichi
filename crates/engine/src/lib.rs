@@ -10,7 +10,8 @@
 //! - [`checks`]: free checks (gate, schema, refs, UI lint) and the nudge they produce.
 //! - [`kit`]: direct token edits and what a change affects.
 //! - [`sessions`]: agent session records, harnesses (Claude Code, Codex, OMP), transcript, cost.
-//! - [`design`]: the design board (doc 24): storyboard, comments, approvals, the v0.1 mark.
+//! - [`design`]: the design board (doc 24): storyboard, comments, approvals, the v0.1 mark; and the
+//!   game's page ([`design::journey`]): the game from start to end, drawn with [`blocks`].
 //! - [`skins`]: reskins (doc 28): what's in the game's skin, new skins, the skin check.
 //! - [`install`]: skills, the `CLAUDE.md` block and permission rules in the game.
 //!
@@ -23,7 +24,7 @@ pub mod anim_build;
 pub mod anim_text;
 pub mod anim_tool;
 pub mod art;
-pub mod blueprint;
+pub mod blocks;
 pub mod board;
 pub mod characters;
 pub mod checks;
@@ -62,6 +63,7 @@ pub mod skills;
 pub mod skins;
 pub mod stage;
 pub mod studio;
+pub mod testing;
 pub mod thumbs;
 pub mod util;
 pub mod video;

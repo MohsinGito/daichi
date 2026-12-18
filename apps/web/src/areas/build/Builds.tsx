@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { useBuildLog, useProject, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import type { BuildCheck } from "@/generated/BuildCheck";
@@ -29,7 +30,7 @@ import {
 import { Copy, FolderOpen, ScrollText } from "@/kit/icons";
 import { ago, cn, plural } from "@/lib/utils";
 import { AskMosimLink } from "./Agents";
-import { buildTone, buildWord, bytes, delta, duration, share } from "./model";
+import { buildDir, buildTone, buildWord, bytes, delta, duration, share } from "./model";
 
 /** A target's builds, newest first, and the selected one's report (or the live log). */
 export function Builds({
@@ -66,6 +67,7 @@ export function Builds({
               selected={b.id === current?.id && !live}
               onClick={() => onSelect(b.id)}
               className="h-auto py-1.5"
+              {...dragRef(`file:${buildDir(b.target, b.id)}`, `Build ${b.version} (${b.build})`)}
             >
               <Dot tone={buildTone(b.status)} live={b.status === "running"} className="shrink-0" />
               <span className="grid min-w-0 flex-1">
@@ -113,7 +115,8 @@ function LiveLog({ running }: { running: RunningBuild }) {
   );
 }
 
-function LogLines({ lines, follow }: { lines: string[]; follow?: boolean }) {
+/** `file`: the log on disk, when the lines are all of it (each drags as its line there). */
+function LogLines({ lines, follow, file }: { lines: string[]; follow?: boolean; file?: string }) {
   if (lines.length === 0) {
     return <div className="p-4 text-sm text-faint">No output yet.</div>;
   }
@@ -124,8 +127,9 @@ function LogLines({ lines, follow }: { lines: string[]; follow?: boolean }) {
       followEnd={follow ?? false}
       getKey={(_, i) => String(i)}
       className="min-h-0 flex-1 bg-surface py-2 font-mono text-xs"
-      render={(line) => (
+      render={(line, i) => (
         <div
+          {...(file ? dragRef(spotRef(file, i + 1), `log.txt:${i + 1}`) : {})}
           className={cn(
             "truncate px-4 leading-5 whitespace-pre",
             line.startsWith("$ ") && "text-accent-2",
@@ -166,12 +170,17 @@ function BuildDetail({ summary }: { summary: BuildRecord }) {
 
   const record = full.data ?? summary;
   const report = record.report;
+  const dir = buildDir(record.target, record.id);
+  const json = `${dir}/build.json`;
   const artifact = record.artifact && project ? `${project.root}/${record.artifact}` : undefined;
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="grid max-w-[980px] gap-5 p-5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          {...dragRef(`file:${dir}`, `Build ${record.version} (${record.build})`)}
+        >
           <Dot tone={buildTone(record.status)} />
           <span className="font-semibold">{buildWord(record)}</span>
           <span className="text-sm text-muted">
@@ -210,7 +219,10 @@ function BuildDetail({ summary }: { summary: BuildRecord }) {
         </div>
 
         {record.error ? (
-          <Card className="border-[color-mix(in_srgb,var(--bad)_40%,var(--line))] p-3">
+          <Card
+            className="border-[color-mix(in_srgb,var(--bad)_40%,var(--line))] p-3"
+            {...dragRef(spotRef(json, "/error"), "Build error")}
+          >
             <div className="mb-1 text-xs font-medium text-bad">
               {record.step === "checks" ? "Checks failed" : `Failed at ${record.step ?? "start"}`}
             </div>
@@ -219,7 +231,10 @@ function BuildDetail({ summary }: { summary: BuildRecord }) {
         ) : null}
 
         {record.device ? (
-          <div className="flex items-start gap-2 text-sm">
+          <div
+            className="flex items-start gap-2 text-sm"
+            {...dragRef(spotRef(json, "/device"), `Run on ${record.device.name}`)}
+          >
             <Dot tone={record.device.ok ? "ok" : "bad"} className="mt-1.5" />
             <span className="min-w-0">
               {record.device.ok
@@ -237,47 +252,65 @@ function BuildDetail({ summary }: { summary: BuildRecord }) {
         {showLog ? (
           <Card className="flex h-[360px] flex-col overflow-hidden">
             {log.data ? (
-              <LogLines lines={log.data.lines} />
+              <LogLines lines={log.data.lines} file={`${dir}/log.txt`} />
             ) : (
               <Skeleton lines={4} className="p-4" />
             )}
           </Card>
         ) : null}
 
-        {report ? <Report report={report} /> : full.isLoading ? <Skeleton lines={5} /> : null}
+        {report ? (
+          <Report report={report} json={json} />
+        ) : full.isLoading ? (
+          <Skeleton lines={5} />
+        ) : null}
       </div>
     </div>
   );
 }
 
-function Report({ report }: { report: BuildReport }) {
+/** `json`: the build's `build.json`; each part drags as its place in the report there. */
+function Report({ report, json }: { report: BuildReport; json: string }) {
   const errors = report.checks.filter((c) => c.level === "error").length;
+  const drag = (at: string, label: string) => dragRef(spotRef(json, `/report${at}`), label);
   return (
     <>
       <div className="grid grid-cols-4 gap-3">
-        <Stat
-          label="Download"
-          value={bytes(report.download)}
-          hint={delta(report.deltaDownload) || (report.comparedTo ? "no change" : "first build")}
-        />
-        <Stat
-          label="Install"
-          value={bytes(report.install)}
-          hint={delta(report.deltaInstall) || undefined}
-        />
-        <Stat label="Files" value={report.files} />
-        <Stat
-          label="Checks"
-          value={errors > 0 ? `${errors} failed` : "pass"}
-          tone={errors > 0 ? "bad" : "ok"}
-        />
+        <div {...drag("/download", "Download size")} className="grid">
+          <Stat
+            label="Download"
+            value={bytes(report.download)}
+            hint={delta(report.deltaDownload) || (report.comparedTo ? "no change" : "first build")}
+          />
+        </div>
+        <div {...drag("/install", "Install size")} className="grid">
+          <Stat
+            label="Install"
+            value={bytes(report.install)}
+            hint={delta(report.deltaInstall) || undefined}
+          />
+        </div>
+        <div {...drag("/files", "Files")} className="grid">
+          <Stat label="Files" value={report.files} />
+        </div>
+        <div {...drag("/checks", "Build checks")} className="grid">
+          <Stat
+            label="Checks"
+            value={errors > 0 ? `${errors} failed` : "pass"}
+            tone={errors > 0 ? "bad" : "ok"}
+          />
+        </div>
       </div>
 
       {report.checks.length > 0 ? (
-        <Section title="Checks">
+        <Section title={<span {...drag("/checks", "Build checks")}>Checks</span>}>
           <Card className="grid gap-1.5 p-3">
-            {report.checks.map((c) => (
-              <div key={`${c.code}:${c.path ?? ""}`} className="flex items-start gap-2 text-sm">
+            {report.checks.map((c, i) => (
+              <div
+                key={`${c.code}:${c.path ?? ""}`}
+                className="flex items-start gap-2 text-sm"
+                {...drag(`/checks/${i}`, c.code)}
+              >
                 <Badge tone={LEVEL_TONE[c.level]} className="mt-px w-14 justify-center">
                   {c.level}
                 </Badge>
@@ -289,14 +322,15 @@ function Report({ report }: { report: BuildReport }) {
       ) : null}
 
       <Section
-        title="Size by group"
+        title={<span {...drag("/groups", "Size by group")}>Size by group</span>}
         description="What players download, and the change since the last build."
       >
         <Card className="grid gap-2 p-3">
-          {report.groups.map((g) => (
+          {report.groups.map((g, i) => (
             <div
               key={g.group}
               className="grid grid-cols-[90px_1fr_80px_70px_60px] items-center gap-3 text-sm"
+              {...drag(`/groups/${i}`, `Size: ${g.group}`)}
             >
               <span className="capitalize">{g.group}</span>
               <Meter value={share(g.download, report.download)} max={100} />
@@ -317,13 +351,14 @@ function Report({ report }: { report: BuildReport }) {
 
       {report.rigs.length > 0 ? (
         <Section
-          title="Rigged characters"
+          title={<span {...drag("/rigs", "Rigged characters")}>Rigged characters</span>}
           description="Baked rigs travel inside the bundle: download, atlas and moves per character."
         >
           <Card className="grid p-1">
-            {report.rigs.map((r) => (
+            {report.rigs.map((r, i) => (
               <div
                 key={r.id}
+                {...drag(`/rigs/${i}`, `Rig: ${r.id}`)}
                 className="grid grid-cols-[1fr_80px_90px_70px] items-center gap-3 rounded-[var(--radius-small)] px-2 py-1 text-sm hover:bg-surface-2"
               >
                 <span className="truncate font-mono text-xs" title={r.path}>
@@ -340,11 +375,12 @@ function Report({ report }: { report: BuildReport }) {
         </Section>
       ) : null}
 
-      <Section title="Biggest files">
+      <Section title={<span {...drag("/top", "Biggest files")}>Biggest files</span>}>
         <Card className="grid p-1">
-          {report.top.map((f) => (
+          {report.top.map((f, i) => (
             <div
               key={f.path}
+              {...drag(`/top/${i}`, f.path.split("/").pop() ?? f.path)}
               className="grid grid-cols-[1fr_80px_80px] items-center gap-3 rounded-[var(--radius-small)] px-2 py-1 text-sm hover:bg-surface-2"
             >
               <span className="truncate font-mono text-xs" title={f.path}>
@@ -360,10 +396,12 @@ function Report({ report }: { report: BuildReport }) {
       </Section>
 
       {report.warnings.length > 0 ? (
-        <Section title="Build warnings">
+        <Section title={<span {...drag("/warnings", "Build warnings")}>Build warnings</span>}>
           <Card className="grid gap-1 p-3 font-mono text-xs text-warn">
-            {report.warnings.map((w) => (
-              <div key={w}>{w}</div>
+            {report.warnings.map((w, i) => (
+              <div key={w} {...drag(`/warnings/${i}`, "Build warning")}>
+                {w}
+              </div>
             ))}
           </Card>
         </Section>

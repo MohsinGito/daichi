@@ -29,7 +29,23 @@ const DOC = [
   "[&_table]:my-4 [&_table]:block [&_table]:w-max [&_table]:max-w-full [&_table]:overflow-auto [&_table]:border-collapse [&_table]:text-sm",
   "[&_th]:border [&_th]:border-line-2 [&_th]:bg-surface-2 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold",
   "[&_td]:border [&_td]:border-line [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_tr:nth-child(even)_td]:bg-surface",
+  "[&_td>p]:my-0 [&_th>p]:my-0",
 ];
+
+/** Links, code, quotes, rules and pictures, the same in both looks. */
+const COMMON = [
+  "[&_a]:text-info [&_a]:underline-offset-2 hover:[&_a]:underline",
+  "[&_code]:rounded-[var(--radius-small)] [&_code]:bg-surface-3 [&_code]:px-1.5 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.86em]",
+  "[&_pre]:my-4 [&_pre]:overflow-auto [&_pre]:rounded-[var(--radius-card)] [&_pre]:border [&_pre]:border-line [&_pre]:bg-bg-2 [&_pre]:p-4 [&_pre]:leading-normal [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+  "[&_blockquote]:my-4 [&_blockquote]:rounded-[var(--radius-control)] [&_blockquote]:bg-surface-2 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_blockquote]:text-muted",
+  "[&_hr]:my-8 [&_hr]:border-line [&_input]:mr-1.5 [&_input]:accent-[var(--accent)]",
+  "[&_img]:mx-auto [&_img]:my-2 [&_img]:block [&_img]:max-h-[560px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-[var(--radius-card)]",
+];
+
+/** The classes markdown reads in: a document's (`doc`, also the doc editor's page) or compact. */
+export function proseClass(dense?: boolean): string {
+  return cn("selectable min-w-0 text-fg", dense ? DENSE : DOC, COMMON);
+}
 
 /** Readable markdown: documents fill their panel like an editor preview; `dense` is compact. */
 export function Markdown({
@@ -42,18 +58,7 @@ export function Markdown({
   dense?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "selectable min-w-0 text-fg",
-        dense ? DENSE : DOC,
-        "[&_a]:text-info [&_a]:underline-offset-2 hover:[&_a]:underline",
-        "[&_code]:rounded-[var(--radius-small)] [&_code]:bg-surface-3 [&_code]:px-1.5 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.86em]",
-        "[&_pre]:my-4 [&_pre]:overflow-auto [&_pre]:rounded-[var(--radius-card)] [&_pre]:border [&_pre]:border-line [&_pre]:bg-bg-2 [&_pre]:p-4 [&_pre]:leading-normal [&_pre_code]:bg-transparent [&_pre_code]:p-0",
-        "[&_blockquote]:my-4 [&_blockquote]:rounded-[var(--radius-control)] [&_blockquote]:bg-surface-2 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_blockquote]:text-muted",
-        "[&_hr]:my-8 [&_hr]:border-line [&_input]:mr-1.5 [&_input]:accent-[var(--accent)]",
-        className,
-      )}
-    >
+    <div className={cn(proseClass(dense), className)}>
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
     </div>
   );

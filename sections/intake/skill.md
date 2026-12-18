@@ -61,28 +61,84 @@ each with a line on why and a store link, and the user says which count. Those a
 .mosim/reference/<id>/
   notes.md              what the game is, who it's for, how it earns, its loop, in a page
   systems/<system>.md   how each system works, with numbers in tables and where each comes from
-  shots/ media/         screenshots and contact sheets worth looking at
+  shots/                screenshots worth looking at (the game's card and Screens show them)
+  media/clips/          short clips of moments that move (a hit, a reward, a menu)
   mockups/<screen>.html its key screens redrawn as mockups, when asked (the mockup guide)
+  study/                what the game's page in Study shows (below)
 ```
 
-The user reads all of it on the game's page in Study, which fills in live while you work:
+The user reads the game on one page in Study, which fills in live while you work: what it is, the nine
+areas, its characters, then **See all**, every screen, picture, clip, sound, doc and table it has (found
+by Mosim, nothing to list). A store page and the app and trailer fetched from it are one game there; its
+`study/` can be in any of their folders. Write `study/` as you go, so the user watches the game come
+apart instead of waiting for the end. `mosim ref page <id>` shows what the page draws and what didn't
+parse; `mosim ref items <id> [words]` finds anything in the game.
 
-- **X-ray** (`xray.json`): the nine areas of a game (`loop`, `economy`, `progression`, `look`, `ui`,
-  `feel`, `audio`, `story`, `monetization`), each lighting up as you learn it. Write it as you go, so
-  the user watches the game come apart instead of waiting for the end. Every fact names where it came
-  from; what you looked for and didn't find goes in `missing` (it shows as "not measured").
+- **`study/game.json`**: the top of the page.
 
   ```json
-  { "now": "Reading the shop",
-    "areas": { "economy": { "status": "learned", "summary": "Stars earned, gems bought.",
-                            "facts": [ { "text": "Cheapest hat 200 stars", "cite": "TbHat" } ],
-                            "missing": ["How long the top hat takes to afford"] },
-               "monetization": { "status": "reading" } } }
+  { "pitch": "Lane defense where a pinball machine pays the levelling candy.",
+    "madeFor": "Casual collectors, 25–40, short sessions", "tags": ["Tower defense", "Android"],
+    "stats": [ { "label": "Downloads", "value": "10M+", "cite": "https://play.google.com/…" } ],
+    "verdicts": [ { "kind": "good", "text": "Battles never stop: they run in a corner window",
+                    "how": "seen in play", "shot": "shots/15-auto-battle.jpg" },
+                  { "kind": "bad", "text": "A paid offer at minute 19", "how": "players say" } ],
+    "reel": ["shots/01-intro.jpg", "shots/05-battle.jpg"],
+    "now": "Reading the shop" }
   ```
-- **Screens, Systems, Numbers, Feel** show what tools decoded, your `systems/` pages, and your
-  `feel-map.json`.
-- **Characters** are the skeletons tools decoded (`anim/spine/export/`); `characters.json` names them
-  (`{ "<rig folder>": { "name": "Cloud kid", "role": "player" } }`).
+- **`study/<area>.json`**, one per area (`loop`, `economy`, `progression`, `look`, `ui`, `feel`,
+  `audio`, `story`, `monetization`; another name is a section of its own, `title` names it). Every
+  fact names where it came from; what you looked for and didn't find goes in `missing`. `blocks` draw
+  it: pick the ones that show it best, with real shots and clips.
+
+  ```json
+  { "status": "learned", "summary": "Pinballs are the gate; the machine mostly pays candy.",
+    "facts": [ { "text": "Candy is 94.6% of landings", "cite": "systems/economy.md" } ],
+    "missing": [ "Capsule drop odds" ],
+    "blocks": [ { "type": "flow", "title": "Where pinballs come from and go",
+                  "sources": [ { "label": "Pinball trees", "note": "up to 50 per 8–10 h" } ],
+                  "pool": { "label": "Pinballs" },
+                  "sinks": [ { "label": "Candy", "share": 94.6, "cite": "systems/economy.md" } ] } ] }
+  ```
+
+  `status` is `reading` while you read it. Blocks (any area can use any):
+
+  | `type` | draws | fields |
+  |---|---|---|
+  | `graph` | a loop, or screens joined by arrows | `layout` (`loop`, `map`), `nodes` `[{id, label, note, shot}]`, `edges` `[{from, to, label}]` |
+  | `timeline` | the first session, events | `unit` (`s`, `min`, `day`), `items` `[{at, label, note, shot, tag}]` (`tag`: `teach`, `new`, `reward`, `offer`) |
+  | `flow` | where something comes from and goes | `sources`, `pool`, `sinks`: `{label, note, share, cite}` |
+  | `curve` | a measured curve | `x`, `y` (axis names), `points` `[{x, y, label, cite}]`, `until` (where measuring stopped) |
+  | `steps` | a ladder (evolution, tiers) | `steps` `[{label, note, shot, color}]` |
+  | `rows` | key numbers, unlocks, prices | `rows` `[{key, text, cite}]` |
+  | `cycle` | who beats who | `items` `[{label, color}]` |
+  | `annotated` | one screen explained | `shot`, `marks` `[{x, y, label, text}]` (x, y in % of the picture) |
+  | `palette` | its colours by job | `colors` `[{hex, label}]` |
+  | `timing` | a moment frame by frame | `length` (s), `rows` `[{label, from, to}]` (s), `clip` |
+  | `cast` | who's who | `people` `[{name, role, quote, shot}]` |
+  | `bars` | shares, sizes | `bars` `[{label, value, unit, note}]` |
+  | `voices` | what players love and hate | `good`, `bad` (lines) |
+  | `shots`, `clips` | a strip of pictures or clips | `items` `[{file, caption}]` |
+
+  Every block takes a `title` and a `note`. Numbers are numbers.
+- **`study/characters.json`**: the roster, every character, so the user can filter hundreds by what
+  matters in this game (`facets`, in order). `rig` names a skeleton tools decoded
+  (`anim/spine/export/<rig>`); it plays on the character. The user opens characters to play their
+  moves, so decode every one the game has (`mosim ref spine`, `unity2d` or `baked` below, into
+  `<source>/anim/spine/export/`) and name each on its character. It takes a `summary` and `blocks` too.
+
+  ```json
+  { "summary": "268 critters in 72 lines, five elements.", "facets": ["element", "rarity", "role"],
+    "characters": [ { "name": "Zapup", "group": "Zapup", "step": 1,
+                      "tags": { "element": "Lightning", "rarity": "Blue", "role": "Guardian" },
+                      "text": "Volt Bolt: chain lightning", "how": "Starter",
+                      "picture": "shots/34-zapup.jpg", "rig": "drch_Zapup",
+                      "stats": [ { "label": "HP", "value": 820 } ], "cite": "systems/tataris.csv" } ] }
+  ```
+
+Paths (`shot`, `clip`, `picture`, `file`, `reel`, and a `cite` that is a file) are relative to the
+game's folder (a part's works too); `clip` and `cite` take `@<seconds>` (`media/clips/raid.mp4@3.2`).
+
 - **Bring to my game**: the user picks Skip, Idea or Copy per area (`picks.json`, theirs). Copy uses
   your `mapping.json` and `feel-map.json`, so tools move the exact numbers.
 
@@ -101,6 +157,10 @@ their source) are worth a section: Design weighs them.
   Android phone on this computer in a window, installs the app source and opens it; the user signs in
   there and lets the game download (check with `status`). `pull` copies what it downloaded into
   `.mosim/reference/<source>/device/`.
+  A game that keeps its downloads in its private folder (`pull` finds little, the game says it
+  downloaded a lot) gives them up only on a rooted phone: `adb exec-out "su 0 tar -cf - -C
+  /data/data/<package> files" | tar -xf - -C <source>/device/private/<package>`. A game fetches a
+  thing when it first shows it; what it never showed isn't there yet.
 - Tables: `mosim ref table <T>`, `mosim ref sql "select … from \"TbItem\""`, `mosim ref find <word>`,
   `mosim ref uses <value>`, `mosim ref digest <slug>`.
 - `mosim ref spine <file|folder>`: when a game's Spine skeletons are 3.8 binaries (`.skel` whose first
@@ -109,7 +169,16 @@ their source) are worth a section: Design weighs them.
 - `mosim ref unity2d --out <dir> <bundle|folder>...`: when a Unity game animates its characters without
   Spine (sprites on bones, flipbooks, parts switched on and off), turns each animated character into
   Spine 4.0 JSON, atlas and images in its own folder (`--unity <version>` when the bundles' is stripped).
-- `in/` and `raw/` can be huge.
+- `mosim ref baked --out <dir> <bundle|pack|folder>...`: when a Unity game has no skeletons for its
+  characters but a position texture beside each (`*_position_all`, a material with
+  `_VertexPositionTexture`, folders named "GPU Spine" or "VAT"), it baked every move into a texture to
+  draw crowds. Turns each baked prefab into Spine 4.0 JSON, atlas and images in its own folder, its
+  moves named as the game names them. Give it the app's bundles and what the game downloaded together;
+  a pack holding many bundles back to back is read whole. Another studio's bake differs in details:
+  the script says where to change it.
+- `in/` and `raw/` can be huge. The study keeps one copy of the app (`in/`), what it unpacks to
+  (`raw/extracted/`) and what the page shows or cites. Working copies, cut-up files and videos you download
+  to look at go in `$MOSIM_SCRATCH`, which Mosim empties a day after the session stops.
 - `mosim doctor` checks the tools intake uses; `--install` sets up the research Python.
 
 ### Finishing

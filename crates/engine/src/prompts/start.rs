@@ -1,7 +1,8 @@
 //! Starting a session: what goes in the base besides the brief, and the first message.
 //!
 //! Where the CLI can take hidden text (CLIs with hidden context), the task rides in the base and the
-//! terminal's first line is only the session's title. In the rest the task is the first message.
+//! terminal's first line is only the user's words (or the session's title). In the rest the task
+//! is the first message.
 
 /// The base with the task under it.
 #[must_use]
@@ -13,7 +14,7 @@ pub fn base_with_task(system: &str, task: &str) -> String {
     }
 }
 
-/// The first message when the task rides in the base: the session's title.
+/// The first message when the task rides in the base: the user's words, or the session's title.
 #[must_use]
 pub fn first_message(title: &str) -> String {
     let title = title.trim();

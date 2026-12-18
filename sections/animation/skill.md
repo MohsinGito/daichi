@@ -19,19 +19,17 @@ motion style, its move recipes and the user's latest decisions are at the end of
 ## The scene comes first
 
 Every rigged character has its scene set up before its skeleton or any move. The scene (`scene.json`) is every
-piece back to front with its picture, its joint and where it sits over the master, and it is the Scene tab: the
+piece back to front with its picture, its joint and where it sits over the master, and it is the Pose tab: the
 one place the user sees the parts as layers, moves and sizes them, and comments on them. Characters rigged
-without one opened to an empty Scene tab, so the user couldn't check or fix the art, and it cost rounds of rework.
+without one opened to an empty Pose tab, so the user couldn't check or fix the art, and it cost rounds of rework.
 
 The order of `pieces` in `scene.json` is the layer order, back to front, the same as Bring forward / Send
-backward in the Scene tab, and Mosim rebuilds the rig from it when the file changes. When one piece shows over
+backward in the Pose tab, and Mosim rebuilds the rig from it when the file changes. When one piece shows over
 another the wrong way (a head poking through a hat), moving it in the list fixes it with the picture untouched.
 
-Whichever way the parts come, finish with the scene: plan and draw the pieces through it ("Parts from a scene
-plan" below), or let `mosim rig build` write it from the rig plan. When parts arrive some other way (an art sheet
-cut into `parts/`, a copy or slimmed-down version of another character, your own script), write `scene.json`
-yourself with every piece in it before going on. `mosim anim scene <char>` should list every piece of the body;
-show the user the scene, and when they approve it the character's art is done.
+Whichever way the parts come, finish with the scene: write `scene.json` with every piece in it (below), or let
+`mosim rig build` write it from the rig plan. `mosim anim scene <char>` should list every piece of the body; show
+the user the scene, and when they approve it the character's art is done.
 
 ## Parts from the art agent
 
@@ -48,13 +46,35 @@ for pixel. Cutting the painting itself (`mosim rig cut`, `rigging.md`) is still 
   (`mosim anim demos`) show this well, and the art agent can look at them. Say which part goes under which, and
   that the hidden ends stay crisp (image models tend to fade them into a blur).
 - Fewer seams: a leg with its foot or a wing with its fingers can be one part that bends over several bones.
-- To put the sheet together, cut it into one PNG per part (the parts stand apart, so transparency splits them),
-  then place each where it joins its parent, a point on the part onto a point on the parent, at the sheet's
-  scale. The parts on one canvas in `rig/drawn/` go through `mosim rig compose` and `build`.
 - Extra pictures the moves need (closed eyes, a fist) come the same way.
 
-`mosim art use <id> --to .mosim/characters/<char>/parts` places them. `mosim anim assemble <char>` compares the
-stack with the painting (red is missing, blue is spill). `mosim art redraw <id> "…"` sends fixes.
+Putting the parts together is yours to do, your own way. Cut the sheet into one PNG per part (the parts stand
+apart, so transparency splits them). A piece's place is plain numbers on it in `scene.json`, the same ones the
+user changes in the Pose tab:
+
+```json
+{ "pieces": [
+  { "name": "arm_b", "joint": "shoulder.l", "image": "scene/pieces/arm_b.png", "x": 436, "y": 410, "scale": 0.5,
+    "rotate": -12 }
+] }
+```
+
+`image` is its PNG in the character folder; `x`, `y` are where its centre sits on the canvas, `scale` is canvas
+pixels per picture pixel, `rotate` is degrees clockwise, `flip` mirrors it. Mosim writes `parts/` and the body's
+pieces from the scene when the file changes. A part goes where it joins its parent, a point on the part onto a
+point on the parent, at the sheet's scale; one drawn at another angle than in the painting needs its `rotate`.
+
+To see where they landed: `mosim anim assemble <char>` stacks the pieces over the painting (red is missing, blue is
+spill), and `mosim anim lift <char> <piece>` turns a piece on its joint and paints red what is missing behind it.
+`mosim anim plan <char>` draws the pieces' `outline`s over the painting. `mosim anim style <char>` measures the
+painting's palette and outline; `mosim anim drift <image>` says how far a new picture is from it.
+`mosim anim key` removes a flat background. `mosim art redraw <id> "…"` sends fixes.
+
+**The tools are there to help you, not steps you have to follow.** When one gives a wrong result (a part in the
+wrong spot, a bad cut), leave it and get there your own way: move the piece in `scene.json`, ask the art agent to
+redraw just that part, write a small script. The one way that hasn't worked is cropping or repainting a part out
+of the painting by hand: it comes out with its neighbours' pixels on it and nothing behind them, and the user
+sees it at the first move.
 
 ## The skeleton
 
@@ -78,8 +98,8 @@ stack with the painting (red is missing, blue is spill). `mosim art redraw <id> 
 - A held thing can stick to a hand: `mosim anim follow <char> add …`, and moves turn it on and off.
 - `mosim anim lint <char>` tries test poses and reports folds and reach problems.
 
-The rig kit (`mosim rig …`) can help: `regions` and `cut` give rough part outlines to brief from, `build` makes
-joints, bending meshes and foot handles from a plan (`rigging.md`).
+The rig kit (`mosim rig …`) can help: `build` makes joints, bending meshes and foot handles from a plan
+(`rigging.md`), on the scene's pieces as they are; `regions` and `cut` give rough part outlines to plan from.
 
 ## Moves
 
@@ -179,15 +199,6 @@ Each control in `craft.md`'s Rig controls has its command (`add` / `remove`, eac
   beside a reference's, read from its own keys;
   `mosim anim profile` shows or picks the genre's timing targets the lint reads.
 
-## Parts from a scene plan
-
-`mosim anim scene <char>` lists the pieces back to front with the user's comments. `mosim anim plan` checks the
-piece plan and draws its guide, `mosim anim crops` makes a crop of the master per piece for the art agent, `mosim anim
-place` puts the drawn pieces back and applies them to the rig, `mosim anim assemble` compares the stack with the
-master, and `mosim anim lift <char> <piece>` turns a piece on its joint and paints red what's missing behind it.
-`mosim anim style` measures the master's palette and outline; `mosim anim drift <image>` says how far a new
-picture is from it. `mosim anim key` removes a flat background.
-
 ## From video
 
 `mosim anim take <char> <move> <video>` imports a recording, `mosim anim keypoints` tracks it, and
@@ -200,11 +211,11 @@ picture is from it. `mosim anim key` removes a flat background.
 - **New look on an existing rig:** ask the art agent directly. Attach the new painting and the rig's parts
   (`parts/<piece>.png`, each already in its place on the full canvas) and say what you want: each part redrawn
   as the new character, same size and place, same file names. Put what comes back in `parts/`; Mosim keeps the
-  Scene tab in step. No guide pictures or scripts needed. Where the new look's shape differs a lot (a cape that is
+  Pose tab in step. No guide pictures or scripts needed. Where the new look's shape differs a lot (a cape that is
   now cables), tell the user that spot keeps the rig's outline, or give that part its own redraw or new joints.
 - **Looks and outfits:** `mosim anim looks <char> hands|faces` and `mosim anim parts <char> --outfit <name>` make a
   guide for the art agent; `mosim anim cut` and `mosim anim outfit` bring the result back.
-- **Scene tab:** the user moves and comments on parts there; `mosim anim scene <char>` lists open comments, then `mosim anim comment <char> <id> --done "what changed"`.
+- **Pose tab:** the user moves and comments on parts there; `mosim anim scene <char>` lists open comments, then `mosim anim comment <char> <id> --done "what changed"`.
 - **New character:** `mosim anim new <id>` starts one from a template; the painting comes first (the `mosim-art` skill's Characters part: request
   `characters/<char>/master`, `mosim art use … --to .mosim/characters/<char> --key`).
 

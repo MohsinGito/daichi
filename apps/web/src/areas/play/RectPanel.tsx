@@ -339,12 +339,15 @@ function XY({
 }
 
 export function RectPanel({
+  title = "Rect",
   rect,
   live,
   parent,
   onChange,
   extra,
 }: {
+  /** The section's title (the inspector's drags the node). */
+  title?: ReactNode;
   /** The node's `rect` as written. */
   rect: JsonObject;
   /** Its laid-out rect and its parent's, in design pixels (to keep it in place). */
@@ -422,7 +425,7 @@ export function RectPanel({
 
   return (
     <InspectorSection
-      title="Rect"
+      title={title}
       actions={
         <Tooltip
           content={

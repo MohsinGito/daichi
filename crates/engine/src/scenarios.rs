@@ -411,6 +411,48 @@ pub fn pictures(project: &Project, index: &Index) -> Result<BTreeMap<String, Str
         .collect())
 }
 
+/// A Scenario's picture: what Scene view's open game last showed of it, else the approved look,
+/// else the last play check's shot.
+fn picture_file(project: &Project, path: &str, id: &str) -> Option<PathBuf> {
+    [
+        live_path(project, id),
+        approved_path(project, path, id),
+        checked_dir(project).join(format!("{id}.png")),
+    ]
+    .into_iter()
+    .find(|p| p.is_file())
+}
+
+/// A Scenario as a page that links to it shows it: its name and its current picture.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Face {
+    pub id: String,
+    pub name: Option<String>,
+    /// A chapter (`<file id>.<chapter>`): the Scenario its file is.
+    pub chapter_of: Option<String>,
+    /// Project-relative, as [`Scenario::picture`].
+    pub picture: Option<String>,
+    /// When the picture was saved (Unix ms).
+    pub picture_at: Option<f64>,
+}
+
+/// Every Scenario's face, by id. Reads no code, so it is cheap to ask for often.
+pub fn faces(project: &Project, index: &Index) -> Result<Vec<Face>> {
+    Ok(files(index)?
+        .into_iter()
+        .map(|(id, name, path)| {
+            let picture = picture_file(project, &path, &id);
+            Face {
+                chapter_of: mosim_index::scenario_id(&path).filter(|file| *file != id),
+                picture_at: picture.as_deref().and_then(modified_ms),
+                picture: picture.as_ref().map(|p| rel(project, p)),
+                name,
+                id,
+            }
+        })
+        .collect())
+}
+
 /// The link check of one Scenario file; `reach` is what its code reaches.
 pub fn link_check(
     index: &Index,
@@ -526,9 +568,7 @@ pub fn state(project: &Project, index: &Index, running: &[String]) -> Result<Sce
         });
         let shot = checked_dir(project).join(format!("{id}.png"));
         let approved = approved_path(project, path, id);
-        let picture = [live_path(project, id), approved.clone(), shot.clone()]
-            .into_iter()
-            .find(|p| p.is_file());
+        let picture = picture_file(project, path, id);
         // What its file lets the user change (a chapter shares its file's).
         let file_id = mosim_index::scenario_id(path);
         let meta = std::fs::read_to_string(project.root().join(path))

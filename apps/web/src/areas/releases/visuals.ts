@@ -146,7 +146,7 @@ export interface PlanStory {
   yours: BoardItem[];
 }
 
-const STEP_TYPES = new Set(["mockup", "image", "sketch", "clip", "storyboard", "card"]);
+export const STEP_TYPES = new Set(["mockup", "image", "sketch", "clip", "storyboard", "card"]);
 /** Items this close in height read as one row, left to right. */
 const ROW = 300;
 
@@ -224,4 +224,33 @@ export function planStory(items: readonly BoardItem[], from: readonly string[]):
     ),
     yours: words.filter((i) => i.by !== "agent" || i.type === "voice"),
   };
+}
+
+/** A line that is only `![caption](board:<item id>)`: that plan board item, drawn on the page. */
+const EMBED = /^!\[([^\]]*)\]\(board:([^)\s]+)\)\s*$/;
+
+/** `key`: the line it starts on, so React keeps each part apart. */
+export type Part = { key: string } & ({ text: string } | { id: string; caption: string });
+
+/** The written page cut into its words and the board items it shows, in order. */
+export function writtenParts(text: string): Part[] {
+  const parts: Part[] = [];
+  let words: string[] = [];
+  let from = 0;
+  const flush = (next: number) => {
+    if (words.join("").trim()) parts.push({ key: `w${from}`, text: words.join("\n") });
+    words = [];
+    from = next;
+  };
+  for (const [n, line] of text.split("\n").entries()) {
+    const m = EMBED.exec(line.trim());
+    if (!m) {
+      words.push(line);
+      continue;
+    }
+    flush(n + 1);
+    parts.push({ key: `i${n}`, id: m[2] ?? "", caption: m[1] ?? "" });
+  }
+  flush(0);
+  return parts;
 }

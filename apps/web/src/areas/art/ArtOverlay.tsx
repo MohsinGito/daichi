@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { dragRef } from "@/data/attach";
 import { useArt } from "@/data/project";
 import { runJob } from "@/dock/ask";
 import type { ArtRequest } from "@/generated/ArtRequest";
@@ -47,7 +48,10 @@ export function ArtOverlay() {
           </>
         }
         search={
-          <span className="flex min-w-0 items-center gap-3">
+          <span
+            className="flex min-w-0 items-center gap-3"
+            {...dragRef(plain ? request.id : `art:${request.id}`, request.title)}
+          >
             <span className="truncate text-sm font-medium text-fg">{request.title}</span>
             {plain ? (
               <span className="truncate font-mono text-xs text-faint">{request.path}</span>
@@ -97,7 +101,9 @@ function RequestPane({ request: r, onClose }: { request: ArtRequest; onClose: ()
       className="flex flex-col gap-3 overflow-auto border-l border-line bg-surface p-4"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-medium text-faint">Request</h3>
+        <h3 className="text-xs font-medium text-faint" {...dragRef(`file:${r.path}`, r.title)}>
+          Request
+        </h3>
         <IconButton icon={X} label="Close" size="sm" onClick={onClose} />
       </div>
       {rows.length > 0 ? (

@@ -1,9 +1,8 @@
 //! The rig kit (doc 27): the image tools that turn one painting into a rig an agent can animate.
-//! Cut along the art's own lines, ask the art agent for parts drawn whole and put them back, stack the
-//! pieces in the order the painting shows, build joints, weighted meshes and wave moves, film a
-//! move at 1:1 and review it in close-ups that follow each part. The image work is Python (`numpy`,
-//! `scipy`, `OpenCV`, `scikit-image`) run in the research venv; the files are built into the core and
-//! written to a private temp folder on first use. Everything they make lives in the character's
+//! Cut along the art's own lines, stack the pieces in the order the painting shows, build joints,
+//! weighted meshes and wave moves, film a move at 1:1 and review it in close-ups that follow each
+//! part. The image work is Python (`numpy`, `scipy`, `OpenCV`, `scikit-image`) run in the research
+//! venv; the files are built into the core and written to a private temp folder on first use. Everything they make lives in the character's
 //! `rig/` folder; `build` hands the Spine rig to the player's converter (`anim_tool::import_rig`).
 
 use std::path::{Path, PathBuf};
@@ -19,7 +18,6 @@ const FILES: &[(&str, &str)] = &[
     ("regions.py", include_str!("kit/regions.py")),
     ("cut.py", include_str!("kit/cut.py")),
     ("spikes.py", include_str!("kit/spikes.py")),
-    ("fit.py", include_str!("kit/fit.py")),
     ("compose.py", include_str!("kit/compose.py")),
     ("build.py", include_str!("kit/build.py")),
     ("audit.py", include_str!("kit/audit.py")),
@@ -41,7 +39,6 @@ pub const COMMANDS: &[&str] = &[
     "regions",
     "cut",
     "spikes",
-    "fit",
     "compose",
     "build",
     "audit",

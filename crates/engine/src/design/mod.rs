@@ -10,6 +10,7 @@
 //!
 //! [`mark`] holds the v0.1 mark (in the brief doc) against what Retention measured.
 
+pub mod journey;
 pub mod mark;
 
 use std::fmt::Write as _;
@@ -87,74 +88,6 @@ pub struct DesignState {
     pub docs_job: Option<DesignJob>,
     /// Spent by every design session.
     pub total: f64,
-    /// The docs that have a board of their own (their pictures), by doc id.
-    pub parts: Vec<DesignPart>,
-}
-
-/// One doc's board (`design:<doc>`): how much is on it and the picture its tile shows.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export, optional_fields)]
-pub struct DesignPart {
-    /// The doc's id (`features/pets`).
-    pub doc: String,
-    /// Things on its board (arrows and groups aside).
-    pub items: u32,
-    /// Its first picture, sketch or mockup, from the project root.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cover: Option<String>,
-}
-
-/// Every design part with a board, by doc id.
-#[must_use]
-pub fn parts(project: &Project) -> Vec<DesignPart> {
-    let Ok(entries) = std::fs::read_dir(project.root().join(board::PARTS_DIR)) else {
-        return Vec::new();
-    };
-    let mut out: Vec<DesignPart> = entries
-        .flatten()
-        .filter(|e| e.path().is_dir())
-        .filter_map(|e| {
-            let doc = e.file_name().to_str()?.replace("--", "/");
-            let b = board::load(project.root(), &e.path());
-            let shown: Vec<&board::Item> = b
-                .items
-                .iter()
-                .filter(|i| !matches!(i.kind, board::ItemType::Arrow | board::ItemType::Group))
-                .collect();
-            let mut pics: Vec<&&board::Item> = shown
-                .iter()
-                .filter(|i| {
-                    matches!(
-                        i.kind,
-                        board::ItemType::Image | board::ItemType::Sketch | board::ItemType::Mockup
-                    ) && i.src.is_some()
-                })
-                .collect();
-            // A picture the user marked "This is it" first, then top-left first.
-            pics.sort_by(|a, b| {
-                let key = |i: &board::Item| {
-                    let [x, y] = i.at.unwrap_or([0.0, 0.0]);
-                    (i.mark.as_deref() != Some("this"), y, x)
-                };
-                key(a)
-                    .partial_cmp(&key(b))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-            let cover = pics
-                .first()
-                .and_then(|i| i.src.as_ref())
-                .map(|src| format!("{}/{src}", b.dir));
-            Some(DesignPart {
-                doc,
-                items: u32::try_from(shown.len()).unwrap_or(u32::MAX),
-                cover,
-            })
-        })
-        .filter(|p| p.items > 0)
-        .collect();
-    out.sort_by(|a, b| a.doc.cmp(&b.doc));
-    out
 }
 
 fn job(records: &[sessions::SessionRecord], job: &str) -> Option<DesignJob> {
@@ -190,7 +123,6 @@ pub fn state(project: &Project) -> DesignState {
         board_job: job(&records, BOARD_JOB),
         docs_job: job(&records, DOCS_JOB),
         total: records.iter().map(|r| r.cost).sum(),
-        parts: parts(project),
         board,
     }
 }

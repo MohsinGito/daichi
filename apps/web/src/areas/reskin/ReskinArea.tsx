@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { dragRef, spotRef } from "@/data/attach";
 import { useContent, useProject, useProjectId, useSkins } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { runJob } from "@/dock/ask";
@@ -52,7 +53,15 @@ import {
   sectionIcon,
   useSeen,
 } from "./Seen";
-import { decidedShare, NewSkinStart, SkinPage, STATUS_TONE, StepNav, skinPicture } from "./Skin";
+import {
+  decidedShare,
+  NewSkinStart,
+  SkinPage,
+  STATUS_TONE,
+  StepNav,
+  skinDir,
+  skinPicture,
+} from "./Skin";
 
 /** The route id of the game as it is today (a skin id never starts with `_`). */
 const TODAY = "_today";
@@ -154,14 +163,18 @@ export default function ReskinArea() {
             label="Open skins"
             home={!openKey}
             onHome={() => navigate("reskin", [])}
-            tabs={tabs.map((k) => ({
-              key: k,
-              label: k === TODAY ? gameName : (skins?.find((s) => s.id === k)?.title ?? k),
-              icon: k === TODAY ? LayoutGrid : Palette,
-              on: k === openKey,
-              onClick: () => navigate("reskin", [k]),
-              onClose: () => closeTab(k),
-            }))}
+            tabs={tabs.map((k) => {
+              const skin = skins?.find((s) => s.id === k);
+              return {
+                key: k,
+                label: k === TODAY ? gameName : (skin?.title ?? k),
+                icon: k === TODAY ? LayoutGrid : Palette,
+                on: k === openKey,
+                onClick: () => navigate("reskin", [k]),
+                onClose: () => closeTab(k),
+                drag: skin ? `file:${skinDir(skin)}` : undefined,
+              };
+            })}
           />
         }
         actions={
@@ -207,6 +220,7 @@ export default function ReskinArea() {
                     progress={s.status === "draft" ? decidedShare(s) : undefined}
                     onOpen={() => navigate("reskin", [s.id])}
                     news={<NewDot kind="skin" id={s.id} />}
+                    drag={`file:${skinDir(s)}`}
                   />
                 ))
               )}
@@ -243,6 +257,7 @@ export default function ReskinArea() {
                   selected={!section && !step}
                   title="Overview"
                   onOpen={() => navigate("reskin", [openKey])}
+                  drag={current ? `file:${skinDir(current)}` : undefined}
                 />
                 {current ? <StepNav skin={current} open={step} /> : null}
                 {filled.length > 0 ? (
@@ -287,6 +302,7 @@ function SkinCard({
   tone,
   progress,
   news,
+  drag,
   onOpen,
 }: {
   pic: string | undefined;
@@ -299,17 +315,26 @@ function SkinCard({
   progress?: number | undefined;
   /** A dot when it's new. */
   news?: ReactNode;
+  /** What it drags into the agent chat as (a skin's folder). */
+  drag?: string;
   onOpen: () => void;
 }) {
   return (
     <button
       type="button"
+      {...(drag ? dragRef(drag, title) : {})}
       onClick={onOpen}
       className="grid min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-left hover:border-accent"
     >
       <span className="relative grid h-44 place-items-center overflow-hidden border-b border-line bg-bg-2">
         {pic ? (
-          <img src={pic} alt="" loading="lazy" className="size-full object-cover" />
+          <img
+            src={pic}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            className="size-full object-cover"
+          />
         ) : (
           <Fallback className="size-7 text-faint" />
         )}
@@ -379,16 +404,19 @@ const navRow = (on: boolean) =>
 function NavRow({
   title,
   selected,
+  drag,
   onOpen,
 }: {
   title: string;
   selected: boolean;
+  drag: string | undefined;
   onOpen: () => void;
 }) {
   return (
     <button
       type="button"
       aria-current={selected || undefined}
+      {...(drag ? dragRef(drag, title) : {})}
       onClick={onOpen}
       className={navRow(selected)}
     >
@@ -476,11 +504,15 @@ function GameLook({
   };
   return (
     <section className="grid items-start gap-6 @3xl:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
-      <div className="grid place-items-center rounded-[var(--radius-card)] bg-bg-2 p-4">
+      <div
+        {...(hero ? dragRef(`file:${hero}`) : {})}
+        className="grid place-items-center rounded-[var(--radius-card)] bg-bg-2 p-4"
+      >
         {hero && projectId ? (
           <img
             src={fileUrl(projectId, hero)}
             alt=""
+            draggable={false}
             className="max-h-64 w-full rounded-[var(--radius-control)] object-contain shadow-raised"
           />
         ) : (
@@ -624,6 +656,12 @@ function HardcodedList({ list }: { list: Hardcoded[] }) {
         {shown.map((h) => (
           <div
             key={`${h.path}:${h.line}:${h.text}`}
+            {...dragRef(
+              spotRef(h.path, h.line),
+              h.kind === "colour"
+                ? h.text
+                : `"${h.text.length > 46 ? `${h.text.slice(0, 45)}…` : h.text}"`,
+            )}
             className="group/row flex h-9 items-center gap-3 px-4 hover:bg-surface-2"
           >
             {h.kind === "colour" ? (

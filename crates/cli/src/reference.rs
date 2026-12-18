@@ -6,7 +6,9 @@ use std::path::PathBuf;
 
 use anyhow::{Context as _, Result, bail};
 use clap::Subcommand;
-use mosim_intake::{fetch, sources, tables};
+use mosim_intake::study::catalog::{Catalog, ItemKind, ItemQuery};
+use mosim_intake::study::files::Block;
+use mosim_intake::{fetch, sources, study, tables};
 use serde_json::Value;
 
 use crate::agent::{ProjectArgs, open_project, print_json};
@@ -124,6 +126,25 @@ pub enum RefCommand {
         #[arg(long)]
         only: Option<String>,
     },
+    /// Unity characters baked into textures (a position texture per character, no skeleton: "GPU
+    /// Spine", vertex animation textures) to Spine 4.0 JSON, atlas and images, one folder per prefab
+    /// in `--out`, which Mosim's rig and Study's player read. Give the app's bundles and what the
+    /// game downloaded; a file holding many bundles back to back is read whole.
+    Baked {
+        /// Bundles, packs or folders of them.
+        #[arg(required = true)]
+        paths: Vec<PathBuf>,
+        /// Where each character's folder goes.
+        #[arg(long)]
+        out: PathBuf,
+        /// The Unity version, when the bundles have it stripped (the app's `globalgamemanagers`
+        /// names it, e.g. `6000.3.12f1`).
+        #[arg(long)]
+        unity: Option<String>,
+        /// Only characters whose name holds this word.
+        #[arg(long)]
+        only: Option<String>,
+    },
     /// Spine 3.8 binary skeletons (`.skel`, `.skel.bytes`) to Spine 3.8 JSON beside each one, which
     /// Mosim's rig and the demo packer read. Use it when a decoded game's Spine files are 3.8
     /// binaries (older Unity games); a folder converts every one in it.
@@ -146,6 +167,107 @@ pub enum RefCommand {
         #[arg(long)]
         source: Option<String>,
     },
+    /// What Study shows of a studied game: each section of its page (what it says, the drawings,
+    /// what didn't parse and why) and how many of each thing it has. Every game when unset.
+    Page {
+        /// The game, or any part of it (the app fetched from a store page).
+        game: Option<String>,
+    },
+    /// Find things in a studied game by words in their names, folders, tags or text:
+    /// characters, screens, art, clips, sounds, docs, tables, timings.
+    Items {
+        /// The game, or any part of it.
+        game: String,
+        /// Words, all of them found.
+        words: Vec<String>,
+        /// Only one kind: character, screen, art, clip, sound, doc, table, timing.
+        #[arg(long)]
+        kind: Option<String>,
+        #[arg(long, default_value_t = 40)]
+        limit: u32,
+    },
+}
+
+/// The studied game `id` names (it or a part of it), with every source.
+fn studied(project: &mosim_project::Project, id: &str) -> Result<(Vec<sources::Source>, String)> {
+    let all = sources::list(project);
+    let game = study::game_of(&all, id)
+        .map(|g| g.id.clone())
+        .with_context(|| {
+            format!(
+                "no game {id} (games: {})",
+                study::games(&all)
+                    .map(|s| s.id.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })?;
+    Ok((all, game))
+}
+
+/// A game's page as text: what each section says and draws, and what didn't parse.
+fn page_text(cat: &Catalog) -> String {
+    let p = &cat.page;
+    let mut out = String::new();
+    let parts: Vec<&str> = p.parts.iter().map(|x| x.name.as_str()).collect();
+    let _ = writeln!(out, "{} ({}) · {}", p.name, p.id, parts.join(" + "));
+    let h = &p.head;
+    if let Some(now) = &cat.card.now {
+        let _ = writeln!(out, "  now: {now}");
+    }
+    let _ = writeln!(
+        out,
+        "  top: {} · {} stats · {} verdicts · {} pictures",
+        if h.pitch.is_some() {
+            "pitch"
+        } else {
+            "no pitch"
+        },
+        h.stats.len(),
+        h.verdicts.len(),
+        p.reel.len()
+    );
+    for a in &p.areas {
+        let mut bits = Vec::new();
+        if a.summary.is_some() {
+            bits.push("summary".to_owned());
+        }
+        bits.push(format!("{} facts", a.facts.len()));
+        if !a.missing.is_empty() {
+            bits.push(format!("{} not found", a.missing.len()));
+        }
+        if !a.blocks.is_empty() {
+            let kinds: Vec<&str> = a.blocks.iter().map(Block::kind).collect();
+            bits.push(format!("draws {}", kinds.join(", ")));
+        }
+        let light = format!("{:?}", a.light).to_lowercase();
+        let _ = writeln!(out, "  {} [{light}] {}", a.name, bits.join(" · "));
+    }
+    let kinds: Vec<&str> = p.cast.blocks.iter().map(Block::kind).collect();
+    let _ = writeln!(
+        out,
+        "  Characters: {}{}",
+        if p.cast.summary.is_some() {
+            "summary"
+        } else {
+            "no summary"
+        },
+        if kinds.is_empty() {
+            String::new()
+        } else {
+            format!(" · draws {}", kinds.join(", "))
+        }
+    );
+    let counts: Vec<String> = p
+        .counts
+        .iter()
+        .map(|c| format!("{} {}", c.count, c.kind.as_str()))
+        .collect();
+    let _ = writeln!(out, "  has: {}", counts.join(", "));
+    for problem in &p.problems {
+        let _ = writeln!(out, "  not drawn: {problem}");
+    }
+    out
 }
 
 /// The source folder to query: the named one, else the only one with tables.
@@ -213,6 +335,36 @@ fn print_rows(cols: &[String], rows: &[Vec<Value>], total: Option<u64>) {
         }
     }
     print!("{out}");
+}
+
+/// Runs a research script that writes one folder per character (`--out`), and gives what it says.
+fn character_folders(
+    script: &str,
+    paths: &[PathBuf],
+    out: &std::path::Path,
+    unity: Option<String>,
+    only: Option<String>,
+) -> Result<String> {
+    let mut args = vec![
+        std::ffi::OsString::from("--out"),
+        std::path::absolute(out)?.into(),
+    ];
+    if let Some(v) = unity {
+        args.extend(["--unity".into(), v.into()]);
+    }
+    if let Some(w) = only {
+        args.extend(["--only".into(), w.into()]);
+    }
+    for p in paths {
+        args.push(
+            std::path::absolute(p)
+                .with_context(|| p.display().to_string())?
+                .into(),
+        );
+    }
+    let refs: Vec<&std::path::Path> = args.iter().map(std::path::Path::new).collect();
+    mosim_intake::app::python::run(script, &refs, std::time::Duration::from_secs(3600))
+        .map_err(anyhow::Error::msg)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -305,33 +457,19 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             out,
             unity,
             only,
-        } => {
-            let mut args = vec![
-                std::ffi::OsString::from("--out"),
-                std::path::absolute(&out)?.into(),
-            ];
-            if let Some(v) = unity {
-                args.extend(["--unity".into(), v.into()]);
-            }
-            if let Some(w) = only {
-                args.extend(["--only".into(), w.into()]);
-            }
-            for p in &paths {
-                args.push(
-                    std::path::absolute(p)
-                        .with_context(|| p.display().to_string())?
-                        .into(),
-                );
-            }
-            let refs: Vec<&std::path::Path> = args.iter().map(std::path::Path::new).collect();
-            let out = mosim_intake::app::python::run(
-                "unity2d_spine.py",
-                &refs,
-                std::time::Duration::from_secs(3600),
-            )
-            .map_err(anyhow::Error::msg)?;
-            print!("{out}");
-        }
+        } => print!(
+            "{}",
+            character_folders("unity2d_spine.py", &paths, &out, unity, only)?
+        ),
+        RefCommand::Baked {
+            paths,
+            out,
+            unity,
+            only,
+        } => print!(
+            "{}",
+            character_folders("unity_baked_spine.py", &paths, &out, unity, only)?
+        ),
         RefCommand::Checklist => {
             print!("{}", mosim_intake::jobs::checklist_text(&project));
         }
@@ -487,6 +625,69 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             for h in hits {
                 println!("{h}");
             }
+        }
+        RefCommand::Page { game } => {
+            let all = sources::list(&project);
+            let ids: Vec<String> = match game {
+                Some(id) => vec![studied(&project, &id)?.1],
+                None => study::games(&all).map(|g| g.id.clone()).collect(),
+            };
+            if ids.is_empty() {
+                println!("no studied games yet");
+            }
+            for id in ids {
+                let game = all.iter().find(|s| s.id == id).context("game gone")?;
+                let cat = Catalog::build(&project, &all, game);
+                if args.json {
+                    print_json(&cat.page)?;
+                } else {
+                    print!("{}", page_text(&cat));
+                }
+            }
+        }
+        RefCommand::Items {
+            game,
+            words,
+            kind,
+            limit,
+        } => {
+            let (all, id) = studied(&project, &game)?;
+            let game = all.iter().find(|s| s.id == id).context("game gone")?;
+            let kind = match kind.as_deref() {
+                Some(k) => Some(ItemKind::parse(k).with_context(|| {
+                    format!("no kind {k} (character, screen, art, clip, sound, doc, table, timing)")
+                })?),
+                None => None,
+            };
+            let found = Catalog::build(&project, &all, game).query(&ItemQuery {
+                kind,
+                q: Some(words.join(" ")),
+                limit: Some(limit),
+                ..ItemQuery::default()
+            });
+            if args.json {
+                return print_json(&found);
+            }
+            for i in &found.items {
+                let place = i.path.as_deref().unwrap_or(&i.id);
+                let sub = i
+                    .sub
+                    .as_deref()
+                    .map(|s| format!("  {s}"))
+                    .unwrap_or_default();
+                println!("{:<9} {}  {place}{sub}", i.kind.as_str(), i.title);
+            }
+            let kinds: Vec<String> = found
+                .kinds
+                .iter()
+                .map(|c| format!("{} {}", c.count, c.kind.as_str()))
+                .collect();
+            println!(
+                "({} of {} · {})",
+                found.items.len(),
+                found.total,
+                kinds.join(", ")
+            );
         }
         RefCommand::Digest { slug, source } => {
             let all = sources::list(&project);

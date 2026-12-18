@@ -54,16 +54,22 @@ import {
 export function PanelHeader({
   eyebrow,
   title,
+  drag,
   onClose,
   children,
 }: {
   eyebrow: ReactNode;
   title: ReactNode;
+  /** What it drags into the agent chat as (`release:<id>`, `feature:<id>`). */
+  drag?: string | undefined;
   onClose: () => void;
   children?: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 border-b border-line px-5 py-4">
+    <div
+      {...(drag ? dragRef(drag, typeof title === "string" ? title : undefined) : {})}
+      className="flex items-start gap-3 border-b border-line px-5 py-4"
+    >
       <div className="grid min-w-0 flex-1 gap-1.5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-faint">{eyebrow}</div>
         <h2 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-fg">{title}</h2>
@@ -305,11 +311,15 @@ export function ReleasePanel({
           </>
         }
         title={release.name}
+        drag={releaseRef(release.id)}
         onClose={onClose}
       >
         {release.goal ? <p className="text-base text-muted">“{release.goal}”</p> : null}
       </PanelHeader>
-      <div className="grid grid-cols-3 gap-1.5 border-b border-line px-5 py-3">
+      <div
+        {...dragRef(releaseRef(release.id), release.name)}
+        className="grid grid-cols-3 gap-1.5 border-b border-line px-5 py-3"
+      >
         <Figure value={`${tasks.done}/${tasks.total}`} label="tasks" />
         <Figure value={`${features.done}/${features.total}`} label="features" />
         <Figure value={`${exit}/${release.exit.length}`} label="exit lines" />
@@ -547,6 +557,7 @@ export function FeaturePanel({
           </>
         }
         title={feature?.title ?? "Other tasks"}
+        drag={feature ? `feature:${feature.id}` : undefined}
         onClose={onClose}
       >
         {feature?.docs.length ? (
@@ -592,6 +603,7 @@ export function FeaturePanel({
             <CommentThread
               comments={feature.comments}
               empty="What do you think about it? Every agent on this feature reads it."
+              drag={`feature:${feature.id}`}
             />
           </div>
         ) : null}

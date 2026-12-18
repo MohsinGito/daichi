@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
-import { dragRef } from "@/data/attach";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useDirection, useProjectId } from "@/data/project";
 import type { Brought } from "@/generated/Brought";
@@ -137,7 +137,10 @@ export function Directions({ dir }: { dir: string | undefined }) {
                 if (own.length === 0) return null;
                 return (
                   <section key={c.id} className="grid gap-3">
-                    <h2 className="flex items-baseline gap-2 text-sm font-semibold">
+                    <h2
+                      {...dragRef(`direction:${c.id}`, c.title)}
+                      className="flex items-baseline gap-2 text-sm font-semibold"
+                    >
                       {c.title} <Count n={own.length} />
                       <button
                         type="button"
@@ -289,6 +292,8 @@ function Questions({ state, only }: { state: DirectionState; only?: string }) {
               key={`${q.board}/${q.item.id}`}
               text={q.item.text ?? ""}
               from={`On ${recipeName(q.recipe)}`}
+              // The question is one item on its recipe's board.
+              drag={`file:.mosim/direction/recipes/${q.recipe}/board/items/${q.item.id}.json`}
             >
               {(q.item.answers ?? []).map((a, i) => (
                 <Button
@@ -312,7 +317,12 @@ function Questions({ state, only }: { state: DirectionState; only?: string }) {
             </Row>
           ))}
           {proposals.map((p) => (
-            <Row key={p.id} text={p.text} from={`A line for ${cardTitle(p.card)}`}>
+            <Row
+              key={p.id}
+              text={p.text}
+              from={`A line for ${cardTitle(p.card)}`}
+              drag={spotRef(".mosim/direction/proposals.json", `/${state.proposals.indexOf(p)}`)}
+            >
               <Button
                 size="sm"
                 variant="primary"
@@ -335,9 +345,23 @@ function Questions({ state, only }: { state: DirectionState; only?: string }) {
   );
 }
 
-function Row({ text, from, children }: { text: string; from: string; children: ReactNode }) {
+function Row({
+  text,
+  from,
+  drag,
+  children,
+}: {
+  text: string;
+  from: string;
+  /** What it drags into the agent chat as. */
+  drag: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-3.5 px-3.5 py-2.5">
+    <div
+      {...dragRef(drag, text.length > 48 ? `${text.slice(0, 47)}…` : text)}
+      className="flex items-center gap-3.5 px-3.5 py-2.5"
+    >
       <div className="grid min-w-0 flex-1 gap-0.5">
         <span className="text-sm text-fg">{text}</span>
         <span className="text-xs text-faint">{from}</span>
@@ -363,6 +387,7 @@ function Goldens({ state, card }: { state: DirectionState; card: string }) {
       {all.map((g) => (
         <span
           key={g.ref}
+          {...dragRef(g.ref, g.ref)}
           className="flex h-6 items-center gap-1 rounded-full border border-line-2 pr-1 pl-2.5 text-fg"
         >
           <span className="font-mono">{g.ref}</span>
@@ -468,11 +493,12 @@ function StepBars({ recipe }: { recipe: RecipeState }) {
   const lanes = [...new Set(steps.map((s) => s.target))];
   return (
     <div aria-hidden className="absolute inset-x-[6%] inset-y-[18%]">
-      {steps.map((s) => {
+      {steps.map((s, i) => {
         const lane = lanes.indexOf(s.target);
         return (
           <span
             key={s.id}
+            {...dragRef(spotRef(recipe.info.path, `/steps/${i}`), s.label || s.id)}
             className={cn(
               "absolute h-1 rounded-full",
               recipe.notBuilt.includes(s.id)

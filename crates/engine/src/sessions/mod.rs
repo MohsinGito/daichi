@@ -292,6 +292,25 @@ pub fn remove_path(path: &std::path::Path) {
     };
 }
 
+/// How long work files stay once nothing writes them: a session's scratch folder, `mosim show`
+/// pictures, a character's film frames. The command that made them makes them again.
+pub const WORK_KEEP: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+/// Deletes what is directly in `dir` and was last written more than [`WORK_KEEP`] ago.
+pub fn drop_old_work(dir: &Path) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > WORK_KEEP);
+        if old {
+            remove_path(&entry.path());
+        }
+    }
+}
+
 /// What Mosim adds to the next message out of sight (doc 31): the terminal shows only the short
 /// line typed, and the CLI's prompt hook hands the agent this file's text on that same Enter.
 pub const PENDING_CONTEXT: &str = "context.pending";
@@ -538,7 +557,8 @@ pub fn here_line(session_dir: &Path) -> Option<String> {
 }
 
 /// The session's own scratch folder: tries, test renders, downloads and throwaway scripts go
-/// here, the way any agent uses `/tmp`, so the game only gets finished work. It sits in the
+/// here, the way any agent uses `/tmp`, so the game only gets finished work. [`tidy`] empties it
+/// once the session has been stopped for [`WORK_KEEP`]. It sits in the
 /// session's folder (`.mosim/local/`, out of git) rather than the system temp folder: inside the
 /// project, the agent CLI already trusts it, so it never asks to add a new folder.
 pub fn scratch_dir(project: &Project, id: &str) -> Result<PathBuf> {
@@ -546,18 +566,33 @@ pub fn scratch_dir(project: &Project, id: &str) -> Result<PathBuf> {
 }
 
 /// Clears what Mosim keeps for things that are gone (removed sessions' files, oversized session
-/// logs, renders of deleted characters) and refreshes `.mosim/.gitignore`. Run when a project
-/// opens.
+/// logs, renders of deleted characters) and work files nothing wrote for [`WORK_KEEP`] (the
+/// scratch folders of sessions that stopped, `show` pictures, film frames), and refreshes
+/// `.mosim/.gitignore`. Run when a project opens.
+#[allow(clippy::cast_precision_loss)]
 pub fn tidy(project: &Project) {
+    let old = now() - WORK_KEEP.as_millis() as f64;
     for record in list(project) {
         if record.removed {
             drop_files(project, &record.id);
-        } else if let Ok(saved) = slim_log(project, &record.id)
+            continue;
+        }
+        if let Ok(saved) = slim_log(project, &record.id)
             && saved > 0
         {
             tracing::info!(id = %record.id, saved, "slimmed a session log");
         }
+        // Emptied, not removed: a CLI still open at its prompt keeps the folder it was given.
+        if !record.status.is_active()
+            && record.updated < old
+            && let Ok(scratch) = scratch_dir(project, &record.id)
+        {
+            for entry in std::fs::read_dir(scratch).into_iter().flatten().flatten() {
+                remove_path(&entry.path());
+            }
+        }
     }
+    crate::show::tidy(project);
     crate::characters::tidy_renders(project);
     crate::git_ignore::sync(project);
 }
@@ -1046,6 +1081,70 @@ mod tests {
         let dir = session_dir(&project, "s1").unwrap();
         let sent = take_comments(&dir, "link [Ref 1] to these").unwrap();
         assert_eq!(sent, "Ref 1: two board items.");
+    }
+
+    #[test]
+    fn tidy_empties_the_scratch_of_sessions_stopped_a_day_ago() {
+        let (_dir, project) = project();
+        let two_days = 2.0 * WORK_KEEP.as_secs_f64() * 1000.0;
+        let session = |id: &str, status, updated| {
+            let record = SessionRecord {
+                id: id.to_owned(),
+                status,
+                updated,
+                ..SessionRecord::default()
+            };
+            save(&project, &record).unwrap();
+            let scratch = scratch_dir(&project, id).unwrap();
+            std::fs::create_dir_all(scratch.join("try")).unwrap();
+            std::fs::write(scratch.join("try/shot.png"), b"png").unwrap();
+            std::fs::write(scratch.join("check.py"), b"py").unwrap();
+            append_user(&project, id, "hello").unwrap();
+            scratch
+        };
+        let old = session("old", SessionStatus::Done, now() - two_days);
+        let asked = session("asked", SessionStatus::Waiting, now() - two_days);
+        let fresh = session("fresh", SessionStatus::Done, now());
+        let working = session("working", SessionStatus::Running, now() - two_days);
+        let film = project.meta_dir().join("characters/hero/rig/film");
+        std::fs::create_dir_all(film.join("idle")).unwrap();
+        std::fs::write(film.join("idle/f0000.png"), b"png").unwrap();
+        std::fs::write(film.join("walk.mp4"), b"mp4").unwrap();
+        let walk = std::fs::File::options()
+            .write(true)
+            .open(film.join("walk.mp4"))
+            .unwrap();
+        walk.set_modified(std::time::SystemTime::now() - WORK_KEEP * 2)
+            .unwrap();
+        drop(walk);
+        tidy(&project);
+        assert!(!film.join("walk.mp4").exists());
+        assert!(film.join("idle/f0000.png").is_file());
+        assert_eq!(std::fs::read_dir(&old).unwrap().count(), 0);
+        assert_eq!(std::fs::read_dir(&asked).unwrap().count(), 0);
+        assert!(
+            session_dir(&project, "old")
+                .unwrap()
+                .join("events.jsonl")
+                .is_file()
+        );
+        assert!(fresh.join("try/shot.png").is_file());
+        assert!(working.join("check.py").is_file());
+    }
+
+    #[test]
+    fn old_work_goes_and_new_work_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let (old, new) = (dir.path().join("old.png"), dir.path().join("new.png"));
+        std::fs::write(&old, b"png").unwrap();
+        std::fs::write(&new, b"png").unwrap();
+        let then = std::time::SystemTime::now() - WORK_KEEP * 2;
+        let file = std::fs::File::options().write(true).open(&old).unwrap();
+        file.set_modified(then).unwrap();
+        drop(file);
+        drop_old_work(dir.path());
+        assert!(!old.exists());
+        assert!(new.is_file());
     }
 
     fn project() -> (tempfile::TempDir, Project) {

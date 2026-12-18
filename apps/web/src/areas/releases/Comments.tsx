@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import type { TaskComment } from "@/generated/TaskComment";
 import { IconButton } from "@/kit";
 import { ArrowUp, Trash2 } from "@/kit/icons";
@@ -12,10 +13,13 @@ import { cn } from "@/lib/utils";
 export function CommentThread({
   comments,
   empty,
+  drag,
   onDelete,
 }: {
   comments: TaskComment[];
   empty: string;
+  /** What the comments are on (`task:<id>`): each drags into the agent chat as it. */
+  drag?: string;
   /** Deletes comment `i` (0-based). */
   onDelete?: (i: number) => void;
 }) {
@@ -28,6 +32,9 @@ export function CommentThread({
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: comments only append, never reorder
             key={i}
+            {...(drag
+              ? dragRef(drag, c.text.length > 48 ? `${c.text.slice(0, 47)}…` : c.text)
+              : {})}
             className={cn(
               "group/comment grid max-w-[85%] gap-1",
               mine ? "justify-self-end" : "justify-self-start",

@@ -308,6 +308,15 @@ export function contentFile(path: string, contentDir: string): string {
   return path.startsWith(`${contentDir}/`) ? path.slice(contentDir.length + 1) : `/${path}`;
 }
 
+/** A content file's path in the project (`contentFile` back), for a drag into Ask Mosim. */
+export function useProjectPath(): (file: string) => string {
+  const contentDir = useProject()?.config.content ?? "mosim";
+  return useCallback(
+    (file) => (file.startsWith("/") ? file.slice(1) : `${contentDir}/${file}`),
+    [contentDir],
+  );
+}
+
 /**
  * How to name an item's file for edits: where the index found it, else (not made yet) where a
  * new one goes ([`newContentFile`]).

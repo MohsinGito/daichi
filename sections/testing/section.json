@@ -1,0 +1,38 @@
+{
+  "$schema": "https://mosim.dev/schema/section.json",
+  "id": "testing",
+  "name": "Testing",
+  "description": "Testing: the user hands over the game and says what to test; a plan agent splits it into small tests, play agents play them through the night and save each problem with a picture, a sort agent checks each problem and plans the fixes, and fix agents make them one by one.",
+  "makes": "",
+  "shows": "Testing",
+  "icon": "bug",
+  "group": "releases",
+  "owns": [".mosim/tests/**"],
+  "direction": [],
+  "jobs": {
+    "plan": {
+      "name": "Plan the tests",
+      "description": "Look at the game and split what the user wants tested into small tests, one file each, each small enough for one agent in one sitting.",
+      "brief": [],
+      "content": false
+    },
+    "play": {
+      "name": "Play a test",
+      "description": "Play one test on the running game and save one file and one picture per problem. Never change the game.",
+      "brief": [],
+      "content": false
+    },
+    "sort": {
+      "name": "Plan the fixes",
+      "description": "Check each problem found against the game plan and the game: sort it a real bug, meant to be, couldn't repeat or needs you, then write the fix plan, one file per fix in the order they go.",
+      "brief": [],
+      "content": false
+    },
+    "fix": {
+      "name": "Make a fix",
+      "description": "Make one fix of the fix plan in the game, play again its problems' steps and the tests it names, and mark each problem fixed or still there.",
+      "brief": [],
+      "content": false
+    }
+  }
+}

@@ -18,7 +18,7 @@ import {
 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { draftKey, useBuildPrefs } from "@/stores/build";
-import { type PlatformTab, platformTabs, railStatus, targetLabel } from "./model";
+import { type PlatformTab, platformTabs, railStatus, targetFile, targetLabel } from "./model";
 
 export const PLATFORM_ICON: Record<PlatformId, IconType> = {
   web: GlobeIcon,
@@ -93,6 +93,7 @@ export function PlatformRail({
               selected={selected && !many}
               active={selected}
               onClick={() => onPlatform(tab.id)}
+              drag={many ? undefined : tab.targets[0]?.target.id}
               menu={
                 <Menu
                   items={items}
@@ -117,7 +118,7 @@ export function PlatformRail({
                       type="button"
                       onClick={() => onTarget(t.target.id)}
                       title={t.target.id}
-                      {...dragRef(`file:.mosim/build/targets/${t.target.id}.target.json`, shown)}
+                      {...dragRef(`file:${targetFile(t.target.id)}`, shown)}
                       className={cn(
                         "flex h-7 items-center gap-2 rounded-[var(--radius-control)] pr-2 pl-9 text-left text-sm text-muted hover:bg-surface-3 hover:text-fg @max-[150px]:pl-3",
                         t.target.id === current && "bg-selected hover:bg-selected-2 text-fg",
@@ -170,6 +171,7 @@ function RailRow({
   active,
   onClick,
   menu,
+  drag,
 }: {
   icon: IconType;
   label: string;
@@ -180,6 +182,8 @@ function RailRow({
   active: boolean;
   onClick: () => void;
   menu: React.ReactNode;
+  /** Its one target's id: the row drags into the chat as that target's file. */
+  drag?: string | undefined;
 }) {
   return (
     <div
@@ -192,6 +196,7 @@ function RailRow({
         type="button"
         onClick={onClick}
         title={`${label} · ${status.word}`}
+        {...(drag ? dragRef(`file:${targetFile(drag)}`, label) : {})}
         className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left"
       >
         <span

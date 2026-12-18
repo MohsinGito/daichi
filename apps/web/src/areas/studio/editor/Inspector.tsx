@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { dragRef, spotRef } from "@/data/attach";
 import { useStudio } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import type { EditClip } from "@/generated/EditClip";
@@ -124,6 +125,11 @@ export function Inspector() {
 function Head({ clip, kind }: { clip: EditClip; kind: string }) {
   const ed = useEditor();
   const still = useClipStill(ed.engine, clip);
+  // Dragged into the agent chat: the clip's entry in the edit's file.
+  const at = find(ed.doc, clip.id);
+  const spot = at
+    ? `/tracks/${at.track}/clips/${ed.doc.tracks[at.track]?.clips.indexOf(at.clip)}`
+    : null;
   const name =
     clip.source.kind === "media"
       ? displayName(clip.source.path)
@@ -135,7 +141,10 @@ function Head({ clip, kind }: { clip: EditClip; kind: string }) {
             ? "Adjustment layer"
             : "Color";
   return (
-    <div className="flex items-center gap-2.5 border-line border-b p-3">
+    <div
+      className="flex items-center gap-2.5 border-line border-b p-3"
+      {...(spot ? dragRef(spotRef(`.mosim/studio/edits/${ed.id}/edit.json`, spot), name) : {})}
+    >
       <span className="grid h-9 w-14 shrink-0 place-items-center overflow-hidden rounded-[5px] bg-surface-2 text-faint">
         {still ? (
           <img
@@ -1156,7 +1165,7 @@ function EditPanel() {
   const clips = doc.tracks.reduce((n, t) => n + t.clips.length, 0);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="border-line border-b p-3">
+      <div className="border-line border-b p-3" {...dragRef(`work:edits/${ed.id}`, doc.name)}>
         <b className="font-semibold text-fg text-sm">This video</b>
         <p className="text-2xs text-faint">
           {secs(docDuration(doc))} · {clips} clip{clips === 1 ? "" : "s"} · pick a clip to change it

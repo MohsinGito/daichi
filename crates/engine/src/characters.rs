@@ -289,8 +289,17 @@ pub fn delete(project: &Project, id: &str) -> Result<()> {
     Ok(())
 }
 
-/// Removes renders (`.mosim/local/anim/<id>/`) of characters that no longer exist.
+/// Removes renders (`.mosim/local/anim/<id>/`) of characters that no longer exist, and films
+/// (`rig/film/`: a move's frames, mp4 and gif) made more than a day ago: `mosim rig film` makes
+/// them again.
 pub fn tidy_renders(project: &Project) {
+    for entry in std::fs::read_dir(characters_dir(project))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        crate::sessions::drop_old_work(&entry.path().join("rig").join("film"));
+    }
     let renders = project.local_dir().join("anim");
     for entry in std::fs::read_dir(&renders).into_iter().flatten().flatten() {
         let path = entry.path();

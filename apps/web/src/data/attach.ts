@@ -26,15 +26,26 @@ export function dragRef(ref: string, label?: string) {
 }
 
 /**
- * A Mosim item dropped on a terminal or a field (`actor:spiky`, `task:t3`), named to the agent by
- * its ref; null for a file (`file:<path>`, which goes in by its path) or anything else.
+ * A Mosim item dropped on a terminal or a field (`actor:spiky`, `task:t3`, one spot in a file:
+ * `file:<path>#L12` or `file:<path>#/json/pointer`), named to the agent by its ref; null for a
+ * whole file (`file:<path>`, which goes in by its path) or anything else.
  */
 export function itemRef(ref: string): string | null {
-  return ref && !ref.startsWith("file:") && /^[a-z]+:\S+$/.test(ref) ? ref : null;
+  if (ref.startsWith("file:") && !ref.includes("#")) return null;
+  return /^[a-z]+:\S/.test(ref) ? ref : null;
 }
 
-/** Puts `ref` (and its name) on a drag. */
+/** A ref to one spot in a project file: a line (`12`) or a JSON pointer (`/steps/2`). */
+export function spotRef(path: string, spot: number | string): string {
+  return `file:${path}#${typeof spot === "number" ? `L${spot}` : spot}`;
+}
+
+/**
+ * Puts `ref` (and its name) on a drag. The innermost thing grabbed wins: a card's picture drags as
+ * the picture, not as the card around it.
+ */
 export function setRef(data: DataTransfer, ref: string, label?: string) {
+  if (data.types.includes(MOSIM_REF)) return;
   data.setData(MOSIM_REF, ref);
   if (label) data.setData(MOSIM_LABEL, label);
   data.effectAllowed = "copyMove";

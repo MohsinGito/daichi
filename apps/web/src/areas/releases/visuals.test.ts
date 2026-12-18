@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Board } from "@/generated/Board";
 import type { Task } from "@/generated/Task";
-import { planStory, subPlan, taskVisuals } from "./visuals";
+import { planStory, subPlan, taskVisuals, writtenParts } from "./visuals";
 
 const board = {
   dir: ".mosim/releases/v0-2/plan",
@@ -86,5 +86,18 @@ describe("plan page", () => {
       { id: "ba", type: "arrow", from: "b", to: "a" },
     ] as unknown as Board["items"];
     expect(planStory(items, []).steps.map((s) => s.item.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("writtenParts", () => {
+  it("cuts a written plan page into its words and the board items it shows", () => {
+    const page =
+      "# Fights\n\nYou tap an attack.\n\n![The fight](board:fight)\n![](board:boss-hp)\nThen you win.";
+    expect(writtenParts(page)).toEqual([
+      { key: "w0", text: "# Fights\n\nYou tap an attack.\n" },
+      { key: "i4", id: "fight", caption: "The fight" },
+      { key: "i5", id: "boss-hp", caption: "" },
+      { key: "w6", text: "Then you win." },
+    ]);
   });
 });

@@ -26,6 +26,30 @@ pub fn split(entry: &str) -> (Option<&str>, &str) {
     }
 }
 
+/// The `@kind:id` refs in a message typed at an agent's prompt (dropped there from Mosim, where a
+/// space in a ref comes as `%20`), in order, each once.
+#[must_use]
+pub fn refs_in(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        let Some(r) = word.trim_start_matches(['(', '"', '\'']).strip_prefix('@') else {
+            continue;
+        };
+        let r = r.trim_end_matches([',', '.', ';', ':', ')', '?', '!', '"', '\'']);
+        let Some((kind, id)) = r.split_once(':') else {
+            continue;
+        };
+        if kind.is_empty() || !kind.bytes().all(|b| b.is_ascii_lowercase()) || id.is_empty() {
+            continue;
+        }
+        let r = r.replace("%20", " ");
+        if !out.contains(&r) {
+            out.push(r);
+        }
+    }
+    out
+}
+
 /// The `Mentioned` block for `refs` (`kind:id[@state]`, or `label<TAB>ref`), empty when there are
 /// none: one line per item, keyed by the `@label` the message uses, with where it is.
 pub fn describe(project: &Project, index: &Index, refs: &[String]) -> Result<String> {
@@ -60,6 +84,7 @@ pub fn describe_under(
         // A game file from Assets: what it is and what uses it.
         if let Some(entry) = raw
             .strip_prefix("file:")
+            .filter(|p| !p.contains('#'))
             .and_then(|p| asset_entry(index, p).transpose())
         {
             let _ = write!(out, "- {head}{}", entry?);
@@ -211,6 +236,33 @@ fn read_json(path: &Path) -> Option<Value> {
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }
 
+/// One place in a file (`file:<path>#<spot>`): a line (`#L12`) and its words, or one value of a
+/// JSON file (`#/steps/2`, a JSON pointer) and what it holds.
+fn file_spot(project: &Project, rel: &str, spot: &str) -> String {
+    let full = project.root().join(rel);
+    let Ok(text) = std::fs::read_to_string(&full) else {
+        return format!(": `{rel}` not found (deleted or not made yet)\n");
+    };
+    if let Some(n) = spot.strip_prefix('L').and_then(|n| n.parse::<usize>().ok()) {
+        let line = text
+            .lines()
+            .nth(n.saturating_sub(1))
+            .unwrap_or_default()
+            .trim();
+        return format!(": line {n} of `{rel}`\n  {}\n", clip(line, MAX_LINE));
+    }
+    let Ok(json) = serde_json::from_str::<Value>(&text) else {
+        return format!(": `{rel}` at `{spot}`\n");
+    };
+    match json.pointer(spot) {
+        Some(v) => format!(
+            ": `{rel}` at `{spot}`\n  {}\n",
+            clip(&v.to_string(), MAX_EXCERPT)
+        ),
+        None => format!(": `{rel}` at `{spot}`: not there any more\n"),
+    }
+}
+
 /// Where a character's or move's files are, beyond its item's own file.
 fn studio_details(project: &Project, kind: &str, id: &str) -> String {
     let mut out = String::new();
@@ -256,12 +308,20 @@ fn studio_details(project: &Project, kind: &str, id: &str) -> String {
 /// `part:<character>/<piece>` and `outfit:<character>/<name>` (from the character's `body.json`),
 /// `demo:<id>[/<move>]` (a demo character or one of its moves), `node:<file>#<pointer>` or
 /// `node:<code line>` (a thing in the running game, from Play's outline), `action:<id>` (a button
-/// in Play › Actions).
+/// in Play › Actions), `work:<rel>` (a Studio work, under `.mosim/studio/`).
 fn studio_entry(project: &Project, raw: &str) -> Option<String> {
     let (kind, rest) = raw.split_once(':')?;
     let mut out = String::new();
     match kind {
+        "work" => {
+            let what = crate::studio::describe_work(project, rest)
+                .unwrap_or_else(|| format!("the Studio work `{rest}`, not found (deleted)"));
+            let _ = writeln!(out, ": {what}");
+        }
         "file" => {
+            if let Some((rel, spot)) = rest.split_once('#') {
+                return Some(file_spot(project, rel, spot));
+            }
             let path = Path::new(rest);
             let full = if path.is_absolute() {
                 path.to_path_buf()
@@ -494,37 +554,234 @@ fn demo_entry(rest: &str) -> String {
     out
 }
 
-/// Something from Study, in a studied game's folder `.mosim/reference/<source>/`: the game
-/// (`study:<source>`), one area of its X-ray (`study:<source>/<area>`), a system
-/// (`study:<source>/system/<id>`), a feel moment (`study:<source>/feel/<name>`) or a decoded table
-/// (`study:<source>/table/<name>`). What the study learned about it, and where to read more.
+/// Something from Study, in a studied game's folder `.mosim/reference/<game>/` (and the folders
+/// of the sources it made, its parts): the game (`study:<game>`), one section of its page
+/// (`study:<game>/<area>`, `characters` included), one list of a section or one thing on it
+/// (`study:<game>/<area>/<list>[/<n>]`: `game/verdicts/0`, `economy/blocks/2`, `loop/facts`), all
+/// it didn't find (`study:<game>/gaps`), what the user picked to bring in (`study:<game>/bring`),
+/// a character (`study:<game>/character/<name>`) or a decoded table (`study:<part>/table/<name>`).
+/// What the study saved about it (`study/`), and where to read more.
 fn study_entry(project: &Project, rest: &str) -> String {
     let (id, what) = rest.split_once('/').unwrap_or((rest, ""));
     let rel = format!(".mosim/reference/{id}");
     let dir = project.root().join(&rel);
-    let Some(source) = read_json(&dir.join("source.json")) else {
+    // An agent-made folder has no `source.json`; Study shows it all the same.
+    let Some(source) =
+        read_json(&dir.join("source.json")).or_else(|| dir.is_dir().then_some(Value::Null))
+    else {
         return format!(": the studied game `{id}`, not found in `{rel}/` (deleted)\n");
     };
     let game = text(&source, "name").unwrap_or_else(|| id.to_owned());
-    let xray = read_json(&dir.join("xray.json")).and_then(|x| x.get("areas").cloned());
+    // The game's folder first, then its parts': the first that has a file wins.
+    let mut dirs = vec![rel.clone()];
+    dirs.extend(
+        source
+            .get("made")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|m| format!(".mosim/reference/{m}")),
+    );
+    let saved = |file: &str| {
+        dirs.iter().find_map(|d| {
+            let path = format!("{d}/study/{file}");
+            read_json(&project.root().join(&path)).map(|v| (path, v))
+        })
+    };
     match what.split_once('/') {
-        None if what.is_empty() => study_game(&dir, &rel, &game, &source, xray.as_ref()),
-        None => study_area(&rel, &game, what, xray.as_ref().and_then(|x| x.get(what))),
-        Some(("system", sys)) => study_system(&dir, &rel, &game, sys),
-        Some(("feel", name)) => {
-            let mut out = format!(
-                ": the feel moment \"{name}\" of the studied game \"{game}\" (Study › Feel), measured from its own files in `{rel}/`\n"
-            );
-            if let Some(m) = by_id(read_json(&dir.join("feel-map.json")), "moments", name) {
-                let _ = writeln!(out, "  in `{rel}/feel-map.json`: {m}");
-            }
-            out
+        None if what.is_empty() => study_game(&dir, &rel, &game, &source, &saved),
+        None if what == "gaps" => study_gaps(project, &game, &dirs),
+        None if what == "bring" => {
+            study_picks(&game, &rel, read_json(&dir.join("picks.json")).as_ref())
+        }
+        None => study_area(&game, what, saved(&format!("{what}.json"))),
+        Some(("character", name)) => {
+            study_character(&game, name, saved("characters.json").as_ref())
         }
         Some(("table", table)) => format!(
-            ": the table `{table}` decoded from the studied game \"{game}\" (Study › Numbers), in `{rel}/tables.db` (SQLite)\n"
+            ": the table `{table}` decoded from the studied game \"{game}\" (Study › See all › Tables), in `{rel}/index/tables.db` (SQLite; `mosim ref table {table} --source {id}`)\n"
         ),
-        Some(_) => format!(": `{what}` of the studied game \"{game}\", in `{rel}/`\n"),
+        Some((area, list)) => study_piece(&game, area, list, saved(&format!("{area}.json"))),
     }
+}
+
+/// Most characters of a one-line summary (a studied game's section, in the game's entry).
+const MAX_LINE: usize = 160;
+
+/// Most things of one list a Study entry quotes; the rest are in its file.
+const MAX_STUDY_LIST: usize = 6;
+
+/// `s` cut to `max` characters, with `…` when cut.
+fn clip(s: &str, max: usize) -> String {
+    let mut cut: String = s.chars().take(max).collect();
+    if cut.len() < s.len() {
+        cut.push('…');
+    }
+    cut
+}
+
+/// One thing of a study's list, in a line: a fact's words and source, a drawing's kind and title
+/// with what it holds, anything else as it was written.
+fn study_line(list: &str, v: &Value) -> String {
+    if let Some(s) = v.as_str() {
+        return clip(s, MAX_EXCERPT);
+    }
+    if let Some(words) = text(v, "text") {
+        let kind = text(v, "kind").map(|k| match k.as_str() {
+            "good" => "does well".to_owned(),
+            "bad" => "gets wrong".to_owned(),
+            _ => k,
+        });
+        let cite = text(v, "cite").filter(|c| !c.is_empty());
+        let notes: Vec<String> = [kind, text(v, "how"), cite].into_iter().flatten().collect();
+        return if notes.is_empty() {
+            clip(&words, MAX_EXCERPT)
+        } else {
+            format!("{} ({})", clip(&words, MAX_EXCERPT), notes.join("; "))
+        };
+    }
+    if list == "blocks"
+        && let Some(kind) = text(v, "type")
+    {
+        let title = text(v, "title")
+            .map(|t| format!(" \"{t}\""))
+            .unwrap_or_default();
+        return format!("{kind}{title}: {}", clip(&v.to_string(), MAX_EXCERPT));
+    }
+    clip(&v.to_string(), MAX_EXCERPT)
+}
+
+/// One list of a studied game's section (`verdicts` of `game`, `blocks` of `economy`), or one
+/// thing on it: what it says, and where it is in the file.
+fn study_piece(game: &str, area: &str, list: &str, saved: Option<(String, Value)>) -> String {
+    let (list, n) = match list.split_once('/') {
+        Some((l, n)) => (l, n.parse::<usize>().ok()),
+        None => (list, None),
+    };
+    let of = if area == "game" {
+        format!("the studied game \"{game}\" (Study)")
+    } else {
+        format!("the {area} of the studied game \"{game}\" (Study)")
+    };
+    let Some((path, v)) = saved else {
+        return format!(": the {list} of {of}, not studied yet\n");
+    };
+    // Drawings as the page shows them: one the page couldn't draw isn't counted.
+    let items: Vec<Value> = if list == "blocks" {
+        v.as_object()
+            .map(|o| crate::blocks::blocks_of(o, &path, &mut Vec::new()))
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|b| serde_json::to_value(b).ok())
+            .collect()
+    } else {
+        match v.get(list) {
+            Some(Value::Array(items)) => items.clone(),
+            // One value (`madeFor`): what it says.
+            Some(one) if n.is_none() => {
+                return format!(
+                    ": the {list} of {of}, in `{path}`\n  {}\n",
+                    study_line(list, one)
+                );
+            }
+            _ => Vec::new(),
+        }
+    };
+    if let Some(n) = n {
+        let one = match list {
+            "blocks" => "drawing",
+            "facts" => "fact",
+            "verdicts" => "verdict",
+            "stats" => "number",
+            "missing" => "thing not found yet",
+            _ => list,
+        };
+        let Some(item) = items.get(n) else {
+            return format!(
+                ": {one} {} of {of}, in `{path}`: not there any more\n",
+                n + 1
+            );
+        };
+        return format!(
+            ": {one} {} of {of}, in `{path}` (`{list}[{n}]`)\n  {}\n",
+            n + 1,
+            study_line(list, item)
+        );
+    }
+    let mut out = format!(": the {list} of {of} ({}), in `{path}`\n", items.len());
+    for item in items.iter().take(MAX_STUDY_LIST) {
+        let _ = writeln!(out, "  - {}", study_line(list, item));
+    }
+    if items.len() > MAX_STUDY_LIST {
+        let _ = writeln!(out, "  … {} more there", items.len() - MAX_STUDY_LIST);
+    }
+    out
+}
+
+/// Everything the study looked for in a game and didn't find, section by section.
+fn study_gaps(project: &Project, game: &str, dirs: &[String]) -> String {
+    let mut out = format!(
+        ": what the study of \"{game}\" looked for and didn't find (Study › Not found yet)\n"
+    );
+    let mut seen = Vec::new();
+    for d in dirs {
+        let study = project.root().join(d).join("study");
+        let mut files: Vec<_> = std::fs::read_dir(&study)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e == "json"))
+            .collect();
+        files.sort();
+        for file in files {
+            let Some(area) = file.file_stem().and_then(|s| s.to_str()).map(str::to_owned) else {
+                continue;
+            };
+            if seen.contains(&area) {
+                continue;
+            }
+            let missing: Vec<String> = read_json(&file)
+                .and_then(|v| v.get("missing").and_then(Value::as_array).cloned())
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|m| m.as_str().map(str::to_owned))
+                .collect();
+            if !missing.is_empty() {
+                let _ = writeln!(
+                    out,
+                    "  {area} (`{d}/study/{area}.json`): {}",
+                    missing.join("; ")
+                );
+            }
+            seen.push(area);
+        }
+    }
+    out
+}
+
+/// What the user picked to bring from a studied game into theirs, area by area.
+fn study_picks(game: &str, rel: &str, picks: Option<&Value>) -> String {
+    let picked: Vec<String> = picks
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(area, pick)| Some(format!("{area}: {}", pick.as_str()?)))
+        .collect();
+    let mut out = format!(
+        ": what to bring from the studied game \"{game}\" into this game (Study › Bring to my game), in `{rel}/picks.json`\n"
+    );
+    if picked.is_empty() {
+        out.push_str("  nothing picked yet\n");
+    } else {
+        let _ = writeln!(
+            out,
+            "  {} (copy: take its exact numbers and timings; idea: learn from it, make our own; skip: leave it out)",
+            picked.join(", ")
+        );
+    }
+    out
 }
 
 /// A string field of a JSON object.
@@ -532,17 +789,15 @@ fn text(v: &Value, key: &str) -> Option<String> {
     v.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
-/// The entry of `doc[list]` whose `id` is `id`.
-fn by_id(doc: Option<Value>, list: &str, id: &str) -> Option<Value> {
-    doc?.get(list)?
-        .as_array()?
-        .iter()
-        .find(|e| text(e, "id").as_deref() == Some(id))
-        .cloned()
-}
-
-/// A studied game: its folder, where it came from, and one line per area its X-ray learned.
-fn study_game(dir: &Path, rel: &str, game: &str, source: &Value, xray: Option<&Value>) -> String {
+/// A studied game: its folder, where it came from, its pitch and one line per section the study
+/// wrote.
+fn study_game(
+    dir: &Path,
+    rel: &str,
+    game: &str,
+    source: &Value,
+    saved: &dyn Fn(&str) -> Option<(String, Value)>,
+) -> String {
     let mut out = format!(
         ": the studied game \"{game}\" (Study), folder `{rel}/` — {}\n",
         listing(dir).join(", ")
@@ -555,26 +810,44 @@ fn study_game(dir: &Path, rel: &str, game: &str, source: &Value, xray: Option<&V
     if !from.is_empty() {
         let _ = writeln!(out, "  from {}", from.join("; "));
     }
-    for (name, a) in xray.and_then(Value::as_object).into_iter().flatten() {
-        if let Some(summary) = text(a, "summary").filter(|s| !s.is_empty()) {
-            let _ = writeln!(out, "  {name}: {summary}");
+    if let Some(pitch) = saved("game.json").and_then(|(_, g)| text(&g, "pitch")) {
+        let _ = writeln!(out, "  {}", clip(&pitch, MAX_EXCERPT));
+    }
+    for area in [
+        "loop",
+        "economy",
+        "progression",
+        "look",
+        "ui",
+        "feel",
+        "audio",
+        "story",
+        "monetization",
+    ] {
+        if let Some(summary) = saved(&format!("{area}.json"))
+            .and_then(|(_, a)| text(&a, "summary"))
+            .filter(|s| !s.is_empty())
+        {
+            let _ = writeln!(out, "  {area}: {}", clip(&summary, MAX_LINE));
         }
     }
-    let _ = writeln!(out, "  its X-ray with facts and sources: `{rel}/xray.json`");
+    let _ = writeln!(
+        out,
+        "  what the study saved, section by section: `{rel}/study/` (`mosim ref page {}`)",
+        rel.rsplit('/').next().unwrap_or(rel)
+    );
     out
 }
 
-/// One area of a studied game's X-ray: its summary, each fact with its source, what wasn't found.
-fn study_area(rel: &str, game: &str, what: &str, area: Option<&Value>) -> String {
-    let mut out = format!(
-        ": the {what} of the studied game \"{game}\" (Study › X-ray), in `{rel}/xray.json` (areas.{what})\n"
-    );
-    let Some(a) = area else {
-        let _ = writeln!(out, "  not studied yet; what tools found is in `{rel}/`");
-        return out;
+/// One section of a studied game's page: its summary, each fact with its source, its drawings,
+/// what wasn't found.
+fn study_area(game: &str, what: &str, saved: Option<(String, Value)>) -> String {
+    let Some((path, a)) = saved else {
+        return format!(": the {what} of the studied game \"{game}\" (Study), not studied yet\n");
     };
-    if let Some(summary) = text(a, "summary").filter(|s| !s.is_empty()) {
-        let _ = writeln!(out, "  {summary}");
+    let mut out = format!(": the {what} of the studied game \"{game}\" (Study), in `{path}`\n");
+    if let Some(summary) = text(&a, "summary").filter(|s| !s.is_empty()) {
+        let _ = writeln!(out, "  {}", clip(&summary, MAX_EXCERPT));
     }
     let list = |k: &str| {
         a.get(k)
@@ -582,55 +855,55 @@ fn study_area(rel: &str, game: &str, what: &str, area: Option<&Value>) -> String
             .cloned()
             .unwrap_or_default()
     };
-    for f in list("facts") {
-        let Some(line) = f.as_str().map(str::to_owned).or_else(|| text(&f, "text")) else {
-            continue;
-        };
-        match text(&f, "cite") {
-            Some(cite) => _ = writeln!(out, "  - {line} ({cite})"),
-            None => _ = writeln!(out, "  - {line}"),
-        }
+    let facts = list("facts");
+    for f in facts.iter().take(MAX_STUDY_LIST) {
+        let _ = writeln!(out, "  - {}", study_line("facts", f));
     }
-    for m in list("missing") {
-        if let Some(m) = m.as_str() {
-            let _ = writeln!(out, "  not measured: {m}");
-        }
+    if facts.len() > MAX_STUDY_LIST {
+        let _ = writeln!(out, "  … {} more facts there", facts.len() - MAX_STUDY_LIST);
+    }
+    let drawn: Vec<String> = list("blocks")
+        .iter()
+        .filter_map(|b| {
+            let kind = text(b, "type")?;
+            Some(match text(b, "title") {
+                Some(t) => format!("{kind} \"{t}\""),
+                None => kind,
+            })
+        })
+        .collect();
+    if !drawn.is_empty() {
+        let _ = writeln!(out, "  drawn as: {}", drawn.join(", "));
+    }
+    let missing: Vec<String> = list("missing")
+        .iter()
+        .filter_map(|m| m.as_str().map(str::to_owned))
+        .collect();
+    if !missing.is_empty() {
+        let _ = writeln!(out, "  not found yet: {}", missing.join("; "));
     }
     out
 }
 
-/// A system of a studied game: how it works, its tables, and the study's page on it.
-fn study_system(dir: &Path, rel: &str, game: &str, sys: &str) -> String {
-    let found = by_id(read_json(&dir.join("routes.json")), "systems", sys);
-    let field = |k: &str| {
-        found
-            .as_ref()
-            .and_then(|s| text(s, k))
-            .filter(|s| !s.is_empty())
-    };
-    let name = field("name").unwrap_or_else(|| sys.to_owned());
-    let mut out =
-        format!(": the system \"{name}\" of the studied game \"{game}\" (Study › Systems)\n");
-    if let Some(how) = field("how") {
-        let _ = writeln!(out, "  {how}");
-    }
-    let tables: Vec<&str> = found
-        .as_ref()
-        .and_then(|s| s.get("tables")?.as_array())
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect();
-    if !tables.is_empty() {
-        let _ = writeln!(
-            out,
-            "  tables: {} (in `{rel}/tables.db`)",
-            tables.join(", ")
+/// A character of a studied game's roster.
+fn study_character(game: &str, name: &str, saved: Option<&(String, Value)>) -> String {
+    let found = saved.and_then(|(path, r)| {
+        let c = r
+            .get("characters")?
+            .as_array()?
+            .iter()
+            .find(|c| text(c, "name").as_deref() == Some(name))?;
+        Some((path, c))
+    });
+    let Some((path, c)) = found else {
+        return format!(
+            ": the character \"{name}\" of the studied game \"{game}\" (Study › Characters)\n"
         );
-    }
-    if dir.join("systems").join(format!("{sys}.md")).is_file() {
-        let _ = writeln!(out, "  the study's page on it: `{rel}/systems/{sys}.md`");
-    }
+    };
+    let mut out = format!(
+        ": the character \"{name}\" of the studied game \"{game}\" (Study › Characters), in `{path}`\n"
+    );
+    let _ = writeln!(out, "  {}", clip(&c.to_string(), MAX_EXCERPT));
     out
 }
 
@@ -740,11 +1013,7 @@ fn excerpt(project: &Project, item: &Item) -> Option<String> {
     if words.is_empty() {
         return None;
     }
-    let mut cut: String = words.chars().take(MAX_EXCERPT).collect();
-    if cut.len() < words.len() {
-        cut.push('…');
-    }
-    Some(cut)
+    Some(clip(&words, MAX_EXCERPT))
 }
 
 #[cfg(test)]
@@ -854,52 +1123,129 @@ mod tests {
             mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
                 .unwrap();
         let game = project.meta_dir().join("reference").join("rocks");
-        std::fs::create_dir_all(game.join("systems")).unwrap();
+        std::fs::create_dir_all(game.join("study")).unwrap();
         std::fs::write(
             game.join("source.json"),
             r#"{ "name": "Rocks", "origin": "store" }"#,
         )
         .unwrap();
         std::fs::write(
-            game.join("xray.json"),
-            r#"{ "areas": { "economy": { "summary": "Stars earned, gems bought.",
-                 "facts": [ { "text": "Cheapest hat 200 stars", "cite": "TbHat" }, "Gems cost money" ],
-                 "missing": ["Top hat time"] } } }"#,
+            game.join("study/game.json"),
+            r#"{ "pitch": "Hats for rocks.", "madeFor": "Kids who like hats",
+                 "verdicts": [ { "kind": "good", "text": "Hats feel earned", "how": "seen in play", "cite": "shots/2.png" } ] }"#,
         )
         .unwrap();
         std::fs::write(
-            game.join("routes.json"),
-            r#"{ "systems": [ { "id": "shop", "name": "Shop", "how": "Hats for stars.", "tables": ["TbHat"] } ] }"#,
+            game.join("study/economy.json"),
+            r#"{ "summary": "Stars earned, gems bought.",
+                 "facts": [ { "text": "Cheapest hat 200 stars", "cite": "TbHat" }, "Gems cost money" ],
+                 "blocks": [ { "type": "flow", "title": "Stars", "sources": 3 },
+                             { "type": "rows", "title": "Prices", "rows": [] } ],
+                 "missing": ["Top hat time"] }"#,
         )
         .unwrap();
-        std::fs::write(game.join("systems").join("shop.md"), "# Shop").unwrap();
+        std::fs::write(
+            game.join("study/characters.json"),
+            r#"{ "characters": [ { "name": "Pebble Boy", "tags": { "role": "player" } } ] }"#,
+        )
+        .unwrap();
+        std::fs::write(game.join("picks.json"), r#"{ "economy": "copy" }"#).unwrap();
 
         let whole = studio_entry(&project, "study:rocks").unwrap();
         assert!(
             whole.contains("\"Rocks\"")
+                && whole.contains("Hats for rocks.")
                 && whole.contains("economy: Stars earned, gems bought.")
-                && whole.contains("`.mosim/reference/rocks/xray.json`"),
+                && whole.contains("`.mosim/reference/rocks/study/`"),
             "{whole}"
         );
         let area = studio_entry(&project, "study:rocks/economy").unwrap();
         assert!(
             area.contains("- Cheapest hat 200 stars (TbHat)")
                 && area.contains("- Gems cost money")
-                && area.contains("not measured: Top hat time"),
+                && area.contains("drawn as: flow \"Stars\"")
+                && area.contains("not found yet: Top hat time"),
             "{area}"
         );
-        let system = studio_entry(&project, "study:rocks/system/shop").unwrap();
+        // One thing on the page: where it is in its file, and what it says.
+        let verdict = studio_entry(&project, "study:rocks/game/verdicts/0").unwrap();
         assert!(
-            system.contains("\"Shop\"")
-                && system.contains("Hats for stars.")
-                && system.contains("tables: TbHat")
-                && system.contains("`.mosim/reference/rocks/systems/shop.md`"),
-            "{system}"
+            verdict.contains("`.mosim/reference/rocks/study/game.json` (`verdicts[0]`)")
+                && verdict.contains("Hats feel earned (does well; seen in play; shots/2.png)"),
+            "{verdict}"
+        );
+        // Drawings count as the page shows them: the flow above can't be drawn.
+        let drawing = studio_entry(&project, "study:rocks/economy/blocks/0").unwrap();
+        assert!(
+            drawing.contains("drawing 1 of the economy") && drawing.contains("rows \"Prices\""),
+            "{drawing}"
+        );
+        let facts = studio_entry(&project, "study:rocks/economy/facts").unwrap();
+        assert!(
+            facts.contains("facts of the economy") && facts.contains("(2)"),
+            "{facts}"
+        );
+        let gaps = studio_entry(&project, "study:rocks/gaps").unwrap();
+        assert!(
+            gaps.contains("economy (`.mosim/reference/rocks/study/economy.json`): Top hat time"),
+            "{gaps}"
+        );
+        let bring = studio_entry(&project, "study:rocks/bring").unwrap();
+        assert!(bring.contains("economy: copy"), "{bring}");
+        let made_for = studio_entry(&project, "study:rocks/game/madeFor").unwrap();
+        assert!(made_for.contains("  Kids who like hats"), "{made_for}");
+        let pebble = studio_entry(&project, "study:rocks/character/Pebble Boy").unwrap();
+        assert!(pebble.contains("\"role\":\"player\""), "{pebble}");
+        let table = studio_entry(&project, "study:rocks/table/TbHat").unwrap();
+        assert!(
+            table.contains("`.mosim/reference/rocks/index/tables.db`"),
+            "{table}"
         );
         assert!(
             studio_entry(&project, "study:gone")
                 .unwrap()
                 .contains("not found")
         );
+    }
+
+    #[test]
+    fn refs_dropped_at_a_prompt_are_read_back() {
+        assert_eq!(
+            refs_in("see @study:rocks/character/Pebble%20Boy, and (@task:t3). mail a@b:c @nope"),
+            vec!["study:rocks/character/Pebble Boy", "task:t3"]
+        );
+    }
+
+    #[test]
+    fn a_dragged_studio_work_says_what_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let project =
+            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+                .unwrap();
+        let gone = studio_entry(&project, "work:shots/a.png").unwrap();
+        assert!(gone.contains("not found"), "{gone}");
+    }
+
+    #[test]
+    fn a_spot_in_a_file_says_what_is_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let project =
+            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+                .unwrap();
+        std::fs::write(
+            dir.path().join("t.json"),
+            r#"{ "steps": [ "a", { "id": "zip" } ] }"#,
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("a.ts"), "one\n  const speed = 3;\n").unwrap();
+        let step = studio_entry(&project, "file:t.json#/steps/1").unwrap();
+        assert!(step.contains(r#"{"id":"zip"}"#), "{step}");
+        let line = studio_entry(&project, "file:a.ts#L2").unwrap();
+        assert!(
+            line.contains("line 2 of `a.ts`\n  const speed = 3;"),
+            "{line}"
+        );
+        let gone = studio_entry(&project, "file:t.json#/steps/9").unwrap();
+        assert!(gone.contains("not there any more"), "{gone}");
     }
 }

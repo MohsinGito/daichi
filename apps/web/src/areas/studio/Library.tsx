@@ -46,6 +46,7 @@ import { coreUrls, fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
 import { NewDot, NewMark, useHasNew } from "@/news";
 import { useApp } from "@/stores/app";
+import { PictureCard } from "../shared/PictureCard";
 import { cardArt, makeWithAgent, openInStudio, useStudioFormats } from "./formats";
 import { clock, type OpenFile, openKind, useLastPage, useStudioTabs } from "./items";
 import { MakeBox } from "./MakeBox";
@@ -356,7 +357,14 @@ export function Library({ onOpen }: { onOpen: (m: StudioMedia) => void }) {
                     )}
                   >
                     {g.formats.map((f) => (
-                      <MakeCard key={f.id} format={f} big={g.big} onClick={() => void make(f)} />
+                      <PictureCard
+                        key={f.id}
+                        art={cardArt(f.id)}
+                        name={f.name}
+                        summary={f.summary}
+                        big={g.big}
+                        onClick={() => void make(f)}
+                      />
                     ))}
                   </div>
                 </div>
@@ -479,46 +487,6 @@ function makeGroups(formats: StudioFormat[]) {
   }));
   groups.push({ label: "More", big: false, formats: formats.filter((f) => !known.has(f.id)) });
   return groups.filter((g) => g.formats.length > 0);
-}
-
-/** A format: its illustrated picture filling the card, the name and one line on top. */
-function MakeCard({
-  format: f,
-  big,
-  onClick,
-}: {
-  format: StudioFormat;
-  big: boolean;
-  onClick: () => void;
-}) {
-  const art = cardArt(f.id);
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "group relative isolate overflow-hidden rounded-[var(--radius-sheet)] bg-surface text-left ring-1 ring-line",
-        "transition-[transform,box-shadow] duration-[var(--dur-panel)] ease-[var(--ease-out)]",
-        "hover:-translate-y-0.5 hover:shadow-[var(--shadow)] hover:ring-line-2 focus-visible:ring-2 focus-visible:ring-iris",
-        big ? "aspect-[16/9]" : "aspect-[4/3]",
-      )}
-    >
-      {art ? (
-        <img
-          src={art}
-          alt=""
-          className="-z-10 absolute inset-0 size-full object-cover transition-transform duration-[var(--dur-panel)] ease-[var(--ease-out)] group-hover:scale-[1.05]"
-        />
-      ) : null}
-      <div className="-z-10 absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-chrome/95 via-chrome/60 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 grid gap-0.5 p-3">
-        <span className={cn("truncate font-semibold text-fg", big ? "text-base" : "text-sm")}>
-          {f.name}
-        </span>
-        <span className="truncate text-muted text-xs">{f.summary}</span>
-      </div>
-    </button>
-  );
 }
 
 /** "Start empty": a blank picture or video, as a card beside the formats. */

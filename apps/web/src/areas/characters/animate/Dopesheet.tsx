@@ -1,5 +1,6 @@
 import type { CurveChannel } from "@mosim/runtime/rig";
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
+import { dragRef, spotRef } from "@/data/attach";
 import { Button, ContextMenu, IconButton, type MenuItem, PanelHead, Select, Slider } from "@/kit";
 import {
   ActivityIcon,
@@ -52,6 +53,8 @@ export interface SheetKey {
 export interface SheetRow {
   id: string;
   label: string;
+  /** What its label drags into Ask Mosim as. */
+  drag?: string | undefined;
   /** Whole frames where a pose or a layer moves it (they move with their pose). */
   fixed: number[];
   /** Its own keys. */
@@ -123,6 +126,7 @@ const EFFECT_TONE: Record<EffectKind, string> = {
  * one line per channel. The transport sits in the character's bar.
  */
 export function Dopesheet({
+  file,
   fps,
   total,
   frame,
@@ -150,6 +154,8 @@ export function Dopesheet({
   onMoveEffect,
   onAddEffect,
 }: {
+  /** The move's file (the Poses and Beats labels drag in as their lists in it). */
+  file: string;
   fps: number;
   /** Frames. */
   total: number;
@@ -301,7 +307,10 @@ export function Dopesheet({
               className={cn(labelCls, "flex-col items-start justify-center gap-0.5")}
               style={{ width: LABEL }}
             >
-              <span className="flex w-full items-center gap-2">
+              <span
+                className="flex w-full items-center gap-2"
+                {...dragRef(spotRef(file, "/poses"), "Poses")}
+              >
                 <span className="size-2 rotate-45 rounded-[1px] border border-accent" />
                 <span className="text-sm font-semibold text-fg">Poses</span>
                 <span className="ml-auto font-mono text-2xs text-faint">{poses.length}</span>
@@ -430,7 +439,11 @@ export function Dopesheet({
 
           {/* Beats */}
           <div className={cn(rowCls, "h-7")}>
-            <div className={labelCls} style={{ width: LABEL }}>
+            <div
+              className={labelCls}
+              style={{ width: LABEL }}
+              {...dragRef(spotRef(file, "/beats"), "Beats")}
+            >
               <ZapIcon className="size-3.5 text-iris" aria-hidden />
               <span className="text-xs font-semibold text-fg">Beats</span>
               <span className="ml-auto font-mono text-2xs text-faint">{effects.length}</span>
@@ -717,6 +730,7 @@ const JointRows = memo(function JointRows({
                   type="button"
                   aria-pressed={on}
                   onClick={() => onSelect(on ? null : r.id)}
+                  {...(r.drag ? dragRef(r.drag, r.label) : {})}
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
                   <span

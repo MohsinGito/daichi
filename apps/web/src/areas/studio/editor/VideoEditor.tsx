@@ -467,6 +467,7 @@ export default function VideoEditor({
     () =>
       doc && projectId
         ? {
+            id,
             doc,
             engine,
             project: projectId,
@@ -503,6 +504,7 @@ export default function VideoEditor({
       freeze,
       saveFrame,
       kindOf,
+      id,
     ],
   );
 

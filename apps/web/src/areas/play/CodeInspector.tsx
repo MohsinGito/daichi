@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useHandConflicts } from "@/areas/shared/HandConflicts";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -478,7 +479,14 @@ function BehaviorPanel({
       title={behavior.class}
       meta={
         site ? (
-          <code className="selectable truncate font-mono text-2xs text-faint" title={site}>
+          <code
+            {...dragRef(
+              spotRef(site.split(":").slice(0, -2).join(":"), Number(site.split(":").at(-2))),
+              behavior.class,
+            )}
+            className="selectable truncate font-mono text-2xs text-faint"
+            title={site}
+          >
             {shortSite(site)}
           </code>
         ) : (

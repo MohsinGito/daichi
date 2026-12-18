@@ -401,7 +401,7 @@ export function SceneEditor({
       value: "lint",
       label: "Lint",
       badge: countBadge(lint.length, "warn"),
-      body: <LintList issues={lint} onSelect={(id) => select(id)} />,
+      body: <LintList issues={lint} tree={scene?.tree} onSelect={(id) => select(id)} />,
     },
   ];
   const [tab, setTab] = useState(all[0]?.value ?? "lint");
