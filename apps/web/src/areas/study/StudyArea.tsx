@@ -1,40 +1,46 @@
-import { useEffect } from "react";
-import { toast } from "sonner";
-import { rpc } from "@/data/core";
-import { useIntake, useProjectId } from "@/data/project";
+import { useEffect, useState } from "react";
+import { useIntake, useProjectId, useStudy } from "@/data/project";
 import { AreaHeader, Button, Skeleton } from "@/kit";
-import { GamepadIcon } from "@/kit/icons";
+import { ArrowLeft, GamepadIcon, Search, Send } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { CopyStep } from "../game/start/Copy";
+import { ToolsNeeded } from "../game/start/Tools";
 import { OpenTabs } from "../shared/OpenTabs";
 import { routeTabs } from "../shared/routeTabs";
 import { BringPrompt, StudyBar } from "./BringPrompt";
 import { GamePage } from "./GamePage";
-import { gamesOf, parseRoute } from "./model";
-import { Shelf } from "./Shelf";
+import { Home } from "./Home";
+import { Library } from "./library/Library";
+import { allPath, parseRoute } from "./model";
+import { Lightbox } from "./parts";
 
-/** Study's open tabs, per project: each game opened from the home keeps a tab (key: its source id). */
+/** Study's open tabs, per project: each game opened from the home keeps a tab (key: its id). */
 const useStudyTabs = routeTabs("mosim.study.tabs");
 
 /**
- * The Study area (route `study`, `docs/plans/study.md`): taking other games apart. A home with your
- * games (`#/study`) and Bring a game (`#/study/bring`, one prompt), with each game opened as a tab
- * beside it, like Studio and Animation (`#/study/game/<source>/<tab>`: its X-ray, screens, characters, systems, numbers, feel, and Bring to my game). Each job starts a
- * fresh study agent on the side; every page fills in as it learns.
+ * The Study area (route `study`, `docs/plans/study.md`): taking other games apart. Your games
+ * (`#/study`) and Bring a game (`#/study/bring`), each game opened as a tab beside them: one page
+ * to scroll (`#/study/game/<game>`) and everything it has (`#/study/game/<game>/all`). Each job
+ * starts a fresh study agent on the side; the pages fill in as it learns.
  */
 export default function StudyArea() {
   const intake = useIntake();
+  const study = useStudy();
   const projectId = useProjectId();
   const path = useApp((s) => s.route.path);
   const navigate = useApp((s) => s.navigate);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const tabs = useStudyTabs((s) => (projectId ? s.open[projectId] : undefined)) ?? [];
-  const games = intake ? gamesOf(intake.sources) : undefined;
+  const games = study?.games;
   let route = parseRoute(path);
-  if (route.page === "shelf" && games?.length === 0 && !intake?.study) route = { page: "bring" };
-  const asked = route.page === "game" ? route.source : undefined;
-  const game = asked ? games?.find((g) => g.id === asked) : undefined;
-  if (route.page === "game" && games && !game) route = { page: "shelf" };
-  const openKey = game?.id;
+  if (route.page === "home" && games?.length === 0 && !intake?.study) route = { page: "bring" };
+  const asked = route.page === "game" || route.page === "all" ? route.game : undefined;
+  // A part of a game (the app fetched from its store page) opens as the game.
+  const card = asked
+    ? games?.find((g) => g.id === asked || g.parts.some((p) => p.id === asked))
+    : undefined;
+  if ((route.page === "game" || route.page === "all") && games && !card) route = { page: "home" };
+  const openKey = card?.id;
 
   // What's opened gets its tab, which remembers the page it's on.
   const pathKey = path.join("/");
@@ -49,8 +55,8 @@ export default function StudyArea() {
       if (!games.some((g) => g.id === t.key)) useStudyTabs.getState().remove(projectId, t.key);
   }, [projectId, games]);
 
-  if (intake === undefined || !games) return <Skeleton lines={6} className="p-8" />;
-  if (intake === null) return null;
+  if (intake === undefined || study === undefined) return <Skeleton lines={6} className="p-8" />;
+  if (intake === null || study === null) return null;
 
   const closeTab = (key: string) => {
     if (!projectId) return;
@@ -59,6 +65,10 @@ export default function StudyArea() {
     if (key !== openKey) return;
     const next = tabs[i + 1] ?? tabs[i - 1];
     navigate("study", next && next.key !== key ? next.path : []);
+  };
+  const toBring = () => {
+    navigate("study", ["game", card?.id ?? "", "bring"]);
+    document.getElementById("s-bring")?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
@@ -71,58 +81,68 @@ export default function StudyArea() {
             onHome={() => navigate("study", [])}
             tabs={tabs.map((t) => ({
               key: t.key,
-              label: games.find((g) => g.id === t.key)?.name ?? t.key,
+              label: games?.find((g) => g.id === t.key)?.name ?? t.key,
               icon: GamepadIcon,
               on: t.key === openKey,
               onClick: () => navigate("study", t.path),
               onClose: () => closeTab(t.key),
+              drag: `study:${t.key}`,
             }))}
           />
         }
         actions={
-          route.page === "game" && game ? (
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => navigate("study", ["game", game.id, "copy"])}
-            >
-              Bring to my game
-            </Button>
-          ) : undefined
+          <>
+            <ToolsNeeded intake={intake} open={toolsOpen} onOpenChange={setToolsOpen} />
+            {route.page === "game" && card ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={Search}
+                  onClick={() => navigate("study", allPath(card.id))}
+                >
+                  See all
+                </Button>
+                <Button size="sm" variant="primary" icon={Send} onClick={toBring}>
+                  Bring to my game
+                </Button>
+              </>
+            ) : route.page === "all" && card ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={ArrowLeft}
+                onClick={() => navigate("study", ["game", card.id])}
+              >
+                Back to the page
+              </Button>
+            ) : null}
+          </>
         }
       />
-      {route.page === "game" && game ? (
-        <GamePage intake={intake} game={game} tab={route.tab} area={route.area} />
+      {route.page === "game" && card ? (
+        <GamePage key={card.id} card={card} intake={intake} section={route.section} />
+      ) : route.page === "all" && card ? (
+        <Library
+          key={card.id}
+          game={card.id}
+          stamp={card.stamp}
+          {...(route.kind ? { kind: route.kind } : {})}
+          {...(route.item ? { item: route.item } : {})}
+        />
       ) : route.page === "bring" ? (
-        <BringPrompt intake={intake} />
+        <BringPrompt />
       ) : route.page === "ours" ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <CopyStep intake={intake} onProceed={() => navigate("design", [])} />
         </div>
       ) : (
         <>
-          <Shelf intake={intake} />
+          <Home study={study} intake={intake} onTools={() => setToolsOpen(true)} />
           <StudyBar />
         </>
       )}
+      <Lightbox />
     </div>
   );
-}
-
-/**
- * Starts a fresh study session for one job (`message`), or to study everything when unset.
- * Every Study button gets its own session; replies in the dock go to the open one.
- */
-export async function tellStudy(project: string | null, message?: string) {
-  if (!project) return;
-  try {
-    await rpc("intake.study", { project, ...(message ? { message } : {}) });
-  } catch (e) {
-    toast.error((e as Error).message);
-  }
-}
-
-/** How the agent is told about one game: its name and where its folder is. */
-export function gameRef(game: { id: string; name: string }): string {
-  return `${game.name} (\`.mosim/reference/${game.id}/\`)`;
 }

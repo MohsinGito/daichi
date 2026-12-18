@@ -374,23 +374,25 @@ function Overview({
       )}
       {pick ? (
         <Card className="overflow-hidden">
-          <CardHead
-            title={`${names.get(pick) ?? pick} by day`}
-            badge={<Badge tone="info">Simulated</Badge>}
-            description="What the simulated player holds at the end of each day"
-            actions={
-              <Segmented<"chart" | "numbers">
-                value={asTable ? "numbers" : "chart"}
-                onChange={(v) => setAsTable(v === "numbers")}
-                size="sm"
-                label="Show as"
-                options={[
-                  { value: "chart", label: "Chart" },
-                  { value: "numbers", label: "Numbers" },
-                ]}
-              />
-            }
-          />
+          <div {...dragRef(`currency:${pick}`, `${names.get(pick) ?? pick} by day`)}>
+            <CardHead
+              title={`${names.get(pick) ?? pick} by day`}
+              badge={<Badge tone="info">Simulated</Badge>}
+              description="What the simulated player holds at the end of each day"
+              actions={
+                <Segmented<"chart" | "numbers">
+                  value={asTable ? "numbers" : "chart"}
+                  onChange={(v) => setAsTable(v === "numbers")}
+                  size="sm"
+                  label="Show as"
+                  options={[
+                    { value: "chart", label: "Chart" },
+                    { value: "numbers", label: "Numbers" },
+                  ]}
+                />
+              }
+            />
+          </div>
           <div className="grid grid-cols-[minmax(0,1fr)_240px]">
             <div className="min-w-0 px-2 py-2">
               <DayChart
@@ -407,11 +409,13 @@ function Overview({
       ) : null}
       <div className="grid gap-3 md:grid-cols-2">
         <Card className="overflow-hidden">
-          <CardHead
-            title="Earn"
-            description="Where currencies come from"
-            actions={<AllLink count={sources.length} onClick={() => onOpen("sources")} />}
-          />
+          <div {...dragRef(economyFile(data, "sources.json"), "Earn")}>
+            <CardHead
+              title="Earn"
+              description="Where currencies come from"
+              actions={<AllLink count={sources.length} onClick={() => onOpen("sources")} />}
+            />
+          </div>
           {sources.length === 0 ? (
             <p className="p-3.5 text-sm text-muted">
               Nothing gives currency yet. Add a source in Earn.
@@ -435,11 +439,13 @@ function Overview({
           )}
         </Card>
         <Card className="overflow-hidden">
-          <CardHead
-            title="Spend"
-            description="Where it goes, and when the simulated player first buys it"
-            actions={<AllLink count={sinks.length} onClick={() => onOpen("sinks")} />}
-          />
+          <div {...dragRef(economyFile(data, "sinks.json"), "Spend")}>
+            <CardHead
+              title="Spend"
+              description="Where it goes, and when the simulated player first buys it"
+              actions={<AllLink count={sinks.length} onClick={() => onOpen("sinks")} />}
+            />
+          </div>
           {sinks.length === 0 ? (
             <p className="p-3.5 text-sm text-muted">
               Nothing costs anything yet. Add a sink in Spend.
@@ -549,6 +555,9 @@ function AllLink({ count, onClick }: { count: number; onClick: () => void }) {
   );
 }
 
+/** An economy file as it drags into Ask Mosim (`file:<content>/economy/tuning.json`). */
+const economyFile = (data: EconomyData, name: string) => `file:${data.content}/economy/${name}`;
+
 /** Rows shown per list on the Overview; the full lists are virtualized grids in their own views. */
 const PREVIEW = 8;
 
@@ -598,6 +607,9 @@ function Warnings({
       {shown.map((w) => (
         <div
           key={w.message}
+          {...(w.ref
+            ? dragRef(w.ref, `${WARNING_KINDS[w.kind]}: ${w.ref.slice(w.ref.indexOf(":") + 1)}`)
+            : {})}
           className="flex items-start gap-2.5 border-b border-line px-3.5 py-2.5 last:border-b-0"
         >
           <Badge tone={w.kind === "skipped" ? "neutral" : "warn"} className="mt-px shrink-0">
@@ -645,7 +657,10 @@ function SimulatedPlayer({ data, onEdit }: { data: EconomyData; onEdit: () => vo
   const [drafts, setDrafts] = useState<Record<string, number>>({});
   return (
     <div className="flex flex-col gap-3.5 border-l border-line p-3.5">
-      <div className="flex items-center">
+      <div
+        {...dragRef(economyFile(data, "tuning.json"), "Simulated player")}
+        className="flex items-center"
+      >
         <span className="text-2xs font-semibold tracking-wide text-faint uppercase">
           Simulated player
         </span>
@@ -853,7 +868,9 @@ function Knobs({ data }: { data: EconomyData }) {
       ) : (
         groups.map((g) => (
           <Card key={g} className="overflow-hidden">
-            <CardHead title={g} />
+            <div {...dragRef(economyFile(data, "tuning.json"), `${g} knobs`)}>
+              <CardHead title={g} />
+            </div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4 p-3.5">
               {game
                 .filter((r) => (typeof r.group === "string" ? r.group : "General") === g)
@@ -877,11 +894,13 @@ function Knobs({ data }: { data: EconomyData }) {
         ))
       )}
       <Card className="overflow-hidden">
-        <CardHead
-          title="Simulated player"
-          badge={<Badge tone="info">Simulated</Badge>}
-          description="Who the simulator plays as. These are knobs too (sim.*), so agents and the tabs agree."
-        />
+        <div {...dragRef(economyFile(data, "tuning.json"), "Simulated player")}>
+          <CardHead
+            title="Simulated player"
+            badge={<Badge tone="info">Simulated</Badge>}
+            description="Who the simulator plays as. These are knobs too (sim.*), so agents and the tabs agree."
+          />
+        </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4 p-3.5">
           {SIM_KNOBS.map((k) => {
             const row = rows.find((r) => r.id === k.id);
@@ -919,7 +938,10 @@ function Tables({ data }: { data: EconomyData }) {
           label="Table"
           size="sm"
         />
-        <span className={cn("text-xs text-faint")}>
+        <span
+          {...dragRef(`file:${data.content}/${file.file}`, file.file.replace("economy/", ""))}
+          className={cn("text-xs text-faint")}
+        >
           {rows.length} rows · <code className="font-mono">economy.rows("{file.id}")</code>
         </span>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { showTask } from "@/dock/ask";
@@ -76,7 +77,13 @@ export function BlockerList({
           key={b.text}
           className="grid min-w-0 gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 text-sm"
         >
-          <span className="break-words text-fg">{b.text}</span>
+          {/* The question is a line of its task's file; it goes in as the task. */}
+          <span
+            {...dragRef(`task:${task.id}`, b.text.length > 48 ? `${b.text.slice(0, 47)}…` : b.text)}
+            className="break-words text-fg"
+          >
+            {b.text}
+          </span>
           {b.fix ? <span className="break-words text-xs text-muted">Fix: {b.fix}</span> : null}
           {b.suggest ? (
             <span className="flex min-w-0 items-start gap-1.5 rounded-[var(--radius-control)] bg-iris/10 px-2 py-1 text-xs text-iris-2">

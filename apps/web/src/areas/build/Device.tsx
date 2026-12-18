@@ -1,6 +1,7 @@
 import type { TreeNode } from "@mosim/runtime";
 import { useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import {
   type BuildDevice,
@@ -50,6 +51,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { useBuildPrefs } from "@/stores/build";
 import { type Session, sendLink, useLink } from "../play/link";
+import { refOfNode } from "../play/refs";
 import { deviceAction } from "./Devices";
 import {
   deviceActions,
@@ -383,6 +385,7 @@ function LogRow({
         <span
           className={cn("max-w-[40%] shrink-0 truncate", frame.local ? "text-muted" : "text-faint")}
           title={frame.mapped ? "Source-mapped" : "As printed"}
+          {...(frame.local ? dragRef(spotRef(frame.file, frame.line), frameLabel(frame)) : {})}
         >
           {frameLabel(frame)}
           {frame.mapped ? <span className="text-faint"> (mapped)</span> : null}
@@ -447,6 +450,7 @@ function Inspect({ session, project }: { session: Session | undefined; project: 
           render={({ node, depth }) => (
             <button
               type="button"
+              {...dragRef(refOfNode(node.source), node.name || node.id)}
               onClick={() =>
                 project &&
                 session &&

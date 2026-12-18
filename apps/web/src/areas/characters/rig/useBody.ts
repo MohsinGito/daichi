@@ -9,12 +9,12 @@ import {
   type ResolveRegion,
   type Template,
 } from "@mosim/runtime/rig";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
 import { useAnim, useProjectId } from "@/data/project";
 import type { AnimState } from "@/generated/AnimState";
-import { type DraftKit, useDraft } from "../drafts";
+import { type DraftKit, draftNow, useDraft } from "../drafts";
 import {
   characterPath,
   croppedRegion,
@@ -58,18 +58,54 @@ export interface BodyKit {
   outfitParts: Map<string, string[]>;
 }
 
-/** The body's unsaved draft, with undo; written to the file on Save. */
-export function useBodyDraft(id: string): DraftKit<BodyFile | null> {
+/** The body's unsaved draft, with undo (written on Save), and the ways to change it. */
+export interface BodyEdits extends DraftKit<BodyFile | null> {
+  /** Replace the body (one undo step); `local` is a drag in progress. */
+  commit: (next: BodyFile, options?: { local?: boolean }) => void;
+  /**
+   * Like `commit`, after the core gives bendy pieces fresh meshes (joints, pieces or dangles
+   * changed). Shown at once; the answer is dropped when the body changed meanwhile.
+   */
+  commitRemeshed: (next: BodyFile) => void;
+}
+
+/** The body's draft and its edits, without its pictures (the Pose tab's drawing needs only these). */
+export function useBodyEdits(id: string): BodyEdits {
   const project = useProjectId();
   const anim = useAnim(id);
   const saved = (anim?.body ?? null) as BodyFile | null;
+  const key = `${project}/${id}/body`;
   const write = useCallback(
     async (body: BodyFile | null) => {
       if (project && body) await rpc("anim.body.save", { project, id, body: body as never });
     },
     [project, id],
   );
-  return useDraft(`${project}/${id}/body`, saved, write);
+  const h = useDraft(key, saved, write);
+  const { preview, record } = h;
+  const commit = useCallback(
+    (next: BodyFile, options?: { local?: boolean }) =>
+      options?.local ? preview(next) : record(next),
+    [preview, record],
+  );
+  const commitRemeshed = useCallback(
+    (next: BodyFile) => {
+      preview(next);
+      if (!project) return;
+      // Any edit since (here, or on the other tab) wins over a slow answer.
+      const still = () => draftNow(key) === next;
+      rpc("anim.body.remesh", { project, id, body: next as never })
+        .then((meshed) => {
+          if (still()) record(meshed as unknown as BodyFile);
+        })
+        .catch((e: Error) => {
+          toast.error(e.message);
+          if (still()) record(next);
+        });
+    },
+    [preview, record, project, id, key],
+  );
+  return { ...h, commit, commitRemeshed };
 }
 
 /** A rigged character's body, its built rig and images, with undo (one step per change). */
@@ -77,9 +113,8 @@ export function useBody(id: string): BodyKit {
   const project = useProjectId();
   const anim = useAnim(id);
   const library = useLibrary();
-  const saved = (anim?.body ?? null) as BodyFile | null;
-  const h = useBodyDraft(id);
-  const body = h.present ?? saved;
+  const edits = useBodyEdits(id);
+  const body = edits.present;
   const template = useMemo(
     () => library?.templates.find((t) => t.id === (body?.template ?? "humanoid")),
     [library, body?.template],
@@ -122,41 +157,6 @@ export function useBody(id: string): BodyKit {
     [built, template],
   );
 
-  /** Bumped by every change, so a remesh answer for an older body is dropped. */
-  const changes = useRef(0);
-  const commit = useCallback(
-    (next: BodyFile, options?: { local?: boolean }) => {
-      changes.current++;
-      if (options?.local) h.preview(next);
-      else h.record(next);
-    },
-    [h.preview, h.record],
-  );
-  const commitRemeshed = useCallback(
-    (next: BodyFile) => {
-      commit(next, { local: true });
-      if (!project) return;
-      const asked = changes.current;
-      rpc("anim.body.remesh", { project, id, body: next as never })
-        .then((meshed) => {
-          if (asked === changes.current) commit(meshed as unknown as BodyFile);
-        })
-        .catch((e: Error) => {
-          toast.error(e.message);
-          if (asked === changes.current) commit(next);
-        });
-    },
-    [commit, project, id],
-  );
-  const undo = useCallback(() => {
-    changes.current++;
-    h.undo();
-  }, [h.undo]);
-  const redo = useCallback(() => {
-    changes.current++;
-    h.redo();
-  }, [h.redo]);
-
   // Worked out once per image (the stage asks for every piece, every frame).
   const regions = useMemo(() => {
     const m = new Map<string, Region>();
@@ -183,12 +183,12 @@ export function useBody(id: string): BodyKit {
     version: images.version,
     resolve,
     pageSource,
-    commit,
-    commitRemeshed,
-    undo,
-    redo,
-    canUndo: h.canUndo,
-    canRedo: h.canRedo,
+    commit: edits.commit,
+    commitRemeshed: edits.commitRemeshed,
+    undo: edits.undo,
+    redo: edits.redo,
+    canUndo: edits.canUndo,
+    canRedo: edits.canRedo,
     partPaths,
     outfitParts,
   };

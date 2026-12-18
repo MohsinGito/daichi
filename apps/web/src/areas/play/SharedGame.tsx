@@ -138,9 +138,9 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const sceneShown = useScene((s) => !!activeSceneSlot(s.slots));
   const muted = usePlay((s) => s.muted) || (!slot && sceneShown);
 
-  if (!src || !device || (!started && !slot)) return <div ref={host} hidden />;
-  // Before Play the device still shows, with a blank screen.
-  const blank = !started;
+  if (!device || (!started && !slot)) return <div ref={host} hidden />;
+  // Before Play the device still shows, with a blank screen; so does a game with nothing to run yet.
+  const blank = !started || !src;
   const shown = slot && box;
   const perf = session?.perf;
   const frame = (scale: number) => (
@@ -158,7 +158,11 @@ export function SharedGame({ session: name }: { session: GameSession }) {
       nonce={nonce}
       muted={muted}
     >
-      {shown && !blank && run.phase !== "running" ? (
+      {shown && !src ? (
+        <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">
+          Nothing to play yet
+        </p>
+      ) : shown && !blank && run.phase !== "running" ? (
         <div className="absolute inset-0 grid place-items-center p-3">
           <RunProgress state={run} what="game" onRetry={start} onLog={() => setLog(true)} />
         </div>

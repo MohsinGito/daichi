@@ -1,6 +1,6 @@
 # compose: stack every piece into the character and check it against the master.
 #
-# A piece's picture is its drawing (rig/drawn/<piece>.png, from `fit`) when it has one, else its cut layer
+# A piece's picture is its drawing (rig/drawn/<piece>.png, canvas-sized, in place) when it has one, else its cut layer
 # (rig/layers/). Then, in this order:
 # - colour: a drawing comes back a little more saturated than the master; a robust colour fit on the pixels that
 #   already agree brings it back (`"recolour": false` on a piece keeps it as drawn; the `base` piece is never
@@ -59,7 +59,7 @@ def main(args):
                 break
     missing = [p['name'] for p in pieces if p['name'] not in L]
     if missing:
-        C.die('no picture yet for: ' + ', '.join(missing) + ' (cut them, or fit their drawings)')
+        C.die('no picture yet for: ' + ', '.join(missing) + ' (cut them, or put their drawings in rig/drawn/, canvas-sized and in place)')
     vis = C.visible_masks(plan, (H, W))
     notes = []
     # --- colour

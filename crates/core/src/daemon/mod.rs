@@ -35,6 +35,8 @@ pub mod scenarios;
 mod sessions;
 pub mod skins;
 pub mod stills;
+pub mod study;
+pub mod testing;
 mod tools;
 
 use std::collections::HashMap;
@@ -116,6 +118,8 @@ pub struct Daemon {
     devices: devices::Devices,
     /// Publish runs (doc 16).
     publishes: publish::Publishes,
+    /// Testing rounds per project: which run plays or fixes, how many at a time.
+    test_rounds: testing::TestRounds,
 }
 
 impl Daemon {
@@ -137,6 +141,7 @@ impl Daemon {
             builds: build::Builds::default(),
             devices: devices::Devices::default(),
             publishes: publish::Publishes::default(),
+            test_rounds: testing::TestRounds::default(),
             config,
         });
         daemon.start_runner();
@@ -245,6 +250,9 @@ impl Daemon {
                 return serde_json::to_value(procs).map_err(internal);
             }
             "queue" => return serde_json::to_value(self.queues.state(id)).map_err(internal),
+            "tests" => {
+                return serde_json::to_value(self.tests_snapshot(id).await?).map_err(internal);
+            }
             "build" => {
                 return serde_json::to_value(self.build_snapshot(id).await?).map_err(internal);
             }

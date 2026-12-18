@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -31,16 +32,19 @@ import { draftKey, useBuildPrefs } from "@/stores/build";
 import { AskMosimLink } from "./Agents";
 import type { Tab } from "./BuildArea";
 import {
+  buildDir,
   buildTone,
   buildWord,
   bytes,
   delta,
   duration,
+  pointer,
   type QuickField,
   quickFields,
   quickValue,
   setAt,
   share,
+  targetFile,
 } from "./model";
 
 const RECENT = 5;
@@ -99,7 +103,9 @@ export function Overview({
             {ready}
             <Card className="overflow-hidden">
               <CardHead
-                title="Options"
+                title={
+                  <span {...dragRef(`file:${targetFile(ts.target.id)}`, "Options")}>Options</span>
+                }
                 actions={
                   <Button size="sm" variant="ghost" onClick={() => go("settings")}>
                     All settings
@@ -112,7 +118,9 @@ export function Overview({
               </div>
             </Card>
           </div>
-          {report && report.groups.length > 0 ? <SizeCard report={report} /> : null}
+          {report && last && report.groups.length > 0 ? (
+            <SizeCard report={report} json={`${buildDir(last.target, last.id)}/build.json`} />
+          ) : null}
         </div>
         <RecentBuilds ts={ts} go={go} />
       </div>
@@ -137,6 +145,7 @@ function Numbers({
   const download = report?.download ?? last?.download;
   const errors = report?.checks.filter((c) => c.level === "error").length;
   const warnings = report?.checks.filter((c) => c.level === "warning").length ?? 0;
+  const json = last ? `${buildDir(last.target, last.id)}/build.json` : "";
   if (!last && !running) {
     return (
       <Card className="px-3.5 py-3 text-sm text-muted">
@@ -149,81 +158,101 @@ function Numbers({
   return (
     <KpiStrip>
       {running ? (
-        <Kpi
-          label="Building now"
-          value={running.profile}
-          badge={<Spinner className="text-iris" />}
-          hint={
-            <button
-              type="button"
-              onClick={() => go("builds", running.build)}
-              className="hover:text-fg"
-            >
-              {running.step} · started {ago(running.started)} · Log
-            </button>
-          }
-        />
-      ) : null}
-      {last ? (
-        <Kpi
-          label="Latest build"
-          value={last.version}
-          badge={<Badge tone={buildTone(last.status)}>{buildWord(last)}</Badge>}
-          hint={
-            <button type="button" onClick={() => go("builds", last.id)} className="hover:text-fg">
-              #{last.build} · {last.profile}
-              {last.finished !== undefined ? ` · ${duration(last.finished - last.started)}` : ""} ·{" "}
-              {ago(last.started)}
-              {last.device ? (
-                <span className={last.device.ok ? undefined : "text-bad"}>
-                  {" "}
-                  · {last.device.ok ? "ran" : "failed to run"} on {last.device.name}
-                </span>
-              ) : null}
-            </button>
-          }
-        />
-      ) : null}
-      {last ? (
-        <Kpi
-          label="Download size"
-          value={download !== undefined ? bytes(download) : undefined}
-          hint={
-            <>
-              {budget !== undefined ? `Budget ${budget} MB` : "No budget set"}
-              {report?.deltaDownload ? (
-                <span className={report.deltaDownload > 0 ? "text-warn" : "text-ok"}>
-                  {" "}
-                  · {delta(report.deltaDownload)} vs last
-                </span>
-              ) : null}
-            </>
-          }
+        <div
+          {...dragRef(`file:${buildDir(running.target, running.build)}`, "Building now")}
+          className="grid min-w-0"
         >
-          {download !== undefined && budget !== undefined ? (
-            <Meter value={download / 1024 / 1024} max={budget} className="mt-1" />
-          ) : null}
-        </Kpi>
+          <Kpi
+            label="Building now"
+            value={running.profile}
+            badge={<Spinner className="text-iris" />}
+            hint={
+              <button
+                type="button"
+                onClick={() => go("builds", running.build)}
+                className="hover:text-fg"
+              >
+                {running.step} · started {ago(running.started)} · Log
+              </button>
+            }
+          />
+        </div>
       ) : null}
       {last ? (
-        <Kpi
-          label="Checks"
-          value={errors === undefined ? undefined : errors > 0 ? `${errors} failed` : "pass"}
-          badge={
-            errors === undefined ? null : errors > 0 ? (
-              <Badge tone="bad">fix</Badge>
-            ) : (
-              <Badge tone="ok">
-                <Check className="size-3" />
-              </Badge>
-            )
-          }
-          hint={
-            report
-              ? `${plural(report.checks.length, "finding")}${warnings ? ` · ${plural(warnings, "warning")}` : ""}`
-              : undefined
-          }
-        />
+        <div
+          {...dragRef(
+            `file:${buildDir(last.target, last.id)}`,
+            `Build ${last.version} (${last.build})`,
+          )}
+          className="grid min-w-0"
+        >
+          <Kpi
+            label="Latest build"
+            value={last.version}
+            badge={<Badge tone={buildTone(last.status)}>{buildWord(last)}</Badge>}
+            hint={
+              <button type="button" onClick={() => go("builds", last.id)} className="hover:text-fg">
+                #{last.build} · {last.profile}
+                {last.finished !== undefined ? ` · ${duration(last.finished - last.started)}` : ""}{" "}
+                · {ago(last.started)}
+                {last.device ? (
+                  <span className={last.device.ok ? undefined : "text-bad"}>
+                    {" "}
+                    · {last.device.ok ? "ran" : "failed to run"} on {last.device.name}
+                  </span>
+                ) : null}
+              </button>
+            }
+          />
+        </div>
+      ) : null}
+      {last ? (
+        <div
+          {...dragRef(spotRef(json, "/report/download"), "Download size")}
+          className="grid min-w-0"
+        >
+          <Kpi
+            label="Download size"
+            value={download !== undefined ? bytes(download) : undefined}
+            hint={
+              <>
+                {budget !== undefined ? `Budget ${budget} MB` : "No budget set"}
+                {report?.deltaDownload ? (
+                  <span className={report.deltaDownload > 0 ? "text-warn" : "text-ok"}>
+                    {" "}
+                    · {delta(report.deltaDownload)} vs last
+                  </span>
+                ) : null}
+              </>
+            }
+          >
+            {download !== undefined && budget !== undefined ? (
+              <Meter value={download / 1024 / 1024} max={budget} className="mt-1" />
+            ) : null}
+          </Kpi>
+        </div>
+      ) : null}
+      {last ? (
+        <div {...dragRef(spotRef(json, "/report/checks"), "Build checks")} className="grid min-w-0">
+          <Kpi
+            label="Checks"
+            value={errors === undefined ? undefined : errors > 0 ? `${errors} failed` : "pass"}
+            badge={
+              errors === undefined ? null : errors > 0 ? (
+                <Badge tone="bad">fix</Badge>
+              ) : (
+                <Badge tone="ok">
+                  <Check className="size-3" />
+                </Badge>
+              )
+            }
+            hint={
+              report
+                ? `${plural(report.checks.length, "finding")}${warnings ? ` · ${plural(warnings, "warning")}` : ""}`
+                : undefined
+            }
+          />
+        </div>
       ) : null}
     </KpiStrip>
   );
@@ -240,15 +269,22 @@ const GROUP_COLOR = [
   "var(--line-2)",
 ];
 
-/** What players download, by kind of file: one stacked bar and its legend. */
-function SizeCard({ report }: { report: BuildReport }) {
+/**
+ * What players download, by kind of file: one stacked bar and its legend. Each group drags as its
+ * place in the build's report (`json`).
+ */
+function SizeCard({ report, json }: { report: BuildReport; json: string }) {
   const groups = [...report.groups]
     .filter((g) => g.download > 0)
     .sort((a, b) => b.download - a.download);
+  const drag = (g: (typeof groups)[number]) =>
+    dragRef(spotRef(json, `/report/groups/${report.groups.indexOf(g)}`), GROUP_LABEL[g.group]);
   return (
     <Card className="overflow-hidden">
       <CardHead
-        title="Size by group"
+        title={
+          <span {...dragRef(spotRef(json, "/report/groups"), "Size by group")}>Size by group</span>
+        }
         actions={<span className="font-mono text-xs text-faint">{bytes(report.download)}</span>}
       />
       <div className="grid gap-3 p-3.5">
@@ -256,6 +292,7 @@ function SizeCard({ report }: { report: BuildReport }) {
           {groups.map((g, i) => (
             <span
               key={g.group}
+              {...drag(g)}
               title={`${GROUP_LABEL[g.group]} · ${bytes(g.download)}`}
               style={{ flex: g.download, background: GROUP_COLOR[i] }}
             />
@@ -265,7 +302,7 @@ function SizeCard({ report }: { report: BuildReport }) {
           {groups.map((g, i) => (
             <Fragment key={g.group}>
               <span className="size-2.5 rounded-[3px]" style={{ background: GROUP_COLOR[i] }} />
-              <span className="truncate text-muted">
+              <span className="truncate text-muted" {...drag(g)}>
                 {GROUP_LABEL[g.group]}
                 <span className="text-faint"> · {plural(g.files, "file")}</span>
               </span>
@@ -293,6 +330,7 @@ function QuickOptions({ target, info }: { target: Target; info: PlatformInfo | u
   const keep = useBuildPrefs((s) => s.setDraft);
   const [name, version, ...rest] = quickFields(target.platform);
   const stores = info?.stores ?? [];
+  const file = targetFile(target.id);
 
   // Each save writes the whole target, so two quick changes must build on each other, not on the
   // props (the topic may not have brought the first one back yet).
@@ -321,6 +359,7 @@ function QuickOptions({ target, info }: { target: Target; info: PlatformInfo | u
     f ? (
       <QuickRow
         key={f.path}
+        file={file}
         field={f}
         value={quickValue(target, f)}
         agent={target.agentFilled?.includes(f.path) ?? false}
@@ -334,6 +373,7 @@ function QuickOptions({ target, info }: { target: Target; info: PlatformInfo | u
       {field(version)}
       {stores.length > 1 ? (
         <QuickRow
+          file={file}
           field={{
             path: "store",
             label: "Ships to",
@@ -351,18 +391,25 @@ function QuickOptions({ target, info }: { target: Target; info: PlatformInfo | u
 }
 
 function QuickRow({
+  file,
   field,
   value,
   agent,
   onSave,
 }: {
+  /** The target file: the label drags as the field's place in it. */
+  file: string;
   field: QuickField;
   value: string | boolean | undefined;
   agent: boolean;
   onSave: (value: string | boolean) => void;
 }) {
   const label = (
-    <span className="flex min-w-0 items-center gap-1.5 text-muted" title={field.hint}>
+    <span
+      className="flex min-w-0 items-center gap-1.5 text-muted"
+      title={field.hint}
+      {...dragRef(spotRef(file, pointer(field.path)), field.label)}
+    >
       <span className="truncate">{field.label}</span>
       {agent ? (
         <span title="Filled by an agent" className="shrink-0">
@@ -457,7 +504,11 @@ function RecentBuilds({ ts, go }: { ts: TargetState; go: (tab?: Tab, build?: str
   return (
     <Card className="overflow-hidden">
       <CardHead
-        title="Recent builds"
+        title={
+          <span {...dragRef(`file:.mosim/local/build/${ts.target.id}`, "Recent builds")}>
+            Recent builds
+          </span>
+        }
         actions={
           ts.builds.length > RECENT ? (
             <Button size="sm" variant="ghost" onClick={() => go("builds")}>
@@ -481,7 +532,13 @@ function RecentBuilds({ ts, go }: { ts: TargetState; go: (tab?: Tab, build?: str
         {recent.map((b) => (
           <Tr key={b.id} onClick={() => go("builds", b.id)}>
             <Td mono>{b.build}</Td>
-            <Td fg>{b.version}</Td>
+            <Td fg>
+              <span
+                {...dragRef(`file:${buildDir(b.target, b.id)}`, `Build ${b.version} (${b.build})`)}
+              >
+                {b.version}
+              </span>
+            </Td>
             <Td className="capitalize">{b.profile}</Td>
             <Td>
               <Badge tone={buildTone(b.status)}>{buildWord(b)}</Badge>

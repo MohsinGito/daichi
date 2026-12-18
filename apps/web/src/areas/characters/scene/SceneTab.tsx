@@ -2,7 +2,7 @@ import type { BodyFile } from "@mosim/runtime/rig";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { boxIn, Commentable, placeWords, type Surface, whereOn } from "@/comments";
-import { setRef } from "@/data/attach";
+import { dragRef, setRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { topics, useAnim, useProjectId } from "@/data/project";
 import { useTopic } from "@/data/topics";
@@ -52,7 +52,9 @@ import {
 } from "../../shared/canvas/CanvasViewport";
 import { useDraft, usePending } from "../drafts";
 import { useWornOutfit } from "../outfits/worn";
-import { useBodyDraft } from "../rig/useBody";
+import { useBodyEdits } from "../rig/useBody";
+import { pixelAt } from "./eyedropper";
+import { JointInspector, JointsOverlay, PoseStrip, type RigTool, Standing } from "./Joints";
 import { SceneInspector } from "./SceneInspector";
 import {
   type BrushSettings,
@@ -63,6 +65,7 @@ import {
   type PaintControl,
   ScenePaint,
 } from "./ScenePaint";
+
 import { SceneTools, ToolPalette } from "./SceneTools";
 import {
   type Change,
@@ -147,10 +150,13 @@ function unversioned(src: string): string {
 const float = "rounded-[var(--radius-card)] border border-line-2 bg-surface p-1 shadow-float";
 
 /**
- * A rigged character's scene (doc 19, Parts): its pieces over the master painting. The agent
- * builds it; here the user moves, sizes, turns, mirrors, orders, hides and locks pieces, and cuts,
- * crops, draws on and erases a piece's picture right where it sits (the tools are in the
- * inspector). Every edit is saved to `scene.json` and reaches the rig.
+ * A rigged character's Pose tab (doc 19): its scene, the pieces over the master painting, with its
+ * joints and the pose every move starts from. The agent builds the scene; here the user moves,
+ * sizes, turns, mirrors, orders, hides and locks pieces, and cuts, crops, draws on and erases a
+ * piece's picture right where it sits; drags where each part bends (Joints, on the drawing); and
+ * turns and shifts parts in the default pose (Turn, Shift, on the character standing). The tools
+ * are on the canvas. The scene (`scene.json`) and the body (`body.json`) save together, and the
+ * scene reaches the rig.
  */
 export function SceneTab({ id }: { id: string }) {
   const anim = useAnim(id);
@@ -206,9 +212,11 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   const [canvasName, setCanvasName] = useState<string | null>(null);
   const master = canvasName === null ? undefined : doc.masters?.find((m) => m.name === canvasName);
   const onCanvas = master ? master.name : null;
-  /** The joints, from the body's draft (a joint dragged here is saved with the rest). */
-  const bodyDraft = useBodyDraft(id);
-  const body = bodyDraft.present;
+  /** The joints and default pose, from the body's draft (saved with the scene). */
+  const bodyEdits = useBodyEdits(id);
+  const body = bodyEdits.present;
+  const bodyNow = useRef(body);
+  bodyNow.current = body;
   /** Every outfit: the scene's, then ones the body has from drawn parts. */
   const outfits = useMemo(
     () => [
@@ -245,7 +253,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   const addOutfit = (name: string) => {
     if (outfits.includes(name)) return;
     h.record((s) => ({ ...s, outfits: [...(s.outfits ?? []), { name }] }));
-    bodyDraft.record((b) => (b ? { ...b, outfits: [...(b.outfits ?? []), { name }] } : b));
+    bodyEdits.record((b) => (b ? { ...b, outfits: [...(b.outfits ?? []), { name }] } : b));
     setWorn(name);
     setSelected([]);
   };
@@ -256,7 +264,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
         { outfits: s.outfits?.filter((o) => o.name !== name) },
       ),
     );
-    bodyDraft.record((b) => {
+    bodyEdits.record((b) => {
       if (!b) return b;
       const { outfits: had, ...rest } = b;
       const left = (had ?? []).filter((o) => o.name !== name);
@@ -316,6 +324,11 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
 
   /** The picture tool open on the selected piece (its picture edited right on the canvas). */
   const [mode, setMode] = useState<Mode | null>(null);
+  /** The joint tool on (none: the layer and picture tools), the joint it works on, and whether a
+   * turned or shifted joint's children stay where they are. */
+  const [rigTool, setRigTool] = useState<RigTool | null>(null);
+  const [joint, pickJoint] = useState<string | null>(null);
+  const [keepKids, setKeepKids] = useState(false);
   /** The open picture, to keep (or drop) it when another layer is picked. */
   const control = useRef<PaintControl | null>(null);
   /** How many steps the open picture can take back and redo. */
@@ -330,11 +343,27 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       paintKept.brushes = next;
       return next;
     });
-  const setColor = (c: string) => {
+  /** The eyedropper: the next press on the canvas takes the colour there (brush only). */
+  const [picking, setPicking] = useState(false);
+  const eyedrop = picking && mode === "draw";
+  /** The colour under the eyedropper now. */
+  const [sample, setSample] = useState<string | null>(null);
+  const sampling = useRef(0);
+  // The eyedropper ends with its pick, with Esc, and with the brush.
+  useEffect(() => {
+    if (eyedrop) return;
+    sampling.current++;
+    setPicking(false);
+    setSample(null);
+  }, [eyedrop]);
+  /** `live`: a pick still in progress. A colour chosen joins the swatches, the newest first. */
+  const setColor = (c: string, live = false) => {
     setColorRaw(c);
     paintKept.color = c;
+    if (live) return;
     setSwatches((list) => {
-      const next = [c, ...list.filter((x) => x !== c)].slice(0, 16);
+      if (list.includes(c)) return list;
+      const next = [c, ...list].slice(0, 16);
       paintKept.swatches = next;
       return next;
     });
@@ -366,16 +395,19 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   const byName = useMemo(() => new Map(scene.pieces.map((p) => [p.name, p])), [scene.pieces]);
   const first = selected[0] ? byName.get(selected[0]) : undefined;
   const firstSize = first?.image ? natural[first.image] : undefined;
-  // Mod+Z and the top bar's undo: the open picture's strokes first, then the scene.
+  // Mod+Z and the top bar's undo: the joints with a joint tool on; else the open picture's strokes
+  // first, then the scene.
   useUndoKeys(
-    mode
-      ? {
-          undo: () => (history[0] ? control.current?.undo() : h.undo()),
-          redo: () => (history[1] ? control.current?.redo() : h.redo()),
-          canUndo: history[0] > 0 || h.canUndo,
-          canRedo: history[1] > 0 || h.canRedo,
-        }
-      : h,
+    rigTool
+      ? bodyEdits
+      : mode
+        ? {
+            undo: () => (history[0] ? control.current?.undo() : h.undo()),
+            redo: () => (history[1] ? control.current?.redo() : h.redo()),
+            canUndo: history[0] > 0 || h.canUndo,
+            canRedo: history[1] > 0 || h.canRedo,
+          }
+        : h,
   );
   // Strokes not kept yet count as unsaved: Save (top right) keeps the picture first.
   usePending(
@@ -450,6 +482,35 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       if ((m.alpha[iy * m.w + ix] ?? 0) > 24) return p;
     }
     return undefined;
+  };
+
+  /**
+   * The colour drawn at a canvas point: the top piece there (the open picture as painted so far,
+   * `open`), else the master painting in its own colours.
+   */
+  const colourAt = async (x: number, y: number, open: HTMLCanvasElement) => {
+    for (let i = scene.pieces.length - 1; i >= 0; i--) {
+      const p = scene.pieces[i];
+      if (!p || !isPlaced(p) || !visible(p)) continue;
+      const n = natural[p.image];
+      const at = n ? inRect(pieceRect(p, n), x, y) : null;
+      if (!at) continue;
+      const hex = await pixelAt(p.name === first?.name ? open : src(p.image), at.u, at.v);
+      if (hex) return hex;
+    }
+    return reference === "off" ? null : pixelAt(refUrl, x / size[0], y / size[1]);
+  };
+  /** The eyedropper moved to a canvas point (`null`: off the canvas), or (`take`) picked there. */
+  const eyedropAt = (at: Pt | null, open: HTMLCanvasElement | null, take = false) => {
+    const turn = ++sampling.current;
+    if (take) setPicking(false);
+    if (!at || !open) return setSample(null);
+    void colourAt(at[0], at[1], open).then((hex) => {
+      if (take) {
+        if (hex) setColor(hex);
+        else toast("Nothing is drawn there.");
+      } else if (turn === sampling.current) setSample(hex);
+    });
   };
 
   const shownPlacement = (p: ScenePiece) => ({ x: p.x ?? 0, y: p.y ?? 0, rotate: p.rotate ?? 0 });
@@ -553,6 +614,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
 
   // ── picture tools ────────────────────────────────────────────────────────
   const startMode = (m: Mode) => {
+    setRigTool(null);
     if (!first) {
       // Cutting with nothing picked cuts a new layer out of the Reference.
       if (m === "cut") void addPart("part");
@@ -585,8 +647,30 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   /** Picks layers; an open picture is kept first. */
   const choose = (names: string[]) => {
     setReferencePicked(false);
+    setRigTool(null);
     if (!mode) setSelected(names);
     else void finishEdit().then(() => setSelected(names));
+  };
+
+  // ── joints ───────────────────────────────────────────────────────────────
+  /** A joint tool: the open picture is kept first, the layers let go, and joints are on the main
+   * canvas (the one the rig uses). */
+  const startRigTool = async (t: RigTool) => {
+    if (mode && control.current && !(await control.current.done())) return;
+    endMode();
+    setSelected([]);
+    setReferencePicked(false);
+    setCanvasName(null);
+    setRigTool(t);
+  };
+
+  /** Changes a joint's own fields; bendy pieces get fresh meshes once a drag ends. */
+  const editJoint = (name: string, change: Partial<BodyFile["joints"][number]>, local = false) => {
+    const b = bodyNow.current;
+    if (!b) return;
+    const next = { ...b, joints: b.joints.map((j) => (j.name === name ? { ...j, ...change } : j)) };
+    if (local) bodyEdits.commit(next, { local: true });
+    else bodyEdits.commitRemeshed(next);
   };
 
   /** The piece's new picture, saved: point the piece at it, moved so nothing shifts. */
@@ -609,10 +693,22 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       if (typing(e.target)) return;
       const k = e.key.toLowerCase();
       const mod = e.metaKey || e.ctrlKey;
+      if (rigTool) {
+        // A joint tool: Esc lets the joint go, V goes back to moving layers.
+        if (mod || e.altKey) return;
+        if (k === "escape") pickJoint(null);
+        else if (k === "v") setRigTool(null);
+        else if (k === "j") setRigTool("joints");
+        else return;
+        e.preventDefault();
+        return;
+      }
       if (mode) {
         // While a picture is open: Enter, Esc and V keep it and go back to moving layers.
         if (mod || e.altKey) return;
-        if (k === "enter" || k === "escape" || k === "v") void finishEdit();
+        if (k === "escape" && eyedrop) setPicking(false);
+        else if (k === "enter" || k === "escape" || k === "v") void finishEdit();
+        else if (k === "i" && mode === "draw") setPicking((on) => !on);
         else if (isBrush(mode) && (k === "[" || k === "]")) {
           // Like Photoshop: [ and ] make the brush smaller and bigger.
           const now = brushes[mode].size;
@@ -663,6 +759,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
             locked: first.locked ? undefined : true,
           }),
         );
+      else if (k === "j" && body?.joints.length) void startRigTool("joints");
       else if (k === "t" && first && !first.locked) startMode("cut");
       else if (k === "c" && first && !first.locked) startMode("crop");
       else if (k === "b" && first && !first.locked) startMode("draw");
@@ -692,7 +789,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   const onBoardDown = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
     if (e.button !== 0 || t.closest("button, input, textarea, [data-float]")) return;
-    if (mode) return;
+    if (mode || rigTool) return;
     const at = world(e);
     const hit = pick(at[0], at[1]);
     if (!hit) return;
@@ -733,20 +830,34 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     );
   };
 
-  const onScaleDown = (e: React.PointerEvent, p: ScenePiece) => {
+  /** Sizes from the corner being pulled (`hx`, `hy`: -1 left/top, 1 right/bottom): the opposite corner stays put. */
+  const onScaleDown = (e: React.PointerEvent, p: ScenePiece, n: Pt, hx: number, hy: number) => {
     e.stopPropagation();
     e.preventDefault();
     const c: Pt = [p.x ?? 0, p.y ?? 0];
-    const from = world(e);
-    const d0 = Math.max(1, Math.hypot(from[0] - c[0], from[1] - c[1]));
     const s0 = p.scale ?? 1;
+    const turn = ((p.rotate ?? 0) * Math.PI) / 180;
+    const half: Pt = [(hx * n[0] * s0) / 2, (hy * n[1] * s0) / 2];
+    // From the still corner to the centre.
+    const arm: Pt = [
+      half[0] * Math.cos(turn) - half[1] * Math.sin(turn),
+      half[0] * Math.sin(turn) + half[1] * Math.cos(turn),
+    ];
+    const still: Pt = [c[0] - arm[0], c[1] - arm[1]];
+    const from = world(e);
+    const d0 = Math.max(1, Math.hypot(from[0] - still[0], from[1] - still[1]));
     drag(
       (ev) => {
         const now = world(ev);
-        const s = s0 * (Math.hypot(now[0] - c[0], now[1] - c[1]) / d0);
+        const s = Math.max(
+          0.01,
+          Math.round(s0 * (Math.hypot(now[0] - still[0], now[1] - still[1]) / d0) * 1000) / 1000,
+        );
         live((x) =>
           updatePiece(x, p.name, {
-            scale: Math.max(0.01, Math.round(s * 1000) / 1000),
+            scale: s,
+            x: Math.round((still[0] + (arm[0] * s) / s0) * 100) / 100,
+            y: Math.round((still[1] + (arm[1] * s) / s0) * 100) / 100,
           }),
         );
       },
@@ -774,7 +885,8 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
 
   // ── render ───────────────────────────────────────────────────────────────
   const surface = BACKDROPS.find((b) => b.value === backdrop)?.className;
-  const refUrl = url(master?.image ?? server.reference ?? "master.png");
+  const refRel = master?.image ?? server.reference ?? "master.png";
+  const refUrl = url(refRel);
   const index = first ? scene.pieces.indexOf(first) : -1;
   const count = scene.pieces.length;
 
@@ -789,6 +901,55 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     };
   };
 
+  const outfitSwitch = (
+    <OutfitSwitch
+      outfits={outfits}
+      outfit={outfit}
+      onWear={(o) => {
+        setWorn(o);
+        choose([]);
+      }}
+      onAdd={addOutfit}
+      onRemove={removeOutfit}
+    />
+  );
+  const palette = (
+    <ToolPalette
+      tool={mode}
+      rigTool={rigTool}
+      canEdit={Boolean(
+        first && isPlaced(first) && firstSize && !first.locked && selected.length === 1,
+      )}
+      hasJoints={Boolean(body?.joints.length)}
+      layer={
+        first && isPlaced(first) && !rigTool
+          ? {
+              locked: first.locked === true,
+              mirrored: first.flip === true,
+              onTurn: turn,
+              onMirror: () => eachSelected((p) => ({ flip: p.flip ? undefined : true })),
+              onFlip: () => eachSelected(flippedUpsideDown),
+              onStep: (by) => edit((s) => step(s, first.name, by)),
+              canForward: selected.length === 1 && index < count - 1,
+              canBackward: selected.length === 1 && index > 0,
+              joints: selected.length === 1 ? (body?.joints.map((j) => j.name) ?? []) : [],
+              joint: first.joint,
+              onJoint: (joint) => edit((s) => updatePiece(s, first.name, { joint })),
+              onRedraw: () => void runJob(sceneJob(id, doc, selected, outfit)),
+              onRemove: () => void removeSelected(),
+            }
+          : null
+      }
+      onTool={startMode}
+      onRigTool={(t) => void startRigTool(t)}
+      onMove={() => {
+        setRigTool(null);
+        void finishEdit();
+      }}
+    />
+  );
+  const pickedJoint = joint && body?.joints.some((j) => j.name === joint) ? joint : null;
+
   return (
     <div className="flex min-h-0 flex-1">
       <LayersPanel
@@ -797,12 +958,14 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
         selected={selected}
         url={url}
         masterUrl={refUrl}
+        masterPath={`${dir}/${refRel}`}
         masterName={onCanvas ?? "Master"}
         reference={reference}
         onReference={setReference}
         referencePicked={referencePicked}
         fade={fade}
         onPickReference={() => {
+          setRigTool(null);
           const pick = () => {
             setSelected([]);
             setReferencePicked(true);
@@ -825,218 +988,236 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PoseStrip>
-          {mode ? (
-            <SceneTools
-              tool={mode}
-              brush={brushes[isBrush(mode) ? mode : "draw"]}
-              color={color}
-              swatches={swatches}
-              onBrush={(change) => {
-                if (isBrush(mode)) setBrush(mode, change);
-              }}
-              onColor={setColor}
-              onApply={() => void finishEdit()}
-            />
-          ) : (
-            <>
-              <PoseTabs
-                main={url(server.reference ?? "master.png")}
-                masters={doc.masters ?? []}
-                url={url}
-                canvas={onCanvas}
-                onCanvas={(name) => {
-                  setCanvasName(name);
-                }}
-                onAsk={(what) => void runJob(masterJob(id, what))}
-                onRemove={(name) => {
-                  if (onCanvas === name) setCanvasName(null);
-                  edit((s) => ({
-                    ...s,
-                    masters: (s.masters ?? []).filter((m) => m.name !== name),
-                  }));
-                }}
-              />
-              <div className="ml-auto flex shrink-0 items-center gap-1 pl-2">
-                <OutfitSwitch
-                  outfits={outfits}
-                  outfit={outfit}
-                  onWear={(o) => {
-                    setWorn(o);
-                    choose([]);
-                  }}
-                  onAdd={addOutfit}
-                  onRemove={removeOutfit}
-                />
-                <span className="mx-1 h-4 w-px bg-line" />
-                <CanvasSize size={size} onChange={(canvas) => edit((s) => ({ ...s, canvas }))} />
-                <span className="mx-1 h-4 w-px bg-line" />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={LassoIcon}
-                  onClick={() => void addPart("part")}
-                >
-                  Cut new layer
-                </Button>
-                <span className="h-4 w-px bg-line" />
-                <Select
-                  size="sm"
-                  label="Canvas background"
-                  value={backdrop}
-                  onChange={setBackdrop}
-                  className="border-transparent bg-transparent shadow-none"
-                  options={BACKDROPS.map((b) => ({
-                    value: b.value,
-                    label: (
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          aria-hidden
-                          className={cn("size-3 rounded-full border border-line-2", b.className)}
-                        />
-                        {b.label}
-                      </span>
-                    ),
-                  }))}
-                />
-              </div>
-            </>
-          )}
-        </PoseStrip>
-        <CanvasViewport
-          label="Scene canvas"
-          fitKey={id}
-          handle={canvas}
-          onBackground={() => {
-            if (!mode) setSelected([]);
-          }}
-          overlay={<Commentable surface={commentOn} />}
-          palette={
-            <ToolPalette
-              tool={mode}
-              canEdit={Boolean(
-                first && isPlaced(first) && firstSize && !first.locked && selected.length === 1,
-              )}
-              layer={
-                first && isPlaced(first)
-                  ? {
-                      locked: first.locked === true,
-                      mirrored: first.flip === true,
-                      onTurn: turn,
-                      onMirror: () => eachSelected((p) => ({ flip: p.flip ? undefined : true })),
-                      onFlip: () => eachSelected(flippedUpsideDown),
-                      onStep: (by) => edit((s) => step(s, first.name, by)),
-                      canForward: selected.length === 1 && index < count - 1,
-                      canBackward: selected.length === 1 && index > 0,
-                      joints: selected.length === 1 ? (body?.joints.map((j) => j.name) ?? []) : [],
-                      joint: first.joint,
-                      onJoint: (joint) => edit((s) => updatePiece(s, first.name, { joint })),
-                      onRedraw: () => void runJob(sceneJob(id, doc, selected, outfit)),
-                      onRemove: () => void removeSelected(),
-                    }
-                  : null
-              }
-              onTool={startMode}
-              onMove={() => void finishEdit()}
-            />
-          }
-        >
-          {(view) => (
-            <div
-              ref={board}
-              className={cn(
-                "relative rounded-[var(--radius-sheet)] shadow-raised ring-1 ring-line",
-                surface,
-              )}
-              style={{ width: size[0], height: size[1] }}
-              onPointerDown={onBoardDown}
-            >
-              {reference !== "off" ? (
-                <img
-                  src={refUrl}
-                  alt=""
-                  draggable={false}
-                  className="pointer-events-none absolute inset-0 size-full"
-                  style={{
-                    opacity: fade / 100,
-                    filter: reference === "grey" ? "grayscale(1)" : undefined,
-                  }}
-                />
-              ) : null}
-
-              {scene.pieces.map((p) => {
-                if (!isPlaced(p)) return null;
-                const n = natural[p.image];
-                // The open picture is drawn by its editor, in the same place.
-                const open = mode !== null && p.name === first?.name;
-                return (
-                  <img
-                    key={p.name}
-                    src={url(p.image)}
-                    alt={p.name}
-                    draggable={false}
-                    className={cn(
-                      "pointer-events-none absolute max-w-none",
-                      (!visible(p) || open) && "hidden",
-                    )}
-                    style={n ? boxStyle(p, n) : { visibility: "hidden" }}
-                    onLoad={(e) => {
-                      const img = e.currentTarget;
-                      noteSize(p.image, img.src, [img.naturalWidth, img.naturalHeight]);
-                    }}
-                  />
-                );
-              })}
-
-              {selected.map((name) => {
-                const p = byName.get(name);
-                const n = p?.image ? natural[p.image] : undefined;
-                if (!p || !isPlaced(p) || !n || mode) return null;
-                return (
-                  <Selection
-                    key={name}
-                    piece={p}
-                    src={url(p.image)}
-                    natural={n}
-                    at={shownPlacement(p)}
-                    zoom={view.z}
-                    handles={selected.length === 1 && !p.locked}
-                    onScale={(e) => onScaleDown(e, p)}
-                    onRotate={(e) => onRotateDown(e, p)}
-                  />
-                );
-              })}
-
-              {mode && first && isPlaced(first) && firstSize && project ? (
-                <ScenePaint
-                  key={`${first.name}:${first.image}`}
-                  project={project}
-                  character={id}
-                  piece={first}
-                  natural={firstSize}
-                  src={src(first.image)}
-                  reference={refUrl}
-                  canvasSize={size}
+        {rigTool === "turn" || rigTool === "shift" ? (
+          <Standing
+            id={id}
+            tool={rigTool}
+            size={size}
+            picked={pickedJoint}
+            onPick={pickJoint}
+            keepKids={keepKids}
+            onKeepKids={setKeepKids}
+            palette={palette}
+            outfitSwitch={outfitSwitch}
+            layersUnsaved={h.dirty}
+          />
+        ) : (
+          <>
+            <PoseStrip>
+              {mode ? (
+                <SceneTools
                   tool={mode}
                   brush={brushes[isBrush(mode) ? mode : "draw"]}
                   color={color}
-                  zoom={view.z}
-                  world={world}
-                  control={control}
-                  onHistory={(u, r) => setHistory([u, r])}
-                  onSaved={(rel, shift) => pictureSaved(first, rel, shift)}
+                  swatches={swatches}
+                  picking={eyedrop}
+                  sample={eyedrop ? sample : null}
+                  onBrush={(change) => {
+                    if (isBrush(mode)) setBrush(mode, change);
+                  }}
+                  onColor={setColor}
+                  onPicking={setPicking}
+                  onApply={() => void finishEdit()}
                 />
-              ) : null}
-            </div>
-          )}
-        </CanvasViewport>
+              ) : (
+                <>
+                  <PoseTabs
+                    dir={dir}
+                    main={server.reference ?? "master.png"}
+                    masters={doc.masters ?? []}
+                    url={url}
+                    canvas={onCanvas}
+                    onCanvas={(name) => {
+                      setCanvasName(name);
+                      // Joints are on the main canvas only.
+                      if (name) setRigTool(null);
+                    }}
+                    onAsk={(what) => void runJob(masterJob(id, what))}
+                    onRemove={(name) => {
+                      if (onCanvas === name) setCanvasName(null);
+                      edit((s) => ({
+                        ...s,
+                        masters: (s.masters ?? []).filter((m) => m.name !== name),
+                      }));
+                    }}
+                  />
+                  <div className="ml-auto flex shrink-0 items-center gap-1 pl-2">
+                    {outfitSwitch}
+                    <span className="mx-1 h-4 w-px bg-line" />
+                    <CanvasSize
+                      size={size}
+                      onChange={(canvas) => edit((s) => ({ ...s, canvas }))}
+                    />
+                    <span className="mx-1 h-4 w-px bg-line" />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={LassoIcon}
+                      onClick={() => void addPart("part")}
+                    >
+                      Cut new layer
+                    </Button>
+                    <span className="h-4 w-px bg-line" />
+                    <Select
+                      size="sm"
+                      label="Canvas background"
+                      value={backdrop}
+                      onChange={setBackdrop}
+                      className="border-transparent bg-transparent shadow-none"
+                      options={BACKDROPS.map((b) => ({
+                        value: b.value,
+                        label: (
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "size-3 rounded-full border border-line-2",
+                                b.className,
+                              )}
+                            />
+                            {b.label}
+                          </span>
+                        ),
+                      }))}
+                    />
+                  </div>
+                </>
+              )}
+            </PoseStrip>
+            <CanvasViewport
+              label="Scene canvas"
+              fitKey={id}
+              handle={canvas}
+              onBackground={() => {
+                if (rigTool) pickJoint(null);
+                else if (!mode) setSelected([]);
+              }}
+              overlay={<Commentable surface={commentOn} />}
+              palette={palette}
+            >
+              {(view) => (
+                <div
+                  ref={board}
+                  className={cn(
+                    "relative rounded-[var(--radius-sheet)] shadow-raised ring-1 ring-line",
+                    surface,
+                  )}
+                  style={{ width: size[0], height: size[1] }}
+                  onPointerDown={onBoardDown}
+                >
+                  {reference !== "off" ? (
+                    <img
+                      src={refUrl}
+                      alt=""
+                      draggable={false}
+                      className="pointer-events-none absolute inset-0 size-full"
+                      style={{
+                        opacity: fade / 100,
+                        filter: reference === "grey" ? "grayscale(1)" : undefined,
+                      }}
+                    />
+                  ) : null}
+
+                  {scene.pieces.map((p) => {
+                    if (!isPlaced(p)) return null;
+                    const n = natural[p.image];
+                    // The open picture is drawn by its editor, in the same place.
+                    const open = mode !== null && p.name === first?.name;
+                    return (
+                      <img
+                        key={p.name}
+                        src={url(p.image)}
+                        alt={p.name}
+                        draggable={false}
+                        className={cn(
+                          "pointer-events-none absolute max-w-none",
+                          (!visible(p) || open) && "hidden",
+                        )}
+                        style={n ? boxStyle(p, n) : { visibility: "hidden" }}
+                        onLoad={(e) => {
+                          const img = e.currentTarget;
+                          noteSize(p.image, img.src, [img.naturalWidth, img.naturalHeight]);
+                        }}
+                      />
+                    );
+                  })}
+
+                  {selected.map((name) => {
+                    const p = byName.get(name);
+                    const n = p?.image ? natural[p.image] : undefined;
+                    if (!p || !isPlaced(p) || !n || mode) return null;
+                    return (
+                      <Selection
+                        key={name}
+                        piece={p}
+                        src={url(p.image)}
+                        natural={n}
+                        at={shownPlacement(p)}
+                        zoom={view.z}
+                        handles={selected.length === 1 && !p.locked}
+                        onScale={(e, hx, hy) => onScaleDown(e, p, n, hx, hy)}
+                        onRotate={(e) => onRotateDown(e, p)}
+                      />
+                    );
+                  })}
+
+                  {rigTool === "joints" && body ? (
+                    <JointsOverlay
+                      body={body}
+                      zoom={view.z}
+                      picked={pickedJoint}
+                      world={world}
+                      onPick={pickJoint}
+                      onMove={(name, at, local) => editJoint(name, { at }, local)}
+                      onTip={(name, tip, local) => editJoint(name, { tip }, local)}
+                    />
+                  ) : null}
+
+                  {mode && first && isPlaced(first) && firstSize && project ? (
+                    <ScenePaint
+                      key={`${first.name}:${first.image}`}
+                      project={project}
+                      character={id}
+                      piece={first}
+                      natural={firstSize}
+                      src={src(first.image)}
+                      reference={refUrl}
+                      canvasSize={size}
+                      tool={mode}
+                      brush={brushes[isBrush(mode) ? mode : "draw"]}
+                      color={color}
+                      picking={eyedrop}
+                      sample={sample}
+                      zoom={view.z}
+                      world={world}
+                      control={control}
+                      onHistory={(u, r) => setHistory([u, r])}
+                      onSaved={(rel, shift) => pictureSaved(first, rel, shift)}
+                      onEyedrop={eyedropAt}
+                    />
+                  ) : null}
+                </div>
+              )}
+            </CanvasViewport>
+          </>
+        )}
       </div>
 
-      {referencePicked ? (
+      {rigTool && body ? (
+        <JointInspector
+          id={id}
+          name={pickedJoint}
+          body={body}
+          keepKids={keepKids}
+          onBody={(next) => bodyEdits.commit(next)}
+          onJoint={(change) => pickedJoint && editJoint(pickedJoint, change)}
+        />
+      ) : referencePicked ? (
         <SceneInspector
           reference={reference}
           referenceName={onCanvas ?? "main"}
           referenceUrl={refUrl}
+          referencePath={`${dir}/${refRel}`}
           fade={fade}
           onReference={setReference}
           onFade={setFade}
@@ -1067,6 +1248,7 @@ function LayersPanel({
   selected,
   url,
   masterUrl,
+  masterPath,
   masterName,
   reference,
   onReference,
@@ -1089,6 +1271,8 @@ function LayersPanel({
   url: (rel: string) => string;
   /** The shown canvas's master. */
   masterUrl: string;
+  /** Its project path. */
+  masterPath: string;
   masterName: string;
   reference: Reference;
   onReference: (r: Reference) => void;
@@ -1219,7 +1403,12 @@ function LayersPanel({
   return (
     <nav className="flex w-64 shrink-0 flex-col border-r border-line">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4">
-        <span className="text-sm font-medium text-fg">Layers</span>
+        <span
+          className="text-sm font-medium text-fg"
+          {...dragRef(spotRef(`.mosim/characters/${character}/scene.json`, "/pieces"), "Layers")}
+        >
+          Layers
+        </span>
         <span className="text-xs text-faint tabular-nums">{count}</span>
         <div className="ml-auto flex items-center gap-0.5">
           <IconButton
@@ -1518,6 +1707,7 @@ function LayersPanel({
             type="button"
             title="The picture the layers are cut from: always at the back"
             onClick={onPickReference}
+            {...dragRef(`file:${masterPath}`, "Reference")}
             className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
           >
             <span
@@ -1726,20 +1916,12 @@ function OutfitSwitch({
   );
 }
 
-/** The strip over the canvas holding the pose tabs, like a document's tabs. */
-function PoseStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative z-30 flex h-10 min-w-0 shrink-0 items-center border-b border-line px-1.5">
-      {children}
-    </div>
-  );
-}
-
 /**
  * The master canvases as tabs over the canvas, three in view, the rest a scroll away: the main
  * master first (what the rig uses), then each pose. `+` asks the agent for another.
  */
 function PoseTabs({
+  dir,
   main,
   masters,
   url,
@@ -1748,6 +1930,9 @@ function PoseTabs({
   onAsk,
   onRemove,
 }: {
+  /** The character's folder. */
+  dir: string;
+  /** The main master, under `dir`. */
   main: string;
   masters: SceneMaster[];
   url: (rel: string) => string;
@@ -1763,12 +1948,19 @@ function PoseTabs({
     setAsking(null);
   };
   const tabs = [
-    { name: null, label: "Main", image: main, note: "The main master: the rig uses this one" },
-    ...masters.map((m) => ({
+    {
+      name: null,
+      label: "Main",
+      image: url(main),
+      note: "The main master: the rig uses this one",
+      drag: `file:${dir}/${main}`,
+    },
+    ...masters.map((m, i) => ({
       name: m.name,
       label: m.name.replaceAll("_", " "),
       image: url(m.image),
       note: m.note,
+      drag: spotRef(`${dir}/scene.json`, `/masters/${i}`),
     })),
   ];
   return (
@@ -1796,6 +1988,7 @@ function PoseTabs({
                   title={t.note ?? t.label}
                   aria-pressed={on}
                   onClick={() => onCanvas(t.name)}
+                  {...dragRef(t.drag, t.label)}
                   className={cn(
                     "flex h-full min-w-0 items-center gap-1.5 pl-1 text-left",
                     t.name === null ? "pr-2.5" : "pr-6",
@@ -1892,7 +2085,7 @@ function Selection({
   at: { x: number; y: number; rotate: number };
   zoom: number;
   handles: boolean;
-  onScale: (e: React.PointerEvent) => void;
+  onScale: (e: React.PointerEvent, hx: number, hy: number) => void;
   onRotate: (e: React.PointerEvent) => void;
 }) {
   const s = p.scale ?? 1;
@@ -1939,15 +2132,15 @@ function Selection({
         <>
           {(
             [
-              ["0%", "0%", "cursor-nwse-resize"],
-              ["100%", "0%", "cursor-nesw-resize"],
-              ["0%", "100%", "cursor-nesw-resize"],
-              ["100%", "100%", "cursor-nwse-resize"],
+              ["0%", "0%", -1, -1, "cursor-nwse-resize"],
+              ["100%", "0%", 1, -1, "cursor-nesw-resize"],
+              ["0%", "100%", -1, 1, "cursor-nesw-resize"],
+              ["100%", "100%", 1, 1, "cursor-nwse-resize"],
             ] as const
-          ).map(([l, t, cur]) => (
+          ).map(([l, t, hx, hy, cur]) => (
             <span
               key={`${l}${t}`}
-              onPointerDown={onScale}
+              onPointerDown={(e) => onScale(e, hx, hy)}
               className={cn(corner, "pointer-events-auto", cur)}
               style={{
                 left: l,

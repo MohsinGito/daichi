@@ -10,6 +10,7 @@ mod build;
 mod configs;
 mod content;
 mod daemon_client;
+mod design;
 mod device;
 mod generate;
 mod model;
@@ -219,8 +220,8 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// The rig kit (doc 27): cut a painting along its lines, ask the art agent for whole parts and put
-    /// them back, stack them, build joints and wave moves, film at 1:1, close-ups that follow parts.
+    /// The rig kit (doc 27): cut a painting along its lines, stack the pieces, build joints and wave
+    /// moves, film at 1:1, close-ups that follow parts.
     Rig {
         #[command(subcommand)]
         command: rig::RigCommand,
@@ -273,6 +274,14 @@ enum Command {
     Skin {
         #[command(subcommand)]
         command: skin::SkinCommand,
+        #[command(flatten)]
+        project: ProjectArgs,
+    },
+
+    /// Design: the game's page as Mosim draws it (`design page`).
+    Design {
+        #[command(subcommand)]
+        command: design::DesignCommand,
         #[command(flatten)]
         project: ProjectArgs,
     },
@@ -505,6 +514,7 @@ fn main() -> Result<()> {
         Command::Run { command, project } => run::cmd_run(&project, command)?,
         Command::Action { command, project } => run::cmd_action(&project, command)?,
         Command::Board { command, project } => board::cmd_board(&project, &command)?,
+        Command::Design { command, project } => design::cmd_design(&project, &command)?,
         Command::Pic { command, project } => pic::cmd_pic(&project, command)?,
         Command::Playable { command, project } => playable::cmd_playable(&project, command)?,
         Command::Video { command, project } => video::cmd_video(&project, command)?,

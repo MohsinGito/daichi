@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useBuild, useDevices, useProjectId, useToolchains } from "@/data/project";
 import { showTerminal } from "@/dock/ask";
@@ -40,8 +41,10 @@ import {
   pickRunDevice,
   platformTabs,
   platformView,
+  pointer,
   readyTone,
   runGroups,
+  targetFile,
   targetLabel,
 } from "./model";
 import { Overview } from "./Overview";
@@ -344,6 +347,7 @@ function TargetView({
   const Icon = PLATFORM_ICON[target.platform];
   const ready = (
     <ReadyCard
+      target={target.id}
       rows={ts.ready}
       ok={ts.readyOk}
       onFix={onFix}
@@ -360,7 +364,10 @@ function TargetView({
         <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-card)] bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-accent">
           <Icon className="size-5" />
         </span>
-        <div className="grid min-w-0">
+        <div
+          className="grid min-w-0"
+          {...dragRef(`file:${targetFile(target.id)}`, targetLabel(target))}
+        >
           <h2 className="truncate text-md font-semibold">{targetLabel(target)}</h2>
           <span className="truncate font-mono text-2xs text-faint">
             {target.identity.name} · {target.identity.version} ({target.identity.build})
@@ -477,6 +484,7 @@ function fix(
  * (0-token edits, tool installs); the rows left need the user.
  */
 function ReadyCard({
+  target,
   rows,
   ok,
   onFix,
@@ -484,6 +492,7 @@ function ReadyCard({
   fixing,
   installing,
 }: {
+  target: string;
   rows: ReadyRow[];
   ok: boolean;
   onFix: (row: ReadyRow) => void;
@@ -520,17 +529,30 @@ function ReadyCard({
         }
       />
       {shown.map((r) => (
-        <ReadyLine key={r.id} row={r} onFix={onFix} />
+        <ReadyLine key={r.id} row={r} target={target} onFix={onFix} />
       ))}
     </Card>
   );
 }
 
-function ReadyLine({ row, onFix }: { row: ReadyRow; onFix: (row: ReadyRow) => void }) {
+function ReadyLine({
+  row,
+  target,
+  onFix,
+}: {
+  row: ReadyRow;
+  target: string;
+  onFix: (row: ReadyRow) => void;
+}) {
   const tone = readyTone(row.status);
   const Mark = row.status === "ok" ? Check : AlertTriangle;
+  // A row fixed in Settings drags as the field it points at.
+  const field = row.fix?.action === "settings" && row.fix.arg ? row.fix.arg : undefined;
   return (
-    <div className="flex min-h-[38px] items-center gap-2.5 border-b border-line px-3.5 text-sm last:border-b-0">
+    <div
+      className="flex min-h-[38px] items-center gap-2.5 border-b border-line px-3.5 text-sm last:border-b-0"
+      {...(field ? dragRef(spotRef(targetFile(target), pointer(field)), row.label) : {})}
+    >
       <span
         className={cn(
           "grid size-[18px] shrink-0 place-items-center rounded-full",
@@ -588,7 +610,7 @@ function Setup({
       >
         <Card className="overflow-hidden">
           {rows.map((r) => (
-            <ReadyLine key={r.id} row={r} onFix={onFix} />
+            <ReadyLine key={r.id} row={r} target={target} onFix={onFix} />
           ))}
         </Card>
       </Section>

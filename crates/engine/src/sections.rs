@@ -175,6 +175,7 @@ builtin_sections!(
     "build",
     "animation",
     "retention",
+    "testing",
 );
 
 /// Guide files a built-in section ships beside its skill: `(section, file, text)`.
@@ -257,6 +258,14 @@ const BUILTIN_EXTRAS: &[(&str, &str, &str)] = &[
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../sections/design/docs.md"
+        )),
+    ),
+    (
+        "design",
+        "page.md",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../sections/design/page.md"
         )),
     ),
     (
@@ -446,7 +455,7 @@ mod tests {
     #[test]
     fn builtins_load_with_jobs() {
         let registry = Registry::builtin();
-        assert_eq!(registry.all().len(), 18);
+        assert_eq!(registry.all().len(), 19);
         for s in registry.all() {
             assert!(!s.manifest.jobs.is_empty(), "{}", s.manifest.id);
             assert!(s.manifest.direction.len() <= 4, "{}", s.manifest.id);

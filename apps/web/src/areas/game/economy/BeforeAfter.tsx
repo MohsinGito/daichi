@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId, useSessions } from "@/data/project";
 import { Badge, Button } from "@/kit";
@@ -102,7 +103,10 @@ export function BeforeAfter({ data }: { data: EconomyData }) {
   const lead =
     changes[0] ?? `The simulated player's first ${data.sim.settings.days} days look the same.`;
   return (
-    <div className="grid gap-2 rounded-[var(--radius-card)] border border-iris/30 bg-iris/10 px-3 py-2.5">
+    <div
+      {...dragRef(`file:${data.content}/economy`, "Economy before / after")}
+      className="grid gap-2 rounded-[var(--radius-card)] border border-iris/30 bg-iris/10 px-3 py-2.5"
+    >
       <div className="flex items-center gap-3">
         <Sparkles className="size-4 shrink-0 text-iris" />
         <p className="min-w-0 flex-1 text-sm">

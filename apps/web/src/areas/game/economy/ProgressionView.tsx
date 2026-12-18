@@ -406,7 +406,16 @@ function LevelTimes({ sim, before, last }: { sim: SimResult; before?: SimResult;
         const was = before ? minutesToLevel(before, l) : null;
         const delta = now !== null && was !== null ? now - was : 0;
         return (
-          <div key={l} className="grid gap-0.5 border-line px-3.5 py-3 not-last:border-r">
+          <div
+            key={l}
+            {...(sim.xpCurve
+              ? dragRef(
+                  `curve:${sim.xpCurve}`,
+                  `Level ${l}: ${now === null ? "not reached" : clock(now)}`,
+                )
+              : {})}
+            className="grid gap-0.5 border-line px-3.5 py-3 not-last:border-r"
+          >
             <span className="text-2xs font-semibold tracking-wide text-faint uppercase">
               Level {l}
             </span>
@@ -486,7 +495,7 @@ function CurvePage({ data, id }: { data: EconomyData; id: string }) {
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-baseline gap-2.5">
+      <div {...dragRef(`curve:${id}`, id)} className="flex flex-wrap items-baseline gap-2.5">
         <h2 className="text-lg font-semibold">{id}</h2>
         <span className="text-sm text-muted">
           {plural(table.xs.length, table.x)} ·{" "}
@@ -679,29 +688,31 @@ function UnlocksCard({ data }: { data: EconomyData }) {
   const editable = Boolean(projectId);
   return (
     <Card className="overflow-hidden">
-      <CardHead
-        title="Unlocks"
-        description={`What opens when${editable ? " · drag a marker to move it" : ""}`}
-        actions={
-          projectId && !file?.generated ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={Plus}
-              onClick={() =>
-                void addRow(projectId, data, "unlocks", {
-                  id: `unlock-${rows.length + 1}`,
-                  name: "New unlock",
-                  track: tracks[0] ?? "level",
-                  at: 10,
-                })
-              }
-            >
-              Add unlock
-            </Button>
-          ) : null
-        }
-      />
+      <div {...dragRef(`file:${data.content}/economy/unlocks.json`, "Unlocks")}>
+        <CardHead
+          title="Unlocks"
+          description={`What opens when${editable ? " · drag a marker to move it" : ""}`}
+          actions={
+            projectId && !file?.generated ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={Plus}
+                onClick={() =>
+                  void addRow(projectId, data, "unlocks", {
+                    id: `unlock-${rows.length + 1}`,
+                    name: "New unlock",
+                    track: tracks[0] ?? "level",
+                    at: 10,
+                  })
+                }
+              >
+                Add unlock
+              </Button>
+            ) : null
+          }
+        />
+      </div>
       <div className="pt-2">
         {tracks.map((track) => (
           <Lane

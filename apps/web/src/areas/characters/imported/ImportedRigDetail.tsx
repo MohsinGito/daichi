@@ -1,6 +1,7 @@
 import type { JsonObject } from "@mosim/runtime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -104,9 +105,12 @@ export function ImportedRigDetail({ entry }: { entry: CharacterEntry }) {
       {...(demo ? { looks: demo.looks } : {})}
       settings={settings}
       onSettings={onSettings}
+      {...(demoId
+        ? { moveRef: (move: string) => ({ ref: `demo:${demoId}/${move}`, label: move }) }
+        : {})}
       badge={
         <Tooltip content="Demo characters show what Mosim's animation can do and stay out of games. Make your own character to use in game.">
-          <span>
+          <span {...dragRef(`character:${entry.id}`, String(data.name ?? entry.id))}>
             <Badge tone="iris">{demo ? `Demo · ${demo.name}` : "Demo"} · not for games</Badge>
           </span>
         </Tooltip>

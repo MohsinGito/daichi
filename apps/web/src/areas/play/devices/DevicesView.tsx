@@ -1,5 +1,6 @@
-import type { LintIssue } from "@mosim/runtime";
+import type { LintIssue, TreeNode } from "@mosim/runtime";
 import { useState } from "react";
+import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { Device } from "@/generated/Device";
@@ -21,6 +22,7 @@ import { GameFrame, useBox } from "../GameFrame";
 import { gameUrl, orient, useLink, useSession } from "../link";
 import { PanZoom } from "../PanZoom";
 import { useRunState } from "../RunState";
+import { refOfNode } from "../refs";
 import { DeviceBar } from "./DeviceBar";
 import { arrange, MAX_SHOWN, useDeviceList, useDevicesView } from "./store";
 
@@ -31,6 +33,8 @@ const BEZEL = 14;
 interface DeviceProblem {
   device: Device;
   issue: LintIssue;
+  /** The node it is on, when the game reported it. */
+  node: TreeNode | undefined;
 }
 
 /**
@@ -38,13 +42,14 @@ interface DeviceProblem {
  * own copy, frame, size and problems. The strip lists
  * problems with Show, and Fix all hands them to one dock job.
  */
-export function DevicesView({ devUrl }: { devUrl: string }) {
+export function DevicesView({ devUrl }: { devUrl: string | null }) {
   const projectId = useProjectId() ?? "";
-  const playing = usePlay((s) => s.playing);
+  // A game with nothing to run yet shows its devices blank.
+  const playing = usePlay((s) => s.playing) && !!devUrl;
   const link = useLink();
   const setDraft = useDock((s) => s.setDraft);
   const toggleDock = useApp((s) => s.toggleDock);
-  const { devices } = useDeviceList();
+  const { devices, refOf } = useDeviceList();
   const v = useDevicesView();
   const [ref, box] = useBox<HTMLDivElement>();
   const [shown, setShown] = useState<{ device: string; node: string } | null>(null);
@@ -57,9 +62,14 @@ export function DevicesView({ devUrl }: { devUrl: string }) {
     GAP,
     LABEL,
   );
-  const problems: DeviceProblem[] = onStage.flatMap((d) =>
-    (link.find((x) => x.id === `grid-${d.id}`)?.lint ?? []).map((issue) => ({ device: d, issue })),
-  );
+  const problems: DeviceProblem[] = onStage.flatMap((d) => {
+    const s = link.find((x) => x.id === `grid-${d.id}`);
+    return (s?.lint ?? []).map((issue) => ({
+      device: d,
+      issue,
+      node: s?.tree.find((n) => n.id === issue.node),
+    }));
+  });
   // The world at scale 1: gaps and labels sized so they read the same at the fitted zoom.
   const k0 = fit.k || 1;
   const sizeOf = (i: number) => ({
@@ -115,6 +125,7 @@ export function DevicesView({ devUrl }: { devUrl: string }) {
                         <div key={d.id} className="pointer-events-auto">
                           <DeviceCell
                             device={d}
+                            drag={refOf(d.id)}
                             devUrl={devUrl}
                             projectId={projectId}
                             scale={scale}
@@ -141,6 +152,9 @@ export function DevicesView({ devUrl }: { devUrl: string }) {
           problems.slice(0, 8).map((p) => (
             <span
               key={`${p.device.id}-${p.issue.node}-${p.issue.code}`}
+              {...(p.node
+                ? dragRef(refOfNode(p.node.source), `${p.issue.code} · ${p.device.name}`)
+                : {})}
               className="flex items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface py-1 pr-1 pl-2 text-xs"
             >
               <AlertTriangle
@@ -191,6 +205,7 @@ export function DevicesView({ devUrl }: { devUrl: string }) {
 /** One device: its own copy of the game in its frame, then its name, size, problems and tools. */
 function DeviceCell({
   device,
+  drag,
   devUrl,
   projectId,
   scale,
@@ -198,7 +213,9 @@ function DeviceCell({
   playing,
 }: {
   device: Device;
-  devUrl: string;
+  /** Its entry in the project's device list, dragged into Ask Mosim by its name. */
+  drag: string | undefined;
+  devUrl: string | null;
   projectId: string;
   scale: number;
   selected: string | null;
@@ -220,7 +237,7 @@ function DeviceCell({
         <GameFrame
           title={`Game on ${device.name}`}
           src={
-            playing
+            playing && devUrl
               ? gameUrl(devUrl, projectId, {
                   mode: "game",
                   session: `grid-${device.id}`,
@@ -254,7 +271,10 @@ function DeviceCell({
           </div>
         ) : null}
       </div>
-      <span className="flex h-6 items-center gap-1.5 text-xs">
+      <span
+        {...(drag ? dragRef(drag, device.name) : {})}
+        className="flex h-6 items-center gap-1.5 text-xs"
+      >
         <Icon aria-hidden className="size-3.5 text-faint" />
         <b className="font-semibold text-fg">{device.name}</b>
         <span className="text-faint">

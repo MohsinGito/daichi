@@ -22,7 +22,7 @@ const SPRITE_SHEETS: usize = 6;
 /// `media/media.json`: what media steps made, for Start and the read job.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MediaIndex {
-    /// Contact sheets of sprites, screenshots or video frames (source-relative).
+    /// Contact sheets of sprites, screenshots or video frames (project-relative).
     #[serde(default)]
     pub sheets: Vec<media::Sheet>,
     #[serde(default)]
@@ -732,7 +732,22 @@ pub fn store_shots(
         if crate::sources::fetch(url, &to).is_ok()
             && imagesize::size(&to).is_ok_and(|s| s.width >= 200 && s.height >= 200)
         {
-            saved.push(to);
+            // Named by what it is, so it shows (and gets a preview) like any picture.
+            let ext = match std::fs::read(&to)
+                .ok()
+                .and_then(|b| imagesize::image_type(&b).ok())
+            {
+                Some(imagesize::ImageType::Png) => "png",
+                Some(imagesize::ImageType::Webp) => "webp",
+                Some(imagesize::ImageType::Gif) => "gif",
+                _ => "jpg",
+            };
+            let named = to.with_extension(ext);
+            saved.push(if std::fs::rename(&to, &named).is_ok() {
+                named
+            } else {
+                to
+            });
         } else {
             let _ = std::fs::remove_file(&to);
         }

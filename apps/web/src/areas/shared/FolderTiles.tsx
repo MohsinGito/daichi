@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { dragRef } from "@/data/attach";
 import { ArrowUp, ChevronRight, Folder } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import type { FolderEntry } from "./folders";
@@ -11,14 +12,18 @@ export function FolderTile({
   folder,
   large,
   onOpen,
+  drag,
 }: {
   folder: FolderEntry;
   large?: boolean;
   onOpen: () => void;
+  /** What it drags into the agent chat as (`file:<folder>`). */
+  drag?: string | undefined;
 }) {
   return (
     <button
       type="button"
+      {...(drag ? dragRef(drag, folder.name) : {})}
       onDoubleClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === "Enter") onOpen();

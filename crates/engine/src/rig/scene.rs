@@ -1,7 +1,6 @@
 //! Scene image work (doc 19 Parts; doc 19, engine split): pieces placed over the master painting are
-//! cropped for the art agent, cut from the master, placed back by their crop, drawn into the in-place
-//! `parts/<piece>.png` files, stacked against the master (holes and spill), and turned around
-//! their joint to show what is missing behind them. Pictures are straight RGBA; the layers they
+//! drawn into the in-place `parts/<piece>.png` files, stacked against the master (holes and spill),
+//! and turned around their joint to show what is missing behind them. Pictures are straight RGBA; the layers they
 //! are stacked on are premultiplied 32-bit floats.
 
 #![allow(
@@ -15,14 +14,9 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use super::geom::{Pt, hypot, js_round, point_in_poly};
+use super::geom::{Pt, hypot, js_round};
 use super::png::Bitmap;
-use crate::scene::{SceneCrop, ScenePiece};
-
-/// A crop's side in pixels and the share of it left around the piece for the art agent to extend
-/// into.
-pub const FRAME: u32 = 512;
-pub const MARGIN: f64 = 0.12;
+use crate::scene::ScenePiece;
 
 /// Where a picture sits on the canvas: its centre, canvas pixels per picture pixel, clockwise
 /// turn in degrees, and a mirror.
@@ -51,20 +45,15 @@ fn outline_of(p: &ScenePiece) -> Option<&[Pt]> {
     p.outline.as_deref().filter(|o| o.len() >= 3)
 }
 
-/// The piece's outline bounds (or its crop's square) on the canvas: x, y, w, h.
+/// The piece's outline bounds on the canvas: x, y, w, h.
 #[must_use]
 pub fn piece_box(p: &ScenePiece) -> Option<[f64; 4]> {
-    if let Some(o) = outline_of(p) {
-        let x0 = o.iter().map(|q| q[0]).fold(f64::INFINITY, f64::min);
-        let y0 = o.iter().map(|q| q[1]).fold(f64::INFINITY, f64::min);
-        let x1 = o.iter().map(|q| q[0]).fold(f64::NEG_INFINITY, f64::max);
-        let y1 = o.iter().map(|q| q[1]).fold(f64::NEG_INFINITY, f64::max);
-        return Some([x0, y0, x1 - x0, y1 - y0]);
-    }
-    p.crop.as_ref().map(|c| {
-        let s = c.span * (1.0 - 2.0 * MARGIN);
-        [c.x - s / 2.0, c.y - s / 2.0, s, s]
-    })
+    let o = outline_of(p)?;
+    let x0 = o.iter().map(|q| q[0]).fold(f64::INFINITY, f64::min);
+    let y0 = o.iter().map(|q| q[1]).fold(f64::INFINITY, f64::min);
+    let x1 = o.iter().map(|q| q[0]).fold(f64::NEG_INFINITY, f64::max);
+    let y1 = o.iter().map(|q| q[1]).fold(f64::NEG_INFINITY, f64::max);
+    Some([x0, y0, x1 - x0, y1 - y0])
 }
 
 // ── sampling and drawing ────────────────────────────────────────────────
@@ -251,138 +240,6 @@ pub fn master_on_canvas(master: &Bitmap, size: [u32; 2]) -> Bitmap {
 
 fn silhouette(img: &Bitmap) -> Vec<bool> {
     img.data.chunks_exact(4).map(|p| p[3] > 127).collect()
-}
-
-// ── crops and cuts ──────────────────────────────────────────────────────
-
-/// A tight square crop of one piece from the master for the art agent to clean and extend: the piece
-/// centred with `margin` room around it, everything outside its outline faded. The crop's
-/// transform comes back with it, so the result is placed back by it.
-pub fn crop_piece(
-    master: &Bitmap,
-    size: [u32; 2],
-    piece: &ScenePiece,
-    frame: u32,
-    margin: f64,
-) -> Result<(Bitmap, SceneCrop), String> {
-    let bx = piece_box(piece).ok_or_else(|| {
-        format!(
-            "{} has no outline: draw one on the master first",
-            piece.name
-        )
-    })?;
-    let cx = bx[0] + bx[2] / 2.0;
-    let cy = bx[1] + bx[3] / 2.0;
-    let span = 1f64.max(bx[2]).max(bx[3]) / (1.0 - 2.0 * margin);
-    let kx = f64::from(master.width) / f64::from(size[0]);
-    let ky = f64::from(master.height) / f64::from(size[1]);
-    let f = frame as usize;
-    let mut out = vec![0u8; f * f * 4];
-    let outline = outline_of(piece);
-    for v in 0..f {
-        for u in 0..f {
-            let x = cx + ((u as f64 + 0.5) / f64::from(frame) - 0.5) * span;
-            let y = cy + ((v as f64 + 0.5) / f64::from(frame) - 0.5) * span;
-            let px = sample(master, x * kx, y * ky);
-            let mut a = px[3];
-            if a <= 0.0 {
-                continue;
-            }
-            let o = (v * f + u) * 4;
-            for ch in 0..3 {
-                out[o + ch] = js_round((px[ch] / a) * 255.0) as u8;
-            }
-            if outline.is_some_and(|o| !point_in_poly([x, y], o)) {
-                a *= 0.3;
-            }
-            out[o + 3] = js_round(a * 255.0) as u8;
-        }
-    }
-    Ok((
-        Bitmap {
-            width: frame,
-            height: frame,
-            data: out,
-        },
-        SceneCrop {
-            x: cx,
-            y: cy,
-            span,
-            frame,
-        },
-    ))
-}
-
-/// The piece cut exactly from the master by its outline (or box), at the master's resolution.
-pub fn cut_piece(
-    master: &Bitmap,
-    size: [u32; 2],
-    piece: &ScenePiece,
-) -> Result<(Bitmap, Placement), String> {
-    let bx = piece_box(piece).ok_or_else(|| {
-        format!(
-            "{} has no outline: draw one on the master first",
-            piece.name
-        )
-    })?;
-    let k = f64::from(master.width) / f64::from(size[0]);
-    let w = (bx[2] * k).ceil().max(1.0) as usize;
-    let h = (bx[3] * k).ceil().max(1.0) as usize;
-    let mut out = vec![0u8; w * h * 4];
-    let outline = outline_of(piece);
-    let (left, top) = ((bx[0] * k).floor(), (bx[1] * k).floor());
-    for y in 0..h {
-        for x in 0..w {
-            let mx = left + x as f64;
-            let my = top + y as f64;
-            if mx < 0.0
-                || my < 0.0
-                || mx >= f64::from(master.width)
-                || my >= f64::from(master.height)
-            {
-                continue;
-            }
-            if outline.is_some_and(|o| !point_in_poly([(mx + 0.5) / k, (my + 0.5) / k], o)) {
-                continue;
-            }
-            let s = (my as usize * master.width as usize + mx as usize) * 4;
-            let d = (y * w + x) * 4;
-            out[d..d + 4].copy_from_slice(&master.data[s..s + 4]);
-        }
-    }
-    Ok((
-        Bitmap {
-            width: w as u32,
-            height: h as u32,
-            data: out,
-        },
-        Placement {
-            x: (left + w as f64 / 2.0) / k,
-            y: (top + h as f64 / 2.0) / k,
-            scale: 1.0 / k,
-            rotate: 0.0,
-            flip: false,
-        },
-    ))
-}
-
-/// Where a picture drawn from a crop goes: the crop's centre, scaled so its side covers the
-/// crop's span, whatever size the art agent returned it at. The note says when it isn't square.
-#[must_use]
-pub fn place_from_crop(crop: &SceneCrop, w: u32, h: u32) -> (Placement, Option<String>) {
-    let (wf, hf) = (f64::from(w), f64::from(h));
-    let note = ((wf - hf).abs() / wf.max(hf) > 0.02)
-        .then(|| format!("came back {w}×{h}, not square: placed by its width"));
-    (
-        Placement {
-            x: crop.x,
-            y: crop.y,
-            scale: crop.span / wf,
-            rotate: 0.0,
-            flip: false,
-        },
-        note,
-    )
 }
 
 // ── checks ──────────────────────────────────────────────────────────────
@@ -618,7 +475,7 @@ pub fn lift(
         ))
     } else if hypot(pivot[0] - t0.x, pivot[1] - t0.y) > r {
         Some(format!(
-            "{} is off {name}: fit the body (or drag the joint in the Scene tab) first",
+            "{} is off {name}: fit the body (or drag the joint in the Pose tab) first",
             target.piece.joint.as_deref().unwrap_or_default()
         ))
     } else {

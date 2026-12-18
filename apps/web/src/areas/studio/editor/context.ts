@@ -29,6 +29,8 @@ export interface AddOptions {
 }
 
 export interface EditorApi {
+  /** The edit's id: its file is `.mosim/studio/edits/<id>/edit.json`. */
+  id: string;
   doc: EditDoc;
   engine: Engine | null;
   project: string;

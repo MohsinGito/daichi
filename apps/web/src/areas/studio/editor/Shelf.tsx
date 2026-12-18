@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { setRef } from "@/data/attach";
 import { useArt, useStudio } from "@/data/project";
 import type { EditClip } from "@/generated/EditClip";
 import type { EditOp } from "@/generated/EditOp";
@@ -61,6 +62,8 @@ const KINDS: { id: ShelfKind; label: string; icon: typeof ImageIcon }[] = [
 const dragStart = (item: DragItem) => (e: React.DragEvent) => {
   e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(item));
   e.dataTransfer.effectAllowed = "copy";
+  // Dropped in the agent chat instead, a file is that file.
+  if (item.path) setRef(e.dataTransfer, `file:${item.path}`, displayName(item.path));
 };
 
 export function Shelf() {

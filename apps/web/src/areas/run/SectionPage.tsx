@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTabName } from "@/app/gameTabs";
+import { dragRef } from "@/data/attach";
 import { useRun, useSections } from "@/data/project";
 import { runJob } from "@/dock/ask";
 import type { RunSection } from "@/generated/RunSection";
@@ -156,7 +157,12 @@ function Page({
     if (!config) return null;
     return (
       <div className="grid max-w-[900px] gap-4">
-        <h2 className="text-lg font-semibold tracking-[-0.01em]">{config.title ?? config.id}</h2>
+        <h2
+          {...dragRef(`ops:${config.id}`, config.title ?? config.id)}
+          className="text-lg font-semibold tracking-[-0.01em]"
+        >
+          {config.title ?? config.id}
+        </h2>
         <p className="text-sm text-muted">
           <code className="font-mono">{config.path}</code> ships with the game, which reads it at
           runtime. Edits are checked against its schema and can be undone.
@@ -179,7 +185,10 @@ function Page({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {entry.problems.length ? (
-        <Card className="grid gap-1 border-[color-mix(in_srgb,var(--bad)_40%,transparent)]">
+        <Card
+          {...dragRef(`file:${entry.path}`, `${entry.id} view: problems`)}
+          className="grid gap-1 border-[color-mix(in_srgb,var(--bad)_40%,transparent)]"
+        >
           <span className="text-sm font-medium text-bad">{entry.path} has problems</span>
           {entry.problems.map((p) => (
             <span key={p} className="text-xs text-muted">

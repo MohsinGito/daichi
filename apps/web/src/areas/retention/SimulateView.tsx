@@ -8,11 +8,12 @@ import {
   type Row,
 } from "@mosim/runtime/retention";
 import { useMemo, useState } from "react";
+import { dragRef } from "@/data/attach";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Button, Card, EmptyState, Section, Select, Slider } from "@/kit";
 import { useApp } from "@/stores/app";
 import { Chart } from "../run/Chart";
-import { useAnalysis } from "./data";
+import { useAnalysis, useContentDir } from "./data";
 import { Panel } from "./Panel";
 
 /**
@@ -32,6 +33,7 @@ export function SimulateView({
   onSet: (set: string | undefined) => void;
 }) {
   const navigate = useApp((s) => s.navigate);
+  const folder = `file:${useContentDir()}/retention`;
   const [asTable, setAsTable] = useState(false);
   const [tried, setTried] = useState<Record<string, number>>({});
   const [other, setOther] = useState<string>("");
@@ -105,12 +107,17 @@ export function SimulateView({
       </div>
 
       <Panel
+        drag={dragRef(folder, "Simulated: how far each type gets")}
         title="How far each type gets"
         description="Share of each type that starts each level (median of runs, %)."
       >
         <Chart rows={reachRows} x="level" y={names} kind="line" format="int" asTable={asTable} />
       </Panel>
-      <Panel title="Who is still playing" description="Share of each type playing on each day (%).">
+      <Panel
+        drag={dragRef(folder, "Simulated: who is still playing")}
+        title="Who is still playing"
+        description="Share of each type playing on each day (%)."
+      >
         <Chart rows={dayRows} x="day" y={names} kind="line" format="int" asTable={asTable} />
       </Panel>
 
@@ -122,7 +129,9 @@ export function SimulateView({
           <span className="text-sm font-medium">Try a difficulty</span>
           {levels.map((l) => (
             <div key={l.id} className="grid grid-cols-[10rem_1fr_6rem] items-center gap-2 text-sm">
-              <span className="truncate">{l.label}</span>
+              <span {...dragRef(`level:${l.id}`, l.label)} className="truncate">
+                {l.label}
+              </span>
               <Slider
                 label={`Try difficulty for ${l.label}`}
                 tone="accent"
@@ -191,17 +200,24 @@ export function SimulateView({
       </Section>
 
       <Panel
+        drag={dragRef(folder, "Simulated: lost where")}
         title="Lost where"
         description="Share of all simulated players who don't come back, by level."
       >
         <div className="flex flex-wrap gap-2">
-          {sim.all.lost.map((b, i) =>
-            b.mid > 0 ? (
-              <Badge key={levels[i]?.id ?? "end"}>
-                {levels[i]?.label ?? "after the last level"}: {pct(b.mid)} ({pct(b.lo)}–{pct(b.hi)})
-              </Badge>
-            ) : null,
-          )}
+          {sim.all.lost.map((b, i) => {
+            const level = levels[i];
+            return b.mid > 0 ? (
+              <span
+                key={level?.id ?? "end"}
+                {...(level ? dragRef(`level:${level.id}`, `Lost at ${level.label}`) : {})}
+              >
+                <Badge>
+                  {level?.label ?? "after the last level"}: {pct(b.mid)} ({pct(b.lo)}–{pct(b.hi)})
+                </Badge>
+              </span>
+            ) : null;
+          })}
         </div>
         {analysis.label.kind === "what-if" ? (
           <p className="text-sm text-faint">

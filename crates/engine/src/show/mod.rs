@@ -157,6 +157,16 @@ pub fn single(project: &Project, what: &str, file: &Path) -> Result<Shown> {
     Ok(shown)
 }
 
+/// `.mosim/local/show/`: one folder per thing shown.
+fn shown_dir(project: &Project) -> PathBuf {
+    project.local_dir().join("show")
+}
+
+/// Forgets what was shown more than a day ago: showing it again makes the pictures again.
+pub fn tidy(project: &Project) {
+    crate::sessions::drop_old_work(&shown_dir(project));
+}
+
 /// The folder for `what`, emptied.
 fn out_dir(project: &Project, what: &str) -> Result<PathBuf> {
     let name: String = what
@@ -174,7 +184,7 @@ fn out_dir(project: &Project, what: &str) -> Result<PathBuf> {
         .chars()
         .take(80)
         .collect::<String>();
-    let dir = project.local_dir().join("show").join(name);
+    let dir = shown_dir(project).join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
     Ok(dir)

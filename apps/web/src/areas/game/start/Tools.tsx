@@ -4,16 +4,25 @@ import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import type { IntakeState } from "@/generated/IntakeState";
 import type { NeededTool } from "@/generated/NeededTool";
-import { Badge, Button, Card } from "@/kit";
+import { Badge, Button, Popover } from "@/kit";
 import { AlertTriangle, ArrowDown, RotateCw } from "@/kit/icons";
 import { installableSize, mb } from "./model";
 
 /**
- * Tools the sources' free steps are waiting for (doc 15, Scan). Mosim never installs on its
- * own: each row says what the tool is for, which sources need it, about how big it is and the
- * exact command, and the user presses Install.
+ * Tools the sources' free steps are waiting for (doc 15, Scan), as a small chip in Study's
+ * header that opens the list. Mosim never installs on its own: each row says what the tool is
+ * for, which sources need it, about how big it is and the exact command, and the user presses
+ * Install.
  */
-export function ToolsNeeded({ intake }: { intake: IntakeState }) {
+export function ToolsNeeded({
+  intake,
+  open,
+  onOpenChange,
+}: {
+  intake: IntakeState;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const project = useProjectId();
   const tools = intake.tools;
   if (tools.length === 0 || !project) return null;
@@ -29,9 +38,18 @@ export function ToolsNeeded({ intake }: { intake: IntakeState }) {
   const total = installableSize(tools);
 
   return (
-    <Card className="grid gap-0 p-0">
+    <Popover
+      open={open}
+      onOpenChange={onOpenChange}
+      align="end"
+      className="w-[560px] max-w-[calc(100vw-24px)] p-0"
+      trigger={
+        <Button size="sm" variant="ghost" icon={AlertTriangle} className="text-warn">
+          {tools.length === 1 ? "1 tool" : `${tools.length} tools`}
+        </Button>
+      }
+    >
       <header className="flex items-center gap-3 border-b border-line px-3 py-2.5">
-        <AlertTriangle className="size-4 text-warn" />
         <div className="grid min-w-0">
           <span className="text-sm text-fg">
             {tools.length === 1
@@ -61,7 +79,7 @@ export function ToolsNeeded({ intake }: { intake: IntakeState }) {
           <ToolRow key={t.id} tool={t} onInstall={() => install(t)} />
         ))}
       </ul>
-    </Card>
+    </Popover>
   );
 }
 

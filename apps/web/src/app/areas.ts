@@ -3,6 +3,7 @@ import {
   BarChartIcon,
   BoardIcon,
   BookOpenIcon,
+  BugIcon,
   CharactersIcon,
   CodeIcon,
   FileSearchIcon,
@@ -117,6 +118,15 @@ export const AREAS = [
     dock: true,
     hint: "Plan, build and ship one release at a time",
     load: () => import("@/areas/releases/ReleasesArea"),
+  }),
+  area({
+    id: "testing",
+    label: "Testing",
+    icon: BugIcon,
+    group: "plan",
+    dock: true,
+    hint: "Agents play the game, often overnight, and save every problem with a picture",
+    load: () => import("@/areas/testing/TestingArea"),
   }),
   area({
     id: "characters",

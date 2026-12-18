@@ -1,6 +1,6 @@
 import type { MoveFile } from "@mosim/runtime/rig";
 import { memo, type ReactNode, useMemo, useState } from "react";
-import { dragRef } from "@/data/attach";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { DeleteDialog } from "../DeleteDialog";
 import { dropDraft } from "../drafts";
+import { characterPath } from "../rig/assets";
 import type { BodyKit } from "../rig/useBody";
 import { KIND_WORDS, partName, title } from "./words";
 
@@ -32,7 +33,7 @@ const KIND_GROUPS: { kind: MoveFile["kind"] | null; label: string; icon: IconTyp
 ];
 
 /**
- * The left column of Animate: this character's moves by kind and its
+ * The left column of the Moves tab: this character's moves by kind and its
  * joints. Picking a joint selects it in the timeline and the inspector.
  */
 export function CharacterPanel({
@@ -44,7 +45,6 @@ export function CharacterPanel({
   joint,
   onJoint,
   keyed,
-  openJoints,
 }: {
   kit: BodyKit;
   moves: MoveEntry[];
@@ -56,8 +56,6 @@ export function CharacterPanel({
   onJoint?: (name: string | null) => void;
   /** Joints the open move keys (a dot beside them). */
   keyed?: Set<string>;
-  /** Show the joints open (Default pose works on them). */
-  openJoints?: boolean;
 }) {
   const [find, setFind] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -74,7 +72,8 @@ export function CharacterPanel({
     const list = body?.joints ?? [];
     const depth = new Map<string, number>();
     for (const j of list) depth.set(j.name, j.parent ? (depth.get(j.parent) ?? 0) + 1 : 0);
-    return list.map((j) => ({
+    return list.map((j, index) => ({
+      index,
       name: j.name,
       label: partName(j.name),
       depth: depth.get(j.name) ?? 0,
@@ -115,7 +114,7 @@ export function CharacterPanel({
       className="flex flex-col border-r border-line bg-bg"
     >
       <PanelHead
-        title="Moves"
+        title={<span {...dragRef(`file:${characterPath(kit.id, "moves")}`, "Moves")}>Moves</span>}
         actions={<IconButton size="sm" icon={Plus} label="New move" onClick={onNewMove} />}
       >
         <span className="font-mono text-2xs text-faint">{moves.length}</span>
@@ -154,9 +153,15 @@ export function CharacterPanel({
           <SparklesIcon aria-hidden className="size-3.5" />
           Describe a new move…
         </button>
-        <Group label="Joints" count={joints.length} force={!!q || Boolean(openJoints)}>
+        <Group
+          label="Joints"
+          count={joints.length}
+          force={!!q}
+          drag={spotRef(characterPath(kit.id, "body.json"), "/joints")}
+        >
           {() => (
             <JointList
+              body={characterPath(kit.id, "body.json")}
               joints={shownJoints}
               selected={joint ?? null}
               keyed={keyed}
@@ -193,12 +198,15 @@ function GroupLabel({ children }: { children: ReactNode }) {
 
 /** The joint rows, re-rendered only when the list, the picked joint or the keyed set change. */
 const JointList = memo(function JointList({
+  body,
   joints,
   selected,
   keyed,
   onJoint,
 }: {
-  joints: { name: string; label: string; depth: number }[];
+  /** The body.json the joints are in. */
+  body: string;
+  joints: { index: number; name: string; label: string; depth: number }[];
   selected: string | null;
   keyed: Set<string> | undefined;
   onJoint: ((name: string | null) => void) | undefined;
@@ -211,6 +219,7 @@ const JointList = memo(function JointList({
           depth={Math.min(j.depth, 6) * 0.625}
           selected={selected === j.name}
           title={j.name}
+          {...dragRef(spotRef(body, `/joints/${j.index}`), j.label)}
           onClick={() => onJoint?.(selected === j.name ? null : j.name)}
           name={
             <span className="flex items-center gap-2">
@@ -237,10 +246,13 @@ function Group({
   label,
   count,
   force,
+  drag,
   children,
 }: {
   label: string;
   count: number;
+  /** What the header drags into Ask Mosim as. */
+  drag: string;
   /** Shown open regardless (while searching). */
   force?: boolean;
   children: () => ReactNode;
@@ -253,6 +265,7 @@ function Group({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
+        {...dragRef(drag, label)}
         className="flex w-full items-center gap-1 px-1 pt-2.5 pb-1 text-left text-2xs font-semibold tracking-wider text-faint uppercase hover:text-fg"
       >
         <ChevronRight

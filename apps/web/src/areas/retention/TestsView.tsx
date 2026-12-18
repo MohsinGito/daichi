@@ -1,10 +1,12 @@
 import { type Row, shareText, splitResults } from "@mosim/runtime/retention";
 import { useMemo, useState } from "react";
+import { dragRef, spotRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Button, Card, CardHead, EmptyState, Input, Select, Table, Td, Tr } from "@/kit";
 import { useApp } from "@/stores/app";
-import { inputOf, splitTest } from "./data";
+import { escapePointer } from "../run/model";
+import { inputOf, splitTest, useContentDir } from "./data";
 
 /** Pick a config with presets and two of its values (or its own values, `base`) to test. */
 function NewTest({ state }: { state: RetentionState }) {
@@ -76,6 +78,7 @@ function NewTest({ state }: { state: RetentionState }) {
  */
 export function TestsView({ state }: { state: RetentionState }) {
   const projectId = useProjectId() ?? "";
+  const content = useContentDir();
   const navigate = useApp((s) => s.navigate);
   const results = useMemo(
     () => splitResults(inputOf(state), state.tests as Row[], Date.now()),
@@ -102,7 +105,17 @@ export function TestsView({ state }: { state: RetentionState }) {
         </EmptyState>
       ) : (
         results.map((r) => (
-          <Card key={r.id} className="overflow-hidden p-0">
+          <Card
+            key={r.id}
+            {...dragRef(
+              spotRef(
+                `${content}/ops/split-tests.json`,
+                `/tests/${state.tests.findIndex((t) => t.id === r.id)}`,
+              ),
+              `Test ${r.id}`,
+            )}
+            className="overflow-hidden p-0"
+          >
             <CardHead
               title={r.id}
               badge={
@@ -161,7 +174,21 @@ export function TestsView({ state }: { state: RetentionState }) {
               >
                 {r.variants.map((v) => (
                   <Tr key={v.name}>
-                    <Td fg>{v.name}</Td>
+                    <Td fg>
+                      <span
+                        {...dragRef(
+                          v.name === "base"
+                            ? `config:${r.config}`
+                            : spotRef(
+                                `${content}/config/${r.config}.json`,
+                                `/presets/${escapePointer(v.name)}`,
+                              ),
+                          `${r.config}: ${v.name}`,
+                        )}
+                      >
+                        {v.name}
+                      </span>
+                    </Td>
                     <Td num>{v.players}</Td>
                     {v.points.map((p) => (
                       <Td key={p.id} num>

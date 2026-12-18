@@ -1,10 +1,12 @@
 import type { TreeNode } from "@mosim/runtime";
+import { dragRef, spotRef } from "@/data/attach";
 import { useDock } from "@/dock/store";
 import { Badge, Button, EmptyState, InspectorSection, PropGrid, PropLabel } from "@/kit";
 import { AlertTriangle, ExternalLink, Sparkles } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { CodeInspector } from "./CodeInspector";
-import { refOfFile, type Session } from "./link";
+import { refOfFile, type Session, useProjectPath } from "./link";
+import { refOfNode } from "./refs";
 
 /** A read-only value in the live inspector: mono, tinted by axis when it is one. */
 function Value({ axis, children }: { axis?: "x" | "y"; children: React.ReactNode }) {
@@ -56,12 +58,16 @@ export function LiveInspector({
   const file = node && "file" in node.source ? node.source : undefined;
   const fileRef = file ? refOfFile(file.file) : undefined;
   const site = node && "code" in node.source ? node.source.code : undefined;
+  // What dragging into Ask Mosim gives: the node, its spot in its file, or its line of code.
+  const toPath = useProjectPath();
+  const nodeRef = node ? refOfNode(node.source) : "";
+  const line = site ? /^(.+):(\d+)(?::\d+)?$/.exec(site) : null;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)]">
       {node ? (
         <>
-          <div className="grid gap-2 border-b border-line p-3">
+          <div {...dragRef(nodeRef, node.name)} className="grid gap-2 border-b border-line p-3">
             <p className="truncate text-sm font-semibold text-fg">{node.name}</p>
             <div className="flex items-center gap-2 text-xs">
               <span className="text-faint">Type</span>
@@ -98,6 +104,7 @@ export function LiveInspector({
                 {checks.map((c) => (
                   <div
                     key={`${c.code}-${c.message}`}
+                    {...dragRef(nodeRef, `${node.name}: ${c.code}`)}
                     className="grid gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface p-2"
                   >
                     <p className="flex items-start gap-1.5 text-xs font-medium text-fg">
@@ -130,7 +137,15 @@ export function LiveInspector({
           <InspectorSection title="Lives in">
             {file ? (
               <div className="grid gap-2">
-                <p className="selectable font-mono text-2xs break-all text-muted">
+                <p
+                  {...dragRef(
+                    file.pointer
+                      ? spotRef(toPath(file.file), file.pointer)
+                      : `file:${toPath(file.file)}`,
+                    node.name,
+                  )}
+                  className="selectable font-mono text-2xs break-all text-muted"
+                >
                   {file.file}
                   <span className="text-faint">{file.pointer}</span>
                 </p>
@@ -148,7 +163,12 @@ export function LiveInspector({
             ) : site ? (
               <p className="text-xs text-muted">
                 Made by code at{" "}
-                <code className="selectable font-mono text-2xs break-all text-fg">{site}</code>
+                <code
+                  {...(line?.[1] ? dragRef(spotRef(line[1], Number(line[2])), node.name) : {})}
+                  className="selectable font-mono text-2xs break-all text-fg"
+                >
+                  {site}
+                </code>
               </p>
             ) : (
               <p className="text-xs text-faint">Not measured.</p>

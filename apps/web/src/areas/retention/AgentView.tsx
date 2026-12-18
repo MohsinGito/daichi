@@ -1,3 +1,4 @@
+import { dragRef, spotRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Card, CardHead, NumberField } from "@/kit";
@@ -29,7 +30,11 @@ export function AgentView({ state }: { state: RetentionState }) {
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-4">
       <Card className="overflow-hidden p-0">
-        <CardHead title="How much should the agent do?" />
+        <div
+          {...dragRef(spotRef(".mosim/retention.json", "/mode"), `Retention agent mode: ${mode}`)}
+        >
+          <CardHead title="How much should the agent do?" />
+        </div>
         <div className="grid gap-2.5 p-3.5 md:grid-cols-3">
           {MODES.map((m) => {
             const on = m.value === mode;

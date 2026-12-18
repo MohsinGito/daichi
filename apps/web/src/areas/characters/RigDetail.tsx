@@ -1,31 +1,28 @@
 import { useEffect, useState } from "react";
+import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { CharacterEntry } from "@/generated/CharacterEntry";
 import { AreaHeader, Badge, Button, IconButton, Segmented } from "@/kit";
 import { Redo2, Undo2 } from "@/kit/icons";
 import { useUndoTop } from "@/lib/history";
 import { useApp } from "@/stores/app";
-import { RequestsLabel, RequestsOnly } from "../shared/TaskAsks";
 import { AnimateTab } from "./animate/AnimateTab";
 import { BarSlot } from "./animate/slot";
 import { saveAll, useSaving, useUnsaved } from "./drafts";
 import { SceneTab } from "./scene/SceneTab";
 
-type Tab = "scene" | "animate" | "requests";
+type Tab = "pose" | "moves";
 
-/** Animate is `moves`; old rig routes (`body`, `scene/<step>`, `outfits`) open Scene. */
+/** `[id, "moves", name?]` is Moves; anything else (`pose`, old `scene`, `animate`…) is Pose. */
 function tabOf(segment: string | undefined): Tab {
-  if (segment === "moves" || segment === "animate" || segment === "pose") return "animate";
-  if (segment === "requests") return segment;
-  return "scene";
+  return segment === "moves" || segment === "animate" ? "moves" : "pose";
 }
 
 /**
  * A rigged character (doc 19): one bar (Back, the character picker, its tabs, the open move's
- * transport in the middle, undo, save and more), then Scene (the pieces over the master, with
- * their joint dots, and its outfits), Animate (its moves, one workspace) and Requests (the
- * plan's jobs that name it). Bending, sway and the
- * stance are the agent's (and automatic); there is no separate rig screen.
+ * transport in the middle, undo, save and more), then Pose (the pieces over the master, its
+ * joints, its outfits and the pose every move starts from) and Moves (its moves, one workspace).
+ * Both edit the same drafts, so a change in one shows in the other at once; one Save writes them.
  */
 export function RigDetail({ entry }: { entry: CharacterEntry }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -33,19 +30,16 @@ export function RigDetail({ entry }: { entry: CharacterEntry }) {
   const navigate = useApp((s) => s.navigate);
   const tab = tabOf(path[1]);
   const select = useApp((s) => s.select);
-  // A move selects itself (and its range); the rest is about the character.
+  // A move selects itself (and its range); Pose is about the character.
   useEffect(() => {
-    if (tab === "animate") return;
+    if (tab === "moves") return;
     select({
       ref: `character:${entry.id}`,
       label: entry.id,
-      detail: tab,
-      // Every tab of a rigged character is the animation section's, Scene included.
+      detail: "pose",
       section: "animation",
       context:
-        tab === "requests"
-          ? "the plan's requests for it"
-          : "the scene (its pieces placed over the master painting, their joints and its outfits)",
+        "the pose: its pieces placed over the master painting (`scene.json`), its outfits, where each joint sits on the drawing (`joints[].at`, `tip`) and the default turn and shift every move starts from (`stance` in body.json)",
     });
   }, [tab, entry.id, select]);
   return (
@@ -53,52 +47,32 @@ export function RigDetail({ entry }: { entry: CharacterEntry }) {
       <AreaHeader
         className="pl-2.5"
         tabs={
-          <span className="flex items-center gap-1">
+          <span
+            className="flex items-center gap-1"
+            {...dragRef(
+              `character:${entry.id}`,
+              String((entry.data as { name?: string } | null)?.name ?? entry.id),
+            )}
+          >
             <Segmented<Tab>
               size="sm"
               label="Character view"
               value={tab}
-              onChange={(t) => navigate("characters", [entry.id, t === "animate" ? "moves" : t])}
+              onChange={(t) => navigate("characters", [entry.id, t])}
               options={[
-                { value: "scene", label: "Scene" },
-                { value: "animate", label: "Animate" },
-                {
-                  value: "requests",
-                  label: <RequestsLabel area="characters" mention={`character:${entry.id}`} />,
-                },
+                { value: "pose", label: "Pose" },
+                { value: "moves", label: "Moves" },
               ]}
             />
           </span>
         }
         center={
-          tab === "animate" ? (
-            <span className="flex items-center gap-3">
-              <Segmented<"moves" | "pose">
-                size="sm"
-                label="Animate mode"
-                value={path[1] === "pose" ? "pose" : "moves"}
-                onChange={(m) =>
-                  navigate("characters", m === "pose" ? [entry.id, "pose"] : [entry.id, "moves"])
-                }
-                options={[
-                  { value: "moves", label: "Moves" },
-                  { value: "pose", label: "Default pose" },
-                ]}
-              />
-              <div ref={setSlot} className="flex items-center gap-2" />
-            </span>
-          ) : undefined
+          tab === "moves" ? <div ref={setSlot} className="flex items-center gap-2" /> : undefined
         }
         actions={<EditBar entry={entry} />}
       />
-      <BarSlot.Provider value={tab === "animate" ? slot : null}>
-        {tab === "scene" ? (
-          <SceneTab id={entry.id} />
-        ) : tab === "requests" ? (
-          <RequestsOnly area="characters" art="figure" mention={`character:${entry.id}`} />
-        ) : (
-          <AnimateTab id={entry.id} />
-        )}
+      <BarSlot.Provider value={tab === "moves" ? slot : null}>
+        {tab === "pose" ? <SceneTab id={entry.id} /> : <AnimateTab id={entry.id} />}
       </BarSlot.Provider>
     </div>
   );

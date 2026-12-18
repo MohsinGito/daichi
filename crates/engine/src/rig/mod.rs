@@ -17,7 +17,7 @@
 //! - [`draw`]: flat fills and lines for guide pictures.
 //! - [`lint`]: the move checks, judged on what the player baked.
 //! - [`measure`]: timing numbers for a move, from how it was keyed.
-//! - [`kit`]: the rig kit (doc 27): cut, ask, fit, compose, build, audit, run in the research venv.
+//! - [`kit`]: the rig kit (doc 27): cut, compose, build, audit, run in the research venv.
 
 pub mod atlas;
 pub mod controls;

@@ -1,6 +1,5 @@
 import type { AnimState } from "@/generated/AnimState";
 import type { ArtRequest } from "@/generated/ArtRequest";
-import type { BlueprintState } from "@/generated/BlueprintState";
 import type { Board } from "@/generated/Board";
 import type { BuildLog } from "@/generated/BuildLog";
 import type { BuildState } from "@/generated/BuildState";
@@ -18,6 +17,7 @@ import type { ExportJob } from "@/generated/ExportJob";
 import type { HandEdits } from "@/generated/HandEdits";
 import type { IntakeState } from "@/generated/IntakeState";
 import type { ItemSummary } from "@/generated/ItemSummary";
+import type { Journey } from "@/generated/Journey";
 import type { MissingReport } from "@/generated/MissingReport";
 import type { PlayableState } from "@/generated/PlayableState";
 import type { ProcInfo } from "@/generated/ProcInfo";
@@ -35,7 +35,9 @@ import type { SessionView } from "@/generated/SessionView";
 import type { Skin } from "@/generated/Skin";
 import type { StillsAsk } from "@/generated/StillsAsk";
 import type { StudioProject } from "@/generated/StudioProject";
+import type { StudyState } from "@/generated/StudyState";
 import type { JsonValue } from "@/generated/serde_json/JsonValue";
+import type { TestsState } from "@/generated/TestsState";
 import type { ThumbsState } from "@/generated/ThumbsState";
 import type { ToolchainsState } from "@/generated/ToolchainsState";
 import { useApp } from "@/stores/app";
@@ -78,7 +80,6 @@ export const useMissing = () => usePart<MissingReport>("missing");
 export const useChecks = () => usePart<ChecksState>("checks");
 export const useDirection = () => usePart<DirectionState>("direction");
 /** Design: the docs folder by folder, each doc's state from its tasks. */
-export const useBlueprint = () => usePart<BlueprintState>("blueprint");
 export const useReleases = () => usePart<ReleasesState>("releases");
 export const useDocs = () => usePart<DocEntry[]>("docs");
 export const useKit = () => usePart<JsonValue>("kit");
@@ -104,7 +105,7 @@ export const useThumbs = () => usePart<ThumbsState>("thumbs");
 export const useRun = () => usePart<RunState>("run");
 /** Every agent session of the project, newest first (doc 10). */
 export const useSessions = () => usePart<SessionRecord[]>("sessions");
-/** A board by its key (a session id, `design:<doc>`…); `null` subscribes to nothing. */
+/** A board by its key (a session id, a release id, `design`…); `null` subscribes to nothing. */
 export function useBoardOf(key: string | null | undefined): Board | undefined {
   const project = useOpenProjectId();
   return useTopic<Board>(project && key ? topics.part(project, `board/${key}`) : null);
@@ -119,9 +120,15 @@ export function useSession(id: string | null | undefined): SessionView | undefin
 export const useCost = () => usePart<CostReport>("cost");
 /** Game › Start: sources, coverage, the priced plan, jobs, questions (doc 15). */
 export const useIntake = () => usePart<IntakeState>("intake");
+/** Study: every studied game's card (`docs/plans/study.md`). */
+export const useStudy = () => usePart<StudyState>("study");
 /** Start › Design: the board, its frames, comments, approvals and sessions (doc 24). */
 export const useDesign = () => usePart<DesignState>("design");
+/** The game's page in Design: the game from start to end, with the user's marks. */
+export const useJourney = () => usePart<Journey>("journey");
 export const useQueue = () => usePart<QueueState>("queue");
+/** Testing: every test run with its tests, what they found and the round going now. */
+export const useTests = () => usePart<TestsState>("tests");
 /** Values the user set by hand (`.mosim/hand-edits.json`) and the ones an agent changed (doc 25). */
 export const useHandEdits = () => usePart<HandEdits>("hand");
 /** Build targets, their Ready rows and builds, and the build running now (doc 16). */

@@ -29,6 +29,8 @@ them into tasks; each task is one session of work with its own checklist.
   in the build, 1 first), `status`
   (todo, building, review, done), `touches`. Body: `## Why`, `## Checklist`. Mosim writes `status`,
   `sessions`, `cost` and `step`.
+- `.mosim/releases/<id>/tasks/<task>/page.md`: the task's Plan tab, a page you write for the user (`plan.md`,
+  Task sub-plans).
 - `.mosim/releases/<id>/log.md`: one line per accepted task (Mosim writes it from your final note).
 - `.mosim/releases/<id>/plan/`: the release's plan board (below). A task's `from:` names the board items it
   comes from; its build reads them.
@@ -50,7 +52,7 @@ Beside this skill. Open every guide that fits your job before you start; one job
 
 | Guide | Open it when |
 |---|---|
-| `plan.md` | planning a release into tasks, or updating its tasks after the board changed: exit lines, task files, checklists, tagged items, task sub-plans on the board |
+| `plan.md` | planning a release into tasks, or updating its tasks after the board changed: exit lines, task files, checklists, tagged items, task plan pages |
 | `preproduction.md` | the release has new things to look at (screens, characters, effects), or you're building its Pre-production task |
 | `reskin.md` | the release has `skin:` in its frontmatter |
 | `build.md` | building or fixing a task |
@@ -60,6 +62,9 @@ Beside this skill. Open every guide that fits your job before you start; one job
 `mosim check` runs the free checks (schema, refs, lint; `--gate` adds the game's typecheck, tests and build). When you
 finish after changing code, Mosim builds the game; if it sends a note that the build failed, fix it and run
 `mosim done` again.
+
+When a task builds something a player can see, add it to its stop on the game's page (`.mosim/design/page/`,
+the `mosim-design` skill's `page.md`) with a check for the user: what to play and what to look for.
 
 ## Handoff
 

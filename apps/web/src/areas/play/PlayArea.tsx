@@ -6,7 +6,6 @@ import {
   Badge,
   Button,
   Dialog,
-  EmptyState,
   FloatBar,
   FloatDivider,
   Handle,
@@ -440,17 +439,6 @@ export default function PlayArea() {
     </header>
   );
 
-  if (!devUrl) {
-    return (
-      <>
-        {header}
-        <EmptyState compact art="compass" title="Nothing to play yet">
-          Set the game's run command in Settings · Project.
-        </EmptyState>
-      </>
-    );
-  }
-
   // Configs show the knobs of what's open: the selected object's actor, else the open actor,
   // scene or screen, else the scene the game runs.
   const scope = pickScope({
@@ -722,6 +710,7 @@ export default function PlayArea() {
                   ) : (
                     <LintList
                       issues={(showScene ? scene : game)?.lint ?? []}
+                      tree={(showScene ? scene : game)?.tree}
                       onSelect={(id) => selectNode(id)}
                     />
                   )}

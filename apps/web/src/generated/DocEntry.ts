@@ -15,4 +15,12 @@ id: string, title: string,
 /**
  * `draft` or `decided` (frontmatter `status`), `draft` when absent.
  */
-status: string, words: number, };
+status: string, words: number, 
+/**
+ * Its first picture, project-relative (what its card shows).
+ */
+cover: string | null, 
+/**
+ * Its opening words, as plain text (a card without a picture shows them).
+ */
+intro: string, };

@@ -10,7 +10,7 @@ import { useDeferredValue, useMemo } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { rpc } from "@/data/core";
-import { useProjectId } from "@/data/project";
+import { useProject, useProjectId } from "@/data/project";
 import { askMosim } from "@/dock/ask";
 import type { RetentionFiles } from "@/generated/RetentionFiles";
 import type { RetentionState } from "@/generated/RetentionState";
@@ -19,6 +19,18 @@ import type { Job } from "../shared/JobDialog";
 
 export const SCHEMA = "https://mosim.dev/schema/retention.json";
 export const PLAYER_SCHEMA = "https://mosim.dev/schema/retention-player.json";
+
+/** The content folder (`.mosim/content`): the retention files are in its `retention/`. */
+export function useContentDir(): string {
+  return useProject()?.config.content ?? "mosim";
+}
+
+/** Where the plays the numbers come from are kept: real players' or your own. */
+export const playsDir = (origin: string) =>
+  `.mosim/local/retention/${origin === "real" ? "real" : "plays"}`;
+
+/** A replay's folder: its frames and `strip.json` (inputs, marks). */
+export const stripDir = (id: string) => `.mosim/local/retention/strips/${id}`;
 
 /** The tab's state as the retention core reads it. */
 export function inputOf(

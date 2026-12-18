@@ -106,10 +106,10 @@ fn a_piece_meshed_over_three_joints_listens_to_all_of_them() {
     assert!(ok && out.contains("joints per vertex"), "{out}");
 }
 
-/// The scene's image work in the Rust builder: a cut piece is placed and applied, a crop comes
-/// back and is placed by it, the stack check and the lift test write their pictures.
+/// The scene's image work in the Rust builder: the plan's guide, the stack check and the lift
+/// test write their pictures.
 #[test]
-fn scene_crops_place_assemble_and_lift() {
+fn scene_plan_assemble_and_lift() {
     if which::which("node").is_err() {
         eprintln!("skipped: the animation tool needs node");
         return;
@@ -127,12 +127,22 @@ fn scene_crops_place_assemble_and_lift() {
         character.join("master.png"),
     )
     .unwrap();
+    // Each piece's picture, placed over the whole canvas.
+    std::fs::create_dir_all(character.join("scene/pieces")).unwrap();
+    for part in ["body", "face"] {
+        std::fs::copy(
+            character.join(format!("parts/{part}.png")),
+            character.join(format!("scene/pieces/{part}.png")),
+        )
+        .unwrap();
+    }
     let scene = serde_json::json!({
         "canvas": [200, 200],
         "pieces": [
-            { "name": "body", "joint": "hip", "make": "cut",
-              "outline": [[20, 20], [180, 20], [180, 190], [20, 190]] },
-            { "name": "face", "joint": "head", "outline": [[60, 40], [140, 40], [140, 120], [60, 120]] }
+            { "name": "body", "joint": "hip", "make": "cut", "image": "scene/pieces/body.png",
+              "x": 100, "y": 100, "outline": [[20, 20], [180, 20], [180, 190], [20, 190]] },
+            { "name": "face", "joint": "head", "image": "scene/pieces/face.png",
+              "x": 100, "y": 100, "outline": [[60, 40], [140, 40], [140, 120], [60, 120]] }
         ]
     });
     std::fs::write(character.join("scene.json"), scene.to_string()).unwrap();
@@ -151,46 +161,6 @@ fn scene_crops_place_assemble_and_lift() {
         "{r}"
     );
     assert_eq!(r["issues"], serde_json::json!([]), "{r}");
-
-    let (ok, out) = mosim(root, &["anim", "crops", "wren", "--json"]);
-    assert!(ok, "{out}");
-    let r: Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(r["cut"], serde_json::json!(["body"]), "{r}");
-    assert!(
-        r["applied"]["written"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|w| w == "body"),
-        "{r}"
-    );
-    let crop = r["crops"][0]["file"].as_str().unwrap().to_owned();
-    assert!(Path::new(&crop).is_file());
-
-    // Codex returns the crop redrawn at another size; it goes back where the crop came from.
-    let drawn = dir.path().join("face.png");
-    let img = mosim_engine::rig::png::read(Path::new(&crop)).unwrap();
-    let mut big = mosim_engine::rig::png::Bitmap::blank(img.width * 2, img.height * 2);
-    for y in 0..big.height as usize {
-        for x in 0..big.width as usize {
-            let s = ((y / 2) * img.width as usize + x / 2) * 4;
-            let d = (y * big.width as usize + x) * 4;
-            big.data[d..d + 4].copy_from_slice(&img.data[s..s + 4]);
-        }
-    }
-    mosim_engine::rig::png::write(&drawn, &big).unwrap();
-    let (ok, out) = mosim(
-        root,
-        &["anim", "place", "wren", drawn.to_str().unwrap(), "--json"],
-    );
-    assert!(ok, "{out}");
-    let r: Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(r["placed"][0]["name"], "face", "{r}");
-    assert!(character.join("parts/face.png").is_file());
-    let scene: Value =
-        serde_json::from_str(&std::fs::read_to_string(character.join("scene.json")).unwrap())
-            .unwrap();
-    assert!((scene["pieces"][1]["x"].as_f64().unwrap() - 100.0).abs() < 1e-6);
 
     let (ok, out) = mosim(root, &["anim", "assemble", "wren", "--json"]);
     assert!(ok, "{out}");

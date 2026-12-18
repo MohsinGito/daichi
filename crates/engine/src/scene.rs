@@ -1,8 +1,8 @@
 //! A rigged character's scene (doc 19, Parts): `.mosim/characters/<id>/scene.json`, its pieces
-//! placed over the master painting, shared by the agent (`mosim anim plan|crops|place|…`) and the
+//! placed over the master painting, shared by the agent (`mosim anim scene|plan|assemble|…`) and the
 //! Animation tab's Scene editor. The agent plans the pieces (name, joint, outline, z order), gets
-//! each drawn whole from a tight crop of the master and places it back by the crop; the user moves,
-//! sizes, orders and comments; open comments are the agent's next requests. Applying a scene
+//! each drawn whole and places it (`image`, `x`, `y`, `scale`, `rotate`); the user moves, sizes,
+//! orders and comments; open comments are the agent's next requests. Applying a scene
 //! writes the in-place `parts/<piece>.png` the body uses (`anim_tool::scene_apply`), so fitting,
 //! moves and the bake read it like any other parts. When the user approves the scene, the
 //! character's art is done.
@@ -17,18 +17,6 @@ use ts_rs::TS;
 
 use crate::error::{Error, Result};
 
-/// Where a crop of the master sat: the frame's centre and the canvas pixels its side covers.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SceneCrop {
-    pub x: f64,
-    pub y: f64,
-    /// Canvas pixels the whole frame side covers, margin included.
-    pub span: f64,
-    /// The crop image's side in pixels.
-    pub frame: u32,
-}
-
 /// One piece of the character, back to front in the scene's list.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -39,8 +27,7 @@ pub struct ScenePiece {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub joint: Option<String>,
-    /// `art` (the art agent draws it whole from a crop, the default) or `cut` (cut exactly from
-    /// the master). The old name `codex` still reads as `art`.
+    /// `art` (the art agent draws it whole, the default) or `cut` (cut from the master). The old name `codex` still reads as `art`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub make: Option<String>,
@@ -48,9 +35,6 @@ pub struct ScenePiece {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub outline: Option<Vec<[f64; 2]>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub crop: Option<SceneCrop>,
     /// Character-relative picture of the piece as drawn (`scene/pieces/arm_f.png`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -620,8 +604,6 @@ pub fn text(project: &Project, id: &str) -> Result<String> {
             if p.flip == Some(true) {
                 line.push_str(" flipped");
             }
-        } else if p.crop.is_some() {
-            line.push_str(" cropped, not drawn");
         } else if p.outline.is_some() {
             line.push_str(" planned");
         } else {

@@ -3,12 +3,10 @@ import { toast } from "sonner";
 import { diskPath } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
-import type { IntakeState } from "@/generated/IntakeState";
 import { Button, droppedFiles, Meter, type ResolveFile } from "@/kit";
 import { Copy } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { AskBar } from "../directions/Top";
-import { ToolsNeeded } from "../game/start/Tools";
 import { bytesProgress, uploadSource } from "../game/start/upload";
 import { AskBox, type AskBoxHandle, type Sent } from "../shared/AskBox";
 
@@ -55,7 +53,7 @@ function useBringGame() {
       // Every job is a fresh study session: this one studies what was just brought.
       await rpc("intake.study", { project, sources: added.map((s) => s.id) });
       const game = added.find((s) => s.kind !== "idea");
-      navigate("study", game ? ["game", game.id, "xray"] : []);
+      navigate("study", game ? ["game", game.id] : []);
     } finally {
       setBusy(false);
     }
@@ -123,7 +121,7 @@ export function StudyBar() {
  * video, screenshots, docs) or just words; it goes to the study agent as it is, and sending opens
  * the game page right away.
  */
-export function BringPrompt({ intake }: { intake: IntakeState }) {
+export function BringPrompt() {
   const { start, resolveFile, busy, uploads, folders } = useBringGame();
   const box = useRef<AskBoxHandle>(null);
   return (
@@ -178,7 +176,6 @@ export function BringPrompt({ intake }: { intake: IntakeState }) {
             </button>
           ))}
         </div>
-        <ToolsNeeded intake={intake} />
       </section>
     </div>
   );

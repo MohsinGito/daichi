@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useOpenProject } from "@/app/projectActions";
 import { showPlanner } from "@/areas/releases/Panels";
 import { startSession } from "@/areas/shared/Session";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useArt, useConfigs, useProjectId, useReleases, useSessions } from "@/data/project";
 import { showInDock } from "@/dock/ask";
@@ -99,6 +100,16 @@ export function skinPicture(skin: Skin): string | undefined {
     cardOf(skin, "style")?.picks[0] ?? skin.before?.shots.find((s) => s.file)?.file ?? undefined
   );
 }
+
+/** A skin's folder (`.mosim/skins/<id>`), from its `skin.md`. */
+export const skinDir = (skin: Skin) => skin.path.slice(0, skin.path.lastIndexOf("/"));
+
+/** A step of a skin, dragged into the agent chat: its folder (the style's is `look/`). */
+const stepDrag = (skin: Skin, card: SkinCard) =>
+  dragRef(
+    `file:${skinDir(skin)}/${card.id === "style" ? "look" : card.id}`,
+    `${skin.title}: ${card.title}`,
+  );
 
 /** Share of a skin's steps already decided (or kept), 0–1. */
 export function decidedShare(skin: Skin): number {
@@ -541,11 +552,19 @@ function SkinHome({ skin, onBefore }: { skin: Skin; onBefore: () => void }) {
 
   return (
     <div className="grid w-full flex-1 content-start gap-5 px-6 py-5">
-      <header className="grid gap-4 rounded-[var(--radius-sheet)] border border-line bg-surface p-5">
+      <header
+        {...dragRef(`file:${skinDir(skin)}`, skin.title)}
+        className="grid gap-4 rounded-[var(--radius-sheet)] border border-line bg-surface p-5"
+      >
         <div className="flex flex-wrap items-center gap-4">
           <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-sheet)] border border-line-2 bg-bg-2 text-faint shadow-raised">
             {pic && projectId ? (
-              <img src={fileUrl(projectId, pic)} alt="" className="size-full object-cover" />
+              <img
+                src={fileUrl(projectId, pic)}
+                alt=""
+                draggable={false}
+                className="size-full object-cover"
+              />
             ) : (
               <Palette className="size-6" />
             )}
@@ -589,6 +608,7 @@ function SkinHome({ skin, onBefore }: { skin: Skin; onBefore: () => void }) {
             <button
               key={id}
               type="button"
+              {...stepDrag(skin, card)}
               onClick={() => navigate("reskin", [skin.id, id])}
               className={cn(
                 "grid overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-surface text-left hover:border-line-2 hover:bg-surface-2",
@@ -660,6 +680,7 @@ function Thumb({
         <img
           src={fileUrl(projectId, file)}
           alt=""
+          draggable={false}
           className="absolute inset-0 size-full object-cover"
         />
       ) : (
@@ -736,7 +757,11 @@ function Storyboard({
       </div>
       <ol className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
         {panels.map((panel, i) => (
-          <li key={panel.request.id} className="grid content-start gap-1.5">
+          <li
+            key={panel.request.id}
+            {...dragRef(`art:${panel.request.id}`, panel.request.title)}
+            className="grid content-start gap-1.5"
+          >
             {panel.image ? (
               <button
                 type="button"
@@ -746,6 +771,7 @@ function Storyboard({
                 <img
                   src={fileUrl(projectId, panel.image)}
                   alt=""
+                  draggable={false}
                   className="aspect-video w-full object-cover"
                 />
               </button>
@@ -888,7 +914,7 @@ function StepPage({
           </span>
         </div>
 
-        <header className="flex items-start gap-3">
+        <header {...stepDrag(skin, card)} className="flex items-start gap-3">
           <IconTile icon={Icon} tone={decided ? "ok" : "accent"} />
           <div className="grid min-w-0 flex-1 gap-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -1013,10 +1039,11 @@ function StepPage({
             </div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
               {today.map((t) => (
-                <figure key={t.key} className="grid gap-1">
+                <figure key={t.key} {...dragRef(`file:${t.file}`, t.name)} className="grid gap-1">
                   <img
                     src={fileUrl(p, t.file)}
                     alt=""
+                    draggable={false}
                     className="aspect-square w-full rounded-[var(--radius-control)] border border-line bg-bg-2 object-contain"
                   />
                   <figcaption className="truncate text-2xs text-faint" title={t.name}>
@@ -1303,6 +1330,8 @@ function Option({
   if (!projectId) return null;
   const url = fileUrl(projectId, file);
   const name = file.split("/").pop() ?? file;
+  // The picture and the name drag, not a sound's player (its seek bar is dragged too).
+  const drag = dragRef(`file:${file}`, name);
   return (
     <figure
       className={cn(
@@ -1320,6 +1349,7 @@ function Option({
       ) : (
         <button
           type="button"
+          {...drag}
           onClick={onOpen}
           disabled={!onOpen}
           title={onOpen ? "Open in Art" : undefined}
@@ -1327,11 +1357,12 @@ function Option({
           <img
             src={url}
             alt=""
+            draggable={false}
             className="aspect-[4/3] w-full rounded-[var(--radius-control)] bg-bg-2 object-contain"
           />
         </button>
       )}
-      <figcaption className="flex items-center gap-1.5 px-0.5">
+      <figcaption {...drag} className="flex items-center gap-1.5 px-0.5">
         <span className="min-w-0 flex-1 truncate text-2xs text-faint" title={name}>
           {name}
         </span>
@@ -1442,10 +1473,11 @@ function BeforeStrip({
       {shots.length > 0 && projectId ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2.5">
           {shots.map((s) => (
-            <figure key={s.ref} className="grid gap-1.5">
+            <figure key={s.ref} {...dragRef(`file:${s.file}`, s.ref)} className="grid gap-1.5">
               <img
                 src={fileUrl(projectId, s.file ?? "")}
                 alt={s.ref}
+                draggable={false}
                 className="aspect-[9/16] w-full rounded-[var(--radius-small)] border border-line bg-bg-2 object-contain"
               />
               <figcaption className="truncate font-mono text-2xs text-faint" title={s.ref}>
@@ -1489,6 +1521,7 @@ export function StepNav({ skin, open }: { skin: Skin; open: StepId | undefined }
             key={id}
             type="button"
             aria-current={open === id || undefined}
+            {...stepDrag(skin, card)}
             onClick={() => navigate("reskin", [skin.id, id])}
             className={row(open === id)}
           >

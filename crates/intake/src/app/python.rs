@@ -54,6 +54,10 @@ pub const SCRIPTS: &[(&str, &str)] = &[
         "unity2d_spine.py",
         include_str!("../../research/study/unity2d_spine.py"),
     ),
+    (
+        "unity_baked_spine.py",
+        include_str!("../../research/study/unity_baked_spine.py"),
+    ),
 ];
 
 /// `~/.mosim/`.

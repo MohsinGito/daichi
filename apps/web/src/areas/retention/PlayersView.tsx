@@ -7,7 +7,7 @@ import {
   type Row,
 } from "@mosim/runtime/retention";
 import { useState } from "react";
-import { dragRef } from "@/data/attach";
+import { dragRef, spotRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Button, Card, EmptyState, NumberField, Section, Slider } from "@/kit";
@@ -16,9 +16,11 @@ import {
   addStarters,
   inputOf,
   keepCalibration,
+  playsDir,
   round2,
   setPlayerField,
   setRowField,
+  useContentDir,
   type useRetentionJob,
 } from "./data";
 
@@ -147,7 +149,12 @@ function CalibrateCard({ state }: { state: RetentionState }) {
   return (
     <Card className="grid gap-2 p-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">Calibrate on {real} real players</span>
+        <span
+          {...dragRef(`file:${playsDir("real")}`, `${real} real players`)}
+          className="font-medium"
+        >
+          Calibrate on {real} real players
+        </span>
         <span className="text-muted">
           Fits skill, patience, session length and return to what they did.
         </span>
@@ -168,13 +175,16 @@ function CalibrateCard({ state }: { state: RetentionState }) {
             <ul className="grid gap-0.5">
               {proposal.types.flatMap((t) =>
                 t.changes.map((c) => (
-                  <li key={`${t.id}-${c.field}`}>
+                  <li
+                    key={`${t.id}-${c.field}`}
+                    {...dragRef(`player:${t.id}`, `${t.name} ${c.field}: ${c.from} → ${c.to}`)}
+                  >
                     {t.name} {c.field}: {c.from} → <span className="text-accent">{c.to}</span>
                   </li>
                 )),
               )}
               {proposal.levels.map((l) => (
-                <li key={l.id}>
+                <li key={l.id} {...dragRef(`level:${l.id}`, `${l.label} difficulty → ${l.to}`)}>
                   {l.label} difficulty: {l.from ?? "not set"} →{" "}
                   <span className="text-accent">{l.to}</span>
                 </li>
@@ -217,6 +227,7 @@ export function PlayersView({
   openJob: ReturnType<typeof useRetentionJob>;
 }) {
   const projectId = useProjectId() ?? "";
+  const content = useContentDir();
   const rows = state.files.players as Row[];
   const propose = () =>
     openJob({
@@ -279,7 +290,13 @@ export function PlayersView({
             const total = Object.values(mix).reduce((a, b) => a + (Number(b) || 0), 0);
             return (
               <Card key={String(set.id)} className="grid gap-2 p-3">
-                <div className="flex items-center gap-2">
+                <div
+                  {...dragRef(
+                    spotRef(`${content}/retention/sets.json`, `/sets/${si}`),
+                    `Set ${String(set.name ?? set.id)}`,
+                  )}
+                  className="flex items-center gap-2"
+                >
                   <span className="font-medium">{String(set.name ?? set.id)}</span>
                   {si === 0 ? <Badge>default</Badge> : null}
                   {Math.abs(total - 1) > 0.005 ? (

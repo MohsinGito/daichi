@@ -1377,133 +1377,6 @@ fn set_placement(p: &mut crate::scene::ScenePiece, t: &crate::rig::scene::Placem
     p.flip = Some(t.flip);
 }
 
-/// Cuts a tight crop per piece (`scene/crops/<piece>.png`, the crop saved on the piece) for the art agent,
-/// and cuts `make: cut` pieces straight from the master and places them. `only` limits it to
-/// some pieces. `{ crops: [{ name, file }], cut, issues }`. Runs in the Rust builder.
-pub fn scene_crops(project: &Project, id: &str, only: &[String]) -> Result<Value> {
-    let mut w = scene_work(project, id)?;
-    let master = w.master()?;
-    let mut crops = Vec::new();
-    let mut cut = Vec::new();
-    let mut issues = Vec::new();
-    for i in 0..w.scene.pieces.len() {
-        let name = w.scene.pieces[i].name.clone();
-        if !only.is_empty() && !only.contains(&name) {
-            continue;
-        }
-        if w.scene.pieces[i].make.as_deref() == Some("cut") {
-            match crate::rig::scene::cut_piece(&master, w.size, &w.scene.pieces[i]) {
-                Ok((img, t)) => {
-                    let rel = w.next_piece_file(&name);
-                    write_picture(&w.dir.join(&rel), &img)?;
-                    let p = &mut w.scene.pieces[i];
-                    if let Some(old) = p.image.take() {
-                        p.previous = Some(old);
-                    }
-                    p.image = Some(rel);
-                    set_placement(p, &t);
-                    cut.push(name);
-                }
-                Err(e) => issues.push(e),
-            }
-        } else {
-            let frame = crate::rig::scene::FRAME;
-            match crate::rig::scene::crop_piece(
-                &master,
-                w.size,
-                &w.scene.pieces[i],
-                frame,
-                crate::rig::scene::MARGIN,
-            ) {
-                Ok((img, crop)) => {
-                    let file = w.dir.join(format!("scene/crops/{name}.png"));
-                    write_picture(&file, &img)?;
-                    w.scene.pieces[i].crop = Some(crop);
-                    crops.push(json!({ "name": name, "file": file.to_string_lossy() }));
-                }
-                Err(e) => issues.push(e),
-            }
-        }
-    }
-    for name in only {
-        if !w.scene.pieces.iter().any(|p| &p.name == name) {
-            issues.push(format!("no piece {name} in the plan"));
-        }
-    }
-    crate::scene::save(project, id, &w.scene)?;
-    let mut raw = json!({ "crops": crops, "cut": cut, "issues": issues });
-    if !cut.is_empty() {
-        let applied = scene_apply(project, id)?;
-        raw["applied"] = json!(applied);
-    }
-    Ok(raw)
-}
-
-#[allow(clippy::many_single_char_names)]
-/// Places drawn pieces (`<piece>.png`, any size) by their crop, keeping the picture before as
-/// `previous`, then applies the scene to the rig. `{ placed: [{ name, image, note }], issues,
-/// applied }`. Runs in the Rust builder.
-pub fn scene_place(project: &Project, id: &str, files: &[PathBuf], key: bool) -> Result<Value> {
-    let mut w = scene_work(project, id)?;
-    let mut placed = Vec::new();
-    let mut issues = Vec::new();
-    for file in files {
-        let base = file
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let stem = base
-            .strip_suffix(".png")
-            .or_else(|| base.strip_suffix(".PNG"))
-            .unwrap_or(&base);
-        let name = stem.strip_suffix("-alpha").unwrap_or(stem).to_owned();
-        let Some(i) = w.scene.pieces.iter().position(|p| p.name == name) else {
-            issues.push(format!(
-                "{base}: no piece {name} in the scene (add it to the plan)"
-            ));
-            continue;
-        };
-        let mut img = read_png(file)?;
-        if key {
-            img = crate::rig::style::key_out(&img, None, 40.0, 110.0, true).image;
-        }
-        let rel = w.next_piece_file(&name);
-        write_picture(&w.dir.join(&rel), &img)?;
-        let size = w.size;
-        let p = &mut w.scene.pieces[i];
-        let mut note = None;
-        if let Some(crop) = &p.crop {
-            let (t, n) = crate::rig::scene::place_from_crop(crop, img.width, img.height);
-            set_placement(p, &t);
-            note = n;
-        } else if crate::rig::scene::placement_of(p).is_none() {
-            let (cw, ch) = (f64::from(size[0]), f64::from(size[1]));
-            let scale = 1f64
-                .min(cw / f64::from(img.width))
-                .min(ch / f64::from(img.height));
-            set_placement(
-                p,
-                &crate::rig::scene::Placement {
-                    x: cw / 2.0,
-                    y: ch / 2.0,
-                    scale,
-                    rotate: 0.0,
-                    flip: false,
-                },
-            );
-            note = Some("no crop: placed in the middle, move it in the Scene tab".to_owned());
-        }
-        if let Some(old) = p.image.take() {
-            p.previous = Some(old);
-        }
-        p.image = Some(rel.clone());
-        placed.push(json!({ "name": name, "image": rel, "note": note }));
-    }
-    crate::scene::save(project, id, &w.scene)?;
-    let applied = scene_apply(project, id)?;
-    Ok(json!({ "placed": placed, "issues": issues, "applied": applied }))
-}
-
 /// A file's size and modified time, to tell whether someone else wrote it since.
 fn file_stamp(path: &Path) -> Option<Value> {
     let meta = std::fs::metadata(path).ok()?;
@@ -1524,6 +1397,12 @@ fn scene_key(
 ) -> Option<String> {
     let stamp = file_stamp(&dir.join(image))?;
     Some(json!([image, stamp[0], stamp[1], t, size]).to_string())
+}
+
+/// The picture an apply key was made from.
+fn key_source(key: &str) -> Option<String> {
+    let key: Value = serde_json::from_str(key).ok()?;
+    key.get(0)?.as_str().map(str::to_owned)
 }
 
 /// A piece's picture and placement: its own (`outfit` none) or its look in outfit `o`.
@@ -1663,18 +1542,6 @@ pub fn scene_apply(project: &Project, id: &str) -> Result<SceneApplied> {
         };
         let out_rel = format!("parts/{key_name}.png");
         let out = w.dir.join(&out_rel);
-        // A look still on its part file (an outfit registered from drawn parts) is copied into
-        // the scene first, so writing the part never draws over its own picture.
-        if o.is_some() && scene_picture(&w, &name, o).is_some_and(|(i, _)| i == out_rel) {
-            adopt_part(&mut w, &name, o, &out, false)?;
-            adopted = true;
-        }
-        let Some((image, t)) = scene_picture(&w, &name, o) else {
-            continue;
-        };
-        let Some(key) = scene_key(&w.dir, &image, &t, w.size) else {
-            continue;
-        };
         // Old caches hold just the key; newer ones also the part file as last written.
         let (was_key, was_part) = match cache.get(&key_name) {
             Some(Value::String(k)) => (Some(k.as_str()), None),
@@ -1682,6 +1549,30 @@ pub fn scene_apply(project: &Project, id: &str) -> Result<SceneApplied> {
             None => (None, None),
         };
         let part_now = file_stamp(&out);
+        // A piece or look on its own part file (parts drawn in place, then listed in the scene)
+        // gets a picture of its own first, so writing the part never draws over the picture it
+        // is made from. A part still as written here, by a scene that hasn't changed (a save
+        // from before that apply), goes back to the picture it was made from; otherwise the part
+        // is copied into the scene as it is. One redrawn in place since is taken below.
+        if let Some((_, t)) = scene_picture(&w, &name, o).filter(|(i, _)| *i == out_rel) {
+            let ours = was_part.is_some() && was_part == part_now.as_ref();
+            let made_from = was_key.and_then(key_source).filter(|rel| {
+                ours && *rel != out_rel && scene_key(&w.dir, rel, &t, w.size).as_deref() == was_key
+            });
+            if let Some(rel) = made_from {
+                set_scene_picture(&mut w, &name, o, rel, None);
+                adopted = true;
+            } else if part_now.is_some() && (ours || was_part.is_none()) {
+                adopt_part(&mut w, &name, o, &out, false)?;
+                adopted = true;
+            }
+        }
+        let Some((image, t)) = scene_picture(&w, &name, o) else {
+            continue;
+        };
+        let Some(key) = scene_key(&w.dir, &image, &t, w.size) else {
+            continue;
+        };
         if let (Some(was), Some(now)) = (was_part, &part_now) {
             if was != now {
                 // The part was redrawn in place: take it into the scene, full canvas.
@@ -1720,6 +1611,17 @@ pub fn scene_apply(project: &Project, id: &str) -> Result<SceneApplied> {
         let _ = std::fs::remove_file(w.dir.join("parts").join(format!("{name}.png")));
         removed.push(name.clone());
     }
+    // The pieces the body hasn't taken yet: written now, or by an apply whose body step failed.
+    let mut for_body = changed.clone();
+    for (name, v) in &cache {
+        if v.get("pending").is_some() && next.contains_key(name) && !for_body.contains(name) {
+            for_body.push(name.clone());
+        }
+    }
+    // What was written above is recorded before the body step, which can fail (a body that
+    // doesn't pass its schema). Otherwise the next apply would take the same part again, save
+    // the scene again, and the watcher would start another apply, forever.
+    write_applied(&cache_path, &next, &for_body)?;
     let template = template_of(project, id)?;
     let managed: Vec<String> = cache.keys().cloned().collect();
     let (body, skipped) = crate::rig::scene::apply_to_body(
@@ -1727,7 +1629,7 @@ pub fn scene_apply(project: &Project, id: &str) -> Result<SceneApplied> {
         &w.scene.pieces,
         &template,
         &managed,
-        &changed,
+        &for_body,
     );
     let body = crate::rig::scene::outfits_to_body(&body, &w.scene.outfits, &managed, &next);
     let body = crate::rig::mesh::remesh_dir(&w.dir, &body);
@@ -1735,10 +1637,9 @@ pub fn scene_apply(project: &Project, id: &str) -> Result<SceneApplied> {
     if w.body.as_ref() != Some(&body) {
         crate::anim::save_body(project, id, &body)?;
     }
-    mosim_project::fsutil::write_atomic(
-        &cache_path,
-        mosim_project::fsutil::format_json(&Value::Object(next)).as_bytes(),
-    )?;
+    if !for_body.is_empty() {
+        write_applied(&cache_path, &next, &[])?;
+    }
     Ok(SceneApplied {
         written: changed,
         removed,
@@ -1772,6 +1673,22 @@ pub fn scene_layers(project: &Project, id: &str, out: &Path) -> Result<Vec<Strin
         )?;
     }
     Ok(order)
+}
+
+/// Saves what `scene_apply` drew (`.mosim/local/anim/<id>/scene-applied.json`): per piece, the
+/// scene key and the part file as written, and `pending` while the body hasn't taken the part.
+fn write_applied(path: &Path, drawn: &Map<String, Value>, pending: &[String]) -> Result<()> {
+    let mut out = drawn.clone();
+    for name in pending {
+        if let Some(Value::Object(entry)) = out.get_mut(name) {
+            entry.insert("pending".into(), Value::Bool(true));
+        }
+    }
+    mosim_project::fsutil::write_atomic(
+        path,
+        mosim_project::fsutil::format_json(&Value::Object(out)).as_bytes(),
+    )?;
+    Ok(())
 }
 
 /// After `mosim rig build` made the parts from the scene (`scene_layers`): the scene's pieces

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { dragRef } from "@/data/attach";
 import { Card, CardHead } from "@/kit";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,7 @@ export function Panel({
   actions,
   children,
   className,
+  drag,
 }: {
   title: ReactNode;
   badge?: ReactNode;
@@ -20,10 +22,14 @@ export function Panel({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Makes the head draggable into Ask Mosim (`dragRef(...)`). */
+  drag?: ReturnType<typeof dragRef> | undefined;
 }) {
   return (
     <Card className="overflow-hidden p-0">
-      <CardHead title={title} badge={badge} actions={actions} />
+      <div {...drag}>
+        <CardHead title={title} badge={badge} actions={actions} />
+      </div>
       <div className={cn("grid min-w-0 gap-2 p-3.5", className)}>
         {description ? <p className="text-xs text-faint">{description}</p> : null}
         {children}

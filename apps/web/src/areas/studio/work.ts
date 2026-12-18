@@ -210,14 +210,22 @@ export function versionFiles(studio: readonly StudioProject[], picture: string):
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
 }
 
+const inStudio = (p: string) => (p.startsWith(STUDIO) ? p.slice(STUDIO.length) : p);
+
 /**
  * The ref a work drags into an agent's terminal as (`@work:<path under .mosim/studio/>`): a picture
  * work by its folder (Mosim tells the agent its pictures in tab order), a lone file by its path.
  */
 export function workRef(item: WorkItem): string {
-  const inStudio = (p: string) => (p.startsWith(STUDIO) ? p.slice(STUDIO.length) : p);
   if (item.edit) return `work:edits/${item.edit.id}`;
   if (item.playable) return `work:${item.playable.id}`;
   if (item.lib?.set.kind === "design") return `work:${item.lib.set.id}`;
   return `work:${inStudio(item.media?.path ?? item.folder).replace(/\/$/, "")}`;
+}
+
+/** The ref an open Studio tab drags in as: its edit, playable ad or file (like `workRef`). */
+export function openRef(open: OpenFile): string {
+  if (open.kind === "edit") return `work:edits/${open.path}`;
+  if (open.kind === "playable") return `work:${open.path}`;
+  return `work:${inStudio(open.path)}`;
 }

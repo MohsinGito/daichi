@@ -85,11 +85,14 @@ export function ScenePaint({
   tool,
   brush,
   color,
+  picking,
+  sample,
   zoom,
   world,
   control,
   onHistory,
   onSaved,
+  onEyedrop,
 }: {
   project: string;
   character: string;
@@ -104,6 +107,10 @@ export function ScenePaint({
   /** The settings of the brush tool in use. */
   brush: BrushSettings;
   color: string;
+  /** The eyedropper is on: a press takes the colour there instead of using the tool. */
+  picking: boolean;
+  /** The colour under the eyedropper now. */
+  sample: string | null;
   zoom: number;
   /** Screen → canvas pixels. */
   world: (e: { clientX: number; clientY: number }) => Pt;
@@ -112,6 +119,11 @@ export function ScenePaint({
   onHistory: (undo: number, redo: number) => void;
   /** Saved: the piece's new picture (character-relative) and how far it moves. */
   onSaved: (image: string, shift: Pt) => void;
+  /**
+   * The eyedropper is over a canvas point (`null`: it left), or (`take`) was pressed there.
+   * `open` is the picture as painted so far.
+   */
+  onEyedrop: (at: Pt | null, open: HTMLCanvasElement | null, take?: boolean) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   /** What the restore brush paints: the Reference under the piece, the picture as opened over it. */
@@ -342,6 +354,11 @@ export function ScenePaint({
     if (e.button !== 0 || !ready || busy.current) return;
     e.stopPropagation();
     e.preventDefault();
+    // The eyedropper, or Alt with the brush (like Photoshop), takes the colour here.
+    if (picking || (e.altKey && tool === "draw")) {
+      if (ref.current) onEyedrop(world(e), ref.current, true);
+      return;
+    }
     const start = at(e);
     if (isBrush(tool)) stroke(start);
     else if (tool === "cut") {
@@ -505,13 +522,25 @@ export function ScenePaint({
       data-paint
       className={cn(
         "absolute inset-0 z-10",
-        tool === "crop" ? "cursor-default" : painting ? "cursor-none" : "cursor-crosshair",
+        picking
+          ? "cursor-crosshair"
+          : tool === "crop"
+            ? "cursor-default"
+            : painting
+              ? "cursor-none"
+              : "cursor-crosshair",
       )}
       onPointerDown={onDown}
       onPointerMove={(e) => {
-        if (painting) setHover(world(e));
+        if (!painting) return;
+        const at = world(e);
+        setHover(at);
+        if (picking) onEyedrop(at, ref.current);
       }}
-      onPointerLeave={() => setHover(null)}
+      onPointerLeave={() => {
+        setHover(null);
+        if (picking) onEyedrop(null, null);
+      }}
     >
       <canvas
         ref={ref}
@@ -561,7 +590,23 @@ export function ScenePaint({
           </div>
         </div>
       ) : null}
-      {painting && hover ? (
+      {picking && hover ? (
+        // The eyedropper: the colour under it, in a ring beside the pointer.
+        <div
+          aria-hidden
+          className="pointer-events-none absolute rounded-full"
+          style={{
+            left: hover[0] + 10 / zoom,
+            top: hover[1] - 34 / zoom,
+            width: 24 / zoom,
+            height: 24 / zoom,
+            background: sample ?? "transparent",
+            border: `${2 / zoom}px solid var(--fg)`,
+            boxShadow: `0 0 0 ${1 / zoom}px var(--bg)`,
+          }}
+        />
+      ) : null}
+      {painting && !picking && hover ? (
         // The brush: its size, and (dashed) where its soft edge starts.
         <div
           aria-hidden
