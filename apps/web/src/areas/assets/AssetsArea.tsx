@@ -334,6 +334,7 @@ function Preview({ entry }: { entry: Entry }) {
           <img
             src={url}
             alt={entry.name}
+            {...dragRef(`file:${entry.path}`, entry.name)}
             className={cn(
               view.actual ? "max-w-none" : "max-h-full max-w-full object-contain p-4",
               view.crisp && "[image-rendering:pixelated]",
@@ -381,7 +382,7 @@ function Preview({ entry }: { entry: Entry }) {
         )}
       </div>
       <div className="grid gap-5 p-4">
-        <div className="grid gap-0.5">
+        <div className="grid gap-0.5" {...dragRef(`file:${entry.path}`, entry.name)}>
           <h2 className="truncate text-md font-semibold text-fg" title={entry.path}>
             {entry.name}
           </h2>
@@ -400,7 +401,7 @@ function Preview({ entry }: { entry: Entry }) {
           ) : (
             <ul className="grid gap-1">
               {entry.uses.map((u) => (
-                <li key={u.ref ?? u.label}>
+                <li key={u.ref ?? u.label} {...dragRef(u.drag, u.label)}>
                   <button
                     type="button"
                     disabled={!u.ref || !USED_BY[u.ref.split(":")[0] ?? ""]}

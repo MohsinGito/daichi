@@ -106,8 +106,6 @@ pub struct IntakeState {
     pub roadmap: bool,
     /// Tools sources are waiting for; nothing installs until the user presses Install.
     pub tools: Vec<crate::tools::NeededTool>,
-    /// Every game's X-ray (each brought source but the user's words), in source order.
-    pub xrays: Vec<crate::study::GameXray>,
 }
 
 /// The overview docs an area's tabs read, and how far each got. Its Direction cards are the step
@@ -174,19 +172,12 @@ pub fn state(project: &Project) -> IntakeState {
         })
         .collect();
     let sources = sources::list(project);
-    let studying = study
-        .as_ref()
-        .is_some_and(|j| matches!(j.status, JobStatus::Running | JobStatus::Checking));
-    let xrays = crate::study::games(&sources)
-        .map(|s| crate::study::xray(project, s, studying))
-        .collect();
     let docs = crate::stamp::walk(&project.docs_dir()).len();
     IntakeState {
         settled: areas.iter().all(|a| a.covered),
         roadmap: mosim_engine::releases::load_roadmap(project)
             .is_ok_and(|r| !r.releases.is_empty()),
         tools: crate::tools::needed(&sources),
-        xrays,
         sources,
         areas,
         study,

@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { SkinCheck } from "@/areas/reskin/SkinCheck";
 import { TaskHandConflicts } from "@/areas/shared/HandConflicts";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId, useSessions } from "@/data/project";
 import { showInDock, showTask } from "@/dock/ask";
@@ -15,7 +16,6 @@ import {
   Disclosure,
   IconButton,
   Markdown,
-  Segmented,
   Spinner,
   Status,
   Tabs,
@@ -26,7 +26,6 @@ import { plural } from "@/lib/utils";
 import { BlockerList, useBlockerActions } from "./Blockers";
 import { CommentThread } from "./Comments";
 import { isBlocked, needsYou, stepLabel } from "./model";
-import { PlanCanvas } from "./PlanCanvas";
 import { PlanPage } from "./PlanPage";
 import { TaskChecklist } from "./TaskChecklist";
 import { TaskMade } from "./TaskMade";
@@ -66,20 +65,6 @@ export function TaskSheet({
   const blocked = isBlocked(card);
   const [tab, setTab] = useState<"questions" | "plan" | "checklist" | "made">(
     blocked ? "questions" : "plan",
-  );
-  // The plan reads as a page first; the board it is drawn from is one click away.
-  const [planView, setPlanView] = useState<"page" | "board">("page");
-  const planSwitch = (
-    <Segmented
-      size="sm"
-      label="Show the plan as"
-      value={planView}
-      onChange={setPlanView}
-      options={[
-        { value: "page", label: "Page" },
-        { value: "board", label: "Board" },
-      ]}
-    />
   );
   // Opens on the agent's questions while it waits on them; back to Plan once they are answered.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the task or its block changes
@@ -143,30 +128,10 @@ export function TaskSheet({
         ) : tab === "plan" ? (
           <>
             <TaskHandConflicts task={card.id} />
-            {release && planItems.length > 0 ? (
-              planView === "page" ? (
-                <>
-                  <PlanPage
-                    key={card.id}
-                    task={card}
-                    board={release.plan}
-                    items={planItems}
-                    bar={planSwitch}
-                  />
-                  <Comments card={card} />
-                </>
-              ) : (
-                <>
-                  {planSwitch}
-                  {/* The board fills the rest of the tab. */}
-                  <div className="flex min-h-80 flex-1 flex-col">
-                    <PlanCanvas key={card.id} task={card} board={release.plan} items={planItems} />
-                  </div>
-                </>
-              )
-            ) : (
-              <Comments card={card} />
-            )}
+            {release ? (
+              <PlanPage key={card.id} task={card} board={release.plan} items={planItems} />
+            ) : null}
+            <Comments card={card} />
             {release?.skin ? (
               <Disclosure title="Skin check" defaultOpen={false}>
                 <SkinCheck skin={release.skin} />
@@ -312,7 +277,10 @@ function Actions({
   }
   return (
     <div className="flex items-center gap-1.5">
-      <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5">
+      <span
+        {...dragRef(`task:${card.id}`, card.title)}
+        className="inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5"
+      >
         <Status word={card.status} className="text-fg" />
         {step ? (
           <span className="inline-flex items-center gap-1 text-xs text-iris-2">
@@ -381,6 +349,7 @@ function WhyField({ card, onSave }: { card: Task; onSave: (why: string) => Promi
         <button
           type="button"
           title={card.why ? `${card.why}\n\nClick to edit` : "Click to edit"}
+          {...dragRef(`task:${card.id}`, card.title)}
           onClick={() => setEditing(true)}
           className="-mx-1.5 rounded-[var(--radius-control)] px-1.5 py-0.5 text-left hover:bg-surface-2"
         >
@@ -461,6 +430,7 @@ function Comments({ card }: { card: Task }) {
         <CommentThread
           comments={card.comments}
           empty=""
+          drag={`task:${card.id}`}
           onDelete={(i) => {
             if (!projectId) return;
             rpc("task.uncomment", {

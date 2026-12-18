@@ -1,24 +1,25 @@
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useThumbs } from "@/data/project";
+import { useRpc } from "@/data/queries";
 import { NoteInput } from "@/feedback/NoteInput";
 import type { Board } from "@/generated/Board";
 import type { BoardItem } from "@/generated/BoardItem";
 import type { Task } from "@/generated/Task";
-import { Button, IconButton } from "@/kit";
+import { Button, IconButton, Markdown, stripFrontmatter } from "@/kit";
 import {
   ArrowDownIcon,
   Check,
-  ChevronRight,
   MaximizeIcon,
   MessageIcon,
   PointerIcon,
   Sparkles,
   X,
 } from "@/kit/icons";
-import { fileUrl, previewUrl } from "@/lib/core";
+import { fileUrl } from "@/lib/core";
 import {
   BoardProvider,
   ItemBody,
@@ -30,7 +31,7 @@ import {
 } from "./board";
 import { useUi } from "./board/state";
 import { itemSize } from "./plan";
-import { gameVisual, type PlanStep, planStory } from "./visuals";
+import { gameVisual, type PlanStep, planStory, STEP_TYPES, writtenParts } from "./visuals";
 
 /** What a step is called when its item has no title. */
 const KIND: Record<string, string> = {
@@ -50,24 +51,26 @@ const partKind = (item: BoardItem) => (item.type === "compare" ? "option" : "pan
 /** Sends the user's words about an item (or one panel or option of it) to the task. */
 type Say = (item: BoardItem, part: number | null, text: string) => void;
 
+/** The task's plan page, as its agent writes it: `tasks/<task>/page.md` beside the task file. */
+const planFile = (task: Task) => task.path.replace(/\.md$/, "/page.md");
+
 /**
- * The task's sub-plan as a page to scroll: what gets done, each thing to see in the order the
+ * The task's plan as a page to scroll. When its agent wrote one (`planFile`), that page: its words,
+ * with the plan board items it names drawn in place. Otherwise drawn from the sub-plan: what gets done, each thing to see in the order the
  * player meets it (beside the game's own screen when it has one), and the choices that are the
- * user's. It is the same corner of the release's plan board as `PlanCanvas`, drawn from the same
- * items: answers, picks and marks made here save to the board. `bar` sits at its top left (the
- * switch to the board). Expand shows it over the whole releases area.
+ * user's, with a list of the steps up top saying where each stands. It is drawn from the task's
+ * corner of the release's plan board: answers, picks and marks made here save to the board.
+ * Expand shows it over the whole releases area.
  */
 export function PlanPage({
   task,
   board,
   items,
-  bar,
 }: {
   task: Task;
   board: Board;
   /** The sub-plan's items (`subPlan`). */
   items: BoardItem[];
-  bar?: ReactNode;
 }) {
   const canvas = useCanvasView(`task-page:${task.id}`);
   const sub = useMemo(() => ({ ...board, items, changed: [], removed: [] }), [board, items]);
@@ -91,6 +94,10 @@ export function PlanPage({
       text: `About ${where} on the plan (board item \`${ref}\`): ${text.trim()}`,
     }).catch((e: Error) => toast.error(e.message));
   };
+  const file = useRpc(
+    "file.read",
+    plan.projectId ? { project: plan.projectId, path: planFile(task) } : null,
+  );
   const [full, setFull] = useState(false);
   const area = full ? document.getElementById("releases-body") : null;
 
@@ -105,13 +112,17 @@ export function PlanPage({
     return () => window.removeEventListener("keydown", esc, true);
   }, [full]);
 
-  const page = (
-    <div className="grid min-w-0 gap-7">
+  if (file.isLoading || (!file.data && items.length === 0)) return null;
+
+  const page = file.data ? (
+    <Written text={stripFrontmatter(file.data.text)} plan={plan} built={built} say={say} />
+  ) : (
+    <div className="grid min-w-0 gap-8">
       {story.title || story.says.length > 0 ? (
         <section className="grid gap-2">
           <Heading>What you'll get</Heading>
           {story.title ? (
-            <p className="text-lg leading-snug font-semibold text-fg">{story.title}</p>
+            <p className="text-xl leading-snug font-semibold text-fg">{story.title}</p>
           ) : null}
           {story.says.map((n) => (
             <Words key={n.id} item={n} />
@@ -119,38 +130,42 @@ export function PlanPage({
         </section>
       ) : null}
 
-      {story.steps.length > 1 ? (
-        <section className="grid gap-2">
-          <Heading>How it plays</Heading>
-          <ol className="flex flex-wrap items-center gap-1.5">
-            {story.steps.map((s, n) => (
-              <li key={s.item.id} className="flex items-center gap-1.5">
-                {n > 0 ? <ChevronRight aria-hidden className="size-3.5 text-faint" /> : null}
-                <button
-                  type="button"
-                  onClick={() =>
-                    document
-                      .getElementById(stepAnchor(s.item.id))
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                  }
-                  className="flex items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-1.5 pr-2.5 text-left transition-colors duration-[var(--dur-fast)] hover:border-line-2 hover:bg-surface-2"
-                >
-                  <Peek item={s.item} plan={plan} />
-                  <Num n={n + 1} />
-                  <span className="max-w-36 truncate text-xs text-fg">{stepTitle(s.item)}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
+      {story.steps.length > 1 || story.calls.length > 0 ? (
+        <nav aria-label="Steps" className="grid gap-0.5 border-l-2 border-line pl-3">
+          {story.steps.map((s, n) => (
+            <Contents
+              key={s.item.id}
+              n={String(n + 1)}
+              title={stepTitle(s.item)}
+              to={stepAnchor(s.item.id)}
+              state={stepState(s)}
+            />
+          ))}
+          {story.calls.length > 0 ? (
+            <Contents
+              n="·"
+              title="Your call"
+              to={CALLS}
+              state={story.calls.some((c) => !c.answer) ? "pick" : null}
+            />
+          ) : null}
+        </nav>
       ) : null}
 
       {story.steps.map((s, n) => (
-        <Step key={s.item.id} step={s} n={n + 1} plan={plan} built={built} say={say} />
+        <Step
+          key={s.item.id}
+          step={s}
+          n={n + 1}
+          title={stepTitle(s.item)}
+          plan={plan}
+          built={built}
+          say={say}
+        />
       ))}
 
       {story.calls.length > 0 ? (
-        <section className="grid gap-2.5">
+        <section id={CALLS} className="grid scroll-mt-4 gap-2.5">
           <Heading>Your call</Heading>
           {story.calls.map((c) => (
             <Shown key={c.id} item={c} plan={plan} say={say} />
@@ -159,7 +174,7 @@ export function PlanPage({
       ) : null}
 
       {story.yours.length > 0 ? (
-        <section className="grid gap-2">
+        <section className="grid gap-2 border-t border-line pt-6">
           <Heading>Your notes</Heading>
           {story.yours.map((n) =>
             n.type === "voice" ? (
@@ -196,25 +211,117 @@ export function PlanPage({
           area,
         )
       ) : (
-        <>
-          <div className="flex items-center gap-2">
-            {bar}
-            <span className="ml-auto">
-              <Button size="sm" variant="ghost" icon={MaximizeIcon} onClick={() => setFull(true)}>
-                Expand
-              </Button>
-            </span>
-          </div>
+        <div className="grid gap-2">
+          <span className="justify-self-end">
+            <Button size="sm" variant="ghost" icon={MaximizeIcon} onClick={() => setFull(true)}>
+              Expand
+            </Button>
+          </span>
           {page}
-        </>
+        </div>
       )}
       <Player plan={plan} />
     </BoardProvider>
   );
 }
 
+/** The page the agent wrote: its words, and each board item it names drawn where it names it. */
+function Written({
+  text,
+  plan,
+  built,
+  say,
+}: {
+  text: string;
+  plan: PlanBoardState;
+  built: boolean;
+  say: Say;
+}) {
+  const parts = useMemo(() => writtenParts(text), [text]);
+  return (
+    <div className="grid min-w-0 gap-6">
+      {parts.map((p) => {
+        if ("text" in p) return <Markdown key={p.key}>{p.text}</Markdown>;
+        const item = plan.board.items.find((i) => i.id === p.id);
+        if (!item)
+          return (
+            <p key={p.key} className="text-xs text-faint">
+              Not in this task's corner of the plan board: {p.id}
+            </p>
+          );
+        return STEP_TYPES.has(item.type) ? (
+          <Step
+            key={p.key}
+            step={{ item, questions: [] }}
+            n={null}
+            title={p.caption || null}
+            plan={plan}
+            built={built}
+            say={say}
+          />
+        ) : (
+          <Shown key={p.key} item={item} plan={plan} say={say} />
+        );
+      })}
+    </div>
+  );
+}
+
 function Heading({ children }: { children: ReactNode }) {
-  return <h3 className="text-xs font-semibold text-accent-2">{children}</h3>;
+  return (
+    <h3 className="text-2xs font-semibold tracking-wider text-accent-2 uppercase">{children}</h3>
+  );
+}
+
+/** Where the "Your call" section is, for the steps list. */
+const CALLS = "plan-calls";
+
+/** Where a step stands, as the steps list says it. */
+type StepState = "this" | "not" | "asks" | null;
+
+const stepState = (s: PlanStep): StepState =>
+  s.item.mark === "this" || s.item.mark === "not"
+    ? s.item.mark
+    : s.questions.some((q) => !q.answer)
+      ? "asks"
+      : null;
+
+const STATE: Record<NonNullable<StepState> | "pick", { label: string; tone: string }> = {
+  this: { label: "✓ looks right", tone: "text-accent" },
+  not: { label: "✕ change it", tone: "text-bad" },
+  asks: { label: "has a question", tone: "text-warn" },
+  pick: { label: "pick one", tone: "text-warn" },
+};
+
+/** One line of the steps list: jumps to its part of the page. */
+function Contents({
+  n,
+  title,
+  to,
+  state,
+}: {
+  n: string;
+  title: string;
+  to: string;
+  state: StepState | "pick";
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        document.getElementById(to)?.scrollIntoView({ behavior: "smooth", block: "start" })
+      }
+      className="flex items-baseline gap-2.5 py-1 text-left text-sm text-muted transition-colors duration-[var(--dur-fast)] hover:text-fg"
+    >
+      <span className="w-3.5 shrink-0 text-faint tabular-nums">{n}</span>
+      <span className="min-w-0 truncate">{title}</span>
+      {state ? (
+        <span className={`ml-auto shrink-0 text-xs ${STATE[state].tone}`}>
+          {STATE[state].label}
+        </span>
+      ) : null}
+    </button>
+  );
 }
 
 function Num({ n }: { n: number }) {
@@ -232,23 +339,6 @@ function Words({ item }: { item: BoardItem }) {
       {item.title ? <div className="font-semibold">{item.title}</div> : null}
       <div className="break-words whitespace-pre-wrap">{item.text}</div>
     </div>
-  );
-}
-
-/** A step's small picture in the strip (Mosim's preview of it), when it has one. */
-function Peek({ item, plan }: { item: BoardItem; plan: PlanBoardState }) {
-  const [missing, setMissing] = useState(false);
-  const pictured = item.type === "mockup" || item.type === "image";
-  if (!pictured || !item.src || !plan.projectId || missing) return null;
-  return (
-    <img
-      src={previewUrl(plan.projectId, `${plan.board.dir}/${item.src}`)}
-      alt=""
-      draggable={false}
-      decoding="async"
-      onError={() => setMissing(true)}
-      className="h-12 w-8 shrink-0 rounded-[var(--radius-small)] border border-line bg-bg-2 object-cover object-top"
-    />
   );
 }
 
@@ -315,12 +405,16 @@ function Shown({ item, plan, say }: { item: BoardItem; plan: PlanBoardState; say
 function Step({
   step,
   n,
+  title,
   plan,
   built,
   say,
 }: {
   step: PlanStep;
-  n: number;
+  /** Its number in the drawn page; a written page numbers its own. */
+  n: number | null;
+  /** Its heading; none when a written page's own words say what it is. */
+  title: string | null;
   plan: PlanBoardState;
   /** The task is built: the game's screen is what it made. */
   built: boolean;
@@ -345,7 +439,7 @@ function Step({
   );
   const inGame =
     game && plan.projectId ? (
-      <Pictured label={built ? "Built" : "In the game now"}>
+      <Pictured label={built ? "Built" : "In the game now"} drag={`file:${game.path}`}>
         <img
           src={fileUrl(plan.projectId, game.path)}
           alt={`${stepTitle(item)} in the game`}
@@ -356,13 +450,15 @@ function Step({
     ) : null;
   return (
     <section id={stepAnchor(item.id)} className="grid scroll-mt-4 gap-2.5">
-      <header className="flex flex-wrap items-center gap-2">
-        <Num n={n} />
-        <h4 className="min-w-0 text-md font-semibold text-fg">{stepTitle(item)}</h4>
-        {item.by === "agent" ? (
-          <Sparkles aria-label="By the agent" className="size-3.5 text-iris-2" />
-        ) : null}
-      </header>
+      {title ? (
+        <header className="flex flex-wrap items-center gap-2">
+          {n === null ? null : <Num n={n} />}
+          <h4 className="min-w-0 text-md font-semibold text-fg">{title}</h4>
+          {item.by === "agent" ? (
+            <Sparkles aria-label="By the agent" className="size-3.5 text-iris-2" />
+          ) : null}
+        </header>
+      ) : null}
       <div className="flex flex-wrap items-start gap-4">
         {/* Before the build: the game now, then the plan. After it: the plan, then what got built. */}
         {built ? planned : inGame}
@@ -422,18 +518,29 @@ function Step({
         <Shown key={q.id} item={q} plan={plan} />
       ))}
       {step.next ? (
-        <div className="flex items-center gap-1.5 pt-1 text-xs text-muted">
+        <div className="flex items-center gap-2 pt-1 text-xs text-faint">
+          <span className="h-px flex-1 bg-line" />
           <ArrowDownIcon aria-hidden className="size-3.5" />
           {step.next}
+          <span className="h-px flex-1 bg-line" />
         </div>
       ) : null}
     </section>
   );
 }
 
-function Pictured({ label, children }: { label: string | null; children: ReactNode }) {
+function Pictured({
+  label,
+  drag,
+  children,
+}: {
+  label: string | null;
+  /** What it drags into the agent chat as (`file:<path>`). */
+  drag?: string;
+  children: ReactNode;
+}) {
   return (
-    <figure className="grid min-w-0 gap-1.5">
+    <figure {...(drag ? dragRef(drag) : {})} className="grid min-w-0 gap-1.5">
       {label ? <figcaption className="text-xs font-medium text-muted">{label}</figcaption> : null}
       {children}
     </figure>

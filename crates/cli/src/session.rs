@@ -417,27 +417,20 @@ fn own_status_line(input: &str) -> String {
         .unwrap_or_default()
 }
 
-/// What each Studio work the user dragged into the message (`@work:<rel>`) is, so the agent
-/// knows at once what "the second one" or "all three" means. `session` is
+/// What each Mosim thing the user dropped or typed into the message (`@kind:id`) is and where it
+/// lives: the same entries a message sent from an Ask box carries. `session` is
 /// `<root>/.mosim/local/sessions/<id>`.
-fn pointed_works(session: &std::path::Path, prompt: &str) -> Option<String> {
-    let refs: Vec<&str> = prompt
-        .split_whitespace()
-        .filter_map(|w| w.strip_prefix("@work:"))
-        .map(|r| r.trim_end_matches([',', '.', ';', ':', ')', '?', '!']))
-        .collect();
+fn pointed(session: &std::path::Path, prompt: &str) -> Option<String> {
+    let refs = mosim_engine::mention::refs_in(prompt);
     if refs.is_empty() {
         return None;
     }
     let root = session.ancestors().nth(4)?;
     let project = mosim_project::Project::open(root).ok()?;
-    let lines: Vec<String> = refs
-        .iter()
-        .filter_map(|r| {
-            mosim_engine::studio::describe_work(&project, r).map(|d| format!("- @work:{r} is {d}"))
-        })
-        .collect();
-    (!lines.is_empty()).then(|| format!("Studio work the user pointed at:\n{}", lines.join("\n")))
+    // The app keeps the index up to date; a prompt shouldn't wait on a walk of the game.
+    let index = mosim_index::Index::open(&project).ok()?;
+    let said = mosim_engine::mention::describe(&project, &index, &refs).ok()?;
+    (!said.is_empty()).then(|| said.trim_end().to_owned())
 }
 
 /// What changed on the boards this session reads (its own, and its release's plan board) since it
@@ -495,7 +488,7 @@ fn prompt_here(hooks: &std::path::Path, payload: &serde_json::Value) -> Result<(
         parts.push(comments);
     }
     parts.extend(board_changes(dir));
-    if let Some(note) = pointed_works(dir, prompt) {
+    if let Some(note) = pointed(dir, prompt) {
         parts.push(note);
     }
     // Each comment says where it was drawn; where they are now would only blur that (doc 33).
@@ -563,6 +556,30 @@ mod here_tests {
     fn tool_input_reads_each_cli_shape() {
         let write = json!({ "toolCall": { "args": { "Path": "/g/a.ts" } } });
         assert_eq!(tool_input(&write)["Path"], "/g/a.ts");
+    }
+
+    #[test]
+    fn what_is_dropped_at_the_prompt_is_told_to_the_agent() {
+        let dir = tempfile::tempdir().unwrap();
+        let project =
+            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+                .unwrap();
+        let game = project.meta_dir().join("reference/rocks/study");
+        std::fs::create_dir_all(&game).unwrap();
+        std::fs::write(
+            game.join("economy.json"),
+            r#"{ "summary": "Stars buy hats." }"#,
+        )
+        .unwrap();
+        let session = project.local_dir().join("sessions/s1");
+        std::fs::create_dir_all(&session).unwrap();
+        assert_eq!(pointed(&session, "make it like this"), None);
+        let said = pointed(&session, "look at @study:rocks/economy please").unwrap();
+        assert!(
+            said.contains("study:rocks/economy: the economy of the studied game")
+                && said.contains("Stars buy hats."),
+            "{said}"
+        );
     }
 
     #[test]

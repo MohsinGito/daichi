@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { spotRef } from "@/data/attach";
 import { useContent, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import type { Asset } from "@/generated/Asset";
@@ -28,6 +29,8 @@ export interface Use {
   ref: string | null;
   label: string;
   group: string;
+  /** What it drags into the chat as: the content item, else the file and line. */
+  drag: string;
 }
 
 export interface Entry {
@@ -59,6 +62,7 @@ function usesOf(list: Usage[], labels: Map<string, string>): Use[] {
     const kind = u.fromRef?.split(":")[0] ?? "";
     out.push({
       ref: u.fromRef,
+      drag: u.fromRef ?? (u.line ? spotRef(u.path, u.line) : `file:${u.path}`),
       label: (u.fromRef && labels.get(u.fromRef)) ?? u.fromRef?.split(":")[1] ?? fileName(u.path),
       group: USED_BY[kind] ?? (u.source === "code" ? "Code" : kind || "Other"),
     });

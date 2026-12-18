@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
 import type { RunSection } from "@/generated/RunSection";
@@ -42,6 +43,7 @@ import { ago, useSchema, useWidgetData, type WidgetData } from "./data";
 import {
   columnKey,
   columnLabel,
+  escapePointer,
   formatValue,
   type Json,
   patchOps,
@@ -55,6 +57,8 @@ import { SchemaForm } from "./SchemaForm";
 interface Picked {
   widget: Widget;
   row: Record<string, unknown>;
+  /** Where the row is on disk, when the widget reads a file. */
+  ref?: string | undefined;
 }
 
 /** One view spec, rendered with Mosim's widgets (doc 09). */
@@ -63,6 +67,7 @@ export function ViewPage({ section, view }: { section: RunSection; view: ViewSpe
   const [action, setAction] = useState<ActionRequest | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const refresh = view.refresh ?? section.refresh;
+  const path = section.views.find((v) => v.spec === view)?.path;
   const rows = view.layout.filter((r) => r.length > 0);
   // Each number card gets its own colour from the chart palette, in page order.
   const stats = rows
@@ -73,7 +78,10 @@ export function ViewPage({ section, view }: { section: RunSection; view: ViewSpe
       <div className="min-h-0 min-w-0 flex-1 overflow-auto bg-bg-2">
         <div className="mx-auto grid max-w-[1260px] gap-5 px-7 pt-8 pb-16">
           <header className="flex items-start gap-3">
-            <div className="grid min-w-0 gap-0.5">
+            <div
+              {...(path ? dragRef(`file:${path}`, view.title) : {})}
+              className="grid min-w-0 gap-0.5"
+            >
               <h2 className="text-lg font-semibold tracking-[-0.01em]">{view.title}</h2>
               {view.description ? (
                 <p className="max-w-[70ch] text-xs text-faint">{view.description}</p>
@@ -109,11 +117,12 @@ export function ViewPage({ section, view }: { section: RunSection; view: ViewSpe
                     section={section}
                     name={name}
                     widget={widget}
+                    view={path}
                     refresh={widget.refresh ?? refresh}
                     nonce={nonce}
                     onAction={setAction}
                     picked={picked?.widget === widget ? picked.row : undefined}
-                    onPick={(r) => setPicked(r ? { widget, row: r } : null)}
+                    onPick={(r, ref) => setPicked(r ? { widget, row: r, ref } : null)}
                     tint={stats.indexOf(cell)}
                   />
                 ) : (
@@ -156,17 +165,19 @@ function RowPanel({
   onAction: (request: ActionRequest) => void;
   onClose: () => void;
 }) {
-  const { widget, row } = picked;
+  const { widget, row, ref } = picked;
   const actions = widget.rowActions ?? [];
   const state = row.state ?? row.status;
   return (
     <aside className="flex w-80 shrink-0 flex-col border-l border-line">
-      <PanelHead
-        title={rowName(row)}
-        actions={<IconButton icon={X} size="sm" label="Close" onClick={onClose} />}
-      >
-        {typeof state === "string" ? <Badge tone={toneOfState(state)}>{state}</Badge> : null}
-      </PanelHead>
+      <div {...(ref ? dragRef(ref, rowName(row)) : {})}>
+        <PanelHead
+          title={rowName(row)}
+          actions={<IconButton icon={X} size="sm" label="Close" onClick={onClose} />}
+        >
+          {typeof state === "string" ? <Badge tone={toneOfState(state)}>{state}</Badge> : null}
+        </PanelHead>
+      </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <InspectorSection title="Details">
           <PropGrid>
@@ -233,13 +244,34 @@ interface WidgetProps {
   section: RunSection;
   name: string;
   widget: Widget;
+  /** The view file the widget is in, project-relative (none on a config page). */
+  view?: string | undefined;
   refresh: number;
   nonce: number;
   onAction: (request: ActionRequest) => void;
   picked?: Record<string, unknown> | undefined;
-  onPick?: (row: Record<string, unknown> | null) => void;
+  /** `ref`: where the row is on disk, when the widget reads a file. */
+  onPick?: (row: Record<string, unknown> | null, ref?: string) => void;
   /** A number card's place among the page's numbers, for its colour. */
   tint?: number;
+}
+
+/**
+ * What a widget drags into Ask Mosim as: a form, the file it edits; else its spot in the view file
+ * (its spec: the function or file it shows).
+ */
+function widgetRef({ widget, view, name }: WidgetProps): string | undefined {
+  if (widget.type === "form" && widget.file)
+    return widget.pointer ? spotRef(widget.file, widget.pointer) : `file:${widget.file}`;
+  return view ? spotRef(view, `/widgets/${escapePointer(name)}`) : undefined;
+}
+
+/** A row's spot in the file its widget reads (`/events/3`); none for rows a function returns. */
+function rowRef(widget: Widget, value: unknown, row: unknown): string | undefined {
+  const i = Array.isArray(value) ? value.indexOf(row) : -1;
+  return !widget.fn && widget.file && i >= 0
+    ? spotRef(widget.file, `${widget.pointer ?? ""}/${i}`)
+    : undefined;
 }
 
 export function WidgetCard(props: WidgetProps) {
@@ -254,26 +286,29 @@ export function WidgetCard(props: WidgetProps) {
   if (widget.type === "stat") return <StatWidget {...props} data={data} />;
   if (widget.type === "action") return <ActionWidget {...props} />;
   const flush = widget.type === "table";
+  const ref = widgetRef(props);
   return (
     <Card className="flex min-w-0 flex-col overflow-hidden">
-      <CardHead
-        title={widget.label ?? columnLabel(props.name)}
-        description={widget.description}
-        actions={
-          <>
-            <Freshness data={data} />
-            {widget.type === "chart" ? (
-              <IconButton
-                icon={asTable ? BarChart3 : Table2}
-                label={asTable ? "Show the chart" : "Show as a table"}
-                size="sm"
-                onClick={() => setAsTable((t) => !t)}
-              />
-            ) : null}
-          </>
-        }
-        className="min-h-[38px] py-1.5"
-      />
+      <div {...(ref ? dragRef(ref, widget.label ?? columnLabel(props.name)) : {})}>
+        <CardHead
+          title={widget.label ?? columnLabel(props.name)}
+          description={widget.description}
+          actions={
+            <>
+              <Freshness data={data} />
+              {widget.type === "chart" ? (
+                <IconButton
+                  icon={asTable ? BarChart3 : Table2}
+                  label={asTable ? "Show the chart" : "Show as a table"}
+                  size="sm"
+                  onClick={() => setAsTable((t) => !t)}
+                />
+              ) : null}
+            </>
+          }
+          className="min-h-[38px] py-1.5"
+        />
+      </div>
       <div className={flush ? "min-w-0" : "min-w-0 p-3.5"}>
         <WidgetBody {...props} data={data} asTable={asTable} />
       </div>
@@ -350,8 +385,12 @@ function StatWidget(props: WidgetProps & { data: WidgetData }) {
   const stat = statOf(data.value);
   const measured = stat.value !== undefined && stat.value !== null;
   const color = tint >= 0 ? `var(--chart-${(tint % 6) + 1})` : undefined;
+  const ref = widgetRef(props);
   return (
-    <Card className="relative min-w-0 overflow-hidden">
+    <Card
+      {...(ref ? dragRef(ref, widget.label ?? columnLabel(props.name)) : {})}
+      className="relative min-w-0 overflow-hidden"
+    >
       {color ? (
         <div
           aria-hidden
@@ -470,62 +509,66 @@ function TableWidget(props: WidgetProps & { data: WidgetData }) {
         rowHeight={32}
         className="max-h-[360px]"
         getKey={(_r, i) => String(i)}
-        render={(row) => (
-          // biome-ignore lint/a11y/useSemanticElements: a virtualized grid row
-          <div
-            role="row"
-            tabIndex={-1}
-            aria-selected={props.picked === row}
-            onClick={() => props.onPick?.(props.picked === row ? null : row)}
-            onKeyDown={(e) => e.key === "Enter" && props.onPick?.(row)}
-            className={cn(
-              "grid h-8 cursor-default items-center border-b border-line text-sm text-muted hover:bg-surface-2",
-              props.picked === row && "bg-selected text-fg hover:bg-selected-2",
-            )}
-            style={{ gridTemplateColumns: template }}
-          >
-            {columns.map((c, i) => {
-              const v = row[columnKey(c)];
-              return (
-                <span
-                  key={columnKey(c)}
-                  className={cn(
-                    "truncate px-3",
-                    i === 0 && "font-medium text-fg",
-                    typeof v === "number" && "tabular-nums",
-                  )}
-                >
-                  {/^(state|status)$/i.test(columnKey(c)) && typeof v === "string" ? (
-                    <Badge tone={toneOfState(v)}>{v}</Badge>
-                  ) : (
-                    formatValue(v, typeof c === "string" ? undefined : c.format)
-                  )}
+        render={(row) => {
+          const ref = rowRef(widget, data.value, row);
+          return (
+            // biome-ignore lint/a11y/useSemanticElements: a virtualized grid row
+            <div
+              role="row"
+              tabIndex={-1}
+              aria-selected={props.picked === row}
+              {...(ref ? dragRef(ref, rowName(row)) : {})}
+              onClick={() => props.onPick?.(props.picked === row ? null : row, ref)}
+              onKeyDown={(e) => e.key === "Enter" && props.onPick?.(row, ref)}
+              className={cn(
+                "grid h-8 cursor-default items-center border-b border-line text-sm text-muted hover:bg-surface-2",
+                props.picked === row && "bg-selected text-fg hover:bg-selected-2",
+              )}
+              style={{ gridTemplateColumns: template }}
+            >
+              {columns.map((c, i) => {
+                const v = row[columnKey(c)];
+                return (
+                  <span
+                    key={columnKey(c)}
+                    className={cn(
+                      "truncate px-3",
+                      i === 0 && "font-medium text-fg",
+                      typeof v === "number" && "tabular-nums",
+                    )}
+                  >
+                    {/^(state|status)$/i.test(columnKey(c)) && typeof v === "string" ? (
+                      <Badge tone={toneOfState(v)}>{v}</Badge>
+                    ) : (
+                      formatValue(v, typeof c === "string" ? undefined : c.format)
+                    )}
+                  </span>
+                );
+              })}
+              {actions.length ? (
+                // biome-ignore lint/a11y/noStaticElementInteractions: keeps the row from picking itself
+                // biome-ignore lint/a11y/useKeyWithClickEvents: the menu has its own keys
+                <span onClick={(e) => e.stopPropagation()}>
+                  <Menu
+                    trigger={<IconButton icon={MoreHorizontal} label="Row actions" size="sm" />}
+                    items={actions.map((fn) => ({
+                      label: actionLabel(fn),
+                      icon: Play,
+                      onSelect: () =>
+                        props.onAction({
+                          section: section.id,
+                          fn,
+                          title: `${actionLabel(fn)}: ${rowName(row)}`,
+                          args: { row },
+                          confirm: undefined,
+                        }),
+                    }))}
+                  />
                 </span>
-              );
-            })}
-            {actions.length ? (
-              // biome-ignore lint/a11y/noStaticElementInteractions: keeps the row from picking itself
-              // biome-ignore lint/a11y/useKeyWithClickEvents: the menu has its own keys
-              <span onClick={(e) => e.stopPropagation()}>
-                <Menu
-                  trigger={<IconButton icon={MoreHorizontal} label="Row actions" size="sm" />}
-                  items={actions.map((fn) => ({
-                    label: actionLabel(fn),
-                    icon: Play,
-                    onSelect: () =>
-                      props.onAction({
-                        section: section.id,
-                        fn,
-                        title: `${actionLabel(fn)}: ${rowName(row)}`,
-                        args: { row },
-                        confirm: undefined,
-                      }),
-                  }))}
-                />
-              </span>
-            ) : null}
-          </div>
-        )}
+              ) : null}
+            </div>
+          );
+        }}
       />
       <span className="px-3 py-1.5 text-2xs text-faint">
         {shown.length === rows.length
@@ -563,10 +606,12 @@ function ListWidget({ widget, data }: WidgetProps & { data: WidgetData }) {
       {rows.slice(0, 200).map((r, i) => {
         const src = image(r[field(widget, "image")]);
         const badge = r[field(widget, "badge")];
+        const ref = rowRef(widget, data.value, r);
         return (
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
             key={i}
+            {...(ref ? dragRef(ref, formatValue(r[field(widget, "title")])) : {})}
             className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2 p-2.5"
           >
             {src ? (
@@ -667,6 +712,7 @@ function TimelineWidget({ widget, data }: WidgetProps & { data: WidgetData }) {
               // biome-ignore lint/suspicious/noArrayIndexKey: tracks are positional
               <div key={t} className="relative h-6">
                 {track.map(({ r, start, end }, i) => {
+                  const ref = rowRef(widget, data.value, r);
                   const left = pct(start);
                   const width = Math.max(pct(end + DAY) - left, 1.5);
                   const live = start <= today && end >= today;
@@ -675,6 +721,7 @@ function TimelineWidget({ widget, data }: WidgetProps & { data: WidgetData }) {
                     <div
                       // biome-ignore lint/suspicious/noArrayIndexKey: items are positional
                       key={i}
+                      {...(ref ? dragRef(ref, formatValue(r[field(widget, "title")])) : {})}
                       className={cn(
                         "absolute flex h-6 items-center gap-2 overflow-hidden rounded-[var(--radius-small)] px-2 text-xs font-medium whitespace-nowrap",
                         live
@@ -713,11 +760,16 @@ function TimelineWidget({ widget, data }: WidgetProps & { data: WidgetData }) {
   );
 }
 
-function ActionWidget({ section, widget, name, onAction }: WidgetProps) {
+function ActionWidget(props: WidgetProps) {
+  const { section, widget, name, onAction } = props;
   const schema = useSchema(widget.schema, undefined);
   const needsSchema = widget.schema !== undefined;
+  const ref = widgetRef(props);
   return (
-    <Card className="flex min-w-0 flex-col items-start gap-2 p-3.5">
+    <Card
+      {...(ref ? dragRef(ref, widget.label ?? actionLabel(widget.fn ?? name)) : {})}
+      className="flex min-w-0 flex-col items-start gap-2 p-3.5"
+    >
       <h3 className="text-sm font-medium text-fg">
         {widget.label ?? actionLabel(widget.fn ?? name)}
       </h3>

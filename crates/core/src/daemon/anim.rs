@@ -193,7 +193,7 @@ pub(crate) fn scene_ids(rels: &[String]) -> Vec<String> {
 const APPLY_AFTER: Duration = Duration::from_millis(600);
 
 /// Applies the scenes among `ids` to their rigs (`parts/` and the body's pieces) once they have
-/// been quiet a moment, so the Scene tab's edits and the agent's writes reach the rig.
+/// been quiet a moment, so the Pose tab's edits and the agent's writes reach the rig.
 pub(crate) fn schedule_scene_apply(handle: &Arc<ProjectHandle>, ids: Vec<String>) {
     for id in ids {
         let key = format!("scene|{}|{id}", handle.id);
@@ -494,7 +494,7 @@ impl Daemon {
         Ok(out)
     }
 
-    /// Saves the Scene tab's edits: just the file. The watcher applies it to the rig a moment
+    /// Saves the Pose tab's scene edits: just the file. The watcher applies it to the rig a moment
     /// later, in the background.
     pub(crate) async fn anim_scene_save(
         self: &Arc<Self>,
@@ -513,7 +513,7 @@ impl Daemon {
         Ok(out)
     }
 
-    /// A piece's picture edited in the Scene tab; returns its character-relative path.
+    /// A piece's picture edited in the Pose tab; returns its character-relative path.
     pub(crate) async fn anim_piece_image(
         self: &Arc<Self>,
         params: AnimPieceImageParams,

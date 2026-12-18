@@ -15,8 +15,7 @@
 //!
 //! A board is named by a key ([`dir_of`]): a release id for its plan board
 //! (`.mosim/releases/<id>/plan/`), `design` for the design board (`.mosim/design/board/`, where
-//! `planned.json` is what the docs were written from), `design:<doc>` for a design part's board
-//! (`.mosim/design/parts/<doc>/`: the pictures of one doc), or a session id for the board the user and
+//! `planned.json` is what the docs were written from), or a session id for the board the user and
 //! that session's agent share (`.mosim/boards/<id>/`). [`check`] is the free check an agent's turn ends with, and
 //! `mosim board` reads and checks either.
 
@@ -212,52 +211,9 @@ pub const SESSION_BOARDS: &str = ".mosim/boards";
 pub const DESIGN: &str = "design";
 pub const DESIGN_BOARD: &str = ".mosim/design/board";
 
-/// A design part's board key starts with this, then the doc's id (`design:features/pets`).
-pub const PART: &str = "design:";
-/// Where the design parts' boards live, from the project root: one folder per doc, its id with
-/// `/` as `--` (`features--pets`).
-pub const PARTS_DIR: &str = ".mosim/design/parts";
-
-/// A design part's board key for a doc id (`features/pets` → `design:features/pets`).
-#[must_use]
-pub fn part_key(doc: &str) -> String {
-    format!("{PART}{doc}")
-}
-
-/// The doc id a part board key names, when it's one and a safe id.
-#[must_use]
-pub fn part_doc(key: &str) -> Option<&str> {
-    let id = key.strip_prefix(PART)?;
-    let safe = !id.is_empty()
-        && !id.starts_with('/')
-        && !id.ends_with('/')
-        && !id.contains("--")
-        && id
-            .split('/')
-            .all(|s| !s.is_empty() && s != "." && s != "..")
-        && id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '/' | '.'));
-    safe.then_some(id)
-}
-
-/// The part board key a project file is in (`.mosim/design/parts/features--pets/…` →
-/// `design:features/pets`).
-#[must_use]
-pub fn part_of(rel: &str) -> Option<String> {
-    let rest = rel.strip_prefix(PARTS_DIR)?.strip_prefix('/')?;
-    let folder = rest.split('/').next().filter(|f| !f.is_empty())?;
-    Some(part_key(&folder.replace("--", "/")))
-}
-
 /// A board's folder by its key: a release id (`v0-5`: its plan board), `design` (the design
-/// board), `design:<doc>` (a design part's board) or a session id (`s20261123-…`: that
-/// session's board).
+/// board) or a session id (`s20261123-…`: that session's board).
 pub fn dir_of(project: &mosim_project::Project, key: &str) -> Result<PathBuf> {
-    if key.starts_with(PART) {
-        let doc = part_doc(key).ok_or_else(|| Error::Invalid(format!("bad part board {key:?}")))?;
-        return Ok(project.root().join(PARTS_DIR).join(doc.replace('/', "--")));
-    }
     if key == DESIGN {
         return Ok(project.root().join(DESIGN_BOARD));
     }
@@ -273,7 +229,7 @@ pub fn dir_of(project: &mosim_project::Project, key: &str) -> Result<PathBuf> {
     }
     if !key.starts_with('s') {
         return Err(Error::Invalid(format!(
-            "bad board {key:?} (a release id like v0-5, `design`, `design:<doc id>`, `recipe:<direction>/<id>`, or a session id)"
+            "bad board {key:?} (a release id like v0-5, `design`, `recipe:<direction>/<id>`, or a session id)"
         )));
     }
     // Refuses ids that would leave the folder.
@@ -892,9 +848,8 @@ pub fn status(board: &Board) -> String {
 #[must_use]
 pub fn plan_and_problems(board: &Board) -> String {
     let mut out = String::new();
-    if is_session_board(board) || board.dir.starts_with(&format!("{PARTS_DIR}/")) {
-        // Ideas talked through, or a design part's pictures (its doc is the truth): no tasks
-        // are made from it.
+    if is_session_board(board) {
+        // Ideas talked through: no tasks are made from it.
     } else if is_design_board(board) {
         if !board.planned {
             out.push_str("\nThe docs haven't been written from it yet.\n");

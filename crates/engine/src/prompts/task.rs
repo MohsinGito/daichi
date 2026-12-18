@@ -174,7 +174,7 @@ pub fn release_plan_message(release: &Release, before: Option<&Release>, notes: 
     if !release.plan.items.is_empty() {
         let _ = write!(
             out,
-            "\n\nThe release has a plan board (`{}/`, {} items): what the user and you drew, wrote and said about it. Read all of it first (`mosim board status {}`, then the files it names; mockups and sketches are pictures to look at) and plan from it. Give each task its sub-plan on the board (a `group`, `plan.md` beside the `mosim-release` skill, Task sub-plans) and `from:` naming it. Items that read like later ideas stay on the board without a task.",
+            "\n\nThe release has a plan board (`{}/`, {} items): what the user and you drew, wrote and said about it. Read all of it first (`mosim board status {}`, then the files it names; mockups and sketches are pictures to look at) and plan from it. Give each task its pictures on the board (a `group`) with `from:` naming it, and its plan page (`tasks/<task>/page.md`; `plan.md` beside the `mosim-release` skill, Task sub-plans). Items that read like later ideas stay on the board without a task.",
             release.plan.dir,
             release.plan.items.len(),
             release.id
@@ -208,7 +208,7 @@ pub fn release_plan_message(release: &Release, before: Option<&Release>, notes: 
     });
     let _ = write!(
         out,
-        "\n\nThen load the skill of every area the plan touches (characters and animation, screens, feel, sound, the directions; `plan.md`, Read the skills the plan touches), write its exit lines in `release.md` (## Exit lines) and one task file per session of work in `.mosim/releases/{}/tasks/` (`plan.md` beside the `mosim-release` skill has the format), starting with a Pre-production task when the release has new things to look at (screens, characters, effects; `preproduction.md`) and ending with a Tidy task. Put what the user should see or decide on the plan board too (the ideas, mockups of new screens, questions for their choices; the `mosim-board` skill). Every task with something to see gets its sub-plan there (`plan.md`, Task sub-plans). Run `mosim board check {}`. Then run `mosim done`; the user reviews the tasks and may ask for changes here.",
+        "\n\nThen load the skill of every area the plan touches (characters and animation, screens, feel, sound, the directions; `plan.md`, Read the skills the plan touches), write its exit lines in `release.md` (## Exit lines) and one task file per session of work in `.mosim/releases/{}/tasks/` (`plan.md` beside the `mosim-release` skill has the format), starting with a Pre-production task when the release has new things to look at (screens, characters, effects; `preproduction.md`) and ending with a Tidy task. Put what the user should see or decide on the plan board too (the ideas, mockups of new screens, questions for their choices; the `mosim-board` skill). Every task with something to see gets its group of pictures there and its plan page (`tasks/<task>/page.md`; `plan.md`, Task sub-plans). Run `mosim board check {}`. Then run `mosim done`; the user reviews the tasks and may ask for changes here.",
         release.id, release.id
     );
     if release.skin.is_some() && !notes.trim().is_empty() {

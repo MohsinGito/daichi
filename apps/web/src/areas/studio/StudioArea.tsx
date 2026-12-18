@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { usePlayables, useProject, useProjectId, useStudio, useStudioEdits } from "@/data/project";
 import { runJob } from "@/dock/ask";
@@ -19,6 +20,7 @@ import { bytes } from "./model";
 import { PageTabs } from "./PageTabs";
 import { QuickPicture } from "./quick/QuickPicture";
 import { QuickVideo } from "./quick/QuickVideo";
+import { openRef } from "./work";
 
 /*
  * Studio (plans `studio-video`, `studio-content`): a home with every picture, video, sound, video
@@ -121,6 +123,7 @@ export default function StudioArea() {
                       : t.kind === "playable"
                         ? HandIcon
                         : Music,
+              drag: openRef(t),
               on: open?.path === t.path,
               onClick: () => navigate("studio", [t.kind, t.path]),
               onClose: () => close(t.path),
@@ -252,18 +255,19 @@ function PlayerView({ media: m }: { media: StudioMedia }) {
   const project = useProject();
   const player = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const [marks, setMarks] = useState<Mark[]>([]);
+  const marksPath = m.path.replace(/\.[^./]+$/, ".marks.json");
   useEffect(() => {
     setMarks([]);
     if (!projectId || !m.marks) return;
     let live = true;
-    fetch(fileUrl(projectId, m.path.replace(/\.[^./]+$/, ".marks.json")))
+    fetch(fileUrl(projectId, marksPath))
       .then((r) => (r.ok ? r.json() : { marks: [] }))
       .then((j: { marks?: Mark[] }) => live && setMarks(j.marks ?? []))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [projectId, m.path, m.marks]);
+  }, [projectId, marksPath, m.marks]);
   if (!projectId) return null;
   const src = mediaUrl(projectId, m);
   const rows: [string, string][] = [
@@ -306,7 +310,10 @@ function PlayerView({ media: m }: { media: StudioMedia }) {
         )}
       </div>
       <aside className="flex w-72 shrink-0 flex-col gap-4 overflow-auto border-line border-l p-4">
-        <div className="grid gap-0.5">
+        <div
+          className="grid gap-0.5"
+          {...dragRef(openRef({ kind: openKind(m), path: m.path }), displayName(m.path))}
+        >
           <span className="truncate font-medium text-fg text-sm">{displayName(m.path)}</span>
           <span className="truncate font-mono text-2xs text-faint" title={m.path}>
             {m.path.split("/").pop()}
@@ -328,11 +335,12 @@ function PlayerView({ media: m }: { media: StudioMedia }) {
             <h3 className="font-semibold text-2xs text-faint uppercase tracking-wide">
               Marked moments
             </h3>
-            {marks.map((k) => (
+            {marks.map((k, i) => (
               <button
                 key={`${k.t}-${k.label}`}
                 type="button"
                 onClick={() => seek(k.t)}
+                {...dragRef(spotRef(marksPath, `/marks/${i}`), k.label)}
                 className="flex items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-left text-sm hover:bg-surface-3"
               >
                 <span className="font-mono text-2xs text-faint tabular-nums">

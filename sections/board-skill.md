@@ -11,9 +11,6 @@ A board is a free whiteboard. `<board>` below names it:
   No such release yet? `mosim release new "v0.6 Events"` adds it (`mosim release list` names them).
 - **The design board** (`.mosim/design/board/`): the game drawn for the user before it's written; `<board>` is
   `design`. The `mosim-design` skill says what it's for.
-- **A design part's board** (`.mosim/design/parts/<doc>/`, the doc id with `/` as `--`): the pictures of one
-  doc in `docs/`; `<board>` is `design:<doc id>` (`design:features/pets`). The doc is the truth; the
-  `mosim-design` skill says how the two stay in step.
 - **A recipe's board** (`.mosim/direction/recipes/<card>/<id>/board/`): one recipe's page, where the user
   sees and shapes it; `<board>` is `recipe:<card>/<id>`. Lay it out like a release board, with real art,
   mockups, references and notes around Mosim's Steps and How it's made cards (`recipes.md` in the
@@ -38,9 +35,9 @@ then change.
   next turn.
 
 When a job names a board, start there: `mosim board status <board>` shows what the user put on it and said.
-Either way, a few strong items beat many weak ones. Once tasks are made from a release's board, each task's plan
-is a named `group` on it (the `mosim-release` skill's `plan.md`, Task sub-plans): the user reads that group as a
-page when they open the task.
+Either way, a few strong items beat many weak ones. Once tasks are made from a release's board, each task's pictures
+are a named `group` on it, shown in the task's plan page (`tasks/<task>/page.md`; the `mosim-release` skill's
+`plan.md`, Task sub-plans), which the user reads when they open the task.
 
 ## Show it, don't write it
 

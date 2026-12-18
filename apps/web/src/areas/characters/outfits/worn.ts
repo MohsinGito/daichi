@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-/** The outfit each character shows, shared by Scene and Animate (none: the base look). */
+/** The outfit each character shows, shared by Pose and Moves (none: the base look). */
 const useWorn = create<{ worn: Record<string, string> }>(() => ({ worn: {} }));
 
 /** The outfit character `id` shows (`null`: the base look), and a setter. */

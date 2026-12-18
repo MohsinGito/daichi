@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Viewer3D } from "@/areas/characters/Viewer3D";
 import { PanZoom, type PanZoomView } from "@/areas/play/PanZoom";
+import { dragRef } from "@/data/attach";
 import { topics } from "@/data/project";
 import { useTopic } from "@/data/topics";
 import type { FileVersions } from "@/generated/FileVersions";
@@ -55,7 +56,10 @@ export function Preview({
       return (
         <Stage>
           <div className="flex w-[min(520px,90%)] flex-col items-center gap-4 rounded-[var(--radius-sheet)] border border-line bg-surface p-6 shadow-raised">
-            <span className="max-w-full truncate text-sm font-medium text-fg">
+            <span
+              className="max-w-full truncate text-sm font-medium text-fg"
+              {...dragRef(`file:${path}`, path.split("/").pop())}
+            >
               {path.split("/").pop()}
             </span>
             {/* biome-ignore lint/a11y/useMediaCaption: the game's own files have no captions */}

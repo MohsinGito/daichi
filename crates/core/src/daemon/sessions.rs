@@ -55,6 +55,9 @@ pub struct SessionSpec {
     /// A media job (`image`, `video`, `sound`): the agent picked for it in Settings · Agent runs
     /// it instead of the role's.
     pub media: Option<String>,
+    /// What the user typed to start it: shown as their first message where the brief rides out
+    /// of sight (else the title shows).
+    pub said: Option<String>,
 }
 
 /// The brief a session started with, kept for resumes (`brief.json`).
@@ -512,9 +515,14 @@ fn hook_argv() -> Option<Vec<String>> {
     ])
 }
 
-/// The running binary when it is `mosim` (not in tests).
+/// The running binary when it is `mosim` (not in tests). Linux names a binary replaced while it
+/// runs (rebuilt, updated) `mosim (deleted)`: the new one is at the same path.
 fn mosim_exe() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
+    let exe = match exe.to_str().and_then(|p| p.strip_suffix(" (deleted)")) {
+        Some(p) => PathBuf::from(p),
+        None => exe,
+    };
     (exe.file_stem()?.to_str()? == "mosim").then_some(exe)
 }
 
@@ -873,7 +881,8 @@ impl Daemon {
         let (system, message) = if idle {
             (with_brief(), String::new())
         } else if live.harness.hidden_context() {
-            (with_brief(), prompts::start::first_message(&record.title))
+            let said = spec.said.as_deref().unwrap_or(&record.title);
+            (with_brief(), prompts::start::first_message(said))
         } else {
             (brief.system.clone(), message)
         };
@@ -1901,6 +1910,7 @@ impl Daemon {
         let spec = SessionSpec {
             idle: false,
             media: None,
+            said: None,
             request: saved.request,
             title: Some(record.title.clone()),
             task: record.task.clone(),
@@ -2178,6 +2188,7 @@ impl Daemon {
                 extra: None,
                 idle: params.idle.unwrap_or(false),
                 media: params.media,
+                said: None,
             },
         )
         .await

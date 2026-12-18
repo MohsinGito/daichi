@@ -37,7 +37,7 @@ export function BotsPanel({ state, analysis }: { state: RetentionState; analysis
 
   return (
     <Panel
-      title="Bot runs"
+      title={<span {...dragRef("file:.mosim/local/retention/bots", "Bot runs")}>Bot runs</span>}
       description="Scripted bots play the real build headless as each player type (mistakes, reaction time), through scenarios and drivers. They measure; they never guess. 0 tokens, CPU time only."
       actions={
         running ? (
@@ -97,6 +97,7 @@ export function BotsPanel({ state, analysis }: { state: RetentionState; analysis
             {analysis.bots.map((b) => (
               <div
                 key={b.id}
+                {...dragRef(`level:${b.id}`, `Bots on ${b.label}`)}
                 className="grid grid-cols-[minmax(8rem,1fr)_auto] items-center gap-3 text-sm"
               >
                 <span className="truncate">{b.label}</span>

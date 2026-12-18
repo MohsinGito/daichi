@@ -21,11 +21,13 @@ import {
   clearPlays,
   newPlayer,
   type Origin,
+  playsDir,
   pullReal,
   removeRow,
   round2,
   setRowField,
   useAnalysis,
+  useContentDir,
 } from "./data";
 import { Panel } from "./Panel";
 
@@ -157,7 +159,10 @@ function RealSourceRow({ state }: { state: RetentionState }) {
       >
         Read real players
       </Button>
-      <span className="text-faint">
+      <span
+        {...dragRef("file:.mosim/adapters/retention.ts", "Real players adapter")}
+        className="text-faint"
+      >
         {real.error
           ? `Last read failed: ${real.error}`
           : real.pulledAt
@@ -186,6 +191,7 @@ export function FunnelView({
   onMark: () => void;
 }) {
   const projectId = useProjectId() ?? "";
+  const content = useContentDir();
   const realCount = state.traces.filter((t) => t.origin === "real").length;
   const devCount = state.traces.length - realCount;
   const [picked, setPicked] = useState<Origin>(undefined);
@@ -260,6 +266,7 @@ export function FunnelView({
       <RealSourceRow state={state} />
 
       <Panel
+        drag={dragRef(`file:${content}/retention/steps.json`, "First session steps")}
         title="First session"
         description="The steps a new player passes through, in order. The game marks them with retention.step(id)."
       >
@@ -302,6 +309,7 @@ export function FunnelView({
       </Panel>
 
       <Panel
+        drag={dragRef(`file:${content}/retention/levels.json`, "Levels")}
         title="Levels"
         description="Levels in play order. Pass rates and minutes come from plays; until then difficulty and minutes are your guess."
       >
@@ -316,8 +324,11 @@ export function FunnelView({
               const rate = measured.rates.find((r) => r.id === p.id);
               const row = state.files.levels[i] as Record<string, unknown> | undefined;
               return (
-                <div key={p.id} className="grid gap-0.5" {...dragRef(`level:${p.id}`, p.label)}>
-                  <PointRow point={p} players={players} sim={simReach(p.id)} />
+                <div key={p.id} className="grid gap-0.5">
+                  {/* The drag stays off the guess field, which drags to change its number. */}
+                  <div {...dragRef(`level:${p.id}`, p.label)}>
+                    <PointRow point={p} players={players} sim={simReach(p.id)} />
+                  </div>
                   <div className="flex flex-wrap items-center gap-2 pl-1 text-xs text-faint">
                     <span>
                       Pass rate:{" "}
@@ -362,6 +373,7 @@ export function FunnelView({
       {state.files.levels.length > 0 ? <BotsPanel state={state} analysis={analysis} /> : null}
 
       <Panel
+        drag={dragRef(`file:${playsDir(measured.origin)}`, `Returns (${whose})`)}
         title="Returns"
         description="Players who came back, of those whose first play is old enough."
       >
@@ -372,9 +384,17 @@ export function FunnelView({
         ) : (
           <div className="flex flex-wrap gap-2">
             {measured.days.map((d) => (
-              <Badge key={d.day}>
-                Day {d.day}: {shareText(d.share)} of {d.share.n}
-              </Badge>
+              <span
+                key={d.day}
+                {...dragRef(
+                  `file:${playsDir(measured.origin)}`,
+                  `Day ${d.day} returns: ${shareText(d.share)} of ${d.share.n}`,
+                )}
+              >
+                <Badge>
+                  Day {d.day}: {shareText(d.share)} of {d.share.n}
+                </Badge>
+              </span>
             ))}
           </div>
         )}

@@ -82,6 +82,8 @@ pub struct ProjectHandle {
     pub previews: super::run::Previews,
     /// Scenarios the play check is running now (doc 29).
     pub scenario_runs: Mutex<Vec<String>>,
+    /// Studied games, each found once per change (topic `study`).
+    pub studies: super::study::Studies,
     /// When each file last changed on disk (topic `files`), so the UI reloads changed pictures.
     files: Mutex<FileVersions>,
     watcher: Mutex<Option<Debouncer<RecommendedWatcher, NoCache>>>,
@@ -171,6 +173,7 @@ impl ProjectHandle {
             retention_drive: Mutex::new(None),
             previews: super::run::Previews::default(),
             scenario_runs: Mutex::new(Vec::new()),
+            studies: super::study::Studies::default(),
             files: Mutex::new(FileVersions::default()),
             watcher: Mutex::new(None),
         })
@@ -305,8 +308,12 @@ impl ProjectHandle {
             "studioStills" => serde_json::to_value(self.stills_state()),
             "skins" => serde_json::to_value(mosim_engine::skins::list(&project)),
             "intake" => serde_json::to_value(mosim_intake::state(&project)),
+            "study" => serde_json::to_value(self.studies.state(&project)),
             "design" => serde_json::to_value(mosim_engine::design::state(&project)),
-            "blueprint" => serde_json::to_value(mosim_engine::blueprint::state(&project)?),
+            "journey" => {
+                let index = self.index.lock().expect("index lock poisoned");
+                serde_json::to_value(mosim_engine::design::journey::read(&project, &index)?)
+            }
             "files" => serde_json::to_value(&*self.files.lock().expect("files lock poisoned")),
             "thumbs" => {
                 let mut state = mosim_engine::thumbs::state(&project);
@@ -627,32 +634,45 @@ impl ProjectHandle {
                 }
                 paths.sort();
                 paths.dedup();
-                let paths = collapse_reference(&handle.root(), paths);
-                handle.watch_new_dirs(&paths);
+                let mut paths = collapse_reference(&handle.root(), paths);
+                let found = handle.watch_new_dirs(&paths);
+                paths.extend(found);
                 daemon.on_files_changed(&handle, paths).await;
             }
         });
         Ok(())
     }
 
-    /// New top-level folders get a recursive watch.
-    fn watch_new_dirs(&self, paths: &[PathBuf]) {
+    /// New top-level folders get a recursive watch. Files written into one before its watch
+    /// began sent no event of their own, so they are returned to be handled as changed.
+    fn watch_new_dirs(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
         let root = self.root();
         let mut watcher = self.watcher.lock().expect("watcher lock poisoned");
         let Some(debouncer) = watcher.as_mut() else {
-            return;
+            return Vec::new();
         };
+        let mut found = Vec::new();
         for path in paths {
             if path.parent() == Some(root.as_path()) && path.is_dir() {
                 let name = path
                     .file_name()
                     .and_then(|n| n.to_str())
                     .unwrap_or_default();
-                if !UNWATCHED.contains(&name) {
-                    let _ = debouncer.watch(path, RecursiveMode::Recursive);
+                if !UNWATCHED.contains(&name)
+                    && debouncer.watch(path, RecursiveMode::Recursive).is_ok()
+                {
+                    found.extend(
+                        mosim_project::fsutil::files_under(path, |d| UNWATCHED.contains(&d))
+                            .into_iter()
+                            .filter(|f| {
+                                mosim_project::fsutil::relative_slash(&root, f)
+                                    .is_some_and(|r| relevant(&r))
+                            }),
+                    );
                 }
             }
         }
+        found
     }
 
     /// Layouts whose thumbnails a change makes stale: `Some([])` for all (the kit changed),
@@ -721,35 +741,42 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
     let mut parts = BTreeSet::new();
     let any = |prefix: &str| rels.iter().any(|r| r.starts_with(prefix));
     if any(".mosim/direction/") {
-        // The Done card's items show on every task; Lock's progress shows on Start; a doc's
-        // recipes show on Design.
-        parts.extend(["direction", "", "releases", "intake", "blueprint"]);
+        // The Done card's items show on every task; Lock's progress shows on Start.
+        parts.extend(["direction", "", "releases", "intake"]);
     }
     if any(".mosim/releases/") || rels.iter().any(|r| r == ".mosim/roadmap.json") {
-        // Start knows when the game is planned; Design shows each doc's state from its tasks.
-        parts.extend(["releases", "intake", "blueprint"]);
+        // Start knows when the game is planned; Design's page marks the newest release's things.
+        parts.extend(["releases", "intake", "journey"]);
     }
     if any("docs/") {
         // Decided docs settle intake areas; a changed one shows "Docs changed since the plan";
-        // Design checks that decided docs link the approved board.
-        parts.extend(["docs", "intake", "releases", "design", "blueprint"]);
+        // Design checks that decided docs link the approved board, and its page names docs.
+        parts.extend(["docs", "intake", "releases", "design", "journey"]);
     }
     if any(".mosim/reference/") {
         // Design's board task and options name the references.
         parts.extend(["intake", "design"]);
     }
     if any(".mosim/design/") {
-        // The approved Pitch carries the v0.1 mark Retention shows.
-        parts.extend(["design", "retention", "blueprint"]);
+        // The approved Pitch carries the v0.1 mark Retention shows; the game's page and the
+        // user's marks on it are here.
+        parts.extend(["design", "retention", "journey"]);
     }
     if any(".mosim/art/") {
         parts.insert("art");
+    }
+    if any(".mosim/tests/") {
+        parts.insert("tests");
     }
     if any(".mosim/actions/") {
         parts.insert("actions");
     }
     if any(".mosim/takes/") || any(".mosim/scenarios/") {
         parts.insert("scenarios");
+    }
+    if any(".mosim/scenarios/") {
+        // Design's page shows the Scenarios it names.
+        parts.insert("journey");
     }
     // package.json names the build script the Ready card shows.
     if any(".mosim/build/") || rels.iter().any(|r| r == "package.json") {
@@ -795,19 +822,33 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
 }
 
 /// A Study import writes up to hundreds of thousands of files under `.mosim/reference/`; only
-/// that something changed there matters (Design and Start refresh), so one path stands for all.
+/// which source changed matters (Study finds that game again; Design and Start refresh), so one
+/// path stands for each source's folder.
 fn collapse_reference(root: &Path, paths: Vec<PathBuf>) -> Vec<PathBuf> {
     let reference = root.join(".mosim/reference");
-    let mut seen = false;
+    let mut seen = BTreeSet::new();
     paths
         .into_iter()
         .filter(|p| {
-            if !p.starts_with(&reference) {
+            let Ok(inner) = p.strip_prefix(&reference) else {
                 return true;
-            }
-            !std::mem::replace(&mut seen, true)
+            };
+            seen.insert(inner.components().next().map(|c| c.as_os_str().to_owned()))
         })
         .collect()
+}
+
+/// The sources whose folders changed (`.mosim/reference/<id>/…`).
+fn reference_ids(rels: &[String]) -> Vec<String> {
+    let mut ids: Vec<String> = rels
+        .iter()
+        .filter_map(|r| r.strip_prefix(".mosim/reference/"))
+        .filter_map(|r| r.split('/').next())
+        .filter(|id| !id.is_empty() && !id.starts_with('.'))
+        .map(str::to_owned)
+        .collect();
+    ids.dedup();
+    ids
 }
 
 fn relevant(rel: &str) -> bool {
@@ -935,6 +976,7 @@ impl Daemon {
                 }
             }
         }
+        self.study_changed(handle, &reference_ids(&rels));
         let anim = super::anim::anim_parts(&rels, &handle.project().config.content);
         super::anim::schedule_rebake(handle, super::anim::authored_ids(&rels));
         super::anim::schedule_scene_apply(handle, super::anim::scene_ids(&rels));
@@ -957,7 +999,6 @@ impl Daemon {
             .filter_map(|r| {
                 mosim_engine::board::session_of(r)
                     .map(str::to_owned)
-                    .or_else(|| mosim_engine::board::part_of(r))
                     .or_else(|| mosim_engine::recipes::board_of(r))
             })
             .map(|id| format!("board/{id}"))

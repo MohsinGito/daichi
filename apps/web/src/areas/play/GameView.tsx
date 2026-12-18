@@ -77,7 +77,7 @@ export function GameTransport({
   const devUrl = useDevUrl();
   const play = usePlay();
   const game = useSession(session);
-  if (!devUrl || !projectId) return null;
+  if (!projectId) return null;
   const send = (msg: Parameters<typeof sendLink>[2]) => void sendLink(projectId, session, msg);
   const live = play.playing && !!game?.connected;
   const paused = game?.status?.paused ?? false;
@@ -106,7 +106,7 @@ export function GameTransport({
         size="sm"
         icon={RefreshCw}
         label="Restart the game"
-        disabled={!play.playing}
+        disabled={!devUrl || !play.playing}
         className="h-6 w-[30px]"
         onClick={() => useGame.getState().reload(session)}
       />
@@ -133,7 +133,7 @@ export function GameTransport({
  * Opens the game on its own in the system browser. When the game's server is off it starts it
  * and opens the page once the server answers.
  */
-function OpenInBrowser({ url }: { url: string }) {
+function OpenInBrowser({ url }: { url: string | null }) {
   const proc = useDevProc();
   const { start } = useStartServer();
   const [waiting, setWaiting] = useState(false);
@@ -141,7 +141,7 @@ function OpenInBrowser({ url }: { url: string }) {
   const up = proc ? proc.status === "running" && proc.portOpen : true;
   const failed = proc?.status === "failed" || proc?.status === "exited";
   useEffect(() => {
-    if (!waiting) return;
+    if (!waiting || !url) return;
     if (up) {
       window.open(url, "_blank", "noopener");
       setWaiting(false);
@@ -152,9 +152,10 @@ function OpenInBrowser({ url }: { url: string }) {
       size="sm"
       icon={ExternalLink}
       label={waiting ? "Starting the game…" : "Open in browser"}
-      disabled={waiting}
+      disabled={waiting || !url}
       className="h-6 w-[30px]"
       onClick={() => {
+        if (!url) return;
         if (up) {
           window.open(url, "_blank", "noopener");
           return;
@@ -169,7 +170,8 @@ function OpenInBrowser({ url }: { url: string }) {
 /**
  * The game's Play/Stop button. Play starts the game's server when it is off; the Game view then
  * shows each step until the game runs. `onPlay` replaces what Play does (a knob plays old and
- * new side by side when values changed) and keeps a Play/Pause toggle.
+ * new side by side when values changed) and keeps a Play/Pause toggle. A game with nothing to run
+ * yet shows it greyed out.
  */
 export function PlayButton({
   onStart,
@@ -191,7 +193,7 @@ export function PlayButton({
   const game = useSession(session);
   const play = usePlay();
   const { start, stop, busy } = useStartServer();
-  if (!devUrl || !projectId) return null;
+  if (!projectId) return null;
   const send = (msg: Parameters<typeof sendLink>[2]) => void sendLink(projectId, session, msg);
   if (onPlay) {
     const running = !!game?.connected && !(game.status?.paused ?? false);
@@ -203,6 +205,7 @@ export function PlayButton({
         aria-label={running ? "Pause" : playLabel}
         title={running ? "Pause" : playLabel}
         className={cn("w-11 px-0", !running && "text-accent")}
+        disabled={!devUrl}
         onClick={() => {
           if (running) send({ type: "pause" });
           else {
@@ -213,7 +216,7 @@ export function PlayButton({
       />
     );
   }
-  const on = play.playing;
+  const on = !!devUrl && play.playing;
   const label = on ? "Stop" : playLabel;
   const toggle = () => {
     if (on) {
@@ -228,7 +231,12 @@ export function PlayButton({
   };
   if (big) {
     return (
-      <Button variant="primary" icon={on ? Square : Play} disabled={busy} onClick={toggle}>
+      <Button
+        variant="primary"
+        icon={on ? Square : Play}
+        disabled={busy || !devUrl}
+        onClick={toggle}
+      >
         {label}
       </Button>
     );
@@ -238,7 +246,7 @@ export function PlayButton({
       size="sm"
       icon={on ? Square : Play}
       label={label}
-      disabled={busy}
+      disabled={busy || !devUrl}
       className={cn(
         "h-6 w-[30px]",
         on
@@ -341,7 +349,8 @@ export function LandscapeButton() {
  * The Game view (doc 28): the shared game over a slot, with landscape, safe area, Stats and the
  * tab's own `tools` floating top left, the tab's `banner` in the middle, safe area, mute and pop-out
  * top right, in one row that wraps when the view is narrow; the canvas pans and zooms (PanZoom).
- * Before Play the device shows blank; while starting, the game's slot shows each step.
+ * Before Play, and for a game with nothing to run yet, the device shows blank; while starting, the
+ * game's slot shows each step.
  */
 export function GameView({
   owner,
@@ -373,9 +382,10 @@ export function GameView({
   const play = usePlay();
   const { device, zoom, safeOn } = useGameDevice();
   const src = sharedGameSrc(devUrl, projectId, device, params);
-  const ready = !!devUrl && !!projectId && !!device;
+  const ready = !!projectId && !!device;
   const game = useSession(session);
-  const shown = ready && play.playing && active;
+  const playing = !!devUrl && play.playing;
+  const shown = ready && playing && active;
   useRecordingFollowsTab(shown ? { session, tab } : null);
   return (
     <div className={cn("relative flex min-w-0 flex-1 flex-col", className)}>
@@ -399,7 +409,7 @@ export function GameView({
           {/* Landscape works before Play too: the game starts the way it will show. */}
           <FloatBar className="static">
             <LandscapeButton />
-            {play.playing ? (
+            {playing ? (
               <>
                 <FloatDivider />
                 <IconButton
@@ -419,7 +429,7 @@ export function GameView({
             ) : null}
           </FloatBar>
           {banner}
-          {play.playing ? (
+          {playing ? (
             <FloatBar className="static ml-auto">
               {game?.connected ? (
                 <>

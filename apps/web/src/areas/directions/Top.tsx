@@ -51,6 +51,8 @@ export function DirectionsTop({ actions }: { actions?: ReactNode }) {
             on: t.key === open,
             onClick: () => navigate("directions", t.path),
             onClose: () => close(t.key),
+            // The key is the recipe's ref (`recipe:<direction>/<id>`).
+            drag: t.key,
           }))}
         />
       }

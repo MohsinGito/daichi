@@ -10,6 +10,7 @@ import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
 import { NineSlice } from "@/picture/NineSlice";
 import { RefTiles } from "../play/Bottom";
+import { useProjectPath } from "../play/link";
 import { FolderTile } from "../shared/FolderTiles";
 
 /** Sets one token (`["text", "title", "size"]`); lint and thumbnails follow. */
@@ -439,7 +440,11 @@ export function KitView({
         {tab === "fonts" ? (
           <Card className="grid divide-y divide-line">
             {Object.entries(fonts).map(([name, family]) => (
-              <div key={name} className="flex items-center gap-4 px-4 py-3">
+              <div
+                key={name}
+                {...dragRef(`font:${name}`, name)}
+                className="flex items-center gap-4 px-4 py-3"
+              >
                 <span className="w-24 font-mono text-sm text-muted">{name}</span>
                 <span
                   className="min-w-0 flex-1 truncate text-xl text-fg"
@@ -470,6 +475,7 @@ export function KitView({
                       <button
                         key={name}
                         type="button"
+                        {...dragRef(`slice:${name}`, name)}
                         onClick={() => setEditing(name)}
                         aria-pressed={name === editing}
                         className={cn(
@@ -633,7 +639,21 @@ export function SliceShelf({
   onOpen: (slice: string) => void;
 }) {
   const slices = useKitSlices();
+  const files = ((useKit() as JsonObject | undefined)?.$sliceFiles ?? {}) as Record<
+    string,
+    SliceFile
+  >;
+  const toPath = useProjectPath();
   const here = at.join("/");
+  // A folder's place on disk, from a slice file in it (`…/kit/slices/<folder>/<id>.json`).
+  const dirOf = (folder: string) => {
+    const s = slices.find((x) => x.folder === folder || x.folder.startsWith(`${folder}/`));
+    const file = s && files[s.name]?.file;
+    if (!s || !file) return undefined;
+    const path = toPath(file);
+    const cut = path.lastIndexOf(`/${s.folder}/`);
+    return cut < 0 ? undefined : `file:${path.slice(0, cut)}/${folder}`;
+  };
   const folders = new Map<string, number>();
   for (const s of slices) {
     if (!s.folder || (here && !s.folder.startsWith(`${here}/`))) continue;
@@ -651,7 +671,13 @@ export function SliceShelf({
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--tile,132px),1fr))] gap-3">
       {[...folders].map(([name, count]) => (
-        <FolderTile key={name} folder={{ name, count }} large onOpen={() => onGo([...at, name])} />
+        <FolderTile
+          key={name}
+          folder={{ name, count }}
+          large
+          drag={dirOf([...at, name].join("/"))}
+          onOpen={() => onGo([...at, name])}
+        />
       ))}
       {items.map((s) => (
         <SliceCard

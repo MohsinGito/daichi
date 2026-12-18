@@ -41,6 +41,7 @@ const KINDS: Record<string, string> = {
   part: "Part",
   outfit: "Outfit",
   node: "In the game",
+  study: "Studied game",
 };
 
 /** An item kind in everyday words (`moment` → "Feel"). */

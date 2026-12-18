@@ -53,7 +53,8 @@ impl Daemon {
             scenarios::save_live_shot(&handle.project(), &index, id, &png)
         };
         match saved {
-            Ok(()) => self.publish_parts(handle, &["scenarios"]).await,
+            // Design's page shows a Scenario's picture too.
+            Ok(()) => self.publish_parts(handle, &["scenarios", "journey"]).await,
             Err(e) => tracing::debug!(id, err = %e, "scenario shot not saved"),
         }
     }

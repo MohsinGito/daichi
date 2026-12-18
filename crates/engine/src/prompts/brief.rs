@@ -298,7 +298,7 @@ fn lower_first(text: &str) -> String {
 /// read it.
 fn direction_block(cx: &BriefContext<'_>, cards: &[String]) -> Result<String> {
     let mut out = String::from(
-        "# The user's taste\nWhat the user has decided about the look and feel, a card each; a direction's skill has its recipes and latest decisions. A lasting ask (\"always\", \"every\") becomes a line they accept in Direction: `mosim direction learn <card> \"<one short line>\"`.\n",
+        "# The user's taste\nWhat the user has decided about the look and feel, a card each. A line here is only the headline: read the skill of each direction your work touches before you start, it holds the whole direction, its recipes and the user's latest decisions. A lasting ask (\"always\", \"every\") becomes a line they accept in Direction: `mosim direction learn <card> \"<one short line>\"`.\n",
     );
     let mut any = false;
     for id in cards {
@@ -315,10 +315,11 @@ fn direction_block(cx: &BriefContext<'_>, cards: &[String]) -> Result<String> {
                 let _ = write!(out, " (full: `{}`)", card.full_path);
             }
             if !card.rule {
+                let skill = crate::skills::skill_name(cx.registry, &card.id);
                 let _ = write!(
                     out,
-                    "; skill `{}`",
-                    crate::skills::skill_name(cx.registry, &card.id)
+                    "; skill `{skill}` (`{}/{skill}/SKILL.md`)",
+                    crate::install::SKILLS_DIR
                 );
             }
             out.push('\n');

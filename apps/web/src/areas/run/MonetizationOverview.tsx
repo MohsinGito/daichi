@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { dragRef, spotRef } from "@/data/attach";
 import { useContent, useMissing } from "@/data/project";
 import type { RunSection } from "@/generated/RunSection";
 import type { ValueFormat } from "@/generated/ValueFormat";
@@ -19,12 +20,15 @@ const SHOWN = 5;
  * opens its item.
  */
 export function MonetizationOverview({
+  file,
   catalog,
   section,
   runtime,
   open,
   createCatalog,
 }: {
+  /** The catalog file, project-relative. */
+  file: string;
   catalog: Obj | undefined;
   section: RunSection | undefined;
   runtime: boolean;
@@ -77,6 +81,7 @@ export function MonetizationOverview({
             <Heading>How it makes money</Heading>
             <div className="grid gap-3 lg:grid-cols-3">
               <Lane
+                drag={dragRef(spotRef(file, "/products"), "Purchases")}
                 icon={Gem}
                 tone="var(--accent)"
                 title="Purchases"
@@ -87,6 +92,7 @@ export function MonetizationOverview({
                 {products.slice(0, SHOWN).map((p) => (
                   <Row
                     key={String(p.id)}
+                    drag={dragRef(`product:${String(p.id)}`, String(p.name ?? p.id))}
                     onClick={() => open("products", String(p.id))}
                     title={String(p.name ?? p.id)}
                     sub={contents(p)}
@@ -99,6 +105,7 @@ export function MonetizationOverview({
                 ))}
               </Lane>
               <Lane
+                drag={dragRef(spotRef(file, "/placements"), "Ads")}
                 icon={ImagePlay}
                 tone="var(--info)"
                 title="Ads"
@@ -109,6 +116,7 @@ export function MonetizationOverview({
                 {placements.slice(0, SHOWN).map((p) => (
                   <Row
                     key={String(p.id)}
+                    drag={dragRef(`placement:${String(p.id)}`, words(p.id))}
                     onClick={() => open("placements", String(p.id))}
                     title={words(p.id)}
                     sub={
@@ -128,6 +136,7 @@ export function MonetizationOverview({
                 ))}
               </Lane>
               <Lane
+                drag={dragRef(spotRef(file, "/triggers"), "Offers")}
                 icon={Zap}
                 tone="var(--iris)"
                 title="Offers"
@@ -135,9 +144,10 @@ export function MonetizationOverview({
                 count={triggers.length}
                 onOpen={() => open("triggers")}
               >
-                {triggers.slice(0, SHOWN).map((t) => (
+                {triggers.slice(0, SHOWN).map((t, i) => (
                   <Row
                     key={String(t.id)}
+                    drag={dragRef(spotRef(file, `/triggers/${i}`), `Offer ${words(t.id)}`)}
                     onClick={() => open("triggers", String(t.id))}
                     title={offerName(t.offer) ?? words(t.offer || "No offer")}
                     sub={`When ${typeof t.when === "string" ? words(t.when).toLowerCase() : JSON.stringify(t.when ?? "")}`}
@@ -150,6 +160,7 @@ export function MonetizationOverview({
         ) : null}
         {items > 0 ? (
           <Attention
+            file={file}
             products={products}
             placements={placements}
             triggers={triggers}
@@ -245,7 +256,10 @@ function Numbers({
           <CircleAlert className="size-4" /> {query.error.message}
         </p>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+        <div
+          {...dragRef(`file:${section.adapter.path}`, "Monetization numbers")}
+          className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3"
+        >
           {query.isLoading
             ? Array.from({ length: 4 }, (_, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
@@ -266,6 +280,7 @@ function Numbers({
 }
 
 function Lane({
+  drag,
   icon: Icon,
   tone,
   title,
@@ -274,6 +289,8 @@ function Lane({
   onOpen,
   children,
 }: {
+  /** What the lane drags into Ask Mosim as (its list in the catalog). */
+  drag: ReturnType<typeof dragRef>;
   icon: IconType;
   tone: string;
   title: string;
@@ -283,7 +300,7 @@ function Lane({
   children: ReactNode;
 }) {
   return (
-    <Card className="flex flex-col overflow-hidden">
+    <Card {...drag} className="flex flex-col overflow-hidden">
       <CardHead
         icon={
           <span
@@ -331,16 +348,19 @@ function Row({
   title,
   sub,
   end,
+  drag,
   onClick,
 }: {
   title: string;
   sub?: string | undefined;
   end?: ReactNode;
+  drag: ReturnType<typeof dragRef>;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      {...drag}
       onClick={onClick}
       className="flex items-center gap-3 rounded-[var(--radius-control)] px-2.5 py-2 text-left hover:bg-surface-2"
     >
@@ -355,12 +375,14 @@ function Row({
 
 /** Facts worth a look: offers nothing shows, triggers pointing nowhere, ids code asks for. */
 function Attention({
+  file,
   products,
   placements,
   triggers,
   offerName,
   open,
 }: {
+  file: string;
   products: Obj[];
   placements: Obj[];
   triggers: Obj[];
@@ -373,12 +395,15 @@ function Attention({
     content?.find((i) => i.ref === `${kind}:${String(id)}`)?.codeUses;
   const unusedProducts = products.filter((p) => uses("product", p.id) === 0);
   const unusedAds = placements.filter((p) => uses("placement", p.id) === 0);
-  const rows: { key: string; text: string; go: () => void }[] = [
+  /** `ref`: what the row drags into Ask Mosim as. */
+  const rows: { key: string; text: string; ref: string; label: string; go: () => void }[] = [
     ...(unusedProducts.length
       ? [
           {
             key: "products",
             text: `Not shown anywhere in the game yet: ${names(unusedProducts.map((p) => String(p.name ?? p.id)))}`,
+            ref: spotRef(file, "/products"),
+            label: "Products not shown in the game",
             go: () => open("products", String(unusedProducts[0]?.id)),
           },
         ]
@@ -388,6 +413,8 @@ function Attention({
           {
             key: "ads",
             text: `Ads not used anywhere in the game yet: ${names(unusedAds.map((p) => words(p.id)))}`,
+            ref: spotRef(file, "/placements"),
+            label: "Ads not used in the game",
             go: () => open("placements", String(unusedAds[0]?.id)),
           },
         ]
@@ -397,15 +424,23 @@ function Attention({
       .map((t) => ({
         key: `t:${String(t.id)}`,
         text: `Offer "${words(t.id)}" shows ${words(t.offer || "nothing")}, which isn't on sale`,
+        ref: spotRef(file, `/triggers/${triggers.indexOf(t)}`),
+        label: `Offer ${words(t.id)}: not on sale`,
         go: () => open("triggers", String(t.id)),
       })),
     ...(missing?.missing ?? [])
       .filter((m) => m.kind === "product" || m.kind === "placement")
-      .map((m) => ({
-        key: `m:${m.ref}`,
-        text: `The game's code uses ${m.kind === "product" ? "a product" : "an ad"} "${m.id}" that isn't listed here`,
-        go: () => open(m.kind === "product" ? "products" : "placements"),
-      })),
+      .map((m) => {
+        // The first line of code that asks for it.
+        const use = m.uses[0];
+        return {
+          key: `m:${m.ref}`,
+          text: `The game's code uses ${m.kind === "product" ? "a product" : "an ad"} "${m.id}" that isn't listed here`,
+          ref: !use ? m.ref : use.line ? spotRef(use.path, use.line) : `file:${use.path}`,
+          label: `${m.id}: in code, not in the catalog`,
+          go: () => open(m.kind === "product" ? "products" : "placements"),
+        };
+      }),
   ];
   if (rows.length === 0) return null;
   return (
@@ -416,6 +451,7 @@ function Attention({
           <button
             key={r.key}
             type="button"
+            {...dragRef(r.ref, r.label)}
             onClick={r.go}
             className="flex items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-left text-sm text-muted hover:bg-surface-2 hover:text-fg"
           >

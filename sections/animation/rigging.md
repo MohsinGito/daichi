@@ -5,10 +5,9 @@ The plan format for `mosim rig`, and the art agent requests that worked.
 ## The commands
 
 `mosim rig regions` numbers the master's regions; `cut` cuts the plan's pieces along its lines; `spikes` finds
-the points of a cut piece (mane, crest) as strokes for the plan; `fit` puts drawings back where their piece sits
-(by shape, so any framing works); `compose` stacks every piece into the character; `build`
-writes joints, meshes and foot handles from the plan (moves are move files, written after). Its pictures are the
-newest ones: the Scene tab's pieces as they are now (the scene stays), unless `cut`/`compose` made pieces after
+the points of a cut piece (mane, crest) as strokes for the plan; `compose` stacks every piece into the
+character; `build` writes joints, meshes and foot handles from the plan (moves are move files, written after). Its pictures are the
+newest ones: the Pose tab's pieces as they are now (the scene stays), unless `cut`/`compose` made pieces after
 it. The body starts over from the plan: added looks stay, other body.json edits (weights, handles) go; `film` renders every frame of a move; `audit` makes close-ups
 that follow each part; `compare` picks the closer of two tries; `inventory` shows what moves in a reference move.
 
@@ -45,11 +44,12 @@ that follow each part; `compare` picks the closer of two tries; `inventory` show
 ```
 
 **Pieces.** Guides for the cut: `regions` (numbers from `mosim rig regions`), `strokes` (polylines along the piece,
-the best guide for long things), `seeds` (points inside). A piece with `"from": "drawn"` takes its picture from
-`rig/drawn/` (the art agent, then `fit`); its guides, `outline` or `box` only tell the tools where it shows.
-`covers` lets one drawn piece stand for several cut ones (a leg with its paw). `base: true` marks a whole-frame edit
-(the body with its moving parts removed): placed by a shift, never recoloured, not asked for piece by piece. Cut options per piece: `hide` (how
-far its hidden part reaches, px), `free` (no shape limit on it), `hull` + `root_sweep` (small hard pieces: the hidden
+the best guide for long things), `seeds` (points inside). A piece with `"from": "drawn"` is not cut: its
+guides, `outline` or `box` only tell the tools where it shows. `build` takes its picture from the scene (the
+skill's "Parts from the art agent"); `compose`, stacking it with cut pieces, takes `rig/drawn/<piece>.png`, a
+picture the size of the master with the piece in its place. `covers` lets one drawn piece stand for several cut
+ones (a leg with its paw). `base: true` marks a whole-frame edit (the body with its moving parts removed): never
+recoloured. Cut options per piece: `hide` (how far its hidden part reaches, px), `free` (no shape limit on it), `hull` + `root_sweep` (small hard pieces: the hidden
 part keeps the hull, the root is swept on under the piece in front). `tuck: "<piece>"`: grows from under that piece,
 goes behind it, root carried on under it. `recolour: false`, `split: false` turn off those compose steps for a piece.
 
@@ -98,8 +98,7 @@ A first try may come back with blurry or fringed open ends; a redraw that names 
 > face, jewellery, …] exactly as they are. Transparent background (real alpha, no green or other backdrop). Make
 > two independent tries.
 
-Then `mosim rig fit <char> <file> --as body` (a whole-frame edit is placed by a shift) and `mosim rig compare` to
-pick the closer try.
+`mosim rig compare` picks the closer try; it goes in `rig/drawn/body.png` at the master's size.
 
 **Hidden part of a cut piece**: the piece on white with its hidden part in bright green, "paint only the green as
 the plain continuation of this piece's own surface; never another body part; no outlines inside the green". Use

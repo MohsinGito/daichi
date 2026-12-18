@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
 import type { Zoom } from "../GameFrame";
@@ -59,7 +60,7 @@ export const useDevicesView = create<DevicesPrefs>()(
   ),
 );
 
-/** The game's device list (project.json `devices`) and a saver. */
+/** The game's device list (project.json `devices`), a saver, and a device's drag ref (its entry). */
 export function useDeviceList() {
   const project = useProject();
   const projectId = useProjectId();
@@ -75,7 +76,10 @@ export function useDeviceList() {
       toast.error((e as Error).message);
     }
   };
-  return { devices: project?.devices ?? [], ids, save };
+  // None while the game uses Mosim's default list (no `devices` in project.json).
+  const refOf = (id: string) =>
+    ids.includes(id) ? spotRef(".mosim/project.json", `/devices/${ids.indexOf(id)}`) : undefined;
+  return { devices: project?.devices ?? [], ids, save, refOf };
 }
 
 /** Rows for the stage (gap and label in screen px): the row count that shows every device biggest. */

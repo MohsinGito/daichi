@@ -1,32 +1,25 @@
-import { useState } from "react";
-import {
-  Button,
-  IconButton,
-  Input,
-  Menu,
-  NumberField,
-  Popover,
-  PopoverClose,
-  SliderField,
-} from "@/kit";
+import { useEffect, useState } from "react";
+import { Button, ColorPicker, IconButton, Menu, NumberField, Popover, SliderField } from "@/kit";
 import {
   ArrowDown,
   ArrowUp,
   BoneIcon,
   BrushIcon,
   CropFrameIcon,
+  CrosshairIcon,
   EraserIcon,
   FlipHorizontal,
   HistoryIcon,
   type IconType,
   LassoIcon,
+  MoveIcon,
   PointerIcon,
   RotateCcw,
   RotateCw,
   Sparkles,
   Trash2,
 } from "@/kit/icons";
-import { cn } from "@/lib/utils";
+import type { RigTool } from "./Joints";
 import {
   type BrushSettings,
   type BrushTool,
@@ -41,6 +34,13 @@ const TOOLS: { tool: PaintTool; icon: IconType; label: string; key: string }[] =
   { tool: "restore", icon: HistoryIcon, label: "Restore: paint the picture back", key: "R" },
   { tool: "crop", icon: CropFrameIcon, label: "Crop: drag the box's edges", key: "C" },
   { tool: "cut", icon: LassoIcon, label: "Cut: draw around the part to keep", key: "T" },
+];
+
+/** Where each part bends (on the drawing), then how the character stands (Turn, Shift). */
+const JOINT_TOOLS: { tool: RigTool; icon: IconType; label: string; key?: string }[] = [
+  { tool: "joints", icon: CrosshairIcon, label: "Joints: drag where each part bends", key: "J" },
+  { tool: "turn", icon: RotateCw, label: "Turn: how it stands before any move" },
+  { tool: "shift", icon: MoveIcon, label: "Shift: how it stands before any move" },
 ];
 
 const rule = <span aria-hidden className="my-0.5 h-px w-5 shrink-0 bg-line" />;
@@ -70,16 +70,23 @@ export interface LayerActions {
  */
 export function ToolPalette({
   tool,
+  rigTool,
   canEdit,
+  hasJoints,
   layer,
   onTool,
+  onRigTool,
   onMove,
 }: {
   tool: PaintTool | null;
+  rigTool: RigTool | null;
   /** Whether the picked layer's picture can be changed (one placed, unlocked layer). */
   canEdit: boolean;
+  /** Whether the body has joints to pose. */
+  hasJoints: boolean;
   layer: LayerActions | null;
   onTool: (tool: PaintTool) => void;
+  onRigTool: (tool: RigTool) => void;
   /** Back to moving layers (an open picture is kept). */
   onMove: () => void;
 }) {
@@ -90,7 +97,7 @@ export function ToolPalette({
         icon={PointerIcon}
         label="Move"
         shortcut="V"
-        active={!tool}
+        active={!tool && !rigTool}
         tooltipSide={side}
         onClick={onMove}
       />
@@ -105,6 +112,19 @@ export function ToolPalette({
           disabled={!canEdit && !(t.tool === "cut" && !layer)}
           tooltipSide={side}
           onClick={() => onTool(t.tool)}
+        />
+      ))}
+      {rule}
+      {JOINT_TOOLS.map((t) => (
+        <IconButton
+          key={t.tool}
+          icon={t.icon}
+          label={t.label}
+          {...(t.key ? { shortcut: t.key } : {})}
+          active={rigTool === t.tool}
+          disabled={!hasJoints}
+          tooltipSide={side}
+          onClick={() => onRigTool(t.tool)}
         />
       ))}
       {layer && !tool ? (
@@ -213,18 +233,27 @@ export function SceneTools({
   brush,
   color,
   swatches,
+  picking,
+  sample,
   onBrush,
   onColor,
+  onPicking,
   onApply,
 }: {
   tool: PaintTool;
   /** The open brush tool's settings. */
   brush: BrushSettings;
   color: string;
-  /** Colours to pick from: the last used first. */
+  /** Colours to pick from: the newest first. */
   swatches: string[];
   onBrush: (change: Partial<BrushSettings>) => void;
-  onColor: (color: string) => void;
+  /** `live`: a pick still in progress (a drag in the picker). */
+  onColor: (color: string, live?: boolean) => void;
+  /** The eyedropper is on: the next press on the canvas takes the colour there. */
+  picking: boolean;
+  /** The colour under the eyedropper now. */
+  sample: string | null;
+  onPicking: (on: boolean) => void;
   /** Applies the crop box. */
   onApply: () => void;
 }) {
@@ -236,8 +265,11 @@ export function SceneTools({
           brush={brush}
           color={color}
           swatches={swatches}
+          picking={picking}
+          sample={sample}
           onBrush={onBrush}
           onColor={onColor}
+          onPicking={onPicking}
         />
       ) : tool === "crop" ? (
         <>
@@ -258,19 +290,34 @@ function BrushOptions({
   brush,
   color,
   swatches,
+  picking,
+  sample,
   onBrush,
   onColor,
+  onPicking,
 }: {
   tool: BrushTool;
   brush: BrushSettings;
   color: string;
   swatches: string[];
+  picking: boolean;
+  sample: string | null;
   onBrush: (change: Partial<BrushSettings>) => void;
-  onColor: (color: string) => void;
+  onColor: (color: string, live?: boolean) => void;
+  onPicking: (on: boolean) => void;
 }) {
   return (
     <div className="flex min-w-0 items-center gap-1.5">
-      {tool === "draw" ? <ColourPick color={color} swatches={swatches} onColor={onColor} /> : null}
+      {tool === "draw" ? (
+        <ColourPick
+          color={color}
+          swatches={swatches}
+          picking={picking}
+          sample={sample}
+          onColor={onColor}
+          onPicking={onPicking}
+        />
+      ) : null}
       <div className="flex w-48 min-w-24 items-center gap-1.5" title="Size: [ and ] change it">
         <span className="text-2xs font-semibold text-faint">Size</span>
         <div className="min-w-0 flex-1">
@@ -306,19 +353,45 @@ function BrushOptions({
   );
 }
 
-/** The brush's colour: a swatch that opens recent colours, any colour and its code. */
+/**
+ * The brush's colour: a swatch that opens the picker (any colour, its code, recent colours, an
+ * eyedropper). While the eyedropper is over the canvas, both show the colour under it.
+ */
 function ColourPick({
   color,
   swatches,
+  picking,
+  sample,
   onColor,
+  onPicking,
 }: {
   color: string;
   swatches: string[];
-  onColor: (color: string) => void;
+  picking: boolean;
+  sample: string | null;
+  onColor: (color: string, live?: boolean) => void;
+  onPicking: (on: boolean) => void;
 }) {
-  const [hex, setHex] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const shown = sample ?? color;
+  // The paint surface keeps its presses to itself, so the popover never hears them: a press on
+  // it that starts a stroke closes the picker here; one that takes a colour leaves it open.
+  useEffect(() => {
+    if (!open || picking) return;
+    const away = (e: PointerEvent) => {
+      if (!e.altKey && (e.target as Element | null)?.closest?.("[data-paint]")) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [open, picking]);
   return (
     <Popover
+      open={open}
+      onOpenChange={(now) => {
+        setOpen(now);
+        // The eyedropper lives in the picker: closing it (Esc, a click elsewhere) ends it too.
+        if (!now) onPicking(false);
+      }}
       side="bottom"
       align="start"
       className="w-56 p-2.5"
@@ -328,58 +401,18 @@ function ColourPick({
           aria-label="Brush colour"
           title="Brush colour"
           className="size-6 shrink-0 cursor-pointer rounded-[var(--radius-control)] border border-line-2 shadow-raised transition-transform duration-[var(--dur-fast)] hover:scale-105"
-          style={{ background: color }}
+          style={{ background: shown }}
         />
       }
     >
-      <div className="grid gap-2.5">
-        <div className="grid grid-cols-6 gap-1.5">
-          {swatches.slice(0, 12).map((c) => (
-            <PopoverClose key={c} asChild>
-              <button
-                type="button"
-                title={c.toUpperCase()}
-                aria-label={`Colour ${c}`}
-                onClick={() => onColor(c)}
-                className={cn(
-                  "aspect-square rounded-[var(--radius-small)] border transition-transform duration-[var(--dur-fast)] hover:scale-110",
-                  c === color ? "border-accent ring-1 ring-accent" : "border-line-2",
-                )}
-                style={{ background: c }}
-              />
-            </PopoverClose>
-          ))}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <label
-            className="relative size-7 shrink-0 cursor-pointer rounded-[var(--radius-control)] border border-line-2"
-            style={{ background: color }}
-            title="Any colour"
-          >
-            <input
-              type="color"
-              aria-label="Any colour"
-              value={color}
-              onChange={(e) => onColor(e.target.value)}
-              className="sr-only"
-            />
-          </label>
-          <Input
-            aria-label="Colour code"
-            value={hex ?? color.toUpperCase()}
-            onChange={(e) => setHex(e.target.value)}
-            onBlur={() => {
-              const v = (hex ?? "").trim().replace(/^#?/, "#");
-              if (/^#[0-9a-fA-F]{6}$/.test(v)) onColor(v.toLowerCase());
-              setHex(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-            className="min-w-0 flex-1 font-mono text-xs"
-          />
-        </div>
-      </div>
+      <ColorPicker
+        value={shown}
+        swatches={swatches.slice(0, 12)}
+        onChange={(c) => onColor(c, true)}
+        onCommit={(c) => onColor(c)}
+        eyedropping={picking}
+        onEyedropper={() => onPicking(!picking)}
+      />
     </Popover>
   );
 }

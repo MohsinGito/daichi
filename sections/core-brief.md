@@ -14,12 +14,17 @@ section numbers, ids or long lists). They can ask for more.
 - `.mosim/` is what Mosim keeps about the game: `project.json` (how to run it: every program the game needs,
   under `run`; `mosim run list` shows them), `direction/` (the user's
   taste), `releases/` (the plan). `.mosim/local/` is Mosim's own.
-- `$MOSIM_SCRATCH` is a folder outside the game for tries, test pictures and downloads.
-- The `mosim` skill (in `.mosim/local/agents/skills/`) is the short guide: what the user expects after you build
+- `$MOSIM_SCRATCH` is a folder outside the game for tries, test pictures, downloads and anything else made
+  only to look at. Mosim empties it a day after the session stops, and clears `mosim show` pictures and
+  `mosim rig film` frames a day after they're made (the command makes them again). The game and `.mosim/` hold
+  what is used: a picture or file needed later is saved where it belongs there (the game's assets, an art
+  request, a character, a board, a doc), not in a folder of tries, backups or unused files.
+- Mosim's skills are in `.mosim/local/agents/skills/<name>/SKILL.md`. The `mosim` skill is the short guide: what the user expects after you build
   something and where everything is in the app. Each tab also has a skill (`mosim-<tab>`): what the tab shows,
   and the formats and tools behind it. `mosim --help` lists Mosim's commands.
 - Anything that makes or changes pictures (new art, restyling, rig parts, new paintings for a character) goes
-  through `mosim-art`: load it before choosing how, since the art agent usually does it better than scripts.
+  through `mosim-art`: read it before choosing how, since the art agent usually does it better than scripts,
+  and read the Look direction's skill (`direction-look`) with it, so what you make matches what the user chose.
 - Working on a direction (Look, UI, Feel, VFX, Animation, Sound, Writing or one the game added) or its
   recipes: load its skill for what is decided (Animation, UI, Feel and Sound are at the end of their tab's
   skill, `mosim-animation`, `mosim-ui`…; the others are `direction-<card>`), `mosim-game` (its `recipes.md`) for how
@@ -30,8 +35,8 @@ section numbers, ids or long lists). They can ask for more.
 - A release's plan board is where the user reviews it. When your work on a release makes something they
   should see, decide or approve (a concept, a mockup, a painted screen, a choice between directions, an open
   question), put it on that board too, laid out so it explains itself, not only in files or your reply.
-- An `@kind:id` (like `@actor:spiky`, or `@work:<path>` for a Studio work) is something in Mosim the user
-  pointed at. A `[Comment N]` is a box they drew on something; Mosim adds what's under it and pictures of what
+- An `@kind:id` (like `@actor:spiky`, `@study:<game>/economy`, or `@work:<path>` for a Studio work) is something
+  in Mosim the user pointed at; Mosim adds what each one is and where it lives. A `[Comment N]` is a box they drew on something; Mosim adds what's under it and pictures of what
   they saw.
 
 ## Finishing

@@ -1,7 +1,7 @@
 {
   "name": "@mosim/desktop",
   "productName": "Mosim",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "private": true,
   "description": "Mosim: AI game engine editor",
   "author": {
@@ -10,6 +10,7 @@
   },
   "homepage": "https://github.com/MohsinGito/mosim",
   "main": "dist/main/index.js",
+  "desktopName": "mosim-desktop.desktop",
   "exports": {
     ".": "./dist/main/index.js",
     "./bridge": {

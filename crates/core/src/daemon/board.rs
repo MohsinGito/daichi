@@ -132,7 +132,7 @@ impl Daemon {
     async fn board_changed(self: &Arc<Self>, project_id: &str, key: &str) {
         if key.starts_with('v') {
             self.releases_changed(project_id).await;
-        } else if key == board::DESIGN || key.starts_with(board::PART) {
+        } else if key == board::DESIGN {
             if let Ok(handle) = self.project(project_id) {
                 self.publish_parts(&handle, &["design", format!("board/{key}").as_str()])
                     .await;
@@ -376,23 +376,14 @@ impl Daemon {
                 pointed.join("\n")
             )
         });
-        let part = board::part_doc(&params.board);
-        if part.is_some() || params.board == board::DESIGN {
-            // The design board, or a design part's: what the user said goes to the design
-            // session (one starts when none is open), with what they pointed at. A part's doc is
-            // the truth, so the agent keeps it in step with the part's board.
-            let mut text = match part {
-                Some(doc) => format!(
-                    "The user changed the board of the design part `{doc}` (`{dir}/`; look with `mosim board status {key}`) or wants you to look at it again. Its doc `docs/{doc}.md` is the source of truth: bring what they decided on the board into the doc, and add to the board what the doc needs them to see",
-                    dir = board.dir,
-                    key = params.board,
-                ),
-                None => format!(
-                    "The user changed the design board (`{}/`) or wants you to look at it again (`mosim board status {}`)",
-                    board.dir,
-                    board::DESIGN
-                ),
-            };
+        if params.board == board::DESIGN {
+            // The design board: what the user said goes to the design session (one starts when
+            // none is open), with what they pointed at.
+            let mut text = format!(
+                "The user changed the design board (`{}/`) or wants you to look at it again (`mosim board status {}`)",
+                board.dir,
+                board::DESIGN
+            );
             if let Some(w) = words {
                 let _ = write!(text, ". They say: {w}");
             }

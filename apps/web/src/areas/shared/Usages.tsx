@@ -1,3 +1,4 @@
+import { dragRef, spotRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { Badge, Skeleton } from "@/kit";
@@ -21,6 +22,10 @@ export function Usages({
         <li
           // biome-ignore lint/suspicious/noArrayIndexKey: one ref may be used twice on a line
           key={`${u.path}:${u.line}:${u.fromRef}:${i}`}
+          {...dragRef(
+            u.line ? spotRef(u.path, u.line) : `file:${u.path}`,
+            `${u.path.split("/").at(-1)}${u.line ? `:${u.line}` : ""}`,
+          )}
           className="grid gap-0.5 rounded-[var(--radius-control)] px-1.5 py-1 hover:bg-surface-2"
         >
           <div className="flex items-center gap-2">

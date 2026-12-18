@@ -310,6 +310,7 @@ impl Daemon {
     }
 
     /// The step after a session settles (done, waiting, failed, stopped).
+    #[allow(clippy::too_many_lines)]
     pub(crate) async fn after_session(
         self: &Arc<Self>,
         handle: &Arc<ProjectHandle>,
@@ -342,6 +343,10 @@ impl Daemon {
         }
         if record.section == mosim_engine::design::SECTION {
             self.after_design_session(handle, record).await;
+            return;
+        }
+        if record.section == mosim_engine::testing::SECTION {
+            self.after_testing_session(handle, record).await;
             return;
         }
         if record.section == "art" && record.job == "picture" {
@@ -548,6 +553,7 @@ impl Daemon {
         let spec = SessionSpec {
             idle: false,
             media: None,
+            said: None,
             request: BriefRequest {
                 section: "release".into(),
                 job: job.into(),

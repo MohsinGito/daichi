@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useContent, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -53,6 +54,16 @@ const SECTION_ASPECT: Record<string, string> = {
   popups: "aspect-[3/4]",
   world: "aspect-[16/10]",
 };
+
+/**
+ * What a tile drags into the agent chat as: its own ref (`ui:shop`, `actor:chest`), a folder as
+ * that folder, a sound bus as the bus; null for Mosim's own groups (the palette, all the text).
+ */
+function tileRef(id: string): string | null {
+  if (id.startsWith("folder:")) return id.length > 7 ? `file:${id.slice(7)}` : null;
+  if (id.startsWith("sounds:")) return `bus:${id.slice(7)}`;
+  return /^(ui|scene|actor|character):./.test(id) ? id : null;
+}
 
 /** Starts the agent that sets the game up in Mosim and sorts what the player sees. */
 export function getReady(sorted: boolean) {
@@ -464,12 +475,17 @@ function Shots({ items, skin }: { items: SeenItem[]; skin?: Skin | undefined }) 
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
       {shots.map((s) => (
-        <div key={s.key} className="grid content-start gap-1.5">
+        <div
+          key={s.key}
+          {...dragRef(`file:${s.file}`, s.name)}
+          className="grid content-start gap-1.5"
+        >
           <span className="grid aspect-[3/4] place-items-center overflow-hidden rounded-[var(--radius-control)] border border-line bg-bg-2 hover:border-line-2">
             <img
               src={fileUrl(projectId, s.file)}
               alt=""
               loading="lazy"
+              draggable={false}
               className="size-full object-contain"
             />
           </span>
@@ -505,8 +521,10 @@ function Tile({ item, skin }: { item: SeenItem; skin?: Skin | undefined }) {
   const Icon = SECTION_ICON[item.section] ?? Folder;
   const img = item.images[0];
   const photo = item.section === "screens" || item.section === "world";
+  const ref = tileRef(item.id);
   return (
     <div
+      {...(ref ? dragRef(ref, item.name) : {})}
       className={cn(
         "group/tile grid content-start gap-1.5",
         change === "keep" && skin && "opacity-60",
@@ -528,6 +546,7 @@ function Tile({ item, skin }: { item: SeenItem; skin?: Skin | undefined }) {
             src={fileUrl(projectId, img)}
             alt=""
             loading="lazy"
+            draggable={false}
             className={cn("size-full", photo ? "object-cover" : "object-contain p-2")}
           />
         ) : item.colors.length > 0 ? (

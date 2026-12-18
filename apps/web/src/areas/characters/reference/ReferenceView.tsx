@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { dragRef, spotRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { ReferenceRig } from "@/generated/ReferenceRig";
 import { Badge, EmptyState, Skeleton } from "@/kit";
@@ -49,7 +50,19 @@ export function ReferenceView({ reference }: { reference: ReferenceRig }) {
       key={source.key}
       source={source}
       loaded={loaded}
-      badge={<Badge tone="warn">Study only · not in your game</Badge>}
+      // A move is its animation in the skeleton JSON (`/` in a name is `~1` in a pointer).
+      moveRef={(move) => ({
+        ref: spotRef(
+          reference.json,
+          `/animations/${move.replaceAll("~", "~0").replaceAll("/", "~1")}`,
+        ),
+        label: move,
+      })}
+      badge={
+        <span {...dragRef(`file:${reference.dir}`, reference.name)}>
+          <Badge tone="warn">Study only · not in your game</Badge>
+        </span>
+      }
     />
   );
 }

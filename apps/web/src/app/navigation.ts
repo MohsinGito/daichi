@@ -71,6 +71,20 @@ export function routeForRef(
       return { area: "directions", path: [id], params };
     case "recipe":
       return { area: "directions", path: id.split("/"), params };
+    case "study": {
+      // `study:<game>`, `study:<game>/<area>`, `study:<game>/character/<name>`,
+      // `study:<part>/table/<name>`: the game's page, its section, or its thing in See all.
+      const [game = "", what, name] = id.split("/");
+      if (what === "character" && name) {
+        return {
+          area: "study",
+          path: ["game", game, "all", "character", `character:${name}`],
+          params,
+        };
+      }
+      if (what === "table") return { area: "study", path: ["game", game, "all", "table"], params };
+      return { area: "study", path: ["game", game, ...(what ? [what] : [])], params };
+    }
     default:
       return null;
   }

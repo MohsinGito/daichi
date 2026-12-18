@@ -365,11 +365,13 @@ impl Harness for Codex {
         // The guide rides as developer instructions, out of the conversation: the first message is
         // only what the user (or the job) says, and an idle session opens and waits. A JSON string
         // is a valid TOML string, so the text arrives as written.
-        if !launch.system.trim().is_empty() {
+        // Codex finds no skills in Mosim's folder, so the guide lists them.
+        let system = super::harness::with_skills(launch);
+        if !system.is_empty() {
             args.push("-c".into());
             args.push(format!(
                 "developer_instructions={}",
-                serde_json::to_string(&launch.system).unwrap_or_default()
+                serde_json::to_string(&system).unwrap_or_default()
             ));
         }
         if !launch.message.trim().is_empty() {

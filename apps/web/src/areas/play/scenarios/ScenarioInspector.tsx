@@ -1,8 +1,8 @@
 import type { FeelKnobs, Json, JsonObject, PatchOp } from "@mosim/runtime";
-import { readKnobs } from "@mosim/runtime";
+import { pointerSegment, readKnobs } from "@mosim/runtime";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { dragRef } from "@/data/attach";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useConfigs, useContent, useKit, useProjectId } from "@/data/project";
 import type { Scenario } from "@/generated/Scenario";
@@ -45,7 +45,14 @@ import { SESSION, useTuning } from "../configs/store";
 import { KnobsPanel, newProfile, PROFILE_FILE } from "../feel/Knobs";
 import { LayerPanel, type Patch } from "../feel/LayerPanel";
 import { LAYER_TONE } from "../feel/model";
-import { patchContent, type Session, sendLink, useContentFile, useFileOf } from "../link";
+import {
+  patchContent,
+  type Session,
+  sendLink,
+  useContentFile,
+  useFileOf,
+  useProjectPath,
+} from "../link";
 import { scenarioPicture, useScenariosState } from "../ScenarioTiles";
 import { chaptersOf, knobsUsed, noteOf, scenarioName } from "./model";
 import { referAgent, useScenarioInputs, useScenarioPick } from "./store";
@@ -141,14 +148,18 @@ function Row({
   picked,
   onClick,
   end,
+  drag,
 }: {
   children: ReactNode;
   picked?: boolean;
   onClick?: () => void;
   end?: ReactNode;
+  /** What the row drags into Ask Mosim as (`dragRef`). */
+  drag?: ReturnType<typeof dragRef>;
 }) {
   return (
     <div
+      {...drag}
       className={cn(
         "group flex min-h-8 items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm",
         onClick && "hover:bg-surface",
@@ -176,11 +187,14 @@ function Section({
   title,
   icon: Icon,
   actions,
+  drag,
   children,
 }: {
   title: string;
   icon: typeof Zap;
   actions?: ReactNode;
+  /** What the heading drags into Ask Mosim as (`dragRef`). */
+  drag?: ReturnType<typeof dragRef>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(true);
@@ -190,6 +204,7 @@ function Section({
       <header className="flex h-5 items-center gap-1.5">
         <button
           type="button"
+          {...drag}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
           className="flex flex-1 items-center gap-1.5 text-[10.5px] font-semibold tracking-wider text-faint uppercase hover:text-muted"
@@ -261,7 +276,11 @@ function ScenarioPanel({
       {/* Jump to gets up to half the panel while settings sit below; with nothing below it takes it all. */}
       {chapters.length > 0 ? (
         <div className="max-h-1/2 shrink-0 overflow-auto [&:has(+:empty)]:max-h-none [&:has(+:empty)]:flex-1">
-          <Section title="Jump to" icon={Film}>
+          <Section
+            title="Jump to"
+            icon={Film}
+            drag={dragRef(`scenario:${file.id}`, scenarioName(file))}
+          >
             <Beats
               beats={[file, ...chapters]}
               current={s.id}
@@ -274,19 +293,27 @@ function ScenarioPanel({
       <div className="min-h-0 flex-1 overflow-auto empty:hidden">
         <StartWith scenario={s} onReplay={onReplay} />
         {s.events.length > 0 ? (
-          <Section title="Events" icon={Zap}>
+          <Section
+            title="Events"
+            icon={Zap}
+            drag={dragRef(spotRef(s.path, "/events"), `${scenarioName(s)} · Events`)}
+          >
             {!live ? (
               <span className="text-xs text-faint">Play the game to fire these.</span>
             ) : null}
             <div className="grid grid-cols-2 gap-2">
               {s.events.map((e) => (
-                <EventTile key={e.id} event={e} live={live} />
+                <EventTile key={e.id} event={e} path={s.path} live={live} />
               ))}
             </div>
           </Section>
         ) : null}
         {moments.length > 0 ? (
-          <Section title="Moments" icon={Sparkles}>
+          <Section
+            title="Moments"
+            icon={Sparkles}
+            drag={dragRef(`scenario:${s.id}`, `${scenarioName(s)} · Moments`)}
+          >
             <div className="flex flex-wrap gap-1.5">
               {moments.map((m) => (
                 <button
@@ -428,6 +455,7 @@ function StartWith({ scenario: s, onReplay }: { scenario: Scenario; onReplay: ()
     <Section
       title="Start with"
       icon={Gauge}
+      drag={dragRef(spotRef(s.path, "/inputs"), `${scenarioName(s)} · Start with`)}
       actions={
         changed ? (
           <IconButton
@@ -447,7 +475,12 @@ function StartWith({ scenario: s, onReplay }: { scenario: Scenario; onReplay: ()
           const label = f.label ?? key;
           return (
             <div key={key} className="flex items-center gap-3 bg-surface px-3 py-1.5 text-[13px]">
-              <span className="min-w-0 flex-1 truncate text-muted">{label}</span>
+              <span
+                {...dragRef(spotRef(s.path, `/inputs/${pointerSegment(key)}`), label)}
+                className="min-w-0 flex-1 truncate text-muted"
+              >
+                {label}
+              </span>
               <span className="w-28 shrink-0">
                 <InputControl
                   input={f}
@@ -470,7 +503,16 @@ function StartWith({ scenario: s, onReplay }: { scenario: Scenario; onReplay: ()
 type Ran = { ok: boolean; message: string };
 
 /** One event as a big button that fires it in the running game, its boxes, and what it said. */
-function EventTile({ event: e, live }: { event: ScenarioEvent; live: boolean }) {
+function EventTile({
+  event: e,
+  path,
+  live,
+}: {
+  event: ScenarioEvent;
+  /** The Scenario's file, which lists the event under `events`. */
+  path: string;
+  live: boolean;
+}) {
   const project = useProjectId();
   const fields = Object.entries(e.inputs ?? {}) as [string, Field][];
   const [values, setValues] = useState<Record<string, unknown>>(() =>
@@ -478,8 +520,9 @@ function EventTile({ event: e, live }: { event: ScenarioEvent; live: boolean }) 
   );
   const [busy, setBusy] = useState(false);
   const [ran, setRan] = useState<Ran | undefined>();
+  const can = live && !busy;
   const fire = () => {
-    if (!project || busy || !live) return;
+    if (!project || !can) return;
     setBusy(true);
     rpc("action.run", { project, id: e.id, inputs: values })
       .then((r) => setRan({ ok: true, message: r.message }))
@@ -493,13 +536,26 @@ function EventTile({ event: e, live }: { event: ScenarioEvent; live: boolean }) 
         fields.length > 0 && "col-span-2",
       )}
     >
+      {/* aria-disabled, not disabled: a disabled button can't be dragged into Ask Mosim. */}
       <button
         type="button"
+        {...dragRef(
+          spotRef(path, `/events/${pointerSegment(e.id.slice(e.id.indexOf(":") + 1))}`),
+          e.name,
+        )}
         onClick={fire}
-        disabled={!live || busy}
-        className="group flex items-center gap-2.5 text-left disabled:cursor-default disabled:opacity-50"
+        aria-disabled={!can}
+        className={cn(
+          "group flex items-center gap-2.5 text-left",
+          !can && "cursor-default opacity-50",
+        )}
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent/15 text-accent transition-transform duration-[var(--dur-fast)] group-enabled:group-hover:scale-110 group-enabled:group-active:scale-95">
+        <span
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-full bg-accent/15 text-accent transition-transform duration-[var(--dur-fast)]",
+            can && "group-hover:scale-110 group-active:scale-95",
+          )}
+        >
           {busy ? <Spinner className="size-3.5" /> : <Zap aria-hidden className="size-4" />}
         </span>
         <span className="min-w-0 flex-1 text-sm leading-tight font-medium text-fg">{e.name}</span>
@@ -540,7 +596,11 @@ function Settings({ scenario: s, session }: { scenario: Scenario; session: Sessi
   const knobs = useMemo(() => knobsUsed(files, s.id), [files, s.id]);
   if (knobs.length === 0) return null;
   return (
-    <Section title="Settings" icon={Settings2}>
+    <Section
+      title="Settings"
+      icon={Settings2}
+      drag={dragRef(`scenario:${s.id}`, `${scenarioName(s)} · Settings`)}
+    >
       <div className="grid gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line">
         {knobs.map((k) => {
           const f = files.find((x) => x.knobs.includes(k));
@@ -551,6 +611,7 @@ function Settings({ scenario: s, session }: { scenario: Scenario; session: Sessi
             <div key={fullPath(k)} className="grid gap-1.5 bg-surface px-3 py-2.5">
               <div className="flex items-baseline gap-2">
                 <span
+                  {...dragRef(`config:${fullPath(k)}`, k.name)}
                   className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg"
                   title={k.says ?? undefined}
                 >
@@ -641,7 +702,10 @@ export function KnobPanel({
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <PanelHead title="Config" />
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="grid gap-1 border-b border-line px-3.5 pt-3 pb-3">
+        <div
+          {...dragRef(`config:${path}`, knob.name)}
+          className="grid gap-1 border-b border-line px-3.5 pt-3 pb-3"
+        >
           <span className="text-base font-semibold text-fg">{knob.name}</span>
           <span className="truncate font-mono text-2xs text-faint" title={file.file}>
             {path}
@@ -706,14 +770,21 @@ export function KnobPanel({
               {others.map((k) => {
                 const f = files.find((x) => x.knobs.includes(k));
                 return (
-                  <KnobControl
-                    key={fullPath(k)}
-                    knob={k}
-                    value={currentOf(k)}
-                    was={before[fullPath(k)]}
-                    compact
-                    onChange={(v) => change(f, k, v)}
-                  />
+                  <div key={fullPath(k)} className="grid gap-1">
+                    <span
+                      {...dragRef(`config:${fullPath(k)}`, k.name)}
+                      className="truncate text-xs text-muted"
+                    >
+                      {k.name}
+                    </span>
+                    <KnobControl
+                      knob={k}
+                      value={currentOf(k)}
+                      was={before[fullPath(k)]}
+                      compact
+                      onChange={(v) => change(f, k, v)}
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -736,6 +807,7 @@ function EffectPanel({
   const project = useProjectId();
   const fileOf = useFileOf();
   const file = fileOf("moment", moment);
+  const toPath = useProjectPath();
   const feel = useContentFile(file);
   const kit = useKit() as JsonObject | undefined;
   const content = useContent();
@@ -769,7 +841,16 @@ function EffectPanel({
   return (
     <>
       <BackHead
-        title={layer ? String(layer.label ?? layer.type ?? "") : "Effect"}
+        title={
+          <span
+            {...dragRef(
+              spotRef(toPath(file), `/layers/${index}`),
+              `${moment} · ${String(layer?.label ?? layer?.type ?? index)}`,
+            )}
+          >
+            {layer ? String(layer.label ?? layer.type ?? "") : "Effect"}
+          </span>
+        }
         onBack={onBack}
       />
       <div className="min-h-0 flex-1 overflow-auto p-2.5 pt-3">
@@ -787,7 +868,12 @@ function EffectPanel({
           <p className="text-sm text-faint">This effect is gone.</p>
         )}
       </div>
-      <InspectorSection title="Whole game" meta="every moment">
+      <InspectorSection
+        title={
+          <span {...dragRef(`file:${toPath(PROFILE_FILE)}`, "Whole game feel")}>Whole game</span>
+        }
+        meta="every moment"
+      >
         <div className="px-2.5 pb-3">
           <WholeGameKnobs />
         </div>
@@ -882,6 +968,7 @@ function MomentFrames({ moment }: { moment: string }) {
         {frame && project ? (
           <>
             <img
+              {...dragRef(`file:${frame.file}`, `${moment} at ${frame.t.toFixed(2)} s`)}
               src={withStamp(fileUrl(project, frame.file), stamp)}
               alt={`${moment} at ${frame.t.toFixed(2)} s`}
               className="w-full rounded-md border border-line"
@@ -929,10 +1016,15 @@ function MomentPanel({
 }) {
   const project = useProjectId();
   const fileOf = useFileOf();
-  const layers = layersOf(useContentFile(fileOf("moment", moment)));
+  const file = fileOf("moment", moment);
+  const path = useProjectPath()(file);
+  const layers = layersOf(useContentFile(file));
   return (
     <>
-      <BackHead title={moment} onBack={onBack} />
+      <BackHead
+        title={<span {...dragRef(`moment:${moment}`, moment)}>{moment}</span>}
+        onBack={onBack}
+      />
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="border-b border-line p-3">
           <Button
@@ -946,23 +1038,27 @@ function MomentPanel({
           </Button>
         </div>
         <MomentFrames moment={moment} />
-        <InspectorSection title="Effects">
+        <InspectorSection
+          title={<span {...dragRef(spotRef(path, "/layers"), `${moment} · Effects`)}>Effects</span>}
+        >
           <div className="grid gap-0.5 px-1.5 pb-2">
             {layers.length === 0 ? (
               <span className="px-2 text-sm text-faint">No effects yet.</span>
             ) : (
               layers.map((l, i) => {
                 const type = String(l.type ?? "");
+                const name = String(l.label ?? type);
+                const drag = dragRef(spotRef(path, `/layers/${i}`), `${moment} · ${name}`);
                 return (
                   // biome-ignore lint/suspicious/noArrayIndexKey: layers are a fixed list in order
-                  <Row key={i} onClick={() => onEffect(i)}>
+                  <Row key={i} drag={drag} onClick={() => onEffect(i)}>
                     <span
                       className={cn(
                         "size-2 shrink-0 rounded-[3px]",
                         LAYER_TONE[type] ?? "bg-faint",
                       )}
                     />
-                    <span className="truncate">{String(l.label ?? type)}</span>
+                    <span className="truncate">{name}</span>
                     <ChevronRight aria-hidden className="ml-auto size-3.5 shrink-0 text-faint" />
                   </Row>
                 );

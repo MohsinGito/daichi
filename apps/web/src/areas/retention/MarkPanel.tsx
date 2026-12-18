@@ -1,3 +1,4 @@
+import { dragRef } from "@/data/attach";
 import type { MarkResult } from "@/generated/MarkResult";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Card, CardHead } from "@/kit";
@@ -21,13 +22,16 @@ export function MarkPanel({ state }: { state: RetentionState }) {
     : `${mark.release ?? "v0.1"} not shipped yet: your own plays only`;
   return (
     <Card className="overflow-hidden p-0">
-      <CardHead title="v0.1 mark" description={`set in Design · ${when}`} />
+      <div {...dragRef("doc:brief", "v0.1 mark")}>
+        <CardHead title="v0.1 mark" description={`set in Design · ${when}`} />
+      </div>
       <ul className="grid gap-1.5 p-3.5">
         {mark.lines.map((l) => {
           const s = STATUS[l.status];
           return (
             <li
               key={l.metric}
+              {...dragRef("doc:brief", `Mark: ${l.label} ≥ ${l.target}`)}
               className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-3 text-sm"
             >
               <span className="min-w-0 truncate text-fg" title={`Source: ${l.source}`}>

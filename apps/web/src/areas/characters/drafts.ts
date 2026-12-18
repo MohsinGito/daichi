@@ -2,13 +2,15 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import * as H from "@/lib/history";
+import { merge3, same } from "@/lib/merge";
 
 /**
  * Unsaved edits to a rigged character's files (its scene, body and moves). Nothing is written until
  * Save: each file's draft and undo steps live here, by `project/character/file`, so they survive
- * switching tabs, and one Save writes every changed file of the character.
+ * switching tabs, and one Save writes every changed file of the character. When someone else (an
+ * agent) writes a file meanwhile, its changes are put together with the edits here.
  */
-interface Draft {
+export interface Draft {
   h: H.History<unknown>;
   /** What the file holds, as far as the editor knows. */
   synced: unknown;
@@ -28,6 +30,17 @@ const useDrafts = create<{
 }));
 
 const dirty = (d: Draft) => d.h.present !== d.synced;
+
+/**
+ * The draft after its file changed to `saved`: what changed in the file goes into every undo
+ * state, so the edits here stay on top of it and undo takes back only this user's own steps.
+ * Where both changed the same thing, the edit here wins.
+ */
+export function fileChanged(d: Draft, saved: unknown): Draft {
+  const base = d.synced;
+  if (base === saved || same(base, saved)) return d;
+  return { ...d, h: H.rebase(d.h, (s) => merge3(base, s, saved)), synced: saved };
+}
 
 function update(key: string, fn: (d: Draft) => Draft) {
   useDrafts.setState((s) => {
@@ -49,7 +62,7 @@ export interface DraftKit<T> extends H.HistoryKit<T> {
 
 /**
  * A file's draft with undo: like `useHistory`, kept in the shared store under `key`. The file's
- * own changes (the agent's) come in while there is nothing unsaved here.
+ * own changes (the agent's) come in under the edits here (`fileChanged`), once a drag has ended.
  */
 export function useDraft<T>(
   key: string,
@@ -79,13 +92,10 @@ export function useDraft<T>(
   useEffect(() => {
     update(key, (d) => ({ ...d, write: (v) => writeRef.current(v as T) }));
   }, [key]);
+  const dragging = Boolean(stored?.h.start);
   useEffect(() => {
-    update(key, (d) =>
-      dirty(d) || d.h.start || d.synced === saved
-        ? d
-        : { ...d, h: H.adopt(d.h, saved), synced: saved },
-    );
-  }, [key, saved]);
+    if (!dragging) update(key, (d) => fileChanged(d, saved));
+  }, [key, saved, dragging]);
 
   const actions = useMemo(() => {
     const step = (fn: (h: H.History<T>) => H.History<T>) => {
@@ -111,7 +121,7 @@ export function useDraft<T>(
     ...actions,
     canUndo: H.canUndo(h),
     canRedo: H.canRedo(h),
-    dragging: Boolean(h.start),
+    dragging,
     dirty: stored ? dirty(stored) : false,
   };
 }
@@ -120,8 +130,14 @@ async function saveDraft(key: string) {
   const d = useDrafts.getState().drafts[key];
   if (!d || !dirty(d)) return;
   const value = d.h.present;
-  await d.write(value);
+  // The file holds this from here on, so what comes back while it is written is read against it.
   update(key, (x) => ({ ...x, synced: value }));
+  try {
+    await d.write(value);
+  } catch (e) {
+    update(key, (x) => (x.synced === value ? { ...x, synced: d.synced } : x));
+    throw e;
+  }
 }
 
 /**
@@ -180,6 +196,11 @@ export async function saveAll(prefix: string) {
   } finally {
     useDrafts.setState({ saving: false });
   }
+}
+
+/** What a file's draft holds now (`undefined` before its first edit). */
+export function draftNow(key: string): unknown {
+  return useDrafts.getState().drafts[key]?.h.present;
 }
 
 /** Forgets a file's draft (the file was deleted). */

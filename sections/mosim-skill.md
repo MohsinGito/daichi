@@ -85,15 +85,22 @@ The rail on the left, top to bottom:
   keep assets in folders that say what they are (`ui/`, `characters/`, `textures/`). 3D models are made from
   a source file with `mosim model make` (`mosim-models`).
 - **Code**: the game's files in an editor. **Build**: targets and builds.
-- **Study**: other games brought in and taken apart for reference. Its games, X-ray areas, screens,
-  characters, systems, feel moments and tables drag into the chat; you get what was learned and where.
-- **Design**: what the game is, read from `docs/`: an Overview (the brief, decisions, open questions,
-  the game board), one tab per docs folder with each doc's state from the tasks that name it
-  (`touches: doc:<id>`), and **Rules** (Pitch, Code, Responsive, Done and any the game adds), the short
-  cards every agent reads. A new rule is `.mosim/direction/<id>.md` with `rule: true` in its frontmatter
-  and a `# Title`; the user can add one there too.
-  A doc or the game board opens in its own tab; a doc shows its words on the left, its board as the main
-  canvas.
+- **Study**: other games brought in and taken apart for reference, one card per game (a store page and
+  the app and trailer fetched from it are one game). A game opens as one page: what it is, what it does
+  well and gets wrong, a section per area drawn from its study (loops, flows, curves, screens), its
+  characters, what wasn't found, and Bring to my game. **See all** lists everything it has (characters,
+  screens, art, clips, sounds, docs, tables, timings) with search and filters. Games, sections,
+  characters, tables, files and any part of the page (a drawing, a fact, a verdict, a number) drag into the
+  chat; you get what was learned and where.
+- **Design**: what the game is. **Home** is the game's page: the whole game in the order a player lives it,
+  one chapter per stop, with what is built, being built or only designed, and **checks** for the user (one
+  thing to play, what to look for, **Looks right** or **Something's off**; what is off comes to an agent with
+  their words). An agent writes it in `.mosim/design/page/` (the `mosim-design` skill, `page.md`); `mosim
+  design page` shows it with the user's marks. A game with docs and no page shows **Write my game's page**.
+  Beside Home: **Docs** (every doc in `docs/` as a card, a tab per folder, with search), **Rules** (Pitch, Code, Responsive, Done and any
+  the game adds), the short cards every agent reads, and **The game board**. A new rule is
+  `.mosim/direction/<id>.md` with `rule: true` in its frontmatter and a `# Title`; the user can add one there
+  too. A doc opens in its own tab as a page with its pictures in it, typed on like a Google Doc.
 - **Directions**: how the game looks, moves and feels: Look, UI, Feel, VFX, Animation and any the game
   adds, each with **Open doc** (top right: its skill exactly as agents get it and its full direction, both
   editable) and its **recipes** as tiles (one per kind of moment or thing, like a hit or the
@@ -107,13 +114,32 @@ The rail on the left, top to bottom:
   Study's takes a game to study.
 - **Releases**: the plan, one release at a time: Release → Feature → Task → Build, with a board per release.
   A task opens in a side panel with three tabs (four when blocked: Questions comes first, one answer box per
-  blocker; "Fixed, continue" sends them once all are answered): Plan (its corner of that board told as a page to scroll: what the player gets,
-  each screen or moment in play order beside the game's own screen, and the questions to answer, with
-  "This is it" / "Not like this" on each picture; **Board** switches to the corner itself, where the user's notes
-  are their comments on the task; **Expand** opens either one big), Checklist, and Made (what it built: its Scenarios, each with Play, which opens the live game in the corner of the tasks canvas,
+  blocker; "Fixed, continue" sends them once all are answered): Plan (a page to scroll, never a board: the
+  task's `page.md` its agent writes, with its pictures from that board drawn in place; without one, a page
+  drawn from its corner of the board. Each picture has "This is it" / "Not like this" / "Say what to change",
+  beside the game's own screen; the questions sit where they matter; then the task's comments; **Expand**
+  opens it big), Checklist, and Made (what it built: its Scenarios, each with Play, which opens the live game in the corner of the tasks canvas,
   and each screen it touches beside its plan picture; then the pictures it made, to approve, and the images
   and sounds its sessions wrote or made with `mosim gen`). Its Scenarios are the ones its sessions wrote.
-- **Boards** (the game board, a doc's, a recipe's, a release, a session, a task's corner) are one board: tools
+- **Testing**: agents play the whole game, often overnight, and the user fixes in the morning. Home, like Studio's,
+  has two pages: **Start** ("What should the agents test?", a box to say it, and starter cards: Full game
+  check, First-time player, Long play, New release check, Quick check, Every screen size, Game feel, Shop &
+  money, Saving & progress; a card starts a run with its words) and **Runs**, a card per run by name (the
+  plan agent names a run first); a run opens
+  in its own tab as a **map**, left to right: goals → tests → the problems each test found → the fix plan,
+  joined by lines that move while an agent works on them. A test with more than 3 problems shows them as one
+  box; a click opens it. Pointing at a box lights up everything joined to it. On top: the step the run is at
+  (Planning, Playing, Planning fixes, Fixing, All fixed), **Play** with how many at a time (1 to 10),
+  **Pause**, **Resume** and the next step, and the counts. A box (`T-01` test, `P-3` problem, `F-2` fix)
+  opens its ticket in a pop-up over the map.
+  When playing ends with problems, a sort agent starts by itself (**Plan the fixes**): it checks each
+  problem against the game plan and the game, sorts it a real bug, meant to be, couldn't repeat or needs
+  you (a question on its ticket, only when nothing else settles it), and writes the fix plan. The user can
+  sort any problem from its ticket (**It's a bug, fix it** / **It's meant to be**); an answer to a question
+  is kept in `docs/your-calls.md` so it isn't asked again. **Start fixing** makes the fixes one at a time, in order;
+  each plays again what it could break. The files are in `.mosim/tests/<run>/` (the `mosim-testing` skill
+  has the format).
+- **Boards** (the game board, a recipe's, a release, a session, a task's corner) are one board: tools
   down the left (+ for voice notes, the live game and cards), pictures and clips, a field at the bottom whose
   words go to that board's agent with what the user picked, and ⌘C / ⌘V to copy picked items from one board to
   any other, or into an agent's terminal (it shows as `[Ref n]`; you get which items they are). A **card** shows something Mosim already has (a moment's steps, a recipe, how it plays) and is
@@ -126,14 +152,15 @@ The rail on the left, top to bottom:
   Make): the same box everywhere, sending to that place's work. Ask Agent (the side panel) is the other way
   in and already knows where the user is.
 - **Animation**: characters, props and UI pieces that move; joints and posing are here. Each move has a
-  frame-by-frame plan (`moves/<name>.plan.md`) written before it is animated. A rigged character has Scene,
-  Animate and Requests (the plan's jobs that name it). Outfits live in Scene: an Outfit switch shows one, and the
-  user edits its layers there like the base look (`outfits` and a piece's `outfit` in `scene.json`); Animate has
-  the same switch to watch moves in it. In Animate the user also keys parts by hand (click the art, drag; slide,
-  copy and ease keys on the timeline): those keys are the move's `curves`, on top of its poses. Animate's
-  **Default pose** switch (top bar) is where the user sets how the character stands before any move: Turn and
-  Shift change `stance` in `body.json`, Move joint slides a joint's spot on the drawing (`joints[].at`, `tip`). Every save there
-  rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
+  frame-by-frame plan (`moves/<name>.plan.md`) written before it is animated. A rigged character has two tabs,
+  **Pose** then **Moves**. Pose is its scene (the pieces as layers over the master painting, `scene.json`) and
+  its joints, with the tools on the canvas: the layer and picture tools, then **Joints** (drag where each part
+  bends: `joints[].at`, `tip`) and **Turn** / **Shift** (how the character stands before any move: `stance` in
+  `body.json`, shown on the character standing). Outfits live in Pose: an Outfit switch shows one, and the user
+  edits its layers there like the base look (`outfits` and a piece's `outfit` in `scene.json`); Moves has the
+  same switch to watch moves in it. In Moves the user also keys parts by hand (click the art, drag; slide, copy
+  and ease keys on the timeline): those keys are the move's `curves`, on top of its poses. One Save writes both
+  tabs' edits, and every save rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
   edit replaces it. Size goes in `atlasScale` (`character.json`).
 - **Studio**: videos, ads and screenshots. **Reskin**: a new look, story or pace for the game.
 - **The game's tabs** (below Mosim's fixed ones): **Economy** and **Progression** (currencies, prices, curves,
@@ -144,11 +171,12 @@ The rail on the left, top to bottom:
 - **Settings** (top right): agents, budgets, project, appearance, and **Tabs**: which tabs show on the left
   (Code, Build, Reskin, Economy, Progression, Live ops, Monetization and Retention start off; Play is always there),
   and **New tab**, where the user names a tab and says what it should show, and an agent builds it (a game
-  section, below). Most screens have the agent chat dock. When a new Mosim version is out, an **Update**
+  section, below). Most screens have the agent chat dock; the user can drag almost anything on screen into it, and
+  you get each `@kind:id` with what it is and where it lives. When a new Mosim version is out, an **Update**
   button shows at the far top right; it downloads only when clicked, then offers a restart.
 - A yellow dot means **new or updated** since the user last looked: a scenario, action, config, character,
   video, playable, skin, design doc or asset (picture, sound, model, effect…). The dot leads to the thing: the tab on the left, the tab inside it
-  (Play's Scenarios, Configs, Actions; a Design folder), then the thing itself (in Play, in a "New and
+  (Play's Scenarios, Configs, Actions; the doc in Design), then the thing itself (in Play, in a "New and
   updated" group on top); it goes once the user has seen it. **What's new** (the sparkle, top right) lists
   each one by name and opens where it is. In the agent chat dock, the sparkle at the top shows as cards
   what that agent's session made or changed (scenarios, actions, configs, characters, videos, docs) and

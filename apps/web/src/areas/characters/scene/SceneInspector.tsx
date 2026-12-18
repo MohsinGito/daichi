@@ -1,3 +1,4 @@
+import { dragRef } from "@/data/attach";
 import {
   Button,
   InspectorSection,
@@ -19,6 +20,7 @@ export function SceneInspector({
   reference,
   referenceName,
   referenceUrl,
+  referencePath,
   fade,
   onReference,
   onFade,
@@ -27,6 +29,8 @@ export function SceneInspector({
   reference: Reference;
   referenceName: string;
   referenceUrl: string;
+  /** The picture's project path. */
+  referencePath: string;
   /** How strongly the Reference shows, 0–100. */
   fade: number;
   onReference: (r: Reference) => void;
@@ -35,9 +39,12 @@ export function SceneInspector({
   onCutNew: () => void;
 }) {
   return (
-    <Panel title="Reference">
+    <Panel title="Reference" drag={`file:${referencePath}`}>
       <InspectorSection title="Picture">
-        <div className="flex items-center gap-3 px-2.5 pb-2.5">
+        <div
+          className="flex items-center gap-3 px-2.5 pb-2.5"
+          {...dragRef(`file:${referencePath}`, referenceName)}
+        >
           <span className="checker grid size-14 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-small)] border border-line">
             <img
               src={referenceUrl}
@@ -86,10 +93,26 @@ export function SceneInspector({
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({
+  title,
+  drag,
+  children,
+}: {
+  title: string;
+  /** What its head drags into Ask Mosim as. */
+  drag: string;
+  children: React.ReactNode;
+}) {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-l border-line">
-      <PanelHead className="h-10" title={<span className="first-letter:uppercase">{title}</span>} />
+      <PanelHead
+        className="h-10"
+        title={
+          <span className="first-letter:uppercase" {...dragRef(drag, title)}>
+            {title}
+          </span>
+        }
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </aside>
   );

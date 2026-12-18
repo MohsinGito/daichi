@@ -11,10 +11,10 @@ use mosim_engine::releases::{self, Release, ReleaseStatus, Task, TaskStatus};
 use super::handlers::blocking;
 use super::{Daemon, RpcResult, rpc_error};
 use crate::api::{
-    Ack, DocSaveParams, DocsSearchParams, FeatureAddParams, FeatureCommentParams,
-    ReleaseCreateParams, ReleaseIdParams, ReleaseUpdateParams, RpcErrorCode, TaskAccepted,
-    TaskChecklistParams, TaskCommentParams, TaskCreateParams, TaskIdParams, TaskItemParams,
-    TaskUpdateParams, TickParams,
+    Ack, DocPicture, DocPictureParams, DocSaveParams, DocsSearchParams, FeatureAddParams,
+    FeatureCommentParams, ReleaseCreateParams, ReleaseIdParams, ReleaseUpdateParams, RpcErrorCode,
+    TaskAccepted, TaskChecklistParams, TaskCommentParams, TaskCreateParams, TaskIdParams,
+    TaskItemParams, TaskUpdateParams, TickParams,
 };
 
 impl Daemon {
@@ -348,6 +348,23 @@ impl Daemon {
             let path = handle.project().resolve(&params.path)?;
             mosim_project::fsutil::write_atomic(&path, params.text.as_bytes())?;
             Ok(Ack { ok: true })
+        })
+        .await
+    }
+
+    /// Saves a picture dropped or pasted into a doc, beside the doc.
+    pub(crate) async fn doc_picture(
+        self: &Arc<Self>,
+        params: DocPictureParams,
+    ) -> RpcResult<DocPicture> {
+        use base64::Engine as _;
+        let handle = self.project(&params.project)?;
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(params.data.trim())
+            .map_err(|e| rpc_error(RpcErrorCode::Invalid, format!("not base64 ({e})")))?;
+        blocking(move || {
+            let src = docs::save_picture(&handle.project(), &params.path, &params.name, &bytes)?;
+            Ok(DocPicture { src })
         })
         .await
     }

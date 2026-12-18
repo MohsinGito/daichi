@@ -18,6 +18,21 @@ import type { Tone } from "@/kit";
 
 const MB = 1024 * 1024;
 
+/** A target's file, project-relative. */
+export function targetFile(id: string): string {
+  return `.mosim/build/targets/${id}.target.json`;
+}
+
+/** A build's folder (`build.json` with its report, `log.txt`, the artifact), project-relative. */
+export function buildDir(target: string, build: string): string {
+  return `.mosim/local/build/${target}/${build}`;
+}
+
+/** A dotted field path as a JSON pointer: `identity.name` → `/identity/name`. */
+export function pointer(path: string): string {
+  return `/${path.split(".").join("/")}`;
+}
+
 /** `1572864` → `1.5 MB`, `2048` → `2 KB` (the same as the core's reports). */
 export function bytes(n: number): string {
   if (n >= MB) return `${(n / MB).toFixed(1)} MB`;

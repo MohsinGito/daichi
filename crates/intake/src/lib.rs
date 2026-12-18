@@ -6,8 +6,8 @@
 //! - [`bank`]: the areas and the checklist of what a finished study covers.
 //! - [`state`]: the topic state: sources, the study session, coverage.
 //! - [`jobs`]: what the study session is told and what is checked when it is done.
-//! - [`study`]: one game as Study shows it: its X-ray, screens, systems, feel, characters and
-//!   what the user wants from it.
+//! - [`study`]: one game as Study shows it: what the study saved (`study/`), everything the game
+//!   has (its catalog), and what the user wants from it.
 //!
 //! - [`app`]: app sources: unpack, engine detect, decoder plugins (`unity`, `cocos`, `web`,
 //!   `godot`, `unreal`, `generic`), stamped steps ([`stamp`]).

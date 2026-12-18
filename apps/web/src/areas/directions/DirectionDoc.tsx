@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import type { DirectionCard } from "@/generated/DirectionCard";
@@ -63,7 +64,7 @@ export function DirectionDoc({
     <Dialog
       open={open}
       onOpenChange={close}
-      title={`${card.title} direction`}
+      title={<span {...dragRef(`direction:${card.id}`, card.title)}>{card.title} direction</span>}
       description={
         editing ? "Edit the parts agents read." : "Exactly what agents read when they work on this."
       }
@@ -127,7 +128,10 @@ export function DirectionDoc({
             <Markdown>{skill ? stripFrontmatter(skill) : card.body}</Markdown>
           </section>
           <section className="grid gap-2 border-t border-line pt-6">
-            <h3 className="text-xs font-medium text-muted">
+            <h3
+              {...dragRef(`file:${card.fullPath}`, `${card.title}: full direction`)}
+              className="text-xs font-medium text-muted"
+            >
               Full direction · agents open it for the detail
             </h3>
             {card.full?.trim() ? (

@@ -2,7 +2,7 @@ import { routeTabs } from "../shared/routeTabs";
 
 /*
  * Animation's open tabs, per project: each of the project's characters opened from the home keeps
- * a tab beside it (like Studio's), remembering the view it was last on (Scene, Animate…). Reference
+ * a tab beside it (like Studio's), remembering the view it was last on (Pose, Moves). Reference
  * rigs and demos aren't the project's, so they open in place with Back and get no tab.
  * A tab's key is the character id.
  */

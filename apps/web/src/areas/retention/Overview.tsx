@@ -6,6 +6,7 @@ import {
   pct,
   pickTraces,
 } from "@mosim/runtime/retention";
+import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Button, Card, CardHead, Kpi, KpiStrip, Meter, Table, Td, Tr } from "@/kit";
@@ -13,7 +14,7 @@ import { Film, Sparkles } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
-import { inputOf, type useRetentionJob } from "./data";
+import { inputOf, playsDir, stripDir, useContentDir, type useRetentionJob } from "./data";
 
 type OpenJob = ReturnType<typeof useRetentionJob>;
 
@@ -73,7 +74,10 @@ function Headline({ analysis, openJob }: { analysis: Analysis; openJob: OpenJob 
   }
   const ref = refOf(leak);
   return (
-    <Card className="flex flex-wrap items-center gap-3 border-[color-mix(in_srgb,var(--iris)_35%,var(--line))] bg-[color-mix(in_srgb,var(--iris)_7%,var(--surface))] px-4 py-3.5">
+    <Card
+      {...(ref ? dragRef(ref, `Most quit at: ${leak.label}`) : {})}
+      className="flex flex-wrap items-center gap-3 border-[color-mix(in_srgb,var(--iris)_35%,var(--line))] bg-[color-mix(in_srgb,var(--iris)_7%,var(--surface))] px-4 py-3.5"
+    >
       <div className="min-w-0 flex-[1_1_24rem]">
         <p className="text-md font-semibold">
           Most players quit at <span className="text-warn">“{leak.label}”</span>
@@ -109,29 +113,36 @@ function Numbers({ state, analysis }: { state: RetentionState; analysis: Analysi
   const sessions = traces.reduce((n, t) => n + t.sessions, 0);
   const ms = traces.reduce((n, t) => n + t.play_ms, 0);
   return (
-    <KpiStrip>
-      <Kpi
-        label="Players"
-        value={measured.players}
-        hint={measured.origin === "real" ? "real players" : "your own plays"}
-      />
-      <Kpi
-        label="Come back next day"
-        value={d1 ? pct(d1.value) : undefined}
-        hint={d1 ? `of ${d1.n} players · day 1` : "needs plays a day old"}
-      />
-      <Kpi
-        label="Still playing after a week"
-        value={d7 ? pct(d7.value) : undefined}
-        hint={d7 ? `of ${d7.n} players · day 7` : "needs plays a week old"}
-      />
-      <Kpi
-        label="Time per session"
-        value={sessions > 0 ? Math.round(ms / sessions / 60_000) : undefined}
-        unit="min"
-        hint="pure play time, average"
-      />
-    </KpiStrip>
+    <div
+      {...dragRef(
+        `file:${playsDir(measured.origin)}`,
+        `Players ${measured.players} · day 1 ${d1 ? pct(d1.value) : "–"} · day 7 ${d7 ? pct(d7.value) : "–"}`,
+      )}
+    >
+      <KpiStrip>
+        <Kpi
+          label="Players"
+          value={measured.players}
+          hint={measured.origin === "real" ? "real players" : "your own plays"}
+        />
+        <Kpi
+          label="Come back next day"
+          value={d1 ? pct(d1.value) : undefined}
+          hint={d1 ? `of ${d1.n} players · day 1` : "needs plays a day old"}
+        />
+        <Kpi
+          label="Still playing after a week"
+          value={d7 ? pct(d7.value) : undefined}
+          hint={d7 ? `of ${d7.n} players · day 7` : "needs plays a week old"}
+        />
+        <Kpi
+          label="Time per session"
+          value={sessions > 0 ? Math.round(ms / sessions / 60_000) : undefined}
+          unit="min"
+          hint="pure play time, average"
+        />
+      </KpiStrip>
+    </div>
   );
 }
 
@@ -139,25 +150,34 @@ function Numbers({ state, analysis }: { state: RetentionState; analysis: Analysi
 function Funnel({ analysis, top }: { analysis: Analysis; top: string | null }) {
   const navigate = useApp((s) => s.navigate);
   const { measured } = analysis;
+  const content = useContentDir();
   const points: FunnelPoint[] = measured.steps.length > 0 ? measured.steps : measured.levels;
   const players = measured.players;
   return (
     <Card className="overflow-hidden p-0">
-      <CardHead
-        title="How far new players get"
-        description={players > 0 ? `${players} ${whoOf(analysis)}` : "no plays yet"}
-        actions={
-          <Button size="sm" variant="ghost" onClick={() => navigate("retention", ["funnel"])}>
-            Edit steps
-          </Button>
-        }
-      />
+      <div
+        {...dragRef(
+          `file:${content}/retention/${measured.steps.length > 0 ? "steps" : "levels"}.json`,
+          "How far new players get",
+        )}
+      >
+        <CardHead
+          title="How far new players get"
+          description={players > 0 ? `${players} ${whoOf(analysis)}` : "no plays yet"}
+          actions={
+            <Button size="sm" variant="ghost" onClick={() => navigate("retention", ["funnel"])}>
+              Edit steps
+            </Button>
+          }
+        />
+      </div>
       <ol className="grid gap-1 p-2.5">
         {points.map((p, i) => {
           const hot = top === `${p.kind}:${p.id}`;
           return (
             <li
               key={p.id}
+              {...dragRef(`${p.kind}:${p.id}`, p.label)}
               className={cn(
                 "grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_3rem_4.5rem] items-center gap-3 rounded-[var(--radius-control)] px-2 py-1.5 text-sm",
                 hot && "bg-[color-mix(in_srgb,var(--warn)_9%,transparent)]",
@@ -217,6 +237,7 @@ function Replay({ state, top }: { state: RetentionState; top: string | null }) {
       {strip ? (
         <button
           type="button"
+          {...dragRef(`file:${stripDir(strip.id)}`, `Replay: quit at ${strip.at ?? "the start"}`)}
           onClick={() => navigate("retention", ["strips"], strip.at ? { at: strip.at } : {})}
           className="grid w-full grid-cols-2 gap-1.5 p-2.5 text-left"
         >
@@ -241,13 +262,16 @@ function Replay({ state, top }: { state: RetentionState; top: string | null }) {
 
 /** Levels by lowest win rate first, from plays only. */
 function Levels({ analysis }: { analysis: Analysis }) {
+  const content = useContentDir();
   const rates = analysis.measured.rates
     .filter((r) => r.attempts > 0)
     .sort((a, b) => a.pass.value - b.pass.value);
   if (rates.length === 0) return null;
   return (
     <Card className="overflow-hidden p-0">
-      <CardHead title="Levels" description="lowest win rate first" />
+      <div {...dragRef(`file:${content}/retention/levels.json`, "Levels")}>
+        <CardHead title="Levels" description="lowest win rate first" />
+      </div>
       <Table
         head={[
           "Level",
@@ -259,7 +283,9 @@ function Levels({ analysis }: { analysis: Analysis }) {
       >
         {rates.map((r) => (
           <Tr key={r.id}>
-            <Td fg>{r.label}</Td>
+            <Td fg>
+              <span {...dragRef(`level:${r.id}`, r.label)}>{r.label}</span>
+            </Td>
             <Td>
               <span className="flex items-center gap-2.5">
                 <Meter value={r.pass.value} max={1} tone="iris" className="w-28" />

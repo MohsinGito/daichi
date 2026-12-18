@@ -1,7 +1,7 @@
 import type { JsonObject } from "@mosim/runtime";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { dragRef } from "@/data/attach";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useAnim, useCharacters, useItems, useProject, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -227,6 +227,7 @@ export default function CharactersArea() {
               label: tabLabel(t.key),
               title: t.key,
               icon: Clapperboard,
+              drag: `character:${t.key}`,
               on: t.key === openKey,
               onClick: () => navigate("characters", t.path),
               onClose: () => closeTab(t.key),
@@ -708,6 +709,9 @@ function CharacterDetail({ entry }: { entry: CharacterEntry }) {
   const url = useSourceUrl(entry);
   const data = (entry.data ?? {}) as JsonObject;
   const is3d = data.dim === "3d";
+  const models = useProject()?.config.assets.models;
+  // The model file, where clips not yet listed live.
+  const sourcePath = models && typeof data.source === "string" ? `${models}/${data.source}` : null;
   const clips = clipsOf(data);
   const [clipIndex, setClipIndex] = useState(0);
   const clip = clips[clipIndex];
@@ -764,6 +768,7 @@ function CharacterDetail({ entry }: { entry: CharacterEntry }) {
               // biome-ignore lint/suspicious/noArrayIndexKey: clip names may repeat while editing
               key={`${c.name}-${i}`}
               selected={i === clipIndex}
+              {...dragRef(spotRef(entry.path, `/clips/${i}`), c.name)}
               onClick={() => {
                 setClipIndex(i);
                 setT(0);
@@ -782,6 +787,7 @@ function CharacterDetail({ entry }: { entry: CharacterEntry }) {
                 .map((n) => (
                   <Row
                     key={`file-${n}`}
+                    {...(sourcePath ? dragRef(`file:${sourcePath}`, n) : {})}
                     onClick={() => {
                       void save(withClip(data, clips.length, { name: n, loop: true, speed: 1 }));
                       setClipIndex(clips.length);

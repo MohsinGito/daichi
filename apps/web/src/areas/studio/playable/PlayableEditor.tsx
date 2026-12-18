@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { AskBox } from "@/areas/shared/AskBox";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { usePlayables, useProject } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -77,6 +78,9 @@ import {
  */
 
 type Side = "step" | "picked" | "ad";
+
+/** A playable's settings file, where its steps, things and settings are. */
+const docFile = (id: string) => `.mosim/studio/${id}/playable.json`;
 
 export default function PlayableEditor({
   project,
@@ -250,17 +254,19 @@ export default function PlayableEditor({
       {headBar}
       <aside className="flex min-h-0 flex-col overflow-auto border-line border-r p-2" data-scroll>
         <Group>In this playable</Group>
-        {doc.from.map((f) => (
+        {doc.from.map((f, i) => (
           <TreeRow
             key={f}
+            {...dragRef(spotRef(docFile(id), `/from/${i}`), f.replace(/^[a-z]+:/, ""))}
             icon={LayersIcon}
             name={f.replace(/^[a-z]+:/, "")}
             badge={<Badge>copy</Badge>}
           />
         ))}
-        {doc.things.map((t) => (
+        {doc.things.map((t, i) => (
           <TreeRow
             key={t.id}
+            {...dragRef(spotRef(docFile(id), `/things/${i}`), t.label)}
             icon={Crosshair}
             name={t.count ? `${t.label} · ${t.count}` : t.label}
             selected={side === "picked" && picked === t.id}
@@ -390,7 +396,11 @@ export default function PlayableEditor({
         </div>
         <div className="flex h-24 shrink-0 items-center gap-1.5 overflow-x-auto border-line border-t px-4">
           {doc.steps.map((s, i) => (
-            <div key={s.id} className="flex shrink-0 items-center gap-1.5">
+            <div
+              key={s.id}
+              className="flex shrink-0 items-center gap-1.5"
+              {...dragRef(spotRef(docFile(id), `/steps/${i}`), s.name)}
+            >
               {i > 0 ? <ArrowRight aria-hidden className="size-3 text-faint" /> : null}
               <StepCard
                 step={s}
@@ -445,6 +455,7 @@ export default function PlayableEditor({
             />
           ) : side === "picked" ? (
             <PickedPanel
+              id={id}
               doc={doc}
               picked={picked}
               picking={picking}
@@ -503,6 +514,7 @@ function NetworkRow({
       <button
         type="button"
         onClick={onSelect}
+        {...(file ? dragRef(`file:${file.path}`, `${n.name} file`) : {})}
         className="flex min-w-0 flex-1 items-center gap-2 text-left"
       >
         <span className="truncate">{n.name}</span>
@@ -682,7 +694,11 @@ function StepPanel({
   return (
     <>
       <InspectorSection
-        title={STEP_NAMES[s.kind]}
+        title={
+          <span {...dragRef(spotRef(docFile(id), `/steps/${i}`), s.name)}>
+            {STEP_NAMES[s.kind]}
+          </span>
+        }
         actions={
           <>
             <IconButton
@@ -810,7 +826,13 @@ function StepPanel({
         </InspectorSection>
       ) : null}
       {s.kind === "intro" || s.kind === "end" ? (
-        <InspectorSection title="Picture">
+        <InspectorSection
+          title={
+            <span {...(s.picture ? dragRef(`file:${s.picture}`, `${s.name} picture`) : {})}>
+              Picture
+            </span>
+          }
+        >
           <div className="grid gap-2 px-3 pb-3">
             {s.picture ? (
               <img
@@ -839,19 +861,22 @@ function StepPanel({
 }
 
 function PickedPanel({
+  id,
   doc,
   picked,
   picking,
   onPick,
   onChange,
 }: {
+  id: string;
   doc: PlayableDoc;
   picked: string | null;
   picking: boolean;
   onPick: () => void;
   onChange: (d: PlayableDoc) => void;
 }) {
-  const t = doc.things.find((x) => x.id === picked);
+  const at = doc.things.findIndex((x) => x.id === picked);
+  const t = doc.things[at];
   if (!t)
     return (
       <div className="grid gap-3 p-4 text-muted text-sm">
@@ -864,7 +889,13 @@ function PickedPanel({
       </div>
     );
   return (
-    <InspectorSection title={t.count ? `${t.label} · ${t.count}` : t.label}>
+    <InspectorSection
+      title={
+        <span {...dragRef(spotRef(docFile(id), `/things/${at}`), t.label)}>
+          {t.count ? `${t.label} · ${t.count}` : t.label}
+        </span>
+      }
+    >
       {t.knobs.length ? (
         <Knobs list={t.knobs} scope={{ thing: t.id }} doc={doc} onChange={onChange} />
       ) : (
@@ -899,7 +930,7 @@ function AdPanel({
   const on = doc.networks.filter((n) => networks.some((x) => x.id === n));
   return (
     <>
-      <InspectorSection title="Playable">
+      <InspectorSection title={<span {...dragRef(`work:${id}`, doc.name)}>Playable</span>}>
         <PropGrid>
           <PropLabel>Name</PropLabel>
           <Input
@@ -924,7 +955,13 @@ function AdPanel({
         </PropGrid>
       </InspectorSection>
       {doc.knobs.length ? (
-        <InspectorSection title="Settings">
+        <InspectorSection
+          title={
+            <span {...dragRef(spotRef(docFile(id), "/knobs"), `${doc.name} settings`)}>
+              Settings
+            </span>
+          }
+        >
           <Knobs list={doc.knobs} scope="ad" doc={doc} onChange={onChange} />
         </InspectorSection>
       ) : null}

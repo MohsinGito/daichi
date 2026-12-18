@@ -1,12 +1,12 @@
 //! `mosim rig …` (doc 27): the rig kit. Image tools that turn one painting into pieces, joints and
-//! moves: cut along the art's lines, ask the art agent for parts drawn whole and put them back, stack them,
-//! build the rig, film a move at 1:1 and look at close-ups that follow each part. The kit runs in
-//! the research venv; its work lives in the character's `rig/` folder.
+//! moves: cut along the art's lines, stack the pieces, build the rig, film a move at 1:1 and look
+//! at close-ups that follow each part. The kit runs in the research venv; its work lives in the
+//! character's `rig/` folder.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use clap::Subcommand;
 use mosim_engine::anim_tool;
 use mosim_engine::rig::kit;
@@ -35,16 +35,6 @@ pub enum RigCommand {
         /// Shortest spike, px.
         #[arg(long, default_value_t = 40.0)]
         min: f64,
-    },
-    /// Puts drawings back where their piece sits in the master (`rig/drawn/`): by shape for a
-    /// piece drawn in any framing, by a shift for a whole-frame edit (`base`). Files are named after the piece.
-    Fit {
-        character: String,
-        /// Drawings, or folders of them.
-        files: Vec<PathBuf>,
-        /// The piece a single file is for, when its name isn't the piece's.
-        #[arg(long = "as")]
-        as_piece: Option<String>,
     },
     /// Stacks every piece (drawn, else cut) into the character: colour match, layer order (from
     /// the plan or found from the master), wrapping parts split, tucked roots carried under
@@ -313,20 +303,6 @@ pub fn cmd_rig(args: &ProjectArgs, command: RigCommand) -> Result<()> {
             piece,
             min,
         } => (character, "spikes", vec![piece, min.to_string()]),
-        RigCommand::Fit {
-            character,
-            files,
-            as_piece,
-        } => {
-            if files.is_empty() {
-                bail!("name the drawings (files or folders) to fit");
-            }
-            let mut a: Vec<String> = files.iter().map(|f| abs(f)).collect();
-            if let Some(p) = as_piece {
-                a.extend(["--as".to_owned(), p]);
-            }
-            (character, "fit", a)
-        }
         RigCommand::Compose { character } => (character, "compose", vec![]),
         RigCommand::Build { character } => return build(args, &project, &character),
         RigCommand::Film { character, r#move } => return film(args, &project, &character, &r#move),

@@ -277,6 +277,7 @@ function TabStrip({
             tabIndex={0}
             aria-selected={selected}
             title={path}
+            {...dragRef(`file:${path}`, path.split("/").pop())}
             onClick={() => onOpen(path)}
             onKeyDown={(e) => {
               if (e.key === "Enter") onOpen(path);
@@ -358,7 +359,12 @@ function FileView({ project, path }: { project: string; path: string }) {
 function PathBar({ path, children }: { path: string; children?: React.ReactNode }) {
   return (
     <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3 text-xs text-faint">
-      <span className="min-w-0 flex-1 truncate font-mono">{path.split("/").join(" › ")}</span>
+      <span
+        className="min-w-0 flex-1 truncate font-mono"
+        {...dragRef(`file:${path}`, path.split("/").pop())}
+      >
+        {path.split("/").join(" › ")}
+      </span>
       {children}
     </div>
   );

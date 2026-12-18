@@ -1,28 +1,25 @@
 import { useState } from "react";
-import { toast } from "sonner";
-import { rpc } from "@/data/core";
-import { useBlueprint, useDirection, useDocs, useProjectId } from "@/data/project";
+import { dragRef } from "@/data/attach";
+import { useDocs, useJourney, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
-import {
-  Button,
-  EmptyState,
-  Markdown,
-  Resizable,
-  Skeleton,
-  stripFrontmatter,
-  Textarea,
-} from "@/kit";
-import { Pencil } from "@/kit/icons";
+import type { DocEntry } from "@/generated/DocEntry";
+import { EmptyState, Skeleton } from "@/kit";
 import { useSeen } from "@/news";
 import { useApp } from "@/stores/app";
-import { StateLine } from "./Blueprint";
 import { DesignTop } from "./DesignArea";
-import { PartBoard } from "./PartBoard";
+import { DocEditor, type SaveState } from "./DocEditor";
+import { StateLine } from "./StateLine";
+
+const SAVED: Record<SaveState, string> = {
+  saved: "Saved",
+  saving: "Saving…",
+  waiting: "Editing…",
+};
 
 /**
- * One doc (`#/design/doc/<doc id>`), in its own Design tab: the doc on the left, read as
- * formatted text (Edit for its markdown), and its board as the main canvas. What the user decides
- * on the board, the agent writes into the doc.
+ * One doc (`#/design/doc/<doc id>`), in its own Design tab: a page with its words and pictures,
+ * typed on like a word processor and saved as you go. A skin's doc is written by the Reskin tab,
+ * so it reads here but doesn't change here.
  */
 export function DocPage({ id }: { id: string }) {
   const docs = useDocs();
@@ -37,119 +34,45 @@ export function DocPage({ id }: { id: string }) {
       ) : !doc || !project ? (
         <EmptyState title="This doc isn't here">It may have been renamed or removed.</EmptyState>
       ) : (
-        <div className="flex min-h-0 min-w-0 flex-1">
-          <Resizable
-            as="aside"
-            id="design.doc.text"
-            edge="right"
-            size={520}
-            min={340}
-            max={900}
-            aria-label={doc.title}
-            className="flex flex-col border-r border-line bg-bg"
-          >
-            <DocText key={doc.path} id={doc.id} title={doc.title} path={doc.path} />
-          </Resizable>
-          <PartBoard key={doc.id} project={project} doc={doc.id} />
-        </div>
+        <Doc key={doc.path} project={project} doc={doc} />
       )}
     </>
   );
 }
 
-/** The doc's words: its name and state, the recipes it names, then the doc itself. */
-function DocText({ id, title, path }: { id: string; title: string; path: string }) {
-  const project = useProjectId();
-  const blueprint = useBlueprint();
-  const direction = useDirection();
+function Doc({ project, doc }: { project: string; doc: DocEntry }) {
+  const journey = useJourney();
   const navigate = useApp((s) => s.navigate);
-  const file = useRpc("file.read", project ? { project, path } : null);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const entry = blueprint?.folders.flatMap((f) => f.docs).find((d) => d.doc.id === id);
-  const text = file.data?.text ?? "";
-
-  const save = async () => {
-    if (!project || draft === null) return;
-    if (draft === text) {
-      setDraft(null);
-      return;
-    }
-    setSaving(true);
-    try {
-      await rpc("doc.save", { project, path, text: draft });
-      await file.refetch();
-      setDraft(null);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const file = useRpc("file.read", { project, path: doc.path });
+  const [save, setSave] = useState<SaveState>("saved");
+  const editable = doc.path.startsWith("docs/");
+  // The thing of the game's page that names this doc says how far it is.
+  const thing = journey?.stops.flatMap((s) => s.things).find((t) => t.doc?.id === doc.id);
 
   return (
-    <>
-      <div className="flex shrink-0 items-start gap-3 border-b border-line px-6 py-4">
-        <div className="grid min-w-0 flex-1 gap-1">
-          <h2 className="truncate text-lg font-semibold text-fg">{title}</h2>
-          {entry?.state ? <StateLine state={entry.state} /> : null}
-        </div>
-        {draft === null ? (
-          <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setDraft(text)}>
-            Edit
-          </Button>
-        ) : (
-          <>
-            <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-              Cancel
-            </Button>
-            <Button size="sm" variant="primary" loading={saving} onClick={() => void save()}>
-              Save
-            </Button>
-          </>
-        )}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        {...dragRef(`doc:${doc.id}`, doc.title)}
+        className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-2"
+      >
+        <h2 className="min-w-0 truncate text-md font-semibold text-fg">{doc.title}</h2>
+        {thing ? <StateLine state={thing.state} /> : null}
+        <span className="ml-auto shrink-0 text-xs text-faint">
+          {editable ? SAVED[save] : "Written in Reskin"}
+        </span>
       </div>
-      {draft !== null ? (
-        <Textarea
-          mono
-          autoFocus
-          aria-label={`${title} markdown`}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          className="min-h-0 flex-1 resize-none rounded-none border-0 px-6 py-4"
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "s") {
-              e.preventDefault();
-              void save();
-            }
-          }}
+      {file.data ? (
+        <DocEditor
+          project={project}
+          path={doc.path}
+          text={file.data.text}
+          editable={editable}
+          onSaveState={setSave}
+          onOpenDoc={(id) => navigate("design", ["doc", ...id.split("/")])}
         />
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto px-6 pt-5 pb-16">
-          {entry && entry.recipes.length > 0 ? (
-            <div className="mb-5 flex flex-wrap gap-1.5">
-              {entry.recipes.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => navigate("directions", key.split("/"))}
-                  className="flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-1 text-xs text-fg hover:border-accent"
-                >
-                  <small className="text-faint">
-                    {direction?.cards.find((c) => c.id === key.split("/")[0])?.title}
-                  </small>
-                  {direction?.recipes.find((r) => r.info.key === key)?.info.recipe.name ?? key}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {file.isLoading ? (
-            <Skeleton lines={8} className="p-0" />
-          ) : (
-            <Markdown>{stripFrontmatter(text)}</Markdown>
-          )}
-        </div>
+        <Skeleton lines={8} className="p-8" />
       )}
-    </>
+    </div>
   );
 }

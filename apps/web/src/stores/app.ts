@@ -6,6 +6,7 @@ export type AreaId =
   | "code"
   | "directions"
   | "releases"
+  | "testing"
   | "study"
   | "design"
   | "economy"
@@ -26,6 +27,7 @@ export const AREA_IDS: readonly AreaId[] = [
   "code",
   "directions",
   "releases",
+  "testing",
   "study",
   "design",
   "economy",

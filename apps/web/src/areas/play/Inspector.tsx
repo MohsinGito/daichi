@@ -10,11 +10,13 @@ import {
   uiScale,
 } from "@mosim/runtime";
 import { type ReactNode, useEffect, useState } from "react";
+import { dragRef } from "@/data/attach";
 import { Button, IconButton, Input, InspectorSection, NumberField, Select, Switch } from "@/kit";
 import { ExternalLink, Play, RotateCcw, Upload } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { nodeAt, patchContent, useContentFile, useFileOf } from "./link";
 import { RectPanel, SafeAreaRow } from "./RectPanel";
+import { refOfNode } from "./refs";
 
 const NONE = "__none";
 
@@ -125,6 +127,12 @@ export function Inspector(p: InspectorProps) {
   const [moment, setMoment] = useState<string>("");
 
   if (!node) return <p className="text-xs text-faint">This node isn't in its file any more.</p>;
+  // Each section's title drags the node into Ask Mosim, named by the section.
+  const ref = refOfNode({ file: p.file, pointer: p.pointer });
+  const head = (title: string) => <span {...dragRef(ref, `${p.name} · ${title}`)}>{title}</span>;
+  const actorItem = actorRef?.startsWith("kit/")
+    ? `component:${actorRef.slice(4)}`
+    : `actor:${actorRef}`;
 
   const patch = (ops: PatchOp[], label: string, group?: string) =>
     void patchContent(p.project, p.file, ops, label, group, true).catch(() => undefined);
@@ -240,7 +248,10 @@ export function Inspector(p: InspectorProps) {
         </div>
         <div className="flex items-center gap-2 text-xs">
           <span className="text-faint">{actorRef ? "Instance of" : "Type"}</span>
-          <span className="rounded-[var(--radius-small)] border border-line-2 bg-surface-2 px-1.5 font-mono text-2xs text-muted">
+          <span
+            {...(actorRef ? dragRef(actorItem, actorRef) : dragRef(ref, p.name))}
+            className="rounded-[var(--radius-small)] border border-line-2 bg-surface-2 px-1.5 font-mono text-2xs text-muted"
+          >
             {actorRef ? `actor:${actorRef}` : type}
           </span>
         </div>
@@ -248,6 +259,7 @@ export function Inspector(p: InspectorProps) {
 
       {isUi ? (
         <RectPanel
+          title={head("Rect")}
           rect={rect}
           live={toDesign(p.rect)}
           parent={toDesign(p.parentRect)}
@@ -262,7 +274,7 @@ export function Inspector(p: InspectorProps) {
           }
         />
       ) : (
-        <InspectorSection title="Transform">
+        <InspectorSection title={head("Transform")}>
           <div className="grid gap-2">
             <Field label="Position" bold={own("pos")}>
               {[0, 1].map((i) => (
@@ -331,7 +343,7 @@ export function Inspector(p: InspectorProps) {
       )}
 
       {type === "text" ? (
-        <InspectorSection title="Text">
+        <InspectorSection title={head("Text")}>
           <div className="grid gap-2">
             <Field label="Style">
               <Sel
@@ -371,7 +383,7 @@ export function Inspector(p: InspectorProps) {
         </InspectorSection>
       ) : null}
       {type === "slice" ? (
-        <InspectorSection title="Slice">
+        <InspectorSection title={head("Slice")}>
           <Field label="Slice">
             <Sel
               size="sm"
@@ -384,7 +396,7 @@ export function Inspector(p: InspectorProps) {
         </InspectorSection>
       ) : null}
       {type === "sprite" ? (
-        <InspectorSection title="Sprite">
+        <InspectorSection title={head("Sprite")}>
           <Field label="Image">
             <TextField
               mono
@@ -396,7 +408,7 @@ export function Inspector(p: InspectorProps) {
         </InspectorSection>
       ) : null}
       {type === "shape" ? (
-        <InspectorSection title="Shape">
+        <InspectorSection title={head("Shape")}>
           <div className="grid gap-2">
             <Field label="Shape">
               <Sel
@@ -429,7 +441,7 @@ export function Inspector(p: InspectorProps) {
         </InspectorSection>
       ) : null}
       {type === "stack" ? (
-        <InspectorSection title="Stack">
+        <InspectorSection title={head("Stack")}>
           <div className="grid gap-2">
             <Field label="Direction">
               <Sel
@@ -477,7 +489,7 @@ export function Inspector(p: InspectorProps) {
         </InspectorSection>
       ) : null}
 
-      <InspectorSection title="Bind">
+      <InspectorSection title={head("Bind")}>
         <div className="grid gap-2">
           <Field label="Bind">
             <TextField
@@ -507,7 +519,7 @@ export function Inspector(p: InspectorProps) {
       </InspectorSection>
 
       {type === "stack" || node.repeat ? (
-        <InspectorSection title="Repeat">
+        <InspectorSection title={head("Repeat")}>
           <div className="grid gap-2">
             <Field label="Each">
               <TextField
@@ -531,26 +543,22 @@ export function Inspector(p: InspectorProps) {
 
       {actorRef ? (
         <InspectorSection
-          title="Actor"
+          title={head("Actor")}
           actions={
             <Button
               size="sm"
               variant="ghost"
               icon={ExternalLink}
-              onClick={() =>
-                p.onOpenActor(
-                  actorRef.startsWith("kit/")
-                    ? `component:${actorRef.slice(4)}`
-                    : `actor:${actorRef}`,
-                )
-              }
+              onClick={() => p.onOpenActor(actorItem)}
             >
               Open
             </Button>
           }
         >
           <div className="grid gap-2">
-            <p className="font-mono text-xs text-muted">{actorRef}</p>
+            <p {...dragRef(actorItem, actorRef)} className="font-mono text-xs text-muted">
+              {actorRef}
+            </p>
             {instance ? (
               <>
                 <Field label="Tint" bold={own("tint")}>
@@ -643,7 +651,7 @@ export function Inspector(p: InspectorProps) {
       ) : null}
 
       {p.moments.length > 0 ? (
-        <InspectorSection title="Moments">
+        <InspectorSection title={head("Moments")}>
           <div className="flex items-center gap-1">
             <Sel
               size="sm"

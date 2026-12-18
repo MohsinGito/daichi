@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useArt, useProjectId, useSessions } from "@/data/project";
 import type { Task } from "@/generated/Task";
@@ -117,7 +118,10 @@ function Picture({ picture: p, approved }: { picture: TaskPicture; approved: boo
   const [w, h] = p.request.size ?? [1, 1];
   const label = p.name.replace(/\.[^.]+$/, "");
   return (
-    <li className="grid w-32 shrink-0 content-start gap-1.5">
+    <li
+      {...dragRef(`file:${p.image}`, p.name)}
+      className="grid w-32 shrink-0 content-start gap-1.5"
+    >
       <button
         type="button"
         onClick={() => openArt(p.request.id, p.image)}

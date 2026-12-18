@@ -651,6 +651,54 @@ pub fn shell_line(argv: &[String]) -> String {
         .join(" ")
 }
 
+/// A skill's `SKILL.md` frontmatter.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct SkillMeta {
+    name: Option<String>,
+    description: String,
+}
+
+/// The guide with Mosim's skills listed after it, for CLIs that can't load skills from a folder
+/// (Codex, Antigravity): each skill's name, when to load it and its `SKILL.md`, the list the
+/// other CLIs build themselves from the same files.
+#[must_use]
+pub fn with_skills(launch: &Launch) -> String {
+    let mut out = launch.system.trim().to_owned();
+    let Some(dir) = launch.agent_dir.as_ref().map(|d| d.join("skills")) else {
+        return out;
+    };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return out;
+    };
+    let mut lines: Vec<String> = entries
+        .flatten()
+        .filter_map(|e| {
+            let file = e.path().join("SKILL.md");
+            let text = std::fs::read_to_string(&file).ok()?;
+            let (meta, _) = crate::util::parse_frontmatter::<SkillMeta>(&text).ok()?;
+            Some(format!(
+                "- `{}`: {} (`{}`)",
+                meta.name?,
+                meta.description.trim(),
+                file.display()
+            ))
+        })
+        .collect();
+    if lines.is_empty() {
+        return out;
+    }
+    lines.sort();
+    if !out.is_empty() {
+        out.push_str("\n\n");
+    }
+    out.push_str(
+        "# Skills\nMosim's skills for this game. Read a skill's whole `SKILL.md` before working on what it covers.\n",
+    );
+    out.push_str(&lines.join("\n"));
+    out
+}
+
 /// Shortens tool output for the transcript.
 #[must_use]
 pub fn clip(text: &str, max: usize) -> String {
@@ -659,4 +707,35 @@ pub fn clip(text: &str, max: usize) -> String {
     }
     let cut: String = text.chars().take(max).collect();
     format!("{cut}…")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn skills_follow_the_guide() {
+        let dir = tempfile::tempdir().unwrap();
+        let look = dir.path().join("skills/direction-look");
+        std::fs::create_dir_all(&look).unwrap();
+        std::fs::write(
+            look.join("SKILL.md"),
+            "---\nname: direction-look\ndescription: \"Look direction.\"\n---\n\nbody",
+        )
+        .unwrap();
+        let launch = Launch {
+            system: "guide".into(),
+            agent_dir: Some(dir.path().to_path_buf()),
+            ..Launch::default()
+        };
+        let text = with_skills(&launch);
+        assert!(text.starts_with("guide\n\n# Skills"));
+        assert!(text.contains("- `direction-look`: Look direction. ("));
+        // No skills folder: the guide alone.
+        let bare = Launch {
+            system: "guide".into(),
+            ..Launch::default()
+        };
+        assert_eq!(with_skills(&bare), "guide");
+    }
 }

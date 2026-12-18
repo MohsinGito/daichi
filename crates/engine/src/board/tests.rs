@@ -132,24 +132,3 @@ fn mockup_picks_show_in_the_status_line() {
         "{line}"
     );
 }
-
-#[test]
-fn part_keys_round_trip_and_refuse_bad_ids() {
-    assert_eq!(part_key("features/pets"), "design:features/pets");
-    assert_eq!(part_doc("design:features/pets"), Some("features/pets"));
-    assert_eq!(
-        part_of(".mosim/design/parts/features--pets/items/a.json").as_deref(),
-        Some("design:features/pets")
-    );
-    assert_eq!(part_of(".mosim/design/board/items/a.json"), None);
-    for bad in [
-        "design:",
-        "design:../x",
-        "design:/x",
-        "design:a//b",
-        "design:a--b",
-        "design:a b",
-    ] {
-        assert_eq!(part_doc(bad), None, "{bad}");
-    }
-}

@@ -20,6 +20,8 @@ const WORK: &[&str] = &[
     // Art requests with their references and tries; the image used is copied into the game or
     // `design/art/`.
     "art/",
+    // Test runs: what agents found while playing the game.
+    "tests/",
     // A character's rigging work: film frames, ask sheets, checks, cut and stack previews, crops,
     // region maps.
     "characters/*/rig/film/",

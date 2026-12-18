@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId, usePublish } from "@/data/project";
 import type { AccountKind } from "@/generated/AccountKind";
@@ -57,6 +58,9 @@ function argsText(step: StepSpec): string {
     .join(" · ");
 }
 
+/** A publish run's folder (`run.json`, `log.txt`), project-relative. */
+const runDir = (id: string) => `.mosim/local/build/publish/${id}`;
+
 /**
  * Publish (doc 16): the target's pipeline (agent-written), its accounts, Publish… (plan,
  * preview, confirm, live run), and recent runs with Retry from the step that failed.
@@ -111,6 +115,7 @@ export function PublishPage({
     );
   }
   const pipeline = entry.pipeline;
+  const file = `.mosim/build/publish/${target.id}.publish.json`;
   const errors = entry.problems.filter((p) => p.level === "error");
   const kinds = new Map(state.accounts.map((k) => [k.id, k]));
 
@@ -118,8 +123,8 @@ export function PublishPage({
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-5 overflow-auto p-5">
       <div className="grid content-start gap-5">
         <Section
-          title="Pipeline"
-          description={`.mosim/build/publish/${target.id}.publish.json · written by an agent, yours to edit`}
+          title={<span {...dragRef(`file:${file}`, "Publish pipeline")}>Pipeline</span>}
+          description={`${file} · written by an agent, yours to edit`}
           actions={
             <div className="flex items-center gap-3">
               <AskMosimLink label="Write publish pipeline" />
@@ -138,7 +143,11 @@ export function PublishPage({
         >
           <Card className="grid gap-1 px-3 py-2">
             {pipeline.steps.map((s, i) => (
-              <div key={JSON.stringify(s)} className="flex min-h-7 items-start gap-2 text-sm">
+              <div
+                key={JSON.stringify(s)}
+                className="flex min-h-7 items-start gap-2 text-sm"
+                {...dragRef(spotRef(file, `/steps/${i}`), s.label ?? s.use)}
+              >
                 <span className="w-5 shrink-0 text-right text-faint">{i + 1}</span>
                 <span className="grid min-w-0 flex-1">
                   <span className="flex items-center gap-2">
@@ -176,6 +185,10 @@ export function PublishPage({
                   type="button"
                   key={r.id}
                   onClick={() => setSelected(r.id)}
+                  {...dragRef(
+                    `file:${runDir(r.id)}`,
+                    `${r.preview ? "Preview" : "Publish"} ${r.id}`,
+                  )}
                   className={cn(
                     "flex items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-left text-sm hover:bg-surface-3",
                     shown?.id === r.id && "bg-surface-3",
@@ -299,7 +312,10 @@ function RunView({ run, log }: { run: PublishRun; log: string[] | undefined }) {
   const steam = failedStep?.detail?.includes("Steam Guard");
   return (
     <Card className="grid gap-3 p-3">
-      <div className="flex items-center gap-2">
+      <div
+        className="flex items-center gap-2"
+        {...dragRef(`file:${runDir(run.id)}`, `${run.preview ? "Preview" : "Publish"} ${run.id}`)}
+      >
         <Dot tone={runTone(run)} live={run.status === "running"} />
         <span className="font-semibold">
           {run.preview ? "Preview" : "Publish"} · {run.status}
@@ -344,8 +360,12 @@ function RunView({ run, log }: { run: PublishRun; log: string[] | undefined }) {
         </div>
       ) : null}
       <div className="grid gap-1.5">
-        {run.steps.map((s) => (
-          <div key={s.index} className="flex items-start gap-2 text-sm">
+        {run.steps.map((s, i) => (
+          <div
+            key={s.index}
+            className="flex items-start gap-2 text-sm"
+            {...dragRef(spotRef(`${runDir(run.id)}/run.json`, `/steps/${i}`), s.text.slice(0, 48))}
+          >
             <Dot tone={stepTone(s.status)} live={s.status === "running"} className="mt-1.5" />
             <span className="grid min-w-0 flex-1">
               <span className={cn(s.status === "skipped" && "text-faint")}>{s.text}</span>
@@ -807,7 +827,10 @@ export function CiSection() {
         </div>
       }
     >
-      <Card className="px-3 py-2 text-sm text-muted">
+      <Card
+        className="px-3 py-2 text-sm text-muted"
+        {...(state?.ci ? dragRef("file:.github/workflows/mosim.yml", "mosim.yml") : {})}
+      >
         {state?.ci ? (
           <>
             <span className="font-mono">.github/workflows/mosim.yml</span> exists. Repository

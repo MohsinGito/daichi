@@ -248,8 +248,7 @@ const SOURCES: Source[] = [
         stamp: `${d.title}\n${d.status}\n${d.words}`,
         at: d.path,
       })),
-    // Its folder, where its tile is (a loose doc is on the first page).
-    open: (id) => useApp.getState().navigate("design", [id.split("/").slice(0, -1)[0] ?? "game"]),
+    open: (id) => useApp.getState().navigate("design", ["doc", ...id.split("/")]),
   },
 ];
 
