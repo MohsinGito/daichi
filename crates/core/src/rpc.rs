@@ -433,6 +433,10 @@ rpc_table! {
     "intake.forget" => intake_forget(IntakeGameParams) -> mosim_intake::IntakeState;
     "intake.install" => intake_install(IntakeInstallParams) -> mosim_intake::IntakeState;
     "study.page" => study_page(StudyPageParams) -> mosim_intake::study::catalog::GamePage;
+    "play.start" => play_start(crate::daemon::play::PlayStartParams) -> mosim_intake::play::PlayState;
+    "play.state" => play_state(crate::daemon::play::PlayGameParams) -> Option<mosim_intake::play::PlayState>;
+    "play.note" => play_note(crate::daemon::play::PlayNoteParams) -> mosim_intake::play::PlayState;
+    "play.stop" => play_stop(crate::daemon::play::PlayGameParams) -> Option<mosim_intake::play::PlayState>;
     "study.items" => study_items(StudyItemsParams) -> mosim_intake::study::catalog::ItemPage;
     "fetch.ways" => fetch_ways(Empty) -> Vec<mosim_intake::fetch::WayInfo>;
     "fetch.check" => fetch_check(Empty) -> Vec<mosim_intake::fetch::WayInfo>;

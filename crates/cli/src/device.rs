@@ -27,6 +27,28 @@ pub enum DeviceCommand {
         #[arg(long)]
         level: Option<String>,
     },
+    /// A screenshot of the device; prints its file and size (the pixels tap and swipe use).
+    Shot {
+        device: String,
+        /// The folder it goes in (default: your scratch folder).
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+    },
+    /// Taps the screen at x, y (pixels of a shot).
+    Tap { device: String, x: u32, y: u32 },
+    /// Drags from x1, y1 to x2, y2 (pixels of a shot): scrolls, swipes, drags.
+    Swipe {
+        device: String,
+        x1: u32,
+        y1: u32,
+        x2: u32,
+        y2: u32,
+        /// How long the drag takes.
+        #[arg(long, default_value_t = 300)]
+        ms: u32,
+    },
+    /// Types text into the field that has focus.
+    Type { device: String, text: String },
 }
 
 use mosim_engine::util::ascii_slug as slug;
@@ -139,7 +161,66 @@ pub fn cmd_device(args: &ProjectArgs, command: DeviceCommand) -> Result<bool> {
             }
             Ok(true)
         }
+        DeviceCommand::Shot { device, out } => {
+            let device = resolve(&device)?;
+            let dir = out
+                .or_else(|| std::env::var_os("MOSIM_SCRATCH").map(std::path::PathBuf::from))
+                .unwrap_or_else(|| std::env::temp_dir().join("mosim-shots"));
+            let plugin = mosim_build::platform::get(device.platform)
+                .ok_or_else(|| anyhow::anyhow!("no platform for {}", device.id))?;
+            let ctx = devices::ActionCtx {
+                device: &device,
+                target: None,
+                artifact: None,
+                media_dir: &dir,
+                dev_url: None,
+            };
+            let done = plugin.action(&ctx, devices::DeviceAction::Shot)?;
+            let file = done
+                .file
+                .ok_or_else(|| anyhow::anyhow!("{}", done.message))?;
+            match png_size(&file) {
+                Some((w, h)) => println!("{} ({w}x{h})", file.display()),
+                None => println!("{}", file.display()),
+            }
+            Ok(true)
+        }
+        DeviceCommand::Tap { device, x, y } => touch(&device, &devices::Input::Tap { x, y }),
+        DeviceCommand::Swipe {
+            device,
+            x1,
+            y1,
+            x2,
+            y2,
+            ms,
+        } => touch(
+            &device,
+            &devices::Input::Swipe {
+                from: (x1, y1),
+                to: (x2, y2),
+                ms,
+            },
+        ),
+        DeviceCommand::Type { device, text } => touch(&device, &devices::Input::Text(text)),
     }
+}
+
+fn touch(device: &str, input: &devices::Input) -> Result<bool> {
+    let device = resolve(device)?;
+    let plugin = mosim_build::platform::get(device.platform)
+        .ok_or_else(|| anyhow::anyhow!("no platform for {}", device.id))?;
+    plugin.input(&device, input)?;
+    println!("ok");
+    Ok(true)
+}
+
+/// A PNG's width and height, from its header.
+fn png_size(file: &std::path::Path) -> Option<(u32, u32)> {
+    let head = std::fs::read(file).ok()?;
+    let word = |at: usize| Some(u32::from_be_bytes(head.get(at..at + 4)?.try_into().ok()?));
+    head.starts_with(b"\x89PNG")
+        .then_some(())
+        .and(Some((word(16)?, word(20)?)))
 }
 
 /// `E game  TypeError: reward is undefined  at src/shop.ts:118`.

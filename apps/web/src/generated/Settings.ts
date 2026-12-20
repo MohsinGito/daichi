@@ -4,6 +4,7 @@ import type { AuthoringStyle } from "./AuthoringStyle";
 import type { BudgetAction } from "./BudgetAction";
 import type { Budgets } from "./Budgets";
 import type { Media } from "./Media";
+import type { Play } from "./Play";
 
 export type Settings = { 
 /**
@@ -15,7 +16,11 @@ agents: Agents,
  * Who makes pictures, video and sound (Settings · Agent): an agent, or Mosim calling a
  * service directly with the user's key.
  */
-media: Media, budgets: Budgets, 
+media: Media, 
+/**
+ * Who plays a game Study films (Settings · Agent › Play).
+ */
+play: Play, budgets: Budgets, 
 /**
  * Commit the work when a Review task is accepted (never pushes).
  */

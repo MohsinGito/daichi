@@ -161,6 +161,15 @@ their source) are worth a section: Design weighs them.
   downloaded a lot) gives them up only on a rooted phone: `adb exec-out "su 0 tar -cf - -C
   /data/data/<package> files" | tar -xf - -C <source>/device/private/<package>`. A game fetches a
   thing when it first shows it; what it never showed isn't there yet.
+- `mosim ref play <game> [--minutes 60]`: plays the game open on a phone (`ref phone open` first) and
+  films it, sound and all, into the game's clips (`media/clips/play-NN.mp4`, one per thing tried; a
+  strip of each at a frame a second in `play/strips/`, to watch). Settings · Agent › Play says who plays.
+  **Agent**: you do; it prints how: look with `mosim device shot <device>`, act with `mosim device
+  tap|swipe|type`, and before each new thing `--note "what you try"`. **Direct**: a model plays (it
+  reads `play/playbook.md` (write it first: what the game is, how it plays, what not to touch, like
+  purchases) and `play/lessons.md`), and the command waits; it returns when the player is stuck: get it
+  going, add a line to `lessons.md` (the mistake, and what to do instead), and run it again. Notes of
+  what was tried: `play/notes.md`. `--stop` ends it. Never buy or spend real money.
 - Tables: `mosim ref table <T>`, `mosim ref sql "select … from \"TbItem\""`, `mosim ref find <word>`,
   `mosim ref uses <value>`, `mosim ref digest <slug>`.
 - `mosim ref spine <file|folder>`: when a game's Spine skeletons are 3.8 binaries (`.skel` whose first
@@ -179,7 +188,8 @@ their source) are worth a section: Design weighs them.
 - `in/` and `raw/` can be huge. The study keeps one copy of the app (`in/`), what it unpacks to
   (`raw/extracted/`) and what the page shows or cites. Working copies, cut-up files and videos you download
   to look at go in `$MOSIM_SCRATCH`, which Mosim empties a few hours after the session stops.
-- `mosim doctor` checks the tools intake uses; `--install` sets up the research Python.
+- `mosim doctor` checks the tools intake uses; `--install` sets up the research Python, `--install <tool>`
+  installs that one (`midscene`, for Direct play).
 
 ### Finishing
 

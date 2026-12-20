@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use super::sdk::{self, Sdk};
 use crate::devices::{
-    ActionCtx, ActionOutcome, Device, DeviceAction, DeviceKind, DeviceState, DeviceStats, LogLevel,
-    LogLine,
+    ActionCtx, ActionOutcome, Device, DeviceAction, DeviceKind, DeviceState, DeviceStats, Input,
+    LogLevel, LogLine,
 };
 use crate::target::{PlatformId, Target};
 use crate::{Error, Result, logs, now_ms};
@@ -576,6 +576,66 @@ pub fn action(ctx: &ActionCtx<'_>, action: DeviceAction) -> Result<ActionOutcome
 }
 
 const RECORDING: &str = "/sdcard/mosim-recording.mp4";
+
+/// A tap, swipe or typing on the phone (`adb shell input`), in screen pixels.
+pub fn input(device: &Device, input: &Input) -> Result<()> {
+    let serial = serial_of(device)?;
+    let args: Vec<String> = match input {
+        Input::Tap { x, y } => vec!["tap".into(), x.to_string(), y.to_string()],
+        Input::Swipe { from, to, ms } => vec![
+            "swipe".into(),
+            from.0.to_string(),
+            from.1.to_string(),
+            to.0.to_string(),
+            to.1.to_string(),
+            ms.to_string(),
+        ],
+        // The phone's shell reads the line: quote it, and `input text` takes `%s` for a space.
+        Input::Text(text) => vec![
+            "text".into(),
+            format!("'{}'", text.replace('\'', "'\\''").replace(' ', "%s")),
+        ],
+    };
+    let mut all = vec!["shell", "input"];
+    all.extend(args.iter().map(String::as_str));
+    let (ok, text) = adb_on(serial, &all)?;
+    if ok && !text.contains("Exception") {
+        Ok(())
+    } else {
+        Err(Error::Invalid(format!("adb input: {}", text.trim())))
+    }
+}
+
+/// Films the phone with scrcpy: no window and no control, about 720p at 3 Mbit/s, a keyframe
+/// every 2 s (pieces cut cleanly), and the apps' own sound, so the phone's volume doesn't matter
+/// (Android 13+; older phones film without sound). `screenrecord` stops at 3 minutes and has no
+/// sound.
+pub fn record(device: &Device, file: &Path) -> Result<std::process::Child> {
+    let serial = serial_of(device)?;
+    let (bin, _) = sdk::scrcpy().ok_or_else(|| {
+        Error::Invalid("Filming needs scrcpy: install it in Setup › Toolchains".into())
+    })?;
+    let mut cmd = Command::new(bin);
+    cmd.args([
+        "-s",
+        serial,
+        "--no-window",
+        "--no-control",
+        "--audio-source=playback",
+        "--max-size=1600",
+        "--video-bit-rate=3M",
+        "--video-codec-options=i-frame-interval=2",
+    ])
+    .arg(format!("--record={}", file.display()))
+    .stdin(Stdio::null())
+    .stdout(Stdio::null())
+    .stderr(Stdio::null());
+    if let Some(adb) = sdk::adb() {
+        cmd.env("ADB", adb);
+    }
+    cmd.spawn()
+        .map_err(|e| Error::Invalid(format!("scrcpy: {e}")))
+}
 
 fn file_name(p: &Path) -> String {
     p.file_name()

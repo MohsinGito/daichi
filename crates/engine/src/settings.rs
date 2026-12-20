@@ -31,6 +31,8 @@ pub struct Settings {
     /// Who makes pictures, video and sound (Settings · Agent): an agent, or Mosim calling a
     /// service directly with the user's key.
     pub media: Media,
+    /// Who plays a game Study films (Settings · Agent › Play).
+    pub play: Play,
     pub budgets: Budgets,
     /// Commit the work when a Review task is accepted (never pushes).
     pub commit_on_accept: bool,
@@ -149,6 +151,33 @@ impl Media {
     }
 }
 
+/// How a game Study films gets played.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum PlayWay {
+    /// The study agent plays it itself, looking and tapping with `mosim device`.
+    #[default]
+    Agent,
+    /// Midscene plays it with a model that reads pictures, at an address; the study agent helps
+    /// when it is stuck.
+    Direct,
+}
+
+/// Who plays (Settings · Agent › Play). The model fields are Midscene's: any OpenAI-style
+/// address, the model's name there, and its family (`qwen3.6`, `gemini`, `gpt-5`…). Its key is
+/// the `play` key.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Play {
+    pub way: PlayWay,
+    /// `http://localhost:8000/v1`.
+    pub address: String,
+    pub model: String,
+    pub family: String,
+}
+
 /// How content briefs ask agents to write game code.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
@@ -174,6 +203,7 @@ impl Default for Settings {
         Self {
             agents: Agents::default(),
             media: Media::default(),
+            play: Play::default(),
             budgets: Budgets::default(),
             commit_on_accept: false,
             auto_build: false,

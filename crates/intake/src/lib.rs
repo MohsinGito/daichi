@@ -31,6 +31,7 @@ pub mod feelref;
 pub mod fetch;
 pub mod jobs;
 pub mod media;
+pub mod play;
 pub mod sources;
 pub mod stamp;
 pub mod state;

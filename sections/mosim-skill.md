@@ -91,7 +91,9 @@ The rail on the left, top to bottom:
   characters, what wasn't found, and Bring to my game. **See all** lists everything it has (characters,
   screens, art, clips, sounds, docs, tables, timings) with search and filters. Games, sections,
   characters, tables, files and any part of the page (a drawing, a fact, a verdict, a number) drag into the
-  chat; you get what was learned and where.
+  chat; you get what was learned and where. A game open on a phone can be **played and filmed** into its
+  clips (`mosim ref play`; a bar on its page while it plays, with Stop). Who plays is Settings · Agent ›
+  **Play**: the study agent itself, or (Direct) a model that reads pictures, at an address the user gives.
 - **Design**: what the game is. **Home** is the game's page: the whole game in the order a player lives it,
   one chapter per stop, with what is built, being built or only designed, and **checks** for the user (one
   thing to play, what to look for, **Looks right** or **Something's off**; what is off comes to an agent with

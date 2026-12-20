@@ -8,6 +8,8 @@ import type { KeyInfo } from "@/generated/KeyInfo";
 import type { Media } from "@/generated/Media";
 import type { MediaPick } from "@/generated/MediaPick";
 import type { MediaWay } from "@/generated/MediaWay";
+import type { Play } from "@/generated/Play";
+import type { PlayWay } from "@/generated/PlayWay";
 import type { Role } from "@/generated/Role";
 import { Badge, Button, Card, Dialog, HarnessLogo, Input, Segmented, Select } from "@/kit";
 import { Trash2 } from "@/kit/icons";
@@ -26,6 +28,30 @@ const WAYS: { value: MediaWay; label: string; hint: string }[] = [
     label: "Direct",
     hint: "Mosim calls the service with your key (for images, the coding agent asks it)",
   },
+];
+
+const PLAY_WAYS: { value: PlayWay; label: string; hint: string }[] = [
+  { value: "agent", label: "Agent", hint: "The study agent plays the game itself" },
+  {
+    value: "direct",
+    label: "Direct",
+    hint: "A model that reads pictures plays it (Midscene); the study agent helps when it is stuck",
+  },
+];
+
+/** The kinds of model Midscene can play with (its `MIDSCENE_MODEL_FAMILY`). */
+const PLAY_KINDS: [string, ...string[]] = [
+  "qwen3.6",
+  "qwen3.5",
+  "qwen3-vl",
+  "qwen2.5-vl",
+  "gemini",
+  "gpt-5",
+  "doubao-seed",
+  "doubao-vision",
+  "vlm-ui-tars",
+  "glm-v",
+  "auto-glm",
 ];
 
 /** One job: its name, Agent or Direct, who does it, the model, and one status or button. */
@@ -59,7 +85,7 @@ export function Agent() {
   const harnesses = useRpc("harness.list", {});
   const providers = useRpc("gen.providers", {});
   const keys = useRpc("keys.state", {});
-  const [keyFor, setKeyFor] = useState<GenProvider | null>(null);
+  const [keyFor, setKeyFor] = useState<KeyFor | null>(null);
   if (!settings) return null;
   const list = harnesses.data ?? [];
   const keyOf = (name: string) => keys.data?.keys.find((k) => k.name === name);
@@ -198,6 +224,12 @@ export function Agent() {
             />
           );
         })}
+        <PlayRow
+          play={settings.play}
+          onChange={(patch) => void save({ play: { ...settings.play, ...patch } })}
+          hasKey={keyOf("play")?.set ?? false}
+          onKey={() => setKeyFor({ key: "play", label: "Play model" })}
+        />
       </Card>
       <div className="flex justify-end pt-2">
         <Button
@@ -218,6 +250,82 @@ export function Agent() {
     </>
   );
 }
+
+/** Who plays a game Study films: the study agent, or a model at an address through Midscene. */
+function PlayRow({
+  play,
+  onChange,
+  hasKey,
+  onKey,
+}: {
+  play: Play;
+  onChange: (patch: Partial<Play>) => void;
+  hasKey: boolean;
+  onKey: () => void;
+}) {
+  const ways = (
+    <Segmented
+      size="sm"
+      label="Play: who plays"
+      value={play.way}
+      onChange={(way) => onChange(play.family ? { way } : { way, family: PLAY_KINDS[0] })}
+      options={PLAY_WAYS}
+      className="w-full"
+    />
+  );
+  if (play.way === "agent") {
+    return (
+      <JobRow
+        title="Play"
+        ways={ways}
+        who={<span className="text-xs text-faint">The study agent plays</span>}
+      />
+    );
+  }
+  const kinds =
+    PLAY_KINDS.includes(play.family) || !play.family ? PLAY_KINDS : [play.family, ...PLAY_KINDS];
+  return (
+    <JobRow
+      title="Play"
+      ways={ways}
+      who={
+        <TextCommit
+          mono
+          value={play.address}
+          placeholder="http://localhost:8000/v1"
+          className="w-full"
+          onCommit={(address) => onChange({ address: address.trim() })}
+        />
+      }
+      model={
+        <div className="flex max-w-96 items-center gap-2">
+          <TextCommit
+            value={play.model}
+            placeholder="Model"
+            className="min-w-0 flex-1"
+            onCommit={(model) => onChange({ model: model.trim() })}
+          />
+          <Select
+            size="sm"
+            label="Kind of model"
+            value={play.family || PLAY_KINDS[0]}
+            onChange={(family) => onChange({ family })}
+            options={kinds.map((k) => ({ value: k, label: k }))}
+            className="w-32"
+          />
+        </div>
+      }
+      end={
+        <Button size="sm" variant={hasKey ? "ghost" : "primary"} onClick={onKey}>
+          {hasKey ? "Change key" : "Add key"}
+        </Button>
+      }
+    />
+  );
+}
+
+/** A key the dialog sets: its name and what it is for. */
+type KeyFor = { key: string; label: string };
 
 /** The model a service uses: a dropdown of what its service lists live (OpenRouter's video
  * models), else a typed name with the default as its placeholder. */
@@ -273,7 +381,7 @@ function KeyDialog({
   onClose,
   onSaved,
 }: {
-  provider: GenProvider | null;
+  provider: KeyFor | null;
   info: KeyInfo | undefined;
   onClose: () => void;
   onSaved: () => void;

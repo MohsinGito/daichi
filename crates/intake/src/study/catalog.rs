@@ -185,6 +185,10 @@ pub struct GamePage {
     pub problems: Vec<String>,
     /// Skip / Idea / Copy per area (filled when asked for).
     pub picks: Vec<PickRow>,
+    /// The game played and filmed (`mosim ref play`), from any part's `play/state.json`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub play: Option<crate::play::PlayState>,
     #[ts(type = "number")]
     pub stamp: u64,
 }
@@ -343,6 +347,7 @@ impl Catalog {
             counts,
             problems: saved.problems,
             picks: Vec::new(),
+            play: play_of(project, &parts),
             stamp,
         };
         Self {
@@ -459,12 +464,20 @@ fn counts<'a>(items: impl Iterator<Item = &'a StudyItem>) -> Vec<KindCount> {
         .collect()
 }
 
+/// The game's play, from whichever of its parts it was filmed into.
+fn play_of(project: &Project, parts: &[&Source]) -> Option<crate::play::PlayState> {
+    parts
+        .iter()
+        .find_map(|p| crate::play::read(&sources::reference_dir(project).join(&p.id)))
+}
+
 /// Folders of a part that hold no things to show: what was brought in as it came, indexes,
-/// raw video frames, step stamps, and the study's own files (they are the page).
+/// raw video frames, step stamps, the study's own files (they are the page), and a play's
+/// working files (its pieces are clips).
 fn skipped(rel: &str) -> bool {
     matches!(
         rel,
-        "in" | "index" | "media/frames" | "raw/.steps" | "study"
+        "in" | "index" | "media/frames" | "raw/.steps" | "study" | "play"
     )
 }
 

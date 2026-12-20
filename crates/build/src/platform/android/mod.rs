@@ -25,7 +25,7 @@ use crate::builder::Step;
 use crate::capabilities::CodeFacts;
 use crate::checks::{BuildCheck, CheckLevel};
 use crate::devices::{
-    ActionCtx, ActionOutcome, Device, DeviceAction, DeviceKind, DeviceStats, LogLine, RunCtx,
+    ActionCtx, ActionOutcome, Device, DeviceAction, DeviceKind, DeviceStats, Input, LogLine, RunCtx,
 };
 use crate::doctor::{FixAction, ReadyRow, ReadyStatus};
 use crate::report::{AssetGroup, BuildReport, FileSize};
@@ -590,6 +590,14 @@ impl Platform for AndroidPlatform {
 
     fn action(&self, ctx: &ActionCtx<'_>, action: DeviceAction) -> Result<ActionOutcome> {
         adb::action(ctx, action)
+    }
+
+    fn input(&self, device: &Device, input: &Input) -> Result<()> {
+        adb::input(device, input)
+    }
+
+    fn record(&self, device: &Device, file: &Path) -> Result<std::process::Child> {
+        adb::record(device, file)
     }
 
     fn follow_logs(&self, device: &Device, target: &Target) -> Option<LogFollow> {
