@@ -2,7 +2,7 @@
   "$schema": "https://mosim.dev/schema/section.json",
   "id": "testing",
   "name": "Testing",
-  "description": "Testing: the user hands over the game and says what to test; a plan agent splits it into small tests, play agents play them through the night and save each problem with a picture, a sort agent checks each problem and plans the fixes, and fix agents make them one by one.",
+  "description": "Testing: the user hands over the game and says what to test; a plan agent splits it into small tests, play agents play them through the night and save each problem with a picture, a sort agent checks each problem and plans the fixes, and fix agents make them, one per lane at a time.",
   "makes": "",
   "shows": "Testing",
   "icon": "bug",
@@ -24,7 +24,7 @@
     },
     "sort": {
       "name": "Plan the fixes",
-      "description": "Check each problem found against the game plan and the game: sort it a real bug, meant to be, couldn't repeat or needs you, then write the fix plan, one file per fix in the order they go.",
+      "description": "Check each problem found against the game plan and the game: sort it a real bug, meant to be, couldn't repeat or needs you, then write the fix plan, one file per fix in the order they go, each in a lane (the part of the game it changes).",
       "brief": [],
       "content": false
     },

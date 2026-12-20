@@ -442,3 +442,59 @@ fn scene_piece_on_its_own_part_is_placed_once() {
     );
     assert_eq!(image(), kept);
 }
+
+#[test]
+fn bake_tracks_masks_and_does_not_publish_after_cancellation() {
+    use mosim_engine::{anim_tool, game_rig};
+    if !anim_tool::available() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let project =
+        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+    anim::create(&project, "wren", "blob", None, None).unwrap();
+    let character = project.meta_dir().join("characters/wren");
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/tests/fixtures/wren");
+    let mut body: Value = fsutil::read_json(&src.join("body.json")).unwrap();
+    body["pieces"][1]["tint"] = json!("masks/face.png");
+    std::fs::create_dir_all(character.join("masks")).unwrap();
+    std::fs::create_dir_all(character.join("parts")).unwrap();
+    for file in ["body.png", "face.png"] {
+        std::fs::copy(
+            src.join("parts").join(file),
+            character.join("parts").join(file),
+        )
+        .unwrap();
+    }
+    let mask = character.join("masks/face.png");
+    std::fs::copy(src.join("parts/face.png"), &mask).unwrap();
+    fsutil::write_json(&character.join("body.json"), &body).unwrap();
+    characters::register(&project, "wren").unwrap();
+    let path = game_rig::path(&project, "wren");
+    let before = std::fs::read(&path).unwrap();
+    let rig: Value = serde_json::from_slice(&before).unwrap();
+    assert!(rig["atlas"]["regions"]["masks/face.png"].is_array());
+    assert_eq!(
+        characters::game_copy(&project, "wren"),
+        Some(game_rig::GameCopy::Current)
+    );
+    std::fs::copy(src.join("parts/body.png"), &mask).unwrap();
+    assert_eq!(
+        characters::game_copy(&project, "wren"),
+        Some(game_rig::GameCopy::Behind)
+    );
+    let active = std::cell::Cell::new(0);
+    let _ = anim_tool::rebake_if_needed(&project, "wren", || {
+        active.set(active.get() + 1);
+        active.get() <= 2
+    });
+    assert!(active.get() > 2);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    characters::unregister(&project, "wren").unwrap();
+    assert!(
+        anim_tool::rebake_if_needed(&project, "wren", || true)
+            .unwrap()
+            .is_none()
+    );
+    assert!(!path.exists());
+}

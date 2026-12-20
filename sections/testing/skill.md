@@ -8,7 +8,7 @@ description: Load when planning, playing or fixing a test run in `.mosim/tests/`
 The user hands over the game and says what to test. A **plan** agent splits that into small tests, **play**
 agents play them one after another (often through the night, up to 10 at once), then a **sort** agent checks
 each problem they found and writes the fix plan, and the user presses **Start fixing**, which starts **fix**
-agents one by one, one per fix, in order. Mosim starts the agents and shows what you save, as you save it, on
+agents, one per fix, in order: one at a time within a lane, and as many lanes at once as the user allows. Mosim starts the agents and shows what you save, as you save it, on
 a map: goals → tests → the problems each found → the fixes. You do the testing.
 
 How to play the running game (real taps, pictures, its state, Scenarios) is in the `mosim-test` skill.
@@ -20,7 +20,7 @@ How to play the running game (real taps, pictures, its state, Scenarios) is in t
 - **Nobody is there to answer.** Never ask the user and wait. Decide, write your guess down, go on. If
   something can't be tested, say why in the test's notes and end.
 - **Play and sort agents never change the game.** They write only inside the run's folder. That is what makes
-  several at a time safe. Only fix agents change the game, one at a time.
+  several at a time safe. Only fix agents change the game, one per lane at a time.
 
 ## The run's folder
 
@@ -115,14 +115,22 @@ title: The shop shows every price
 follows: Shop › "Prices are always shown"     # what it follows in the game plan
 careful: The coin counter reads the same list.  # what else it could change
 retest: 03-shop, 07-buy-a-hat                   # tests to play again after it
+lane: shop                                      # the part of the game it changes
 ---
 Give the hat its price in the shop list, and size its picture to its box.
 ```
 
 Group by part of the game: one fix per screen, system or feature, taking all the related bugs there, so the
 agent fixing it sees the whole picture. Even a big round comes to about 20 to 25 fixes, a small one to fewer.
-Fixes go one at a time, each changing the game, so order them so one doesn't undo another: the ones others
-build on first. When you plan again, fixes not started yet are yours to merge or rewrite: delete the files you
+Fixes go in order, each changing the game, so order them so one doesn't undo another: the ones others
+build on first.
+
+**Lanes** let fixes go at the same time. Give each fix a `lane:`, a short name for the part of the game it
+changes (`hotel`, `fight`, `map`, `sound`). Fixes in one lane go one after another, in order; fixes in different
+lanes may be made at the same time, in the same game folder. So put two fixes in one lane when they change the
+same files or systems (a shared kit, the fight engine, a layout both use), or when one needs the other done
+first. A fix that changes the whole game (the UI kit, screen fit, server calls) takes a lane with whatever builds
+on it. When unsure, share a lane: a wrong shared lane only costs time, a wrong split can break both fixes. When you plan again, fixes not started yet are yours to merge or rewrite: delete the files you
 merge away and point their problems' `fix:` at the new fix. Fixes already made or being made stay as they are.
 
 ## Fixing
@@ -130,4 +138,5 @@ merge away and point their problems' `fix:` at the new fix. Fixes already made o
 A fix agent gets one fix and its problems sorted `bug`. Fix each in the game, play its steps again, and play
 the tests under `retest` to be sure nothing else broke. Set each problem's `status:` to `fixed` or
 `still there`, with a line saying what you changed or why it is still there, and add a short `## Notes` to the
-fix: what you changed, what playing again showed.
+fix: what you changed, what playing again showed. Fixes of other lanes may be made at the same time: change
+only what your fix needs, and leave changes you did not make as they are.

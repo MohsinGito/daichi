@@ -101,18 +101,17 @@ languages are layer versions and `langs` in the design), `mosim playable new` fo
 
 ## Making pictures (store images, ads, key art…)
 
-You gather and judge; someone else draws. Every picture (store screenshots too, even "a game shot with a
-caption") is made by the first of these that works:
+Use the first option below that works for each picture, including store screenshots with captions.
 
-1. **Art agent.** If one is set up, it designs the whole finished picture. Grab shots of the real game, write a
-   request with `mosim art new` that says what each picture shows and its size, attach the shots as references
-   (`--ref`, role "the real game: show this, don't invent features"), send it with `mosim art start --wait`.
+1. **Image generation.** Follow your brief and `mosim-art`. When you are both agents, generate the finished
+   picture directly in this session. Otherwise send the request to the art agent. In either case use shots of
+   the real game as references, specify the size and show only features the game has.
 2. **Image service.** If the art agent can't run, use `mosim gen image` with a shot as `--image` (it works when
    Settings has a picture service with its key).
 3. **By hand.** Only if neither works: lay it out yourself from the shots, text and shapes.
 
 If a way says it is not set up or fails to start, move to the next one. Tell the user which way you used, and
-why if it wasn't the art agent.
+why if you needed a fallback.
 
 Shots of the game come from playing it any way you're good at (`?mosim=game&scenario=<id>` starts it at a
 Scenario; `mosim scenario list` names them), or `mosim show device:<id>` for a real phone. Use the moments that sell the game best.
@@ -127,7 +126,7 @@ When a picture needs layers (so the user can move things around), split it into 
 layers**: for example background, main character, other characters, effects, logo or text. Don't cut it into
 tiny pieces. Same order as above:
 
-1. **Art agent:** send the picture as an edit target and ask for each layer as its own see-through PNG.
+1. **Image generation.** Use the picture as an edit target and make each layer a separate transparent PNG.
 2. **Image service:** ask for each layer on one flat colour that is nowhere in the art (bright green `#00FF00`
    or magenta `#FF00FF`), then remove that colour so the layer is see-through. Ask for the background with
    nothing on it.

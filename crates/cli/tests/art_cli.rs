@@ -9,6 +9,8 @@ use mosim_project::init::{InitOptions, init};
 
 fn mosim(root: &Path, args: &[&str]) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_mosim"))
+        .env("MOSIM_DATA_DIR", root.join("data"))
+        .env("MOSIM_SESSION", "coding")
         .args(args)
         .arg("--project")
         .arg(root)
@@ -20,6 +22,35 @@ fn mosim(root: &Path, args: &[&str]) -> (bool, String) {
         String::from_utf8_lossy(&out.stderr)
     );
     (out.status.success(), text)
+}
+
+#[test]
+fn a_shared_agent_gets_the_results_folder_instead_of_a_second_session() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    init(root, InitOptions::default()).unwrap();
+    let mut settings = mosim_engine::settings::Settings::default();
+    settings
+        .agents
+        .coding
+        .clone_from(&settings.media.image.agent);
+    settings.save(&root.join("data/settings.json")).unwrap();
+
+    for (args, version) in [
+        (
+            &["art", "new", "gem", "--title", "Gem", "--prompt", "Blue"][..],
+            1,
+        ),
+        (&["art", "redraw", "gem", "Green"][..], 2),
+    ] {
+        let (ok, out) = mosim(root, args);
+        assert!(ok, "{out}");
+        assert!(
+            out.contains(&format!(".mosim/art/gem/results/v{version}/")),
+            "{out}"
+        );
+        assert!(!out.contains("mosim art start"), "{out}");
+    }
 }
 
 #[test]

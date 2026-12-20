@@ -31,7 +31,7 @@ import { fromSpineJson } from "../core/rig/spine-json";
 import { characterNumbers, referenceNumbers } from "../core/rig/target";
 import {
   type AnimIssue,
-  bakeCharacter,
+  bakeForPacking,
   type CharacterInput,
   characterPartsGuide,
   lintFacts,
@@ -109,7 +109,7 @@ const readJson = <T>(path: string): T =>
       : readFileSync(path, "utf8"),
   ) as T;
 
-function readInput(req: Base, needImages: boolean): CharacterInput {
+function readInput(req: Base, needImages: boolean | Set<string>): CharacterInput {
   const body = readJson<BodyFile>(join(req.dir, "body.json"));
   const moves: MoveFile[] = [];
   let names: string[] = [];
@@ -134,7 +134,10 @@ function readInput(req: Base, needImages: boolean): CharacterInput {
     for (const rel of bodyImages(body)) {
       if (rel.includes("..")) continue;
       try {
-        images.set(rel, decodePng(new Uint8Array(readFileSync(join(req.dir, rel))), zlib));
+        const bitmap = decodePng(readFileSync(join(req.dir, rel)), zlib);
+        // When baking, validate with the same PNG decoder but keep only the path.
+        if (needImages === true) images.set(rel, bitmap);
+        else needImages.add(rel);
       } catch {
         // a missing part draws nothing; the Body tab shows it
       }
@@ -424,8 +427,9 @@ function handle(req: Request): unknown {
       return { out: req.out, frames: all.length, width: w, height: h };
     }
     case "bake": {
-      const c = loadCharacter(readInput(req, true));
-      const r = bakeCharacter(c);
+      const available = new Set<string>();
+      const c = loadCharacter(readInput(req, available));
+      const r = bakeForPacking(c, available);
       // The Rust builder packs the page and puts the atlas where the marker is.
       const rig = {
         ...r.rig,

@@ -27,8 +27,8 @@ why. Their picks show in `mosim board status design`.
 
 ## Pictures
 
-When an art agent is set up (your task says), it paints most mockups and characters (the `mosim-mockups` and
-`mosim-art` skills). A user who studied a game usually wants theirs to look like it: start the look from the study's
+Follow the image instructions in your brief for mockups and characters (the `mosim-mockups` and
+`mosim-art` skills). A user who studied a game usually wants theirs to look like it. Start the look from the study's
 shots and art in `.mosim/reference/<id>/`, unless they asked for something else.
 
 ## Rounds

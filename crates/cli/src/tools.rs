@@ -48,7 +48,7 @@ pub enum ArtCommand {
         #[arg(long, default_value_t = 100)]
         timeout: u64,
     },
-    /// Ask for a new version: says only what changes; older results stay. Then `start` it.
+    /// Open a new version with only what changes. Older results stay.
     Redraw {
         id: String,
         #[arg(allow_hyphen_values = true)]
@@ -156,6 +156,20 @@ pub fn cmd_open(args: &ProjectArgs) -> Result<bool> {
     Ok(true)
 }
 
+/// A coding agent that already draws can fill the version without starting a second session.
+fn art_next(req: &art::ArtRequest) -> String {
+    if std::env::var_os("MOSIM_SESSION").is_some()
+        && sessions::harness::same_art_agent(&session::settings())
+    {
+        format!(
+            "generate the images yourself in this session and save them to .mosim/art/{}/results/v{}/",
+            req.id, req.version
+        )
+    } else {
+        format!("mosim art start {} --wait", req.id)
+    }
+}
+
 /// `mosim art …`.
 #[allow(clippy::too_many_lines)] // one arm per subcommand
 pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
@@ -199,7 +213,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
             for r in &req.references {
                 println!("  reference {r}");
             }
-            println!("next: mosim art start {} --wait", req.id);
+            println!("next: {}", art_next(&req));
             Ok(true)
         }
         ArtCommand::Ref { id, files } => {
@@ -212,11 +226,11 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
         ArtCommand::Redraw { id, change } => {
             let req = art::revise(&project, &id, &change)?;
             println!(
-                "{} is now v{} (v{} kept) · next: mosim art start {} --wait",
+                "{} is now v{} (v{} kept) · next: {}",
                 req.id,
                 req.version,
                 req.version - 1,
-                req.id
+                art_next(&req)
             );
             Ok(true)
         }
@@ -339,7 +353,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
                 println!("stopped {} ({})", r.title, r.id);
             }
             if !drawing.is_empty() {
-                println!("next: mosim art redraw {id} \"<the fix>\", then mosim art start {id}");
+                println!("next: mosim art redraw {id} \"<the fix>\"");
             }
             Ok(true)
         }

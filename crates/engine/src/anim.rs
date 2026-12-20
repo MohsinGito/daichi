@@ -404,7 +404,11 @@ pub fn from_art(project: &Project, id: &str, image: &str) -> Result<CharacterEnt
 }
 
 pub(crate) fn read_moves(project: &Project, id: &str) -> Vec<MoveEntry> {
-    let dir = character_dir(project, id).join("moves");
+    moves_in(project, &character_dir(project, id))
+}
+
+pub(crate) fn moves_in(project: &Project, character: &Path) -> Vec<MoveEntry> {
+    let dir = character.join("moves");
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
         .into_iter()
         .flatten()

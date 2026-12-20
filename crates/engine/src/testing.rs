@@ -241,6 +241,11 @@ pub struct Fix {
     /// The tests to play again after it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retest: Option<String>,
+    /// The part of the game it changes, named by the sort agent: fixes in one lane go one after
+    /// another, in order; fixes in different lanes touch different things and can go at once.
+    /// Fixes without one share a lane.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lane: Option<String>,
     /// What to change and why.
     pub text: String,
     /// What the fix agent wrote when it was done (`## Notes`).
@@ -428,6 +433,7 @@ fn read_fixes(
                 follows: get("follows"),
                 careful: get("careful"),
                 retest: get("retest"),
+                lane: get("lane"),
                 text: what.to_owned(),
                 notes: notes.map(str::to_owned),
                 session: newest(&fix_item(id, &stem), FIX_JOB),
@@ -539,6 +545,33 @@ pub fn new_run(project: &Project, ask: &str) -> Result<String> {
     Ok(id)
 }
 
+/// The user names a run: `title:` in its `run.md`.
+pub fn rename_run(project: &Project, run: &str, title: &str) -> Result<()> {
+    let title = title.trim();
+    if title.is_empty() {
+        return Err(Error::Invalid("give the run a name".to_owned()));
+    }
+    let path = dir(project).join(run).join("run.md");
+    if !valid_id(run) || !path.is_file() {
+        return Err(Error::Invalid(format!("no test run {run:?}")));
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+    let title = crate::releases::edit::yaml_scalar(&title.replace('\n', " "));
+    let text = crate::releases::edit::set_frontmatter(&text, &[("title", Some(title))]);
+    mosim_project::fsutil::write_atomic(&path, text.as_bytes())?;
+    Ok(())
+}
+
+/// Deletes a run's folder, with its tests, what they found and its fix plan.
+pub fn delete_run(project: &Project, run: &str) -> Result<()> {
+    let path = dir(project).join(run);
+    if !valid_id(run) || !path.is_dir() {
+        return Err(Error::Invalid(format!("no test run {run:?}")));
+    }
+    std::fs::remove_dir_all(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------------------------
 // What the sessions are told
 
@@ -624,7 +657,7 @@ pub fn play_task(run: &TestRun, test: &TestCase) -> String {
 pub fn sort_task(run: &TestRun) -> String {
     let folder = format!(".mosim/tests/{}", run.id);
     let mut out = String::from(
-        "Plan the fixes for what testing found in this game. Load the `mosim-testing` skill first: it has the format (\"Planning the fixes\").\n\nAgents sometimes flag what is not a problem, or what the game means to do, so check each problem before anything is fixed. Fixes go one at a time, in the order you write them, and each changes the game, so plan them so one fix doesn't break another.\n\n## What was found\n\n",
+        "Plan the fixes for what testing found in this game. Load the `mosim-testing` skill first: it has the format (\"Planning the fixes\").\n\nAgents sometimes flag what is not a problem, or what the game means to do, so check each problem before anything is fixed. Fixes in one lane go one at a time, in the order you write them; fixes in different lanes may go at the same time. Each changes the game, so plan them so one fix doesn't break another.\n\n## What was found\n\n",
     );
     for f in run.found.iter().filter(|f| f.unfixed()) {
         let _ = write!(out, "- `{}`: {}", f.file, f.title);
@@ -645,7 +678,7 @@ pub fn sort_task(run: &TestRun) -> String {
     }
     let _ = write!(
         out,
-        "\nFor each problem: read it, look at the game plan (the game's page: `mosim design page`; its docs in `docs/`; its rules in `.mosim/direction/`) and at the code it would touch, and when you are not sure it is real, play its steps on the running game. Never change the game. Then set `sorted:` and `why:` in its file. The user is the last resort: sort a problem `needs you` only when the game plan, the user's past answers (`{CALLS}`), the code and playing it all leave it open.\n\nThen write the fix plan in `{folder}/fixes/`, one file per fix (`01-…md`, `02-…`), in the order they should go, and put `fix:` on each problem it covers. Group by part of the game (one screen, system or feature), so each fix takes all the related bugs there: even a big round comes to about 20 to 25 fixes, a small one to fewer. Fixes not started yet are yours to merge or rewrite; delete the files you merge away and point their problems' `fix:` at the new fix.\n\n{NOBODY} Then run `mosim done`.\n"
+        "\nFor each problem: read it, look at the game plan (the game's page: `mosim design page`; its docs in `docs/`; its rules in `.mosim/direction/`) and at the code it would touch, and when you are not sure it is real, play its steps on the running game. Never change the game. Then set `sorted:` and `why:` in its file. The user is the last resort: sort a problem `needs you` only when the game plan, the user's past answers (`{CALLS}`), the code and playing it all leave it open.\n\nThen write the fix plan in `{folder}/fixes/`, one file per fix (`01-…md`, `02-…`), in the order they should go, and put `fix:` on each problem it covers. Group by part of the game (one screen, system or feature), so each fix takes all the related bugs there: even a big round comes to about 20 to 25 fixes, a small one to fewer. Give each fix a `lane:`, a short name for the part of the game it changes: fixes that change the same files or systems, or that need another fix done first, share a lane; a fix in its own lane changes things no other lane touches, so it can be made while other lanes are being fixed. Fixes not started yet are yours to merge or rewrite; delete the files you merge away and point their problems' `fix:` at the new fix.\n\n{NOBODY} Then run `mosim done`.\n"
     );
     out
 }
@@ -663,10 +696,14 @@ pub fn fix_task(run: &TestRun, fix: &Fix) -> String {
         ("Follows the game plan", &fix.follows),
         ("Careful", &fix.careful),
         ("Play again after it", &fix.retest),
+        ("Lane", &fix.lane),
     ] {
         if let Some(v) = value {
             let _ = writeln!(out, "\n**{label}:** {v}");
         }
+    }
+    if fix.lane.is_some() {
+        out.push_str("\nOther fix agents may be making fixes of other lanes at the same time, in the same game folder. Change only what your fix needs; changes you did not make are theirs, leave them as they are.\n");
     }
     out.push_str("\n## Its problems\n\n");
     let mine = || {
@@ -756,6 +793,19 @@ mod tests {
     fn write(path: &Path, text: &str) {
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
         std::fs::write(path, text).expect("write");
+    }
+
+    #[test]
+    fn a_run_is_renamed_and_deleted() {
+        let (_tmp, project) = project();
+        let id = new_run(&project, "the shop on small phones").expect("new run");
+        rename_run(&project, &id, "Shop: small phones").expect("rename");
+        let r = run(&project, &id).expect("run");
+        assert_eq!(r.title.as_deref(), Some("Shop: small phones"));
+        assert_eq!(r.ask, "the shop on small phones");
+        delete_run(&project, &id).expect("delete");
+        assert!(run(&project, &id).is_none());
+        assert!(delete_run(&project, "../x").is_err());
     }
 
     #[test]
@@ -849,13 +899,14 @@ mod tests {
         );
         write(
             &run.join("fixes/01-shop-prices.md"),
-            "---\ntitle: The shop shows every price\nfollows: Shop › prices always show\ncareful: The coin counter reads the same list.\nretest: 01-shop\n---\nGive the hat its price.\n",
+            "---\ntitle: The shop shows every price\nfollows: Shop › prices always show\ncareful: The coin counter reads the same list.\nretest: 01-shop\nlane: shop\n---\nGive the hat its price.\n",
         );
         let r = super::run(&p, &id).expect("run");
         assert_eq!(r.fixes.len(), 1);
         let fix = &r.fixes[0];
         assert_eq!(fix.follows.as_deref(), Some("Shop › prices always show"));
         assert_eq!(fix.text, "Give the hat its price.");
+        assert_eq!(fix.lane.as_deref(), Some("shop"));
         assert!(r.found[0].to_fix());
         assert!(!r.found[1].to_fix());
         let task = fix_task(&r, fix);

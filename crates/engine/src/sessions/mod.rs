@@ -558,23 +558,59 @@ pub fn here_line(session_dir: &Path) -> Option<String> {
 
 /// The session's own scratch folder: tries, test renders, downloads and throwaway scripts go
 /// here, the way any agent uses `/tmp`, so the game only gets finished work. [`tidy`] empties it
-/// once the session has been stopped for [`WORK_KEEP`]. It sits in the
+/// once the session has been stopped for [`SCRATCH_KEEP`]. It sits in the
 /// session's folder (`.mosim/local/`, out of git) rather than the system temp folder: inside the
 /// project, the agent CLI already trusts it, so it never asks to add a new folder.
 pub fn scratch_dir(project: &Project, id: &str) -> Result<PathBuf> {
     Ok(session_dir(project, id)?.join("scratch"))
 }
 
-/// Clears what Mosim keeps for things that are gone (removed sessions' files, oversized session
-/// logs, renders of deleted characters) and work files nothing wrote for [`WORK_KEEP`] (the
-/// scratch folders of sessions that stopped, `show` pictures, film frames), and refreshes
-/// `.mosim/.gitignore`. Run when a project opens.
+/// How long a session's scratch folder stays once the session stops: a night of testing leaves
+/// hundreds of thousands of frames there, and the command that made them makes them again.
+pub const SCRATCH_KEEP: std::time::Duration = std::time::Duration::from_secs(3 * 60 * 60);
+
+/// How long a session nothing happened in stays (Claude Code keeps its own for 30 days too).
+pub const SESSION_KEEP: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 60 * 60);
+
+/// Clears what Mosim keeps for things that are gone and what no one needs any more, and
+/// refreshes `.mosim/.gitignore`. Sessions in `live` (their CLI is open) are left alone.
+/// - Removed sessions' files, and oversized session logs.
+/// - A stopped session's scratch folder after [`SCRATCH_KEEP`].
+/// - A linked agent (`mosim art start` from another agent's session) is removed once it
+///   finished, [`SCRATCH_KEEP`] ago, and its starter isn't working: what it made stays in the
+///   game, and hundreds of them filled the lists.
+/// - A session nothing happened in for [`SESSION_KEEP`] is removed, unless it works on a release
+///   task, which shows its sessions as long as it lasts.
+///
+/// Removing keeps `session.json`, so spend still counts. Returns the ids removed.
 #[allow(clippy::cast_precision_loss)]
-pub fn tidy(project: &Project) {
-    let old = now() - WORK_KEEP.as_millis() as f64;
-    for record in list(project) {
+pub fn tidy(project: &Project, live: &[String]) -> Vec<String> {
+    let now = now();
+    let scratch_old = now - SCRATCH_KEEP.as_millis() as f64;
+    let stale = now - SESSION_KEEP.as_millis() as f64;
+    let all = list(project);
+    let working = |r: &SessionRecord| r.status.is_active() || live.contains(&r.id);
+    let mut gone = Vec::new();
+    for record in &all {
         if record.removed {
             drop_files(project, &record.id);
+            continue;
+        }
+        if working(record) {
+            continue;
+        }
+        let finished = matches!(
+            record.status,
+            SessionStatus::Done | SessionStatus::Failed | SessionStatus::Stopped
+        );
+        let linked_done = record.spawned_by.as_ref().is_some_and(|starter| {
+            finished
+                && record.updated < scratch_old
+                && !all.iter().any(|r| &r.id == starter && working(r))
+        });
+        let old = record.task.is_none() && record.updated < stale;
+        if (linked_done || old) && remove(project, &record.id).is_ok() {
+            gone.push(record.id.clone());
             continue;
         }
         if let Ok(saved) = slim_log(project, &record.id)
@@ -582,9 +618,8 @@ pub fn tidy(project: &Project) {
         {
             tracing::info!(id = %record.id, saved, "slimmed a session log");
         }
-        // Emptied, not removed: a CLI still open at its prompt keeps the folder it was given.
-        if !record.status.is_active()
-            && record.updated < old
+        // Emptied, not removed: a CLI opened at its prompt again keeps the folder it was given.
+        if record.updated < scratch_old
             && let Ok(scratch) = scratch_dir(project, &record.id)
         {
             for entry in std::fs::read_dir(scratch).into_iter().flatten().flatten() {
@@ -595,6 +630,7 @@ pub fn tidy(project: &Project) {
     crate::show::tidy(project);
     crate::characters::tidy_renders(project);
     crate::git_ignore::sync(project);
+    gone
 }
 
 /// Marks sessions left running or checking when Mosim last stopped as stopped: their CLI died
@@ -1084,7 +1120,7 @@ mod tests {
     }
 
     #[test]
-    fn tidy_empties_the_scratch_of_sessions_stopped_a_day_ago() {
+    fn tidy_empties_the_scratch_of_sessions_stopped_hours_ago() {
         let (_dir, project) = project();
         let two_days = 2.0 * WORK_KEEP.as_secs_f64() * 1000.0;
         let session = |id: &str, status, updated| {
@@ -1117,7 +1153,7 @@ mod tests {
         walk.set_modified(std::time::SystemTime::now() - WORK_KEEP * 2)
             .unwrap();
         drop(walk);
-        tidy(&project);
+        assert_eq!(tidy(&project, &[]), Vec::<String>::new());
         assert!(!film.join("walk.mp4").exists());
         assert!(film.join("idle/f0000.png").is_file());
         assert_eq!(std::fs::read_dir(&old).unwrap().count(), 0);
@@ -1130,6 +1166,51 @@ mod tests {
         );
         assert!(fresh.join("try/shot.png").is_file());
         assert!(working.join("check.py").is_file());
+    }
+
+    #[test]
+    fn tidy_removes_finished_linked_agents_and_month_old_sessions() {
+        let (_dir, project) = project();
+        let hours = 2.0 * SCRATCH_KEEP.as_secs_f64() * 1000.0;
+        let month = 2.0 * SESSION_KEEP.as_secs_f64() * 1000.0;
+        let session = |id: &str, status, ago: f64, edit: &dyn Fn(&mut SessionRecord)| {
+            let mut record = SessionRecord {
+                id: id.to_owned(),
+                status,
+                updated: now() - ago,
+                ..SessionRecord::default()
+            };
+            edit(&mut record);
+            save(&project, &record).unwrap();
+            append_user(&project, id, "hello").unwrap();
+        };
+        let by = |starter: &'static str| {
+            move |r: &mut SessionRecord| r.spawned_by = Some(starter.to_owned())
+        };
+        session("coder", SessionStatus::Done, hours, &|_| {});
+        session("drew", SessionStatus::Done, hours, &by("coder"));
+        session("just-drew", SessionStatus::Done, 0.0, &by("coder"));
+        session("asks", SessionStatus::Waiting, hours, &by("coder"));
+        session("busy", SessionStatus::Running, 0.0, &|_| {});
+        session("drew-for-busy", SessionStatus::Done, hours, &by("busy"));
+        session("stale", SessionStatus::Waiting, month, &|_| {});
+        session("stale-task", SessionStatus::Done, month, &|r| {
+            r.task = Some("t1".into());
+        });
+        session("stale-open", SessionStatus::Done, month, &|_| {});
+
+        let mut gone = tidy(&project, &["stale-open".to_owned()]);
+        gone.sort();
+        assert_eq!(gone, ["drew", "stale"]);
+        let shown: Vec<String> = shown(&project).into_iter().map(|r| r.id).collect();
+        assert!(!shown.contains(&"drew".to_owned()));
+        assert!(load(&project, "drew").unwrap().removed);
+        assert!(
+            !session_dir(&project, "drew")
+                .unwrap()
+                .join("events.jsonl")
+                .exists()
+        );
     }
 
     #[test]

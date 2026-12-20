@@ -33,6 +33,9 @@ const UNWATCHED: [&str; 10] = [
     ".cache",
 ];
 
+/// How often test runs are re-published while their files change.
+const TESTS_EVERY: Duration = Duration::from_secs(1);
+
 /// Collects bursts of file events into one update (doc 25 Part E: 100 ms is one batch).
 const DEBOUNCE: Duration = Duration::from_millis(100);
 
@@ -72,6 +75,7 @@ pub struct ProjectHandle {
     pub edits: super::edits::Edits,
     /// The UI gallery's background renders: whether one runs and its last problem.
     pub thumbs: Mutex<ThumbsRun>,
+    pub(super) rig_jobs: Mutex<super::anim::RigJobs>,
     /// Pictures Mosim's window is asked to draw for agents (`mosim pic export`).
     pub renders: super::picture::Renders,
     /// Video stills Mosim's window is asked to draw for agents (`mosim video look`).
@@ -168,6 +172,7 @@ impl ProjectHandle {
             links: super::link::Links::default(),
             edits,
             thumbs: Mutex::new(ThumbsRun::default()),
+            rig_jobs: Mutex::default(),
             renders: super::picture::Renders::default(),
             stills: super::stills::Stills::default(),
             retention_drive: Mutex::new(None),
@@ -618,7 +623,7 @@ impl ProjectHandle {
             let path = entry.path();
             let name = entry.file_name();
             if path.is_dir() && !UNWATCHED.contains(&name.to_str().unwrap_or_default()) {
-                if let Err(err) = debouncer.watch(&path, RecursiveMode::Recursive) {
+                if let Err(err) = watch_folder(&mut debouncer, &root, &path) {
                     tracing::warn!(%err, path = %path.display(), "cannot watch folder");
                 }
             }
@@ -643,24 +648,26 @@ impl ProjectHandle {
         Ok(())
     }
 
-    /// New top-level folders get a recursive watch. Files written into one before its watch
-    /// began sent no event of their own, so they are returned to be handled as changed.
+    /// New folders at the top or in `.mosim/` get a watch (see [`watch_folder`]). Files written
+    /// into one before its watch began sent no event of their own, so they are returned to be
+    /// handled as changed.
     fn watch_new_dirs(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
         let root = self.root();
+        let mosim = root.join(".mosim");
         let mut watcher = self.watcher.lock().expect("watcher lock poisoned");
         let Some(debouncer) = watcher.as_mut() else {
             return Vec::new();
         };
         let mut found = Vec::new();
         for path in paths {
-            if path.parent() == Some(root.as_path()) && path.is_dir() {
+            let parent = path.parent();
+            if (parent == Some(root.as_path()) || parent == Some(mosim.as_path())) && path.is_dir()
+            {
                 let name = path
                     .file_name()
                     .and_then(|n| n.to_str())
                     .unwrap_or_default();
-                if !UNWATCHED.contains(&name)
-                    && debouncer.watch(path, RecursiveMode::Recursive).is_ok()
-                {
+                if !UNWATCHED.contains(&name) && watch_folder(debouncer, &root, path).is_ok() {
                     found.extend(
                         mosim_project::fsutil::files_under(path, |d| UNWATCHED.contains(&d))
                             .into_iter()
@@ -731,6 +738,7 @@ impl ProjectHandle {
     }
 
     pub fn stop_watching(&self) {
+        self.rig_jobs.lock().expect("rig jobs").close();
         self.watcher.lock().expect("watcher lock poisoned").take();
     }
 }
@@ -819,6 +827,37 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
         parts.insert("retention");
     }
     parts
+}
+
+/// Watches `path`, a folder at the project's top or in its `.mosim/`, with everything in it.
+/// `.mosim/` itself is watched alone and its folders one by one, all but `local/`: agents write
+/// hundreds of thousands of work files there (a night of testing), which no view takes from the
+/// watcher, and watching them kept the watcher busy for nothing.
+fn watch_folder(
+    debouncer: &mut Debouncer<RecommendedWatcher, NoCache>,
+    root: &Path,
+    path: &Path,
+) -> notify::Result<()> {
+    let mosim = root.join(".mosim");
+    if path == mosim.join("local") {
+        return Ok(());
+    }
+    if path != mosim {
+        return debouncer.watch(path, RecursiveMode::Recursive);
+    }
+    debouncer.watch(path, RecursiveMode::NonRecursive)?;
+    for entry in std::fs::read_dir(path)
+        .map_err(notify::Error::io)?
+        .flatten()
+    {
+        let child = entry.path();
+        if child.is_dir()
+            && let Err(err) = watch_folder(debouncer, root, &child)
+        {
+            tracing::warn!(%err, path = %child.display(), "cannot watch folder");
+        }
+    }
+    Ok(())
 }
 
 /// A Study import writes up to hundreds of thousands of files under `.mosim/reference/`; only
@@ -978,8 +1017,7 @@ impl Daemon {
         }
         self.study_changed(handle, &reference_ids(&rels));
         let anim = super::anim::anim_parts(&rels, &handle.project().config.content);
-        super::anim::schedule_rebake(handle, super::anim::authored_ids(&rels));
-        super::anim::schedule_scene_apply(handle, super::anim::scene_ids(&rels));
+        super::anim::schedule(handle, &rels);
         // A running agent's write is its own (doc 25 Part D: the hand-edit guard).
         let who = self.sessions.agent_for(&handle.id, &rels);
         if let Some(id) = self.sessions.note_writes(handle, &rels) {
@@ -1022,7 +1060,12 @@ impl Daemon {
             self.publish_parts(handle, &["files"]).await;
         }
         match batch {
-            Ok(Ok(batch)) => {
+            Ok(Ok(mut batch)) => {
+                // Test runs change with each note a testing agent writes, and each snapshot
+                // reads every run.
+                if batch.parts.remove("tests") {
+                    self.publish_soon(handle, &["tests"], TESTS_EVERY);
+                }
                 let parts: Vec<&str> = batch.parts.iter().copied().collect();
                 if !parts.is_empty() {
                     self.publish_parts(handle, &parts).await;

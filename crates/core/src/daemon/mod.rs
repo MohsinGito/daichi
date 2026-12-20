@@ -39,8 +39,9 @@ pub mod study;
 pub mod testing;
 mod tools;
 
-use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::Duration;
 
 use mosim_engine::settings::Settings;
 use serde_json::Value;
@@ -120,6 +121,8 @@ pub struct Daemon {
     publishes: publish::Publishes,
     /// Testing rounds per project: which run plays or fixes, how many at a time.
     test_rounds: testing::TestRounds,
+    /// Parts waiting to be published, by project and wait (see [`Daemon::publish_soon`]).
+    soon: Mutex<HashMap<(String, Duration), BTreeSet<&'static str>>>,
 }
 
 impl Daemon {
@@ -142,6 +145,7 @@ impl Daemon {
             devices: devices::Devices::default(),
             publishes: publish::Publishes::default(),
             test_rounds: testing::TestRounds::default(),
+            soon: Mutex::default(),
             config,
         });
         daemon.start_runner();
@@ -303,6 +307,40 @@ impl Daemon {
                 self.hub.publish("projects", data);
             }
         }
+    }
+
+    /// Publishes `parts` once `wait` has passed, with every part asked for meanwhile: for what
+    /// changes many times a second while agents work (their sessions, test runs, the games they
+    /// play), so the window redraws it a few times a second at most and stays free for typing.
+    pub(crate) fn publish_soon(
+        self: &Arc<Self>,
+        handle: &Arc<ProjectHandle>,
+        parts: &[&'static str],
+        wait: Duration,
+    ) {
+        let key = (handle.id.clone(), wait);
+        let first = {
+            let mut soon = self.soon.lock().expect("soon lock poisoned");
+            let first = !soon.contains_key(&key);
+            soon.entry(key.clone()).or_default().extend(parts);
+            first
+        };
+        if !first {
+            return;
+        }
+        let daemon = Arc::clone(self);
+        let handle = Arc::clone(handle);
+        tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            let parts = daemon
+                .soon
+                .lock()
+                .expect("soon lock poisoned")
+                .remove(&key)
+                .unwrap_or_default();
+            let parts: Vec<&str> = parts.into_iter().collect();
+            daemon.publish_parts(&handle, &parts).await;
+        });
     }
 
     pub(crate) async fn projects_state(self: &Arc<Self>) -> crate::api::ProjectsState {

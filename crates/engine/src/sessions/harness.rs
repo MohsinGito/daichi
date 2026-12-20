@@ -582,6 +582,14 @@ pub fn for_role(role: Role, settings: &Settings) -> &'static dyn Harness {
         .unwrap_or(&CLAUDE)
 }
 
+/// The coding session can generate images itself. Direct providers also run through the
+/// coding harness, but must still use the service the user picked.
+#[must_use]
+pub fn same_art_agent(settings: &Settings) -> bool {
+    settings.media.image.way == MediaWay::Agent
+        && for_role(Role::Coding, settings).id() == for_role(Role::Art, settings).id()
+}
+
 /// Art can be drawn: the harness that draws (see [`for_role`]) is installed (or at its path).
 #[must_use]
 pub fn art_ready(settings: &Settings) -> bool {

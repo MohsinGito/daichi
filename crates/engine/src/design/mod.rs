@@ -163,12 +163,10 @@ pub fn board_task(project: &Project, words: &str, art: bool) -> String {
             let _ = writeln!(out, "{}", doc_digest(project, d));
         }
     }
-    out.push_str("\n## Art\n\n");
-    out.push_str(if art {
-        "An art agent is set up (the `mosim-art` skill): use it for the pictures the board needs.\n"
-    } else {
-        "No art agent is set up (Settings › Agents), so draw the pictures the board needs yourself.\n"
-    });
+    // The brief already says who generates images when an agent is available.
+    if !art {
+        out.push_str("\n## Art\n\nNo art agent is set up (Settings › Agents), so draw the pictures the board needs yourself.\n");
+    }
     let board = load_board(project);
     if !board.items.is_empty() {
         out.push_str("\n## Where the board stands\n\n");

@@ -15,23 +15,25 @@ use crate::recipes;
 use crate::sections::{
     AUTHORING_PLUGIN_FIRST_BRIEF, BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, Registry,
 };
-use crate::sessions::harness::Role;
-use crate::settings::AuthoringStyle;
-use crate::settings::Settings;
+use crate::sessions::harness::{self, Role};
+use crate::settings::{AuthoringStyle, MediaWay, Settings};
 use crate::util::estimate_tokens;
 
-/// Added to the core brief when the art agent can paint.
+/// A coding job either draws in this session or delegates to a separate drawing job.
+const DRAW_IN_SESSION: &str = "\n\n## Making images\nYou are both the coding agent and the art agent. Generate and edit images directly in this session with your own built-in image tools. Wherever a skill says to ask the art agent, do that work yourself. Skip `mosim art start`, waiting for another agent and `mosim gen image`. Follow the game's Look and references, inspect the results and save them where the task needs them. Use `mosim-art` for file placement, versions and packing.";
 const ART_READY: &str = "\n\n## Art agent\nOne is set up: when you want a picture of the game (a mockup, a concept, a painted screen, art for a board), ask it for one through `mosim-art` instead of drawing it yourself with code or shapes.";
 
 /// How a drawing job makes its images, from Settings' Image pick.
 const DRAW_WITH_AGENT: &str = "\n\n## Making images\nUse your built-in image generation, one call per file unless the request asks for one sheet.";
 const DRAW_DIRECT: &str = "\n\n## Making images\nMake each file with `mosim gen image \"<prompt>\" --out <file> [--image <picture to change or match>]`: it calls the picture service picked in Settings with the user's key and adds the cost to your session. One call per file; the prompt carries what the request and its references say, since the service sees only the prompt and the one `--image`.";
 
-fn draw_way(settings: &crate::settings::Settings) -> &'static str {
-    if settings.media.image.way == crate::settings::MediaWay::Direct {
-        DRAW_DIRECT
-    } else {
-        DRAW_WITH_AGENT
+fn image_instructions(role: Role, settings: &Settings) -> &'static str {
+    match role {
+        Role::Art if settings.media.image.way == MediaWay::Direct => DRAW_DIRECT,
+        Role::Art => DRAW_WITH_AGENT,
+        Role::Coding if harness::same_art_agent(settings) => DRAW_IN_SESSION,
+        Role::Coding if harness::art_ready(settings) => ART_READY,
+        Role::Coding => "",
     }
 }
 
@@ -163,11 +165,7 @@ pub fn compile(cx: &BriefContext<'_>, request: &BriefRequest) -> Result<Brief> {
         return Ok(lean(cx, request, job.agent, section.skill_name()));
     }
     let mut core = CORE_BRIEF.trim().to_owned();
-    if job.agent == Role::Art {
-        core.push_str(draw_way(cx.settings));
-    } else if crate::sessions::harness::art_ready(cx.settings) {
-        core.push_str(ART_READY);
-    }
+    core.push_str(image_instructions(job.agent, cx.settings));
     let mut blocks = vec![
         block(BlockKey::Core, "How Mosim works", core, true),
         block(BlockKey::Game, "Game", game_card(cx, job.content), true),
@@ -232,11 +230,7 @@ fn lean(cx: &BriefContext<'_>, request: &BriefRequest, agent: Role, skill: Strin
     let system = format!(
         "{}{}\n\n# Game: {}",
         DRAW_BRIEF.trim(),
-        if agent == Role::Art {
-            draw_way(cx.settings)
-        } else {
-            ""
-        },
+        image_instructions(agent, cx.settings),
         cx.project.config.name
     );
     let task = request.task.trim();

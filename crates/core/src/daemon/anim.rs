@@ -4,8 +4,8 @@
 //! rig is re-baked shortly after its files change, so the game always plays the latest moves.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use mosim_engine::anim::{self, AnimState, Library, ReferenceRig};
@@ -140,12 +140,6 @@ pub struct AnimIdParams {
 /// How long a registered rig's files must be quiet before it is re-baked.
 const REBAKE_AFTER: Duration = Duration::from_millis(1500);
 
-/// The latest change per `<project>|<character>`; a bake runs only if it is still the latest.
-fn pending() -> &'static Mutex<HashMap<String, u64>> {
-    static PENDING: OnceLock<Mutex<HashMap<String, u64>>> = OnceLock::new();
-    PENDING.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
 /// A character's `rig/` folder holds the agent's working files (film frames, cut-outs, asks):
 /// nothing the Animation tab or the game reads, and an agent writes hundreds of them, so they
 /// don't refresh the character.
@@ -192,39 +186,157 @@ pub(crate) fn scene_ids(rels: &[String]) -> Vec<String> {
 
 const APPLY_AFTER: Duration = Duration::from_millis(600);
 
-/// Applies the scenes among `ids` to their rigs (`parts/` and the body's pieces) once they have
-/// been quiet a moment, so the Pose tab's edits and the agent's writes reach the rig.
-pub(crate) fn schedule_scene_apply(handle: &Arc<ProjectHandle>, ids: Vec<String>) {
-    for id in ids {
-        let key = format!("scene|{}|{id}", handle.id);
-        let ticket = {
-            let Ok(mut map) = pending().lock() else {
-                continue;
-            };
-            let t = map.entry(key.clone()).or_insert(0);
-            *t += 1;
-            *t
+/// A slot lives for the entire worker, including while it is blocked packing a rig.
+/// Saves overwrite the deadlines in this slot, never enqueue another worker.
+#[derive(Default)]
+pub(super) struct RigJobs {
+    closed: bool,
+    slots: HashMap<String, Slot>,
+}
+
+#[derive(Default)]
+struct Slot {
+    scene: Option<Instant>,
+    bake: Option<Instant>,
+    wake: Arc<tokio::sync::Notify>,
+}
+
+enum Step {
+    Wait(Instant, Arc<tokio::sync::Notify>),
+    Apply,
+    Bake,
+}
+
+impl RigJobs {
+    pub(super) fn close(&mut self) {
+        self.closed = true;
+        for (_, slot) in self.slots.drain() {
+            slot.wake.notify_one();
+        }
+    }
+
+    fn request(&mut self, id: &str, scene: bool, now: Instant) -> bool {
+        if self.closed {
+            return false;
+        }
+        let start = !self.slots.contains_key(id);
+        let slot = self.slots.entry(id.to_owned()).or_default();
+        if scene {
+            slot.scene = Some(now + APPLY_AFTER);
+        }
+        slot.bake = Some(now + REBAKE_AFTER);
+        if !start {
+            slot.wake.notify_one();
+        }
+        start
+    }
+
+    fn step(&mut self, id: &str, now: Instant) -> Option<Step> {
+        let slot = self.slots.get_mut(id)?;
+        let Some(deadline) = slot.scene.or(slot.bake) else {
+            self.slots.remove(id);
+            return None;
         };
-        let h = Arc::clone(handle);
-        tokio::spawn(async move {
-            tokio::time::sleep(APPLY_AFTER).await;
-            let latest = pending().lock().ok().and_then(|m| m.get(&key).copied());
-            if latest != Some(ticket) {
-                return;
-            }
-            let character = id.clone();
-            let done = tokio::task::spawn_blocking(move || {
-                anim_tool::scene_apply(&h.project(), &character)
-            })
-            .await;
-            match done {
-                Ok(Ok(a)) => {
-                    tracing::debug!(character = id, written = a.written.len(), "applied scene");
+        if deadline > now {
+            return Some(Step::Wait(deadline, Arc::clone(&slot.wake)));
+        }
+        if slot.scene.take().is_some() {
+            return Some(Step::Apply);
+        }
+        slot.bake = None;
+        Some(Step::Bake)
+    }
+
+    fn current(&self, id: &str, applying: bool) -> bool {
+        self.slots
+            .get(id)
+            .is_some_and(|slot| slot.scene.is_none() && (applying || slot.bake.is_none()))
+    }
+}
+
+pub(super) fn schedule(handle: &Arc<ProjectHandle>, rels: &[String]) {
+    let scenes = scene_ids(rels);
+    let now = Instant::now();
+    for id in authored_ids(rels) {
+        let scene = scenes.binary_search(&id).is_ok();
+        if handle
+            .rig_jobs
+            .lock()
+            .expect("rig jobs")
+            .request(&id, scene, now)
+        {
+            tokio::spawn(run_jobs(Arc::clone(handle), id));
+        }
+    }
+}
+
+async fn run_jobs(handle: Arc<ProjectHandle>, id: String) {
+    loop {
+        let step = handle
+            .rig_jobs
+            .lock()
+            .expect("rig jobs")
+            .step(&id, Instant::now());
+        let apply = match step {
+            None => return,
+            Some(Step::Wait(deadline, wake)) => {
+                tokio::select! {
+                    () = tokio::time::sleep_until(deadline.into()) => {},
+                    () = wake.notified() => {},
                 }
-                Ok(Err(e)) => tracing::warn!(character = id, error = %e, "applying scene failed"),
-                Err(e) => tracing::warn!(character = id, error = %e, "scene apply task panicked"),
+                continue;
             }
-        });
+            Some(Step::Apply) => true,
+            Some(Step::Bake) => false,
+        };
+        let h = Arc::clone(&handle);
+        let character = id.clone();
+        let done = tokio::task::spawn_blocking(move || {
+            let current = || {
+                h.rig_jobs
+                    .lock()
+                    .expect("rig jobs")
+                    .current(&character, apply)
+            };
+            let project = h.project();
+            if !current()
+                || !project
+                    .meta_dir()
+                    .join("characters")
+                    .join(&character)
+                    .join("body.json")
+                    .is_file()
+            {
+                return Ok(());
+            }
+            if apply {
+                let start = Instant::now();
+                let result = anim_tool::apply_if_current(&project, &character, current)?;
+                tracing::debug!(
+                    character,
+                    elapsed_ms = start.elapsed().as_millis(),
+                    written = result.written.len(),
+                    "applied scene"
+                );
+            } else if let Some(b) = anim_tool::rebake_if_needed(&project, &character, current)? {
+                tracing::debug!(character, bytes = b.bytes, "re-baked rig");
+            }
+            Ok::<_, mosim_engine::Error>(())
+        })
+        .await;
+        match done {
+            Ok(Err(e))
+                if handle
+                    .rig_jobs
+                    .lock()
+                    .expect("rig jobs")
+                    .current(&id, apply) =>
+            {
+                tracing::warn!(character=id,apply,error=%e,"character update failed");
+            }
+            Ok(_) => {}
+            Err(e) => tracing::warn!(character=id,apply,error=%e,"character worker failed"),
+        }
     }
 }
 
@@ -251,62 +363,6 @@ pub(crate) fn anim_parts(rels: &[String], content: &str) -> Vec<String> {
     ids.sort();
     ids.dedup();
     ids.into_iter().map(|id| format!("anim/{id}")).collect()
-}
-
-/// Re-bakes the registered rigs among `ids` once their files have been quiet a moment, when the
-/// game's copy is behind its sources. A copy changed in the game is left for the user to decide.
-pub(crate) fn schedule_rebake(handle: &Arc<ProjectHandle>, ids: Vec<String>) {
-    for id in ids {
-        let project = handle.project();
-        let dir = project.meta_dir().join("characters").join(&id);
-        if !dir.join("body.json").is_file() {
-            continue;
-        }
-        let key = format!("{}|{id}", handle.id);
-        let ticket = {
-            let Ok(mut map) = pending().lock() else {
-                continue;
-            };
-            let t = map.entry(key.clone()).or_insert(0);
-            *t += 1;
-            *t
-        };
-        let h = Arc::clone(handle);
-        tokio::spawn(async move {
-            tokio::time::sleep(REBAKE_AFTER).await;
-            let latest = pending().lock().ok().and_then(|m| m.get(&key).copied());
-            if latest != Some(ticket) {
-                return;
-            }
-            let character = id.clone();
-            let done = tokio::task::spawn_blocking(move || {
-                let project = h.project();
-                // Looking for the game's copy reads its source folders: not on the async thread.
-                if !mosim_engine::characters::is_registered(&project, &character) {
-                    return Ok(None);
-                }
-                match mosim_engine::characters::game_copy(&project, &character) {
-                    Some(mosim_engine::game_rig::GameCopy::Behind) => {
-                        anim_tool::bake(&project, &character).map(Some)
-                    }
-                    _ => Ok(None),
-                }
-            })
-            .await;
-            match done {
-                Ok(Ok(Some(b))) => {
-                    tracing::debug!(character = id, bytes = b.bytes, "re-baked rig");
-                }
-                Ok(Ok(None)) => {}
-                Ok(Err(e)) => {
-                    tracing::warn!(character = id, error = %e, "re-baking rig failed");
-                }
-                Err(e) => {
-                    tracing::warn!(character = id, error = %e, "re-bake task panicked");
-                }
-            }
-        });
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -575,5 +631,40 @@ mod tests {
         assert_eq!(authored_ids(&rels), Vec::<String>::new());
         let rels = vec![".mosim/characters/seal/parts/body.png".to_owned()];
         assert_eq!(anim_parts(&rels, "src/content"), ["anim/seal"]);
+    }
+
+    #[test]
+    fn edits_during_a_bake_merge_and_close_drops_outstanding_work() {
+        let mut jobs = RigJobs::default();
+        let t = Instant::now();
+        assert!(jobs.request("bird", false, t));
+        let start = t + REBAKE_AFTER;
+        assert!(matches!(jobs.step("bird", start), Some(Step::Bake)));
+        assert!(jobs.current("bird", false));
+        for i in 0..20 {
+            assert!(!jobs.request("bird", i == 0, start));
+        }
+        assert!(!jobs.current("bird", false));
+        assert!(jobs.request("fox", false, start));
+        assert!(matches!(jobs.step("bird", start), Some(Step::Wait(..))));
+        assert!(matches!(
+            jobs.step("bird", start + APPLY_AFTER),
+            Some(Step::Apply)
+        ));
+        assert!(jobs.current("bird", true));
+        assert!(matches!(
+            jobs.step("bird", start + REBAKE_AFTER),
+            Some(Step::Bake)
+        ));
+        assert!(jobs.step("bird", start + REBAKE_AFTER).is_none());
+        assert!(!jobs.slots.contains_key("bird"));
+        assert!(matches!(
+            jobs.step("fox", start + REBAKE_AFTER),
+            Some(Step::Bake)
+        ));
+        jobs.close();
+        assert!(!jobs.current("fox", false));
+        assert!(!jobs.request("bird", false, start));
+        assert!(jobs.slots.is_empty());
     }
 }

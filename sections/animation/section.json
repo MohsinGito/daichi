@@ -2,7 +2,7 @@
   "$schema": "https://mosim.dev/schema/section.json",
   "id": "animation",
   "name": "Animation",
-  "description": "Every game character and its motion. Sprite-sheet (2D) and glTF (3D) characters with their clips and clip events; rigged 2D characters: paintings broken into pieces (cut along their lines, then drawn whole and clean by the art agent), joints, weighted meshes, wave idles, moves as key poses with spacing, feel, curves and beats, outfits and looks.",
+  "description": "Every game character and its motion. Sprite-sheet (2D) and glTF (3D) characters with their clips and clip events. Rigged 2D characters have paintings broken into pieces (cut along their lines, then drawn whole and clean), joints, weighted meshes, wave idles, moves as key poses with spacing, feel, curves and beats, outfits and looks.",
   "makes": "characters (heroes, enemies, NPCs that move): rigged 2D (body, parts, outfits, moves), sprite-sheet 2D or glTF 3D (clips and clip events)",
   "shows": "Animation tab",
   "icon": "person-standing",
@@ -30,17 +30,17 @@
     },
     "character": {
       "name": "New character",
-      "description": "A whole character from words: a master painting the user approves, then its rig (parts cut, then drawn whole and clean by the art agent, with the rig kit), then the moves the game needs, every step checked at 1:1.",
+      "description": "A whole character from words, starting with a master painting the user approves, then its rig (parts cut, then drawn whole and clean with the rig kit), then the moves the game needs, every step checked at 1:1.",
       "brief": ["target", "goldens"]
     },
     "rig": {
       "name": "Rig from a painting",
-      "description": "Break a character's painting into pieces (cut along its lines, then drawn whole and clean by the art agent) with the rig kit, then joints, meshes and the idle; film it and check every part at 1:1.",
+      "description": "Break a character's painting into pieces (cut along its lines, then drawn whole and clean) with the rig kit, then add joints, meshes and the idle. Film it and check every part at 1:1.",
       "brief": ["target", "goldens"]
     },
     "scene": {
       "name": "Character scene",
-      "description": "Build a character's scene (its pieces planned over the master, drawn whole by the art agent from crops, placed back by the crop, checked for stack and holes) for the user to review in the Pose tab, fix what the user commented on it, or add another master (a pose or angle to animate from) with its own canvas.",
+      "description": "Build a character's scene (its pieces planned over the master, drawn whole from crops, placed back by the crop, checked for stack and holes) for the user to review in the Pose tab, fix what the user commented on it, or add another master (a pose or angle to animate from) with its own canvas.",
       "brief": ["target", "goldens"]
     },
     "body": {
@@ -70,7 +70,7 @@
     },
     "looks": {
       "name": "Draw a look sheet",
-      "description": "Get a family of looks (hands, forearms, faces) drawn in one sheet: a request with the look sheet guide and the master, sent to the art agent; cut it back in and redraw only the cells the checks name.",
+      "description": "Make a sheet of looks (hands, forearms, faces) from the look sheet guide and the master. Cut it back in and redraw only the cells the checks name.",
       "brief": ["target", "goldens"]
     },
     "take": {
@@ -80,7 +80,7 @@
     },
     "parts": {
       "name": "Draw parts",
-      "description": "Get a character drawn as layered parts on one canvas in the template's stance, or a new outfit (\"a knight outfit\") that fits the body and its moves: a request with the guide and the master, sent to the art agent; then register and check.",
+      "description": "Use the guide and the master to make layered parts on one canvas in the template's stance, or a new outfit (\"a knight outfit\") that fits the body and its moves. Register and check the result.",
       "brief": ["target", "goldens"]
     }
   }

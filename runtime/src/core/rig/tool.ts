@@ -309,12 +309,7 @@ export interface BakeResult {
   failed: { move: string; error: string }[];
 }
 
-/**
- * The shipped rig: every move baked into reduced keys. The Rust builder packs the page and
- * replaces `atlas` (`anim_tool::bake`); here each picture's opaque box is stacked in a column, so
- * the rig also loads where no page is packed (tests).
- */
-export function bakeCharacter(c: Character): BakeResult {
+function solveMoves(c: Character) {
   const failed: BakeResult["failed"] = [];
   const moves: Parameters<typeof shipRig>[2] = [];
   for (const move of c.input.moves) {
@@ -332,6 +327,29 @@ export function bakeCharacter(c: Character): BakeResult {
       failed.push({ move: move.name, error: e instanceof Error ? e.message : String(e) });
     }
   }
+  return { moves, failed };
+}
+
+/** The command only needs the list of readable images. Rust supplies the real atlas. */
+export function bakeForPacking(c: Character, available: ReadonlySet<string>) {
+  const { moves, failed } = solveMoves(c);
+  const images = c.built.images.filter((name) => available.has(name));
+  const rig = shipRig(c.input.id, c.built, moves, {
+    width: 1,
+    height: 1,
+    image: "",
+    regions: {},
+  });
+  return { rig, images, failed };
+}
+
+/**
+ * The shipped rig: every move baked into reduced keys. The Rust builder packs the page and
+ * replaces `atlas` (`anim_tool::bake`); here each picture's opaque box is stacked in a column, so
+ * the rig also loads where no page is packed (tests).
+ */
+export function bakeCharacter(c: Character): BakeResult {
+  const { moves, failed } = solveMoves(c);
   const images = c.built.images.filter((name) => c.input.images.has(name));
   const regions: Record<string, number[]> = {};
   let width = 1;

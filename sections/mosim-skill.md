@@ -125,18 +125,19 @@ The rail on the left, top to bottom:
   has two pages: **Start** ("What should the agents test?", a box to say it, and starter cards: Full game
   check, First-time player, Long play, New release check, Quick check, Every screen size, Game feel, Shop &
   money, Saving & progress; a card starts a run with its words) and **Runs**, a card per run by name (the
-  plan agent names a run first); a run opens
+  plan agent names a run first). A run's **…** menu (on its card and on its page) has Rename, Stop (stops
+  every agent of the run), Show in folder and Delete. A run opens
   in its own tab as a **map**, left to right: goals → tests → the problems each test found → the fix plan,
   joined by lines that move while an agent works on them. A test with more than 3 problems shows them as one
   box; a click opens it. Pointing at a box lights up everything joined to it. On top: the step the run is at
   (Planning, Playing, Planning fixes, Fixing, All fixed), **Play** with how many at a time (1 to 10),
-  **Pause**, **Resume** and the next step, and the counts. A box (`T-01` test, `P-3` problem, `F-2` fix)
+  **Pause**, **Resume** (how many at a time can change here too) and the next step, and the counts. A box (`T-01` test, `P-3` problem, `F-2` fix)
   opens its ticket in a pop-up over the map.
   When playing ends with problems, a sort agent starts by itself (**Plan the fixes**): it checks each
   problem against the game plan and the game, sorts it a real bug, meant to be, couldn't repeat or needs
   you (a question on its ticket, only when nothing else settles it), and writes the fix plan. The user can
   sort any problem from its ticket (**It's a bug, fix it** / **It's meant to be**); an answer to a question
-  is kept in `docs/your-calls.md` so it isn't asked again. **Start fixing** makes the fixes one at a time, in order;
+  is kept in `docs/your-calls.md` so it isn't asked again. **Start fixing** makes the fixes in order, with how many at a time (fixes in one lane go one after another; different lanes, which touch different parts of the game, go together);
   each plays again what it could break. The files are in `.mosim/tests/<run>/` (the `mosim-testing` skill
   has the format).
 - **Boards** (the game board, a recipe's, a release, a session, a task's corner) are one board: tools
@@ -181,6 +182,9 @@ The rail on the left, top to bottom:
   each one by name and opens where it is. In the agent chat dock, the sparkle at the top shows as cards
   what that agent's session made or changed (scenarios, actions, configs, characters, videos, docs) and
   opens each; it has a yellow dot when there is something made since the user last opened it.
+  Mosim clears old chats by itself: an art agent another agent started goes a few hours after it
+  finished, and any chat after 30 days with nothing new (not one on a release task). What they made stays,
+  and their spend still counts.
 
 ## The game's tabs
 
