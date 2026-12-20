@@ -14,8 +14,8 @@ task with `kind: preproduction` (`feature: preproduction`; add `### preproductio
   the arts' effects.
 
 A screen the plan board already has as a mockup (the `mosim-mockups` skill) is painted from its layout, so
-the picture is the agreed screen with its real look. What the Design board already settled (its approved art) is used as it is, not drawn again. The task's build has
-the pictures painted by the art agent. Every task that makes or builds those things is `after:` it; Mosim
+the picture is the agreed screen with its real look. Reuse the Design board's approved art. Follow the brief's
+image instructions for new pictures. Every task that makes or builds those things is `after:` it. Mosim
 starts them once every item is approved.
 
 Once painted, the pictures also go on the plan board (`mosim board add`), beside the mockups and notes

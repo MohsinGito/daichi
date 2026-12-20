@@ -79,7 +79,10 @@ use crate::daemon::skins::{
 };
 use crate::daemon::stills::{StillsMade, StudioStillsDrawnParams, StudioStillsParams};
 use crate::daemon::study::{StudyItemsParams, StudyPageParams};
-use crate::daemon::testing::{TestsRunParams, TestsRunRef, TestsSortParams, TestsStartParams};
+use crate::daemon::testing::{
+    TestsRenameParams, TestsResumeParams, TestsRunParams, TestsRunRef, TestsSortParams,
+    TestsStartParams,
+};
 use crate::daemon::{Daemon, RpcResult};
 
 macro_rules! rpc_table {
@@ -411,7 +414,10 @@ rpc_table! {
     "tests.start" => tests_start(TestsStartParams) -> mosim_engine::testing::TestRun;
     "tests.run" => tests_run(TestsRunParams) -> Ack;
     "tests.pause" => tests_pause(TestsRunRef) -> Ack;
-    "tests.resume" => tests_resume(TestsRunRef) -> Ack;
+    "tests.resume" => tests_resume(TestsResumeParams) -> Ack;
+    "tests.stop" => tests_stop(TestsRunRef) -> Ack;
+    "tests.rename" => tests_rename(TestsRenameParams) -> Ack;
+    "tests.delete" => tests_delete(TestsRunRef) -> Ack;
     "tests.plan_fixes" => tests_plan_fixes(TestsRunRef) -> Ack;
     "tests.sort" => tests_sort(TestsSortParams) -> Ack;
     "recipe.open" => recipe_open(RecipeParams) -> mosim_engine::recipes::RecipeState;

@@ -10,13 +10,13 @@ anyone builds it. It's for looking at and talking about, never shipped. A **stor
 in the order the player lives through them: a `storyboard` board item (the `mosim-board` skill), with a mockup,
 picture or nothing yet as each panel's picture.
 
-## The art agent paints most mockups
+## Paint the whole screen
 
-When the game has an art agent set up, it makes most mockups: it paints the whole screen or moment as one
-finished picture that looks like the game, which is what the user needs to react to. Write the request with the
-game's art and Look as references (the `mosim-art` skill), put what comes back on the board, and wrap it in an
+Make most mockups as one finished picture of the whole screen or moment. Use the game's art and Look as
+references. Follow your brief and `mosim-art` to generate it here or have a separate art agent paint it.
+Put the picture on the board and wrap it in an
 HTML mockup only when it needs to move or carry a choice (paint the picture, then lay the clickable parts over it).
-If `mosim art start` says no art agent is set up, or it fails, make the mockup yourself with the ways below.
+If image generation is unavailable or fails, use the ways below.
 
 Wireframes and diagrams are the exception: they show structure, so plain shapes in the game's colours are
 the right look. They suit a session's board, where an idea is still being thought through.
@@ -48,11 +48,11 @@ the right look. They suit a session's board, where an idea is still being though
 A mockup should look like the user's game, so they react to the idea and not to placeholder boxes. Use the first
 of these that works:
 
-1. **The art agent**: a finished picture of the screen or moment, as above.
-2. **The game's real art**: its assets, the art the art agent made (Art tab), the Look in `.mosim/direction/look/`.
+1. **A generated picture** of the finished screen or moment, as above.
+2. **The game's real art** from its assets, the Art tab or the Look in `.mosim/direction/look/`.
 3. **Drawn stand-ins**: shapes, colour and type in the game's palette and fonts when even those are open.
 
-When you hand the board over, say in a line which you used, and why if it wasn't the art agent.
+When you hand the board over, say in a line which you used and why if you needed a fallback.
 
 ## Start from the game's Look and UI
 

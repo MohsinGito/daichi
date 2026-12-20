@@ -1,6 +1,6 @@
 # Rigging with the rig kit
 
-The plan format for `mosim rig`, and the art agent requests that worked.
+The plan format for `mosim rig` and the image prompts that worked.
 
 ## The commands
 
@@ -46,7 +46,7 @@ that follow each part; `compare` picks the closer of two tries; `inventory` show
 **Pieces.** Guides for the cut: `regions` (numbers from `mosim rig regions`), `strokes` (polylines along the piece,
 the best guide for long things), `seeds` (points inside). A piece with `"from": "drawn"` is not cut: its
 guides, `outline` or `box` only tell the tools where it shows. `build` takes its picture from the scene (the
-skill's "Parts from the art agent"); `compose`, stacking it with cut pieces, takes `rig/drawn/<piece>.png`, a
+skill's "Painting parts"). `compose`, stacking it with cut pieces, takes `rig/drawn/<piece>.png`, a
 picture the size of the master with the piece in its place. `covers` lets one drawn piece stand for several cut
 ones (a leg with its paw). `base: true` marks a whole-frame edit (the body with its moving parts removed): never
 recoloured. Cut options per piece: `hide` (how far its hidden part reaches, px), `free` (no shape limit on it), `hull` + `root_sweep` (small hard pieces: the hidden
@@ -78,7 +78,8 @@ character (the spot under its body where the game stands it); `mesh_step` (px be
 These are for cutting a new painting into a rig. A new look on a rig that already exists doesn't need them: see
 the skill's "New look on an existing rig".
 
-Attach `master.png` to a request with `mosim art new … --ref` and say in words which parts you need.
+Use `master.png` as a reference and say which parts you need. For a separate art agent attach it with
+`mosim art new … --ref`.
 
 **All the parts on one sheet** (the master attached; this made the cleanest joints):
 

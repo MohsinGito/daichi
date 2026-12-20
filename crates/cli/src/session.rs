@@ -54,7 +54,7 @@ pub enum SessionCommand {
     },
 }
 
-fn settings() -> Settings {
+pub(crate) fn settings() -> Settings {
     let dir = std::env::var_os("MOSIM_DATA_DIR")
         .map(std::path::PathBuf::from)
         .or_else(|| dirs_home().map(|h| h.join(".mosim")))

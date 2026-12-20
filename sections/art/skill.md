@@ -1,17 +1,29 @@
 ---
 name: mosim-art
-description: Load whenever the user wants anything to do with art or how the game looks: mockups, concept art, style looks, icons, panels, backgrounds, sprites, a character's painting or rig parts, restyling art the game already has, fitting new paintings to rigs. Write the request with its references, send it to the art agent, check what comes back, use it.
+description: Load for mockups, concept art, icons, panels, backgrounds, sprites, character paintings, rig parts and edits. Covers references, image files, Art tab versions and sprite sheets.
 ---
 
 # Art
 
-You don't draw. **The art agent draws; you ask and you judge.** 
-The art agent is usually the better hand for anything that changes pixels: restyling, redrawing to fit a shape, filling
-what's hidden, matching a painting. Your own scripts (cutting, warping, lining up images) tend to leave seams and
-misfits that then need fixing by hand, so reach for them when the art agent can't do the job or the user asks, and say
-why. Pick the way that fits the job; when unsure, ask the art agent first.
+Follow the image instructions in your brief. For game art, read `direction-look` and the skill for the
+destination (`mosim-ui` for screens and icons, `mosim-animation` for characters). Use the game's references.
+Check the subject, style, size, transparency and placement before using an image.
 
-Every image goes the same way:
+## When you are both the coding agent and the art agent
+
+Use your own image generation and editing tools here, including for redraws, mockups and character parts.
+Skip the separate-agent steps below. Save ordinary images directly where they belong and pack game assets
+as described under Pack. You don't need to create a request just to generate an image.
+
+For an Art tab request or a task that needs an `art:<id>` reference, keep its version history. Read
+`request.md` and view the images in `reference/`. Use `mosim art new` only if the request is missing and
+`mosim art redraw` to open a new version when changing existing results. Generate the named PNGs yourself
+in `.mosim/art/<id>/results/v<n>/` for the current version. Leave older versions intact.
+
+## When a separate art agent draws for you
+
+Use it for restyling, redrawing to fit a shape, filling what's hidden and matching a painting. Scripts that
+cut or warp images can leave seams. Use them when the art agent can't do the job or the user asks, and say why.
 
 1. **Request:** `mosim art new <id> --title "…" --prompt "…" [--size WxH] [--for ui:shop] [--ref <image>]…`
 2. **Send:** `mosim art start <id> --wait` (the art agent draws in the running app; references go to it as images).
@@ -30,7 +42,7 @@ mid-run. `mosim session show <session>` prints its transcript; `mosim session st
 
 - `.mosim/art/<id>/request.md`: frontmatter (`id`, `title`, `size`, `slot`, `version`, `status`) and the brief.
 - `.mosim/art/<id>/reference/`: images the art agent must see. `mosim art ref <id> <image>…` adds more.
-- `.mosim/art/<id>/results/v<n>/`: what the art agent returned, one folder per version. These are the history the user
+- `.mosim/art/<id>/results/v<n>/`: generated images, one folder per version. These are the history the user
   compares, so they stay as returned.
 - Final images go to the game's images folder (`project.json` `assets.images`, e.g. `public/assets/PNG`) as
   loose PNGs in a folder per kind, where screens, actors and the kit's slices point at them (`ui/gem.png`). The Art tab
@@ -42,13 +54,8 @@ mid-run. `mosim session show <session>` prints its transcript; `mosim session st
 
 ## Requests
 
-**Art for a game:** before you write the request, load the game's look: the `direction-look` skill, plus the
-skill of what the art is for (the UI direction at the end of `mosim-ui` for screens and icons, `mosim-animation`
-for characters). That is where you learn the style and pick the references; the request then carries only what
-the art agent needs.
-
-One request is one job for the art agent: one subject, or one set that must match (a sheet of icons, a set of
-portraits). Each request starts fresh, so keep everything one look needs in one request. The art agent gets no
+One request covers one subject or one set that must match (a sheet of icons, a set of
+portraits). Keep everything one look needs in one request. A separate art agent gets no
 Direction, docs or game context: only this request, its references and where to save.
 
 **Keep the brief short and loose.** Say what to draw and what it's for; let the references carry the style.
@@ -91,7 +98,8 @@ whole brief. Each redraw costs money and minutes.
 Loose PNGs are the source; sprite sheets are what the game loads (one download and one texture for a whole
 kind instead of a file per image). So:
 
-1. **Place:** `mosim art use <id> --to <images folder>/<kind> [--key] [--trim] [--max <px> | --square <px>]`.
+1. **Place:** save directly to `<images folder>/<kind>` or copy a request's results with
+   `mosim art use <id> --to <images folder>/<kind> [--key] [--trim] [--max <px> | --square <px>]`.
    Names are lowercase snake_case (`btn_gold.png`). `mosim art fit <png>…` does the same trim and resize to
    files already in place.
 2. **Pack:** `use` into the images folder repacks the sheets it feeds; after other changes run `mosim art pack`.

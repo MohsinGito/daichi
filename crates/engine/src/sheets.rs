@@ -885,10 +885,22 @@ fn weights(from: u32, to: u32) -> Vec<Vec<(usize, f32)>> {
 #[must_use]
 pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
     let (sw, sh) = (img.width as usize, img.height as usize);
-    let src: Vec<[f32; 4]> = img
-        .data
-        .chunks_exact(4)
-        .map(|p| {
+    // Rig parts are painted on full canvases. Leave blank scanlines at their
+    // initial zero values. Reuse one premultiplied row instead of a second image.
+    let blank = vec![0_u8; sw * 4];
+    let mut src = Vec::with_capacity(sw);
+    let mut drawn = vec![false; sh];
+    let (xw, yw) = (weights(img.width, w), weights(img.height, h));
+    let dw = w as usize;
+    let mut across = vec![[0f32; 4]; dw * sh];
+    for y in 0..sh {
+        let row = &img.data[y * sw * 4..(y + 1) * sw * 4];
+        if row == blank {
+            continue;
+        }
+        drawn[y] = true;
+        src.clear();
+        src.extend(row.chunks_exact(4).map(|p| {
             let a = f32::from(p[3]) / 255.0;
             [
                 f32::from(p[0]) * a,
@@ -896,16 +908,11 @@ pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
                 f32::from(p[2]) * a,
                 f32::from(p[3]),
             ]
-        })
-        .collect();
-    let (xw, yw) = (weights(img.width, w), weights(img.height, h));
-    let dw = w as usize;
-    let mut across = vec![[0f32; 4]; dw * sh];
-    for y in 0..sh {
+        }));
         for (dx, ws) in xw.iter().enumerate() {
             let mut acc = [0f32; 4];
             for &(sx, k) in ws {
-                for (a, p) in acc.iter_mut().zip(src[y * sw + sx]) {
+                for (a, p) in acc.iter_mut().zip(src[sx]) {
                     *a += p * k;
                 }
             }
@@ -914,6 +921,9 @@ pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
     }
     let mut out = Bitmap::blank(w, h);
     for (dy, ws) in yw.iter().enumerate() {
+        if !ws.iter().any(|&(sy, _)| drawn[sy]) {
+            continue;
+        }
         for x in 0..dw {
             let mut acc = [0f32; 4];
             for &(sy, k) in ws {
@@ -938,6 +948,26 @@ pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blank_scanlines_preserve_alpha_and_fractional_coverage() {
+        let mut sparse = Bitmap::blank(13, 17);
+        for y in [0, 6, 7, 16] {
+            let i = (y * 13 + 3) * 4;
+            sparse.data[i..i + 4].copy_from_slice(&[20, 150, 240, 127]);
+        }
+        // Nonzero hidden RGB forces all rows through the original averaging path.
+        let mut dense = sparse.clone();
+        for pixel in dense.data.chunks_exact_mut(4) {
+            if pixel[3] == 0 {
+                pixel[0] = 255;
+            }
+        }
+        for (w, h) in [(1, 1), (2, 3), (8, 7), (13, 17), (15, 23)] {
+            assert_eq!(resize(&sparse, w, h), resize(&dense, w, h));
+        }
+        assert_eq!(resize(&Bitmap::blank(5, 7), 2, 3), Bitmap::blank(2, 3));
+    }
 
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();

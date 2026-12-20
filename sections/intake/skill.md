@@ -178,7 +178,7 @@ their source) are worth a section: Design weighs them.
   the script says where to change it.
 - `in/` and `raw/` can be huge. The study keeps one copy of the app (`in/`), what it unpacks to
   (`raw/extracted/`) and what the page shows or cites. Working copies, cut-up files and videos you download
-  to look at go in `$MOSIM_SCRATCH`, which Mosim empties a day after the session stops.
+  to look at go in `$MOSIM_SCRATCH`, which Mosim empties a few hours after the session stops.
 - `mosim doctor` checks the tools intake uses; `--install` sets up the research Python.
 
 ### Finishing

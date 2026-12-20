@@ -112,12 +112,15 @@ pub fn shipped_rig_path(project: &Project, id: &str) -> PathBuf {
 }
 
 fn template_of(project: &Project, id: &str) -> Result<Value> {
+    template_in(&character_dir(project, id), id)
+}
+
+fn template_in(dir: &Path, id: &str) -> Result<Value> {
     if !mosim_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!(
             "{id:?} is not a valid character id"
         )));
     }
-    let dir = character_dir(project, id);
     let body: Value = mosim_project::fsutil::read_json(&dir.join("body.json")).map_err(|_| {
         Error::NotFound(format!(
             "rigged character {id} (no .mosim/characters/{id}/body.json)"
@@ -135,14 +138,15 @@ fn template_of(project: &Project, id: &str) -> Result<Value> {
 }
 
 fn call(project: &Project, id: &str, op: &str, extra: Map<String, Value>) -> Result<Value> {
+    call_in(&character_dir(project, id), id, op, extra)
+}
+
+fn call_in(dir: &Path, id: &str, op: &str, extra: Map<String, Value>) -> Result<Value> {
     let mut req = Map::new();
     req.insert("op".into(), json!(op));
-    req.insert(
-        "dir".into(),
-        json!(character_dir(project, id).to_string_lossy()),
-    );
+    req.insert("dir".into(), json!(dir.to_string_lossy()));
     req.insert("id".into(), json!(id));
-    req.insert("template".into(), template_of(project, id)?);
+    req.insert("template".into(), template_in(dir, id)?);
     req.extend(extra);
     let payload =
         serde_json::to_vec(&Value::Object(req)).map_err(|e| Error::Invalid(e.to_string()))?;
@@ -468,13 +472,146 @@ pub fn measure(
 /// game on `@mosim/runtime` also gets the player copied into `.mosim/runtime/`; any other game
 /// plays it with the character player that comes with its content loader.
 pub fn bake(project: &Project, id: &str) -> Result<Baked> {
-    let out = shipped_rig_path(project, id);
-    if let Some(parent) = out.parent() {
-        ensure_dir(parent)?;
+    let guard = crate::game_rig::Writer::acquire(project, id)?;
+    bake_locked(&guard, || true)
+}
+
+/// The watcher may have waited for a CLI bake, unregistration or a newer edit.
+pub fn rebake_if_needed(
+    project: &Project,
+    id: &str,
+    current: impl Fn() -> bool,
+) -> Result<Option<Baked>> {
+    let guard = crate::game_rig::Writer::acquire(project, id)?;
+    let active = || current() && crate::characters::is_registered(project, id);
+    if !active()
+        || crate::characters::game_copy(project, id) != Some(crate::game_rig::GameCopy::Behind)
+    {
+        return Ok(None);
     }
-    remesh_missing(project, id)?;
-    // A move whose file doesn't match the schema is not baked; the bake says why (doc 19, engine split).
-    let invalid: Vec<BakeFailure> = crate::anim::read_moves(project, id)
+    bake_locked(&guard, active).map(Some)
+}
+
+pub(crate) fn bake_locked(
+    guard: &crate::game_rig::Writer<'_>,
+    current: impl Fn() -> bool,
+) -> Result<Baked> {
+    let (project, id) = (guard.project, guard.id);
+    let live = character_dir(project, id);
+    let started = std::time::Instant::now();
+    // Explicit callers can race an edit even with the writer lock: source saves stay immediate.
+    for attempt in 1..=3 {
+        if !current() {
+            break;
+        }
+        let out = shipped_rig_path(project, id);
+        let parent = out
+            .parent()
+            .ok_or_else(|| Error::Invalid("Missing rig output folder".into()))?;
+        ensure_dir(parent)?;
+        remesh_missing(project, id)?;
+        let inputs = tempfile::Builder::new()
+            .prefix("rig-inputs-")
+            .tempdir_in(project.local_dir())
+            .map_err(|e| mosim_project::Error::io(project.local_dir(), e))?;
+        let source = crate::game_rig::fingerprint(&live, Some(inputs.path()))?;
+        let mut builder = tempfile::Builder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            // Same mode as the former Node writer, subject to the process umask.
+            builder.permissions(std::fs::Permissions::from_mode(0o666));
+        }
+        let draft = builder
+            .prefix(".rig-")
+            .suffix(".mosim-tmp")
+            .tempfile_in(parent)
+            .map_err(|e| mosim_project::Error::io(parent, e))?
+            .into_temp_path();
+        let built = build_draft(project, id, inputs.path(), &draft, &out, &source)?;
+        if !current() {
+            break;
+        }
+        if mosim_project::init::uses_runtime(project.root()) {
+            crate::runtime_pkg::ensure(project)?;
+        }
+        if source != crate::game_rig::fingerprint(&live, None)?
+            || out != shipped_rig_path(project, id)
+        {
+            tracing::debug!(id, attempt, "rig edited while baking, discarded draft");
+            continue;
+        }
+        if !current() {
+            break;
+        }
+        draft
+            .persist(&out)
+            .map_err(|e| mosim_project::Error::io(&out, e.error))?;
+        if source == crate::game_rig::fingerprint(&live, None)? {
+            tracing::debug!(
+                id,
+                attempt,
+                elapsed_ms = started.elapsed().as_millis(),
+                "published rig"
+            );
+            return Ok(built);
+        }
+    }
+    Err(Error::Invalid(format!(
+        "Build of {id} superseded by new changes. Retry after editing stops."
+    )))
+}
+
+#[derive(Deserialize)]
+struct BakeOutput {
+    bytes: usize,
+    images: Vec<String>,
+    moves: Vec<String>,
+    failed: Vec<BakeFailure>,
+}
+
+/// Validate the actual file as well as the helper's reply. Skip the mesh and key
+/// data without building a second copy or reserializing its numbers.
+fn read_draft(path: &Path, id: &str, result: &BakeOutput) -> Result<String> {
+    use serde::de::IgnoredAny;
+
+    #[derive(Deserialize)]
+    struct Draft<'a> {
+        id: &'a str,
+        atlas: &'a str,
+        #[serde(rename = "joints")]
+        _joints: Vec<IgnoredAny>,
+        #[serde(rename = "pieces")]
+        _pieces: Vec<IgnoredAny>,
+        // A set expects a JSON array. The file maps move names to large key lists.
+        #[allow(clippy::zero_sized_map_values)]
+        moves: std::collections::HashMap<String, IgnoredAny>,
+    }
+    let text = std::fs::read_to_string(path).map_err(|e| mosim_project::Error::io(path, e))?;
+    let draft: Draft<'_> = serde_json::from_str(&text)
+        .map_err(|e| Error::Invalid(format!("bad rig draft from node: {e}")))?;
+    if text.len() != result.bytes
+        || draft.id != id
+        || draft.atlas != "@mosim-atlas@"
+        || draft.moves.len() != result.moves.len()
+        || !result.moves.iter().all(|m| draft.moves.contains_key(m))
+    {
+        return Err(Error::Invalid(
+            "rig draft does not match the bake report".into(),
+        ));
+    }
+    Ok(text)
+}
+
+fn build_draft(
+    project: &Project,
+    id: &str,
+    dir: &Path,
+    tmp: &Path,
+    out: &Path,
+    source: &str,
+) -> Result<Baked> {
+    let mut invalid: Vec<BakeFailure> = crate::anim::moves_in(project, dir)
         .into_iter()
         .filter_map(|m| {
             m.error.map(|e| BakeFailure {
@@ -483,15 +620,13 @@ pub fn bake(project: &Project, id: &str) -> Result<Baked> {
             })
         })
         .collect();
-    // Write beside it and rename, so the game never reads half a rig.
-    let tmp = out.with_extension("json.mosim-tmp");
     let mut extra = Map::new();
     extra.insert("out".into(), json!(tmp.to_string_lossy()));
     if !invalid.is_empty() {
         let skip: Vec<&str> = invalid.iter().map(|f| f.r#move.as_str()).collect();
         extra.insert("skip".into(), json!(skip));
     }
-    let mixes = mixes(project, id)?;
+    let mixes = mixes_in(project, dir)?;
     if !mixes.is_empty() {
         let list: Vec<Value> = mixes
             .iter()
@@ -499,48 +634,27 @@ pub fn bake(project: &Project, id: &str) -> Result<Baked> {
             .collect();
         extra.insert("mixes".into(), Value::Array(list));
     }
-    let raw = call(project, id, "bake", extra);
-    let packed = raw.and_then(|raw| {
-        let images: Vec<String> = decode(raw.get("images").cloned().unwrap_or(json!([])))?;
-        let page = pack_page(
-            &tmp,
-            &character_dir(project, id),
-            &images,
-            atlas_scale(project, id),
-        )?;
-        Ok((raw, page))
-    });
-    let (raw, (bytes, atlas_bytes, size)) = match packed {
-        Ok(v) => v,
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(e);
-        }
-    };
-    let stamped = std::fs::read_to_string(&tmp)
-        .map(|text| crate::game_rig::stamp(project, id, &text))
-        .and_then(|text| std::fs::write(&tmp, text));
-    if let Err(e) = stamped {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(mosim_project::Error::io(&tmp, e).into());
-    }
-    std::fs::rename(&tmp, &out).map_err(|e| mosim_project::Error::io(&out, e))?;
-    if mosim_project::init::uses_runtime(project.root()) {
-        // The game needs the player for what was just baked; keep its copy there and current.
-        crate::runtime_pkg::ensure(project)?;
-    }
+    let started = std::time::Instant::now();
+    let mut result: BakeOutput = decode(call_in(dir, id, "bake", extra)?)?;
+    tracing::debug!(
+        id,
+        elapsed_ms = started.elapsed().as_millis(),
+        images = result.images.len(),
+        "solved animation moves"
+    );
+    result.failed.append(&mut invalid);
+    let mut text = read_draft(tmp, id, &result)?;
+    let (atlas_bytes, atlas) = pack_page(&mut text, dir, &result.images, atlas_scale(dir))?;
+    let bytes = text.len() as u64;
+    let stamped = crate::game_rig::stamp_source(project, id, &text, source);
+    std::fs::write(tmp, stamped).map_err(|e| mosim_project::Error::io(tmp, e))?;
     Ok(Baked {
-        path: project.relative(&out).unwrap_or_default(),
+        path: project.relative(out).unwrap_or_default(),
         bytes,
         atlas_bytes,
-        atlas: size,
-        moves: decode(raw.get("moves").cloned().unwrap_or(json!([])))?,
-        failed: {
-            let mut failed: Vec<BakeFailure> =
-                decode(raw.get("failed").cloned().unwrap_or(json!([])))?;
-            failed.extend(invalid);
-            failed
-        },
+        atlas,
+        moves: result.moves,
+        failed: result.failed,
     })
 }
 
@@ -549,54 +663,74 @@ const PAGE_QUALITY: f32 = 90.0;
 
 /// How big the parts' pictures ship, as a share of their painted size: `atlasScale` in the
 /// character's `character.json`, else 1.
-fn atlas_scale(project: &Project, id: &str) -> f64 {
-    mosim_project::fsutil::read_json::<Value>(&character_dir(project, id).join("character.json"))
+fn atlas_scale(dir: &Path) -> f64 {
+    mosim_project::fsutil::read_json::<Value>(&dir.join("character.json"))
         .ok()
         .and_then(|v| v.get("atlasScale").and_then(Value::as_f64))
         .filter(|s| *s > 0.0 && *s < 1.0)
         .unwrap_or(1.0)
 }
 
+fn scaled_pictures<'a>(
+    dir: &Path,
+    images: &'a [String],
+    scale: f64,
+    painted: &mut std::collections::HashMap<&'a str, [u32; 2]>,
+) -> Vec<(String, crate::rig::png::Bitmap)> {
+    let started = std::time::Instant::now();
+    let mut pictures = Vec::with_capacity(images.len());
+    let mut decoded = 0_u64;
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let side = |px: u32| ((f64::from(px) * scale).round() as u32).max(1);
+    for name in images {
+        let Ok(file) = mosim_project::fsutil::join_inside(dir, name) else {
+            continue;
+        };
+        let Ok(img) = crate::rig::png::read(&file) else {
+            continue;
+        };
+        decoded += img.data.len() as u64;
+        // Keep only the scaled bitmap. An outfit set can contain several GiB of
+        // transparent source canvases, even when the packed page is tiny.
+        let picture = if scale < 1.0 {
+            painted.insert(name.as_str(), [img.width, img.height]);
+            crate::sheets::resize(&img, side(img.width), side(img.height))
+        } else {
+            img
+        };
+        pictures.push((name.clone(), picture));
+    }
+    tracing::debug!(
+        decoded,
+        retained = pictures.iter().map(|(_, p)| p.data.len()).sum::<usize>(),
+        elapsed_ms = started.elapsed().as_millis(),
+        "prepared atlas images"
+    );
+    pictures
+}
+
 /// Packs the pictures a baked rig draws onto one page (`rig::atlas`, free rectangles; shelves
 /// if they don't fit under 4096 px) and writes the atlas into the rig file at the bake's marker.
 /// Below 1, `scale` shrinks each picture first; the atlas keeps its numbers in painted pixels
 /// (the page smaller than its `width` × `height`), so the player draws it at the same size.
-/// Returns the file's bytes, the page's image bytes and the page size in pixels.
+/// Returns the page's image bytes and size in pixels.
 fn pack_page(
-    rig: &Path,
+    rig: &mut String,
     dir: &Path,
     images: &[String],
     scale: f64,
-) -> Result<(u64, u64, [u32; 2])> {
+) -> Result<(u64, [u32; 2])> {
     use crate::rig::atlas;
     use base64::Engine as _;
-    let mut pictures = Vec::with_capacity(images.len());
-    for name in images {
-        let rel = Path::new(name);
-        if rel.is_absolute()
-            || rel
-                .components()
-                .any(|c| matches!(c, std::path::Component::ParentDir))
-        {
-            continue;
-        }
-        if let Ok(img) = crate::rig::png::read(&dir.join(rel)) {
-            pictures.push((name.clone(), img));
-        }
-    }
-    // Painted size of each picture, to give back after shrinking.
-    let painted: std::collections::HashMap<String, [u32; 2]> = pictures
-        .iter()
-        .map(|(n, img)| (n.clone(), [img.width, img.height]))
-        .collect();
-    if scale < 1.0 {
-        // Below 1, so it fits in u32.
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let side = |px: u32| ((f64::from(px) * scale).round() as u32).max(1);
-        for (_, img) in &mut pictures {
-            *img = crate::sheets::resize(img, side(img.width), side(img.height));
-        }
-    }
+    // The helper writes compact JSON. Match the field, not an unrelated string value.
+    let marker = r#""atlas":"@mosim-atlas@""#;
+    let mut markers = rig.match_indices(marker);
+    let Some((at, _)) = markers.next().filter(|_| markers.next().is_none()) else {
+        return Err(Error::Invalid("bad atlas marker in rig draft".into()));
+    };
+    let mut painted = std::collections::HashMap::new();
+    let pictures = scaled_pictures(dir, images, scale, &mut painted);
+    let started = std::time::Instant::now();
     let tight = atlas::Options {
         packing: atlas::Packing::MaxRects,
         ..atlas::Options::default()
@@ -604,6 +738,8 @@ fn pack_page(
     let packed = atlas::pack(&pictures, &tight)
         .or_else(|| atlas::pack(&pictures, &atlas::Options::default()))
         .ok_or_else(|| Error::Invalid("the parts don't fit on one atlas page".into()))?;
+    drop(pictures);
+    tracing::debug!(elapsed_ms = started.elapsed().as_millis(), "packed atlas");
     // The page holds the parts' own (straight alpha) pixels, as WebP: a few times smaller than
     // PNG, which matters since the rig ships whole. WebP can't go past 16383 px a side.
     let (kind, page) = if packed.page.width.max(packed.page.height) <= 16383 {
@@ -621,7 +757,10 @@ fn pack_page(
             if scale >= 1.0 {
                 return (n.clone(), json!(r.shipped()));
             }
-            let [orig_w, orig_h] = painted.get(n).copied().unwrap_or([r.orig_w, r.orig_h]);
+            let [orig_w, orig_h] = painted
+                .get(n.as_str())
+                .copied()
+                .unwrap_or([r.orig_w, r.orig_h]);
             let at = |px: u32| painted_units(f64::from(px));
             let off_y = painted_units(f64::from(i32::try_from(r.off_y).unwrap_or(0)));
             (
@@ -653,32 +792,27 @@ fn pack_page(
         "image": format!("data:image/{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(&page)),
         "regions": regions,
     });
-    let text = std::fs::read_to_string(rig).map_err(|e| mosim_project::Error::io(rig, e))?;
-    let marker = "\"@mosim-atlas@\"";
-    if !text.contains(marker) {
-        return Err(Error::Invalid(
-            "bad output from node: no atlas marker in the rig".into(),
-        ));
-    }
-    let text = text.replacen(marker, &value.to_string(), 1);
-    std::fs::write(rig, &text).map_err(|e| mosim_project::Error::io(rig, e))?;
-    Ok((
-        text.len() as u64,
-        page.len() as u64,
-        [packed.page.width, packed.page.height],
-    ))
+    rig.replace_range(
+        at + r#""atlas":"#.len()..at + marker.len(),
+        &value.to_string(),
+    );
+    Ok((page.len() as u64, [packed.page.width, packed.page.height]))
 }
 
 /// Mix times between moves from the character's `mixes.json` (none when there is no file),
 /// checked against its moves (doc 19, engine split).
 pub fn mixes(project: &Project, id: &str) -> Result<Vec<(String, String, f64)>> {
-    let path = character_dir(project, id).join("mixes.json");
+    mixes_in(project, &character_dir(project, id))
+}
+
+fn mixes_in(project: &Project, dir: &Path) -> Result<Vec<(String, String, f64)>> {
+    let path = dir.join("mixes.json");
     if !path.is_file() {
         return Ok(Vec::new());
     }
     let data: Value = mosim_project::fsutil::read_json(&path)
         .map_err(|e| Error::Invalid(format!("mixes.json: {e}")))?;
-    let moves: Vec<String> = crate::anim::read_moves(project, id)
+    let moves: Vec<String> = crate::anim::moves_in(project, dir)
         .into_iter()
         .map(|m| m.name)
         .collect();
@@ -1499,13 +1633,21 @@ fn adopt_part(
 /// `parts/<outfit>/<piece>.png` and into the body's outfit. A part written by someone else since
 /// (an agent's redraw) wins: it becomes the scene's picture for that piece instead of being drawn
 /// over. Runs in the Rust builder.
-#[allow(clippy::too_many_lines)]
 pub fn scene_apply(project: &Project, id: &str) -> Result<SceneApplied> {
-    // One apply at a time: two at once each take the other's part writes for redraws.
-    static APPLYING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _one = APPLYING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    apply_if_current(project, id, || true)
+}
+
+/// Drop a queued scene apply if the project closed or another edit arrived while waiting.
+#[allow(clippy::too_many_lines)]
+pub fn apply_if_current(
+    project: &Project,
+    id: &str,
+    current: impl Fn() -> bool,
+) -> Result<SceneApplied> {
+    let _guard = crate::game_rig::Writer::acquire(project, id)?;
+    if !current() {
+        return Ok(SceneApplied::default());
+    }
     if !crate::scene::path(project, id).is_file() {
         return Ok(SceneApplied::default());
     }

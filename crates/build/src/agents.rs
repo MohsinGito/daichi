@@ -253,9 +253,9 @@ game encrypts data itself; HTTPS doesn't count).\n",
     }
     if target.identity.icon.is_none() {
         out.push_str(
-            "\nThere is no icon. Request one from Art (load the `mosim-art` skill): one 1024 px \
-square app icon from the Look card, then `mosim art start <id>`; set `identity.icon` to \
-`icons/icon.png` once it is packed into `.mosim/build/icons/`.\n",
+            "\nThere is no icon. Follow your brief and the `mosim-art` skill to make one 1024 px \
+square app icon from the Look card. Save it in `.mosim/build/icons/` and set `identity.icon` to \
+`icons/icon.png`.\n",
         );
     }
     out.push('\n');

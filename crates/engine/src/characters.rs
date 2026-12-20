@@ -219,7 +219,7 @@ pub fn save(project: &Project, id: &str, data: &Value) -> Result<CharacterEntry>
 
 /// "Use in game": writes the runtime part so actors can reference the character.
 pub fn register(project: &Project, id: &str) -> Result<CharacterEntry> {
-    check_id(id)?;
+    let guard = game_rig::Writer::acquire(project, id)?;
     let current = entry(project, id);
     if current.data.is_null() {
         return Err(Error::NotFound(format!("character {id}")));
@@ -235,7 +235,7 @@ pub fn register(project: &Project, id: &str) -> Result<CharacterEntry> {
     }
     if is_rig(&current.data) {
         // The game plays the baked rig (doc 19, A5): solve every move and pack the art first.
-        crate::anim_tool::bake(project, id)?;
+        crate::anim_tool::bake_locked(&guard, || true)?;
     }
     if !on_runtime(project) {
         // The game's own copy is the rig itself; there is no content folder to register in.
@@ -262,7 +262,12 @@ fn is_rig(data: &Value) -> bool {
 
 /// Stops the game loading it (actors that use it become missing refs).
 pub fn unregister(project: &Project, id: &str) -> Result<CharacterEntry> {
-    check_id(id)?;
+    let guard = game_rig::Writer::acquire(project, id)?;
+    unregister_locked(&guard)
+}
+
+fn unregister_locked(guard: &game_rig::Writer<'_>) -> Result<CharacterEntry> {
+    let (project, id) = (guard.project, guard.id);
     for shipped in [
         shipped_path(project, id),
         crate::anim_tool::shipped_rig_path(project, id),
@@ -277,12 +282,12 @@ pub fn unregister(project: &Project, id: &str) -> Result<CharacterEntry> {
 /// Deletes a character: the game's copy (when registered) and its `.mosim/characters/<id>/`
 /// folder (body, moves, parts). Actors that use it become missing refs.
 pub fn delete(project: &Project, id: &str) -> Result<()> {
-    check_id(id)?;
+    let guard = game_rig::Writer::acquire(project, id)?;
     let dir = characters_dir(project).join(id);
     if !dir.join("character.json").is_file() {
         return Err(Error::NotFound(format!("character {id}")));
     }
-    unregister(project, id)?;
+    unregister_locked(&guard)?;
     std::fs::remove_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
     let _ = std::fs::remove_dir_all(crate::anim_tool::render_dir(project, id));
     crate::git_ignore::sync(project);

@@ -8,10 +8,11 @@ import type { Found } from "@/generated/Found";
 import type { TestCase } from "@/generated/TestCase";
 import type { TestRun } from "@/generated/TestRun";
 import type { TestSession } from "@/generated/TestSession";
-import { Badge, Button, Dialog, Markdown, Status, type Tone, toneBg } from "@/kit";
-import { Clapperboard, Eye } from "@/kit/icons";
+import { Button, Dialog, Dot, Markdown, Meter, type Tone, toneBg } from "@/kit";
+import { AlertTriangle, Bot, ChevronRight, Clapperboard, Eye } from "@/kit/icons";
 import { cn } from "@/lib/utils";
-import { Shot } from "../study/parts";
+import { splitAt } from "../study/model";
+import { Pic, Shot } from "../study/parts";
 import {
   fixKey,
   fixStand,
@@ -36,12 +37,14 @@ const TYPE: Record<Open["kind"], string> = {
   fix: "rotate-45 rounded-[2px] scale-[0.8]",
 };
 
+const KIND_WORD: Record<Open["kind"], string> = { test: "Test", found: "Problem", fix: "Fix" };
+
 /** What kind of ticket it is, as a small shape: a square test, a round problem, a diamond fix. */
 export function TypeMark({ kind, tone }: { kind: Open["kind"]; tone: Tone }) {
   return <span aria-hidden className={cn("size-3 shrink-0", TYPE[kind], toneBg[tone])} />;
 }
 
-/** The ticket's pop-up over the map: what it is on the left, its details on the right. */
+/** The ticket's pop-up over the map: its pictures and title on top, its page and facts below. */
 export function TicketDialog({
   run,
   open,
@@ -63,60 +66,271 @@ export function TicketDialog({
       : fix
         ? fixKey(run, fix)
         : "";
-  const title = test?.title ?? found?.title ?? fix?.title ?? "";
+  const kind = open?.kind ?? "test";
   return (
     <Dialog
       open={!!(test || found || fix)}
       onOpenChange={(o) => !o && onClose()}
       title={
-        <span className="flex items-baseline gap-2.5">
+        <span className="flex items-center gap-2 text-sm">
+          <TypeMark kind={kind} tone="neutral" />
+          <span className="font-medium text-muted">{KIND_WORD[kind]}</span>
           <span className="font-mono text-xs font-normal text-faint">{key}</span>
-          <span className="text-[18px] leading-6">{title}</span>
         </span>
       }
-      className="top-[6vh] max-h-[88vh] w-[min(1040px,94vw)]"
+      className="top-[4vh] max-h-[92vh] w-[min(1100px,96vw)]"
     >
-      {test ? <TestTicket run={run} test={test} onOpen={onOpen} /> : null}
-      {found ? <FoundTicket run={run} found={found} onOpen={onOpen} /> : null}
-      {fix ? <FixTicket run={run} fix={fix} onOpen={onOpen} /> : null}
+      <div className="min-h-full bg-bg">
+        {test ? <TestTicket run={run} test={test} onOpen={onOpen} /> : null}
+        {found ? <FoundTicket run={run} found={found} onOpen={onOpen} /> : null}
+        {fix ? <FixTicket run={run} fix={fix} onOpen={onOpen} /> : null}
+      </div>
     </Dialog>
   );
 }
 
-/** The pop-up's two columns. */
-function Sheet({ main, side }: { main: ReactNode; side: ReactNode }) {
+type Stand = { word: string; tone: Tone; live?: boolean };
+
+/**
+ * The top of the ticket. Many pictures lie side by side and fade into the page under the title;
+ * one picture shows whole over a blur of itself.
+ */
+function Cover({ pictures, title, stand }: { pictures: string[]; title: string; stand: Stand }) {
+  const one = pictures.length === 1 ? pictures[0] : undefined;
+  const many = pictures.length > 1 ? pictures.slice(0, 5) : [];
   return (
-    <div className="flex flex-wrap gap-7 px-5 pt-5 pb-6">
-      <div className="grid min-w-0 flex-[999_1_480px] content-start gap-5.5">{main}</div>
-      <aside className="grid min-w-0 max-w-[320px] flex-[1_1_260px] content-start gap-3">
-        {side}
-      </aside>
+    <header className="relative">
+      {one ? (
+        <div className="relative h-[320px] overflow-hidden border-b border-line bg-bg-2">
+          <Pic
+            path={splitAt(one).path}
+            className="absolute inset-0 size-full scale-110 opacity-40 blur-2xl"
+          />
+          <Shot
+            path={one}
+            caption={title}
+            small={false}
+            className="relative size-full [&_img]:bg-transparent [&_img]:object-contain"
+          />
+        </div>
+      ) : many.length ? (
+        <div className="relative flex h-[260px] gap-0.5 overflow-hidden">
+          {many.map((p) => (
+            <Pic
+              key={p}
+              path={splitAt(p).path}
+              small
+              className="h-full min-w-0 flex-1 opacity-80"
+            />
+          ))}
+          <span aria-hidden className="absolute inset-0 bg-linear-to-t from-bg via-bg/70 to-bg/5" />
+        </div>
+      ) : null}
+      <div
+        className={cn("relative grid gap-3 px-10", one ? "pt-7" : many.length ? "-mt-28" : "pt-10")}
+      >
+        <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.1em] text-muted uppercase">
+          <Dot tone={stand.tone} live={stand.live ?? stand.tone === "iris"} className="size-2" />
+          {stand.word}
+        </span>
+        <h1 className="max-w-[820px] font-display text-[30px] leading-[1.2] font-semibold text-balance text-fg">
+          {title}
+        </h1>
+      </div>
+    </header>
+  );
+}
+
+/** Under the cover: the page to read on the left, the facts and actions on the right. */
+function Body({ main, rail }: { main: ReactNode; rail: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_250px] gap-12 px-10 pt-8 pb-12 max-md:grid-cols-1">
+      <div className="grid min-w-0 content-start gap-11">{main}</div>
+      <aside className="sticky top-6 grid content-start gap-7 self-start">{rail}</aside>
     </div>
   );
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+function Label({ children }: { children: ReactNode }) {
   return (
-    <section className="grid gap-2">
-      <h3 className="text-sm font-semibold">{title}</h3>
+    <h2 className="flex items-center gap-2 text-2xs font-semibold tracking-[0.12em] text-faint uppercase">
+      {children}
+    </h2>
+  );
+}
+
+/** One part of the page. */
+function Part({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+  return (
+    <section className="grid gap-4">
+      <Label>
+        {title}
+        {count === undefined ? null : <span className="text-muted">{count}</span>}
+      </Label>
       {children}
     </section>
   );
 }
 
-/** The details box: a label and a value a row. */
-function Details({ rows }: { rows: [string, ReactNode][] }) {
+/** A big number for the rail, with an optional bar under it. */
+function BigStat({ label, value, of }: { label: string; value: number; of?: number }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-line">
-      <div className="border-b border-line px-3.5 py-2.5 text-sm font-semibold">Details</div>
-      <dl className="grid gap-0 px-3.5 py-1.5">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex gap-3 py-1.5 text-sm">
-            <dt className="w-[88px] shrink-0 text-faint">{label}</dt>
-            <dd className="min-w-0 text-fg">{value}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="grid gap-2">
+      <Label>{label}</Label>
+      <span className="font-display text-[34px] leading-none font-semibold text-fg">
+        {value}
+        {of === undefined ? null : <span className="text-[20px] text-faint"> / {of}</span>}
+      </span>
+      {of === undefined ? null : <Meter value={value} max={of} tone="ok" />}
+    </div>
+  );
+}
+
+/** Label and value rows for the rail. */
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="grid border-t border-line">
+      {rows.map(([label, value]) => (
+        <div
+          key={label}
+          className="flex items-baseline justify-between gap-3 border-b border-line py-2.5 text-sm"
+        >
+          <dt className="shrink-0 text-faint">{label}</dt>
+          <dd className="min-w-0 text-right text-fg">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A small rail part with a label. */
+function RailPart({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-2.5">
+      <Label>{title}</Label>
+      {children}
+    </div>
+  );
+}
+
+/** A heads-up kept quiet: only its mark is in the warning colour. */
+function Careful({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-3.5 py-3">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
+        <AlertTriangle aria-hidden className="size-3.5 text-warn" />
+        Be careful
+      </span>
+      <p className="text-sm leading-[1.55] text-muted">{children}</p>
+    </div>
+  );
+}
+
+/** A list the agent wrote as one line, shown as tags. */
+function Tags({ text }: { text: string }) {
+  const tags = text
+    .split(/[;,]\s*/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {tags.map((t) => (
+        <span
+          key={t}
+          className="rounded-[var(--radius-small)] bg-surface-2 px-2 py-0.5 font-mono text-2xs text-muted"
+        >
+          {t}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** What an agent wrote, set off as its own voice. */
+function AgentNote({ who, children }: { who: string; children: string }) {
+  return (
+    <section className="grid gap-3 border-l-2 border-line-2 pl-5">
+      <span className="inline-flex items-center gap-2 text-xs font-medium text-muted">
+        <Bot aria-hidden className="size-3.5" />
+        {who}
+      </span>
+      <Markdown className="text-muted">{children}</Markdown>
+    </section>
+  );
+}
+
+/** How a problem is sorted, as a quiet dot and word. */
+function SortTag({ found, className }: { found: Found; className?: string }) {
+  const sort = sortOf(found);
+  const [tone, word]: [Tone, string] = isFixed(found)
+    ? ["ok", "Fixed"]
+    : sort
+      ? [SORT_TONE[sort], SORT_WORD[sort]]
+      : ["neutral", "Not sorted"];
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-xs text-muted", className)}>
+      <Dot tone={tone} />
+      {word}
+    </span>
+  );
+}
+
+/** Problems as picture cards; the ones with no picture follow as rows. A card opens its ticket. */
+function Problems({
+  run,
+  problems,
+  onOpen,
+}: {
+  run: TestRun;
+  problems: Found[];
+  onOpen: (open: Open) => void;
+}) {
+  const pictured = problems.filter((f) => f.picture);
+  const plain = problems.filter((f) => !f.picture);
+  return (
+    <div className="grid gap-3">
+      {pictured.length ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+          {pictured.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => onOpen({ kind: "found", id: f.id })}
+              className="group relative aspect-[16/11] overflow-hidden rounded-[var(--radius-card)] border border-line bg-bg-2 text-left"
+            >
+              <Pic
+                path={splitAt(f.picture ?? "").path}
+                small
+                alt={f.title}
+                className="absolute inset-0 size-full transition-transform duration-300 group-hover:scale-[1.04]"
+              />
+              <span
+                aria-hidden
+                className="absolute inset-0 bg-linear-to-t from-bg via-bg/65 via-35% to-transparent to-70%"
+              />
+              <SortTag
+                found={f}
+                className="absolute top-2 left-2 rounded-full bg-bg/75 px-2 py-0.5 text-2xs text-fg backdrop-blur"
+              />
+              <span className="absolute inset-x-0 bottom-0 grid gap-0.5 p-3">
+                <span className="font-mono text-2xs text-muted">{foundKey(run, f)}</span>
+                <span className="line-clamp-2 text-sm leading-[1.35] font-medium text-fg">
+                  {f.title}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <Links
+        rows={plain.map((f) => ({
+          kind: "found",
+          key: foundKey(run, f),
+          title: f.title,
+          word: <SortTag found={f} />,
+          open: () => onOpen({ kind: "found", id: f.id }),
+        }))}
+      />
     </div>
   );
 }
@@ -125,22 +339,34 @@ function Details({ rows }: { rows: [string, ReactNode][] }) {
 function Links({
   rows,
 }: {
-  rows: { rel: string; key: string; title: string; word: ReactNode; open: () => void }[];
+  rows: {
+    kind: Open["kind"];
+    rel?: string;
+    key: string;
+    title: string;
+    word: ReactNode;
+    open: () => void;
+  }[];
 }) {
   if (rows.length === 0) return null;
   return (
-    <div className="overflow-hidden rounded-[var(--radius-card)] border border-line">
+    <div className="grid border-t border-line">
       {rows.map((r) => (
         <button
           key={r.key}
           type="button"
           onClick={r.open}
-          className="flex w-full items-center gap-3 border-b border-line px-3 py-2 text-left text-sm last:border-b-0 hover:bg-surface-2"
+          className="group flex w-full items-center gap-3 border-b border-line px-1 py-2.5 text-left text-sm hover:bg-surface"
         >
-          <span className="w-[76px] shrink-0 text-xs text-faint">{r.rel}</span>
-          <span className="font-mono text-2xs text-iris-2">{r.key}</span>
-          <span className="min-w-0 flex-1 truncate">{r.title}</span>
+          <TypeMark kind={r.kind} tone="neutral" />
+          {r.rel ? <span className="w-[72px] shrink-0 text-xs text-faint">{r.rel}</span> : null}
+          <span className="w-[52px] shrink-0 font-mono text-2xs text-faint">{r.key}</span>
+          <span className="min-w-0 flex-1 truncate text-fg">{r.title}</span>
           {r.word}
+          <ChevronRight
+            aria-hidden
+            className="size-3.5 shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100"
+          />
         </button>
       ))}
     </div>
@@ -155,6 +381,7 @@ function AgentButton({ session, label }: { session: TestSession | undefined; lab
     <Button
       variant={isActive(session) ? "iris" : "default"}
       icon={Eye}
+      className="w-full"
       onClick={() => showInDock(project, `session:${session.session}`)}
     >
       {label}
@@ -162,11 +389,8 @@ function AgentButton({ session, label }: { session: TestSession | undefined; lab
   );
 }
 
-function sortBadge(f: Found) {
-  const sort = sortOf(f);
-  if (isFixed(f)) return <Badge tone="ok">Fixed</Badge>;
-  if (!sort) return <Badge>Not sorted</Badge>;
-  return <Badge tone={SORT_TONE[sort]}>{SORT_WORD[sort]}</Badge>;
+function pictures(problems: Found[]): string[] {
+  return problems.flatMap((f) => (f.picture ? [f.picture] : []));
 }
 
 function TestTicket({
@@ -181,66 +405,49 @@ function TestTicket({
   const stand = testStand(run, test);
   const found = foundBy(run, test);
   const starts = test.scenario ? (
-    <span className="inline-flex items-center gap-1">
-      <Clapperboard aria-hidden className="size-3" />
+    <span className="inline-flex items-center gap-1.5">
+      <Clapperboard aria-hidden className="size-3.5 text-faint" />
       <code className="font-mono text-xs">{test.scenario}</code>
     </span>
   ) : (
     "The start"
   );
   return (
-    <Sheet
-      main={
-        <>
-          {test.text ? (
-            <Part title="What it checks">
-              <Markdown dense className="text-base text-muted">
-                {test.text}
-              </Markdown>
-            </Part>
-          ) : null}
-          {test.notes ? (
-            <Part title="Its agent's notes">
-              <div className="rounded-[var(--radius-card)] border border-dashed border-line-2 px-3.5 py-3">
-                <Markdown dense className="text-sm text-muted">
-                  {test.notes}
-                </Markdown>
-              </div>
-            </Part>
-          ) : null}
-          {found.length ? (
-            <Part title={`What it found · ${found.length}`}>
-              <Links
-                rows={found.map((f) => ({
-                  rel: "Found",
-                  key: foundKey(run, f),
-                  title: f.title,
-                  word: sortBadge(f),
-                  open: () => onOpen({ kind: "found", id: f.id }),
-                }))}
-              />
-            </Part>
-          ) : null}
-        </>
-      }
-      side={
-        <>
-          <Status word={stand.word} tone={stand.tone} live={stand.live} />
-          <Details
-            rows={[
-              ["Type", "Test"],
-              ["Goal", test.goal || "—"],
-              ["Starts at", starts],
-              ["Problems", String(found.length)],
-            ]}
-          />
-          <AgentButton
-            session={test.play}
-            label={stand.kind === "playing" ? "Watch it play" : "Open its agent"}
-          />
-        </>
-      }
-    />
+    <>
+      <Cover pictures={pictures(found)} title={test.title} stand={stand} />
+      <Body
+        main={
+          <>
+            {test.text ? (
+              <Part title="What it checks">
+                <Markdown>{test.text}</Markdown>
+              </Part>
+            ) : null}
+            {found.length ? (
+              <Part title="What it found" count={found.length}>
+                <Problems run={run} problems={found} onOpen={onOpen} />
+              </Part>
+            ) : null}
+            {test.notes ? <AgentNote who="The play agent wrote">{test.notes}</AgentNote> : null}
+          </>
+        }
+        rail={
+          <>
+            <BigStat label="Problems found" value={found.length} />
+            <Facts
+              rows={[
+                ["Looks for", test.goal || "—"],
+                ["Starts at", starts],
+              ]}
+            />
+            <AgentButton
+              session={test.play}
+              label={stand.kind === "playing" ? "Watch it play" : "Open its agent"}
+            />
+          </>
+        }
+      />
+    </>
   );
 }
 
@@ -271,17 +478,17 @@ function FoundTicket({
     }
   };
   const choices = fixed ? null : (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid gap-2">
       {sort !== "bug" ? (
-        <Button size="sm" loading={busy === "bug"} onClick={() => void decide("bug")}>
+        <Button loading={busy === "bug"} className="w-full" onClick={() => void decide("bug")}>
           It's a bug, fix it
         </Button>
       ) : null}
       {sort !== "meant" ? (
         <Button
-          size="sm"
           variant="ghost"
           loading={busy === "meant to be"}
+          className="w-full"
           onClick={() => void decide("meant to be")}
         >
           It's meant to be
@@ -290,198 +497,153 @@ function FoundTicket({
     </div>
   );
   const others = test ? foundBy(run, test).filter((f) => f.id !== found.id) : [];
+  const open = found.status.trim().toLowerCase() === "open";
+  const links = [
+    ...(test
+      ? [
+          {
+            kind: "test" as const,
+            rel: "Found by",
+            key: testKey(run, test),
+            title: test.title,
+            word: <span className="text-xs text-faint">{testStand(run, test).word}</span>,
+            open: () => onOpen({ kind: "test", id: test.id }),
+          },
+        ]
+      : []),
+    ...(fix
+      ? [
+          {
+            kind: "fix" as const,
+            rel: "Fixed in",
+            key: fixKey(run, fix),
+            title: fix.title,
+            word: <span className="text-xs text-faint">{fixStand(run, fix).word}</span>,
+            open: () => onOpen({ kind: "fix", id: fix.id }),
+          },
+        ]
+      : []),
+  ];
   return (
-    <Sheet
-      main={
-        <>
-          {sort ? (
-            <div
-              className={cn(
-                "grid gap-1.5 rounded-[var(--radius-card)] border px-3.5 py-3",
-                sort === "bug" && "border-bad/30 bg-bad/8",
-                sort === "you" && "border-warn/40 bg-warn/10",
-                sort === "meant" && "border-info/30 bg-info/8",
-                (sort === "repeat" || sort === "other") && "border-line-2 bg-surface-2",
-              )}
-            >
-              <b className="text-xs font-semibold">
-                {sort === "you"
-                  ? "The fix agent needs you"
-                  : `${SORT_WORD[sort]}${found.decided ? " · you said so" : " · why"}`}
-              </b>
-              {found.why ? <p className="text-base leading-[20px] text-fg">{found.why}</p> : null}
-              {sort === "you" ? choices : null}
-            </div>
-          ) : null}
-          {found.text ? (
-            <Part title="Description">
-              <Markdown dense className="text-base text-muted">
-                {found.text}
-              </Markdown>
-            </Part>
-          ) : null}
-          {found.steps ? (
-            <Part title="Steps to see it">
-              <Markdown dense className="text-base text-muted">
-                {found.steps}
-              </Markdown>
-            </Part>
-          ) : null}
-          {found.picture ? (
-            <Part title="Picture">
-              <Shot
-                path={found.picture}
-                caption={found.title}
-                small={false}
-                className="h-[300px] w-full rounded-[var(--radius-card)] border border-line bg-bg-2 [&_img]:object-contain"
-              />
-            </Part>
-          ) : null}
-          <Part title="Linked tickets">
-            <Links
+    <>
+      <Cover
+        pictures={found.picture ? [found.picture] : []}
+        title={found.title}
+        stand={{
+          word: found.status,
+          tone: fixed ? "ok" : open ? "bad" : "warn",
+          live: false,
+        }}
+      />
+      <Body
+        main={
+          <>
+            {sort ? (
+              <section className="grid gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4">
+                <Label>
+                  <Dot tone={SORT_TONE[sort]} />
+                  {sort === "you"
+                    ? "The fix agent needs you"
+                    : `${SORT_WORD[sort]}${found.decided ? " · you said so" : ""}`}
+                </Label>
+                {found.why ? (
+                  <p className="text-[15px] leading-[1.6] text-fg">{found.why}</p>
+                ) : null}
+              </section>
+            ) : null}
+            {found.text ? (
+              <Part title="What went wrong">
+                <Markdown>{found.text}</Markdown>
+              </Part>
+            ) : null}
+            {found.steps ? (
+              <Part title="Steps to see it">
+                <Markdown>{found.steps}</Markdown>
+              </Part>
+            ) : null}
+            {links.length ? (
+              <Part title="Linked tickets">
+                <Links rows={links} />
+              </Part>
+            ) : null}
+            {others.length ? (
+              <Part title="Same test also found" count={others.length}>
+                <Problems run={run} problems={others} onOpen={onOpen} />
+              </Part>
+            ) : null}
+          </>
+        }
+        rail={
+          <>
+            <Facts
               rows={[
-                ...(test
-                  ? [
-                      {
-                        rel: "Found by",
-                        key: testKey(run, test),
-                        title: test.title,
-                        word: <Status word={testStand(run, test).word} tone="neutral" />,
-                        open: () => onOpen({ kind: "test", id: test.id }),
-                      },
-                    ]
-                  : []),
-                ...(fix
-                  ? [
-                      {
-                        rel: "Fixed in",
-                        key: fixKey(run, fix),
-                        title: fix.title,
-                        word: <Status {...fixStand(run, fix)} />,
-                        open: () => onOpen({ kind: "fix", id: fix.id }),
-                      },
-                    ]
-                  : []),
-                ...others.map((f) => ({
-                  rel: "Same test",
-                  key: foundKey(run, f),
-                  title: f.title,
-                  word: sortBadge(f),
-                  open: () => onOpen({ kind: "found", id: f.id }),
-                })),
+                ["Sorted as", <SortTag key="sort" found={found} />],
+                ["How sure", found.sure ?? "—"],
+                ["Where", found.place ?? "—"],
+                ["Kind", found.kind ?? "—"],
               ]}
             />
-          </Part>
-        </>
-      }
-      side={
-        <>
-          <span>
-            <Badge
-              tone={fixed ? "ok" : found.status.trim().toLowerCase() === "open" ? "bad" : "warn"}
-              className="h-6 px-2.5 text-xs font-semibold tracking-wide uppercase"
-            >
-              {found.status}
-            </Badge>
-          </span>
-          <Details
-            rows={[
-              ["Type", "Problem"],
-              ["Sorted as", sortBadge(found)],
-              ["How sure", found.sure ?? "—"],
-              ["Where", found.place ?? "—"],
-              ["Kind", found.kind ?? "—"],
-              ["Found by", test ? `${testKey(run, test)} · ${test.title}` : "—"],
-              ["Fix", fix ? `${fixKey(run, fix)} · ${fix.title}` : "None yet"],
-            ]}
-          />
-          {sort !== "you" ? choices : null}
-          <AgentButton session={test?.play} label="Open the agent that found it" />
-        </>
-      }
-    />
+            {choices}
+            <AgentButton session={test?.play} label="Open the agent that found it" />
+          </>
+        }
+      />
+    </>
   );
 }
 
 function FixTicket({ run, fix, onOpen }: { run: TestRun; fix: Fix; onOpen: (open: Open) => void }) {
   const stand = fixStand(run, fix);
   const mine = problemsOf(run, fix);
+  const bugs = mine.filter((f) => sortOf(f) === "bug").length;
+  const done = mine.filter(isFixed).length;
   return (
-    <Sheet
-      main={
-        <>
-          {fix.text ? (
-            <Part title="The plan">
-              <Markdown dense className="text-base text-muted">
-                {fix.text}
-              </Markdown>
-            </Part>
-          ) : null}
-          <table className="w-full border-collapse text-sm">
-            <tbody>
-              {(
-                [
-                  ["Follows your plan", fix.follows, "text-fg"],
-                  ["Careful", fix.careful, "text-warn"],
-                  ["Play again after", fix.retest, "text-fg"],
-                ] as const
-              ).map(([label, value, tone]) =>
-                value ? (
-                  <tr key={label}>
-                    <th
-                      scope="row"
-                      className={cn(
-                        "w-[140px] border border-line bg-bg-2 px-3 py-2 text-left align-top font-semibold",
-                        tone,
-                      )}
-                    >
-                      {label}
-                    </th>
-                    <td className="border border-line px-3 py-2">{value}</td>
-                  </tr>
-                ) : null,
-              )}
-            </tbody>
-          </table>
-          <Part title={`Its problems · ${mine.length}`}>
-            <Links
-              rows={mine.map((f) => ({
-                rel: "Fixes",
-                key: foundKey(run, f),
-                title: f.title,
-                word: sortBadge(f),
-                open: () => onOpen({ kind: "found", id: f.id }),
-              }))}
+    <>
+      <Cover pictures={pictures(mine)} title={fix.title} stand={stand} />
+      <Body
+        main={
+          <>
+            {fix.text ? (
+              <Part title="The plan">
+                <Markdown>{fix.text}</Markdown>
+              </Part>
+            ) : null}
+            {mine.length ? (
+              <Part title="What it fixes" count={mine.length}>
+                <Problems run={run} problems={mine} onOpen={onOpen} />
+              </Part>
+            ) : null}
+            {fix.notes ? <AgentNote who="The fix agent wrote">{fix.notes}</AgentNote> : null}
+          </>
+        }
+        rail={
+          <>
+            <BigStat label="Fixed" value={done} of={mine.length} />
+            <Facts
+              rows={[
+                ["Order", `${run.fixes.indexOf(fix) + 1} of ${run.fixes.length}`],
+                ["Bugs", String(bugs)],
+                ["Problems", String(mine.length)],
+              ]}
             />
-          </Part>
-          {fix.notes ? (
-            <Part title="What the fix agent wrote">
-              <div className="rounded-[var(--radius-card)] border border-dashed border-line-2 px-3.5 py-3">
-                <Markdown dense className="text-sm text-muted">
-                  {fix.notes}
-                </Markdown>
-              </div>
-            </Part>
-          ) : null}
-        </>
-      }
-      side={
-        <>
-          <Status word={stand.word} tone={stand.tone} live={stand.live} />
-          <Details
-            rows={[
-              ["Type", "Fix"],
-              ["Order", `${run.fixes.indexOf(fix) + 1} of ${run.fixes.length}`],
-              ["Bugs", String(mine.filter((f) => sortOf(f) === "bug").length)],
-              ["Fixed", String(mine.filter(isFixed).length)],
-            ]}
-          />
-          <AgentButton
-            session={fix.session}
-            label={stand.live ? "Watch it fix" : "Open its agent"}
-          />
-        </>
-      }
-    />
+            <AgentButton
+              session={fix.session}
+              label={stand.live ? "Watch it fix" : "Open its agent"}
+            />
+            {fix.careful ? <Careful>{fix.careful}</Careful> : null}
+            {fix.retest ? (
+              <RailPart title="Play again after">
+                <Tags text={fix.retest} />
+              </RailPart>
+            ) : null}
+            {fix.follows ? (
+              <RailPart title="Follows your plan">
+                <Tags text={fix.follows} />
+              </RailPart>
+            ) : null}
+          </>
+        }
+      />
+    </>
   );
 }

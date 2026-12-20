@@ -201,7 +201,6 @@ impl Daemon {
             if !settled.is_empty() {
                 tracing::info!(?settled, "sessions left running when Mosim stopped");
             }
-            sessions::tidy(&handle.project());
             // Previews of pictures deleted while Mosim was closed.
             let swept = mosim_engine::previews::sweep(&handle.project());
             if swept > 0 {
@@ -215,6 +214,7 @@ impl Daemon {
             .write()
             .expect("projects lock poisoned")
             .insert(handle.id.clone(), Arc::clone(&handle));
+        self.keep_tidy(&handle);
         // Content files upgraded to the current version on load are saved now (doc 25 C4).
         if !handle.edits.state().dirty.is_empty() {
             self.flush_edits(&handle).await;

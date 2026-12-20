@@ -8264,12 +8264,7 @@ function characterPartsGuide(c, outfit) {
 		notes: []
 	};
 }
-/**
-* The shipped rig: every move baked into reduced keys. The Rust builder packs the page and
-* replaces `atlas` (`anim_tool::bake`); here each picture's opaque box is stacked in a column, so
-* the rig also loads where no page is packed (tests).
-*/
-function bakeCharacter(c) {
+function solveMoves(c) {
 	const failed = [];
 	const moves = [];
 	for (const move of c.input.moves) try {
@@ -8288,39 +8283,22 @@ function bakeCharacter(c) {
 			error: e instanceof Error ? e.message : String(e)
 		});
 	}
-	const images = c.built.images.filter((name) => c.input.images.has(name));
-	const regions = {};
-	let width = 1;
-	let height = 0;
-	for (const name of images) {
-		const img = c.input.images.get(name);
-		if (!img) continue;
-		const r = imageBoxRegion(name, img);
-		regions[name] = [
-			0,
-			height,
-			r.w,
-			r.h,
-			r.offX,
-			r.offY,
-			r.origW,
-			r.origH
-		];
-		height += r.h;
-		width = Math.max(width, r.w);
-	}
-	const shipped = shipRig(c.input.id, c.built, moves, {
-		width,
-		height: Math.max(1, height),
-		image: "",
-		regions
-	});
-	const { image: _image, ...atlasInfo } = shipped.atlas;
 	return {
-		rig: {
-			...shipped,
-			atlas: atlasInfo
-		},
+		moves,
+		failed
+	};
+}
+/** The command only needs the list of readable images. Rust supplies the real atlas. */
+function bakeForPacking(c, available) {
+	const { moves, failed } = solveMoves(c);
+	const images = c.built.images.filter((name) => available.has(name));
+	return {
+		rig: shipRig(c.input.id, c.built, moves, {
+			width: 1,
+			height: 1,
+			image: "",
+			regions: {}
+		}),
 		images,
 		failed
 	};
@@ -8707,7 +8685,9 @@ function readInput(req, needImages) {
 	if (needImages) for (const rel of bodyImages(body)) {
 		if (rel.includes("..")) continue;
 		try {
-			images.set(rel, decodePng(new Uint8Array((0, node_fs.readFileSync)((0, node_path.join)(req.dir, rel))), zlib));
+			const bitmap = decodePng((0, node_fs.readFileSync)((0, node_path.join)(req.dir, rel)), zlib);
+			if (needImages === true) images.set(rel, bitmap);
+			else needImages.add(rel);
 		} catch {}
 	}
 	return {
@@ -8990,7 +8970,8 @@ function handle(req) {
 			};
 		}
 		case "bake": {
-			const r = bakeCharacter(loadCharacter(readInput(req, true)));
+			const available = /* @__PURE__ */ new Set();
+			const r = bakeForPacking(loadCharacter(readInput(req, available)), available);
 			const rig = {
 				...r.rig,
 				...req.mixes?.length ? { mixes: req.mixes } : {},

@@ -2,7 +2,7 @@
 
 /**
  * `tests.run`: plays the run's tests not played yet (`play`), or makes the fix plan's fixes in
- * order (`fix`, always one at a time).
+ * order (`fix`; at most one per lane at a time).
  */
 export type TestsRunParams = { project: string, run: string, 
 /**
@@ -10,6 +10,6 @@ export type TestsRunParams = { project: string, run: string,
  */
 job?: string, 
 /**
- * How many play at a time, 1 to 10 (default 1).
+ * How many agents at a time, 1 to 10 (default 1).
  */
 parallel?: number, };

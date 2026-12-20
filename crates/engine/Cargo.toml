@@ -31,9 +31,10 @@ resvg.workspace = true
 dirs.workspace = true
 rayon.workspace = true
 zip.workspace = true
-
-[dev-dependencies]
 tempfile.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 
 [lints]
 workspace = true

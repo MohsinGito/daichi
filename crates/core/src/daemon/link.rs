@@ -15,6 +15,9 @@ use serde_json::Value;
 use tokio::sync::mpsc;
 use ts_rs::TS;
 
+/// How often what running games report is re-published while they report.
+const LINK_EVERY: std::time::Duration = std::time::Duration::from_millis(250);
+
 /// Log lines kept per session (the Game view console).
 pub const MAX_LOGS: usize = 300;
 
@@ -565,8 +568,9 @@ pub async fn serve(
             canvas_edit(&daemon, &handle, &session, &value).await;
             continue;
         }
+        // Every game an agent plays reports here (status, logs, perf each second).
         if handle.links.apply(&session, &value) {
-            daemon.publish_parts(&handle, &["link"]).await;
+            daemon.publish_soon(&handle, &["link"], LINK_EVERY);
         }
     }
     writer.abort();

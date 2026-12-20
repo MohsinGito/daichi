@@ -1,8 +1,8 @@
 //! Testing (plan `docs/plans/testing-tab.md`): the user says what to test, a plan agent writes the
 //! tests, and Run plays them, a few at a time, until none are left. Then a sort agent checks what
 //! they found and writes the fix plan (it starts by itself when a round of play ends with problems
-//! not sorted yet), and Start fixing makes the fixes one at a time, in order. Mosim only starts
-//! agents and shows what they saved.
+//! not sorted yet), and Start fixing makes the fixes in order, a few at a time when they are in
+//! different lanes (one at a time within a lane). Mosim only starts agents and shows what they saved.
 //!
 //! A round lives in memory: which run, which job and how many at a time. Each time a testing
 //! session ends its turn (however it ended), [`Daemon::tests_step`] starts the next tests.
@@ -35,7 +35,7 @@ pub struct TestsStartParams {
 }
 
 /// `tests.run`: plays the run's tests not played yet (`play`), or makes the fix plan's fixes in
-/// order (`fix`, always one at a time).
+/// order (`fix`; at most one per lane at a time).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export, optional_fields)]
 pub struct TestsRunParams {
@@ -44,18 +44,29 @@ pub struct TestsRunParams {
     /// `play` (default) or `fix`.
     #[serde(default)]
     pub job: Option<String>,
-    /// How many play at a time, 1 to 10 (default 1).
+    /// How many agents at a time, 1 to 10 (default 1).
     #[serde(default)]
     pub parallel: Option<u8>,
 }
 
 /// `tests.pause`: no new tests start, and the agents playing now stop where they are.
-/// `tests.resume`: those agents carry on from there, and new tests start again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct TestsRunRef {
     pub project: String,
     pub run: String,
+}
+
+/// `tests.resume`: the agents Pause stopped carry on, and new tests (or fixes) start again, with
+/// how many at a time when given.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, optional_fields)]
+pub struct TestsResumeParams {
+    pub project: String,
+    pub run: String,
+    /// How many agents at a time from now on, 1 to 10.
+    #[serde(default)]
+    pub parallel: Option<u8>,
 }
 
 /// `tests.sort`: the user sorts a problem themselves, `bug` or `meant to be`.
@@ -68,6 +79,15 @@ pub struct TestsSortParams {
     pub found: String,
     /// `bug` or `meant to be`.
     pub sorted: String,
+}
+
+/// `tests.rename`: the user names a run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TestsRenameParams {
+    pub project: String,
+    pub run: String,
+    pub title: String,
 }
 
 /// The round a project is running.
@@ -96,6 +116,8 @@ enum Pick {
 /// A test to play or a fix to make, with what its agent is told.
 struct Next {
     id: String,
+    /// A fix's lane: one fix of a lane at a time. Tests have none.
+    lane: Option<String>,
     item: String,
     title: String,
     task: String,
@@ -153,12 +175,16 @@ impl TestRounds {
         }
     }
 
-    /// Pauses or resumes the project's round on `run`; whether there was one.
-    fn set_paused(&self, project: &str, run: &str, paused: bool) -> bool {
+    /// Pauses or resumes the project's round on `run` (with how many at a time from now on, when
+    /// given); whether there was one.
+    fn set_paused(&self, project: &str, run: &str, paused: bool, parallel: Option<u8>) -> bool {
         let mut rounds = self.rounds.lock().expect("test rounds lock poisoned");
         match rounds.get_mut(project).filter(|r| r.run == run) {
             Some(round) => {
                 round.paused = paused;
+                if let Some(n) = parallel {
+                    round.parallel = usize::from(n.clamp(1, MAX_PARALLEL));
+                }
                 true
             }
             None => false,
@@ -201,6 +227,26 @@ fn mark_run(run: &mut TestRun, round: Option<&Round>, stopped: Option<&(String, 
     run.stopped = stopped
         .filter(|(id, _)| *id == run.id)
         .map(|(_, why)| why.clone());
+}
+
+/// A fix's lane, as Mosim compares it; fixes without one share the empty lane.
+fn lane_of(fix: &Fix) -> String {
+    fix.lane.as_deref().unwrap_or("").trim().to_lowercase()
+}
+
+/// Up to `free` of `next`, in order: not being started, and at most one per lane, none in a lane
+/// `taken` already.
+fn take_free(
+    next: Vec<Next>,
+    starting: &BTreeSet<String>,
+    mut taken: BTreeSet<String>,
+    free: usize,
+) -> Vec<Next> {
+    next.into_iter()
+        .filter(|n| !starting.contains(&n.id))
+        .filter(|n| n.lane.as_ref().is_none_or(|l| taken.insert(l.clone())))
+        .take(free)
+        .collect()
 }
 
 fn invalid(msg: impl Into<String>) -> crate::api::RpcError {
@@ -314,6 +360,7 @@ impl Daemon {
                     .filter(|f| !busy(&f.session) && wanted_fix(&run, f, &round))
                     .map(|f| Next {
                         id: f.id.clone(),
+                        lane: Some(lane_of(f)),
                         item: testing::fix_item(&run.id, &f.id),
                         title: format!("Fix · {}", f.title),
                         task: testing::fix_task(&run, f),
@@ -328,6 +375,7 @@ impl Daemon {
                     .filter(|t| !busy(&t.play) && wanted_test(t, &round))
                     .map(|t| Next {
                         id: t.id.clone(),
+                        lane: None,
                         item: testing::test_item(&run.id, &t.id),
                         title: format!("Test · {}", t.title),
                         task: testing::play_task(&run, t),
@@ -339,11 +387,14 @@ impl Daemon {
         let writing = busy(if fixing { &run.sort } else { &run.plan });
         let picks = self.test_rounds.pick(project_id, &round, |now| {
             let free = now.parallel.saturating_sub(playing + now.starting.len());
-            let picks: Vec<Next> = next
-                .into_iter()
-                .filter(|n| !now.starting.contains(&n.id))
-                .take(free)
+            // A lane with a fix at work (or being started) takes no other.
+            let taken = run
+                .fixes
+                .iter()
+                .filter(|f| busy(&f.session) || now.starting.contains(&f.id))
+                .map(lane_of)
                 .collect();
+            let picks = take_free(next, &now.starting, taken, free);
             let over = picks.is_empty() && playing == 0 && now.starting.is_empty() && !writing;
             (!over).then_some(picks)
         });
@@ -442,11 +493,10 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         self.read_test_run(&handle, &params.run).await?;
         let job = params.job.unwrap_or_else(|| testing::PLAY_JOB.to_owned());
-        let parallel = match job.as_str() {
-            testing::PLAY_JOB => params.parallel.unwrap_or(1).clamp(1, MAX_PARALLEL),
-            testing::FIX_JOB => 1,
-            other => return Err(invalid(format!("unknown test job {other:?}"))),
-        };
+        if job != testing::PLAY_JOB && job != testing::FIX_JOB {
+            return Err(invalid(format!("unknown test job {job:?}")));
+        }
+        let parallel = params.parallel.unwrap_or(1).clamp(1, MAX_PARALLEL);
         self.test_rounds.end(&params.project, None);
         self.test_rounds
             .rounds
@@ -508,38 +558,101 @@ impl Daemon {
         Ok(Ack { ok: true })
     }
 
-    /// Pause: no new tests start, and the agents playing (or fixing) now stop where they are.
-    pub(crate) async fn tests_pause(self: &Arc<Self>, params: TestsRunRef) -> RpcResult<Ack> {
-        let handle = self.project(&params.project)?;
-        self.test_rounds
-            .set_paused(&params.project, &params.run, true);
-        let run = self.read_test_run(&handle, &params.run).await?;
-        let active = self.sessions.active(&params.project);
+    /// Stops the run's agents at work: its testers and fixers, and with `all` its plan and sort
+    /// agents too.
+    async fn stop_run_agents(self: &Arc<Self>, project: &str, run: &TestRun, all: bool) {
+        let active = self.sessions.active(project);
+        let writers = [&run.plan, &run.sort].into_iter().filter(|_| all);
         let going: Vec<String> = run
             .tests
             .iter()
             .map(|t| &t.play)
             .chain(run.fixes.iter().map(|f| &f.session))
+            .chain(writers)
             .flatten()
             .map(|s| s.session.clone())
             .filter(|s| active.contains(s))
             .collect();
         for id in going {
             let stop = SessionIdParams {
-                project: params.project.clone(),
+                project: project.to_owned(),
                 id,
                 by: None,
             };
             if let Err(err) = Box::pin(self.session_stop(stop)).await {
-                tracing::warn!(err = err.message, "could not pause a test");
+                tracing::warn!(err = err.message, "could not stop a testing agent");
             }
         }
+    }
+
+    /// Ends the round on `run`, if it is the one going, and stops every agent of the run.
+    async fn stop_run(self: &Arc<Self>, project: &str, run: &TestRun) {
+        if self
+            .test_rounds
+            .round(project)
+            .is_some_and(|r| r.run == run.id)
+        {
+            self.test_rounds.end(project, None);
+        }
+        self.stop_run_agents(project, run, true).await;
+    }
+
+    /// Pause: no new tests start, and the agents playing (or fixing) now stop where they are.
+    pub(crate) async fn tests_pause(self: &Arc<Self>, params: TestsRunRef) -> RpcResult<Ack> {
+        let handle = self.project(&params.project)?;
+        self.test_rounds
+            .set_paused(&params.project, &params.run, true, None);
+        let run = self.read_test_run(&handle, &params.run).await?;
+        self.stop_run_agents(&params.project, &run, false).await;
+        self.publish_tests(&handle).await;
+        Ok(Ack { ok: true })
+    }
+
+    /// Stop: the round ends and every agent of the run stops, its plan and sort agents too.
+    pub(crate) async fn tests_stop(self: &Arc<Self>, params: TestsRunRef) -> RpcResult<Ack> {
+        let handle = self.project(&params.project)?;
+        let run = self.read_test_run(&handle, &params.run).await?;
+        self.stop_run(&params.project, &run).await;
+        self.publish_tests(&handle).await;
+        Ok(Ack { ok: true })
+    }
+
+    /// The user names a run.
+    pub(crate) async fn tests_rename(
+        self: &Arc<Self>,
+        params: TestsRenameParams,
+    ) -> RpcResult<Ack> {
+        let handle = self.project(&params.project)?;
+        let project = handle.project();
+        blocking(move || {
+            testing::rename_run(&project, &params.run, &params.title)?;
+            Ok(())
+        })
+        .await?;
+        self.publish_tests(&handle).await;
+        Ok(Ack { ok: true })
+    }
+
+    /// Deletes a run: its agents stop, then its folder goes.
+    pub(crate) async fn tests_delete(self: &Arc<Self>, params: TestsRunRef) -> RpcResult<Ack> {
+        let handle = self.project(&params.project)?;
+        let run = self.read_test_run(&handle, &params.run).await?;
+        self.stop_run(&params.project, &run).await;
+        let project = handle.project();
+        blocking(move || {
+            testing::delete_run(&project, &params.run)?;
+            Ok(())
+        })
+        .await?;
         self.publish_tests(&handle).await;
         Ok(Ack { ok: true })
     }
 
     /// Resume: the agents Pause stopped carry on where they were, and new tests start again.
-    pub(crate) async fn tests_resume(self: &Arc<Self>, params: TestsRunRef) -> RpcResult<Ack> {
+    pub(crate) async fn tests_resume(
+        self: &Arc<Self>,
+        params: TestsResumeParams,
+    ) -> RpcResult<Ack> {
         let handle = self.project(&params.project)?;
         let round = self
             .test_rounds
@@ -572,7 +685,7 @@ impl Daemon {
             }
         }
         self.test_rounds
-            .set_paused(&params.project, &params.run, false);
+            .set_paused(&params.project, &params.run, false, params.parallel);
         self.tests_step(&params.project).await;
         self.publish_tests(&handle).await;
         Ok(Ack { ok: true })
@@ -615,6 +728,43 @@ mod tests {
         }
     }
 
+    #[test]
+    fn fixes_go_one_per_lane() {
+        let next = |id: &str, lane: Option<&str>| Next {
+            id: id.into(),
+            lane: lane.map(Into::into),
+            item: String::new(),
+            title: String::new(),
+            task: String::new(),
+        };
+        let ids = |picks: Vec<Next>| picks.into_iter().map(|n| n.id).collect::<Vec<_>>();
+        let fixes = || {
+            vec![
+                next("a", Some("ui")),
+                next("b", Some("ui")),
+                next("c", Some("map")),
+                next("d", Some("fight")),
+                next("e", Some("sound")),
+            ]
+        };
+        let none = BTreeSet::new();
+        // The first of each lane, up to how many at a time.
+        assert_eq!(
+            ids(take_free(fixes(), &none, BTreeSet::new(), 3)),
+            ["a", "c", "d"]
+        );
+        // Not in a lane already at work, nor one being started.
+        let taken = BTreeSet::from(["map".to_owned()]);
+        let starting = BTreeSet::from(["d".to_owned()]);
+        assert_eq!(ids(take_free(fixes(), &starting, taken, 9)), ["a", "e"]);
+        // Tests have no lane.
+        let tests = vec![next("t1", None), next("t2", None)];
+        assert_eq!(
+            ids(take_free(tests, &none, BTreeSet::new(), 2)),
+            ["t1", "t2"]
+        );
+    }
+
     fn fix(id: &str, started: Option<f64>) -> Fix {
         Fix {
             id: id.to_owned(),
@@ -623,6 +773,7 @@ mod tests {
             follows: None,
             careful: None,
             retest: None,
+            lane: None,
             text: String::new(),
             notes: None,
             session: started.map(|t| session(SessionStatus::Done, t)),

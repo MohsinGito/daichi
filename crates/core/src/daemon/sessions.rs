@@ -8,6 +8,8 @@
 //!
 //! Nothing here knows a CLI's flags, hooks or log format: that is the harness's job.
 
+mod memory;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read as _, Seek as _, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -398,6 +400,17 @@ impl Sessions {
     }
 
     /// Ids of a project's sessions that are running or checking.
+    /// The project's sessions whose CLI is open, working or not.
+    pub fn open(&self, project: &str) -> Vec<String> {
+        self.live
+            .lock()
+            .expect("sessions lock poisoned")
+            .iter()
+            .filter(|(_, l)| l.project == project)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
     pub fn active(&self, project: &str) -> Vec<String> {
         self.live
             .lock()
@@ -541,6 +554,12 @@ const POLL_IDLE: Duration = Duration::from_secs(2);
 /// running and no input before it is closed. A reply resumes the conversation.
 const IDLE_CLOSE: Duration = Duration::from_secs(600);
 
+/// How often an open project's sessions are tidied.
+const TIDY_EVERY: Duration = Duration::from_secs(60 * 60);
+
+/// How often a project's session lists are re-published while its agents work.
+const LISTS_EVERY: Duration = Duration::from_secs(1);
+
 /// A session that ended keeps its CLI this long, so the last hook calls (the turn's final cost)
 /// are read before it closes.
 const CLOSE_GRACE: Duration = Duration::from_secs(3);
@@ -597,6 +616,7 @@ impl Daemon {
         }
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         *events = Some(tx);
+        memory::start(self);
         let weak = Arc::downgrade(self);
         tokio::spawn(async move {
             while let Some(event) = rx.recv().await {
@@ -725,8 +745,11 @@ impl Daemon {
     // -----------------------------------------------------------------------------------------
     // Publishing
 
-    /// Re-publishes a session's transcript and the session list, at most every 100 ms.
+    /// Re-publishes a session's transcript at most every 100 ms, and the lists that show it at
+    /// most every [`LISTS_EVERY`] per project: the lists hold every session, and redrawing them
+    /// on each line a running agent writes kept the window too busy to type in.
     pub(crate) fn publish_session(self: &Arc<Self>, project: &str, id: &str) {
+        self.publish_lists(project, id);
         let key = format!("{project}\n{id}");
         if !self
             .sessions
@@ -747,32 +770,80 @@ impl Daemon {
                 .lock()
                 .expect("pending lock poisoned")
                 .remove(&key);
-            daemon.publish_session_now(&project, &id).await;
+            if let Ok(handle) = daemon.project(&project) {
+                daemon
+                    .publish_parts(&handle, &[format!("session/{id}").as_str()])
+                    .await;
+            }
         });
+    }
+
+    /// Publishes the list parts session `id` changes (see [`Daemon::publish_soon`]).
+    fn publish_lists(self: &Arc<Self>, project: &str, id: &str) {
+        if let Ok(handle) = self.project(project) {
+            let parts = self.list_parts(&handle, id);
+            self.publish_soon(&handle, &parts, LISTS_EVERY);
+        }
+    }
+
+    /// The parts that show session `id` in a list: the session list and cost, and Intake and
+    /// Design, which only show their own sessions (status and cost).
+    fn list_parts(&self, handle: &ProjectHandle, id: &str) -> Vec<&'static str> {
+        let section = match self.sessions.get(id) {
+            Some(live) => Some(live.record().section),
+            None => sessions::load(&handle.project(), id)
+                .ok()
+                .map(|r| r.section),
+        };
+        let mut parts = vec!["sessions", "cost"];
+        if section.as_deref().is_none_or(|s| s == "intake") {
+            parts.push("intake");
+        }
+        if section
+            .as_deref()
+            .is_none_or(|s| s == mosim_engine::design::SECTION)
+        {
+            parts.push("design");
+        }
+        parts
     }
 
     pub(crate) async fn publish_session_now(self: &Arc<Self>, project: &str, id: &str) {
         if let Ok(handle) = self.project(project) {
             let part = format!("session/{id}");
-            // Intake and Design only show their own sessions (status and cost).
-            let section = match self.sessions.get(id) {
-                Some(live) => Some(live.record().section),
-                None => sessions::load(&handle.project(), id)
-                    .ok()
-                    .map(|r| r.section),
-            };
-            let mut parts = vec!["sessions", "cost", part.as_str()];
-            if section.as_deref().is_none_or(|s| s == "intake") {
-                parts.push("intake");
-            }
-            if section
-                .as_deref()
-                .is_none_or(|s| s == mosim_engine::design::SECTION)
-            {
-                parts.push("design");
-            }
+            let mut parts = self.list_parts(&handle, id);
+            parts.push(part.as_str());
             self.publish_parts(&handle, &parts).await;
         }
+    }
+
+    /// Tidies the project's sessions (see [`sessions::tidy`]) now and every [`TIDY_EVERY`] while
+    /// it stays open, off its opening: the first one in a big project deletes thousands of files.
+    pub(crate) fn keep_tidy(self: &Arc<Self>, handle: &Arc<ProjectHandle>) {
+        let daemon = Arc::clone(self);
+        let handle = Arc::clone(handle);
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(TIDY_EVERY);
+            loop {
+                tick.tick().await;
+                // Closed, or opened again (with a loop of its own).
+                if !daemon
+                    .project(&handle.id)
+                    .is_ok_and(|open| Arc::ptr_eq(&open, &handle))
+                {
+                    break;
+                }
+                let live = daemon.sessions.open(&handle.id);
+                let project = handle.project();
+                let gone = blocking(move || Ok(sessions::tidy(&project, &live)))
+                    .await
+                    .unwrap_or_default();
+                if !gone.is_empty() {
+                    tracing::info!(removed = gone.len(), "tidied sessions");
+                    daemon.publish_parts(&handle, &["sessions", "cost"]).await;
+                }
+            }
+        });
     }
 
     fn persist(handle: &ProjectHandle, live: &Live) {
@@ -2041,6 +2112,9 @@ impl Daemon {
             system: saved.system,
             message: text.to_owned(),
             resume: Some(cli),
+            // A resume just reopens the conversation: no extra folders (Codex refuses
+            // `--add-dir` on a resume).
+            read_dirs: Vec::new(),
             ..Self::launch_base(handle, &record.id)
         };
         self.spawn_turn(handle, live, launch, text.trim().is_empty())

@@ -13,23 +13,83 @@ use std::time::{Duration, Instant};
 use mosim_core::Config;
 use mosim_core::daemon::Daemon;
 use mosim_core::rpc::Request;
+use mosim_engine::settings::{MediaWay, Settings};
 use serde_json::{Value, json};
 
 /// The brief a job starts with, compiled the way a session start compiles it.
-fn brief_for(root: &std::path::Path, request: Value) -> Value {
+fn brief_for(root: &Path, settings: &Settings, request: Value) -> Value {
     let project = mosim_project::Project::open(root).unwrap();
     let mut index = mosim_index::Index::open(&project).unwrap();
     index.refresh().unwrap();
     let registry = mosim_engine::sections::Registry::load(&project);
-    let settings = mosim_engine::settings::Settings::default();
     let cx = mosim_engine::brief::BriefContext {
         project: &project,
         index: &index,
         registry: &registry,
-        settings: &settings,
+        settings,
     };
     let request: mosim_engine::brief::BriefRequest = serde_json::from_value(request).unwrap();
     serde_json::to_value(mosim_engine::brief::compile(&cx, &request).unwrap()).unwrap()
+}
+
+#[test]
+fn only_the_shared_agent_generates_art_in_the_coding_session() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    mosim_project::init::init(root, mosim_project::init::InitOptions::default()).unwrap();
+    let mut settings = Settings::default();
+    let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-codex-art.sh");
+    settings
+        .harness_paths
+        .insert("codex".into(), fake.display().to_string());
+    let request = |job| json!({ "section": "art", "job": job });
+    let separate = brief_for(root, &settings, request("draw"));
+    assert!(
+        separate["system"]
+            .as_str()
+            .unwrap()
+            .contains("ask it for one through `mosim-art`")
+    );
+
+    settings.agents.coding = "codex".into();
+    for (section, job) in [
+        ("art", "draw"),
+        ("art", "redraw"),
+        ("animation", "parts"),
+        ("design", "board"),
+    ] {
+        let brief = brief_for(root, &settings, json!({ "section": section, "job": job }));
+        let system = brief["system"].as_str().unwrap();
+        assert!(
+            system.contains("Generate and edit images directly in this session"),
+            "{system}"
+        );
+        assert!(
+            !system.contains("ask it for one") && !system.contains("send it to the art agent"),
+            "{system}"
+        );
+    }
+    for job in ["generate", "change", "picture"] {
+        let brief = brief_for(root, &settings, request(job));
+        let system = brief["system"].as_str().unwrap();
+        assert!(
+            system.contains("Use your built-in image generation"),
+            "{system}"
+        );
+        assert!(!system.contains("both the coding agent"), "{system}");
+    }
+
+    // Direct also resolves both roles to Codex, but the user chose a provider.
+    settings.media.image.way = MediaWay::Direct;
+    let coding = brief_for(root, &settings, request("draw"));
+    assert_eq!(coding["system"], separate["system"]);
+    let drawing = brief_for(root, &settings, request("generate"));
+    assert!(
+        drawing["system"]
+            .as_str()
+            .unwrap()
+            .contains("mosim gen image")
+    );
 }
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -87,6 +147,7 @@ async fn the_coding_agent_sends_a_request_and_the_art_agent_draws_it() {
     for job in ["generate", "change"] {
         let brief = brief_for(
             &root,
+            &Settings::default(),
             json!({ "section": "art", "job": job,
                     "targets": ["character:hero"], "task": "Draw art request `x` v1." }),
         );

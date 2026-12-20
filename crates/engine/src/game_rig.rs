@@ -22,7 +22,7 @@ use ts_rs::TS;
 pub const GAME_DIR: &str = "src/characters";
 /// The sources a bake reads, in the character's folder. Renders and films stay out: they don't
 /// change what the game plays.
-const SOURCES: [&str; 4] = ["body.json", "mixes.json", "moves", "parts"];
+const SOURCES: [&str; 3] = ["mixes.json", "moves", "parts"];
 
 /// How the game's copy compares with the character's sources.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -86,56 +86,224 @@ pub fn path(project: &Project, id: &str) -> PathBuf {
     path_in(project, &game_files(project), id)
 }
 
-/// The fingerprint of what a bake of `id` reads.
+/// Publication and removal share a stable per-character lock across GUI and CLI processes.
+/// Never unlink the lock file: two waiters could then lock different inodes. Closing the
+/// descriptor (including on process exit) releases ownership.
+pub(crate) struct Writer<'a> {
+    pub project: &'a Project,
+    pub id: &'a str,
+    _file: std::fs::File,
+}
+
+impl<'a> Writer<'a> {
+    pub fn acquire(project: &'a Project, id: &'a str) -> crate::error::Result<Self> {
+        use std::time::{Duration, Instant};
+        if !mosim_project::content::is_valid_id(id) {
+            return Err(crate::error::Error::Invalid(format!(
+                "{id:?} is not a valid character id"
+            )));
+        }
+        let dir = project.local_dir().join("rig-locks");
+        std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+        let path = dir.join(format!("rig-{id}.lock"));
+        let until = Instant::now() + Duration::from_secs(180);
+        loop {
+            match try_lock(&path) {
+                Ok(file) => {
+                    return Ok(Self {
+                        project,
+                        id,
+                        _file: file,
+                    });
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    if Instant::now() >= until {
+                        return Err(crate::error::Error::Invalid(format!(
+                            "Timed out waiting for another build of {id}. Retry after it finishes."
+                        )));
+                    }
+                    std::thread::sleep(Duration::from_millis(40));
+                }
+                Err(e) => return Err(mosim_project::Error::io(&path, e).into()),
+            }
+        }
+    }
+}
+
+fn try_lock(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.share_mode(0).open(path).map_err(|e| {
+            if e.raw_os_error() == Some(32) {
+                // ERROR_SHARING_VIOLATION
+                std::io::ErrorKind::WouldBlock.into()
+            } else {
+                e
+            }
+        })
+    }
+    #[cfg(unix)]
+    {
+        let file = options.open(path)?;
+        rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive)?;
+        Ok(file)
+    }
+    #[cfg(not(any(unix, windows)))]
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// The fingerprint of what a bake reads. A failed read cannot match an existing stamp.
 #[must_use]
 pub fn source_fingerprint(project: &Project, id: &str) -> String {
-    let dir = character_dir(project, id);
-    let mut files = Vec::new();
+    fingerprint(&character_dir(project, id), None).unwrap_or_default()
+}
+
+/// Only read image references. Mesh weights in a large body can be millions of numbers.
+/// Match bodyImages in runtime/src/core/rig/body.ts, including masks outside parts/.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct BodyImages {
+    pieces: Vec<ImageRefs>,
+    outfits: Vec<ImageRefs>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct ImageRefs {
+    image: Option<String>,
+    tint: Option<String>,
+    looks: BTreeMap<String, String>,
+    masks: BTreeMap<String, String>,
+}
+
+fn additional_images(dir: &Path, bytes: &[u8]) -> Vec<PathBuf> {
+    let Ok(body) = serde_json::from_slice::<BodyImages>(bytes) else {
+        return Vec::new();
+    };
+    let pieces = body.pieces.into_iter().flat_map(|p| {
+        p.image
+            .into_iter()
+            .chain(p.tint)
+            .chain(p.looks.into_values())
+    });
+    let outfits = body.outfits.into_iter().flat_map(|o| {
+        o.masks
+            .into_values()
+            .chain(o.looks.into_values().filter(|name| name.contains('/')))
+    });
+    pieces
+        .chain(outfits)
+        .filter(|name| !name.contains(".."))
+        .filter_map(|name| mosim_project::fsutil::join_inside(dir, &name).ok())
+        .filter(|path| !path.starts_with(dir.join("parts")) && path.is_file())
+        .collect()
+}
+
+/// Capture exactly the bytes being hashed. A file that changes and then changes back
+/// during packing cannot mix two revisions in the same rig. Never hard-link live inputs.
+pub(crate) fn fingerprint(dir: &Path, snapshot: Option<&Path>) -> crate::error::Result<String> {
+    let mut files = vec![dir.join("body.json")];
     for name in SOURCES {
-        collect(&dir.join(name), &mut files);
+        let path = dir.join(name);
+        if path
+            .try_exists()
+            .map_err(|e| mosim_project::Error::io(&path, e))?
+        {
+            collect(&path, &mut files, &mut Vec::new())?;
+        }
     }
+    let body_path = dir.join("body.json");
+    let body = std::fs::read(&body_path).map_err(|e| mosim_project::Error::io(&body_path, e))?;
+    files.extend(additional_images(dir, &body));
     files.sort();
+    files.dedup();
     let mut hash = Sha256::new();
     for file in files {
-        let Ok(bytes) = std::fs::read(&file) else {
-            continue;
+        let rel = file.strip_prefix(dir).expect("source under character");
+        let bytes = if file == body_path {
+            std::borrow::Cow::Borrowed(&body[..])
+        } else {
+            std::borrow::Cow::Owned(
+                std::fs::read(&file).map_err(|e| mosim_project::Error::io(&file, e))?,
+            )
         };
-        let rel = file.strip_prefix(&dir).unwrap_or(&file);
         hash.update(rel.to_string_lossy().replace('\\', "/").as_bytes());
         hash.update([0]);
         hash.update(&bytes);
         hash.update([0]);
+        if let Some(dest) = snapshot {
+            let copy = dest.join(rel);
+            std::fs::create_dir_all(copy.parent().expect("snapshot parent"))
+                .and_then(|()| std::fs::write(&copy, &bytes))
+                .map_err(|e| mosim_project::Error::io(&copy, e))?;
+        }
     }
-    // The picture size in `character.json` changes the bake too (the rest of that file doesn't).
-    let scale = mosim_project::fsutil::read_json::<serde_json::Value>(&dir.join("character.json"))
-        .ok()
-        .and_then(|v| v.get("atlasScale").cloned());
-    if let Some(scale) = scale {
-        hash.update(format!("atlasScale={scale}").as_bytes());
+    let config = dir.join("character.json");
+    if config
+        .try_exists()
+        .map_err(|e| mosim_project::Error::io(&config, e))?
+    {
+        let bytes = std::fs::read(&config).map_err(|e| mosim_project::Error::io(&config, e))?;
+        if let Some(dest) = snapshot {
+            std::fs::write(dest.join("character.json"), &bytes)
+                .map_err(|e| mosim_project::Error::io(dest, e))?;
+        }
+        if let Some(scale) = serde_json::from_slice::<serde_json::Value>(&bytes)
+            .ok()
+            .and_then(|v| v.get("atlasScale").cloned())
+        {
+            hash.update(format!("atlasScale={scale}").as_bytes());
+        }
     }
-    hex(&hash.finalize())
+    Ok(hex(&hash.finalize()))
 }
 
-fn collect(path: &Path, out: &mut Vec<PathBuf>) {
+fn collect(
+    path: &Path,
+    out: &mut Vec<PathBuf>,
+    parents: &mut Vec<PathBuf>,
+) -> crate::error::Result<()> {
     if path.is_file() {
-        out.push(path.to_owned());
-        return;
+        if !path.to_string_lossy().ends_with(".mosim-tmp") {
+            out.push(path.to_owned());
+        }
+        return Ok(());
     }
-    for entry in std::fs::read_dir(path).into_iter().flatten().flatten() {
-        collect(&entry.path(), out);
+    // Games can share a directory of parts through a symlink. Preserve the logical
+    // paths in the snapshot, but reject links back to an ancestor.
+    let io = |e| mosim_project::Error::io(path, e);
+    let target = path.canonicalize().map_err(io)?;
+    if parents.contains(&target) {
+        return Err(crate::error::Error::Invalid(format!(
+            "Directory loop in character sources at {}",
+            path.display()
+        )));
     }
+    parents.push(target);
+    for entry in std::fs::read_dir(path).map_err(io)? {
+        collect(&entry.map_err(io)?.path(), out, parents)?;
+    }
+    parents.pop();
+    Ok(())
 }
 
 /// Puts the stamp at the head of a freshly baked rig's text: where its sources are and their
 /// fingerprint. The player reads only the fields it knows, so the stamp ships harmlessly.
 #[must_use]
 pub fn stamp(project: &Project, id: &str, text: &str) -> String {
+    stamp_source(project, id, text, &source_fingerprint(project, id))
+}
+
+pub(crate) fn stamp_source(project: &Project, id: &str, text: &str, source: &str) -> String {
     let from = project
         .relative(&character_dir(project, id))
         .unwrap_or_else(|| format!(".mosim/characters/{id}"));
     let head = serde_json::json!({
         "from": from,
-        "source": source_fingerprint(project, id),
+        "source": source,
         "note": "Made by Mosim from the character's sources; edit the character in Mosim's Animation tab.",
     });
     let rest = text.trim_start().strip_prefix('{').unwrap_or(text);
@@ -150,7 +318,13 @@ pub fn stamp(project: &Project, id: &str, text: &str) -> String {
 /// How the game's copy at `file` compares with `id`'s sources (`None` when there is no copy).
 #[must_use]
 pub fn compare(project: &Project, id: &str, file: &Path) -> Option<GameCopy> {
-    let bytes = std::fs::read(file).ok()?;
+    use std::io::Read as _;
+    let mut bytes = Vec::with_capacity(1024);
+    std::fs::File::open(file)
+        .ok()?
+        .take(1024)
+        .read_to_end(&mut bytes)
+        .ok()?;
     let made_from = stamped_source(&bytes);
     Some(
         if made_from.as_deref() == Some(&*source_fingerprint(project, id)) {
@@ -217,6 +391,28 @@ mod tests {
         std::fs::write(chars.join("../body.json"), "{}").unwrap();
         std::fs::write(chars.join("idle.move.json"), "{}").unwrap();
         (dir, project)
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn snapshots_linked_folders_and_rejects_loops() {
+        use std::os::unix::fs::symlink;
+
+        let (root, project) = plain_game();
+        let dir = character_dir(&project, "wren");
+        let shared = root.path().join("art");
+        std::fs::create_dir(&shared).unwrap();
+        std::fs::write(shared.join("face.png"), b"face").unwrap();
+        symlink(&shared, dir.join("parts")).unwrap();
+        let copy = tempfile::tempdir().unwrap();
+        let source = fingerprint(&dir, Some(copy.path())).unwrap();
+        assert_eq!(source, fingerprint(copy.path(), None).unwrap());
+        assert_eq!(
+            std::fs::read(copy.path().join("parts/face.png")).unwrap(),
+            b"face"
+        );
+        symlink(&shared, shared.join("loop")).unwrap();
+        assert!(fingerprint(&dir, None).is_err());
     }
 
     #[test]

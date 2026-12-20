@@ -64,7 +64,7 @@ glance, and keep each item small enough to take in without reading closely.
 | A layout, a flow, a loop, a map of screens, a chart | a mockup (`.svg` or `.html`), drawn plainly |
 | How the game looks now, or where something new goes | a shot you take of the running game, then `mosim board add <board> <file>`; or a `card` (`show`) of the Scenario or moment, which the user plays on the board |
 | A new screen or moment | a mockup (the `mosim-mockups` skill), or a painted picture |
-| A look that doesn't exist yet (a character, a place, a mood) | an image from the art agent (the `mosim-art` skill), then `mosim board add <board> <file> --title "…"` |
+| A look that doesn't exist yet (a character, a place, a mood) | a generated image (follow your brief and `mosim-art`), then `mosim board add <board> <file> --title "…"` |
 | Any other picture, drawing or clip | `mosim board add <board> <file>` (a clip is an `.mp4`) |
 | A moment, a flow, a fight, a tutorial: what the player lives through in order | a `storyboard`: its panels in order (Mosim lays them out) |
 | Two to four options the user picks between | a `compare` (their pick comes back as its `answer`) |

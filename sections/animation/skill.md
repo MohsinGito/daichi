@@ -31,10 +31,11 @@ Whichever way the parts come, finish with the scene: write `scene.json` with eve
 `mosim rig build` write it from the rig plan. `mosim anim scene <char>` should list every piece of the body; show
 the user the scene, and when they approve it the character's art is done.
 
-## Parts from the art agent
+## Painting parts
 
-The art agent paints the parts: `mosim art new characters/<char>/parts --ref master.png …`, then
-`mosim art start <id> --wait`. Name requests `characters/<char>/<what>` so they stay out of the Art tab.
+Use `master.png` as the reference. When you fill both roles, generate the parts in this session.
+For a separate art agent follow `mosim-art` and name requests `characters/<char>/<what>` so they stay
+out of the Art tab.
 
 What has worked best so far: all the parts (often 8–15) painted together on one sheet, laid out apart on a
 transparent background at one shared scale, with the painting attached for the look. Painted together they match
@@ -43,7 +44,7 @@ for pixel. Cutting the painting itself (`mosim rig cut`, `rigging.md`) is still 
 
 - Joints that don't show: where a part tucks under its neighbour, its ink line stops and its plain colour carries
   on deep under that neighbour, with no rim, cap or cup; the part in front keeps its outline. The demo rigs' parts
-  (`mosim anim demos`) show this well, and the art agent can look at them. Say which part goes under which, and
+  (`mosim anim demos`) show this well. Say which part goes under which, and
   that the hidden ends stay crisp (image models tend to fade them into a blur).
 - Fewer seams: a leg with its foot or a wing with its fingers can be one part that bends over several bones.
 - Extra pictures the moves need (closed eyes, a fist) come the same way.
@@ -68,11 +69,11 @@ To see where they landed: `mosim anim assemble <char>` stacks the pieces over th
 spill), and `mosim anim lift <char> <piece>` turns a piece on its joint and paints red what is missing behind it.
 `mosim anim plan <char>` draws the pieces' `outline`s over the painting. `mosim anim style <char>` measures the
 painting's palette and outline; `mosim anim drift <image>` says how far a new picture is from it.
-`mosim anim key` removes a flat background. `mosim art redraw <id> "…"` sends fixes.
+`mosim anim key` removes a flat background. For versioned requests, `mosim art redraw <id> "…"` opens a new version.
 
 **The tools are there to help you, not steps you have to follow.** When one gives a wrong result (a part in the
-wrong spot, a bad cut), leave it and get there your own way: move the piece in `scene.json`, ask the art agent to
-redraw just that part, write a small script. The one way that hasn't worked is cropping or repainting a part out
+wrong spot, a bad cut), leave it and get there your own way. Move the piece in `scene.json`,
+regenerate just that part or write a small script. The one way that hasn't worked is cropping or repainting a part out
 of the painting by hand: it comes out with its neighbours' pixels on it and nothing behind them, and the user
 sees it at the first move.
 
@@ -155,8 +156,8 @@ Notes from agents who rigged a ram, a lizard, a ghost and a gargoyle here; each 
   bends along its length, not at one hinge. A test pose that bends every joint (`mosim anim pose`) shows bad
   weights and folding chains before any move; the weights themselves are in each piece's mesh in `body.json`
   (a bow's knot should ride the head alone; only its tassels swing).
-- **Use the art agent's parts as drawn.** If a part is wrong, ask for a redraw of just that part; repainting it
-  yourself dirtied every part. Whole closed limbs come back reliably; legs split into segments didn't. Show the
+- **Use the generated parts as drawn.** If a part is wrong, regenerate just that part. Repainting by hand
+  dirtied every part. Whole closed limbs come back reliably; legs split into segments didn't. Show the
   user the stacked parts before building on them.
 - **Read the reference's real keys** (`mosim rig inventory`, `--graph --vs`) instead of guessing timing. Turns copy
   1:1; distances scale by the art's height. A run reads as a run when it copies the reference's foot paths.
@@ -206,15 +207,15 @@ Each control in `craft.md`'s Rig controls has its command (`add` / `remove`, eac
 
 ## More
 
-- **More paintings:** when a move needs a view the painting doesn't have (side view, crouch), the art agent can
-  paint one in the same style; `mosim anim master <char> add <name> <file> --note "…"`.
-- **New look on an existing rig:** ask the art agent directly. Attach the new painting and the rig's parts
-  (`parts/<piece>.png`, each already in its place on the full canvas) and say what you want: each part redrawn
+- **More paintings**. When a move needs a view the painting doesn't have (side view, crouch), generate one
+  in the same style and run `mosim anim master <char> add <name> <file> --note "…"`.
+- **New look on an existing rig**. Use the new painting and the rig's parts
+  (`parts/<piece>.png`, each already in its place on the full canvas) as references. Generate each part
   as the new character, same size and place, same file names. Put what comes back in `parts/`; Mosim keeps the
   Pose tab in step. No guide pictures or scripts needed. Where the new look's shape differs a lot (a cape that is
   now cables), tell the user that spot keeps the rig's outline, or give that part its own redraw or new joints.
 - **Looks and outfits:** `mosim anim looks <char> hands|faces` and `mosim anim parts <char> --outfit <name>` make a
-  guide for the art agent; `mosim anim cut` and `mosim anim outfit` bring the result back.
+  layout guide. `mosim anim cut` and `mosim anim outfit` bring the result back.
 - **Pose tab:** the user moves and comments on parts there; `mosim anim scene <char>` lists open comments, then `mosim anim comment <char> <id> --done "what changed"`.
 - **New character:** `mosim anim new <id>` starts one from a template; the painting comes first (the `mosim-art` skill's Characters part: request
   `characters/<char>/master`, `mosim art use … --to .mosim/characters/<char> --key`).
@@ -233,6 +234,30 @@ an older copy): `import { characters } from "<loader>/characters"`, `await chara
 `signal` beats arrive on the scene as `mosim:signal`. It needs Phaser 4. A game on `@mosim/runtime` gets the file in
 `.mosim/content/characters/` instead, and actors play it with `{ "type": "sprite", "character": "<id>", "clip": "idle" }`.
 `mosim check` reports two characters with the same name and a character the game can't play.
+
+## Verify a large rig
+
+Compare each move or outfit by name with a boolean check such as
+`isDeepStrictEqual(actual, expected)` from `node:util`. A failing deep assertion can spend more memory
+formatting a diff than the entire bake. Count all differences, including removed and added names.
+Report at most five names and their sizes. Keep the full rig, mesh arrays and atlas out of error messages.
+For example, when the set of outfits should stay unchanged, run this inside a verification script.
+
+```js
+import { isDeepStrictEqual } from "node:util";
+const byName = rig => new Map(rig.outfits.map(outfit => [outfit.name, outfit]));
+const prev = byName(before), next = byName(after);
+let failures = 0;
+for (const name of new Set([...prev.keys(), ...next.keys()])) {
+  const a = prev.get(name), b = next.get(name);
+  if (isDeepStrictEqual(a, b)) continue;
+  if (++failures <= 5) {
+    const size = v => v ? Object.keys(v.looks).length : "missing";
+    console.error("outfit", name, "looks", size(a), "->", size(b));
+  }
+}
+if (failures) throw new Error(failures + " outfits changed");
+```
 
 ## Sprite-sheet and 3D characters
 
