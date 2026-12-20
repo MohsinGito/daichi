@@ -12,6 +12,8 @@ import {
   feelTiming,
   fromSpineJson,
   keysOf,
+  lookVertices,
+  type MeshLook,
   type MoveFile,
   Poser,
   parseAtlas,
@@ -423,6 +425,60 @@ describe("body, solver and moves", () => {
         expect(slide, `${name} foot slide`).toBeLessThan(1);
       }
     }
+  });
+
+  it("bend keys move a picture's mesh points inside a move, blended between keys", () => {
+    const body = humanoid();
+    const chest = body.joints.find((j) => j.name === "chest")?.at ?? [0, 0];
+    const [x, y] = chest;
+    const square = [x - 10, y - 10, x + 10, y - 10, x + 10, y + 10, x - 10, y + 10];
+    body.pieces = [
+      {
+        name: "shirt",
+        image: "shirt",
+        joint: "chest",
+        mesh: {
+          vertices: square,
+          triangles: [0, 1, 2, 0, 2, 3],
+          hull: 4,
+          weights: square.filter((_, i) => i % 2 === 0).map(() => [["chest", 1]]),
+        },
+      },
+    ];
+    const built = buildBody(body);
+    const poser = new Poser(built, template("humanoid"));
+    const push = [8, 0, 0, 0, 0, 0, 0, -6];
+    const move: MoveFile = {
+      name: "bend",
+      kind: "action",
+      length: 10,
+      poses: [{ at: 0 }, { at: 10 }],
+      deforms: {
+        shirt: [
+          [0, [0, 0, 0, 0, 0, 0, 0, 0]],
+          [10, push],
+        ],
+      },
+    };
+    const baked = bakeMove(poser, move);
+    const rig = new Rig(built.rig);
+    const pi = built.piece("shirt");
+    const points = (t: number) => {
+      rig.pose();
+      applyClip(rig, baked.clip, t);
+      rig.update(0, "off");
+      const look = rig.lookOf(pi) as MeshLook;
+      const joint = rig.data.pieces[pi]?.joint ?? 0;
+      return lookVertices(rig, joint, look, rig.deform.get(`${pi}|${rig.looks[pi]}`));
+    };
+    const start = points(0);
+    const half = points(5 / 30);
+    const end = points(10 / 30);
+    // Canvas x is rig x; canvas y down is rig y up.
+    expect((end[0] ?? 0) - (start[0] ?? 0)).toBeCloseTo(8, 1);
+    expect((half[0] ?? 0) - (start[0] ?? 0)).toBeCloseTo(4, 1);
+    expect((end[7] ?? 0) - (start[7] ?? 0)).toBeCloseTo(6, 1);
+    expect((end[2] ?? 0) - (start[2] ?? 0)).toBeCloseTo(0, 1);
   });
 
   it("loops meet themselves and feel sliders retime", () => {

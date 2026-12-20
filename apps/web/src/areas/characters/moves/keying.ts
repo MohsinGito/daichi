@@ -9,9 +9,11 @@ import {
   type CurveSet,
   feelTiming,
   fineValue,
+  inSlope,
   type KeyKind,
   kindOf,
   type MoveFile,
+  outSlope,
   sortKeys,
   timeOfFrame,
   withKind,
@@ -218,20 +220,7 @@ export function shiftKeys(
   ids: Iterable<KeyId>,
   by: number,
 ): { move: MoveFile; ids: KeyId[] } {
-  const timing = feelTiming(move);
-  const moved: KeyId[] = [];
-  const next = editKeys(move, ids, (joint, ch, keys, at) => {
-    const going = keys.filter((k) => at.has(k[0]));
-    const out = keys.filter((k) => !at.has(k[0]));
-    for (const k of going) {
-      const to = Math.max(0, Math.round(timeOfFrame(k[0], move, timing)) + by);
-      const written = writtenFrame(move, to);
-      out.push([written, ...k.slice(1)] as CurveKey);
-      moved.push(keyId(joint, ch, written));
-    }
-    return out;
-  });
-  return { move: next, ids: moved };
+  return slideKeys(move, ids, by);
 }
 
 /** Copied keys: each one's place, and its frame on screen counted from the first copied. */
@@ -249,15 +238,22 @@ export function copyKeys(move: MoveFile, ids: Iterable<KeyId>): KeyClip {
   return out.map(({ frame, ...k }) => ({ ...k, offset: Math.round(frame - first) }));
 }
 
-/** Copied keys put back with the first at the frame on screen; their new ids. */
+/**
+ * Copied keys put back with the first at the frame on screen; their new ids. Keys copied from one
+ * joint land `onto` other joints when given (each gets them).
+ */
 export function pasteKeys(
   move: MoveFile,
   clip: KeyClip,
   frame: number,
+  onto?: readonly string[],
 ): { move: MoveFile; ids: KeyId[] } {
   const curves: CurveSet = { ...move.curves };
   const ids: KeyId[] = [];
-  for (const { joint, ch, offset, key } of clip) {
+  const one = new Set(clip.map((k) => k.joint)).size === 1;
+  const placed =
+    one && onto?.length ? onto.flatMap((joint) => clip.map((k) => ({ ...k, joint }))) : clip;
+  for (const { joint, ch, offset, key } of placed) {
     const written = writtenFrame(move, Math.round(frame) + offset);
     const chans = { ...curves[joint] };
     chans[ch] = sortKeys([...(chans[ch] ?? []), [written, ...key.slice(1)] as CurveKey]);
@@ -327,4 +323,302 @@ export function unkeyJoint(move: MoveFile, joint: string, frame: number): MoveFi
     chans[ch] = keys.some((k) => k[1] !== 0) ? keys : [];
   }
   return withCurves(move, { ...move.curves, [joint]: chans });
+}
+
+/** The channels whose value differs from the part's rest pose (what K keys besides the tool's). */
+export function changedChannels(
+  values: Record<KeyedChannel, number>,
+  rest: Record<KeyedChannel, number>,
+): KeyedChannel[] {
+  return KEYED_CHANNELS.filter((ch) => {
+    const d =
+      ch === "rotate" || ch.startsWith("shear")
+        ? wrapDeg(values[ch] - rest[ch])
+        : values[ch] - rest[ch];
+    return Math.abs(d) > (ch.startsWith("scale") ? 1e-3 : 0.05);
+  });
+}
+
+/** A fine channel as it plays: its keys on screen frames, anchored to the poses either side. */
+function playedKeys(move: MoveFile, keys: readonly CurveKey[]): CurveKey[] {
+  const timing = feelTiming(move);
+  const timed = sortKeys(keys.map((k) => atScreen(k, timeOfFrame(k[0], move, timing))));
+  return anchored(
+    timed,
+    timing.poses.map((p) => p.at),
+  );
+}
+
+const atScreen = (k: CurveKey, f: number) => {
+  const out = [...k] as CurveKey;
+  out[0] = f;
+  return out;
+};
+
+/** How far a channel's played change may move and still count as the same. */
+const SAME: Record<CurveChannel, number> = {
+  rotate: 0.05,
+  x: 0.05,
+  y: 0.05,
+  scaleX: 5e-4,
+  scaleY: 5e-4,
+  shearX: 0.05,
+  shearY: 0.05,
+};
+
+/**
+ * Clean up: the move without keys that change nothing (taking one out plays the same, frame by
+ * frame), and how many went.
+ */
+export function cleanKeys(move: MoveFile): { move: MoveFile; removed: number } {
+  const end = Math.ceil(feelTiming(move).length);
+  const played = (keys: readonly CurveKey[]) => {
+    const p = playedKeys(move, keys);
+    const out: number[] = [];
+    for (let f = 0; f <= end; f += 0.5) out.push(fineValue(p, f));
+    return out;
+  };
+  let removed = 0;
+  const curves: CurveSet = {};
+  for (const [joint, chans] of Object.entries(move.curves ?? {})) {
+    const kept: Partial<Record<CurveChannel, CurveKey[]>> = {};
+    for (const [ch, list] of Object.entries(chans) as [CurveChannel, CurveKey[] | undefined][]) {
+      let keys = sortKeys(list ?? []);
+      const want = played(keys);
+      for (let i = keys.length - 1; i >= 0; i--) {
+        const without = keys.filter((_, k) => k !== i);
+        const now = played(without);
+        if (now.every((v, f) => Math.abs(v - (want[f] ?? 0)) <= SAME[ch])) {
+          keys = without;
+          removed++;
+        }
+      }
+      if (keys.some((k) => k[1] !== 0)) kept[ch] = keys;
+      else removed += keys.length;
+    }
+    curves[joint] = kept;
+  }
+  return { move: withCurves(move, curves), removed };
+}
+
+/**
+ * These keys slid `by` frames on screen; their new ids. `later` brings every later key on their
+ * joints along, `wrap` (a loop's length) brings keys past the end round to the start, and `copy`
+ * leaves the keys where they were and slides copies.
+ */
+export function slideKeys(
+  move: MoveFile,
+  ids: Iterable<KeyId>,
+  by: number,
+  opts: { later?: boolean; wrap?: number; copy?: boolean } = {},
+): { move: MoveFile; ids: KeyId[] } {
+  const timing = feelTiming(move);
+  const picked = [...ids];
+  const going = new Set(picked);
+  if (opts.later) {
+    const from = new Map<string, number>();
+    for (const id of picked) {
+      const { joint, ch, at } = parseKey(id);
+      const f = Math.round(timeOfFrame(at, move, timing));
+      from.set(joint, Math.min(from.get(joint) ?? f, f));
+      going.add(keyId(joint, ch, at));
+    }
+    for (const [joint, f] of from)
+      for (const k of ownKeys(move, joint)) if (k.frame >= f) going.add(k.id);
+  }
+  const moved: KeyId[] = [];
+  const next = editKeys(move, going, (joint, ch, keys, at) => {
+    const slid = keys.filter((k) => at.has(k[0]));
+    const out = opts.copy ? [...keys] : keys.filter((k) => !at.has(k[0]));
+    for (const k of slid) {
+      let to = Math.round(timeOfFrame(k[0], move, timing)) + by;
+      if (opts.wrap && opts.wrap > 0) to = ((to % opts.wrap) + opts.wrap) % opts.wrap;
+      const written = writtenFrame(move, Math.max(0, to));
+      out.push(atScreen(k, written));
+      moved.push(keyId(joint, ch, written));
+    }
+    return out;
+  });
+  return { move: next, ids: moved };
+}
+
+/** These keys' timing stretched (`factor` over 1) or squashed about a frame on screen; their ids. */
+export function scaleKeys(
+  move: MoveFile,
+  ids: Iterable<KeyId>,
+  pivot: number,
+  factor: number,
+): { move: MoveFile; ids: KeyId[] } {
+  const timing = feelTiming(move);
+  const moved: KeyId[] = [];
+  const next = editKeys(move, ids, (joint, ch, keys, at) => {
+    const out = keys.filter((k) => !at.has(k[0]));
+    for (const k of keys.filter((k) => at.has(k[0]))) {
+      const f = timeOfFrame(k[0], move, timing);
+      const to = Math.max(0, Math.round(pivot + (f - pivot) * factor));
+      const written = writtenFrame(move, to);
+      out.push(atScreen(k, written));
+      moved.push(keyId(joint, ch, written));
+    }
+    return out;
+  });
+  return { move: next, ids: moved };
+}
+
+/** These keys' values moved by `by` (each channel in its own units). */
+export function nudgeKeyValues(
+  move: MoveFile,
+  ids: Iterable<KeyId>,
+  by: (ch: CurveChannel) => number,
+): MoveFile {
+  return editKeys(move, ids, (_j, ch, keys, at) =>
+    keys.map((k) => {
+      if (!at.has(k[0])) return k;
+      const out = [...k] as CurveKey;
+      out[1] = round(k[1] + by(ch), ch);
+      return out;
+    }),
+  );
+}
+
+/**
+ * One fine channel for the curve view: its keys on screen frames (anchors at poses included, so
+ * every bend can be shaped), and how the change plays, sampled `step` frames apart.
+ */
+export function channelCurve(
+  move: MoveFile,
+  joint: string,
+  ch: CurveChannel,
+  step = 0.5,
+): {
+  keys: { id: KeyId | null; frame: number; value: number; in: number; out: number }[];
+  line: [number, number][];
+} {
+  const own = new Set(ownKeys(move, joint).map((k) => k.at));
+  const timing = feelTiming(move);
+  const written = sortKeys(move.curves?.[joint]?.[ch] ?? []);
+  const played = playedKeys(move, written);
+  const byScreen = new Map(written.map((k) => [timeOfFrame(k[0], move, timing), k[0]]));
+  const keys = played.map((k, i) => {
+    const at = byScreen.get(k[0]);
+    return {
+      id: at !== undefined && own.has(at) ? keyId(joint, ch, at) : null,
+      frame: k[0],
+      value: k[1],
+      in: inSlope(played, i),
+      out: outSlope(played, i),
+    };
+  });
+  const line: [number, number][] = [];
+  const end = Math.ceil(timing.length);
+  for (let f = 0; f <= end + 1e-9; f += step) line.push([f, fineValue(played, f)]);
+  return { keys, line };
+}
+
+/**
+ * A key's slopes set (value per frame on screen): it bends the curve through it. A key that only
+ * eased back to a pose (an anchor the bake adds) is written so it can hold its slopes.
+ */
+export function setKeySlopes(
+  move: MoveFile,
+  joint: string,
+  ch: CurveChannel,
+  frame: number,
+  slopes: { in?: number; out?: number },
+): MoveFile {
+  const written = writtenFrame(move, frame);
+  const keys = sortKeys(move.curves?.[joint]?.[ch] ?? []);
+  const played = playedKeys(move, keys);
+  const i = played.findIndex((k) => Math.abs(k[0] - frame) < 1e-6);
+  const k = played[i];
+  if (!k) return move;
+  const s = (v: number) => Math.round(v * 1e4) / 1e4;
+  const next: CurveKey = [
+    written,
+    k[1],
+    s(slopes.in ?? inSlope(played, i)),
+    s(slopes.out ?? outSlope(played, i)),
+  ];
+  const chans = { ...move.curves?.[joint], [ch]: sortKeys([...keys, next]) };
+  return withCurves(move, { ...move.curves, [joint]: chans });
+}
+
+/** Shapes for the gap after a key (the curve view's right-click), or the key itself (Flat). */
+export type EasePreset = "easeIn" | "easeOut" | "flat" | "bounce";
+
+/**
+ * Each of these keys shaped by a preset: Ease in starts the gap after it slowly, Ease out ends
+ * it slowly, Flat levels the key, Bounce lands on the next key and bounces twice before it rests.
+ */
+export function easeKeys(move: MoveFile, ids: Iterable<KeyId>, preset: EasePreset): MoveFile {
+  const timing = feelTiming(move);
+  let out = move;
+  for (const id of ids) {
+    const { joint, ch, at } = parseKey(id);
+    const f = timeOfFrame(at, move, timing);
+    const { keys } = channelCurve(out, joint, ch);
+    const i = keys.findIndex((k) => Math.abs(k.frame - f) < 1e-6);
+    const a = keys[i];
+    const b = keys[i + 1];
+    if (!a) continue;
+    if (preset === "flat") {
+      out = setKeySlopes(out, joint, ch, a.frame, { in: 0, out: 0 });
+      continue;
+    }
+    if (!b) continue;
+    const span = b.frame - a.frame;
+    const d = b.value - a.value;
+    if (span <= 0) continue;
+    if (preset === "easeIn") {
+      out = setKeySlopes(out, joint, ch, a.frame, { out: 0 });
+      out = setKeySlopes(out, joint, ch, b.frame, { in: (2 * d) / span });
+      continue;
+    }
+    if (preset === "easeOut") {
+      out = setKeySlopes(out, joint, ch, a.frame, { out: (2 * d) / span });
+      out = setKeySlopes(out, joint, ch, b.frame, { in: 0 });
+      continue;
+    }
+    // Bounce: a fall onto the next key's value, then two ever smaller hops back up and down.
+    const v = b.value;
+    const at2 = (u: number) => Math.round(a.frame + span * u);
+    const marks: [number, number, number, number][] = [];
+    const hop = (from: number, to: number, h: number) => {
+      const w = to - from;
+      return w > 0 ? (4 * h) / w : 0;
+    };
+    const c1 = at2(0.55);
+    const p1 = at2(0.725);
+    const c2 = at2(0.9);
+    const p2 = at2(0.95);
+    const h1 = -0.22 * d;
+    const h2 = -0.05 * d;
+    const fall = c1 > a.frame ? (2 * d) / (c1 - a.frame) : 0;
+    if (c1 > a.frame && c1 < b.frame) marks.push([c1, v, fall, hop(c1, c2, h1)]);
+    if (p1 > c1 && p1 < c2) marks.push([p1, v + h1, 0, 0]);
+    if (c2 > p1 && c2 < b.frame) marks.push([c2, v, -hop(c1, c2, h1), hop(c2, b.frame, h2)]);
+    if (p2 > c2 && p2 < b.frame) marks.push([p2, v + h2, 0, 0]);
+    const curve = sortKeys(out.curves?.[joint]?.[ch] ?? []);
+    const inside = (k: CurveKey) => {
+      const s = timeOfFrame(k[0], out, timing);
+      return s > a.frame + 1e-6 && s < b.frame - 1e-6;
+    };
+    const s = (n: number) => Math.round(n * 1e4) / 1e4;
+    const added = marks.map(
+      ([fr, val, i1, o1]): CurveKey => [writtenFrame(out, fr), round(val, ch), s(i1), s(o1)],
+    );
+    out = withCurves(out, {
+      ...out.curves,
+      [joint]: {
+        ...out.curves?.[joint],
+        [ch]: sortKeys([...curve.filter((k) => !inside(k)), ...added]),
+      },
+    });
+    // It lands on the next key coming back down from the last hop (or from the fall).
+    const contacts = marks.filter((m) => m[1] === v);
+    const last = contacts[contacts.length - 1];
+    out = setKeySlopes(out, joint, ch, a.frame, { out: 0 });
+    out = setKeySlopes(out, joint, ch, b.frame, { in: last ? -last[3] : fall });
+  }
+  return out;
 }

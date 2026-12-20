@@ -1,108 +1,283 @@
 import type { MoveFile } from "@mosim/runtime/rig";
-import { memo, type ReactNode, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { MoveEntry } from "@/generated/MoveEntry";
-import { IconButton, PanelHead, Resizable, SearchInput, TreeRow } from "@/kit";
+import { Button, Input, Menu, PanelHead, Resizable } from "@/kit";
 import {
-  ChevronRight,
+  ChevronDown,
   type IconType,
   PlayIcon,
   Plus,
   RefreshIcon,
   SparklesIcon,
-  Trash2,
   ZapIcon,
 } from "@/kit/icons";
-import { cn } from "@/lib/utils";
+import { fileUrl } from "@/lib/core";
+import { cn, useClickAway } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { DeleteDialog } from "../DeleteDialog";
-import { dropDraft } from "../drafts";
+import { draftNow, dropDraft, useDraft } from "../drafts";
+import { createMove, moveName } from "../moves/MovesTab";
 import { characterPath } from "../rig/assets";
 import type { BodyKit } from "../rig/useBody";
-import { KIND_WORDS, partName, title } from "./words";
+import { attachTo, JointTree, PicturesTray, uploadPictures } from "../scene/JointTree";
+import { isPlaced, type Scene, type ScenePiece } from "../scene/scene";
+import { title } from "./words";
 
-/** The moves' groups in the list, by kind, with the icon each row carries. */
-const KIND_GROUPS: { kind: MoveFile["kind"] | null; label: string; icon: IconType }[] = [
-  { kind: "loop", label: "Loops", icon: RefreshIcon },
-  { kind: "action", label: "Actions", icon: PlayIcon },
-  { kind: "reaction", label: "Reactions", icon: ZapIcon },
-  { kind: null, label: "Other", icon: PlayIcon },
-];
+/** Stands in until the scene is read; never edited. */
+const NO_SCENE: Scene = { pieces: [], comments: [] };
+
+/** Each kind of move's icon in the moves dropdown. */
+const KIND_ICONS: Record<string, IconType> = {
+  loop: RefreshIcon,
+  action: PlayIcon,
+  reaction: ZapIcon,
+};
+
+/** A name box and Create: makes a blank move and opens it. */
+export function NewMoveField({
+  id,
+  taken,
+  onCreated,
+  onCancel,
+  className,
+}: {
+  id: string;
+  taken: string[];
+  onCreated: (name: string) => void;
+  onCancel?: () => void;
+  className?: string;
+}) {
+  const project = useProjectId();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // A click anywhere else closes it (when it can be closed).
+  useClickAway(box, onCancel);
+  // Opened from a menu, which hands focus back to its button as it closes: take it after.
+  useEffect(() => {
+    const t = setTimeout(() => input.current?.focus());
+    return () => clearTimeout(t);
+  }, []);
+  const create = async () => {
+    if (!project || busy) return;
+    setBusy(true);
+    try {
+      onCreated(await createMove(project, id, typed, taken));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div ref={box} className={cn("flex items-center gap-1.5", className)}>
+      <Input
+        ref={input}
+        autoFocus
+        aria-label="Move name"
+        placeholder="Move name, e.g. jump"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") void create();
+          else if (e.key === "Escape") onCancel?.();
+          else return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        className="min-w-0 flex-1"
+      />
+      <Button size="sm" variant="primary" loading={busy} onClick={() => void create()}>
+        Create
+      </Button>
+    </div>
+  );
+}
 
 /**
- * The left column of the Moves tab: this character's moves by kind and its
- * joints. Picking a joint selects it in the timeline and the inspector.
+ * Animate's moves as one dropdown, top left: the open move, then every move (its kind's
+ * icon; delete on hover), with New move and Describe a new move on top.
  */
-export function CharacterPanel({
-  kit,
+export function MovePicker({
+  id,
   moves,
   move,
   onMove,
-  onNewMove,
-  joint,
-  onJoint,
-  keyed,
 }: {
-  kit: BodyKit;
+  id: string;
   moves: MoveEntry[];
   /** The open move, if any. */
   move: string | null;
   onMove: (name: string) => void;
-  onNewMove: () => void;
-  joint?: string | null;
-  onJoint?: (name: string | null) => void;
-  /** Joints the open move keys (a dot beside them). */
-  keyed?: Set<string>;
 }) {
-  const [find, setFind] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [naming, setNaming] = useState(false);
   const project = useProjectId();
   const navigate = useApp((s) => s.navigate);
-  const q = find.trim().toLowerCase();
   const select = useApp((s) => s.select);
   const toggleDock = useApp((s) => s.toggleDock);
   const setDraft = useDock((s) => s.setDraft);
-  const body = kit.body;
-  // Big characters have hundreds of joints: labels are worked out once, and rows are built only
-  // when their group is open and something they show changed.
-  const joints = useMemo(() => {
-    const list = body?.joints ?? [];
-    const depth = new Map<string, number>();
-    for (const j of list) depth.set(j.name, j.parent ? (depth.get(j.parent) ?? 0) + 1 : 0);
-    return list.map((j, index) => ({
-      index,
-      name: j.name,
-      label: partName(j.name),
-      depth: depth.get(j.name) ?? 0,
-    }));
-  }, [body?.joints]);
-  const shownJoints = useMemo(
-    () =>
-      joints.filter(
-        (j) => !q || j.name.toLowerCase().includes(q) || j.label.toLowerCase().includes(q),
-      ),
-    [joints, q],
-  );
-  const shownMoves = moves.filter(
-    (m) => !q || m.name.toLowerCase().includes(q) || title(m.name).toLowerCase().includes(q),
-  );
+  /** A copy of a move (with its unsaved changes) as `<name>-copy`, opened. */
+  const duplicate = async (m: MoveEntry) => {
+    if (!project || m.error) return;
+    const data = (draftNow(`${project}/${id}/move/${m.name}`) ?? m.data) as MoveFile;
+    const name = moveName(
+      `${m.name}-copy`,
+      moves.map((x) => x.name),
+    );
+    try {
+      await rpc("anim.move.save", { project, id, name, data: { ...data, name } as never });
+      onMove(name);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
   const kindOf = (m: MoveEntry) => (m.error ? null : (m.data as unknown as MoveFile | null)?.kind);
   const describe = () => {
     select({
-      ref: `character:${kit.id}`,
-      label: kit.id,
+      ref: `character:${id}`,
+      label: id,
       detail: "new move",
       context: "the character's moves",
       section: "animation",
     });
-    setDraft(`Make a new move for ${kit.id}: `);
+    setDraft(`Make a new move for ${id}: `);
     toggleDock(true);
     requestAnimationFrame(() => document.getElementById("dock-input")?.focus());
   };
+  return (
+    <div className="relative min-w-0">
+      <Menu
+        align="start"
+        trigger={
+          <button
+            type="button"
+            {...(move ? dragRef(`move:${id}/${move}`, title(move)) : {})}
+            className="flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-bg-2 pr-1.5 pl-2.5 text-sm hover:bg-surface-2"
+          >
+            <span className={cn("truncate", move ? "text-fg" : "text-faint")}>
+              {move ? title(move) : "No moves yet"}
+            </span>
+            <ChevronDown className="size-3.5 shrink-0 text-faint" />
+          </button>
+        }
+        items={[
+          { label: "New move…", icon: Plus, onSelect: () => setNaming(true) },
+          { label: "Describe a new move…", icon: SparklesIcon, onSelect: describe },
+        ]}
+        list={moves.map((m) => ({
+          id: m.name,
+          label: title(m.name),
+          icon: KIND_ICONS[kindOf(m) ?? ""] ?? PlayIcon,
+          onSelect: () => onMove(m.name),
+          onRemove: () => setDeleting(m.name),
+          removeLabel: "Delete move",
+          onCopy: () => void duplicate(m),
+          copyLabel: "Duplicate move",
+        }))}
+      />
+      {naming ? (
+        <NewMoveField
+          id={id}
+          taken={moves.map((m) => m.name)}
+          onCreated={(n) => {
+            setNaming(false);
+            onMove(n);
+          }}
+          onCancel={() => setNaming(false)}
+          className="absolute top-full left-0 z-30 mt-1.5 w-72 rounded-[var(--radius-card)] border border-line-2 bg-surface p-1 shadow-float"
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteDialog
+          id={id}
+          move={deleting}
+          open
+          onClose={() => setDeleting(null)}
+          onDelete={async () => {
+            if (!project) return;
+            await rpc("anim.move.delete", { project, id, name: deleting });
+            dropDraft(`${project}/${id}/move/${deleting}`);
+            if (deleting === move) navigate("characters", [id, "moves"]);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
 
+/**
+ * The left column of Animate: the same tree as Build's, each joint with its pieces inside, and the
+ * same Pictures under it. Picking a joint (or one of its pieces) selects it in the timeline and the
+ * inspector; a dot marks the joints the open move keys. Dragging a piece or picture onto a joint
+ * edits the scene's draft, the same one Build edits (Save writes it).
+ */
+export function CharacterPanel({
+  kit,
+  picked = [],
+  onPick,
+  keyed,
+  piece = null,
+  onPickPiece,
+}: {
+  kit: BodyKit;
+  /** The picked joints; the first leads. */
+  picked?: string[];
+  onPick?: (names: string[]) => void;
+  /** Joints the open move keys. */
+  keyed?: Set<string>;
+  /** The picked layer (its picture, colour and order are keyed in the move). */
+  piece?: string | null;
+  onPickPiece?: (name: string | null) => void;
+}) {
+  const project = useProjectId();
+  const body = kit.body;
+  const id = kit.id;
+  const write = useCallback(
+    async (next: Scene) => {
+      if (project) await rpc("anim.scene.save", { project, id, scene: next });
+    },
+    [project, id],
+  );
+  const draft = useDraft<Scene>(`${project}/${id}/scene`, kit.anim?.scene ?? NO_SCENE, write);
+  const scene = kit.anim?.scene ? draft.present : null;
+  const dir = `.mosim/characters/${kit.id}`;
+  const url = useCallback(
+    (rel: string) => (project ? fileUrl(project, `${dir}/${rel}`) : ""),
+    [project, dir],
+  );
+  const jointOf = useCallback(
+    (p: ScenePiece) => p.joint ?? body?.pieces.find((b) => b.name === p.name)?.joint,
+    [body?.pieces],
+  );
+  const pieces = useMemo(
+    () => (scene?.pieces ?? []).filter((p) => !p.outfit && (isPlaced(p) || !p.image)),
+    [scene?.pieces],
+  );
+  const pictures = useMemo(
+    () => (scene?.pieces ?? []).filter((p) => !p.outfit && p.image && !isPlaced(p)),
+    [scene?.pieces],
+  );
+  const attach = (name: string, to: string) => {
+    const at = body?.joints.find((j) => j.name === to)?.at;
+    draft.record((s) => attachTo(s, name, to, at));
+  };
+  const addPictures = async (files: File[]) => {
+    if (!project || !scene) return;
+    const added = await uploadPictures(
+      project,
+      id,
+      files,
+      draft.present.pieces.map((p) => p.name),
+    );
+    if (added.length) draft.record((s) => ({ ...s, pieces: [...s.pieces, ...added] }));
+  };
   return (
     <Resizable
       as="aside"
@@ -114,220 +289,44 @@ export function CharacterPanel({
       className="flex flex-col border-r border-line bg-bg"
     >
       <PanelHead
-        title={<span {...dragRef(`file:${characterPath(kit.id, "moves")}`, "Moves")}>Moves</span>}
-        actions={<IconButton size="sm" icon={Plus} label="New move" onClick={onNewMove} />}
+        className="h-10"
+        title={
+          <span {...dragRef(spotRef(characterPath(kit.id, "body.json"), "/joints"), "Joints")}>
+            Joints
+          </span>
+        }
       >
-        <span className="font-mono text-2xs text-faint">{moves.length}</span>
+        <span className="font-mono text-2xs text-faint">{body?.joints.length ?? 0}</span>
       </PanelHead>
-      <div className="shrink-0 px-1.5 pt-1.5">
-        <SearchInput value={find} onChange={setFind} placeholder="Find a move or joint…" />
+      <div className="min-h-0 flex-1 overflow-auto px-2 py-1.5">
+        {body?.joints.length ? (
+          <JointTree
+            character={kit.id}
+            joints={body.joints}
+            pieces={pieces}
+            jointOf={jointOf}
+            selected={piece ? [piece] : []}
+            {...(onPickPiece
+              ? { onSelect: (names: string[]) => onPickPiece(names[names.length - 1] ?? null) }
+              : {})}
+            url={url}
+            picked={picked}
+            onPick={(names) => onPick?.(names)}
+            multi
+            keyed={keyed}
+            {...(scene ? { onAttach: attach } : {})}
+          />
+        ) : null}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2">
-        {KIND_GROUPS.map((g) => {
-          const list = shownMoves.filter((m) =>
-            g.kind ? kindOf(m) === g.kind : !KIND_WORDS.some((k) => k.value === kindOf(m)),
-          );
-          if (!list.length) return null;
-          return (
-            <div key={g.label} className="grid gap-px">
-              <GroupLabel>{g.label}</GroupLabel>
-              {list.map((m) => (
-                <MoveRow
-                  key={m.name}
-                  id={kit.id}
-                  entry={m}
-                  icon={g.icon}
-                  selected={m.name === move}
-                  onClick={() => onMove(m.name)}
-                  onDelete={() => setDeleting(m.name)}
-                />
-              ))}
-            </div>
-          );
-        })}
-        <button
-          type="button"
-          onClick={describe}
-          className="mt-2 flex h-[var(--row-h)] w-full items-center gap-1.5 rounded-[var(--radius-small)] pl-[22px] text-sm text-iris hover:bg-surface"
-        >
-          <SparklesIcon aria-hidden className="size-3.5" />
-          Describe a new move…
-        </button>
-        <Group
-          label="Joints"
-          count={joints.length}
-          force={!!q}
-          drag={spotRef(characterPath(kit.id, "body.json"), "/joints")}
-        >
-          {() => (
-            <JointList
-              body={characterPath(kit.id, "body.json")}
-              joints={shownJoints}
-              selected={joint ?? null}
-              keyed={keyed}
-              onJoint={onJoint}
-            />
-          )}
-        </Group>
-      </div>
-      {deleting ? (
-        <DeleteDialog
-          id={kit.id}
-          move={deleting}
-          open
-          onClose={() => setDeleting(null)}
-          onDelete={async () => {
-            if (!project) return;
-            await rpc("anim.move.delete", { project, id: kit.id, name: deleting });
-            dropDraft(`${project}/${kit.id}/move/${deleting}`);
-            if (deleting === move) navigate("characters", [kit.id, "moves"]);
-          }}
+      {scene ? (
+        <PicturesTray
+          pictures={pictures}
+          selected={[]}
+          url={url}
+          onSelect={() => {}}
+          onFiles={(files) => void addPictures(files)}
         />
       ) : null}
     </Resizable>
-  );
-}
-
-function GroupLabel({ children }: { children: ReactNode }) {
-  return (
-    <div className="px-2 pt-2.5 pb-1 text-2xs font-semibold tracking-wider text-faint uppercase">
-      {children}
-    </div>
-  );
-}
-
-/** The joint rows, re-rendered only when the list, the picked joint or the keyed set change. */
-const JointList = memo(function JointList({
-  body,
-  joints,
-  selected,
-  keyed,
-  onJoint,
-}: {
-  /** The body.json the joints are in. */
-  body: string;
-  joints: { index: number; name: string; label: string; depth: number }[];
-  selected: string | null;
-  keyed: Set<string> | undefined;
-  onJoint: ((name: string | null) => void) | undefined;
-}) {
-  return (
-    <>
-      {joints.map((j) => (
-        <TreeRow
-          key={j.name}
-          depth={Math.min(j.depth, 6) * 0.625}
-          selected={selected === j.name}
-          title={j.name}
-          {...dragRef(spotRef(body, `/joints/${j.index}`), j.label)}
-          onClick={() => onJoint?.(selected === j.name ? null : j.name)}
-          name={
-            <span className="flex items-center gap-2">
-              <span
-                className={cn(
-                  "size-1.5 shrink-0 rounded-full",
-                  keyed?.has(j.name) ? "bg-accent" : "border border-faint",
-                )}
-              />
-              {j.label}
-            </span>
-          }
-          badge={
-            <span className="ml-auto truncate pl-2 font-mono text-2xs text-faint">{j.name}</span>
-          }
-        />
-      ))}
-    </>
-  );
-});
-
-/** A folding group under the moves (the joints): built only while open. */
-function Group({
-  label,
-  count,
-  force,
-  drag,
-  children,
-}: {
-  label: string;
-  count: number;
-  /** What the header drags into Ask Mosim as. */
-  drag: string;
-  /** Shown open regardless (while searching). */
-  force?: boolean;
-  children: () => ReactNode;
-}) {
-  const [opened, setOpen] = useState(false);
-  const open = opened || Boolean(force);
-  return (
-    <div className="mt-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        {...dragRef(drag, label)}
-        className="flex w-full items-center gap-1 px-1 pt-2.5 pb-1 text-left text-2xs font-semibold tracking-wider text-faint uppercase hover:text-fg"
-      >
-        <ChevronRight
-          className={cn(
-            "size-3 shrink-0 transition-transform duration-[var(--dur-fast)]",
-            open && "rotate-90",
-          )}
-        />
-        {label}
-        <span className="ml-auto font-mono font-normal tracking-normal">{count}</span>
-      </button>
-      {open ? <div className="grid gap-px pb-1">{children()}</div> : null}
-    </div>
-  );
-}
-
-/** A move: its kind's icon, name and length, and a delete button on hover; drag it into Ask Agent. */
-function MoveRow({
-  id,
-  entry,
-  icon,
-  selected,
-  onClick,
-  onDelete,
-}: {
-  id: string;
-  entry: MoveEntry;
-  icon: IconType;
-  selected: boolean;
-  onClick: () => void;
-  onDelete: () => void;
-}) {
-  const data = entry.error ? null : (entry.data as unknown as MoveFile | null);
-  const seconds = data ? data.length / (data.fps ?? 30) : null;
-  return (
-    <TreeRow
-      icon={icon}
-      selected={selected}
-      onClick={onClick}
-      aria-current={selected ? "page" : undefined}
-      {...dragRef(`move:${id}/${entry.name}`, title(entry.name))}
-      name={title(entry.name)}
-      badge={
-        entry.error ? (
-          <span title={entry.error} className="ml-auto size-1.5 shrink-0 rounded-full bg-bad" />
-        ) : seconds !== null ? (
-          <span className="ml-auto font-mono text-2xs text-faint tabular-nums">
-            {seconds.toFixed(1)}s
-          </span>
-        ) : null
-      }
-      actions={
-        <IconButton
-          size="sm"
-          icon={Trash2}
-          label="Delete move"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-        />
-      }
-    />
   );
 }

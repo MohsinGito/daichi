@@ -286,6 +286,10 @@ export const MedalIcon = createIcon(
   "medal",
   <path d="M6 15a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M7 11 3 3h6l3 6 3-6h6l-4 8M10 15l1.4 1.4L14 14" />,
 );
+export const MeshIcon = createIcon(
+  "mesh",
+  <path d="M12 3 21 9.5 17.5 20h-11L3 9.5ZM12 3v9M3 9.5 12 12l9-2.5M6.5 20 12 12l5.5 8" />,
+);
 export const MessageQuestionIcon = createIcon(
   "message-question",
   <path d="M20.9 11.0632Q20.9 17.6211 12.4684 17.6211H8.7211L4.0368 20.4316V13.8737Q3.1 12.9368 3.1 11.0632Q3.1 3.5684 12.4684 3.5684Q20.9 3.5684 20.9 11.0632ZM10.5947 8.2526Q10.5947 6.3789 12.4684 6.3789T14.3421 8.2526Q14.3421 9.1895 12.4684 10.1263V11.0632M12.4684 13.8737H12.4778" />,
@@ -425,6 +429,7 @@ export const ShieldCheckIcon = createIcon(
   "shield-check",
   <path d="M12 3 20 6v6q0 5-8 9-8-4-8-9V6ZM8 12l3 3 5-6" />,
 );
+export const SkipEndIcon = createIcon("skip-end", <path d="M3 6v12l7-6ZM11 6v12l7-6ZM21 5v14" />);
 export const SlidersIcon = createIcon(
   "sliders",
   <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />,
@@ -602,6 +607,7 @@ export const ICON_FILES = [
   "magnet",
   "maximize",
   "medal",
+  "mesh",
   "message-question",
   "message",
   "mic",
@@ -642,6 +648,7 @@ export const ICON_FILES = [
   "settings",
   "shear",
   "shield-check",
+  "skip-end",
   "sliders",
   "smartphone",
   "sparkles",

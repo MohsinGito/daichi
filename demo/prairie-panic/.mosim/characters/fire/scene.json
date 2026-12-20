@@ -1,0 +1,15 @@
+{
+  "canvas": [1024.0, 1024.0],
+  "reference": "master.png",
+  "pieces": [
+    {
+      "name": "flame",
+      "joint": "hip",
+      "image": "scene/pieces/flame.png",
+      "x": 510.0,
+      "y": 513.0,
+      "scale": 1.0
+    }
+  ],
+  "comments": []
+}

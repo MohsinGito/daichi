@@ -1,6 +1,7 @@
 # Mosim: start (kept up to date by Mosim; add your own lines outside)
 local/
 art/
+tests/
 characters/*/rig/film/
 characters/*/rig/asks/
 characters/*/rig/audit/

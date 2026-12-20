@@ -194,6 +194,60 @@ pub fn import_rig(project: &Project, id: &str, keep_scene: bool) -> Result<Value
     serde_json::from_slice(&out).map_err(|e| Error::Invalid(format!("bad output from node: {e}")))
 }
 
+/// Renames a joint (`to`) or deletes it everywhere its name appears: the body, the scene and
+/// every move, the same edit as Build's (`runtime/src/core/rig/joints.ts`). A deleted joint's
+/// children and pieces go to its parent and moves drop its keys; bendy pieces are remeshed. Each
+/// changed file is saved (checked) and the game's copy follows. Returns the moves that changed.
+pub fn joint(project: &Project, id: &str, name: &str, to: Option<&str>) -> Result<Vec<String>> {
+    let body: Value =
+        mosim_project::fsutil::read_json(&character_dir(project, id).join("body.json"))
+            .map_err(|_| Error::NotFound(format!("rigged character {id} (no body.json)")))?;
+    let has = |n: &str| {
+        body["joints"]
+            .as_array()
+            .is_some_and(|js| js.iter().any(|j| j["name"] == n))
+    };
+    if !has(name) {
+        return Err(Error::NotFound(format!("joint {name} in {id}")));
+    }
+    if let Some(to) = to.filter(|t| *t != name && has(t)) {
+        return Err(Error::Invalid(format!("{id} already has a joint {to}")));
+    }
+    let mut extra = Map::new();
+    extra.insert("name".into(), json!(name));
+    if let Some(to) = to {
+        extra.insert("to".into(), json!(to));
+    }
+    let out = call(project, id, "joint", extra)?;
+    if let Some(b) = out.get("body").filter(|v| !v.is_null()) {
+        let b = if to.is_some() {
+            b.clone()
+        } else {
+            crate::anim::remesh_body(project, id, b)?
+        };
+        crate::anim::save_body(project, id, &b)?;
+    }
+    if let Some(s) = out.get("scene").filter(|v| !v.is_null()) {
+        let scene: crate::scene::Scene = serde_json::from_value(s.clone())
+            .map_err(|e| Error::Invalid(format!("scene.json: {e}")))?;
+        crate::scene::save(project, id, &scene)?;
+    }
+    let mut changed = Vec::new();
+    for (m, data) in out
+        .get("moves")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        crate::anim::save_move(project, id, m, data, None)?;
+        changed.push(m.clone());
+    }
+    if changed.is_empty() {
+        crate::characters::refresh_shipped(project, id)?;
+    }
+    Ok(changed)
+}
+
 /// Draws every frame of a move at 1:1 on the body's canvas into `rig/film/<move>/f0000.png`…,
 /// with Mosim's own renderer (what the game plays), for close-up review.
 pub fn film(project: &Project, id: &str, name: &str) -> Result<Value> {

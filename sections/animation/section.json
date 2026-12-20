@@ -40,7 +40,7 @@
     },
     "scene": {
       "name": "Character scene",
-      "description": "Build a character's scene (its pieces planned over the master, drawn whole from crops, placed back by the crop, checked for stack and holes) for the user to review in the Pose tab, fix what the user commented on it, or add another master (a pose or angle to animate from) with its own canvas.",
+      "description": "Build a character's scene (its pieces planned over the master, drawn whole from crops, placed back by the crop, checked for stack and holes) for the user to review in Build, fix what the user commented on it, or add another master (a pose or angle to animate from) with its own canvas.",
       "brief": ["target", "goldens"]
     },
     "body": {

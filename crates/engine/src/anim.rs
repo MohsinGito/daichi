@@ -803,6 +803,9 @@ pub fn moves_summary(project: &Project, id: &str) -> Vec<Value> {
                             beat.insert(key.into(), v.clone());
                         }
                     }
+                    if let Some(v) = b.get("data").filter(|v| v.is_string() || v.is_number()) {
+                        beat.insert("data".into(), v.clone());
+                    }
                     (beat.len() > 1).then_some(Value::Object(beat))
                 })
                 .collect();

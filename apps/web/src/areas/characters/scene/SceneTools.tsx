@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, ColorPicker, IconButton, Menu, NumberField, Popover, SliderField } from "@/kit";
+import { Button, ColorPicker, IconButton, NumberField, Popover, SliderField } from "@/kit";
 import {
   ArrowDown,
   ArrowUp,
@@ -12,6 +12,7 @@ import {
   HistoryIcon,
   type IconType,
   LassoIcon,
+  MeshIcon,
   MoveIcon,
   PointerIcon,
   RotateCcw,
@@ -38,7 +39,12 @@ const TOOLS: { tool: PaintTool; icon: IconType; label: string; key: string }[] =
 
 /** Where each part bends (on the drawing), then how the character stands (Turn, Shift). */
 const JOINT_TOOLS: { tool: RigTool; icon: IconType; label: string; key?: string }[] = [
-  { tool: "joints", icon: CrosshairIcon, label: "Joints: drag where each part bends", key: "J" },
+  {
+    tool: "joints",
+    icon: CrosshairIcon,
+    label: "Joints: drag a dot to move it, drag on empty canvas to add one",
+    key: "J",
+  },
   { tool: "turn", icon: RotateCw, label: "Turn: how it stands before any move" },
   { tool: "shift", icon: MoveIcon, label: "Shift: how it stands before any move" },
 ];
@@ -56,10 +62,6 @@ export interface LayerActions {
   onStep: (by: 1 | -1) => void;
   canForward: boolean;
   canBackward: boolean;
-  /** The body's joints and the one it moves with (none when the body has no joints). */
-  joints: string[];
-  joint: string | undefined;
-  onJoint: (joint: string | undefined) => void;
   onRedraw: () => void;
   onRemove: () => void;
 }
@@ -73,10 +75,16 @@ export function ToolPalette({
   rigTool,
   canEdit,
   hasJoints,
+  hasBody,
+  bones,
+  onBones,
   layer,
   onTool,
   onRigTool,
   onMove,
+  bending,
+  canBend,
+  onBend,
 }: {
   tool: PaintTool | null;
   rigTool: RigTool | null;
@@ -84,11 +92,21 @@ export function ToolPalette({
   canEdit: boolean;
   /** Whether the body has joints to pose. */
   hasJoints: boolean;
+  /** Whether there is a body to add joints to. */
+  hasBody: boolean;
+  /** The bones show faintly over the art. */
+  bones: boolean;
+  onBones: () => void;
   layer: LayerActions | null;
   onTool: (tool: PaintTool) => void;
   onRigTool: (tool: RigTool) => void;
   /** Back to moving layers (an open picture is kept). */
   onMove: () => void;
+  /** The Bend tool is on (the picked layer's mesh and weights). */
+  bending: boolean;
+  /** One placed layer is picked. */
+  canBend: boolean;
+  onBend: () => void;
 }) {
   const side = "right" as const;
   return (
@@ -97,7 +115,7 @@ export function ToolPalette({
         icon={PointerIcon}
         label="Move"
         shortcut="V"
-        active={!tool && !rigTool}
+        active={!tool && !rigTool && !bending}
         tooltipSide={side}
         onClick={onMove}
       />
@@ -114,6 +132,15 @@ export function ToolPalette({
           onClick={() => onTool(t.tool)}
         />
       ))}
+      <IconButton
+        icon={MeshIcon}
+        label="Bend: the picked layer's mesh and how each joint pulls on it"
+        shortcut="M"
+        active={bending}
+        disabled={!canBend}
+        tooltipSide={side}
+        onClick={onBend}
+      />
       {rule}
       {JOINT_TOOLS.map((t) => (
         <IconButton
@@ -122,12 +149,20 @@ export function ToolPalette({
           label={t.label}
           {...(t.key ? { shortcut: t.key } : {})}
           active={rigTool === t.tool}
-          disabled={!hasJoints}
+          disabled={t.tool === "joints" ? !hasBody : !hasJoints}
           tooltipSide={side}
           onClick={() => onRigTool(t.tool)}
         />
       ))}
-      {layer && !tool ? (
+      <IconButton
+        icon={BoneIcon}
+        label={bones ? "Hide bones" : "Show bones"}
+        active={bones && hasJoints}
+        disabled={!hasJoints}
+        tooltipSide={side}
+        onClick={onBones}
+      />
+      {layer && !tool && !bending ? (
         <>
           {rule}
           <IconButton
@@ -178,33 +213,6 @@ export function ToolPalette({
             onClick={() => layer.onStep(-1)}
           />
           {rule}
-          {layer.joints.length ? (
-            <Menu
-              align="start"
-              trigger={
-                <IconButton
-                  icon={BoneIcon}
-                  label={
-                    layer.joint ? `Moves with ${layer.joint.replaceAll("_", " ")}` : "Moves with"
-                  }
-                  tooltipSide={side}
-                />
-              }
-              items={[
-                {
-                  label: "Not set",
-                  checked: !layer.joint,
-                  onSelect: () => layer.onJoint(undefined),
-                },
-              ]}
-              list={layer.joints.map((j) => ({
-                id: j,
-                label: j.replaceAll("_", " "),
-                checked: layer.joint === j,
-                onSelect: () => layer.onJoint(j),
-              }))}
-            />
-          ) : null}
           <IconButton
             icon={Sparkles}
             label="Redraw with the agent"

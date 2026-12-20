@@ -329,6 +329,15 @@ fn beat_text(b: &Value) -> String {
     if let Some(on) = s(b, "on") {
         let _ = write!(t, " on {on}");
     }
+    match b.get("data") {
+        Some(Value::String(d)) => {
+            let _ = write!(t, " data {d:?}");
+        }
+        Some(Value::Number(d)) => {
+            let _ = write!(t, " data {d}");
+        }
+        _ => {}
+    }
     if let Some(f) = b.get("for").and_then(Value::as_f64) {
         let _ = write!(t, " for {}", num(f));
     }

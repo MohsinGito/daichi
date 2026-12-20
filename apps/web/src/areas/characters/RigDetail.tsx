@@ -1,31 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { CharacterEntry } from "@/generated/CharacterEntry";
-import { AreaHeader, Badge, Button, IconButton, Segmented } from "@/kit";
+import { Badge, Button, IconButton, Segmented } from "@/kit";
 import { Redo2, Undo2 } from "@/kit/icons";
 import { useUndoTop } from "@/lib/history";
 import { useApp } from "@/stores/app";
 import { AnimateTab } from "./animate/AnimateTab";
-import { BarSlot } from "./animate/slot";
+import { BarParts } from "./bar";
 import { saveAll, useSaving, useUnsaved } from "./drafts";
 import { SceneTab } from "./scene/SceneTab";
 
 type Tab = "pose" | "moves";
 
-/** `[id, "moves", name?]` is Moves; anything else (`pose`, old `scene`, `animate`…) is Pose. */
+/** `[id, "moves", name?]` is Animate; anything else (`pose`, old `scene`…) is Build. */
 function tabOf(segment: string | undefined): Tab {
   return segment === "moves" || segment === "animate" ? "moves" : "pose";
 }
 
 /**
- * A rigged character (doc 19): one bar (Back, the character picker, its tabs, the open move's
- * transport in the middle, undo, save and more), then Pose (the pieces over the master, its
- * joints, its outfits and the pose every move starts from) and Moves (its moves, one workspace).
- * Both edit the same drafts, so a change in one shows in the other at once; one Save writes them.
+ * A rigged character (doc 19): one row over the canvas (the view's own controls, the Build |
+ * Animate switch with the open move's transport beside it, undo and Save), then Build (the pieces over the
+ * master, the joints they move with, its outfits and the pose every move starts from) or Animate
+ * (its moves, one workspace). Both edit the same drafts, so a change in one shows in the other at
+ * once; one Save writes them.
  */
 export function RigDetail({ entry }: { entry: CharacterEntry }) {
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const path = useApp((s) => s.route.path);
   const navigate = useApp((s) => s.navigate);
   const tab = tabOf(path[1]);
@@ -44,36 +44,32 @@ export function RigDetail({ entry }: { entry: CharacterEntry }) {
   }, [tab, entry.id, select]);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <AreaHeader
-        className="pl-2.5"
-        tabs={
-          <span
-            className="flex items-center gap-1"
-            {...dragRef(
-              `character:${entry.id}`,
-              String((entry.data as { name?: string } | null)?.name ?? entry.id),
-            )}
-          >
-            <Segmented<Tab>
-              size="sm"
-              label="Character view"
-              value={tab}
-              onChange={(t) => navigate("characters", [entry.id, t])}
-              options={[
-                { value: "pose", label: "Pose" },
-                { value: "moves", label: "Moves" },
-              ]}
-            />
-          </span>
-        }
-        center={
-          tab === "moves" ? <div ref={setSlot} className="flex items-center gap-2" /> : undefined
-        }
-        actions={<EditBar entry={entry} />}
-      />
-      <BarSlot.Provider value={tab === "moves" ? slot : null}>
+      <BarParts.Provider
+        value={{
+          switch: (
+            <span
+              className="flex items-center"
+              {...dragRef(
+                `character:${entry.id}`,
+                String((entry.data as { name?: string } | null)?.name ?? entry.id),
+              )}
+            >
+              <Segmented<Tab>
+                label="Character view"
+                value={tab}
+                onChange={(t) => navigate("characters", [entry.id, t])}
+                options={[
+                  { value: "pose", label: "Build" },
+                  { value: "moves", label: "Animate" },
+                ]}
+              />
+            </span>
+          ),
+          actions: <EditBar entry={entry} />,
+        }}
+      >
         {tab === "pose" ? <SceneTab id={entry.id} /> : <AnimateTab id={entry.id} />}
-      </BarSlot.Provider>
+      </BarParts.Provider>
     </div>
   );
 }

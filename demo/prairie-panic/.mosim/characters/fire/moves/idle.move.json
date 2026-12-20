@@ -1,0 +1,12 @@
+{
+  "name": "idle",
+  "kind": "action",
+  "fps": 30,
+  "length": 30,
+  "poses": [
+    {
+      "at": 0,
+      "role": "ready"
+    }
+  ]
+}
