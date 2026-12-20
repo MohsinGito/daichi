@@ -72,6 +72,32 @@ pub struct ScenePiece {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub outfit: Option<String>,
+    /// How the layer mixes with what's under it; absent is normal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub blend: Option<PieceBlend>,
+}
+
+/// A layer's blend mode in the game (the body piece's `blend`); normal is no field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum PieceBlend {
+    Additive,
+    Multiply,
+    Screen,
+}
+
+impl PieceBlend {
+    /// The word the body file uses.
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Additive => "additive",
+            Self::Multiply => "multiply",
+            Self::Screen => "screen",
+        }
+    }
 }
 
 impl ScenePiece {

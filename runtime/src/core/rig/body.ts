@@ -349,6 +349,14 @@ export interface BuiltBody {
   handles: TemplateHandle[];
   /** Shape keys by `piece.shape`: offsets per vertex value of the piece's own mesh look. */
   shapes: Map<string, { piece: number; outfit: string; look: string; offsets: number[] }>;
+  /**
+   * A piece's mesh moved by canvas offsets (x, y per vertex, canvas px, y down) as the rig's
+   * deform values for its own look (shape and bend keys); null without a mesh.
+   */
+  bend(
+    piece: string,
+    offsets: readonly number[],
+  ): { piece: number; outfit: string; look: string; offsets: number[] } | null;
 }
 
 const DEG = 180 / Math.PI;
@@ -901,33 +909,32 @@ export function buildBody(body: BodyFile): BuiltBody {
       outfit: false,
     });
   }
-  // Shape keys: canvas offsets per vertex → per weighted influence in each joint's drawn space.
+  // Canvas offsets per vertex → per weighted influence in each joint's drawn space (shape and
+  // bend keys).
+  const bend: BuiltBody["bend"] = (name, off) => {
+    const piece = body.pieces.find((p) => p.name === name);
+    const mesh = piece?.mesh;
+    const pi = pieceIndex.get(name);
+    if (!piece || !mesh || pi === undefined) return null;
+    const out: number[] = [];
+    const count = mesh.vertices.length / 2;
+    for (let v = 0; v < count; v++) {
+      const dx = off[v * 2] ?? 0;
+      const dy = -(off[v * 2 + 1] ?? 0);
+      const ws = (mesh.weights[v] ?? []).filter(([n]) => joint(n) >= 0);
+      const infl = ws.length ? ws : ([[piece.joint, 1]] as [string, number][]);
+      for (const [n] of infl) {
+        const r = -(drawn[joint(n)]?.angle ?? 0) * RAD;
+        out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
+      }
+    }
+    return { piece: pi, outfit: outfitOf(piece.outfit).name, look: piece.name, offsets: out };
+  };
   const shapes: BuiltBody["shapes"] = new Map();
   for (const piece of body.pieces) {
-    const mesh = piece.mesh;
-    const pi = pieceIndex.get(piece.name);
-    if (!mesh || pi === undefined) continue;
     for (const [name, shape] of Object.entries(piece.shapes ?? {})) {
-      const off = shape.offsets;
-      if (!off?.length) continue;
-      const out: number[] = [];
-      const count = mesh.vertices.length / 2;
-      for (let v = 0; v < count; v++) {
-        const dx = off[v * 2] ?? 0;
-        const dy = -(off[v * 2 + 1] ?? 0);
-        const ws = (mesh.weights[v] ?? []).filter(([n]) => joint(n) >= 0);
-        const infl = ws.length ? ws : ([[piece.joint, 1]] as [string, number][]);
-        for (const [n] of infl) {
-          const r = -(drawn[joint(n)]?.angle ?? 0) * RAD;
-          out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
-        }
-      }
-      shapes.set(`${piece.name}.${name}`, {
-        piece: pi,
-        outfit: outfitOf(piece.outfit).name,
-        look: piece.name,
-        offsets: out,
-      });
+      const made = shape.offsets?.length ? bend(piece.name, shape.offsets) : null;
+      if (made) shapes.set(`${piece.name}.${name}`, made);
     }
   }
 
@@ -965,6 +972,7 @@ export function buildBody(body: BodyFile): BuiltBody {
     ruleErrors,
     handles,
     shapes,
+    bend,
   };
 }
 

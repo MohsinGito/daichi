@@ -2537,33 +2537,34 @@ function buildBody(body) {
 			outfit: false
 		});
 	}
-	const shapes = /* @__PURE__ */ new Map();
-	for (const piece of body.pieces) {
-		const mesh = piece.mesh;
-		const pi = pieceIndex.get(piece.name);
-		if (!mesh || pi === void 0) continue;
-		for (const [name, shape] of Object.entries(piece.shapes ?? {})) {
-			const off = shape.offsets;
-			if (!off?.length) continue;
-			const out = [];
-			const count = mesh.vertices.length / 2;
-			for (let v = 0; v < count; v++) {
-				const dx = off[v * 2] ?? 0;
-				const dy = -(off[v * 2 + 1] ?? 0);
-				const ws = (mesh.weights[v] ?? []).filter(([n]) => joint(n) >= 0);
-				const infl = ws.length ? ws : [[piece.joint, 1]];
-				for (const [n] of infl) {
-					const r = -(drawn[joint(n)]?.angle ?? 0) * RAD$1;
-					out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
-				}
+	const bend = (name, off) => {
+		const piece = body.pieces.find((p) => p.name === name);
+		const mesh = piece?.mesh;
+		const pi = pieceIndex.get(name);
+		if (!piece || !mesh || pi === void 0) return null;
+		const out = [];
+		const count = mesh.vertices.length / 2;
+		for (let v = 0; v < count; v++) {
+			const dx = off[v * 2] ?? 0;
+			const dy = -(off[v * 2 + 1] ?? 0);
+			const ws = (mesh.weights[v] ?? []).filter(([n]) => joint(n) >= 0);
+			const infl = ws.length ? ws : [[piece.joint, 1]];
+			for (const [n] of infl) {
+				const r = -(drawn[joint(n)]?.angle ?? 0) * RAD$1;
+				out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
 			}
-			shapes.set(`${piece.name}.${name}`, {
-				piece: pi,
-				outfit: outfitOf(piece.outfit).name,
-				look: piece.name,
-				offsets: out
-			});
 		}
+		return {
+			piece: pi,
+			outfit: outfitOf(piece.outfit).name,
+			look: piece.name,
+			offsets: out
+		};
+	};
+	const shapes = /* @__PURE__ */ new Map();
+	for (const piece of body.pieces) for (const [name, shape] of Object.entries(piece.shapes ?? {})) {
+		const made = shape.offsets?.length ? bend(piece.name, shape.offsets) : null;
+		if (made) shapes.set(`${piece.name}.${name}`, made);
 	}
 	let height = 0;
 	for (const d of drawn) {
@@ -2596,7 +2597,8 @@ function buildBody(body) {
 		rules,
 		ruleErrors,
 		handles,
-		shapes
+		shapes,
+		bend
 	};
 }
 function isDangleOf(body, joint) {
@@ -3741,9 +3743,7 @@ function bakeMove(poser, move, options = {}) {
 		];
 	}
 	const shapeSets = /* @__PURE__ */ new Map();
-	for (const [name, list] of Object.entries(move.shapes ?? {})) {
-		const shape = poser.built.shapes.get(name);
-		if (!shape || !list?.length) continue;
+	const addShape = (shape, keys) => {
 		const id = `${shape.outfit}|${shape.piece}|${shape.look}`;
 		const set = shapeSets.get(id) ?? {
 			...shape,
@@ -3751,10 +3751,18 @@ function bakeMove(poser, move, options = {}) {
 		};
 		set.parts.push({
 			offsets: shape.offsets,
-			keys: timed(list)
+			keys
 		});
 		shapeSets.set(id, set);
+	};
+	for (const [name, list] of Object.entries(move.shapes ?? {})) {
+		const shape = poser.built.shapes.get(name);
+		if (shape && list?.length) addShape(shape, timed(list));
 	}
+	for (const [name, list] of Object.entries(move.deforms ?? {})) list?.forEach(([, offsets], i) => {
+		const shape = poser.built.bend(name, offsets);
+		if (shape) addShape(shape, timed(list.map(([f], k) => [f, k === i ? 1 : 0])));
+	});
 	for (const set of shapeSets.values()) {
 		const n = Math.max(...set.parts.map((p) => p.offsets.length));
 		const count = frames + 1;
@@ -3825,7 +3833,8 @@ function bakeMove(poser, move, options = {}) {
 		return {
 			t: timeOfFrame(b.at, move, timing) / fps,
 			name: kind,
-			string: value
+			string: value,
+			...b.data !== void 0 ? { data: b.data } : {}
 		};
 	}).sort((a, b) => a.t - b.t);
 	return {
@@ -5890,6 +5899,256 @@ function renderGraph(ours, vs, pairs = []) {
 	return {
 		image: pad(stack(parts), GAP),
 		lines
+	};
+}
+// runtime/src/core/rig/joints.ts
+/** `p` with `change` on top; fields set to undefined are left out. */
+function withChange(p, change) {
+	const next = {
+		...p,
+		...change
+	};
+	for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
+	return next;
+}
+/** The joint a scene piece moves with: its own, else the body's for it. */
+var pieceJoint = (body, scene, name) => scene.pieces.find((p) => p.name === name)?.joint ?? body.pieces.find((p) => p.name === name)?.joint;
+function renameKeys(m, key) {
+	if (!m) return m;
+	let changed = false;
+	const out = {};
+	for (const [k, v] of Object.entries(m)) {
+		const n = key(k);
+		if (n !== k) changed = true;
+		if (n !== null) out[n] = v;
+	}
+	return changed ? out : m;
+}
+function list(names, key) {
+	if (!names) return names;
+	const out = names.map(key).filter((n) => n !== null);
+	return out.length === names.length && out.every((n, i) => n === names[i]) ? names : out;
+}
+/** Mesh weights `[joint, w]` with joints moved by `ref` (two on one joint add up). */
+function weights(w, ref) {
+	return w.map((vertex) => {
+		const out = /* @__PURE__ */ new Map();
+		for (const [j, v] of vertex) {
+			const n = ref(j) ?? j;
+			out.set(n, (out.get(n) ?? 0) + v);
+		}
+		return [...out];
+	});
+}
+var mesh = (m, ref) => ({
+	...m,
+	weights: weights(m.weights, ref)
+});
+/**
+* The body with joint names changed: `key` for what belongs to a joint (its stance, a chain, a
+* follow's joints) and drops with it; `ref` for what sits on a joint and moves to another
+* (pieces, points, a handle's space).
+*/
+function remapBody(b, key, ref) {
+	const on = (j) => ref(j) ?? j;
+	const out = {
+		...b,
+		pieces: b.pieces.map((p) => {
+			const to = p.to === void 0 ? void 0 : key(p.to) ?? void 0;
+			const bones = p.bones && [...new Set(p.bones.map(on))];
+			let shapes = p.shapes;
+			if (shapes && Object.values(shapes).some((s) => s.pull)) shapes = Object.fromEntries(Object.entries(shapes).map(([k, s]) => [k, s.pull ? {
+				...s,
+				pull: {
+					...s.pull,
+					joint: on(s.pull.joint)
+				}
+			} : s]));
+			return withChange(p, {
+				joint: on(p.joint),
+				to,
+				bones: bones && bones.length >= 2 ? bones : void 0,
+				mesh: p.mesh ? mesh(p.mesh, ref) : void 0,
+				meshes: p.meshes ? Object.fromEntries(Object.entries(p.meshes).map(([k, m]) => [k, mesh(m, ref)])) : void 0,
+				shapes
+			});
+		})
+	};
+	const stance = renameKeys(b.stance, key);
+	if (stance) out.stance = stance;
+	if (b.handles) out.handles = b.handles.flatMap((h) => {
+		const joint = key(h.joint);
+		if (joint === null) return [];
+		const chain = list(h.chain, key);
+		return [withChange(h, {
+			joint,
+			chain: chain?.length ? chain : void 0,
+			in: h.in === void 0 ? void 0 : ref(h.in) ?? void 0
+		})];
+	});
+	if (b.follows) out.follows = b.follows.flatMap((f) => {
+		const target = key(f.target);
+		const joints = list(f.joints, key) ?? [];
+		return target === null || !joints.length ? [] : [{
+			...f,
+			target,
+			joints
+		}];
+	});
+	if (b.dangles) out.dangles = b.dangles.flatMap((d) => {
+		const bones = list(d.bones, key);
+		if (d.bones?.length && !bones?.length) return [];
+		return [withChange(d, {
+			parent: on(d.parent),
+			bones
+		})];
+	});
+	if (b.points) out.points = b.points.map((p) => ({
+		...p,
+		joint: on(p.joint)
+	}));
+	if (b.hitboxes) out.hitboxes = b.hitboxes.map((p) => ({
+		...p,
+		joint: on(p.joint)
+	}));
+	if (b.masks) out.masks = b.masks.map((p) => ({
+		...p,
+		joint: on(p.joint)
+	}));
+	if (b.paths) out.paths = b.paths.flatMap((p) => {
+		const joints = list(p.joints, key) ?? [];
+		return joints.length ? [{
+			...p,
+			joint: on(p.joint),
+			joints
+		}] : [];
+	});
+	return out;
+}
+/** A move with joint names changed; goals named after a handle that still exists keep their name. */
+function remapMove(m, key, ref, handles) {
+	const goalKey = (k) => handles.has(k) ? k : key(k);
+	const poses = m.poses.map((p) => {
+		const out = { at: p.at };
+		for (const [k, v] of Object.entries(p)) if (v && typeof v === "object" && !Array.isArray(v)) {
+			const n = goalKey(k);
+			if (n === null) continue;
+			const g = v;
+			out[n] = g.in === void 0 ? g : withChange(g, { in: ref(g.in) ?? void 0 });
+		} else out[k] = v;
+		return out;
+	});
+	const next = {
+		...m,
+		poses
+	};
+	const curves = renameKeys(m.curves, key);
+	if (curves) next.curves = curves;
+	if (m.layers) next.layers = m.layers.map((l) => ({
+		...l,
+		curves: renameKeys(l.curves, key) ?? {}
+	}));
+	const offsets = renameKeys(m.offsets, key);
+	if (offsets) next.offsets = offsets;
+	const mask = list(m.mask, key);
+	if (mask) next.mask = mask;
+	if (m.beats) next.beats = m.beats.map((b) => b.on === void 0 ? b : withChange(b, { on: ref(b.on) ?? void 0 }));
+	return next;
+}
+/** The handle names the Pose tool has for a body (its template's and its own). */
+function handleNames(body, template) {
+	const joints = new Set(body.joints.map((j) => j.name));
+	return /* @__PURE__ */ new Set([...(body.handles ?? []).map((h) => h.name), ...(template?.handles ?? []).filter((h) => joints.has(h.joint)).map((h) => h.name)]);
+}
+/** The scene with each piece on a remapped joint saying so itself (the body's guess goes stale). */
+function remapScene(scene, body, ref) {
+	if (!scene) return null;
+	let changed = false;
+	const pieces = scene.pieces.map((p) => {
+		const j = pieceJoint(body, scene, p.name);
+		if (!j) return p;
+		const n = ref(j);
+		if (n === null || n === j) return p;
+		changed = true;
+		return {
+			...p,
+			joint: n
+		};
+	});
+	return changed ? {
+		...scene,
+		pieces
+	} : scene;
+}
+function remapMoves(moves, key, ref, handles) {
+	const out = {};
+	for (const [name, m] of Object.entries(moves)) {
+		const next = remapMove(m, key, ref, handles);
+		out[name] = JSON.stringify(next) === JSON.stringify(m) ? m : next;
+	}
+	return out;
+}
+/**
+* Renames a joint everywhere its name appears: the body (joints, stance, pieces, meshes, handles,
+* follows, dangles, points, paths), the scene and every move. The Pose tool's handles from the
+* template find joints by name: one on the renamed joint is written into the body, so it follows.
+*/
+function renameJoint(r, from, to, template) {
+	if (from === to || !r.body.joints.some((j) => j.name === from)) return r;
+	const nm = (n) => n === from ? to : n;
+	let body = remapBody({
+		...r.body,
+		joints: r.body.joints.map((j) => withChange(j, {
+			name: nm(j.name) ?? j.name,
+			parent: j.parent && (nm(j.parent) ?? void 0)
+		}))
+	}, nm, nm);
+	const own = new Set((body.handles ?? []).map((h) => h.name));
+	const follow = (template?.handles ?? []).filter((h) => !own.has(h.name) && !h.body && !h.tip && (h.joint === from || h.in === from || h.chain?.includes(from)));
+	if (follow.length) body = {
+		...body,
+		handles: [...body.handles ?? [], ...follow.map((h) => withChange({
+			name: h.name,
+			joint: nm(h.joint) ?? h.joint
+		}, {
+			chain: h.chain?.map((c) => nm(c) ?? c),
+			in: h.in ? nm(h.in) ?? h.in : void 0,
+			pin: h.pin || void 0
+		}))]
+	};
+	return {
+		body,
+		scene: remapScene(r.scene, r.body, nm),
+		moves: remapMoves(r.moves, nm, nm, handleNames(body, template))
+	};
+}
+/**
+* Deletes a joint: its children hang from its parent and its pieces move with it (a joint
+* without a parent hands its place to its first child); moves drop its keys. A string says why
+* it can't go (the last joint: pieces need one).
+*/
+function deleteJoint(r, name, template) {
+	const joints = r.body.joints;
+	const j = joints.find((x) => x.name === name);
+	if (!j) return r;
+	if (joints.length === 1) return "A character needs at least one joint.";
+	const parent = j.parent && joints.some((x) => x.name === j.parent) ? j.parent : void 0;
+	const kids = joints.filter((c) => c.parent === name);
+	const heir = parent ?? kids[0]?.name ?? joints.find((x) => x.name !== name)?.name;
+	if (!heir) return r;
+	const key = (n) => n === name ? null : n;
+	const ref = (n) => n === name ? heir : n;
+	const body = remapBody({
+		...r.body,
+		joints: joints.filter((x) => x.name !== name).map((x) => {
+			if (x.parent !== name) return x;
+			return withChange(x, { parent: x.name === heir ? void 0 : heir });
+		})
+	}, key, ref);
+	return {
+		body,
+		scene: remapScene(r.scene, r.body, ref),
+		moves: remapMoves(r.moves, key, ref, handleNames(body, template))
 	};
 }
 // runtime/src/core/rig/lag.ts
@@ -8652,7 +8911,7 @@ function parity(jobs) {
 * shipped rig where the request says; nothing else on disk is touched.
 *
 * Requests: `{ op: "render" | "pose" | "lint" | "measure" | "bake" | "parts" | "outfit" |
-* "track" | "skills" | "film" | "import", dir, … }`, see `Request` below. `import` turns a
+* "track" | "skills" | "film" | "joint" | "import", dir, … }`, see `Request` below. `import` turns a
 * Spine rig the rig kit built (`rig/spine/`) into the character's files; `film` draws every frame
 * of a move at 1:1 on the body's canvas, for close-up review. Fitting, look sheets and the
 * scene plan run in the Rust builder (`crates/engine/src/rig/`).
@@ -8813,6 +9072,25 @@ function handle(req) {
 				height: r.image.height,
 				cells: r.cells,
 				notes: r.notes
+			};
+		}
+		case "joint": {
+			const read = (path) => JSON.parse((0, node_fs.readFileSync)(path, "utf8"));
+			const scenePath = (0, node_path.join)(req.dir, "scene.json");
+			const movesDir = (0, node_path.join)(req.dir, "moves");
+			const moves = {};
+			for (const f of (0, node_fs.existsSync)(movesDir) ? (0, node_fs.readdirSync)(movesDir) : []) if (f.endsWith(".move.json")) moves[f.slice(0, -10)] = read((0, node_path.join)(movesDir, f));
+			const r = {
+				body: read((0, node_path.join)(req.dir, "body.json")),
+				scene: (0, node_fs.existsSync)(scenePath) ? read(scenePath) : null,
+				moves
+			};
+			const out = req.to ? renameJoint(r, req.name, req.to, req.template) : deleteJoint(r, req.name, req.template);
+			if (typeof out === "string") throw new Error(out);
+			return {
+				body: out.body === r.body ? null : out.body,
+				scene: out.scene === r.scene ? null : out.scene,
+				moves: Object.fromEntries(Object.entries(out.moves).filter(([k, m]) => m !== moves[k]))
 			};
 		}
 		case "lag": return { results: lagChains(loadCharacter(readInput(req, false)), req.move, req.chains, req.options ?? {}) };

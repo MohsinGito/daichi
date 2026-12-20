@@ -153,14 +153,31 @@ The rail on the left, top to bottom:
   Make): the same box everywhere, sending to that place's work. Ask Agent (the side panel) is the other way
   in and already knows where the user is.
 - **Animation**: characters, props and UI pieces that move; joints and posing are here. Each move has a
-  frame-by-frame plan (`moves/<name>.plan.md`) written before it is animated. A rigged character has two tabs,
-  **Pose** then **Moves**. Pose is its scene (the pieces as layers over the master painting, `scene.json`) and
-  its joints, with the tools on the canvas: the layer and picture tools, then **Joints** (drag where each part
-  bends: `joints[].at`, `tip`) and **Turn** / **Shift** (how the character stands before any move: `stance` in
-  `body.json`, shown on the character standing). Outfits live in Pose: an Outfit switch shows one, and the user
-  edits its layers there like the base look (`outfits` and a piece's `outfit` in `scene.json`); Moves has the
-  same switch to watch moves in it. In Moves the user also keys parts by hand (click the art, drag; slide, copy
-  and ease keys on the timeline): those keys are the move's `curves`, on top of its poses. One Save writes both
+  frame-by-frame plan (`moves/<name>.plan.md`) written before it is animated. A rigged character has one screen
+  with a **Build | Animate** switch at the top. Build is its scene (the pieces as layers over the master painting,
+  `scene.json`) and its joints, with the tools on the canvas: the layer and picture tools, then **Joints** (drag
+  where each part bends: `joints[].at`, `tip`; drag on empty canvas to add a joint) and **Turn** / **Shift** (how
+  the character stands before any move: `stance` in `body.json`, shown on the character standing), and **Bend**
+  (the picked layer's mesh: move, add and remove points, or paint how much each joint pulls on them; the layer's
+  **Bend** section on the right picks the joints it bends with: a piece's `bones`, `mesh` with `painted`). A
+  picked joint's **Rig** section adds and sets its handles, follows and dangles (`handles`, `follows`,
+  `dangles` in `body.json`). Its list shows
+  each joint with the pieces that move with it inside (a piece's `joint`; drag a piece onto a joint to change it),
+  or the layers front to back. There the user also makes, renames, copies, splits, deletes and re-hangs joints (a
+  rename or delete reaches the body, the scene and every move), and hides or locks joints on screen only; under
+  it, **Pictures** holds image files the user dropped in that aren't on the canvas yet (pieces with an `image` but
+  no `x`/`y`). A pose dropdown picks Main or another pose to arrange the pieces in (`masters` in `scene.json`);
+  **New pose…** makes one over the main painting, named by the user. Outfits live in Build: an Outfit switch shows one, and the user edits its layers there like the
+  base look (`outfits` and a piece's `outfit` in `scene.json`); Animate has the same switch to watch moves in it.
+  Animate picks the move from a dropdown at the top left, with the same joint tree and Pictures on the left (drag to attach there too).
+  In Animate the user also keys parts by hand (click the art, drag, arrow keys; copy a pose onto other parts; slide,
+  copy, stretch and ease keys on the timeline, or bend them in its **Curves** view): those keys are the move's
+  `curves`, on top of its poses. Picking a picture in the list keys its picture swap, colour, fade and draw order
+  at the frame (`looks`, `colors`, `order`); a picked joint's **Rig** section keys its follows' and paths'
+  amounts (`follows`, `paths` in the move). Animate's **Bend** tool drags a meshed picture's points at the frame
+  (bend keys, `deforms` in the move). A sound beat picks one of the game's sounds (its wave shows on the
+  Beats row), and any beat can carry a Value the game reads (`data`). Playback (beside Play) has speed, poses only, and playing into
+  another move to see the blend; Ghosts has options on right-click; Shift-drag the ruler to loop a part. One Save writes both
   tabs' edits, and every save rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
   edit replaces it. Size goes in `atlasScale` (`character.json`).
 - **Studio**: videos, ads and screenshots. **Reskin**: a new look, story or pace for the game.

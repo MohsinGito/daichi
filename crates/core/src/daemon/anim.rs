@@ -550,7 +550,7 @@ impl Daemon {
         Ok(out)
     }
 
-    /// Saves the Pose tab's scene edits: just the file. The watcher applies it to the rig a moment
+    /// Saves Build's scene edits: just the file. The watcher applies it to the rig a moment
     /// later, in the background.
     pub(crate) async fn anim_scene_save(
         self: &Arc<Self>,
@@ -569,7 +569,7 @@ impl Daemon {
         Ok(out)
     }
 
-    /// A piece's picture edited in the Pose tab; returns its character-relative path.
+    /// A piece's picture edited in Build; returns its character-relative path.
     pub(crate) async fn anim_piece_image(
         self: &Arc<Self>,
         params: AnimPieceImageParams,

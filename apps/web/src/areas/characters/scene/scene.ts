@@ -1,3 +1,4 @@
+import type { PieceBlend } from "@/generated/PieceBlend";
 import type { Scene } from "@/generated/Scene";
 import type { SceneComment } from "@/generated/SceneComment";
 import type { SceneLook } from "@/generated/SceneLook";
@@ -7,7 +8,7 @@ import type { ScenePiece } from "@/generated/ScenePiece";
 import type { ScenePlacement } from "@/generated/ScenePlacement";
 import type { Job } from "../../shared/JobDialog";
 
-export type { Scene, SceneComment, SceneMaster, SceneOutfit, ScenePiece };
+export type { PieceBlend, Scene, SceneComment, SceneMaster, SceneOutfit, ScenePiece };
 
 /** A change to a piece or comment; a key set to `undefined` leaves the file. */
 export type Change<T> = { [K in keyof T]?: T[K] | undefined };
@@ -23,6 +24,16 @@ function placementOf(p: ScenePiece): ScenePlacement | null {
   if (p.x === undefined || p.y === undefined) return null;
   const q: ScenePlacement = { x: p.x, y: p.y };
   return withChange(q, { scale: p.scale, rotate: p.rotate, flip: p.flip });
+}
+
+/** Where every placed piece sits on the main canvas: a new pose starts as its own copy of it. */
+export function mainPlacements(scene: Scene): Record<string, ScenePlacement> {
+  const out: Record<string, ScenePlacement> = {};
+  for (const p of scene.pieces) {
+    const at = placementOf(p);
+    if (at) out[p.name] = at;
+  }
+  return out;
 }
 
 function samePlacement(a: ScenePiece, b: ScenePiece): boolean {
@@ -299,6 +310,57 @@ export function duplicatePieces(
   return { scene: { ...scene, pieces }, added };
 }
 
+/** How a layer mixes with what's under it, as the Blend list shows it (normal is no field). */
+export const BLENDS: { value: PieceBlend | "normal"; label: string; css: string }[] = [
+  { value: "normal", label: "Normal", css: "normal" },
+  { value: "additive", label: "Add", css: "plus-lighter" },
+  { value: "multiply", label: "Multiply", css: "multiply" },
+  { value: "screen", label: "Screen", css: "screen" },
+];
+
+/** The names pasted layers get: their own when free, else `<name>_copy` (then `_copy_2`…). */
+export function pasteNames(clip: ScenePiece[], taken: string[]): string[] {
+  const used = [...taken];
+  return clip.map((p) => {
+    const name = used.includes(p.name) ? partName(`${p.name}_copy`, used) : p.name;
+    used.push(name);
+    return name;
+  });
+}
+
+/**
+ * Pasted layers in front of everything: named by `pasteNames`, keeping a joint only when this
+ * body has it (else they move with the root) and an outfit only when this scene has it. `images`
+ * are the pictures copied into this character (by layer, in order), where they came from another.
+ */
+export function pastePieces(
+  scene: Scene,
+  clip: ScenePiece[],
+  names: string[],
+  joints: string[],
+  images: (string | undefined)[] = [],
+): Scene {
+  const outfits = (scene.outfits ?? []).map((o) => o.name);
+  const added = clip.map((p, i) =>
+    withChange(
+      { ...p, name: names[i] ?? p.name },
+      {
+        image: images[i] ?? p.image,
+        previous: undefined,
+        joint: p.joint && joints.includes(p.joint) ? p.joint : undefined,
+        outfit: p.outfit && outfits.includes(p.outfit) ? p.outfit : undefined,
+      },
+    ),
+  );
+  return { ...scene, pieces: [...scene.pieces, ...added] };
+}
+
+/** The pieces' blend when every one has the same, else `"mixed"`. */
+export function blendOf(pieces: ScenePiece[]): PieceBlend | "normal" | "mixed" {
+  const first = pieces[0]?.blend ?? "normal";
+  return pieces.every((p) => (p.blend ?? "normal") === first) ? first : "mixed";
+}
+
 /**
  * Renames a piece everywhere the scene names it: the piece, each master's arrangement, each
  * outfit's look and the comments on it. `joint` keeps the joint it moved with (the rig guesses
@@ -416,18 +478,6 @@ export function sceneJob(
     ...base,
     title: pieces.length === 1 ? `Redraw ${pieces[0]}` : `Fix ${id}'s scene`,
     task: [what, ...lines].join("\n"),
-  };
-}
-
-/** Asks the agent for another master to animate from, with its own canvas in the Scene tab. */
-export function masterJob(id: string, what: string): Job {
-  return {
-    section: "animation",
-    job: "scene",
-    title: `New master for ${id}`,
-    targets: [`character:${id}`],
-    attachments: [`.mosim/characters/${id}/scene.json`],
-    task: `Make another master for character \`${id}\`: ${what.trim() || "a pose or angle its moves need"}. Draw it in the main master's style, add it with \`mosim anim master ${id} add <name> <file> --note "…"\`, then arrange the scene's pieces over it (its \`pieces\` in \`scene.json\`) so I can see that pose in the Scene tab.`,
   };
 }
 

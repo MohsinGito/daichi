@@ -1,0 +1,26 @@
+{
+  "template": "prop",
+  "canvas": [1024.0, 1024.0],
+  "origin": [512.0, 960.0],
+  "joints": [
+    {
+      "name": "root",
+      "at": [512.0, 960.0]
+    },
+    {
+      "name": "hip",
+      "parent": "root",
+      "at": [512.0, 944.0],
+      "tip": [512.0, 160.0]
+    }
+  ],
+  "stance": {},
+  "pieces": [
+    {
+      "name": "flame",
+      "image": "parts/flame.png",
+      "joint": "hip"
+    }
+  ],
+  "dangles": []
+}

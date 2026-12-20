@@ -7,7 +7,7 @@ The plan format for `mosim rig` and the image prompts that worked.
 `mosim rig regions` numbers the master's regions; `cut` cuts the plan's pieces along its lines; `spikes` finds
 the points of a cut piece (mane, crest) as strokes for the plan; `compose` stacks every piece into the
 character; `build` writes joints, meshes and foot handles from the plan (moves are move files, written after). Its pictures are the
-newest ones: the Pose tab's pieces as they are now (the scene stays), unless `cut`/`compose` made pieces after
+newest ones: Build's pieces as they are now (the scene stays), unless `cut`/`compose` made pieces after
 it. The body starts over from the plan: added looks stay, other body.json edits (weights, handles) go; `film` renders every frame of a move; `audit` makes close-ups
 that follow each part; `compare` picks the closer of two tries; `inventory` shows what moves in a reference move.
 

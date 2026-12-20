@@ -51,6 +51,15 @@ export {
   polygonCrossed,
   polygonsOverlap,
 } from "./hit";
+export {
+  deleteJoint,
+  pieceJoint,
+  type Remap,
+  type Rigging,
+  remapBody,
+  renameJoint,
+  type SceneLike,
+} from "./joints";
 export type { CurveChannel, CurveKey, CurveSet, KeyKind } from "./keys";
 export {
   atFrame,
@@ -74,6 +83,7 @@ export type {
   BakeOptions,
   Beat,
   ColorKey,
+  DeformKey,
   Feel,
   LookKey,
   MoveFile,
@@ -96,6 +106,7 @@ export {
   fineValue,
   goalsOf,
   mirrorPose,
+  orderChange,
   orderFor,
   ROLES,
   retimePose,

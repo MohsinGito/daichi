@@ -1,0 +1,6 @@
+{
+  "id": "fire",
+  "dim": "rig",
+  "source": "body.json",
+  "use": "prop"
+}

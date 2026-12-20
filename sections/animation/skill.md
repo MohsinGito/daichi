@@ -19,12 +19,16 @@ motion style, its move recipes and the user's latest decisions are at the end of
 ## The scene comes first
 
 Every rigged character has its scene set up before its skeleton or any move. The scene (`scene.json`) is every
-piece back to front with its picture, its joint and where it sits over the master, and it is the Pose tab: the
+piece back to front with its picture, its joint and where it sits over the master, and it is what Build shows: the
 one place the user sees the parts as layers, moves and sizes them, and comments on them. Characters rigged
-without one opened to an empty Pose tab, so the user couldn't check or fix the art, and it cost rounds of rework.
+without one opened to an empty Build view, so the user couldn't check or fix the art, and it cost rounds of rework.
+
+A piece's `blend` (`"additive"`, `"multiply"` or `"screen"`; leave it out for normal) is how it mixes with what
+is under it: additive or screen for glows, fire and magic, multiply for shadows. The user sets it in Build's
+inspector (Blend), and saving copies it onto the body piece the game draws.
 
 The order of `pieces` in `scene.json` is the layer order, back to front, the same as Bring forward / Send
-backward in the Pose tab, and Mosim rebuilds the rig from it when the file changes. When one piece shows over
+backward in Build, and Mosim rebuilds the rig from it when the file changes. When one piece shows over
 another the wrong way (a head poking through a hat), moving it in the list fixes it with the picture untouched.
 
 Whichever way the parts come, finish with the scene: write `scene.json` with every piece in it (below), or let
@@ -51,7 +55,7 @@ for pixel. Cutting the painting itself (`mosim rig cut`, `rigging.md`) is still 
 
 Putting the parts together is yours to do, your own way. Cut the sheet into one PNG per part (the parts stand
 apart, so transparency splits them). A piece's place is plain numbers on it in `scene.json`, the same ones the
-user changes in the Pose tab:
+user changes in Build:
 
 ```json
 { "pieces": [
@@ -93,10 +97,14 @@ sees it at the first move.
 
 - Joints: `name`, `parent`, `at` (the pivot, canvas pixels, y down), optional `limit`.
 - Pieces: listed back to front, each on one joint; `looks` are swap pictures. A piece can bend over several joints
-  (`mosim anim mesh <char> <piece> --bones a,b,c`).
+  (`mosim anim mesh <char> <piece> --bones a,b,c`). The user edits it in Build: the layer's Bend section lists its
+  `bones`, and the Bend tool moves, adds and removes mesh points and paints weights; a hand-edited mesh is
+  `"painted": true` and remeshing keeps it (drop the `mesh` to get a fresh one).
 - Things that should swing by themselves (hair, cloth, chains) can be `dangles`:
   `{ "name": "hair", "parent": "head", "points": [[x, y]…], "joints": 3, "preset": "hair" }`.
 - A held thing can stick to a hand: `mosim anim follow <char> add …`, and moves turn it on and off.
+- The user sees and sets a joint's `handles`, `follows` and `dangles` (preset and `settings`) in Build's Rig
+  section, and keys a follow's mix or a path's position in Animate's Rig section (`follows`, `paths` in the move).
 - `mosim anim lint <char>` tries test poses and reports folds and reach problems.
 
 The rig kit (`mosim rig …`) can help: `build` makes joints, bending meshes and foot handles from a plan
@@ -134,8 +142,17 @@ by how many frames, picture swaps, and beats (signal, fx, sound).
   feet from `mosim rig build` are free until a pose pins them.
 - `spacing` is how the gap into a pose plays: `snap`, `smooth`, `hold`, `linear`.
 - `curves` add small extra motion on top (a late wrist, a shake): joint → `rotate`/`x`/`y` → `[[frame, change]…]`.
-  `order: [{ "at": 6, "front": ["arm_r"] }, { "at": 20 }]` brings a part in front for a while. `colors` tint.
-- `beats` fire things at a frame: `signal` (`hit`), `sound`, `fx`, `moment` (a Feel moment).
+  A key `[frame, change, in, out]` carries its own slopes (change per frame): the user bends them in the
+  timeline's Curves view.
+  `order: [{ "at": 6, "front": ["arm_r"] }, { "at": 20 }]` brings a part in front for a while. `colors` tint or
+  fade a piece (`{"arm_r": [[0, "#ffffff"], [8, "#ff4040"]]}`, `#rrggbbaa` fades). `looks` swap a piece's picture
+  from a frame on (`{"eye": [[10, "eye_shut"], [13, "eye"]]}`, `null` hides it). The user keys all three in
+  Animate by picking a picture in the list (its Layer section; `[` `]` for the order).
+  `deforms` bend a meshed piece's picture inside the move: piece → `[[frame, offsets]…]`, offsets one x, y per
+  mesh point (canvas px, y down, from where the body puts it), blended to the next key and held past the ends
+  (`{"cape": [[0, [0, 0, …]], [8, [12, -3, …]]]}`). The user drags them with Animate's Bend tool.
+- `beats` fire things at a frame: `signal` (`hit`), `sound` (a sound id the game plays), `fx`, `moment` (a Feel
+  moment). `data` is a number or text the game gets with it (`{ "at": 6, "signal": "hit", "data": 12 }`).
 
 Tools: `mosim anim pose` (try a pose), `mosim show move:<char>/<move>` (poses, ghosts, arcs, or the extremes of a
 move with few poses; `--frames A-B`, `--sheet`, `--silhouette`, `--xray`), `--graph` (each chain's turn over time,
@@ -212,11 +229,15 @@ Each control in `craft.md`'s Rig controls has its command (`add` / `remove`, eac
 - **New look on an existing rig**. Use the new painting and the rig's parts
   (`parts/<piece>.png`, each already in its place on the full canvas) as references. Generate each part
   as the new character, same size and place, same file names. Put what comes back in `parts/`; Mosim keeps the
-  Pose tab in step. No guide pictures or scripts needed. Where the new look's shape differs a lot (a cape that is
+  Build view in step. No guide pictures or scripts needed. Where the new look's shape differs a lot (a cape that is
   now cables), tell the user that spot keeps the rig's outline, or give that part its own redraw or new joints.
 - **Looks and outfits:** `mosim anim looks <char> hands|faces` and `mosim anim parts <char> --outfit <name>` make a
   layout guide. `mosim anim cut` and `mosim anim outfit` bring the result back.
-- **Pose tab:** the user moves and comments on parts there; `mosim anim scene <char>` lists open comments, then `mosim anim comment <char> <id> --done "what changed"`.
+- **Build:** the user moves and comments on parts there; `mosim anim scene <char>` lists open comments, then `mosim anim comment <char> <id> --done "what changed"`.
+  The user also makes, renames, copies, splits, deletes and re-hangs joints there. A rename or delete changes the
+  name everywhere it appears (body, scene, every move), so a joint you knew by one name may have another now:
+  read `body.json` again before keying. You do the same with `mosim anim joint <char> rename <from> <to>` and
+  `mosim anim joint <char> delete <name>` (its children and pieces go to its parent, moves drop its keys).
 - **New character:** `mosim anim new <id>` starts one from a template; the painting comes first (the `mosim-art` skill's Characters part: request
   `characters/<char>/master`, `mosim art use … --to .mosim/characters/<char> --key`).
 
@@ -231,7 +252,7 @@ sources, never the baked file. To ship the pictures smaller (load size, or a pag
 the character's `character.json` (e.g. `0.5` of painted size) and bake; every later save keeps it. The player comes with the content loader (`mosim content add`, or `mosim content update` for
 an older copy): `import { characters } from "<loader>/characters"`, `await characters.load(["<id>"])`, then
 `characters.add(scene, "<id>", x, y)` gives a container with `play(name, { loop, mix })`, `queue(name)`, `wear(outfits)`;
-`signal` beats arrive on the scene as `mosim:signal`. It needs Phaser 4. A game on `@mosim/runtime` gets the file in
+`signal` beats arrive on the scene as `mosim:signal` (with the beat's `data`). It needs Phaser 4. A game on `@mosim/runtime` gets the file in
 `.mosim/content/characters/` instead, and actors play it with `{ "type": "sprite", "character": "<id>", "clip": "idle" }`.
 `mosim check` reports two characters with the same name and a character the game can't play.
 

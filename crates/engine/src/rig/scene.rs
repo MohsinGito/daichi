@@ -475,7 +475,7 @@ pub fn lift(
         ))
     } else if hypot(pivot[0] - t0.x, pivot[1] - t0.y) > r {
         Some(format!(
-            "{} is off {name}: fit the body (or drag the joint in the Pose tab) first",
+            "{} is off {name}: fit the body (or drag the joint in Build) first",
             target.piece.joint.as_deref().unwrap_or_default()
         ))
     } else {
@@ -762,6 +762,14 @@ pub fn apply_to_body(
                 base.shift_remove("outfit");
             }
         }
+        match sp.blend {
+            Some(b) => {
+                base.insert("blend".into(), Value::from(b.word()));
+            }
+            None => {
+                base.shift_remove("blend");
+            }
+        }
         match to {
             Some(t) => {
                 base.insert("to".into(), Value::from(t));
@@ -962,6 +970,27 @@ mod tests {
             "dangles": []
         });
         (body, template)
+    }
+
+    #[test]
+    fn a_layers_blend_reaches_the_body_and_normal_clears_it() {
+        let (body, template) = plan_body();
+        let mut glow = piece("torso", 45.0, 50.0, None);
+        glow.blend = Some(crate::scene::PieceBlend::Screen);
+        let (b, _) = apply_to_body(&body, &[glow], &template, &[], &[]);
+        let torso = b["pieces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["name"] == "torso");
+        assert_eq!(torso.unwrap()["blend"], "screen");
+        let (b, _) = apply_to_body(&b, &[piece("torso", 45.0, 50.0, None)], &template, &[], &[]);
+        let torso = b["pieces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["name"] == "torso");
+        assert!(torso.unwrap().get("blend").is_none());
     }
 
     #[test]

@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { evalNumber, onStep } from "./numberMath";
+
+/** Wheel travel (pixels) for one step. */
+const WHEEL_STEP = 40;
+/** A pause this long (ms) ends a run of wheel steps: it commits as one change. */
+const WHEEL_DONE = 400;
 
 /**
- * A number you can type or scrub: drag the label left/right (Unity-style). Commits on blur,
- * Enter, or the end of a drag, never on every pixel.
+ * A number you can type or scrub: drag the label left/right (Unity-style), or scroll over the
+ * label (or the field while typing in it). Typed maths works: `10+5`, and `+10`, `*2`, `/2`
+ * change the value there now. Commits on blur, Enter, the end of a drag or a pause in scrolling,
+ * never on every pixel, so each is one undo step. Shift is ten times, Alt a tenth.
  */
 export function NumberField({
   value,
@@ -30,30 +38,76 @@ export function NumberField({
   const [draft, setDraft] = useState(String(value));
   const drag = useRef<{ x: number; start: number; moved: boolean } | null>(null);
   useEffect(() => setDraft(String(value)), [value]);
+  const root = useRef<HTMLDivElement>(null);
+  const grip = useRef<HTMLSpanElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   const clamp = (n: number) =>
     Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min ?? Number.NEGATIVE_INFINITY, n));
   const commit = (raw: string) => {
-    const n = Number(raw);
-    if (!Number.isFinite(n)) {
+    const n = evalNumber(suffix ? raw.replaceAll(suffix, "") : raw, value);
+    if (n === null) {
       setDraft(String(value));
       return;
     }
-    const next = clamp(Math.round(n / step) * step);
+    // A value already between steps (32.5 on a step of 1) keeps its finer steps: +10 is 42.5.
+    const next = clamp(onStep(n, onStep(value, step) === value ? step : Math.min(step, 0.01)));
     setDraft(String(next));
     if (next !== value) onCommit(next);
   };
 
+  // Scrolling over the label, or the field while typing in it, steps the value; a pause commits.
+  const latest = useRef({ commit, clamp, step, value });
+  latest.current = { commit, clamp, step, value };
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let run: { v: number; acc: number; timer: number } | null = null;
+    const onWheel = (e: WheelEvent) => {
+      const overLabel = grip.current?.contains(e.target as Node);
+      if (!overLabel && document.activeElement !== input.current) return;
+      e.preventDefault();
+      const { commit, clamp, step, value } = latest.current;
+      if (!run) run = { v: value, acc: 0, timer: 0 };
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : -e.deltaX;
+      run.acc += e.deltaMode === 0 ? d : d * WHEEL_STEP;
+      const n = Math.trunc(run.acc / WHEEL_STEP);
+      if (n) {
+        run.acc -= n * WHEEL_STEP;
+        const factor = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+        run.v = clamp(onStep(run.v - n * step * factor, step));
+        setDraft(String(run.v));
+      }
+      window.clearTimeout(run.timer);
+      const r = run;
+      run.timer = window.setTimeout(() => {
+        run = null;
+        commit(String(r.v));
+      }, WHEEL_DONE);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      if (run) {
+        window.clearTimeout(run.timer);
+        latest.current.commit(String(run.v));
+      }
+    };
+  }, []);
+
   return (
     <div
+      ref={root}
       className={cn(
         "flex h-[var(--control-h)] min-w-0 items-center overflow-hidden rounded-[var(--radius-control)] border border-line-2 bg-bg-2 focus-within:border-accent",
         className,
       )}
     >
       <span
+        ref={grip}
         role="slider"
         tabIndex={-1}
+        title="Drag or scroll to change (Shift: faster, Alt: finer)"
         aria-label={`${label} (drag to change)`}
         aria-valuenow={value}
         className={cn(
@@ -62,7 +116,7 @@ export function NumberField({
         )}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { x: e.clientX, start: Number(draft) || 0, moved: false };
+          drag.current = { x: e.clientX, start: evalNumber(draft, value) ?? value, moved: false };
         }}
         onPointerMove={(e) => {
           const d = drag.current;
@@ -70,9 +124,7 @@ export function NumberField({
           const dx = e.clientX - d.x;
           if (Math.abs(dx) > 2) d.moved = true;
           const factor = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
-          setDraft(
-            String(clamp(Math.round((d.start + Math.round(dx / 4) * step * factor) / step) * step)),
-          );
+          setDraft(String(clamp(onStep(d.start + Math.round(dx / 4) * step * factor, step))));
         }}
         onPointerUp={() => {
           if (drag.current?.moved) commit(draft);
@@ -82,6 +134,7 @@ export function NumberField({
         {label}
       </span>
       <input
+        ref={input}
         inputMode="decimal"
         aria-label={label}
         value={draft}
@@ -91,9 +144,8 @@ export function NumberField({
           if (e.key === "Enter") commit(draft);
           if (e.key === "ArrowUp" || e.key === "ArrowDown") {
             e.preventDefault();
-            commit(
-              String(Number(draft) + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1)),
-            );
+            const now = evalNumber(draft, value) ?? value;
+            commit(String(now + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1)));
           }
         }}
         className="h-full w-full min-w-0 bg-transparent px-1.5 font-mono text-xs text-fg focus:outline-none"

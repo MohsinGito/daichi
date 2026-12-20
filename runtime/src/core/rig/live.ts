@@ -23,6 +23,8 @@ export interface BeatEvent {
   /** Sound beats: loudness 0..1 and left/right -1..1, when the beat sets them. */
   volume?: number;
   balance?: number;
+  /** The beat's own number or text, when it has one (a hit's damage). */
+  data?: number | string;
 }
 
 /** A rig carried by another (a rider, a weapon in a hand). */
@@ -87,6 +89,7 @@ export class LiveRig {
         t: e.t,
         ...(e.volume !== undefined ? { volume: e.volume } : {}),
         ...(e.balance !== undefined ? { balance: e.balance } : {}),
+        ...(e.data !== undefined ? { data: e.data } : {}),
       };
       // `fx` beats can start a draw effect: `jitter 3 3 0.4` (x, y, seconds), `swirl 180 120`, `none`.
       if (beat.kind === "fx") {

@@ -273,6 +273,13 @@ pub enum AnimCommand {
         #[arg(long)]
         list: bool,
     },
+    /// Renames or deletes a joint everywhere its name appears (body, scene, every move), as
+    /// Build does.
+    Joint {
+        character: String,
+        #[command(subcommand)]
+        command: JointCommand,
+    },
     /// Handles moves pose besides the template's (a gun to aim, a tail tip); `--live` lets the
     /// game aim it while playing.
     Handle {
@@ -354,6 +361,14 @@ pub enum AnimCommand {
         #[arg(long, value_name = "RIG")]
         vs: String,
     },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum JointCommand {
+    /// `joint wren rename arm.r sleeve.r`.
+    Rename { from: String, to: String },
+    /// Its children and pieces go to its parent; moves drop its keys.
+    Delete { name: String },
 }
 
 #[derive(Debug, Subcommand)]
@@ -532,7 +547,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
                         &file,
                         note.as_deref(),
                     )?;
-                    println!("{rel} added: it shows in the Pose tab's canvases");
+                    println!("{rel} added: it shows in Build's canvases");
                 }
                 MasterCommand::Remove { name } => {
                     mosim_engine::scene::remove_master(&project, &character, &name)?;
@@ -1039,6 +1054,23 @@ fn pipeline(
             println!("wrote {} moves: {}", written.len(), written.join(", "));
             for s in r["skipped"].as_array().into_iter().flatten() {
                 println!("skipped {}", s.as_str().unwrap_or(""));
+            }
+            Ok(true)
+        }
+        AnimCommand::Joint { character, command } => {
+            let (name, to) = match &command {
+                JointCommand::Rename { from, to } => (from.as_str(), Some(to.as_str())),
+                JointCommand::Delete { name } => (name.as_str(), None),
+            };
+            let moves = anim_tool::joint(project, &character, name, to)?;
+            let what = to.map_or_else(
+                || format!("deleted {name}"),
+                |t| format!("renamed {name} to {t}"),
+            );
+            if moves.is_empty() {
+                println!("{what} · no move used it");
+            } else {
+                println!("{what} · moves changed: {}", moves.join(", "));
             }
             Ok(true)
         }

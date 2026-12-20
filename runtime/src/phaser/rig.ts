@@ -10,7 +10,7 @@ import { type BeatEvent, type LivePlayOptions, LiveRig } from "../core/rig/live"
 import type { Blend } from "../core/rig/model";
 import type { ShippedRig } from "../core/rig/shipped";
 
-/** Scene event for `signal` beats: `{ signal, character, move, sprite }` (gameplay hooks: `hit`). */
+/** Scene event for `signal` beats: `{ signal, character, move, sprite, data? }` (gameplay hooks: `hit`). */
 export const RIG_SIGNAL = "mosim:signal";
 /** Scene event for every beat: `{ ...BeatEvent, character, sprite }` (fx, flash, camera). */
 export const RIG_BEAT = "mosim:beat";
@@ -159,6 +159,7 @@ export class RigSprite extends Phaser.GameObjects.Container {
         character: this.character,
         move: e.move,
         sprite: at,
+        ...(e.data !== undefined ? { data: e.data } : {}),
       });
   }
 

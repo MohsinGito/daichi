@@ -27,12 +27,15 @@ import { Pause, Play } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { clearStance, setupValues, withStance } from "../animate/stance";
 import { partName, title } from "../animate/words";
+import { CharacterBar } from "../bar";
 import { type JointEdit, JointGizmo } from "../moves/JointGizmo";
 import { useWornOutfit } from "../outfits/worn";
 import { characterPath } from "../rig/assets";
 import { boneShape } from "../rig/gizmo";
 import { RigStage } from "../rig/RigStage";
 import { useBody } from "../rig/useBody";
+import { subtree } from "./jointEdits";
+import { RigSection } from "./RigSection";
 
 /**
  * The Pose tab's joint tools (doc 19): Joints slides where each part bends, right on the drawing
@@ -52,43 +55,61 @@ const ABOUT: { tool: RigTool; about: string }[] = [
 
 const r = Math.round;
 
-/** The strip over the stage: the canvases and the stage's settings. */
-export function PoseStrip({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative z-30 flex h-10 min-w-0 shrink-0 items-center border-b border-line px-1.5">
-      {children}
-    </div>
-  );
-}
-
 /** How near (screen pixels) a press must be to a dot to hold it. */
 const GRAB = 12;
 
 /**
  * Joints on the drawing: every joint's dot and bone over the layers, in canvas pixels (the
- * board's own), drawn the same size at any zoom. Drag a dot to set where that part bends; the
- * picked joint's tip, when it ends in no other joint, drags too.
+ * board's own), drawn the same size at any zoom. With `edit` (the Joints tool):
+ * - drag a dot to set where that part bends; drag the picked joint's tip square to change its
+ *   length (Alt brings the joints below along);
+ * - drag on empty canvas to draw a new joint from the press to the release, hanging from the
+ *   picked one (it becomes the picked one; Shift keeps the parent picked, for siblings);
+ * - Alt-drag with a joint picked to draw it again (the joints below and the pictures stay);
+ * - with `parenting`, a click on a joint picks the one the picked joint should hang from.
+ * Hidden joints aren't drawn; locked ones can't be picked.
  */
 export function JointsOverlay({
   body,
   zoom,
   picked,
   world,
-  onPick,
-  onMove,
-  onTip,
+  hidden,
+  locked,
+  edit,
 }: {
   body: BodyFile;
   zoom: number;
   picked: string | null;
   /** The canvas point under the pointer. */
   world: (e: { clientX: number; clientY: number }) => Pt;
-  onPick: (name: string | null) => void;
-  onMove: (name: string, at: Pt, local: boolean) => void;
-  onTip: (name: string, tip: Pt, local: boolean) => void;
+  hidden?: ReadonlySet<string>;
+  locked?: ReadonlySet<string>;
+  /** The Joints tool's edits; without it the joints are only shown. */
+  edit?: {
+    onPick: (name: string | null) => void;
+    onMove: (name: string, at: Pt, local: boolean) => void;
+    /** A tip dragged; `children`: the joints below come along. */
+    onTip: (name: string, tip: Pt, local: boolean, children: boolean) => void;
+    /** A new joint drawn on empty canvas; `keepParent`: Shift was held. */
+    onCreate: (at: Pt, tip: Pt, keepParent: boolean) => void;
+    /** The picked joint drawn again. */
+    onRedraw: (name: string, at: Pt, tip: Pt, local: boolean) => void;
+    /** Picking a parent: the joint clicked (null: none, the pick ends). */
+    parenting: boolean;
+    onParent: (name: string | null) => void;
+  };
 }) {
-  const drag = useRef<{ name: string; tip: boolean; last: Pt | null } | null>(null);
+  const drag = useRef<
+    | { kind: "dot"; name: string; last: Pt | null }
+    | { kind: "tip"; name: string; last: Pt | null }
+    | { kind: "new"; from: Pt; to: Pt | null }
+    | { kind: "redraw"; from: Pt; to: Pt | null; name: string }
+    | null
+  >(null);
   const [hover, setHover] = useState<string | null>(null);
+  /** The joint being drawn (new, or again), to show it while dragging. */
+  const [sketch, setSketch] = useState<{ from: Pt; to: Pt } | null>(null);
   // The body as drawn (no stance): its joints sit on the art.
   const bones = useMemo(() => {
     let built: BuiltBody;
@@ -102,22 +123,26 @@ export function JointsOverlay({
     rig.update(0, "off");
     return body.joints.flatMap((j) => {
       const i = built.joint(j.name);
-      return i < 0
+      return i < 0 || hidden?.has(j.name)
         ? []
         : [{ name: j.name, at: built.toCanvas(rig.origin(i)), tip: built.toCanvas(rig.tip(i)) }];
     });
-  }, [body]);
-  const pickedJoint = body.joints.find((j) => j.name === picked);
-  const tipDrags =
-    pickedJoint && (pickedJoint.tip || !body.joints.some((c) => c.parent === pickedJoint.name));
+  }, [body, hidden]);
   const pickedBone = bones.find((b) => b.name === picked);
   const z = zoom || 1;
   const screen = (p: Pt): Pt => [p[0] * z, p[1] * z];
+  // The tip square shows on a picked bone long enough to grab apart from its dot.
+  const tipShown =
+    edit && pickedBone && !locked?.has(pickedBone.name)
+      ? Math.hypot(pickedBone.tip[0] - pickedBone.at[0], pickedBone.tip[1] - pickedBone.at[1]) * z >
+        GRAB
+      : false;
 
   const nearest = (p: Pt) => {
     let best: string | null = null;
     let dist = GRAB / z;
     for (const b of bones) {
+      if (locked?.has(b.name)) continue;
       const d = Math.hypot(b.at[0] - p[0], b.at[1] - p[1]);
       if (d < dist) {
         dist = d;
@@ -126,33 +151,52 @@ export function JointsOverlay({
     }
     return best;
   };
-  const rounded = (e: React.PointerEvent): Pt => {
+  const rounded = (e: { clientX: number; clientY: number }): Pt => {
     const p = world(e);
     return [r(p[0]), r(p[1])];
   };
+
+  if (!edit)
+    return (
+      <svg className="absolute inset-0 size-full overflow-visible" aria-hidden>
+        <Bones bones={bones} picked={picked} hover={null} z={z} />
+      </svg>
+    );
 
   return (
     <svg
       className={cn(
         "absolute inset-0 size-full overflow-visible",
-        hover ? "cursor-grab" : "cursor-default",
+        edit.parenting ? "cursor-crosshair" : hover ? "cursor-grab" : "cursor-crosshair",
       )}
       role="img"
-      aria-label="Drag a joint to where it should bend"
+      aria-label="Joints: drag a dot to move it, or drag on empty canvas to add one"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         const p = world(e);
-        const tip =
-          tipDrags &&
-          pickedBone &&
-          Math.hypot(pickedBone.tip[0] - p[0], pickedBone.tip[1] - p[1]) < GRAB / z;
-        const name = tip ? picked : nearest(p);
-        // Off every dot the press goes on to the canvas (pan, and nothing picked).
-        if (!name) return;
+        const at = rounded(e);
         e.stopPropagation();
         e.preventDefault();
-        onPick(name);
-        drag.current = { name, tip: Boolean(tip), last: null };
+        if (edit.parenting) {
+          edit.onParent(nearest(p));
+          return;
+        }
+        // A child's dot often sits on the tip: a plain press picks the child, Alt takes the tip.
+        const onTip =
+          tipShown &&
+          pickedBone &&
+          Math.hypot(pickedBone.tip[0] - p[0], pickedBone.tip[1] - p[1]) < GRAB / z &&
+          (e.altKey || !nearest(p) || nearest(p) === picked);
+        if (onTip && picked) drag.current = { kind: "tip", name: picked, last: null };
+        else if (e.altKey && picked && !locked?.has(picked))
+          drag.current = { kind: "redraw", from: at, to: null, name: picked };
+        else {
+          const name = nearest(p);
+          if (name) {
+            edit.onPick(name);
+            drag.current = { kind: "dot", name, last: null };
+          } else drag.current = { kind: "new", from: at, to: null };
+        }
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
@@ -161,44 +205,38 @@ export function JointsOverlay({
           setHover(nearest(world(e)));
           return;
         }
-        d.last = rounded(e);
-        (d.tip ? onTip : onMove)(d.name, d.last, true);
+        const p = rounded(e);
+        if (d.kind === "dot" || d.kind === "tip") {
+          d.last = p;
+          if (d.kind === "tip") edit.onTip(d.name, p, true, e.altKey);
+          else edit.onMove(d.name, p, true);
+          return;
+        }
+        if (!d.to && Math.hypot(p[0] - d.from[0], p[1] - d.from[1]) * z < DRAW) return;
+        d.to = p;
+        if (d.kind === "redraw") edit.onRedraw(d.name, d.from, p, true);
+        else setSketch({ from: d.from, to: p });
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
         const d = drag.current;
         drag.current = null;
-        if (d?.last) (d.tip ? onTip : onMove)(d.name, d.last, false);
+        setSketch(null);
+        if (!d) return;
+        if (d.kind === "dot") {
+          if (d.last) edit.onMove(d.name, d.last, false);
+        } else if (d.kind === "tip") {
+          if (d.last) edit.onTip(d.name, d.last, false, e.altKey);
+        } else if (!d.to) {
+          // A click on empty canvas lets the joint go.
+          edit.onPick(null);
+        } else if (d.kind === "redraw") edit.onRedraw(d.name, d.from, d.to, false);
+        else edit.onCreate(d.from, d.to, e.shiftKey);
       }}
       onPointerLeave={() => setHover(null)}
     >
+      <Bones bones={bones} picked={picked} hover={hover} z={z} />
       <g className="pointer-events-none" transform={`scale(${1 / z})`}>
-        {bones.map((b) => {
-          const a = screen(b.at);
-          const t = screen(b.tip);
-          const on = b.name === picked;
-          return (
-            <g key={b.name}>
-              {Math.hypot(t[0] - a[0], t[1] - a[1]) > 3 ? (
-                <path
-                  d={boneShape(a, t)}
-                  className={
-                    on ? "fill-bone-picked/40 stroke-bone-picked" : "fill-bone/20 stroke-bone/70"
-                  }
-                  strokeWidth={1}
-                  strokeLinejoin="round"
-                />
-              ) : null}
-              <circle
-                cx={a[0]}
-                cy={a[1]}
-                r={on || b.name === hover ? 7 : 5.5}
-                className={on ? "fill-bone-picked stroke-fg" : "fill-bg stroke-bone"}
-                strokeWidth={2}
-              />
-            </g>
-          );
-        })}
-        {tipDrags && pickedBone ? (
+        {tipShown && pickedBone ? (
           <rect
             x={screen(pickedBone.tip)[0] - 5}
             y={screen(pickedBone.tip)[1] - 5}
@@ -207,7 +245,26 @@ export function JointsOverlay({
             rx={2}
             className="fill-bone-picked stroke-fg"
             strokeWidth={1.5}
-          />
+          >
+            <title>Drag to change its length (Alt: the joints below come along)</title>
+          </rect>
+        ) : null}
+        {sketch ? (
+          <>
+            <path
+              d={boneShape(screen(sketch.from), screen(sketch.to))}
+              className="fill-bone-picked/30 stroke-bone-picked"
+              strokeWidth={1}
+              strokeDasharray="4 3"
+            />
+            <circle
+              cx={screen(sketch.from)[0]}
+              cy={screen(sketch.from)[1]}
+              r={5.5}
+              className="fill-bone-picked stroke-fg"
+              strokeWidth={2}
+            />
+          </>
         ) : null}
         {pickedBone ? (
           <text
@@ -219,8 +276,66 @@ export function JointsOverlay({
             {partName(pickedBone.name)}
           </text>
         ) : null}
+        {edit.parenting && hover && hover !== picked ? (
+          <text
+            x={screen(bones.find((b) => b.name === hover)?.at ?? [0, 0])[0] + 12}
+            y={screen(bones.find((b) => b.name === hover)?.at ?? [0, 0])[1] - 12}
+            className="fill-accent text-xs"
+            style={{ paintOrder: "stroke", stroke: "var(--bg)", strokeWidth: 3 }}
+          >
+            {`Hang from ${partName(hover)}`}
+          </text>
+        ) : null}
       </g>
     </svg>
+  );
+}
+
+/** How far (screen pixels) a press on empty canvas travels before it draws a joint. */
+const DRAW = 4;
+
+/** The bones and dots, the same size at any zoom. */
+function Bones({
+  bones,
+  picked,
+  hover,
+  z,
+}: {
+  bones: { name: string; at: Pt; tip: Pt }[];
+  picked: string | null;
+  hover: string | null;
+  z: number;
+}) {
+  const screen = (p: Pt): Pt => [p[0] * z, p[1] * z];
+  return (
+    <g className="pointer-events-none" transform={`scale(${1 / z})`}>
+      {bones.map((b) => {
+        const a = screen(b.at);
+        const t = screen(b.tip);
+        const on = b.name === picked;
+        return (
+          <g key={b.name}>
+            {Math.hypot(t[0] - a[0], t[1] - a[1]) > 3 ? (
+              <path
+                d={boneShape(a, t)}
+                className={
+                  on ? "fill-bone-picked/40 stroke-bone-picked" : "fill-bone/20 stroke-bone/70"
+                }
+                strokeWidth={1}
+                strokeLinejoin="round"
+              />
+            ) : null}
+            <circle
+              cx={a[0]}
+              cy={a[1]}
+              r={on || b.name === hover ? 7 : 5.5}
+              className={on ? "fill-bone-picked stroke-fg" : "fill-bg stroke-bone"}
+              strokeWidth={2}
+            />
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
@@ -287,7 +402,7 @@ export function Standing({
 
   return (
     <>
-      <PoseStrip>
+      <CharacterBar>
         <span className="truncate px-2 text-xs text-muted">
           {layersUnsaved
             ? "Layer changes show on the character standing once saved."
@@ -329,7 +444,7 @@ export function Standing({
           <span className="mx-1 h-4 w-px bg-line" />
           {outfitSwitch}
         </div>
-      </PoseStrip>
+      </CharacterBar>
       <section className="relative min-h-0 min-w-0 flex-1 bg-bg-2">
         <RigStage
           rig={rig}
@@ -390,18 +505,24 @@ export function JointInspector({
   name,
   body,
   keepKids,
+  layers,
   onBody,
   onJoint,
+  onParent,
 }: {
   /** The character id. */
   id: string;
   name: string | null;
   body: BodyFile;
   keepKids: boolean;
+  /** Layers picked before the Joints tool: the next joint drawn takes them. */
+  layers: string[];
   /** A new body (its stance changed). */
   onBody: (next: BodyFile) => void;
   /** The joint's own fields changed (bendy pieces get fresh meshes). */
   onJoint: (change: Partial<BodyFile["joints"][number]>) => void;
+  /** Hangs the joint from another. */
+  onParent: (parent: string) => void;
 }) {
   const built = useMemo(() => {
     try {
@@ -421,18 +542,29 @@ export function JointInspector({
             </span>
           }
         />
-        <p className="px-3 py-3 text-xs leading-relaxed text-muted">
-          Pick a joint on the character to change where it bends or how it stands. Every move starts
-          from this pose.
-        </p>
+        <div className="grid gap-2 px-3 py-3 text-xs leading-relaxed text-muted">
+          <p>Pick a joint to change where it bends, or drag on empty canvas to add one.</p>
+          {layers.length ? (
+            <p className="text-fg">
+              The next joint takes{" "}
+              {layers.length === 1 ? "the picked layer" : `the ${layers.length} picked layers`} and
+              its name.
+            </p>
+          ) : null}
+          <p className="text-faint">
+            Right-click a joint in the list to rename, copy, split or delete it, or drag it onto
+            another to hang it there.
+          </p>
+        </div>
       </aside>
     );
   const index = body.joints.findIndex((j) => j.name === name);
   const j = body.joints[index];
   const values = built ? setupValues(built, name) : null;
   const stance = body.stance?.[name];
-  // A parent must come earlier in the list (the rig is built in order), so nothing loops.
-  const parents = body.joints.slice(0, Math.max(0, index));
+  // Any joint not below it (the list is reordered so parents stay first).
+  const under = new Set(subtree(body.joints, name));
+  const parents = body.joints.filter((p) => !under.has(p.name));
   const hasChild = body.joints.some((c) => c.parent === name);
   return (
     <aside className="flex w-64 shrink-0 flex-col border-l border-line">
@@ -461,6 +593,12 @@ export function JointInspector({
           }
         >
           <p className="mb-2 truncate font-mono text-2xs text-faint">{name}</p>
+          {layers.length ? (
+            <p className="mb-2 text-xs text-fg">
+              A joint drawn on empty canvas hangs from this one and takes the picked{" "}
+              {layers.length === 1 ? "layer" : `${layers.length} layers`}.
+            </p>
+          ) : null}
           <PropGrid>
             {j && parents.length ? (
               <>
@@ -469,7 +607,7 @@ export function JointInspector({
                   size="sm"
                   label="Moves with"
                   value={j.parent ?? ""}
-                  onChange={(p) => onJoint({ parent: p })}
+                  onChange={onParent}
                   options={parents.map((p) => ({ value: p.name, label: partName(p.name) }))}
                 />
               </>
@@ -541,6 +679,7 @@ export function JointInspector({
             ) : null}
           </PropGrid>
         </InspectorSection>
+        <RigSection id={id} body={body} joint={name} onBody={onBody} />
       </div>
     </aside>
   );

@@ -126,6 +126,7 @@ export function rigHolder(ctx: WorldCtx, node: JsonObject, id: string, ch: JsonO
         signal: e.value,
         move: e.move,
         character: id,
+        ...(e.data !== undefined ? { data: e.data } : {}),
       } as never);
   });
 
