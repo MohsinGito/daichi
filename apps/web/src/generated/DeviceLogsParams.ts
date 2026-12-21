@@ -2,7 +2,7 @@
 import type { LogLevel } from "./LogLevel";
 
 /**
- * `device.logs`: the recent log of a target's app on a device (the CLI's `mosim device log`).
+ * `device.logs`: the recent log of a target's app on a device (the CLI's `daichi device log`).
  */
 export type DeviceLogsParams = { project: string, target: string, device: string, 
 /**

@@ -1,4 +1,4 @@
-/** An agent job a button starts in Ask Mosim (`runJob`, `askMosim`): draw it, set up live ops, etc. */
+/** An agent job a button starts in Ask Daichi (`runJob`, `askDaichi`): draw it, set up live ops, etc. */
 export interface Job {
   section: string;
   job: string;

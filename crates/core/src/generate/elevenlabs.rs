@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use mosim_build::publish::http::{Http, Request};
+use daichi_build::publish::http::{Http, Request};
 use serde_json::{Value, json};
 
 use super::{Charge, GenRequest, Generated, Provider, rate, said};
@@ -163,7 +163,7 @@ impl Provider for ElevenLabs {
 mod tests {
     use std::sync::Mutex;
 
-    use mosim_build::publish::http::{Recorded, Response};
+    use daichi_build::publish::http::{Recorded, Response};
 
     use super::*;
 
@@ -174,7 +174,7 @@ mod tests {
     }
 
     impl Http for Credits {
-        fn send(&self, request: &Request) -> mosim_build::Result<Response> {
+        fn send(&self, request: &Request) -> daichi_build::Result<Response> {
             if request.url.ends_with("/user/subscription") {
                 let n = self.counts.lock().unwrap().remove(0);
                 return Ok(Response {

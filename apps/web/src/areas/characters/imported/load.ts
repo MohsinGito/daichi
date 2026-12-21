@@ -4,7 +4,7 @@ import {
   fromSpineJson,
   parseAtlas,
   type RigData,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { useCallback, useEffect, useState } from "react";
 import { coreUrls, fileUrl } from "@/lib/core";
 
@@ -43,9 +43,9 @@ export function demoSource(demo: string): ImportedRigSource {
   };
 }
 
-/** The character folder of a imported rig character (`.mosim/characters/<id>/`). */
+/** The character folder of a imported rig character (`.daichi/characters/<id>/`). */
 export function characterDir(id: string): string {
-  return `.mosim/characters/${id}`;
+  return `.daichi/characters/${id}`;
 }
 
 /** A imported rig character in the project (a demo once added): `rig.json`, `rig.atlas`, `images/`. */

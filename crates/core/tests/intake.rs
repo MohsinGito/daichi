@@ -7,26 +7,26 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 /// The brief a job starts with, compiled the way a session start compiles it.
 fn brief_for(root: &std::path::Path, request: Value) -> Value {
-    let project = mosim_project::Project::open(root).unwrap();
-    let mut index = mosim_index::Index::open(&project).unwrap();
+    let project = daichi_project::Project::open(root).unwrap();
+    let mut index = daichi_index::Index::open(&project).unwrap();
     index.refresh().unwrap();
-    let registry = mosim_engine::sections::Registry::load(&project);
-    let settings = mosim_engine::settings::Settings::default();
-    let cx = mosim_engine::brief::BriefContext {
+    let registry = daichi_engine::sections::Registry::load(&project);
+    let settings = daichi_engine::settings::Settings::default();
+    let cx = daichi_engine::brief::BriefContext {
         project: &project,
         index: &index,
         registry: &registry,
         settings: &settings,
     };
-    let request: mosim_engine::brief::BriefRequest = serde_json::from_value(request).unwrap();
-    serde_json::to_value(mosim_engine::brief::compile(&cx, &request).unwrap()).unwrap()
+    let request: daichi_engine::brief::BriefRequest = serde_json::from_value(request).unwrap();
+    serde_json::to_value(daichi_engine::brief::compile(&cx, &request).unwrap()).unwrap()
 }
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -61,7 +61,7 @@ async fn wait_for(
         if started.elapsed() > Duration::from_secs(30) {
             let mut logs = String::new();
             if let (Some(id), Some(root)) = (s["study"]["session"].as_str(), ROOT.get()) {
-                let p = root.join(format!(".mosim/local/sessions/{id}/events.jsonl"));
+                let p = root.join(format!(".daichi/local/sessions/{id}/events.jsonl"));
                 logs.push_str(&std::fs::read_to_string(p).unwrap_or_default());
             }
             panic!("timed out waiting for {what}: {s:#}\n{logs}");
@@ -90,7 +90,7 @@ async fn each_study_job_is_a_fresh_session() {
     std::fs::create_dir_all(&root).unwrap();
     ROOT.set(root.clone()).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
 
@@ -110,8 +110,8 @@ async fn each_study_job_is_a_fresh_session() {
     .unwrap();
     let project = summary["id"].as_str().unwrap().to_owned();
 
-    // Bring: the user's words, a finished study (its own `.mosim/`) and a plan doc.
-    let study = dir.path().join("candle-study/.mosim");
+    // Bring: the user's words, a finished study (its own `.daichi/`) and a plan doc.
+    let study = dir.path().join("candle-study/.daichi");
     for (file, body) in [
         (
             "game/brief.md",
@@ -162,11 +162,11 @@ async fn each_study_job_is_a_fresh_session() {
         dir.path().join("candle-study").display().to_string()
     );
     assert!(!root.join("docs/brief.md").exists());
-    assert!(!root.join(".mosim/reference/frostbite").exists());
+    assert!(!root.join(".daichi/reference/frostbite").exists());
     assert!(!s["settled"].as_bool().unwrap());
     assert!(s["study"].is_null());
 
-    // Jobs that make game content get the one guide to what Mosim shows; intake agents don't
+    // Jobs that make game content get the one guide to what Daichi shows; intake agents don't
     // make content, so they don't get it.
     let brief = |section: &str, job: &str| {
         brief_for(
@@ -176,12 +176,12 @@ async fn each_study_job_is_a_fresh_session() {
     };
     let intake_brief = brief("intake", "study");
     let system = intake_brief["system"].as_str().unwrap();
-    assert!(system.contains("mosim done"), "{system}");
-    assert!(!system.contains("What Mosim shows"), "{system}");
+    assert!(system.contains("daichi done"), "{system}");
+    assert!(!system.contains("What Daichi shows"), "{system}");
     let ui_brief = brief("ui", "edit");
     let system = ui_brief["system"].as_str().unwrap();
     assert!(
-        system.contains("What Mosim shows")
+        system.contains("What Daichi shows")
             && !system.contains("## The kit")
             && !system.contains("Where things go"),
         "{system}"
@@ -206,11 +206,11 @@ async fn each_study_job_is_a_fresh_session() {
         )),
         "{log}"
     );
-    assert!(log.contains("mosim-intake"), "{log}");
+    assert!(log.contains("daichi-intake"), "{log}");
     // What it wrote counts: the economy's overview docs are in.
     assert_eq!(area(&s, "economy")["covered"], true);
     assert_eq!(area(&s, "loop")["covered"], false);
-    // The fake reports no cost of its own and Mosim prices no tokens: nothing is guessed.
+    // The fake reports no cost of its own and Daichi prices no tokens: nothing is guessed.
     assert_eq!(s["total"].as_f64(), Some(0.0));
 
     // Every job is a fresh session: what was just brought is studied in a new one.
@@ -262,7 +262,7 @@ async fn each_study_job_is_a_fresh_session() {
     .await;
     let log = std::fs::read_to_string(root.join(".fake-log")).unwrap();
     assert!(log.contains("Make the hero a cat."), "{log}");
-    let sessions = std::fs::read_dir(root.join(".mosim/local/sessions"))
+    let sessions = std::fs::read_dir(root.join(".daichi/local/sessions"))
         .unwrap()
         .count();
     assert_eq!(sessions, 3, "one session per job");

@@ -35,7 +35,7 @@ export const content = new ContentLoader(
       "!**/node_modules/**",
       "!**/dist/**",
       "!**/public/**",
-      "!**/.mosim/**",
+      "!**/.daichi/**",
     ],
     { eager: true, import: "default" },
   ),

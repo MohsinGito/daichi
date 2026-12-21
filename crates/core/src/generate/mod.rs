@@ -1,6 +1,6 @@
 //! Paid generation (doc 10): sounds, music and voice from ElevenLabs, video from Seedance,
 //! pictures from `OpenAI`'s image models and `OpenRouter` (plan `studio-content`, Phase 4).
-//! Mosim makes these calls itself (`mosim gen …` → `gen.run`), so the keys never reach an agent
+//! Daichi makes these calls itself (`daichi gen …` → `gen.run`), so the keys never reach an agent
 //! and every call is priced: each result carries a [`Charge`] that the runner adds to the
 //! session the moment it lands (a `spend` line in its `hooks.jsonl`).
 //!
@@ -17,7 +17,7 @@ mod seedance;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use mosim_build::publish::http::Http;
+use daichi_build::publish::http::Http;
 
 /// One generation.
 #[derive(Debug, Clone, Default)]
@@ -50,7 +50,7 @@ impl GenRequest {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Charge {
     pub usd: f64,
-    /// True when Mosim priced it (a rate times the provider's count, or a guess at the count).
+    /// True when Daichi priced it (a rate times the provider's count, or a guess at the count).
     pub estimated: bool,
     /// For the transcript: `sfx 2s · 40 credits`.
     pub detail: String,
@@ -157,7 +157,7 @@ fn rate(rates: &BTreeMap<String, f64>, name: &str, default: f64) -> f64 {
 }
 
 /// A provider's error body in a sentence.
-fn said(response: &mosim_build::publish::http::Response) -> String {
+fn said(response: &daichi_build::publish::http::Response) -> String {
     let body = response.json();
     body.pointer("/detail/message")
         .or_else(|| body.pointer("/error/message"))

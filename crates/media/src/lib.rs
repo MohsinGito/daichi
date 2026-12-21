@@ -1,4 +1,4 @@
-//! Mosim media (Studio): pure-Rust work on media files, no codecs.
+//! Daichi media (Studio): pure-Rust work on media files, no codecs.
 //!
 //! Video is encoded and decoded by the machine's video chip through `WebCodecs` in the game page and
 //! the editor; this crate only moves the already-encoded bytes. It holds:

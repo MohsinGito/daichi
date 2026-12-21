@@ -1,6 +1,6 @@
 /**
  * What's on screen and where, for the live link and the editor: every UI node of the open
- * layouts and every Mosim-built world node, with its rect in canvas pixels, its id in the
+ * layouts and every Daichi-built world node, with its rect in canvas pixels, its id in the
  * hierarchy, and the file + JSON pointer an edit goes to. Picking finds the topmost one under a
  * point.
  */
@@ -8,7 +8,7 @@ import type Phaser from "phaser";
 import type { Content } from "../core/content";
 import { fileOf } from "../core/content";
 import type { Rect } from "../core/layout";
-import type { MosimGame, MosimScene } from "./plugin";
+import type { DaichiGame, DaichiScene } from "./plugin";
 import { codeId, objectSite } from "./sites";
 import type { LayoutHandle } from "./ui";
 import type { NodeOrigin } from "./world";
@@ -17,7 +17,7 @@ export interface UiTarget {
   kind: "ui";
   id: string;
   rect: Rect;
-  scene: MosimScene;
+  scene: DaichiScene;
   layout: LayoutHandle;
   trail: string;
   /** Unset for nodes built by `repeat` (no file of their own). */
@@ -29,7 +29,7 @@ export interface WorldTarget {
   kind: "world";
   id: string;
   rect: Rect;
-  scene: MosimScene;
+  scene: DaichiScene;
   /** The built object: a node's Container, or a one-part actor's Image or Text. */
   holder: Phaser.GameObjects.GameObject;
   source: NodeOrigin;
@@ -44,7 +44,7 @@ export interface CodeTarget {
   kind: "code";
   id: string;
   rect: Rect;
-  scene: MosimScene;
+  scene: DaichiScene;
   object: Phaser.GameObjects.GameObject;
   /** `src/scenes/Level.ts:2:14`; unset when the trace missed it ("untraced"). */
   site?: string;
@@ -64,7 +64,7 @@ const worldIds = new WeakMap<object, string>();
 const holders = new Map<string, WeakRef<object>>();
 
 /**
- * A Mosim-built object's id: its `file#pointer`, then `~2`, `~3`… for other live objects built
+ * A Daichi-built object's id: its `file#pointer`, then `~2`, `~3`… for other live objects built
  * from the same place (an actor placed twice), so each one selects alone. Kept for the object's
  * life; a destroyed object's id is free again.
  */
@@ -160,7 +160,7 @@ export function worldBounds(go: Phaser.GameObjects.GameObject): Rect | undefined
   let own = false;
   for (const child of c.list) {
     const sub = child as Phaser.GameObjects.Container;
-    if (Array.isArray(sub.list) && sub.getData?.("mosim:name") !== undefined) {
+    if (Array.isArray(sub.list) && sub.getData?.("daichi:name") !== undefined) {
       if (!sub.visible) continue;
       const b = worldBounds(sub);
       if (b) add(b);
@@ -178,13 +178,13 @@ export function worldBounds(go: Phaser.GameObjects.GameObject): Rect | undefined
     own = true;
   }
   if (own || c.list.length === 0) {
-    const size = (c.getData("mosim:box") as [number, number] | undefined) ?? [
+    const size = (c.getData("daichi:box") as [number, number] | undefined) ?? [
       DEFAULT_BOX,
       DEFAULT_BOX,
     ];
     // A shape's outline is drawn centred on its edge: half of it lies outside the size.
     let pad = 0;
-    for (const child of c.list) pad = Math.max(pad, Number(child.getData?.("mosim:pad")) || 0);
+    for (const child of c.list) pad = Math.max(pad, Number(child.getData?.("daichi:pad")) || 0);
     const box: [number, number] = [size[0] + pad * 2, size[1] + pad * 2];
     const m = c.getWorldTransformMatrix();
     for (const [sx, sy] of [
@@ -201,17 +201,17 @@ export function worldBounds(go: Phaser.GameObjects.GameObject): Rect | undefined
 }
 
 /**
- * A scene's top-level objects made by game code: not Mosim-built nodes, the editor's overlay, a
- * Mosim scene's stage or a UI root. Code-made containers count as one object.
+ * A scene's top-level objects made by game code: not Daichi-built nodes, the editor's overlay, a
+ * Daichi scene's stage or a UI root. Code-made containers count as one object.
  */
 export function codeObjects(scene: Phaser.Scene): Phaser.GameObjects.GameObject[] {
   return scene.children.list.filter(
     (go) =>
-      !go.getData?.("mosim:editor") &&
-      !go.getData?.("mosim:origin") &&
-      go.getData?.("mosim:name") === undefined &&
-      go.getData?.("mosim:scene") === undefined &&
-      go.getData?.("mosim:stage") !== true &&
+      !go.getData?.("daichi:editor") &&
+      !go.getData?.("daichi:origin") &&
+      go.getData?.("daichi:name") === undefined &&
+      go.getData?.("daichi:scene") === undefined &&
+      go.getData?.("daichi:stage") !== true &&
       !isUiRoot(go),
   );
 }
@@ -221,7 +221,7 @@ export function isUiRoot(go: Phaser.GameObjects.GameObject): boolean {
   return (
     go.type === "Container" &&
     (go as Phaser.GameObjects.Container).scrollFactorX === 0 &&
-    !go.getData?.("mosim:name")
+    !go.getData?.("daichi:name")
   );
 }
 
@@ -229,7 +229,7 @@ export function isUiRoot(go: Phaser.GameObjects.GameObject): boolean {
  * The scenes the player sees now, bottom to top: drawn (visible) and running or paused. A game's
  * sleeping or hidden scenes (a boot scene, a menu under the current screen) aren't on screen.
  */
-export function shownScenes(g: MosimGame): MosimScene[] {
+export function shownScenes(g: DaichiGame): DaichiScene[] {
   const manager = g.phaserGame.scene;
   return [...g.scenes]
     .filter((s) => {
@@ -268,7 +268,7 @@ function codeRect(go: Shown, cam: Phaser.Cameras.Scene2D.Camera): Rect | undefin
  * Every code-made object on screen with a box, as pick targets: each shown scene's top-level
  * objects and, as in a scene, the parts of its containers and layers, in draw order.
  */
-export function codeTargets(g: MosimGame): CodeTarget[] {
+export function codeTargets(g: DaichiGame): CodeTarget[] {
   const out: CodeTarget[] = [];
   const manager = g.phaserGame.scene;
   for (const scene of shownScenes(g)) {
@@ -279,7 +279,7 @@ export function codeTargets(g: MosimGame): CodeTarget[] {
     let order = 0;
     const walk = (go: Shown) => {
       // An actor the code put in its container is content: a world target, not a code one.
-      if (!drawn(go) || go.getData?.("mosim:origin")) return;
+      if (!drawn(go) || go.getData?.("daichi:origin")) return;
       const rect = codeRect(go, cam);
       if (rect) {
         const at = objectSite(go);
@@ -304,14 +304,14 @@ export function codeTargets(g: MosimGame): CodeTarget[] {
 }
 
 /** Every editable target, bottom to top (code, world, then UI). */
-export function targets(g: MosimGame): Target[] {
+export function targets(g: DaichiGame): Target[] {
   const world: WorldTarget[] = [];
   const ui: UiTarget[] = [];
   for (const scene of shownScenes(g)) {
     const cam = scene.phaserScene.cameras.main;
     const walk = (go: Phaser.GameObjects.GameObject, depth: number) => {
       const c = go as Phaser.GameObjects.Container;
-      const origin = c.getData?.("mosim:origin") as NodeOrigin | undefined;
+      const origin = c.getData?.("daichi:origin") as NodeOrigin | undefined;
       if (!Array.isArray(c.list) && !origin) return;
       if (origin && c.active) {
         const b = worldBounds(c);
@@ -330,7 +330,7 @@ export function targets(g: MosimGame): Target[] {
       if (c.visible && Array.isArray(c.list)) for (const child of c.list) walk(child, depth + 1);
     };
     for (const go of scene.phaserScene.children.list) {
-      if (go.getData?.("mosim:editor")) continue;
+      if (go.getData?.("daichi:editor")) continue;
       walk(go, 0);
     }
     const layouts = [...scene.ui.openLayouts()].sort((a, b) => a.root.depth - b.root.depth);

@@ -2,7 +2,7 @@
 //! edited picture, the ops that change it, and undo.
 //!
 //! A picture's document is `<stem>.pic.json` beside the picture it makes (always inside
-//! `.mosim/`), and its pixels (painted tiles, masks, kept originals) are files in `<stem>.pic/`,
+//! `.daichi/`), and its pixels (painted tiles, masks, kept originals) are files in `<stem>.pic/`,
 //! named by their content, so undo only swaps names. The editor draws the document on the GPU and
 //! sends the ops here; this side validates them, saves the file and keeps the history. Agents use
 //! the same ops. The original pixels are never changed: a layer points at a picture, and saving

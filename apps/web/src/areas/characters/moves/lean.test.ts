@@ -1,4 +1,4 @@
-import { CH, CHANNELS } from "@mosim/runtime/rig";
+import { CH, CHANNELS } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import { leanOf, leanPose } from "./lean";
 

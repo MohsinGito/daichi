@@ -30,7 +30,7 @@ import { AlertTriangle, Check, Hammer, Square, Wand2 } from "@/kit/icons";
 import { ago, cn, plural } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { draftKey, useBuildPrefs } from "@/stores/build";
-import { AskMosimLink } from "./Agents";
+import { AskDaichiLink } from "./Agents";
 import { Builds } from "./Builds";
 import { DevicePage } from "./Device";
 import { DeviceList, RunButton } from "./Devices";
@@ -136,7 +136,7 @@ export default function BuildArea() {
               </div>
             }
           >
-            Start with one. Mosim fills its settings from your project, and you can add more
+            Start with one. Daichi fills its settings from your project, and you can add more
             platforms later from the list on the left.
           </EmptyState>
         </div>
@@ -233,7 +233,7 @@ function TargetView({
       run: (command) => void runInTerminal(command),
       apply: (name) => void apply(name),
     });
-  // A 0-token fix (capabilities from the index): Mosim edits the target file.
+  // A 0-token fix (capabilities from the index): Daichi edits the target file.
   const apply = async (name: string) => {
     if (!projectId) return;
     try {
@@ -451,7 +451,7 @@ function TargetView({
 /**
  * What a Ready row's fix button does (`install`: the tool, shown in Setup › Toolchains; `run`: a
  * command in a terminal; `apply`: a 0-token fix; `open`: a page, or a
- * Mosim route like `#/monetization`).
+ * Daichi route like `#/monetization`).
  */
 function fix(
   row: ReadyRow,
@@ -570,8 +570,8 @@ function ReadyLine({
       </span>
       {row.status === "todo" ? <Badge>todo</Badge> : null}
       {row.fix?.action === "agent" ? (
-        // Agent jobs run from Ask Mosim's tags; the row says which one.
-        <AskMosimLink label={JOB_LABEL[row.fix.arg] ?? row.fix.label} />
+        // Agent jobs run from Ask Daichi's tags; the row says which one.
+        <AskDaichiLink label={JOB_LABEL[row.fix.arg] ?? row.fix.label} />
       ) : row.fix ? (
         <Button
           size="sm"

@@ -5,7 +5,7 @@
 # the test has seen the tokens (`.release` appears), then reports its own
 # cost through the status line once `.status` appears.
 log="$PWD/.fake-transcript.jsonl"
-hook() { printf '%s\n' "$1" >> "$MOSIM_HOOKS"; }
+hook() { printf '%s\n' "$1" >> "$DAICHI_HOOKS"; }
 hook "{\"kind\":\"start\",\"payload\":{\"session_id\":\"fake-cost\",\"transcript_path\":\"$log\"}}"
 msg() {
   printf '{"type":"assistant","message":{"id":"%s","model":"%s","usage":{"input_tokens":%s,"output_tokens":%s},"content":[{"type":"text","text":"Working."}]}}\n' "$1" "$2" "$3" "$4"

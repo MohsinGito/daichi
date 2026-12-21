@@ -10,13 +10,13 @@ describe("madeIn", () => {
         { id: "other", at: "s/other.scenario.ts" },
         { id: "player.jump", at: "content/config/player.json" },
         { id: "player.speed", at: "content/config/player.json" },
-        { id: "hero", at: ".mosim/characters/hero/" },
+        { id: "hero", at: ".daichi/characters/hero/" },
         { id: "nowhere" },
       ],
       [
         "s/fight.scenario.ts",
         "content/config/player.json",
-        ".mosim/characters/hero/moves/run.json",
+        ".daichi/characters/hero/moves/run.json",
       ],
     );
     expect(rows.map((r) => [r.thing.id, r.more])).toEqual([

@@ -1,4 +1,4 @@
-import type { JsonObject } from "@mosim/runtime";
+import type { JsonObject } from "@daichi/runtime";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTabName } from "@/app/gameTabs";
@@ -395,7 +395,7 @@ function keyLevels(last: number, reached: number): number[] {
   return [...new Set(marks)].filter((l) => l >= 2);
 }
 
-/** Play time to reach key levels, simulated; the change since Mosim's last job when there is one. */
+/** Play time to reach key levels, simulated; the change since Daichi's last job when there is one. */
 function LevelTimes({ sim, before, last }: { sim: SimResult; before?: SimResult; last: number }) {
   const levels = keyLevels(last, Math.max(1, ...sim.levels));
   if (levels.length === 0) return null;
@@ -464,7 +464,7 @@ function CurvePage({ data, id }: { data: EconomyData; id: string }) {
     const g = table.xs.map((x) => byX.get(x) ?? Number.NaN);
     return g.every(Number.isFinite) ? g : undefined;
   }, [reference.data, table, col]);
-  // The economy before Mosim's last job: its curve as a faint line, its sim for the time change.
+  // The economy before Daichi's last job: its curve as a faint line, its sim for the time change.
   const baseline = useBaseline((s) => s.baseline);
   const old = baseline && baseline.project === projectId ? baseline.files : null;
   const beforeSim = useMemo(() => (old ? economyOf(old).sim : undefined), [old]);

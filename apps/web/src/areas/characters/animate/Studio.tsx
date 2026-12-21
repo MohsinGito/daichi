@@ -1,4 +1,4 @@
-import type { MoveFile } from "@mosim/runtime/rig";
+import type { MoveFile } from "@daichi/runtime/rig";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { typing } from "@/areas/shared/canvas/CanvasViewport";
@@ -237,7 +237,7 @@ export function CharacterPanel({
   );
   const draft = useDraft<Scene>(`${project}/${id}/scene`, kit.anim?.scene ?? NO_SCENE, write);
   const scene = kit.anim?.scene ? draft.present : null;
-  const dir = `.mosim/characters/${kit.id}`;
+  const dir = `.daichi/characters/${kit.id}`;
   const url = useCallback(
     (rel: string) => (project ? fileUrl(project, `${dir}/${rel}`) : ""),
     [project, dir],

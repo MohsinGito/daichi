@@ -5,7 +5,7 @@ import {
   type PoseFile,
   sortKeys,
   timeOfFrame,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import {
   copyKeys,
   deleteKeys,

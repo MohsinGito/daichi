@@ -1,6 +1,6 @@
-//! `mosim gen`: paid generation through the running Mosim, with the service and model picked in
-//! Settings · Agent. Mosim holds the keys, makes the call, writes the file and adds what it cost
-//! to the agent's session (`MOSIM_SESSION`).
+//! `daichi gen`: paid generation through the running Daichi, with the service and model picked in
+//! Settings · Agent. Daichi holds the keys, makes the call, writes the file and adds what it cost
+//! to the agent's session (`DAICHI_SESSION`).
 
 use anyhow::{Result, bail};
 use clap::Args;
@@ -57,7 +57,7 @@ pub fn cmd_gen(args: &ProjectArgs, gen_args: &GenArgs) -> Result<bool> {
             "count": gen_args.count,
             "image": gen_args.image,
             "options": options,
-            "session": std::env::var("MOSIM_SESSION").ok(),
+            "session": std::env::var("DAICHI_SESSION").ok(),
         }),
     )?;
     if args.json {

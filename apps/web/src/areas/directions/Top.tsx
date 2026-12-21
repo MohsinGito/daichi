@@ -62,7 +62,7 @@ export function DirectionsTop({ actions }: { actions?: ReactNode }) {
 }
 
 /**
- * Mosim's ask box at the bottom of Design and Directions: a clip, a picture or a file, a link, or a
+ * Daichi's ask box at the bottom of Design and Directions: a clip, a picture or a file, a link, or a
  * thought. A fresh session sorts it into the right direction (or Design's docs) and asks when it
  * can't tell. The placeholder says what fits where it sits.
  */

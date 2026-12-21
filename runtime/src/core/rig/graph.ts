@@ -1,5 +1,5 @@
 /**
- * Motion graphs (`mosim show move:<char>/<move> --graph`): how every chain of joints turns over
+ * Motion graphs (`daichi show move:<char>/<move> --graph`): how every chain of joints turns over
  * time, one small chart per chain, beside the same picture of another move (`--vs`). Agents read
  * charts better than frames: a hold is a flat line, a snap a steep drop, an overshoot a bump past
  * the target, lag down a chain lines shifted later. Chains come from the skeleton's shape (never

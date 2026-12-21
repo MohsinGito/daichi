@@ -428,7 +428,7 @@ function simLeaks(sim: SimResult): Leak[] {
   });
 }
 
-/** Everything the tab, `mosim sim` and the done-nudge show. */
+/** Everything the tab, `daichi sim` and the done-nudge show. */
 export function analyze(input: RetentionInput, options: AnalyzeOptions): Analysis {
   const measured = measure(input, options.now);
   const bots = botLevels(input);
@@ -465,7 +465,7 @@ export function analyze(input: RetentionInput, options: AnalyzeOptions): Analysi
   };
 }
 
-/** What a run is remembered by, to say what changed next time (`mosim sim`, the done-nudge). */
+/** What a run is remembered by, to say what changed next time (`daichi sim`, the done-nudge). */
 export interface Fingerprint {
   key: string;
   label: Label["kind"];

@@ -23,7 +23,7 @@ use std::collections::BTreeMap;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -112,7 +112,7 @@ impl Detected {
     }
 }
 
-/// A format the app has that no step decoded, with the reader Mosim found for it (if any).
+/// A format the app has that no step decoded, with the reader Daichi found for it (if any).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct NotDecoded {
@@ -212,10 +212,10 @@ impl Report {
 
 /// Where a step runs.
 pub struct Ctx<'a> {
-    /// `.mosim/reference/<id>/`.
+    /// `.daichi/reference/<id>/`.
     pub source: &'a Path,
     pub files: &'a Listing,
-    /// `.mosim/reference/<id>/raw/<plugin>/`.
+    /// `.daichi/reference/<id>/raw/<plugin>/`.
     pub out: PathBuf,
     pub detected: &'a Detected,
 }
@@ -362,7 +362,7 @@ pub fn decode(source: &Path, files: &Listing) -> AppScan {
                                 inputs: print,
                                 ok: true,
                                 detail: detail.clone(),
-                                at: mosim_engine::sessions::now(),
+                                at: daichi_engine::sessions::now(),
                             },
                         );
                         (StepStatus::Ok, detail, report)

@@ -21,7 +21,7 @@ export function skinAsk(skin: Skin, step?: string): GameAsk {
     targets: [],
     attachments: [skin.path],
     note: [
-      `Where: Reskin › ${skin.title}, a new skin for ${on} (\`.mosim/skins/${skin.id}/\`, status ${skin.status}).`,
+      `Where: Reskin › ${skin.title}, a new skin for ${on} (\`.daichi/skins/${skin.id}/\`, status ${skin.status}).`,
       at
         ? `The user is on the step ${title(at)}: ${STEP_INFO[at].question} (${STEP_INFO[at].ask}).`
         : "",

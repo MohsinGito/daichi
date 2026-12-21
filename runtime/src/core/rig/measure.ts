@@ -1,6 +1,6 @@
 import type { ClipData, Keys } from "./model";
 
-/** Timing numbers for a move (doc 19, Measure), also printed by `mosim anim measure`. */
+/** Timing numbers for a move (doc 19, Measure), also printed by `daichi anim measure`. */
 export interface MoveMeasure {
   name: string;
   /** Seconds. */

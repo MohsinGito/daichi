@@ -1,10 +1,10 @@
-//! `mosim config list|find|set` (doc 18): the game's knobs in one line each, so an agent tuning
+//! `daichi config list|find|set` (doc 18): the game's knobs in one line each, so an agent tuning
 //! the game reads ~20 lines instead of the code, and changes a value with its range checked.
 //! `list` also shows the Scenario each knob names (`see`), so the links read in one place.
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::{configs, scenarios};
+use daichi_engine::{configs, scenarios};
 
 use crate::agent::{ProjectArgs, open_index, open_project, print_json};
 
@@ -19,12 +19,12 @@ pub enum ConfigCommand {
         #[arg(long)]
         all: bool,
     },
-    /// Knobs whose words match, best first: `mosim config find "floaty jump"`.
+    /// Knobs whose words match, best first: `daichi config find "floaty jump"`.
     Find {
         #[arg(required = true, num_args = 1..)]
         words: Vec<String>,
     },
-    /// Change one value (checked against its knob's range): `mosim config set player.jump.height 480`.
+    /// Change one value (checked against its knob's range): `daichi config set player.jump.height 480`.
     Set {
         /// `<file>.<path>`, e.g. player.jump.height or waves.list.2.count.
         path: String,
@@ -98,7 +98,7 @@ pub fn cmd_config(args: &ProjectArgs, command: ConfigCommand) -> Result<bool> {
                 return Ok(true);
             }
             if hits.is_empty() {
-                println!("no knob matches {query:?}; `mosim config list` shows them all");
+                println!("no knob matches {query:?}; `daichi config list` shows them all");
                 return Ok(true);
             }
             for (_, knob) in hits.iter().take(10) {

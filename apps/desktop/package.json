@@ -1,16 +1,16 @@
 {
-  "name": "@mosim/desktop",
-  "productName": "Mosim",
+  "name": "@daichi/desktop",
+  "productName": "Daichi",
   "version": "0.4.5",
   "private": true,
-  "description": "Mosim: AI game engine editor",
+  "description": "Daichi: AI game engine editor",
   "author": {
-    "name": "Mosim",
-    "email": "maintainers@mosim.dev"
+    "name": "Daichi",
+    "email": "maintainers@daichi.dev"
   },
-  "homepage": "https://github.com/MohsinGito/mosim",
+  "homepage": "https://github.com/MohsinGito/daichi",
   "main": "dist/main/index.js",
-  "desktopName": "mosim-desktop.desktop",
+  "desktopName": "daichi-desktop.desktop",
   "exports": {
     ".": "./dist/main/index.js",
     "./bridge": {

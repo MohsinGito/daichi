@@ -1,12 +1,12 @@
 """Unity characters baked into textures -> Spine 4.0 JSON, atlas and images (0 tokens).
 
-usage: ~/.mosim/research-venv/bin/python -I unity_baked_spine.py --out <dir> [--unity <version>] [--only <word>] <bundle, pack or folder>...
-       (or `mosim ref baked --out <dir> <path>...`)
+usage: ~/.daichi/research-venv/bin/python -I unity_baked_spine.py --out <dir> [--unity <version>] [--only <word>] <bundle, pack or folder>...
+       (or `daichi ref baked --out <dir> <path>...`)
 Use it when a Unity game ships no skeletons for its characters, yet its art has a position texture beside each one
 (`*_position_all`, a material with `_VertexPositionTexture`, folders named "GPU Spine" or "VAT"): the game baked every
 move into a texture so it can draw crowds. One row of that texture is one frame, one pixel is one corner of the
 character's mesh, and a small table on the prefab names the moves and their rows. Each such prefab becomes
-`<out>/<name>/<name>.json` + `<name>.atlas` + `images/`, the folder shape Mosim's rig and Study's player read.
+`<out>/<name>/<name>.json` + `<name>.atlas` + `images/`, the folder shape Daichi's rig and Study's player read.
 What it carries: the mesh cut into its parts (pieces that hang together, in drawing order), each part's corners moved
 frame by frame (30 per second, kept where they bend), parts fading and hiding, the drawing order each move uses, and
 the moves' events. It rests in the first frame of its idle. What it leaves out, and says so: the attach points the table lists per frame, and prefabs whose

@@ -7,10 +7,10 @@ bring into recipes, ask what you can't tell, and keep each decision in one place
 
 Each direction card (Look, UI, Feel, VFX, Animation, and any the game adds; not Pitch, Code, Responsive or Done)
 becomes part of a skill that every session can load: the end of its tab's skill for Animation, UI, Feel and
-Sound (`mosim-animation`…), its own skill `direction-<card>` for the others. Mosim writes it at the start of every session
+Sound (`daichi-animation`…), its own skill `direction-<card>` for the others. Daichi writes it at the start of every session
 from three things you keep current:
 
-1. **The card's `skill:` line** (frontmatter of `.mosim/direction/<card>.md`): the line that makes an agent load
+1. **The card's `skill:` line** (frontmatter of `.daichi/direction/<card>.md`): the line that makes an agent load
    it (in a tab's skill it joins that skill's description). Name the real things this game has: `skill: "Prairie Panic's feel: hits, crits, skill casts, the chest
    opening, the level-up. Load before making or changing any of them."` Each time a direction changes, keep the
    line true to what it now covers.
@@ -19,12 +19,12 @@ from three things you keep current:
 
 Never edit the skill file itself; it is rewritten from these.
 
-A new direction is a new card, `.mosim/direction/<id>.md` (`card: <id>`, `skill:`, a `# Title` and a few
+A new direction is a new card, `.daichi/direction/<id>.md` (`card: <id>`, `skill:`, a `# Title` and a few
 lines). Add one when something the user brings fits no direction (Levels, Story, Camera…).
 
 ## A recipe
 
-One per kind of moment or thing: `.mosim/direction/recipes/<card>/<id>.recipe.json`. The step fields `t`,
+One per kind of moment or thing: `.daichi/direction/recipes/<card>/<id>.recipe.json`. The step fields `t`,
 `duration`, `target` and `label` are a feel layer's, so a recipe and a built moment line up on one timeline.
 
 ```json
@@ -68,26 +68,26 @@ The id comes from the file name and the direction from its folder. Every text fi
 ## What the user brings
 
 What they drop in the ask box at the bottom of Design or Directions is listed in
-`.mosim/direction/brought.json` (`id`, `kind`, `title`, `file` or `text`); clips stay on their machine under `.mosim/local/brought/`. Look at each
-(`mosim show clip:<file>`), put it on the board of the recipe it belongs to with a line on what you did with it,
+`.daichi/direction/brought.json` (`id`, `kind`, `title`, `file` or `text`); clips stay on their machine under `.daichi/local/brought/`. Look at each
+(`daichi show clip:<file>`), put it on the board of the recipe it belongs to with a line on what you did with it,
 work it into the recipe (`examples` can name it as `brought:<id>`; keep the few frames you measured in
-`.mosim/direction/recipes/<card>/<id>/`), and fill in its `direction`, `recipe` and `note` in `brought.json`.
+`.daichi/direction/recipes/<card>/<id>/`), and fill in its `direction`, `recipe` and `note` in `brought.json`.
 
 ## A recipe's board is its page
 
-The board (`recipe:<card>/<id>`, the `mosim-board` skill) is what the user opens for a recipe, so it is where
+The board (`recipe:<card>/<id>`, the `daichi-board` skill) is what the user opens for a recipe, so it is where
 they see and shape it. When you write or change a recipe, lay its board out so the recipe can be seen at a
 glance, the way a release board shows a release: the file is for agents, the board is for the user.
 
 Bring whatever shows it best, from anywhere: the game's own art, screens and mockups (copy them from a
 release or design board, or your own shots of the game), shots, clips and frames from a studied game, the study's
-measured numbers and code or data snippets, a wireframe or a mockup you make (`mosim-mockups`), a generated
-picture (`mosim-art`), palettes and the kit's styles. Mark the target pictures `This is it` and the
+measured numbers and code or data snippets, a wireframe or a mockup you make (`daichi-mockups`), a generated
+picture (`daichi-art`), palettes and the kit's styles. Mark the target pictures `This is it` and the
 ones to avoid `Not like this`, the same pictures the recipe's `examples` name. Group what belongs together,
 link with arrows, and put the rules and numbers beside what they are about as short notes. A few strong
 items beat many weak ones.
 
-Mosim's cards draw from the recipe file and stay current: `steps` and `made` (`"of": "recipe:<card>/<id>"`),
+Daichi's cards draw from the recipe file and stay current: `steps` and `made` (`"of": "recipe:<card>/<id>"`),
 and `show` for a moment. Place the ones that help where they fit in your layout; to change what they say,
 change the file. Options for the user go on the board as a `question` with one to three pictures to tap;
 their questions waiting show on the direction's page too.
@@ -96,15 +96,15 @@ their questions waiting show on the direction's page too.
 
 Write it where it lives, once: change the recipe (its steps, lines or effort) and add a `log` line, or change the
 card. When a new idea goes against an older decision, ask which one stays (a `question` on the recipe's board,
-`mosim board status recipe:<card>/<id>`) instead of keeping both. A one-line lasting taste with no recipe still
-goes through `mosim direction learn <card> "<line>"`.
+`daichi board status recipe:<card>/<id>`) instead of keeping both. A one-line lasting taste with no recipe still
+goes through `daichi direction learn <card> "<line>"`.
 
-A changed recipe has a new version: `mosim recipe list` then shows the moments made from the older one, for the
+A changed recipe has a new version: `daichi recipe list` then shows the moments made from the older one, for the
 user to refresh. Turning a long `full/<card>.md` into recipes is how a game that already has directions gets
 its first ones; the full direction stays as the long background.
 
 ## Building from a recipe
 
 A file built from a recipe names it, the way it names its Scenario: `"recipe": "feel/run-attack"`. A layer made
-for a step says `"step": "cast-ring"`; steps done in plain code are listed in the file's `"steps"`. Mosim notes
+for a step says `"step": "cast-ring"`; steps done in plain code are listed in the file's `"steps"`. Daichi notes
 the recipe's version when your session ends, and shows which steps nothing names yet.

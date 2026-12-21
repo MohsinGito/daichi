@@ -31,7 +31,7 @@ const FULL_SPEED = [
 
 /** Starts Chrome with a throwaway profile; `extra` are flags for this caller. Always muted. */
 function launchChrome(exe, name, extra = []) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `mosim-${name}-`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `daichi-${name}-`));
   const chrome = spawn(
     exe,
     [
@@ -48,7 +48,7 @@ function launchChrome(exe, name, extra = []) {
     ],
     { stdio: "ignore" },
   );
-  // Mosim stops this script with TERM when it runs too long: take Chrome and its profile along.
+  // Daichi stops this script with TERM when it runs too long: take Chrome and its profile along.
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
     process.once(signal, () => {
       chrome.kill("SIGKILL");

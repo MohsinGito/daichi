@@ -34,6 +34,6 @@ loudness: number | null, created: number, finished: number | null,
  */
 save?: ExportSave, 
 /**
- * An agent asked for it (`mosim video export`): Mosim's window renders it on its own.
+ * An agent asked for it (`daichi video export`): Daichi's window renders it on its own.
  */
 agent?: boolean, };

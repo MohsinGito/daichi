@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::json;
 
 use super::*;
@@ -22,7 +22,8 @@ fn png(w: u32, h: u32) -> Vec<u8> {
 fn project() -> (tempfile::TempDir, Project) {
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     (dir, project)
 }
 
@@ -224,7 +225,7 @@ fn a_studio_picture_is_edited_saved_and_kept() {
 
     // Exports land in Studio's exports.
     let out = export(&project, &img, &[("hero@2x.png".to_owned(), png(4, 4))]).unwrap();
-    assert_eq!(out, vec![".mosim/studio/exports/hero@2x.png".to_owned()]);
+    assert_eq!(out, vec![".daichi/studio/exports/hero@2x.png".to_owned()]);
     assert!(export(&project, &img, &[("../x.png".to_owned(), png(4, 4))]).is_err());
     assert!(export(&project, &img, &[("x.png".to_owned(), b"nope".to_vec())]).is_err());
 
@@ -250,7 +251,7 @@ fn an_art_picture_is_opened_saved_and_versioned() {
     std::fs::create_dir_all(base.join("v2")).unwrap();
     std::fs::write(base.join("v1/gem.png"), png(64, 32)).unwrap();
     std::fs::write(base.join("v2/gem.png"), png(32, 64)).unwrap();
-    let img = ".mosim/art/gem/results/v2/gem.png";
+    let img = ".daichi/art/gem/results/v2/gem.png";
     let s = open(&project, img).unwrap();
     assert_eq!((s.doc.width, s.doc.height), (32, 64));
     assert!(s.blocked.is_none());
@@ -263,7 +264,7 @@ fn an_art_picture_is_opened_saved_and_versioned() {
     );
 
     let s = save(&project, img, &png(32, 64), Some("gem-b"), "brighter").unwrap();
-    assert_eq!(s.image, ".mosim/art/gem/results/v3/gem-b.png");
+    assert_eq!(s.image, ".daichi/art/gem/results/v3/gem-b.png");
     assert!(base.join("v3/gem-b.pic.json").is_file());
     assert!(
         crate::art::get(&project, "gem")
@@ -282,7 +283,7 @@ fn a_piece_picture_is_saved_as_the_piece_s_next_picture() {
     std::fs::create_dir_all(char_dir.join("scene/pieces")).unwrap();
     std::fs::write(char_dir.join("body.json"), "{}").unwrap();
     std::fs::write(char_dir.join("scene/pieces/arm.png"), png(40, 20)).unwrap();
-    let img = ".mosim/characters/hero/scene/pieces/arm.png";
+    let img = ".daichi/characters/hero/scene/pieces/arm.png";
     let s = open(&project, img).unwrap();
     assert_eq!((s.doc.width, s.doc.height), (40, 20));
     assert!(s.blocked.is_none());
@@ -302,14 +303,17 @@ fn a_piece_picture_is_saved_as_the_piece_s_next_picture() {
     // Pieces are never saved over: their next picture keeps the document.
     assert!(save(&project, img, &png(30, 20), None, "").is_err());
     let made = save(&project, img, &png(30, 20), Some("arm"), "").unwrap();
-    assert_eq!(made.image, ".mosim/characters/hero/scene/pieces/arm-e1.png");
+    assert_eq!(
+        made.image,
+        ".daichi/characters/hero/scene/pieces/arm-e1.png"
+    );
     assert_eq!(made.doc.width, 30);
     assert!(char_dir.join("scene/pieces/arm-e1.pic.json").is_file());
     // The old picture is as it was.
     assert_eq!(open(&project, img).unwrap().doc.width, 40);
 
     // Not a rigged character, or not a PNG: refused.
-    assert!(open(&project, ".mosim/characters/nobody/x.png").is_err());
+    assert!(open(&project, ".daichi/characters/nobody/x.png").is_err());
 }
 
 #[test]
@@ -587,7 +591,7 @@ fn a_new_design_has_every_size_of_its_format_and_saves_like_a_studio_picture() {
     let (_dir, project) = project();
     let s = create(&project, Some("image-ad"), None, Some("Launch banners")).unwrap();
     assert!(
-        s.image.starts_with(".mosim/studio/launch-banners/"),
+        s.image.starts_with(".daichi/studio/launch-banners/"),
         "{}",
         s.image
     );
@@ -618,7 +622,7 @@ fn a_new_design_has_every_size_of_its_format_and_saves_like_a_studio_picture() {
         Some("Launch banners"),
     )
     .unwrap();
-    assert!(again.image.starts_with(".mosim/studio/launch-banners-2/"));
+    assert!(again.image.starts_with(".daichi/studio/launch-banners-2/"));
     assert!(create(&project, Some("nope"), None, None).is_err());
     assert!(create(&project, Some("icon"), Some("nope"), None).is_err());
 
@@ -629,7 +633,7 @@ fn a_new_design_has_every_size_of_its_format_and_saves_like_a_studio_picture() {
     // No format: an empty picture, one size, nothing on it.
     let empty = create(&project, None, None, None).unwrap();
     assert!(
-        empty.image.starts_with(".mosim/studio/picture/"),
+        empty.image.starts_with(".daichi/studio/picture/"),
         "{}",
         empty.image
     );
@@ -761,7 +765,7 @@ fn the_subject_becomes_the_layer_s_mask() {
     )
     .unwrap();
     assert_eq!(job.by, ai::ART_AGENT);
-    // The art agent saves into the job's folder; Mosim picks it up.
+    // The art agent saves into the job's folder; Daichi picks it up.
     let dir = ai::dir_of(&project, &image, &job.id).unwrap();
     std::fs::write(dir.join("out.png"), half_clear(300, 20)).unwrap();
     let st = ai::finish_from_files(&project, &image, &job.id, None).unwrap();
@@ -894,7 +898,7 @@ fn a_design_work_holds_more_pictures_each_its_own() {
         None,
     )
     .unwrap();
-    assert_eq!(fresh.image, ".mosim/studio/store-shots/store-shots-2.png");
+    assert_eq!(fresh.image, ".daichi/studio/store-shots/store-shots-2.png");
     assert_eq!(fresh.doc.boards.len(), first.doc.boards.len());
 
     // A copy keeps the layers and pixels, not the history.
@@ -907,11 +911,11 @@ fn a_design_work_holds_more_pictures_each_its_own() {
         Some("Boss fight"),
     )
     .unwrap();
-    assert_eq!(copy.image, ".mosim/studio/store-shots/boss-fight.png");
+    assert_eq!(copy.image, ".daichi/studio/store-shots/boss-fight.png");
     assert_eq!(copy.doc.layers, first.doc.layers);
     assert_eq!(copy.steps, Vec::<String>::new());
     let dir = project
-        .resolve(".mosim/studio/store-shots/boss-fight.pic")
+        .resolve(".daichi/studio/store-shots/boss-fight.pic")
         .unwrap();
     assert!(dir.join(format!("{}.blob", blobs[0])).is_file());
 
@@ -967,7 +971,7 @@ fn deleting_a_design_work_takes_its_pictures_and_exports() {
     )
     .unwrap();
     let b = create(&project, Some("store-screenshots"), None, Some("Shots")).unwrap();
-    assert!(b.image.starts_with(".mosim/studio/shots-2/"));
+    assert!(b.image.starts_with(".daichi/studio/shots-2/"));
     // Both works have a picture named `shots`: their exports are told apart by the record.
     export(
         &project,
@@ -983,12 +987,12 @@ fn deleting_a_design_work_takes_its_pictures_and_exports() {
     .unwrap();
     export(&project, &b.image, &[("shots-ipad.png".into(), png(4, 4))]).unwrap();
     // An export from before the record, by a name only this work has.
-    let exports = project.resolve(".mosim/studio/exports").unwrap();
+    let exports = project.resolve(".daichi/studio/exports").unwrap();
     std::fs::write(exports.join("boss@2x.png"), png(4, 4)).unwrap();
     std::fs::write(exports.join("bossy.png"), png(4, 4)).unwrap();
 
     delete_work(&project, "shots").unwrap();
-    assert!(!project.resolve(".mosim/studio/shots").unwrap().exists());
+    assert!(!project.resolve(".daichi/studio/shots").unwrap().exists());
     assert!(!exports.join("shots-iphone.png").exists());
     assert!(!exports.join("boss-iphone.png").exists());
     assert!(!exports.join("boss@2x.png").exists());
@@ -1018,6 +1022,6 @@ fn an_art_picture_in_a_sub_folder_request_opens() {
     let base = art.join("studio/shot/results/v1");
     std::fs::create_dir_all(&base).unwrap();
     std::fs::write(base.join("shot.png"), png(16, 16)).unwrap();
-    let s = open(&project, ".mosim/art/studio/shot/results/v1/shot.png").unwrap();
+    let s = open(&project, ".daichi/art/studio/shot/results/v1/shot.png").unwrap();
     assert_eq!((s.doc.width, s.doc.height), (16, 16));
 }

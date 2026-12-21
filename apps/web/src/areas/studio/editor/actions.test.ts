@@ -30,7 +30,7 @@ import {
 
 const VIDEO = {
   kind: "media" as const,
-  path: ".mosim/studio/captures/run.mp4",
+  path: ".daichi/studio/captures/run.mp4",
   duration: 10_000_000,
 };
 
@@ -126,7 +126,7 @@ describe("clip actions", () => {
   });
   it("freezes inside a clip", () => {
     const d = edit();
-    const after = applyAll(d, freezeOps(d, "a", 1_000_000, ".mosim/studio/imports/still.png"));
+    const after = applyAll(d, freezeOps(d, "a", 1_000_000, ".daichi/studio/imports/still.png"));
     expect(after.tracks[0]?.clips.map((c) => [c.id, c.start, clipEnd(c)])).toEqual([
       ["a", 0, 1_000_000],
       ["c1", 1_000_000, 3_000_000],
@@ -214,7 +214,7 @@ describe("shapes and music", () => {
         track: "a1",
         clip: newClip(
           "m",
-          { kind: "media", path: ".mosim/studio/imports/theme.m4a", duration: 20_000_000 },
+          { kind: "media", path: ".daichi/studio/imports/theme.m4a", duration: 20_000_000 },
           20_000_000,
         ),
       },

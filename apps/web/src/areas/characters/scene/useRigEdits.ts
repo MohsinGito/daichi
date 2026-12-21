@@ -1,4 +1,4 @@
-import type { BodyFile, MoveFile } from "@mosim/runtime/rig";
+import type { BodyFile, MoveFile } from "@daichi/runtime/rig";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { typing } from "@/areas/shared/canvas/CanvasViewport";

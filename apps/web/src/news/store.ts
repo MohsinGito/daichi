@@ -31,7 +31,7 @@ interface News extends Saved {
   look: (session: string, count: number) => void;
 }
 
-const keyOf = (project: string) => `mosim.news.${project}`;
+const keyOf = (project: string) => `daichi.news.${project}`;
 
 /** What was saved before stamps: lists of ids. */
 function byId<T>(saved: unknown, fill: T): Record<string, Record<string, T>> {

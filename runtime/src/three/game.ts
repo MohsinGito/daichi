@@ -1,5 +1,5 @@
 /**
- * `mosim.create(content, { renderer, scene, camera, uiRoot })`: Mosim content in a Three.js game.
+ * `daichi.create(content, { renderer, scene, camera, uiRoot })`: Daichi content in a Three.js game.
  * The same API shape as the Phaser adapter: `ui.open/close`, `actor`, `scene.load`, `moment`,
  * `sound`, `music`, `volume`, `catalog`, `economy`, `config`, `retention`, `scenario`, `watch`, plus `update(dt)` /
  * `run()` for the clock.
@@ -10,7 +10,7 @@ import type { Content } from "../core/content";
 import { affects } from "../core/content";
 import type { JsonObject } from "../core/json";
 import type { RuntimeOptions } from "../core/runtime";
-import { MosimRuntime } from "../core/runtime";
+import { DaichiRuntime } from "../core/runtime";
 import { coverOf, DomUi, layerIn } from "../dom/ui";
 import { Assets } from "./assets";
 import { useCharacters } from "./characters";
@@ -37,14 +37,14 @@ export interface ThreeOptions extends RuntimeOptions {
 
 export type RebuildListener = () => void;
 
-export class MosimThree {
-  readonly runtime: MosimRuntime;
+export class DaichiThree {
+  readonly runtime: DaichiRuntime;
   readonly loop = new Loop();
   readonly assets: Assets;
   readonly sounds: SoundPlayer;
   readonly world: WorldCtx;
   readonly feel: FeelPlayer;
-  /** Set in `?mosim=layout|actor|scene`: what Mosim's stage shows instead of the game. */
+  /** Set in `?daichi=layout|actor|scene`: what Daichi's stage shows instead of the game. */
   readonly stage: Stage | undefined;
   private uiRoot_: HTMLElement | undefined;
   private layers: { game?: HTMLElement; stage?: HTMLElement; fx?: HTMLElement } = {};
@@ -56,10 +56,10 @@ export class MosimThree {
   private quiet = 0;
 
   constructor(
-    content: Content | MosimRuntime,
+    content: Content | DaichiRuntime,
     readonly options: ThreeOptions,
   ) {
-    this.runtime = content instanceof MosimRuntime ? content : new MosimRuntime(content, options);
+    this.runtime = content instanceof DaichiRuntime ? content : new DaichiRuntime(content, options);
     useCharacters();
     this.assets = new Assets(
       () => this.runtime.content,
@@ -87,13 +87,13 @@ export class MosimThree {
       if (game) game.style.display = "none";
       const stage = new Stage(this, options.renderer);
       this.stage = stage;
-      // The game's `mosim.boot.ts` prepares fonts and models first (doc 04).
+      // The game's `daichi.boot.ts` prepares fonts and models first (doc 04).
       const boot = this.runtime.content.boot?.editorBoot;
       if (boot) {
         void Promise.resolve(boot({ engine: "three", game: this, mode }))
           .catch((err: unknown) =>
             this.runtime.warn(
-              `mosim.boot.ts editorBoot failed: ${err instanceof Error ? err.message : String(err)}`,
+              `daichi.boot.ts editorBoot failed: ${err instanceof Error ? err.message : String(err)}`,
               { code: "boot.failed" },
             ),
           )
@@ -103,7 +103,7 @@ export class MosimThree {
       this.loop.start();
     }
     if (import.meta.env.DEV) {
-      (globalThis as { __mosim?: MosimThree }).__mosim = this;
+      (globalThis as { __daichi?: DaichiThree }).__daichi = this;
     }
     if (import.meta.env.DEV && this.runtime.mode.link) {
       void import("./devlink").then((m) => m.connect(this));
@@ -167,7 +167,7 @@ export class MosimThree {
     return this.runtime.retention;
   }
 
-  /** A situation Mosim's "Show me" can jump to (dev only): `scenario("boss", { name }, () => …)`. */
+  /** A situation Daichi's "Show me" can jump to (dev only): `scenario("boss", { name }, () => …)`. */
   scenario(id: string, options: ScenarioOptions, run: () => void): void {
     this.runtime.probes.scenario(id, options, run);
   }
@@ -177,7 +177,7 @@ export class MosimThree {
     this.runtime.probes.onSceneRestart(fn);
   }
 
-  /** A live number Mosim shows next to the knobs (dev only): `watch("air-time", () => t)`. */
+  /** A live number Daichi shows next to the knobs (dev only): `watch("air-time", () => t)`. */
   watch(id: string, read: () => unknown, options?: WatchOptions): void {
     this.runtime.probes.watch(id, read, options);
   }
@@ -304,7 +304,7 @@ export class MosimThree {
       for (const ref of this.actors) {
         const o = ref.deref();
         if (!o) this.actors.delete(ref);
-        else if (data(o).mosimActor) {
+        else if (data(o).daichiActor) {
           fillActor(this.world, o);
           any = true;
         }

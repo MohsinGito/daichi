@@ -211,7 +211,7 @@ const SOURCES: Source[] = [
       useStudioEdits()?.map((e) => ({
         id: e.id,
         name: e.name || "Untitled edit",
-        at: `.mosim/studio/edits/${e.id}/`,
+        at: `.daichi/studio/edits/${e.id}/`,
       })),
     open: openArea("studio"),
   },
@@ -224,7 +224,7 @@ const SOURCES: Source[] = [
       usePlayables()?.map((p) => ({
         id: p.id,
         name: p.doc.name || p.id,
-        at: `.mosim/studio/${p.id}/`,
+        at: `.daichi/studio/${p.id}/`,
       })),
     open: openArea("studio"),
   },

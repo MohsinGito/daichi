@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "game",
   "name": "Game",
   "description": "The game hub: Roadmap, Direction cards, recipes and goldens, and the game's docs.",
@@ -8,17 +8,17 @@
   "icon": "compass",
   "group": "game",
   "owns": [
-    ".mosim/direction/**/*.md",
-    ".mosim/direction/recipes/**/*.recipe.json",
-    ".mosim/direction/goldens.json",
-    ".mosim/direction/brought.json",
-    ".mosim/roadmap.json",
-    ".mosim/releases/*/release.md",
+    ".daichi/direction/**/*.md",
+    ".daichi/direction/recipes/**/*.recipe.json",
+    ".daichi/direction/goldens.json",
+    ".daichi/direction/brought.json",
+    ".daichi/roadmap.json",
+    ".daichi/releases/*/release.md",
     "docs/**/*.md",
-    ".mosim/project.json",
-    ".mosim/skins/*/skin.md",
-    ".mosim/skins/*/look/look.md",
-    ".mosim/skins/game.json"
+    ".daichi/project.json",
+    ".daichi/skins/*/skin.md",
+    ".daichi/skins/*/look/look.md",
+    ".daichi/skins/game.json"
   ],
   "direction": ["pitch", "writing", "done"],
   "jobs": {
@@ -60,7 +60,7 @@
     },
     "ready": {
       "name": "Get the game ready",
-      "description": "Make the whole game show in Mosim by what the player sees, without moving anything out of the game: a Scenario for each screen and popup, then sort what Mosim finds into sections in .mosim/skins/game.json for the Reskin tab.",
+      "description": "Make the whole game show in Daichi by what the player sees, without moving anything out of the game: a Scenario for each screen and popup, then sort what Daichi finds into sections in .daichi/skins/game.json for the Reskin tab.",
       "brief": ["docs"]
     }
   }

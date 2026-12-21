@@ -23,7 +23,7 @@ exit: Array<ChecklistItem>, features: Array<Feature>, notes: string,
  */
 shipped: string | null, 
 /**
- * The reskin it builds (`.mosim/skins/<id>/`, doc 28).
+ * The reskin it builds (`.daichi/skins/<id>/`, doc 28).
  */
 skin: string | null, tasks: Array<Task>, 
 /**

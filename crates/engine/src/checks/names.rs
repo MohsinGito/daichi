@@ -1,12 +1,12 @@
 //! Two files with the same name (doc 29): a game's files are found by name wherever they are, so
 //! the name is the id. Two screens called `shop`, two `wren` characters or two `theme.json` files
-//! mean Mosim (and the game's loader) uses one and quietly skips the other. Each kind has its own
+//! mean Daichi (and the game's loader) uses one and quietly skips the other. Each kind has its own
 //! names: a `wren` character and a `wren` effect don't clash.
 
 use std::collections::BTreeMap;
 
-use mosim_project::Project;
-use mosim_project::content::{ContentKind, classify_owned};
+use daichi_project::Project;
+use daichi_project::content::{ContentKind, classify_owned};
 
 use super::{Issue, Severity};
 
@@ -38,9 +38,9 @@ pub fn findings(owned: &[String], code: &[String]) -> Vec<Issue> {
         }
     }
     for rel in code {
-        if let Some(id) = mosim_index::scenario_id(rel) {
+        if let Some(id) = daichi_index::scenario_id(rel) {
             seen.entry(("Scenarios", id)).or_default().push(rel);
-        } else if let Some(id) = mosim_index::scene_file_id(rel) {
+        } else if let Some(id) = daichi_index::scene_file_id(rel) {
             seen.entry(("scenes", id)).or_default().push(rel);
         }
     }

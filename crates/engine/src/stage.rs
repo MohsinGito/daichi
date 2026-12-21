@@ -1,10 +1,10 @@
-//! What Mosim's own stage needs to draw a scene, actor or screen without the game's dev server:
+//! What Daichi's own stage needs to draw a scene, actor or screen without the game's dev server:
 //! every content file by the name the runtime reads it under, and the folders assets load from.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use mosim_project::{Engine, Project, fsutil};
+use daichi_project::{Engine, Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -114,18 +114,18 @@ mod tests {
     fn reads_content_folder_and_owned_files() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".mosim/content/ui")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/content/ui")).unwrap();
         std::fs::write(
-            root.join(".mosim/project.json"),
-            r#"{"name":"t","engine":"phaser","content":".mosim/content","assets":{"images":"public/assets"}}"#,
+            root.join(".daichi/project.json"),
+            r#"{"name":"t","engine":"phaser","content":".daichi/content","assets":{"images":"public/assets"}}"#,
         )
         .unwrap();
         std::fs::write(
-            root.join(".mosim/content/ui/a.layout.json"),
+            root.join(".daichi/content/ui/a.layout.json"),
             "{\"root\":{}}",
         )
         .unwrap();
-        std::fs::write(root.join(".mosim/content/x.schema.json"), "{}").unwrap();
+        std::fs::write(root.join(".daichi/content/x.schema.json"), "{}").unwrap();
         std::fs::create_dir_all(root.join("src")).unwrap();
         std::fs::write(root.join("src/hero.actor.json"), "{\"root\":{}}").unwrap();
         let project = Project::open(root).unwrap();

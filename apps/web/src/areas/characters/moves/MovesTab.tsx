@@ -26,7 +26,7 @@ import {
   shiftLoop,
   timeOfFrame,
   wrapDeg,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
@@ -1076,7 +1076,7 @@ export function MoveWorkspace({
     [kit.body?.joints],
   );
   const file = characterPath(id, `moves/${entry.name}.move.json`);
-  /** A joint as it drags into Ask Mosim: its own keys in this move, else its place in the body. */
+  /** A joint as it drags into Ask Daichi: its own keys in this move, else its place in the body. */
   const jointRef = useCallback(
     (n: string) => {
       if (own.has(n)) return spotRef(file, `/curves/${n}`);
@@ -2397,7 +2397,7 @@ function useMixes(id: string): Record<string, number> {
   useEffect(() => {
     if (!project) return;
     let live = true;
-    fetch(fileUrl(project, `.mosim/characters/${id}/mixes.json`))
+    fetch(fileUrl(project, `.daichi/characters/${id}/mixes.json`))
       .then((r) => (r.ok ? r.json() : {}))
       .then((m: Record<string, number>) => {
         if (live) setMixes(m && typeof m === "object" ? m : {});
@@ -2653,7 +2653,7 @@ function GhostOptions({
 }
 
 type PanelSide = "left" | "right" | "bottom";
-const PANELS_KEY = "mosim.animate.panels";
+const PANELS_KEY = "daichi.animate.panels";
 
 /** Which panels around the stage are open, kept per machine; the setter flips one. */
 function usePanels(): [Record<PanelSide, boolean>, (side: PanelSide) => void] {
@@ -3215,7 +3215,7 @@ function JointSection({
   character: string;
   /** The rig as shown at this frame. */
   rig: Rig | null;
-  /** What its header drags into Ask Mosim as. */
+  /** What its header drags into Ask Daichi as. */
   drag: string | undefined;
   frame: number;
   /** Its values at this frame (null while the move bakes). */
@@ -3418,7 +3418,7 @@ function PosePanel({
   lean,
   onLean,
 }: {
-  /** What its header drags into Ask Mosim as. */
+  /** What its header drags into Ask Daichi as. */
   drag: string;
   pose: PoseFile;
   /** An in-between: where it sits from the pose before (0) to the one after (1). */

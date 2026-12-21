@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * A shipped rig playing in a game (doc 19, A5): the rig, its player and its beats, shared by the
  * Phaser and Three adapters. Each frame `update(dt)` advances the moves, steps the dangles and

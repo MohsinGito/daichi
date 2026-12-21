@@ -1,20 +1,20 @@
 ---
-name: mosim-content
+name: daichi-content
 description: Load before making or changing anything the user will want to open and adjust by hand: a place, a screen, popup or HUD piece, a character or object that is placed or reused, the game's colours and styles, an effect with a look. Says what content files are and how the game's code uses them.
 ---
 
 # Content
 
-The user opens a scene, a screen, an actor or an effect in Mosim on its own, in an instant, and moves, resizes,
+The user opens a scene, a screen, an actor or an effect in Daichi on its own, in an instant, and moves, resizes,
 recolours and retypes it by hand. That works when the thing is a **content file**: a small JSON file in the game's
-own source that the game reads through its content loader. Mosim draws the file itself with the same loader,
+own source that the game reads through its content loader. Daichi draws the file itself with the same loader,
 without running the game, and edits the same file the game ships, so what the user sees is what players get, and
 their edits cost no tokens.
 
 Content files pay off for what the user will want to touch: places, screens and popups, characters and objects
 that are placed or reused, the kit, effects with a look. Logic stays in code. Something drawn in plain code still
 works and can still be nudged by its literals; it just can't be opened alone. The same goes for a look code adds
-to a file once it's built: Mosim only sees the file.
+to a file once it's built: Daichi only sees the file.
 
 ## Files
 
@@ -29,13 +29,13 @@ Anywhere in the game's source (not `public/`). The file name is the id.
 | `<id>.tuning.json` | numbers the game is tuned by (speeds, health, timers), with words for each | `content.config("player")` |
 | `kit/` | one per game: `colors.json`, `texts.json` (text styles), `fonts.json`, `sizes.json` (design size, spacing, radii, touch size), `slices/<folder>/<id>.slice.json` | `content.theme` |
 
-`mosim content list` shows the ones the game has and where code uses them.
+`daichi content list` shows the ones the game has and where code uses them.
 
 ## The loader
 
-`mosim content add` copies the loader into the game once (`src/content-loader/`; move it if you like). From then
-on it is the game's own code: it imports nothing from Mosim and needs only the game's engine (Phaser or
-Three.js), so the game builds the same without `.mosim/`. `mosim content update` brings a newer copy and keeps
+`daichi content add` copies the loader into the game once (`src/content-loader/`; move it if you like). From then
+on it is the game's own code: it imports nothing from Daichi and needs only the game's engine (Phaser or
+Three.js), so the game builds the same without `.daichi/`. `daichi content update` brings a newer copy and keeps
 files the game changed.
 
 ```ts
@@ -94,7 +94,7 @@ code passes. Colours, text styles and slices are names from the kit.
 }
 ```
 
-- `states` is sample data to look at the screen with (empty, full, longest text): Mosim's state picker shows each.
+- `states` is sample data to look at the screen with (empty, full, longest text): Daichi's state picker shows each.
 - `"actor": "button"` places `button.actor.json`; its `props` fill that actor's `@` values.
 - An image is a path the game serves (`"image": "assets/ui/gem.png"`), loaded when first needed.
 
@@ -144,22 +144,22 @@ The kit is a folder, one file per kind; the folders under `slices/` only arrange
 { "image": "ui/panel.png", "insets": [24, 24, 24, 24] }
 ```
 
-A game with an older one-file `theme.json` keeps working; `mosim content split-kit` moves it into a kit folder.
+A game with an older one-file `theme.json` keeps working; `daichi content split-kit` moves it into a kit folder.
 
 Sound stays in code, beside the call.
 
 ## See it in the game
 
-Opened alone, a file shows by itself on Mosim's stage. To see it where it really appears (a popup three levels in, a
+Opened alone, a file shows by itself on Daichi's stage. To see it where it really appears (a popup three levels in, a
 hit effect in a fight), name a Scenario in `see`: the id of a Scenario that puts the real game in that moment
-(the `mosim-test` skill, Scenarios). The user then gets one button that plays the game up to there with their
-edits in it. Without `see`, Mosim offers the Scenarios whose code reaches the code that uses the file. Something
+(the `daichi-test` skill, Scenarios). The user then gets one button that plays the game up to there with their
+edits in it. Without `see`, Daichi offers the Scenarios whose code reaches the code that uses the file. Something
 on screen from the first frame doesn't need one.
 
 Inside a Scenario the user can also select and adjust what the loader built, and the change is saved to the same
 file.
 
-## What Mosim checks
+## What Daichi checks
 
 Only that each content file parses and matches its format; a broken one would break the game. Whether something
 is a content file or plain code is never checked.

@@ -13,7 +13,7 @@ interface LocationLike {
 
 /**
  * Where to reach the core. Inside Electron the preload bridge provides the sidecar's URL and
- * token; in the browser the core is same-origin (`mosim serve`, or the Vite dev proxy), and a
+ * token; in the browser the core is same-origin (`daichi serve`, or the Vite dev proxy), and a
  * token, if the core was started with one, comes from the page URL (`?token=`).
  */
 export function resolveCoreUrls(
@@ -34,7 +34,7 @@ export function resolveCoreUrls(
   };
 }
 
-export const coreUrls = resolveCoreUrls(window.mosim, window.location);
+export const coreUrls = resolveCoreUrls(window.daichi, window.location);
 
 /** When each project file last changed on disk (topic `project/<id>/files`), by project. */
 const fileVersions = new Map<string, Record<string, number>>();

@@ -9,14 +9,14 @@ import { tabShown, usePreferences } from "@/stores/preferences";
 import { type AreaDef, preloadArea, shownAreas } from "./areas";
 import { useGameTabs } from "./gameTabs";
 
-/** Mosim's fixed sections of the rail. `top` has no label. The game's own tabs follow them. */
+/** Daichi's fixed sections of the rail. `top` has no label. The game's own tabs follow them. */
 const GROUPS: { id: AreaDef["group"]; label?: string }[] = [
   { id: "top" },
   { id: "plan", label: "Plan" },
   { id: "make", label: "Make" },
 ];
 
-const COLLAPSED_KEY = "mosim.rail.collapsed";
+const COLLAPSED_KEY = "daichi.rail.collapsed";
 
 /** Which rail sections the user folded, kept across launches. */
 function useCollapsed() {
@@ -129,8 +129,8 @@ function GroupHeader({
 }
 
 /**
- * The labelled rail on the left: Mosim's fixed tools (Play, Code, Build, then Plan and Make), then
- * the game's own tabs under the headings its `.mosim/tabs.json` gives them (one "Grow" heading
+ * The labelled rail on the left: Daichi's fixed tools (Play, Code, Build, then Plan and Make), then
+ * the game's own tabs under the headings its `.daichi/tabs.json` gives them (one "Grow" heading
  * until it says otherwise). Agents and Settings (`system`) live in the header's right end. Sections fold.
  */
 export function ActivityBar({

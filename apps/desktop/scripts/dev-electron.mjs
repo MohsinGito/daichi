@@ -1,6 +1,6 @@
 // Runs Electron for `npm run dev` (nodemon's exec). On macOS the stock binary is Electron.app, so the
 // Dock, ⌘-Tab and the menu bar say "Electron" with Electron's icon. This clones it
-// once into node_modules/.cache/mosim-dev/Mosim.app with Mosim's name, id and icon, and runs that.
+// once into node_modules/.cache/daichi-dev/Daichi.app with Daichi's name, id and icon, and runs that.
 // Packaged builds get all of this from electron-builder.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -17,8 +17,8 @@ const stock = require("electron");
 function macApp() {
   const source = path.resolve(stock, "../../.."); // …/Electron.app
   const icon = path.join(desktop, "build/icon.png");
-  const dir = path.join(desktop, "node_modules/.cache/mosim-dev");
-  const app = path.join(dir, "Mosim.app");
+  const dir = path.join(desktop, "node_modules/.cache/daichi-dev");
+  const app = path.join(dir, "Daichi.app");
   // The executable keeps its name: Electron sets `app.isPackaged` when it isn't called "Electron".
   const binary = path.join(app, "Contents/MacOS/Electron");
   const stamp = path.join(dir, "stamp");
@@ -38,13 +38,13 @@ function macApp() {
   }
   const plist = path.join(app, "Contents/Info.plist");
   for (const [key, value] of [
-    ["CFBundleName", "Mosim"],
-    ["CFBundleDisplayName", "Mosim"],
-    ["CFBundleIdentifier", "dev.mosim.app.dev"],
+    ["CFBundleName", "Daichi"],
+    ["CFBundleDisplayName", "Daichi"],
+    ["CFBundleIdentifier", "dev.daichi.app.dev"],
   ]) {
     execFileSync("plutil", ["-replace", key, "-string", value, plist]);
   }
-  const iconset = path.join(dir, "Mosim.iconset");
+  const iconset = path.join(dir, "Daichi.iconset");
   fs.mkdirSync(iconset);
   for (const size of [16, 32, 128, 256, 512]) {
     for (const [scale, suffix] of [
@@ -66,7 +66,7 @@ function macApp() {
 }
 
 // The core the sidecar runs, signed so the keychain trusts it across rebuilds (see sign-dev.mjs).
-if (!process.env.MOSIM_CORE_BIN) signDev();
+if (!process.env.DAICHI_CORE_BIN) signDev();
 
 let binary = stock;
 if (process.platform === "darwin") {
@@ -74,7 +74,7 @@ if (process.platform === "darwin") {
     binary = macApp();
   } catch (error) {
     console.error(
-      `[dev-electron] using stock Electron (could not make Mosim.app: ${error.message})`,
+      `[dev-electron] using stock Electron (could not make Daichi.app: ${error.message})`,
     );
   }
 }

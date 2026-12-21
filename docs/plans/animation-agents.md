@@ -12,7 +12,7 @@ This plan makes the agent better at seeing and writing motion. It does not add a
 
 ### What the demo rigs actually are
 
-Measured from the rigs' own Spine files (`~/.mosim/demos/<game>/<id>/rig.json.gz`):
+Measured from the rigs' own Spine files (`~/.daichi/demos/<game>/<id>/rig.json.gz`):
 
 | | joints | pieces | pieces that bend | feet with IK | idle: keys / key frames | hit: key frames | run: key frames |
 |---|---|---|---|---|---|---|---|
@@ -35,32 +35,32 @@ What makes them good:
 
 ### Where our agent breaks today
 
-Checked by running Mosim's own tools on the boarlet and the boar:
+Checked by running Daichi's own tools on the boarlet and the boar:
 
 1. **The test moves could only be waves.** The boarlet's idle and bend came from the rig kit's plan
    (`rig/plan.json` → `moves.waves`, built by `rig/kit/build.py`). Waves give smooth, even swings: no holds,
    no snaps and no poses. That's what the gifs show. The move format can already do pose-to-pose motion, but
    that path wasn't used.
 2. **The agent only sees blurred copies of the pro moves.** Importing a demo (`convert.ts`) samples every frame
-   into straight-line keys (`thinKeys`): the boar's idle reads "100% linear, 330 keys a second". Mosim already
+   into straight-line keys (`thinKeys`): the boar's idle reads "100% linear, 330 keys a second". Daichi already
    has a reader that measures a pro move from its real keys (the boar's idle: "100% eased, 39 keys a second"),
-   but `anim::references` only looks in `.mosim/reference/<source>/anim/spine/export/`, not in `~/.mosim/demos/`.
-3. **The agent can't see small motion.** `mosim show move:` draws the poses, so a move that has only keys and no
+   but `anim::references` only looks in `.daichi/reference/<source>/anim/spine/export/`, not in `~/.daichi/demos/`.
+3. **The agent can't see small motion.** `daichi show move:` draws the poses, so a move that has only keys and no
    poses shows one still frame. `--sheet` gives 12 evenly spaced frames, but a 2° head turn or an ear flick looks
    the same in all 12 (checked on the boarlet idle). The agent can't feel timing from pictures. It reads charts
    well, and there is no chart.
 4. **Every agent writes its own follow-through.** `craft.md` describes the trick (key the base of a chain and let
    each joint follow like a spring), but there is no command for it, so each agent scripts it from scratch or
    skips it.
-5. **Small breaks:** `mosim rig inventory boar-ref` fails because demos sit in game folders
-   (`~/.mosim/demos/<game>/boar-ref`). And bringing a built rig in writes a trimmed render over the
+5. **Small breaks:** `daichi rig inventory boar-ref` fails because demos sit in game folders
+   (`~/.daichi/demos/<game>/boar-ref`). And bringing a built rig in writes a trimmed render over the
    original painting (`convert.ts` yields `master.png`; 1254×1254 became 1160×1153 in the lab), after which
    `rig compose` crashes on the size mismatch.
 
 ### What is already there (keep it, don't rebuild it)
 
 The rig kit already builds two-joint legs with IK targets, chains, autochains and weighted meshes
-(`rigging.md`). `mosim anim new --template quadruped|flyer|serpent` exists. Moves already have poses with
+(`rigging.md`). `daichi anim new --template quadruped|flyer|serpent` exists. Moves already have poses with
 `snap / smooth / hold / linear / bezier` spacing, per-joint `offsets`, `feel.overlap`, and layers of per-joint
 curve keys with their own frames (`keys.ts`: step, smooth, and slopes in and out). Dangles, `measure --vs`,
 `target` and `demos --add` all exist too.
@@ -90,7 +90,7 @@ structure, but their numbers never go into a game.
 works for any demo (`ref:boar-ref/idle_01`). Then `measure --vs`, `target --vs` and the new `--graph --vs`
 all read the pro's real keys. The player, the bake and the move format stay untouched.
 
-**Done when:** `mosim anim measure boarlet idle --vs ref:boar-ref/idle_01` prints the boar's real numbers
+**Done when:** `daichi anim measure boarlet idle --vs ref:boar-ref/idle_01` prints the boar's real numbers
 (mostly eased, about 39 keys a second) beside ours.
 
 **Later, if wanted: imports keep their keys.** Importing a demo would then keep each joint's own keys instead of
@@ -100,7 +100,7 @@ in this plan needs it. `lag` writes a spring's turning points, which today's smo
 
 ### 2. A motion graph
 
-**New:** `mosim show move:<char>/<move> --graph`, plus `--vs <char>/<move>` to put a second move beside it.
+**New:** `daichi show move:<char>/<move> --graph`, plus `--vs <char>/<move>` to put a second move beside it.
 
 - One small chart per chain (body, head, each ear, tail, each leg, each wing): angle over time, one line per
   joint in the chain, keys as dots. A hold shows as a flat line, a snap as a steep drop, an overshoot as a bump
@@ -124,7 +124,7 @@ around (the extremes), not just pose 1. `--sheet` stays evenly spaced. One chang
 
 ### 4. Follow-through as a command
 
-**New:** `mosim anim lag <char> <move> <chain…> [--delay f] [--overshoot k] [--grow k]`.
+**New:** `daichi anim lag <char> <move> <chain…> [--delay f] [--overshoot k] [--grow k]`.
 
 - It reads how the chain's base joint moves in the move (from poses or keys). Then it runs the same spring the
   player uses for dangles down the chain, so each joint arrives later, moves a little further, overshoots and
@@ -135,7 +135,7 @@ around (the extremes), not just pose 1. `--sheet` stays evenly spaced. One chang
 - It writes the result as **keys** in a layer named `lag:<chain>`, keeping only the turning points (a few keys
   per joint, not every frame), as smooth keys. The agent can then see the result in `--graph`, edit it, mute it
   or delete it.
-- Same spring as dangles, so there's one physics in Mosim, not two. The difference: dangles move at play time,
+- Same spring as dangles, so there's one physics in Daichi, not two. The difference: dangles move at play time,
   and lag writes keys a person can tweak.
 
 **Done when:** keying only the boarlet's ear base and running `lag` gives an ear chart shaped like the pro's
@@ -149,7 +149,7 @@ character. Breathing or a steady sway is a layer with a few keys, or a dangle.
 
 This deletes the route that produced the even-wave idles, and the agent has one move format to learn. (Decided:
 yes.) The plan's legs (`"ik": [thigh, shin]`) now become pinned foot handles after `build`, so planted feet come
-from Mosim's own handles instead of baked wave keys.
+from Daichi's own handles instead of baked wave keys.
 
 ### 6. Small fixes found along the way
 
@@ -170,7 +170,7 @@ Short edits only, following the "skills teach purpose and tools" rule:
 - `sections/animation/skill.md` (Moves, Tools): one line each for `--graph` and `lag`, and `ref:<demo>/<move>`
   in the measure line. The rig kit line that says `build` makes "a wave idle" loses those words (point 5).
 - `sections/animation/rigging.md`: remove the Moves paragraph (point 5).
-- `sections/mosim-skill.md`: no change (no tab or panel changes).
+- `sections/daichi-skill.md`: no change (no tab or panel changes).
 
 ## Order
 
@@ -222,7 +222,7 @@ need 50+ pieces cut from one painting, which is mostly art splitting work, so it
 ## Built
 
 - `--graph`: charts are scaled per chain, with the size printed top right; `--vs` takes a character in the project,
-  so a demo comes in first with `mosim anim demos <id> --add`. Pairs take chain numbers or joint names.
+  so a demo comes in first with `daichi anim demos <id> --add`. Pairs take chain numbers or joint names.
 - `lag`: `--delay` is a quarter swing in frames, so it also sets how fast the joint wobbles; an action that is still
   swinging at its end says so.
 - Bringing a kit rig in uses the plan's canvas (the `skeleton` frame) and leaves `master.png` alone.

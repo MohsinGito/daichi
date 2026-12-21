@@ -1,6 +1,6 @@
 [package]
-name = "mosim-cli"
-description = "The `mosim` command-line interface"
+name = "daichi-cli"
+description = "The `daichi` command-line interface"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,17 +9,17 @@ repository.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "mosim"
+name = "daichi"
 path = "src/main.rs"
 
 [dependencies]
-mosim-core.workspace = true
-mosim-project.workspace = true
-mosim-index.workspace = true
-mosim-engine.workspace = true
+daichi-core.workspace = true
+daichi-project.workspace = true
+daichi-index.workspace = true
+daichi-engine.workspace = true
 imagesize.workspace = true
-mosim-intake.workspace = true
-mosim-build.workspace = true
+daichi-intake.workspace = true
+daichi-build.workspace = true
 which.workspace = true
 serde.workspace = true
 serde_json.workspace = true

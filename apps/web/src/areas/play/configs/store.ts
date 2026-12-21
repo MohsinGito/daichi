@@ -1,4 +1,4 @@
-import type { Json, PatchOp, Take } from "@mosim/runtime";
+import type { Json, PatchOp, Take } from "@daichi/runtime";
 import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";

@@ -1,8 +1,8 @@
 //! The Ready card (doc 16, Setup): one row per thing a target needs, each with its fix. Rows
-//! come from the builder, the platform and the common checks, so `mosim build doctor` and the
+//! come from the builder, the platform and the common checks, so `daichi build doctor` and the
 //! Build tab show the same list.
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -100,7 +100,7 @@ pub fn doctor(project: &Project, target: &Target, facts: &CodeFacts) -> Vec<Read
             "builder",
             "Engine",
             ReadyStatus::Error,
-            format!("Mosim has no {:?} builder", target.builder),
+            format!("Daichi has no {:?} builder", target.builder),
         )),
     }
     rows.push(identity_row(target));

@@ -82,7 +82,7 @@ export function VoiceButton() {
   const start = async () => {
     const type = voiceType();
     if (!type) {
-      toast.error("This computer can't record sound Mosim can play back.");
+      toast.error("This computer can't record sound Daichi can play back.");
       return;
     }
     setState("starting");

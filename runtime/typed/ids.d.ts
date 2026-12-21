@@ -1,9 +1,9 @@
-// What a game's `.mosim/types/*.d.ts` declare (the Vite plugin writes them), with narrow ids. The runtime
+// What a game's `.daichi/types/*.d.ts` declare (the Vite plugin writes them), with narrow ids. The runtime
 // ships as source, so a game's `tsc` checks it with these in scope; `tsconfig.typed.json` does the same.
-interface MosimConfigs {
+interface DaichiConfigs {
   player: { speed: number };
 }
-interface MosimIds {
+interface DaichiIds {
   currency: "coins";
   source: "daily";
   sink: "shop";
@@ -13,7 +13,7 @@ interface MosimIds {
   step: "first-win";
   level: "level-1";
 }
-interface MosimContent {
+interface DaichiContent {
   actor: "hero";
   layout: "hud";
   scene: "forest";

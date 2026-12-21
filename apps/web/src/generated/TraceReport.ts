@@ -19,7 +19,7 @@ editable: number,
  */
 computed: number, 
 /**
- * Made by code Mosim couldn't trace to a line.
+ * Made by code Daichi couldn't trace to a line.
  */
 untraced: number, 
 /**

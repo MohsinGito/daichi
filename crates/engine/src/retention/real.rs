@@ -2,15 +2,15 @@
 //! its `retention.events` adapter, the calibration marker, and split tests.
 //!
 //! - **Strips** arrive over the live link (dev) or among adapter events (playtest builds) and are
-//!   kept in `.mosim/local/retention/strips/<player>-<session>/`: `strip.json` and one JPEG per
+//!   kept in `.daichi/local/retention/strips/<player>-<session>/`: `strip.json` and one JPEG per
 //!   frame (served to the tab like replay shots).
-//! - **Events**: `.mosim/adapters/retention.ts` exports `events({ since })`, returning
+//! - **Events**: `.daichi/adapters/retention.ts` exports `events({ since })`, returning
 //!   `{ events, next? }` or a plain array; each event carries its `player`. They land in
-//!   `.mosim/local/retention/real/<player>.jsonl`, apart from dev plays. Mosim hosts nothing.
-//! - **Calibration**: when the user keeps a fit, `.mosim/retention.json` remembers the player count
+//!   `.daichi/local/retention/real/<player>.jsonl`, apart from dev plays. Daichi hosts nothing.
+//! - **Calibration**: when the user keeps a fit, `.daichi/retention.json` remembers the player count
 //!   and a hash of the player and level files; the label says "calibrated on N players" only while
 //!   the files are unchanged.
-//! - **Split tests** live in `.mosim/content/ops/split-tests.json`; the runtime assigns players by
+//! - **Split tests** live in `.daichi/content/ops/split-tests.json`; the runtime assigns players by
 //!   a stable hash and applies the variant's config preset. Applying a winner writes the preset's
 //!   values into the config file (UI only; agents never apply).
 
@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use base64::Engine as _;
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -29,7 +29,7 @@ use crate::error::{Error, Result};
 use crate::util::now_ms;
 
 /// The game's adapter for real players' events.
-pub const ADAPTER: &str = ".mosim/adapters/retention.ts";
+pub const ADAPTER: &str = ".daichi/adapters/retention.ts";
 /// Strips kept; the oldest go first.
 const MAX_STRIPS: usize = 200;
 const MAX_FRAMES: usize = 80;
@@ -104,7 +104,7 @@ pub fn save_strip(project: &Project, player: &str, strip: &Value, origin: &str) 
     let dir = strips_dir(project).join(&id);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| Error::Invalid(e.to_string()))?;
-    let rel_dir = format!(".mosim/local/retention/strips/{id}");
+    let rel_dir = format!(".daichi/local/retention/strips/{id}");
     let mut frames = Vec::new();
     let raw = strip
         .get("frames")
@@ -197,7 +197,7 @@ pub fn clear_strips(project: &Project) -> Result<()> {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RealSource {
-    /// Whether the game has `.mosim/adapters/retention.ts` with an `events` export.
+    /// Whether the game has `.daichi/adapters/retention.ts` with an `events` export.
     pub adapter: bool,
     /// The cursor the next read starts from.
     #[ts(optional)]
@@ -319,7 +319,7 @@ pub fn clear_real(project: &Project) -> Result<()> {
 
 // --- Calibration -------------------------------------------------------------------------------
 
-/// A fit the user kept (`.mosim/retention.json`).
+/// A fit the user kept (`.daichi/retention.json`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Calibrated {
@@ -520,7 +520,8 @@ mod tests {
 
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
         let project = Project::open(dir.path()).unwrap();
         (dir, project)
     }

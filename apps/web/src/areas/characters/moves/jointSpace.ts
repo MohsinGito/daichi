@@ -1,4 +1,4 @@
-import { CH, CHANNELS, type Pt, Rig, wrapDeg } from "@mosim/runtime/rig";
+import { CH, CHANNELS, type Pt, Rig, wrapDeg } from "@daichi/runtime/rig";
 import type { JointEdit } from "./JointGizmo";
 import type { KeyedChannel } from "./keying";
 

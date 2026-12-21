@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use mosim_index::Index;
+use daichi_index::Index;
 
 fn write(root: &Path, rel: &str, text: &str) {
     let path = root.join(rel);
@@ -26,30 +26,30 @@ fn finds_plans_art_and_content_by_id_and_title() {
     let root = dir.path();
     write(
         root,
-        ".mosim/releases/v0-1/release.md",
+        ".daichi/releases/v0-1/release.md",
         "---\nid: v0-1\nname: First fights\n---\n## Features\n### combat · Fight back\n",
     );
     write(
         root,
-        ".mosim/releases/v0-1/tasks/shop-screen.md",
+        ".daichi/releases/v0-1/tasks/shop-screen.md",
         "---\ntitle: Build the shop\nstatus: todo\n---\n",
     );
     write(
         root,
-        ".mosim/art/gem/request.md",
+        ".daichi/art/gem/request.md",
         "---\ntitle: Gem icon\n---\nA gem.\n",
     );
     write(
         root,
-        "mosim/ui/shop.layout.json",
+        "daichi/ui/shop.layout.json",
         r#"{ "root": { "name": "Shop" } }"#,
     );
     write(
         root,
-        "mosim/ops/events.json",
+        "daichi/ops/events.json",
         r#"{ "name": "Event calendar" }"#,
     );
-    let mut index = Index::open_at(root, "mosim", &root.join(".mosim/local/index.db")).unwrap();
+    let mut index = Index::open_at(root, "daichi", &root.join(".daichi/local/index.db")).unwrap();
     index.refresh().unwrap();
 
     assert_eq!(refs(&index, "shop")[..2], ["ui:shop", "task:shop-screen"]);

@@ -1,12 +1,12 @@
-//! Storyboards and compares: items an agent fills with a short list, and Mosim lays out and draws.
+//! Storyboards and compares: items an agent fills with a short list, and Daichi lays out and draws.
 //! The agent says what each panel or option is; where it sits, how big it is and how it looks are
-//! Mosim's, the same in every game. Sizes here match the UI's (`board/views.ts`).
+//! Daichi's, the same in every game. Sizes here match the UI's (`board/views.ts`).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

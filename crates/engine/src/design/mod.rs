@@ -2,7 +2,7 @@
 //! writes it down.
 //!
 //! The design board is a board like any other ([`crate::board`], key `design`, in
-//! `.mosim/design/board/`): the agent draws the game on it as a map with notes, mockups, pictures,
+//! `.daichi/design/board/`): the agent draws the game on it as a map with notes, mockups, pictures,
 //! arrows and named groups, and the user points, comments and taps choices as on every board.
 //! "This is my game" starts the docs job, which writes the docs and the Direction from the board;
 //! the board's `planned.json` then remembers what they were written from, so later changes show as
@@ -15,7 +15,7 @@ pub mod mark;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -30,13 +30,13 @@ pub const SECTION: &str = "design";
 pub const BOARD_JOB: &str = "board";
 pub const DOCS_JOB: &str = "docs";
 
-/// Where Design's files are (`.mosim/design/`).
+/// Where Design's files are (`.daichi/design/`).
 #[must_use]
 pub fn dir(project: &Project) -> PathBuf {
     project.meta_dir().join("design")
 }
 
-/// The design board's folder (`.mosim/design/board/`).
+/// The design board's folder (`.daichi/design/board/`).
 #[must_use]
 pub fn board_dir(project: &Project) -> PathBuf {
     project.root().join(board::DESIGN_BOARD)
@@ -134,7 +134,7 @@ pub fn state(project: &Project) -> DesignState {
 #[must_use]
 pub fn board_task(project: &Project, words: &str, art: bool) -> String {
     let mut out = format!(
-        "Draw this game on the design board (`{}/`, key `{}`) so the user can see the game before anyone writes it down. Load the `mosim-design` skill first: it says what the board is for, and its `board.md` guide how to draw the game on it.\n",
+        "Draw this game on the design board (`{}/`, key `{}`) so the user can see the game before anyone writes it down. Load the `daichi-design` skill first: it says what the board is for, and its `board.md` guide how to draw the game on it.\n",
         board::DESIGN_BOARD,
         board::DESIGN
     );
@@ -151,7 +151,7 @@ pub fn board_task(project: &Project, words: &str, art: bool) -> String {
         out.push_str("None studied yet.\n");
     } else {
         for id in &refs {
-            let _ = writeln!(out, "- `.mosim/reference/{id}/`");
+            let _ = writeln!(out, "- `.daichi/reference/{id}/`");
         }
         out.push_str("\nThe user studied these to make a game like them, so the board's look starts from theirs, unless they asked for a different look.\n");
     }
@@ -171,7 +171,7 @@ pub fn board_task(project: &Project, words: &str, art: bool) -> String {
         out.push_str("\n## Where the board stands\n\n");
         out.push_str(&board::status(&board));
     }
-    out.push_str("\nWhen there is something worth showing, end your turn: the user looks at the board in Mosim, and what they say comes back here.\n");
+    out.push_str("\nWhen there is something worth showing, end your turn: the user looks at the board in Daichi, and what they say comes back here.\n");
     out
 }
 
@@ -207,12 +207,12 @@ pub fn docs_task(project: &Project) -> String {
     let update = board.planned;
     let mut out = if update {
         format!(
-            "The user changed the design board (`{}/`) since the docs were written from it, and wants the docs to follow. Load the `mosim-design` skill first; its `docs.md` guide says how. Update the docs, the Direction and its recipes for what changed; leave the rest as it is.\n\n## What changed\n\n",
+            "The user changed the design board (`{}/`) since the docs were written from it, and wants the docs to follow. Load the `daichi-design` skill first; its `docs.md` guide says how. Update the docs, the Direction and its recipes for what changed; leave the rest as it is.\n\n## What changed\n\n",
             board::DESIGN_BOARD
         )
     } else {
         format!(
-            "The user said \"This is my game\" on the design board (`{}/`). Write the game's docs in `docs/`, then the Direction and its recipes, from it. Load the `mosim-design` skill first; its `docs.md` guide says how.\n\n## The board\n\n",
+            "The user said \"This is my game\" on the design board (`{}/`). Write the game's docs in `docs/`, then the Direction and its recipes, from it. Load the `daichi-design` skill first; its `docs.md` guide says how.\n\n## The board\n\n",
             board::DESIGN_BOARD
         )
     };
@@ -230,7 +230,7 @@ pub fn docs_task(project: &Project) -> String {
     }
     let _ = writeln!(
         out,
-        "\n`mosim board status {}` gives a picture of the whole board; `mosim show board:{}/<item>` draws a mockup.",
+        "\n`daichi board status {}` gives a picture of the whole board; `daichi show board:{}/<item>` draws a mockup.",
         board::DESIGN,
         board::DESIGN
     );
@@ -238,7 +238,7 @@ pub fn docs_task(project: &Project) -> String {
     if !refs.is_empty() {
         out.push_str("\n## References\n\n");
         for id in &refs {
-            let _ = writeln!(out, "- `.mosim/reference/{id}/`");
+            let _ = writeln!(out, "- `.daichi/reference/{id}/`");
         }
     }
     let _ = crate::direction::ensure_default_cards(project);
@@ -254,12 +254,12 @@ pub fn docs_task(project: &Project) -> String {
         }
     }
     out.push_str(
-        "\nThen run `mosim done`. `mosim check` shows what is broken in the data you wrote.\n",
+        "\nThen run `daichi done`. `daichi check` shows what is broken in the data you wrote.\n",
     );
     out
 }
 
-/// Folders in `.mosim/reference/`.
+/// Folders in `.daichi/reference/`.
 fn reference_ids(project: &Project) -> Vec<String> {
     let mut out: Vec<String> = std::fs::read_dir(project.meta_dir().join("reference"))
         .into_iter()

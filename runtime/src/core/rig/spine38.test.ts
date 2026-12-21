@@ -1,8 +1,8 @@
 /**
- * Spine 3.8 fixtures (doc 19, engine split): the 21 learning samples posed by Mosim match the numbers
+ * Spine 3.8 fixtures (doc 19, engine split): the 21 learning samples posed by Daichi match the numbers
  * Spine's own 3.8 runtime gave for every move at 6 times (bones, shown looks, colours, draw order,
  * picture corners, dark tints). The numbers were dumped by the oracle outside the repo
- * (`~/.mosim/spine-oracle/v38/run.mjs dump`) and stored next to the samples, so this test needs
+ * (`~/.daichi/spine-oracle/v38/run.mjs dump`) and stored next to the samples, so this test needs
  * no oracle. Skipped when the learning folder is not there. Joints moved by paths (power 7) are
  * compared too.
  */
@@ -68,7 +68,7 @@ const unit = (image: string): Region => ({
   pageH: 1,
 });
 
-/** Differences between Mosim's pose and Spine's numbers for one sample. */
+/** Differences between Daichi's pose and Spine's numbers for one sample. */
 function differences(file: string, name: string, oracle: Oracle[string]): string[] {
   const data = fromSpineJson(JSON.parse(readFileSync(file, "utf8")), name);
   const rig = new Rig(data);

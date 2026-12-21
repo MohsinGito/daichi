@@ -1,4 +1,4 @@
-import type { Pt } from "@mosim/runtime/rig";
+import type { Pt } from "@daichi/runtime/rig";
 import { cn } from "@/lib/utils";
 import { partName } from "../animate/words";
 

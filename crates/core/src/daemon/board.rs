@@ -6,11 +6,11 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 
 use base64::Engine as _;
-use mosim_engine::board::{self, Board, Item};
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::prompts;
-use mosim_engine::releases::{self, ReleaseStatus};
-use mosim_engine::sessions::SessionRecord;
+use daichi_engine::board::{self, Board, Item};
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::prompts;
+use daichi_engine::releases::{self, ReleaseStatus};
+use daichi_engine::sessions::SessionRecord;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -49,7 +49,7 @@ pub struct BoardItemParams {
     pub id: String,
 }
 
-/// `board.move`: where the user put an item (unset: back to Mosim's placing).
+/// `board.move`: where the user put an item (unset: back to Daichi's placing).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export, optional_fields)]
 pub struct BoardMoveParams {
@@ -137,7 +137,7 @@ impl Daemon {
                 self.publish_parts(&handle, &["design", format!("board/{key}").as_str()])
                     .await;
             }
-        } else if key.starts_with(mosim_engine::recipes::PREFIX) {
+        } else if key.starts_with(daichi_engine::recipes::PREFIX) {
             // A recipe's board: its open questions show on its direction's page too.
             if let Ok(handle) = self.project(project_id) {
                 self.publish_parts(&handle, &["direction", format!("board/{key}").as_str()])
@@ -380,7 +380,7 @@ impl Daemon {
             // The design board: what the user said goes to the design session (one starts when
             // none is open), with what they pointed at.
             let mut text = format!(
-                "The user changed the design board (`{}/`) or wants you to look at it again (`mosim board status {}`)",
+                "The user changed the design board (`{}/`) or wants you to look at it again (`daichi board status {}`)",
                 board.dir,
                 board::DESIGN
             );
@@ -395,7 +395,7 @@ impl Daemon {
             let session = self.tell_design_board(&handle, &text).await?;
             return Ok(BoardSent { session });
         }
-        if let Some(key) = params.board.strip_prefix(mosim_engine::recipes::PREFIX) {
+        if let Some(key) = params.board.strip_prefix(daichi_engine::recipes::PREFIX) {
             // A recipe's board: to the recipe's own session (one starts when none is open).
             let session = self
                 .tell_recipe_board(&params.project, key, &board.dir, words, pointing.as_deref())
@@ -407,9 +407,9 @@ impl Daemon {
             // board goes along out of sight. The agent keeps track of what it has seen.
             let context = format!(
                 "The user wants you to look at the board you share with them (`{dir}/`). \
-                 `mosim board status {id}` gives a picture of the whole board (look at it) and \
+                 `daichi board status {id}` gives a picture of the whole board (look at it) and \
                  its items in reading order with what overlaps what, and says what's new, \
-                 edited, moved or removed since you last looked (the `mosim-board` skill says \
+                 edited, moved or removed since you last looked (the `daichi-board` skill says \
                  how boards work). Take in what changed (the whole board the first time) and \
                  carry on the conversation with it in mind.",
                 dir = board.dir,
@@ -437,7 +437,7 @@ impl Daemon {
             });
         }
         let mut text = format!(
-            "The user changed the plan board (`{}/`). Look at it again (`mosim board status {}`; the `mosim-board` skill says how to add to it)",
+            "The user changed the plan board (`{}/`). Look at it again (`daichi board status {}`; the `daichi-board` skill says how to add to it)",
             board.dir, params.board
         );
         if let Some(w) = words {

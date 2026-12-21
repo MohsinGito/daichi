@@ -14,7 +14,7 @@ link, decoded in Rust and appended to a file (`runtime/src/core/capture.ts`, `cr
 clip only exists after the last piece arrives. There is no editor at all.
 
 Goal: recording that is ready the instant you press Stop, and an editor that feels like a native pro app while
-Mosim stays small. **Performance is the first requirement, not a polish step.**
+Daichi stays small. **Performance is the first requirement, not a polish step.**
 
 ## What the user sees
 
@@ -37,7 +37,7 @@ Mosim stays small. **Performance is the first requirement, not a polish step.**
 
 1. **Never decode or encode video on the CPU in JS, and never in Rust.** All video decode/encode goes through
    **WebCodecs** (`VideoDecoder`/`VideoEncoder`), which uses the machine's hardware video chip (VideoToolbox on
-   macOS, Media Foundation on Windows). This is the single biggest reason Mosim stays light: **no ffmpeg, no
+   macOS, Media Foundation on Windows). This is the single biggest reason Daichi stays light: **no ffmpeg, no
    bundled codec libraries**, no native FFI (our Rust forbids `unsafe`).
 2. **Rust owns the disk, the document and the heavy non-pixel work**: file I/O, MP4 demux/mux, the media index,
    audio decode/analysis (pure Rust), caches, the edit document, undo history, export jobs and checks.
@@ -52,7 +52,7 @@ Mosim stays small. **Performance is the first requirement, not a polish step.**
 7. **Do the work once.** Probes, thumbnails, waveform peaks, beat grids, loudness and proxies are computed once
    per file (keyed by content hash) and cached on disk.
 8. **Lazy everything.** The editor is a separate code chunk loaded on first open; the core does no Studio work
-   until Studio is used. Mosim's idle memory and start time don't change.
+   until Studio is used. Daichi's idle memory and start time don't change.
 9. **Measure, don't guess.** Each phase ends with the benchmark numbers below, run on fixture media, recorded in
    the PR. A phase is not done if a budget regresses.
 
@@ -92,10 +92,10 @@ Mosim stays small. **Performance is the first requirement, not a polish step.**
 
 ## Files on disk
 
-Everything stays in `.mosim/` (Mosim never writes elsewhere in the project):
+Everything stays in `.daichi/` (Daichi never writes elsewhere in the project):
 
 ```
-.mosim/studio/
+.daichi/studio/
   media/<name>.mp4             recordings (fragmented MP4, H.264 + AAC) and imports
   media/<name>.marks.json      marked moments from the game (events, manual marks)
   media/<name>.focus.bin       hero/camera position per frame (for smart reframe)
@@ -105,7 +105,7 @@ Everything stays in `.mosim/` (Mosim never writes elsewhere in the project):
 ```
 
 Derived data (thumbnails, peaks, beat grids, loudness, proxies, sample indexes) lives in the **app cache**
-(`dirs::cache_dir()/Mosim/media/<content-hash>/`), not in the project, so repos stay small. It's rebuilt on
+(`dirs::cache_dir()/Daichi/media/<content-hash>/`), not in the project, so repos stay small. It's rebuilt on
 demand if deleted.
 
 ## Phase 1: recording that's ready at Stop
@@ -142,7 +142,7 @@ Replaces `MediaRecorder` + base64 pieces. Matches `studio-record.html`.
 - New link message types and RPCs (one line each in `rpc.rs` + handler): `studio.recordSettings`,
   `studio.saveReplay`. Settings are plain `TS` types.
 
-**Recording settings** (per project, `.mosim/studio/settings.json`): size (game size/720p/1080p/1440p/4K), fps
+**Recording settings** (per project, `.daichi/studio/settings.json`): size (game size/720p/1080p/1440p/4K), fps
 (30/60/120), quality (Light/Good/Best/For editing = bitrate presets), shape (16:9, 9:16, both), clean picture,
 never drop a frame, sound tracks, countdown, replay length, new clip per scene, auto marks, shortcuts.
 
@@ -167,7 +167,7 @@ Measured:
 
 Not built in Phase 1: the mockup's other sources (scenario take, trailer camera, phone, whole screen), face
 camera, microphone, separate music/effects tracks, and keyboard shortcuts. "Hide game buttons and score" hides
-the game's Mosim layouts only; Three.js games get frames, sound and moments but no loop hold, clean picture or
+the game's Daichi layouts only; Three.js games get frames, sound and moments but no loop hold, clean picture or
 focus.
 
 ## Phase 2: one Studio tab, Edit, and the media layer
@@ -193,7 +193,7 @@ focus.
 
 **Built** (2026-11-25): one library (`apps/web/src/areas/studio/StudioArea.tsx`, `Library.tsx`, `items.ts`)
 grouped Made in Studio / Recorded in Play / Imported, filters All · Videos · Pictures · Sounds, search, Record,
-Import (button or drop; `PUT /studio-import/<project>` → `.mosim/studio/imports/`), hover Edit/Open with
+Import (button or drop; `PUT /studio-import/<project>` → `.daichi/studio/imports/`), hover Edit/Open with
 Rename, Show in folder, Delete (sidecars too). Open files are tabs (route `studio/<picture|video|sound>/<path>`,
 kept per project). Pictures open in the picture editor and save in place or as a new picture
 (`studio.savePicture`); videos and sounds open in a player with their details and marked moments. Store
@@ -208,7 +208,7 @@ only isomp4, aac, mp3, wav, pcm, flac, vorbis, ogg, mkv), `peaks.rs` (min/max pe
 binary `peaks.bin`), `beats.rs` (spectral-flux onsets, tempo by autocorrelation, beat grid by dynamic
 programming, strong hits), `webm.rs` (WebM/MKV length, size, frame rate from the headers). Loudness reuses
 Phase 5's meter. `crates/engine/src/studio/analysis.rs`: the content key (SHA-256 of the length and three
-1 MB samples), the app cache (`<cache>/Mosim/media/<key>/`, `MOSIM_MEDIA_CACHE` overrides), one decode for
+1 MB samples), the app cache (`<cache>/Daichi/media/<key>/`, `DAICHI_MEDIA_CACHE` overrides), one decode for
 peaks + loudness + beats + hits, started in the background after a recording, a saved replay or an import,
 and `studio.mediaAnalysis`. Sounds the browser can't read straight (MP3, Ogg, FLAC, WAV) are decoded once to
 16-bit samples in the cache and indexed as `pcm-s16`, so game music in any of those formats plays and
@@ -265,7 +265,7 @@ editor JS chunk < 300 KB gzip; idle memory with the editor closed unchanged.
 
 **Built** (2026-11-25): `crates/media/src/index.rs` (sample index of plain and fragmented MP4/MOV:
 codec string, decoder description, byte offset, size, times, key frames; edit lists honoured),
-`crates/engine/src/studio/edit.rs` (document, 17 ops, validation, undo/redo kept while Mosim runs, saved
+`crates/engine/src/studio/edit.rs` (document, 17 ops, validation, undo/redo kept while Daichi runs, saved
 on every op), 30 golden fixtures in `schemas/studio-ops/` run by both suites, RPCs `studio.mediaIndex`,
 `studio.edits`, `studio.edit`, `studio.editCreate`, `studio.editApply`, `studio.editUndo`,
 `studio.editDelete`, part `studioEdits`. Engine in `apps/web/src/areas/studio/engine/`: `ops.ts` (mirror),
@@ -301,7 +301,7 @@ playhead moves paused, and the original once it rests 250 ms. A 150 s 720p clip'
 Not built in Phase 3: sample indexes in the disk cache (they're kept in memory; reading one takes about
 1.5 ms), `npm run bench:studio` (numbers above come from a CDP script), and pitch-kept speed changes
 (sound at other speeds is resampled, so pitch moves). Not measured: the M1 MacBook Air floor, editor
-open time, idle memory with the editor closed. Undo history is lost when Mosim restarts.
+open time, idle memory with the editor closed. Undo history is lost when Daichi restarts.
 
 ## Phase 4: the simple editor (the mockup)
 
@@ -399,7 +399,7 @@ one quiet for 90 s is marked stopped), RPCs `studio.exportPlan`, `studio.exportS
 (the mix, measured as it streams in). Editor: `engine/export.worker.ts` renders offline frame by frame
 (WebGL2 compositor → hardware `VideoEncoder`, H.264 High at the lowest level that fits; key frame every
 half second), mixes the sound offline with the live mixer's code (`engine/mix.ts`, `offline.ts`), evens it
-to −14 LUFS (Mosim's setting) with a −1 dB peak limiter, encodes AAC (Opus where AAC is missing), and
+to −14 LUFS (Daichi's setting) with a −1 dB peak limiter, encodes AAC (Opus where AAC is missing), and
 streams chunks to the core; `engine/reframe.ts` is smart reframe (fitted pictures re-fit the new shape;
 with Fill, pictures that filled the edit fill the new frame and recordings with a `focus.bin` slide to keep
 the hero in view, as `transform.x/y` keys every 0.25 s; stickers and titles keep their place and share of
@@ -531,7 +531,7 @@ Measured (this Mac, headless Chrome for Testing 1243 over CDP, sound muted):
 | Mixer in the `AudioWorklet`: plain, panned, EQ, compressor, reverb, gate | runs; plain and gate-only give the sound back unchanged (RMS 0.3536 of a 0.5 sine) | `OfflineAudioContext` render |
 | Mixer cost: 4 channels with EQ, compressor and reverb, 2 clips cleaned, 1 ducked | 0.066 ms per 128-frame block (2.5% of real time) | `performance.now()` |
 | Noise removal on steady hiss | −9 dB or more once the floor is learned (about a second); words on and off kept within −2 dB | `mix.test.ts` |
-| A recorded take (fake microphone) | MP4, AAC 48 kHz mono, read by Mosim's sample index (93 samples, 1.98 s) | `mosim_media::index` |
+| A recorded take (fake microphone) | MP4, AAC 48 kHz mono, read by Daichi's sample index (93 samples, 1.98 s) | `daichi_media::index` |
 | Mixer and voice panels | render, meters follow the reports, Reset sends one `setTrack` | rendered in the page |
 
 Not built in items 6–8: solo buttons, meters while paused, per-clip effects on sound beyond
@@ -547,7 +547,7 @@ voice clean-up on real speech, the M1 MacBook Air floor.
 
 Not started (2026-11-25).
 
-- The edit document and ops are the agent's tools (CLI `mosim studio edit …` + skill). The agent reads
+- The edit document and ops are the agent's tools (CLI `daichi studio edit …` + skill). The agent reads
   `marks.json`, beat grids and loudness from the cache, so **Make a cut** is cheap: pick marked moments, cut on
   beats, add titles from the game's text, captions, end card. The user tweaks the result like any edit.
 - Captions: speech-to-text is a **paid provider plugin** (never a real paid CLI in tests; use a fake via
@@ -573,7 +573,7 @@ Not started (2026-11-25).
 | GPU frame cache | ≤ 512 MB (configurable) |
 | Added Rust binary size | < 3 MB |
 | Editor JS chunk | < 300 KB gzip |
-| Mosim idle memory with Studio unused | unchanged |
+| Daichi idle memory with Studio unused | unchanged |
 
 A dev-only perf HUD in the editor shows fps, dropped frames, decode queue, cache use and GPU time per frame.
 
@@ -593,4 +593,4 @@ A dev-only perf HUD in the editor shows fps, dropped frames, decode queue, cache
 
 - No ffmpeg or other bundled codecs, no native FFI, no `unsafe`.
 - No cloud rendering; everything runs on the user's machine.
-- No Unity, Godot or Cocos anything; Studio records the web games Mosim builds.
+- No Unity, Godot or Cocos anything; Studio records the web games Daichi builds.

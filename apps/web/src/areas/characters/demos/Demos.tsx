@@ -1,4 +1,4 @@
-import { Rig, RigPlayer } from "@mosim/runtime/rig";
+import { Rig, RigPlayer } from "@daichi/runtime/rig";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { dragRef } from "@/data/attach";
@@ -158,7 +158,7 @@ function DemoCard({ demo }: { demo: Demo }) {
           <Reel source={source} loaded={loaded} look={look} />
         ) : error ? (
           <p className="grid h-full place-items-center p-8 text-center text-sm text-muted">
-            Couldn't load the preview ({error}). Restart Mosim, then open Demos again.
+            Couldn't load the preview ({error}). Restart Daichi, then open Demos again.
           </p>
         ) : thumbFailed ? (
           <span className="grid h-full place-items-center">
@@ -306,7 +306,7 @@ function DemoTile({ demo }: { demo: Demo }) {
 }
 
 /** Games picked in the gallery (none: every game), kept between visits. */
-const GAMES_KEY = "mosim.demos.games";
+const GAMES_KEY = "daichi.demos.games";
 /** What a pack with no game folder is listed under. */
 const NO_GAME = "Other";
 const gameOf = (d: Demo) => d.game || NO_GAME;
@@ -374,7 +374,7 @@ type Row =
   | { kind: "tiles"; demos: Demo[] }
   | { kind: "none" };
 
-/** Characters → Demos: what Mosim's animation can do, without touching the user's characters. */
+/** Characters → Demos: what Daichi's animation can do, without touching the user's characters. */
 export function DemosGallery({ query }: { query: string }) {
   const demos = useDemos();
   const [pickedGames, setPickedGames] = usePickedGames();
@@ -416,11 +416,11 @@ export function DemosGallery({ query }: { query: string }) {
             <Skeleton lines={8} />
           ) : demos.error ? (
             <EmptyState art="figure" title="Couldn't list the demos" compact>
-              {demos.error.message}. Restart Mosim, then open Demos again.
+              {demos.error.message}. Restart Daichi, then open Demos again.
             </EmptyState>
           ) : (
             <EmptyState art="figure" title="No demos on this machine" compact>
-              Build packs into ~/.mosim/demos with runtime/scripts/demo-pack.ts (--auto for every
+              Build packs into ~/.daichi/demos with runtime/scripts/demo-pack.ts (--auto for every
               reference rig), then open Demos again.
             </EmptyState>
           )}

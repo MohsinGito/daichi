@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "release",
   "name": "Releases",
   "description": "Releases: plan a release into tasks, build each task in one session, check and review it.",
@@ -8,9 +8,9 @@
   "icon": "kanban",
   "group": "releases",
   "owns": [
-    ".mosim/releases/*/release.md",
-    ".mosim/releases/*/tasks/*.md",
-    ".mosim/releases/*/plan/**"
+    ".daichi/releases/*/release.md",
+    ".daichi/releases/*/tasks/*.md",
+    ".daichi/releases/*/plan/**"
   ],
   "direction": [
     "done",

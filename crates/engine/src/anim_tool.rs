@@ -1,6 +1,6 @@
 //! The animation tool (doc 19, A4/A5): render contact sheets, solve a pose, lint, measure and
 //! bake rigged characters. It is the runtime's own rig core (`runtime/src/anim/main.ts`) bundled
-//! into `anim-tool.js` by `npm run build:lint -w @mosim/runtime` and run under `node`, like the
+//! into `anim-tool.js` by `npm run build:lint -w @daichi/runtime` and run under `node`, like the
 //! layout lint, so pictures, checks and the shipped rig match what the game plays exactly. The
 //! move checks and our moves' timing numbers are judged in Rust (`rig::lint`, `rig::measure`)
 //! from what the player bakes.
@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ts_rs::TS;
@@ -98,14 +98,14 @@ fn character_dir(project: &Project, id: &str) -> PathBuf {
     project.meta_dir().join("characters").join(id)
 }
 
-/// Where renders go: `.mosim/local/anim/<id>/`.
+/// Where renders go: `.daichi/local/anim/<id>/`.
 #[must_use]
 pub fn render_dir(project: &Project, id: &str) -> PathBuf {
     project.local_dir().join("anim").join(id)
 }
 
 /// The game's copy of a rigged character, `<id>.rig.json`: in the content folder for a game on
-/// `@mosim/runtime`, else among the game's own files ([`crate::game_rig`]).
+/// `@daichi/runtime`, else among the game's own files ([`crate::game_rig`]).
 #[must_use]
 pub fn shipped_rig_path(project: &Project, id: &str) -> PathBuf {
     crate::game_rig::path(project, id)
@@ -116,14 +116,14 @@ fn template_of(project: &Project, id: &str) -> Result<Value> {
 }
 
 fn template_in(dir: &Path, id: &str) -> Result<Value> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!(
             "{id:?} is not a valid character id"
         )));
     }
-    let body: Value = mosim_project::fsutil::read_json(&dir.join("body.json")).map_err(|_| {
+    let body: Value = daichi_project::fsutil::read_json(&dir.join("body.json")).map_err(|_| {
         Error::NotFound(format!(
-            "rigged character {id} (no .mosim/characters/{id}/body.json)"
+            "rigged character {id} (no .daichi/characters/{id}/body.json)"
         ))
     })?;
     let template = body
@@ -200,7 +200,7 @@ pub fn import_rig(project: &Project, id: &str, keep_scene: bool) -> Result<Value
 /// changed file is saved (checked) and the game's copy follows. Returns the moves that changed.
 pub fn joint(project: &Project, id: &str, name: &str, to: Option<&str>) -> Result<Vec<String>> {
     let body: Value =
-        mosim_project::fsutil::read_json(&character_dir(project, id).join("body.json"))
+        daichi_project::fsutil::read_json(&character_dir(project, id).join("body.json"))
             .map_err(|_| Error::NotFound(format!("rigged character {id} (no body.json)")))?;
     let has = |n: &str| {
         body["joints"]
@@ -249,7 +249,7 @@ pub fn joint(project: &Project, id: &str, name: &str, to: Option<&str>) -> Resul
 }
 
 /// Draws every frame of a move at 1:1 on the body's canvas into `rig/film/<move>/f0000.png`…,
-/// with Mosim's own renderer (what the game plays), for close-up review.
+/// with Daichi's own renderer (what the game plays), for close-up review.
 pub fn film(project: &Project, id: &str, name: &str) -> Result<Value> {
     let out = crate::rig::kit::character_dir(project, id)?
         .join("rig")
@@ -305,10 +305,10 @@ fn decode<T: serde::de::DeserializeOwned>(v: Value) -> Result<T> {
 }
 
 fn ensure_dir(path: &Path) -> Result<()> {
-    std::fs::create_dir_all(path).map_err(|e| mosim_project::Error::io(path, e).into())
+    std::fs::create_dir_all(path).map_err(|e| daichi_project::Error::io(path, e).into())
 }
 
-/// Renders a move to `out` (default `.mosim/local/anim/<id>/<move>-<mode>.png`).
+/// Renders a move to `out` (default `.daichi/local/anim/<id>/<move>-<mode>.png`).
 pub fn render(
     project: &Project,
     id: &str,
@@ -389,7 +389,7 @@ pub fn lint(project: &Project, id: &str, name: Option<&str>) -> Result<Vec<AnimI
     // The builder's own checks on what the body adds (handles, follows, masks, shapes).
     if name.is_none() {
         let body: Value =
-            mosim_project::fsutil::read_json(&character_dir(project, id).join("body.json"))
+            daichi_project::fsutil::read_json(&character_dir(project, id).join("body.json"))
                 .unwrap_or(Value::Null);
         issues.extend(crate::rig::controls::check_body(&body).into_iter().map(
             |(code, target, message)| AnimIssue {
@@ -434,7 +434,7 @@ fn move_checks(
     let part = |key: &str| raw.get(key).cloned().unwrap_or(Value::Null);
     let dir = character_dir(project, id);
     let body: Value =
-        mosim_project::fsutil::read_json(&dir.join("body.json")).unwrap_or(Value::Null);
+        daichi_project::fsutil::read_json(&dir.join("body.json")).unwrap_or(Value::Null);
     let mut issues: Vec<AnimIssue> = decode(part("body"))?;
     if name.is_none() {
         issues.extend(crate::rig::lint::lint_body(&body));
@@ -444,7 +444,7 @@ fn move_checks(
     let dangles = crate::rig::lint::dangle_joints(&body);
     for f in &moves {
         let file = dir.join("moves").join(format!("{}.move.json", f.name));
-        let m: Value = mosim_project::fsutil::read_json(&file).unwrap_or(Value::Null);
+        let m: Value = daichi_project::fsutil::read_json(&file).unwrap_or(Value::Null);
         issues.extend(crate::rig::lint::lint_move(&m, f, &built, &dangles));
     }
     issues.extend(decode::<Vec<AnimIssue>>(part("profile"))?);
@@ -523,7 +523,7 @@ pub fn measure(
 
 /// Bakes the game's copy of the rig (`<id>.rig.json`, [`shipped_rig_path`]): every move solved
 /// into keys, the art packed onto one page, stamped with its sources ([`crate::game_rig`]). A
-/// game on `@mosim/runtime` also gets the player copied into `.mosim/runtime/`; any other game
+/// game on `@daichi/runtime` also gets the player copied into `.daichi/runtime/`; any other game
 /// plays it with the character player that comes with its content loader.
 pub fn bake(project: &Project, id: &str) -> Result<Baked> {
     let guard = crate::game_rig::Writer::acquire(project, id)?;
@@ -567,7 +567,7 @@ pub(crate) fn bake_locked(
         let inputs = tempfile::Builder::new()
             .prefix("rig-inputs-")
             .tempdir_in(project.local_dir())
-            .map_err(|e| mosim_project::Error::io(project.local_dir(), e))?;
+            .map_err(|e| daichi_project::Error::io(project.local_dir(), e))?;
         let source = crate::game_rig::fingerprint(&live, Some(inputs.path()))?;
         let mut builder = tempfile::Builder::new();
         #[cfg(unix)]
@@ -578,15 +578,15 @@ pub(crate) fn bake_locked(
         }
         let draft = builder
             .prefix(".rig-")
-            .suffix(".mosim-tmp")
+            .suffix(".daichi-tmp")
             .tempfile_in(parent)
-            .map_err(|e| mosim_project::Error::io(parent, e))?
+            .map_err(|e| daichi_project::Error::io(parent, e))?
             .into_temp_path();
         let built = build_draft(project, id, inputs.path(), &draft, &out, &source)?;
         if !current() {
             break;
         }
-        if mosim_project::init::uses_runtime(project.root()) {
+        if daichi_project::init::uses_runtime(project.root()) {
             crate::runtime_pkg::ensure(project)?;
         }
         if source != crate::game_rig::fingerprint(&live, None)?
@@ -600,7 +600,7 @@ pub(crate) fn bake_locked(
         }
         draft
             .persist(&out)
-            .map_err(|e| mosim_project::Error::io(&out, e.error))?;
+            .map_err(|e| daichi_project::Error::io(&out, e.error))?;
         if source == crate::game_rig::fingerprint(&live, None)? {
             tracing::debug!(
                 id,
@@ -641,12 +641,12 @@ fn read_draft(path: &Path, id: &str, result: &BakeOutput) -> Result<String> {
         #[allow(clippy::zero_sized_map_values)]
         moves: std::collections::HashMap<String, IgnoredAny>,
     }
-    let text = std::fs::read_to_string(path).map_err(|e| mosim_project::Error::io(path, e))?;
+    let text = std::fs::read_to_string(path).map_err(|e| daichi_project::Error::io(path, e))?;
     let draft: Draft<'_> = serde_json::from_str(&text)
         .map_err(|e| Error::Invalid(format!("bad rig draft from node: {e}")))?;
     if text.len() != result.bytes
         || draft.id != id
-        || draft.atlas != "@mosim-atlas@"
+        || draft.atlas != "@daichi-atlas@"
         || draft.moves.len() != result.moves.len()
         || !result.moves.iter().all(|m| draft.moves.contains_key(m))
     {
@@ -701,7 +701,7 @@ fn build_draft(
     let (atlas_bytes, atlas) = pack_page(&mut text, dir, &result.images, atlas_scale(dir))?;
     let bytes = text.len() as u64;
     let stamped = crate::game_rig::stamp_source(project, id, &text, source);
-    std::fs::write(tmp, stamped).map_err(|e| mosim_project::Error::io(tmp, e))?;
+    std::fs::write(tmp, stamped).map_err(|e| daichi_project::Error::io(tmp, e))?;
     Ok(Baked {
         path: project.relative(out).unwrap_or_default(),
         bytes,
@@ -718,7 +718,7 @@ const PAGE_QUALITY: f32 = 90.0;
 /// How big the parts' pictures ship, as a share of their painted size: `atlasScale` in the
 /// character's `character.json`, else 1.
 fn atlas_scale(dir: &Path) -> f64 {
-    mosim_project::fsutil::read_json::<Value>(&dir.join("character.json"))
+    daichi_project::fsutil::read_json::<Value>(&dir.join("character.json"))
         .ok()
         .and_then(|v| v.get("atlasScale").and_then(Value::as_f64))
         .filter(|s| *s > 0.0 && *s < 1.0)
@@ -737,7 +737,7 @@ fn scaled_pictures<'a>(
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let side = |px: u32| ((f64::from(px) * scale).round() as u32).max(1);
     for name in images {
-        let Ok(file) = mosim_project::fsutil::join_inside(dir, name) else {
+        let Ok(file) = daichi_project::fsutil::join_inside(dir, name) else {
             continue;
         };
         let Ok(img) = crate::rig::png::read(&file) else {
@@ -777,7 +777,7 @@ fn pack_page(
     use crate::rig::atlas;
     use base64::Engine as _;
     // The helper writes compact JSON. Match the field, not an unrelated string value.
-    let marker = r#""atlas":"@mosim-atlas@""#;
+    let marker = r#""atlas":"@daichi-atlas@""#;
     let mut markers = rig.match_indices(marker);
     let Some((at, _)) = markers.next().filter(|_| markers.next().is_none()) else {
         return Err(Error::Invalid("bad atlas marker in rig draft".into()));
@@ -864,7 +864,7 @@ fn mixes_in(project: &Project, dir: &Path) -> Result<Vec<(String, String, f64)>>
     if !path.is_file() {
         return Ok(Vec::new());
     }
-    let data: Value = mosim_project::fsutil::read_json(&path)
+    let data: Value = daichi_project::fsutil::read_json(&path)
         .map_err(|e| Error::Invalid(format!("mixes.json: {e}")))?;
     let moves: Vec<String> = crate::anim::moves_in(project, dir)
         .into_iter()
@@ -878,7 +878,7 @@ fn mixes_in(project: &Project, dir: &Path) -> Result<Vec<(String, String, f64)>>
 /// so they don't ship stiff (doc 19, engine split).
 fn remesh_missing(project: &Project, id: &str) -> Result<()> {
     let dir = character_dir(project, id);
-    let Ok(body) = mosim_project::fsutil::read_json::<Value>(&dir.join("body.json")) else {
+    let Ok(body) = daichi_project::fsutil::read_json::<Value>(&dir.join("body.json")) else {
         return Ok(());
     };
     let missing = crate::rig::mesh::unmeshed(&body);
@@ -1001,7 +1001,7 @@ pub fn outfit(
 // ── character pipeline (doc 20) ───────────────────────────────────────────
 
 /// Measures the style card from a character's master painting (`master.png` by default) and
-/// writes it to `.mosim/characters/<id>/style.json`. Every later sheet is checked against it.
+/// writes it to `.daichi/characters/<id>/style.json`. Every later sheet is checked against it.
 pub fn style(project: &Project, id: &str, image: Option<&str>) -> Result<Value> {
     template_of(project, id)?;
     let dir = character_dir(project, id);
@@ -1009,9 +1009,9 @@ pub fn style(project: &Project, id: &str, image: Option<&str>) -> Result<Value> 
     let card = crate::rig::style::style_of(&img);
     let value = serde_json::to_value(&card).map_err(|e| Error::Invalid(e.to_string()))?;
     let path = dir.join("style.json");
-    mosim_project::fsutil::write_atomic(
+    daichi_project::fsutil::write_atomic(
         &path,
-        mosim_project::fsutil::format_json(&value).as_bytes(),
+        daichi_project::fsutil::format_json(&value).as_bytes(),
     )?;
     Ok(value)
 }
@@ -1023,10 +1023,10 @@ pub fn drift(project: &Project, id: &str, image: &str, scale: Option<f64>) -> Re
     let path = dir.join("style.json");
     if !path.is_file() {
         return Err(Error::NotFound(format!(
-            "style.json: run mosim anim style {id} on the master first"
+            "style.json: run daichi anim style {id} on the master first"
         )));
     }
-    let card: crate::rig::style::StyleCard = mosim_project::fsutil::read_json(&path)?;
+    let card: crate::rig::style::StyleCard = daichi_project::fsutil::read_json(&path)?;
     let img = read_png(&in_dir(&dir, image))?;
     let d = crate::rig::style::drift_of(&card, &img, scale.unwrap_or(1.0));
     serde_json::to_value(&d).map_err(|e| Error::Invalid(e.to_string()))
@@ -1111,7 +1111,7 @@ fn look_family(template: &Value, family: &str) -> Result<crate::rig::looksheet::
 
 /// The guide for one look family (`hands`, `forearms`, `faces`): a sheet-sized grid with each
 /// piece faint where its looks go, plus the layout `cut` reads back
-/// (`.mosim/local/anim/<id>/looks-<family>.png` and `.json`). Runs in the Rust builder.
+/// (`.daichi/local/anim/<id>/looks-<family>.png` and `.json`). Runs in the Rust builder.
 pub fn looks_guide(
     project: &Project,
     id: &str,
@@ -1122,7 +1122,7 @@ pub fn looks_guide(
     let template = template_of(project, id)?;
     let f = look_family(&template, family)?;
     let cdir = character_dir(project, id);
-    let body: Value = mosim_project::fsutil::read_json(&cdir.join("body.json"))?;
+    let body: Value = daichi_project::fsutil::read_json(&cdir.join("body.json"))?;
     let images = crate::rig::mesh::piece_bitmaps(&cdir, &body);
     let layout = crate::rig::looksheet::layout(&body, &f, &images, all, looks);
     let about = f.about.clone().unwrap_or_default();
@@ -1136,9 +1136,9 @@ pub fn looks_guide(
     write_picture(&out, &crate::rig::scene::straight(&guide))?;
     let layout_path = dir.join(format!("looks-{family}.json"));
     let layout_json = serde_json::to_value(&layout).map_err(|e| Error::Invalid(e.to_string()))?;
-    mosim_project::fsutil::write_atomic(
+    daichi_project::fsutil::write_atomic(
         &layout_path,
-        mosim_project::fsutil::format_json(&layout_json).as_bytes(),
+        daichi_project::fsutil::format_json(&layout_json).as_bytes(),
     )?;
     Ok(json!({
         "out": out.to_string_lossy(),
@@ -1155,18 +1155,18 @@ pub fn cut(project: &Project, id: &str, sheet: &Path, family: &str) -> Result<Va
     let layout_path = render_dir(project, id).join(format!("looks-{family}.json"));
     if !layout_path.is_file() {
         return Err(Error::NotFound(format!(
-            "the {family} layout: run mosim anim looks {id} {family} first"
+            "the {family} layout: run daichi anim looks {id} {family} first"
         )));
     }
     template_of(project, id)?;
     let dir = character_dir(project, id);
     let layout: crate::rig::looksheet::LookSheetLayout =
-        mosim_project::fsutil::read_json(&layout_path)?;
-    let body: Value = mosim_project::fsutil::read_json(&dir.join("body.json"))?;
+        daichi_project::fsutil::read_json(&layout_path)?;
+    let body: Value = daichi_project::fsutil::read_json(&dir.join("body.json"))?;
     let images = crate::rig::mesh::piece_bitmaps(&dir, &body);
     let sheet = read_png(&in_dir(&dir, &sheet.to_string_lossy()))?;
     let card: Option<crate::rig::style::StyleCard> =
-        mosim_project::fsutil::read_json(&dir.join("style.json")).ok();
+        daichi_project::fsutil::read_json(&dir.join("style.json")).ok();
     let r = crate::rig::looksheet::cut(&layout, &sheet, &body, &images, card.as_ref());
     for (rel, img) in &r.files {
         write_picture(&dir.join(rel), img)?;
@@ -1183,7 +1183,7 @@ pub fn cut(project: &Project, id: &str, sheet: &Path, family: &str) -> Result<Va
 pub fn dangles(project: &Project, id: &str, apply: bool) -> Result<Value> {
     template_of(project, id)?;
     let dir = character_dir(project, id);
-    let body: Value = mosim_project::fsutil::read_json(&dir.join("body.json"))?;
+    let body: Value = daichi_project::fsutil::read_json(&dir.join("body.json"))?;
     let images = crate::rig::mesh::piece_bitmaps(&dir, &body);
     let found =
         crate::rig::dangles::suggest(&body, &images, crate::rig::dangles::Options::default());
@@ -1206,7 +1206,7 @@ pub fn mesh(
 ) -> Result<Value> {
     template_of(project, id)?;
     let dir = character_dir(project, id);
-    let mut body: Value = mosim_project::fsutil::read_json(&dir.join("body.json"))?;
+    let mut body: Value = daichi_project::fsutil::read_json(&dir.join("body.json"))?;
     let known: std::collections::HashSet<String> = body["joints"]
         .as_array()
         .into_iter()
@@ -1313,7 +1313,7 @@ pub struct TrackOptions {
     pub max_poses: Option<u32>,
 }
 
-/// Blocks a move from a keypoint track (`mosim art track` output, COCO-17 names) and saves it
+/// Blocks a move from a keypoint track (`daichi art track` output, COCO-17 names) and saves it
 /// as `moves/<name>.move.json`. Returns the key poses and notes.
 pub fn track(
     project: &Project,
@@ -1485,7 +1485,7 @@ fn scene_work(project: &Project, id: &str) -> Result<SceneWork> {
     let dir = character_dir(project, id);
     let scene = crate::scene::read(project, id)?
         .ok_or_else(|| Error::NotFound("scene.json: write the piece plan first".into()))?;
-    let body: Option<Value> = mosim_project::fsutil::read_json(&dir.join("body.json")).ok();
+    let body: Option<Value> = daichi_project::fsutil::read_json(&dir.join("body.json")).ok();
     let canvas = scene
         .canvas
         .or_else(|| {
@@ -1717,7 +1717,7 @@ pub fn apply_if_current(
     ensure_dir(&rdir)?;
     let cache_path = rdir.join("scene-applied.json");
     let cache: Map<String, Value> =
-        mosim_project::fsutil::read_json(&cache_path).unwrap_or_default();
+        daichi_project::fsutil::read_json(&cache_path).unwrap_or_default();
     let mut next = Map::new();
     let mut changed = Vec::new();
     let mut adopted = false;
@@ -1848,7 +1848,7 @@ pub fn apply_if_current(
 }
 
 /// The scene's placed pieces, each drawn where it sits on the canvas, into `out/<piece>.png` with
-/// `out/order.json` (back to front), so `mosim rig build` starts from the latest scene. Empty (and
+/// `out/order.json` (back to front), so `daichi rig build` starts from the latest scene. Empty (and
 /// `out` gone) when the character has no placed scene pieces.
 pub fn scene_layers(project: &Project, id: &str, out: &Path) -> Result<Vec<String>> {
     let _ = std::fs::remove_dir_all(out);
@@ -1867,15 +1867,15 @@ pub fn scene_layers(project: &Project, id: &str, out: &Path) -> Result<Vec<Strin
         order.push(p.name.clone());
     }
     if !order.is_empty() {
-        mosim_project::fsutil::write_atomic(
+        daichi_project::fsutil::write_atomic(
             &out.join("order.json"),
-            mosim_project::fsutil::format_json(&json!({ "order": order })).as_bytes(),
+            daichi_project::fsutil::format_json(&json!({ "order": order })).as_bytes(),
         )?;
     }
     Ok(order)
 }
 
-/// Saves what `scene_apply` drew (`.mosim/local/anim/<id>/scene-applied.json`): per piece, the
+/// Saves what `scene_apply` drew (`.daichi/local/anim/<id>/scene-applied.json`): per piece, the
 /// scene key and the part file as written, and `pending` while the body hasn't taken the part.
 fn write_applied(path: &Path, drawn: &Map<String, Value>, pending: &[String]) -> Result<()> {
     let mut out = drawn.clone();
@@ -1884,14 +1884,14 @@ fn write_applied(path: &Path, drawn: &Map<String, Value>, pending: &[String]) ->
             entry.insert("pending".into(), Value::Bool(true));
         }
     }
-    mosim_project::fsutil::write_atomic(
+    daichi_project::fsutil::write_atomic(
         path,
-        mosim_project::fsutil::format_json(&Value::Object(out)).as_bytes(),
+        daichi_project::fsutil::format_json(&Value::Object(out)).as_bytes(),
     )?;
     Ok(())
 }
 
-/// After `mosim rig build` made the parts from the scene (`scene_layers`): the scene's pieces
+/// After `daichi rig build` made the parts from the scene (`scene_layers`): the scene's pieces
 /// count as applied (their parts are the build's meshes, drawn from those same pictures), then the
 /// scene is applied for the rest (outfit looks, piece joints and order).
 pub fn scene_rebuilt(project: &Project, id: &str) -> Result<SceneApplied> {
@@ -1906,14 +1906,14 @@ pub fn scene_rebuilt(project: &Project, id: &str) -> Result<SceneApplied> {
     }
     let rdir = render_dir(project, id);
     ensure_dir(&rdir)?;
-    mosim_project::fsutil::write_atomic(
+    daichi_project::fsutil::write_atomic(
         &rdir.join("scene-applied.json"),
-        mosim_project::fsutil::format_json(&Value::Object(done)).as_bytes(),
+        daichi_project::fsutil::format_json(&Value::Object(done)).as_bytes(),
     )?;
     scene_apply(project, id)
 }
 
-/// The stack check (`.mosim/local/anim/<id>/assemble.png`). Runs in the Rust builder.
+/// The stack check (`.daichi/local/anim/<id>/assemble.png`). Runs in the Rust builder.
 pub fn scene_assemble(project: &Project, id: &str) -> Result<SceneAssembled> {
     let w = scene_work(project, id)?;
     let master = w.master()?;
@@ -1946,7 +1946,7 @@ pub fn scene_assemble(project: &Project, id: &str) -> Result<SceneAssembled> {
     })
 }
 
-/// The lift test for one piece (`.mosim/local/anim/<id>/lift-<piece>.png`). Runs in the Rust
+/// The lift test for one piece (`.daichi/local/anim/<id>/lift-<piece>.png`). Runs in the Rust
 /// builder.
 pub fn scene_lift(project: &Project, id: &str, piece: &str, angle: f64) -> Result<SceneLifted> {
     let w = scene_work(project, id)?;

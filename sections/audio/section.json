@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "audio",
   "name": "Audio",
   "description": "Sounds and music: what the game loads and plays, generated clips, and the mix.",
@@ -7,7 +7,7 @@
   "shows": "Assets tab",
   "icon": "audio-lines",
   "group": "make",
-  "owns": [".mosim/content/audio/events.json", ".mosim/content/audio/buses.json"],
+  "owns": [".daichi/content/audio/events.json", ".daichi/content/audio/buses.json"],
   "direction": ["audio", "feel"],
   "jobs": {
     "tweak": {
@@ -22,7 +22,7 @@
     },
     "edit": {
       "name": "Data edit",
-      "description": "A schema-checked change to the sound events or mix (a game on @mosim/runtime).",
+      "description": "A schema-checked change to the sound events or mix (a game on @daichi/runtime).",
       "brief": ["target"]
     }
   }

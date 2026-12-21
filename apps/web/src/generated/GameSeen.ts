@@ -6,6 +6,6 @@ import type { SeenSection } from "./SeenSection";
  */
 export type GameSeen = { sections: Array<SeenSection>, 
 /**
- * Whether the agent has sorted the game (`.mosim/skins/game.json` exists).
+ * Whether the agent has sorted the game (`.daichi/skins/game.json` exists).
  */
 sorted: boolean, };

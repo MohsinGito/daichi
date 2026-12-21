@@ -7,17 +7,17 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-repository = "https://github.com/mosim/mosim"
+repository = "https://github.com/daichi/daichi"
 publish = false
 
 [workspace.dependencies]
-mosim-core = { path = "crates/core" }
-mosim-project = { path = "crates/project" }
-mosim-index = { path = "crates/index" }
-mosim-engine = { path = "crates/engine" }
-mosim-intake = { path = "crates/intake" }
-mosim-build = { path = "crates/build" }
-mosim-media = { path = "crates/media" }
+daichi-core = { path = "crates/core" }
+daichi-project = { path = "crates/project" }
+daichi-index = { path = "crates/index" }
+daichi-engine = { path = "crates/engine" }
+daichi-intake = { path = "crates/intake" }
+daichi-build = { path = "crates/build" }
+daichi-media = { path = "crates/media" }
 
 anyhow = "1"
 thiserror = "2"
@@ -79,7 +79,7 @@ missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 
 # Libraries built optimised in dev too: JSON, hashing, images and the database run at full speed
-# while Mosim's own code stays quick to rebuild.
+# while Daichi's own code stays quick to rebuild.
 [profile.dev.package."*"]
 opt-level = 2
 

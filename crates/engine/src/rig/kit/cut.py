@@ -32,7 +32,7 @@ def segment(plan, im):
     for i, p in enumerate(plan['pieces']):
         if p.get('regions'):
             if regions is None:
-                C.die(f'{p["name"]} names regions but there is no region map: run `mosim rig regions` first')
+                C.die(f'{p["name"]} names regions but there is no region map: run `daichi rig regions` first')
             m = nd.binary_erosion(np.isin(regions, p['regions']), iterations=1)
             markers[m] = i + 1
     for i, p in enumerate(plan['pieces']):

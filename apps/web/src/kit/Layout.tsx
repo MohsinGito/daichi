@@ -167,7 +167,7 @@ export function Disclosure({
   );
 }
 
-/** Drag props a card or row passes on (`dragRef` makes one draggable into Ask Mosim). */
+/** Drag props a card or row passes on (`dragRef` makes one draggable into Ask Daichi). */
 type Draggable = { draggable?: boolean; onDragStart?: (e: DragEvent) => void };
 
 /** A raised surface. */

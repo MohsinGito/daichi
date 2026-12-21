@@ -1,4 +1,4 @@
-import catalogSchema from "@mosim/runtime/schemas/monetization.schema.json";
+import catalogSchema from "@daichi/runtime/schemas/monetization.schema.json";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTabName } from "@/app/gameTabs";
@@ -145,7 +145,7 @@ export default function MonetizationArea() {
       project: project.id,
       file: "catalog/monetization.json",
       ops: [
-        { op: "add", path: "/$schema", value: "https://mosim.dev/schema/monetization.json" },
+        { op: "add", path: "/$schema", value: "https://daichi.dev/schema/monetization.json" },
         { op: "add", path: "/products", value: [] },
         { op: "add", path: "/placements", value: [] },
         { op: "add", path: "/triggers", value: [] },
@@ -217,9 +217,9 @@ export default function MonetizationArea() {
   );
 }
 
-/** The catalog file, project-relative (`.mosim/content/catalog/monetization.json`). */
+/** The catalog file, project-relative (`.daichi/content/catalog/monetization.json`). */
 function useCatalogFile(): string {
-  return `${useProject()?.config.content ?? "mosim"}/catalog/monetization.json`;
+  return `${useProject()?.config.content ?? "daichi"}/catalog/monetization.json`;
 }
 
 function TabCount({ n }: { n: number | undefined }) {
@@ -232,7 +232,7 @@ function count(catalog: Obj | undefined, key: ListKey): number | undefined {
   return Array.isArray(list) ? list.length : undefined;
 }
 
-/** `.mosim/sections/monetization/schema/vip.schema.json` → "Vip". */
+/** `.daichi/sections/monetization/schema/vip.schema.json` → "Vip". */
 function extraName(path: string): string {
   const name =
     path

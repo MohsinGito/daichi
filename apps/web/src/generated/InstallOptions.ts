@@ -7,6 +7,6 @@ export type InstallOptions = {
 /**
  * Also write the game's own agent files: the skills in `.claude/skills/` and
  * `.agents/skills/`, and the permission rules in `.claude/settings.json`. Only when the user
- * asks; Mosim's sessions never need them.
+ * asks; Daichi's sessions never need them.
  */
 gameFiles: boolean, };

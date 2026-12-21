@@ -1,6 +1,6 @@
 ---
-name: mosim-intake
-description: Load when studying other games the user brought (a finished study, an app, videos, links) or asked to find, into .mosim/reference/, or when copying a game the user brought in as our game.
+name: daichi-intake
+description: Load when studying other games the user brought (a finished study, an app, videos, links) or asked to find, into .daichi/reference/, or when copying a game the user brought in as our game.
 ---
 
 # Intake
@@ -12,37 +12,37 @@ ours](#copy-a-game-as-ours)).
 ## Study other games
 
 A study leaves what was learned about the games the user pointed at (or asked to find) in
-`.mosim/reference/<id>/`: what each game is, system by system, with numbers, tables, shots and feel.
+`.daichi/reference/<id>/`: what each game is, system by system, with numbers, tables, shots and feel.
 
-A study decides nothing about our game and writes nothing in `docs/`, `.mosim/direction/` or `.mosim/content/`. What to
+A study decides nothing about our game and writes nothing in `docs/`, `.daichi/direction/` or `.daichi/content/`. What to
 take from a reference (copy it, twist it, or do our own) is the next step, Design, where the user sees
 the game drawn as a board and approves it. The study's notes are what Design draws from.
 
-### How `.mosim/` is laid out
+### How `.daichi/` is laid out
 
 ```
-.mosim/
+.daichi/
   reference/<id>/      one folder per reference: a game, a video set, a study's decoded material.
-                       Mosim lists every folder here as a source; `source.json` (written by Mosim for
+                       Daichi lists every folder here as a source; `source.json` (written by Daichi for
                        what the user brought) is optional for yours.
   design/              the next step's board (not yours)
   direction/  content/   our game: written after Design, not by you (so is `docs/` in the game's folder)
-  local/               Mosim's own (sessions, index): leave it alone
+  local/               Daichi's own (sessions, index): leave it alone
 ```
 
 ### What the user brought
 
-The task lists it: their words, and the files, folders and links they gave, where they are. Mosim
+The task lists it: their words, and the files, folders and links they gave, where they are. Daichi
 hasn't copied, sorted or read any of it. Bringing references in is part of the study:
 
-- **References go in `.mosim/reference/<id>/`**, everything Design needs from them, so the project
+- **References go in `.daichi/reference/<id>/`**, everything Design needs from them, so the project
   holds its own material. `cp -cR` on macOS clones big folders for free and in seconds.
-- **A link to a game** (a store page, appmagic, a wiki, its site, a web game): `mosim ref fetch <link or
+- **A link to a game** (a store page, appmagic, a wiki, its site, a web game): `daichi ref fetch <link or
   source>` gets the app. It finds the game on Google Play and the App Store and tries the
   free ways first; a web game with no store app (Poki, itch.io) has its files saved instead. Each copy
   becomes its own app source to decode. If a line says `ask` (an account, a phone, the file), the user
   does that part; passwords stay with them.
-- **An app, a web game, videos, links.** `mosim ref decode <source>` is free; a
+- **An app, a web game, videos, links.** `daichi ref decode <source>` is free; a
   big app takes minutes.
 - **A finished study of another game.** Its decoded material (guides, catalogs, exports, tables,
   shots, UI, animation, audio, story) goes in whole.
@@ -53,12 +53,12 @@ hasn't copied, sorted or read any of it. Bringing references in is part of the s
 
 When the task says to find games first (the user brought only an idea), the agent proposes 3–5 games like it,
 each with a line on why and a store link, and the user says which count. Those are fetched
-(`mosim ref fetch`) and studied. With no fit, the user goes to Design without references.
+(`daichi ref fetch`) and studied. With no fit, the user goes to Design without references.
 
 ### What a study looks like
 
 ```
-.mosim/reference/<id>/
+.daichi/reference/<id>/
   notes.md              what the game is, who it's for, how it earns, its loop, in a page
   systems/<system>.md   how each system works, with numbers in tables and where each comes from
   shots/                screenshots worth looking at (the game's card and Screens show them)
@@ -69,10 +69,10 @@ each with a line on why and a store link, and the user says which count. Those a
 
 The user reads the game on one page in Study, which fills in live while you work: what it is, the nine
 areas, its characters, then **See all**, every screen, picture, clip, sound, doc and table it has (found
-by Mosim, nothing to list). A store page and the app and trailer fetched from it are one game there; its
+by Daichi, nothing to list). A store page and the app and trailer fetched from it are one game there; its
 `study/` can be in any of their folders. Write `study/` as you go, so the user watches the game come
-apart instead of waiting for the end. `mosim ref page <id>` shows what the page draws and what didn't
-parse; `mosim ref items <id> [words]` finds anything in the game.
+apart instead of waiting for the end. `daichi ref page <id>` shows what the page draws and what didn't
+parse; `daichi ref items <id> [words]` finds anything in the game.
 
 - **`study/game.json`**: the top of the page.
 
@@ -124,7 +124,7 @@ parse; `mosim ref items <id> [words]` finds anything in the game.
 - **`study/characters.json`**: the roster, every character, so the user can filter hundreds by what
   matters in this game (`facets`, in order). `rig` names a skeleton tools decoded
   (`anim/spine/export/<rig>`); it plays on the character. The user opens characters to play their
-  moves, so decode every one the game has (`mosim ref spine`, `unity2d` or `baked` below, into
+  moves, so decode every one the game has (`daichi ref spine`, `unity2d` or `baked` below, into
   `<source>/anim/spine/export/`) and name each on its character. It takes a `summary` and `blocks` too.
 
   ```json
@@ -148,24 +148,24 @@ their source) are worth a section: Design weighs them.
 
 ### Tools
 
-- `mosim ref status [source]`: what each source is and how big. `mosim ref decode <source>`.
-- `mosim ref fetch <link|source>` gets the app (`--platform android|ios|web`, `--version`, `--via <way>`;
+- `daichi ref status [source]`: what each source is and how big. `daichi ref decode <source>`.
+- `daichi ref fetch <link|source>` gets the app (`--platform android|ios|web`, `--version`, `--via <way>`;
   `--ways` lists the ways and how they did lately). An iOS copy is FairPlay encrypted: its art, data,
   text and audio read fine, its code doesn't.
-- `mosim ref phone open|pull|status <source>`: many games (most gacha games) download their art and
+- `daichi ref phone open|pull|status <source>`: many games (most gacha games) download their art and
   data only after they open, so a decoded app holds just its title screen. `open` starts a store-style
   Android phone on this computer in a window, installs the app source and opens it; the user signs in
   there and lets the game download (check with `status`). `pull` copies what it downloaded into
-  `.mosim/reference/<source>/device/`.
+  `.daichi/reference/<source>/device/`.
   A game that keeps its downloads in its private folder (`pull` finds little, the game says it
   downloaded a lot) gives them up only on a rooted phone: `adb exec-out "su 0 tar -cf - -C
   /data/data/<package> files" | tar -xf - -C <source>/device/private/<package>`. A game fetches a
   thing when it first shows it; what it never showed isn't there yet.
-- `mosim ref play <game> [--minutes 60]`: plays the game open on a phone (`ref phone open` first) and
+- `daichi ref play <game> [--minutes 60]`: plays the game open on a phone (`ref phone open` first) and
   films it, sound and all, into the game's clips (`media/clips/play-NN.mp4`, one per thing tried; a
   strip of each at a frame a second in `play/strips/`, to watch). Settings · Agent › Player says who plays.
   **Agent**: you do (through your own helper agents, if you can start them); it prints how: look with
-  `mosim device shot <device>`, act with `mosim device tap <device> X Y` or `tap <device> "the red X"`
+  `daichi device shot <device>`, act with `daichi device tap <device> X Y` or `tap <device> "the red X"`
   (swipe, type), and before each new thing `--note "what you try"`. **Agent, with another player agent
   picked**: you coach, it plays; each run of the command is a round that agent plays (10 minutes;
   `--minutes N` for another length), and the command waits (8 minutes at most: run it again to keep
@@ -181,15 +181,15 @@ their source) are worth a section: Design weighs them.
   purchases) and `play/lessons.md`), and the command waits; it returns when the player is stuck: get it
   going, add a line to `lessons.md` (the mistake, and what to do instead), and run it again. Notes of
   what was tried: `play/notes.md`. `--stop` ends it. Never buy or spend real money.
-- Tables: `mosim ref table <T>`, `mosim ref sql "select … from \"TbItem\""`, `mosim ref find <word>`,
-  `mosim ref uses <value>`, `mosim ref digest <slug>`.
-- `mosim ref spine <file|folder>`: when a game's Spine skeletons are 3.8 binaries (`.skel` whose first
+- Tables: `daichi ref table <T>`, `daichi ref sql "select … from \"TbItem\""`, `daichi ref find <word>`,
+  `daichi ref uses <value>`, `daichi ref digest <slug>`.
+- `daichi ref spine <file|folder>`: when a game's Spine skeletons are 3.8 binaries (`.skel` whose first
   bytes name `3.8.x`; older Unity games), turns each into Spine 3.8 JSON beside it,
-  which Mosim's rig, the demo packer and Spine viewers read.
-- `mosim ref unity2d --out <dir> <bundle|folder>...`: when a Unity game animates its characters without
+  which Daichi's rig, the demo packer and Spine viewers read.
+- `daichi ref unity2d --out <dir> <bundle|folder>...`: when a Unity game animates its characters without
   Spine (sprites on bones, flipbooks, parts switched on and off), turns each animated character into
   Spine 4.0 JSON, atlas and images in its own folder (`--unity <version>` when the bundles' is stripped).
-- `mosim ref baked --out <dir> <bundle|pack|folder>...`: when a Unity game has no skeletons for its
+- `daichi ref baked --out <dir> <bundle|pack|folder>...`: when a Unity game has no skeletons for its
   characters but a position texture beside each (`*_position_all`, a material with
   `_VertexPositionTexture`, folders named "GPU Spine" or "VAT"), it baked every move into a texture to
   draw crowds. Turns each baked prefab into Spine 4.0 JSON, atlas and images in its own folder, its
@@ -198,37 +198,37 @@ their source) are worth a section: Design weighs them.
   the script says where to change it.
 - `in/` and `raw/` can be huge. The study keeps one copy of the app (`in/`), what it unpacks to
   (`raw/extracted/`) and what the page shows or cites. Working copies, cut-up files and videos you download
-  to look at go in `$MOSIM_SCRATCH`, which Mosim empties a few hours after the session stops.
-- `mosim doctor` checks the tools intake uses; `--install` sets up the research Python, `--install <tool>`
+  to look at go in `$DAICHI_SCRATCH`, which Daichi empties a few hours after the session stops.
+- `daichi doctor` checks the tools intake uses; `--install` sets up the research Python, `--install <tool>`
   installs that one (`midscene`, for Direct play).
 
 ### Finishing
 
-Code from a source stays unrun. A study ends with `mosim done` when it is in.
+Code from a source stays unrun. A study ends with `daichi done` when it is in.
 
 ## Copy a game as ours
 
-The user wants a game they already have (often their own, often an older Mosim project) to become this
-game: same code, numbers and content, under our name. They reskin or change it afterwards, with Mosim.
-A copy brings it in and sets Mosim up around it, so every part of Mosim shows it: it runs in
+The user wants a game they already have (often their own, often an older Daichi project) to become this
+game: same code, numbers and content, under our name. They reskin or change it afterwards, with Daichi.
+A copy brings it in and sets Daichi up around it, so every part of Daichi shows it: it runs in
 Scene and Play, its docs, Direction, roadmap and releases read, its content opens.
 
 - **The game goes in the project root**, as it is: code, assets, tests, tools, its own notes. Copy whole
   (`cp -cR` clones for free), leaving out what is built or installed (`node_modules`, `dist`, `.git`) and
   secrets (`.env*`: tell the user which ones it needs). Use our name where the player or the tools see
   it (package name, title, ids, save keys); internal code names can stay.
-- **What Mosim knew about it comes too.** A source with its own `.mosim/` may be from an older Mosim with
-  another layout (`mosim.json`, `game/`, `ui/`, `art/`…). Read what is there and put each thing where
-  this Mosim keeps it, in the format of that section's skill: `mosim-game` for docs, Direction and the
-  roadmap, `mosim-release` for releases. The game's content stays the game's: a game on `@mosim/runtime`
-  keeps its `.mosim/content/` and the runtime; anything else keeps its own files (the `mosim-content` skill
-  has the formats Mosim opens on their own). The game was decided already: its docs are `status: decided`. Its references go to
-  `.mosim/reference/` whole.
-- **`.mosim/project.json`** says how Mosim runs and checks it: `engine`, `run` (`client`: the command and
+- **What Daichi knew about it comes too.** A source with its own `.daichi/` may be from an older Daichi with
+  another layout (`daichi.json`, `game/`, `ui/`, `art/`…). Read what is there and put each thing where
+  this Daichi keeps it, in the format of that section's skill: `daichi-game` for docs, Direction and the
+  roadmap, `daichi-release` for releases. The game's content stays the game's: a game on `@daichi/runtime`
+  keeps its `.daichi/content/` and the runtime; anything else keeps its own files (the `daichi-content` skill
+  has the formats Daichi opens on their own). The game was decided already: its docs are `status: decided`. Its references go to
+  `.daichi/reference/` whole.
+- **`.daichi/project.json`** says how Daichi runs and checks it: `engine`, `run` (`client`: the command and
   port that serve the game, so Scene and Play open it; a backend it needs gets its own entry), `gate`
   (its typecheck, tests, build), `design`, `assets` folders, `docs`.
-- **It runs here.** Mosim adds its own link when it runs the game,
-  so nothing goes into the game for that; fonts or sheets the game loads in its own boot go in `mosim.boot.ts` too.
-- `mosim check` passes, or you tell the user what is left.
+- **It runs here.** Daichi adds its own link when it runs the game,
+  so nothing goes into the game for that; fonts or sheets the game loads in its own boot go in `daichi.boot.ts` too.
+- `daichi check` passes, or you tell the user what is left.
 
-A copy ends with `mosim done` when the game runs in Mosim.
+A copy ends with `daichi done` when the game runs in Daichi.

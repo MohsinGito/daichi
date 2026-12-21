@@ -1,6 +1,6 @@
 /**
  * A software rasterizer for rig draw lists (headless renders: contact sheets, golden-pose
- * tests, `mosim show move:…`). Premultiplied RGBA, bilinear sampling, polygon clipping.
+ * tests, `daichi show move:…`). Premultiplied RGBA, bilinear sampling, polygon clipping.
  */
 
 import type { DrawCommand } from "./draw";

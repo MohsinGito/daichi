@@ -7,9 +7,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_engine::retention::bots::{self, BotPlan};
-use mosim_engine::retention::real::{self, RealSource, TestAction};
-use mosim_engine::retention::{self, RetentionSettings};
+use daichi_engine::retention::bots::{self, BotPlan};
+use daichi_engine::retention::real::{self, RealSource, TestAction};
+use daichi_engine::retention::{self, RetentionSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -103,7 +103,7 @@ impl Daemon {
         Ok(Ack { ok: true })
     }
 
-    /// Who drives fixes (doc 22, Tokens), saved in `.mosim/retention.json`.
+    /// Who drives fixes (doc 22, Tokens), saved in `.daichi/retention.json`.
     pub(crate) async fn retention_mode(
         self: &Arc<Self>,
         params: RetentionModeParams,
@@ -294,12 +294,12 @@ impl Daemon {
             }
         };
         let spec = super::sessions::SessionSpec {
-            request: mosim_engine::brief::BriefRequest {
+            request: daichi_engine::brief::BriefRequest {
                 section: "retention".to_owned(),
                 job: "fix".to_owned(),
                 task: job.task,
                 targets: job.targets,
-                ..mosim_engine::brief::BriefRequest::default()
+                ..daichi_engine::brief::BriefRequest::default()
             },
             title: Some(job.title),
             ..super::sessions::SessionSpec::default()

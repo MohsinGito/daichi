@@ -36,7 +36,7 @@ export function taskTab(section: string | undefined): TaskTab | undefined {
 export interface TaskAsk {
   task: Task;
   release: Release;
-  /** 1-based, as `mosim task tick` numbers it. */
+  /** 1-based, as `daichi task tick` numbers it. */
   n: number;
   item: ChecklistItem;
   tab: TaskTab;
@@ -68,11 +68,11 @@ export function names(evidence: string | null | undefined, ref: string): boolean
 /** Where an agent gets one request in full and ticks it: a pointer, not the whole item. */
 function askPointer(ask: TaskAsk): string {
   const { task, n } = ask;
-  return `\`mosim task show ${task.id} ${n}\` prints it; \`mosim task show ${task.id}\` the whole task (what its build does with it, other tabs' items). When it's made, tick it with what you made: \`mosim task tick ${task.id} ${n} --evidence "<art:<id>, character:<id>, moment:<id>, a file…>"\`.`;
+  return `\`daichi task show ${task.id} ${n}\` prints it; \`daichi task show ${task.id}\` the whole task (what its build does with it, other tabs' items). When it's made, tick it with what you made: \`daichi task tick ${task.id} ${n} --evidence "<art:<id>, character:<id>, moment:<id>, a file…>"\`.`;
 }
 
 /**
- * What Make it types into Ask Mosim for one request: the user reads it and sends (or adds to it).
+ * What Make it types into Ask Daichi for one request: the user reads it and sends (or adds to it).
  * The selection (`askSelection`) carries the task and how to tick it.
  */
 export function askPrompt(ask: TaskAsk): string {

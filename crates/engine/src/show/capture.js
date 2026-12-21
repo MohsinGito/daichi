@@ -1,4 +1,4 @@
-// The one browser helper behind every picture Mosim takes (`show/capture.rs`): opens pages in
+// The one browser helper behind every picture Daichi takes (`show/capture.rs`): opens pages in
 // headless Chrome over the DevTools protocol, each in its own browser context (fresh storage), and
 // for each one waits as asked, runs what it is told, shoots, and reads what the game reports.
 // A page with `frames` holds the page's clock (`clock.js`) and shoots at exact times.
@@ -47,17 +47,17 @@ function trackNetwork(cdp, session) {
   };
 }
 
-// What `expect` says the game's state should be, against `globalThis.__mosimState` (an object,
+// What `expect` says the game's state should be, against `globalThis.__daichiState` (an object,
 // or a function returning one). Keys may be dot paths. Returns what's wrong.
 async function checkState(cdp, session, expect) {
   const raw = await evaluate(
     cdp,
     session,
-    "(() => { const s = globalThis.__mosimState; const v = typeof s === 'function' ? s() : s; return v === undefined ? 'null' : JSON.stringify(v); })()",
+    "(() => { const s = globalThis.__daichiState; const v = typeof s === 'function' ? s() : s; return v === undefined ? 'null' : JSON.stringify(v); })()",
   ).catch(() => null);
   const state = raw ? JSON.parse(raw) : null;
   if (state === null || typeof state !== "object") {
-    return ["the game exposes no globalThis.__mosimState"];
+    return ["the game exposes no globalThis.__daichiState"];
   }
   const wrong = [];
   for (const [key, want] of Object.entries(expect)) {
@@ -71,7 +71,7 @@ async function checkState(cdp, session, expect) {
   return wrong;
 }
 
-// Shoots as soon as the stage is built (`__mosimStage`, set by the runtime), no file has loaded
+// Shoots as soon as the stage is built (`__daichiStage`, set by the runtime), no file has loaded
 // for a moment and two frames have drawn; `waitMs` is only the upper bound. A page that never sets
 // the flag (an older runtime, a mockup) shoots after `fallbackMs`.
 async function settle(cdp, session, net, page) {
@@ -79,7 +79,7 @@ async function settle(cdp, session, net, page) {
   const cap = page.waitMs ?? 1500;
   const fallback = page.fallbackMs ?? 1100;
   while (Date.now() - start < cap) {
-    const built = await evaluate(cdp, session, "globalThis.__mosimStage === 'built'").catch(
+    const built = await evaluate(cdp, session, "globalThis.__daichiStage === 'built'").catch(
       () => false,
     );
     if ((built || Date.now() - start >= fallback) && net.quietFor() >= 150) break;
@@ -106,19 +106,19 @@ async function shoot(cdp, session, file) {
 // at the same game time on every run.
 async function step(cdp, session, net, ms) {
   await net.quiet(3000);
-  return evaluate(cdp, session, `globalThis.__mosimClock.step(${ms})`);
+  return evaluate(cdp, session, `globalThis.__daichiClock.step(${ms})`);
 }
 
-const PLAYED = "globalThis.__mosimCheck?.played?.() ?? []";
+const PLAYED = "globalThis.__daichiCheck?.played?.() ?? []";
 
 // Shoots `frames.times` (ms after `start`, or after the moment `frames.after` first plays).
 async function film(cdp, session, net, frames) {
-  let now = await evaluate(cdp, session, "globalThis.__mosimClock.now()");
+  let now = await evaluate(cdp, session, "globalThis.__daichiClock.now()");
   let origin = now;
   if (frames.after) {
-    if (!(await evaluate(cdp, session, "typeof globalThis.__mosimCheck?.played === 'function'"))) {
+    if (!(await evaluate(cdp, session, "typeof globalThis.__daichiCheck?.played === 'function'"))) {
       throw new Error(
-        "this game's copy of Mosim's runtime is too old to report moments; restart the game from Mosim (that updates it)",
+        "this game's copy of Daichi's runtime is too old to report moments; restart the game from Daichi (that updates it)",
       );
     }
     const limit = now + (frames.afterMs ?? 20_000);
@@ -146,7 +146,7 @@ async function film(cdp, session, net, frames) {
     const numbers = await evaluate(
       cdp,
       session,
-      "globalThis.__mosimCheck?.frame?.() ?? null",
+      "globalThis.__daichiCheck?.frame?.() ?? null",
     ).catch(() => null);
     shots.push({ file, t: now - origin, ...(numbers ? { numbers } : {}) });
   }
@@ -242,8 +242,8 @@ async function runPage(cdp, clock, page) {
     } else if (page.settle) await settle(cdp, s, net, page);
     else await sleep(page.waitMs ?? 1500);
     if (page.shot) await shoot(cdp, s, page.shot);
-    // What the game's Mosim runtime reported (dev builds): missing data, dead binds…
-    const issues = await evaluate(cdp, s, "JSON.stringify(globalThis.__mosimIssues?.() ?? [])")
+    // What the game's Daichi runtime reported (dev builds): missing data, dead binds…
+    const issues = await evaluate(cdp, s, "JSON.stringify(globalThis.__daichiIssues?.() ?? [])")
       .then((v) => JSON.parse(v ?? "[]"))
       .catch(() => []);
     const wrong = page.expect ? await checkState(cdp, s, page.expect) : [];

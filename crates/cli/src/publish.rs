@@ -1,18 +1,18 @@
-//! `mosim publish` (doc 16, Publish): the step library, a pipeline's checks and plan, its
+//! `daichi publish` (doc 16, Publish): the step library, a pipeline's checks and plan, its
 //! preview (every step's dry run), and the headless apply CI uses (`--yes`; accounts from
-//! `MOSIM_SECRET_ACCOUNT_*` or this machine's keychain). Agents may plan and check; they never
+//! `DAICHI_SECRET_ACCOUNT_*` or this machine's keychain). Agents may plan and check; they never
 //! apply (the command guard blocks it, and so does this command inside a session).
 
 use std::sync::atomic::AtomicBool;
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
-use mosim_build::publish::http::{Curl, Http};
-use mosim_build::publish::run::{self as prun, Hooks, PublishRun, RunStatus};
-use mosim_build::publish::steps::Host;
-use mosim_build::secrets::{EnvSecrets, Secrets};
-use mosim_build::{BuildRecord, Profile};
-use mosim_project::Project;
+use daichi_build::publish::http::{Curl, Http};
+use daichi_build::publish::run::{self as prun, Hooks, PublishRun, RunStatus};
+use daichi_build::publish::steps::Host;
+use daichi_build::secrets::{EnvSecrets, Secrets};
+use daichi_build::{BuildRecord, Profile};
+use daichi_project::Project;
 use serde_json::{Map, Value, json};
 
 use crate::agent::{ProjectArgs, open_project};
@@ -70,19 +70,19 @@ fn parse_inputs(inputs: &[String]) -> Result<Map<String, Value>> {
     Ok(out)
 }
 
-fn pipeline(project: &Project, target: &str) -> Result<mosim_build::publish::Pipeline> {
-    mosim_build::publish::load(project, target)?.with_context(|| {
+fn pipeline(project: &Project, target: &str) -> Result<daichi_build::publish::Pipeline> {
+    daichi_build::publish::load(project, target)?.with_context(|| {
         format!(
-            "{target} has no publish pipeline: `mosim build agent pipeline {target}` writes one"
+            "{target} has no publish pipeline: `daichi build agent pipeline {target}` writes one"
         )
     })
 }
 
-/// Secrets from this machine's keychain, then `MOSIM_SECRET_*`; builds through the running app
+/// Secrets from this machine's keychain, then `DAICHI_SECRET_*`; builds through the running app
 /// when there is one.
 struct CliHost {
     project: Project,
-    keys: mosim_core::keys::Keys,
+    keys: daichi_core::keys::Keys,
     http: Curl,
 }
 
@@ -104,9 +104,9 @@ impl Host for CliHost {
         target: &str,
         profile: Profile,
         line: &mut dyn FnMut(&str),
-    ) -> mosim_build::Result<BuildRecord> {
+    ) -> daichi_build::Result<BuildRecord> {
         line(&format!("building {target} ({})", profile.as_str()));
-        let invalid = |e: anyhow::Error| mosim_build::Error::Invalid(e.to_string());
+        let invalid = |e: anyhow::Error| daichi_build::Error::Invalid(e.to_string());
         if daemon_client::running().is_some() {
             let id = daemon_client::open_project(self.project.root()).map_err(invalid)?;
             let value = daemon_client::call(
@@ -115,7 +115,7 @@ impl Host for CliHost {
             )
             .map_err(invalid)?;
             return serde_json::from_value(value)
-                .map_err(|e| mosim_build::Error::Invalid(e.to_string()));
+                .map_err(|e| daichi_build::Error::Invalid(e.to_string()));
         }
         crate::build::run_here(&self.project, target, profile).map_err(invalid)
     }
@@ -123,14 +123,14 @@ impl Host for CliHost {
 
 fn run_it(
     project: &Project,
-    pipeline: &mosim_build::publish::Pipeline,
+    pipeline: &daichi_build::publish::Pipeline,
     inputs: &Map<String, Value>,
     dry: bool,
     by: &str,
 ) -> Result<PublishRun> {
     let host = CliHost {
         project: project.clone(),
-        keys: mosim_core::keys::Keys::new(&daemon_client::data_dir()),
+        keys: daichi_core::keys::Keys::new(&daemon_client::data_dir()),
         http: Curl,
     };
     let cancelled = AtomicBool::new(false);
@@ -174,7 +174,7 @@ pub fn cmd_publish(args: &ProjectArgs, command: PublishCommand) -> Result<bool> 
     let pick = |t: Option<String>| crate::build::pick(&project, t);
     match command {
         PublishCommand::Steps => {
-            let steps = mosim_build::publish::steps::infos();
+            let steps = daichi_build::publish::steps::infos();
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&steps)?);
             } else {
@@ -186,7 +186,7 @@ pub fn cmd_publish(args: &ProjectArgs, command: PublishCommand) -> Result<bool> 
         }
         PublishCommand::Check { target } => {
             let target = pick(target)?;
-            let found = mosim_build::publish::check(&project, &pipeline(&project, &target)?);
+            let found = daichi_build::publish::check(&project, &pipeline(&project, &target)?);
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&found)?);
             } else if found.is_empty() {
@@ -198,7 +198,7 @@ pub fn cmd_publish(args: &ProjectArgs, command: PublishCommand) -> Result<bool> 
             }
             Ok(!found
                 .iter()
-                .any(|c| c.level == mosim_build::checks::CheckLevel::Error))
+                .any(|c| c.level == daichi_build::checks::CheckLevel::Error))
         }
         PublishCommand::Plan { target, inputs } => {
             let target = pick(target)?;
@@ -212,7 +212,7 @@ pub fn cmd_publish(args: &ProjectArgs, command: PublishCommand) -> Result<bool> 
                 return Ok(plan.ready);
             }
             for (k, v) in &plan.inputs {
-                println!("{k} = {}", mosim_build::publish::expr::display(v));
+                println!("{k} = {}", daichi_build::publish::expr::display(v));
             }
             for l in &plan.lines {
                 println!(
@@ -249,7 +249,7 @@ pub fn cmd_publish(args: &ProjectArgs, command: PublishCommand) -> Result<bool> 
             yes,
             by,
         } => {
-            if std::env::var_os("MOSIM_SESSION").is_some() {
+            if std::env::var_os("DAICHI_SESSION").is_some() {
                 bail!("publishing is the user's: agents prepare, the user ships");
             }
             if !yes {

@@ -1,11 +1,11 @@
-//! `mosim task`: release tasks from the terminal (doc 23). Agents tick
+//! `daichi task`: release tasks from the terminal (doc 23). Agents tick
 //! checklist items with evidence; people (and scripts) list, add and move tasks.
-//! `mosim card …` still works as `mosim task …`.
+//! `daichi card …` still works as `daichi task …`.
 
 use anyhow::{Result, bail};
 use clap::Subcommand;
-use mosim_engine::releases::edit::{self, NewTask, TaskPatch};
-use mosim_engine::releases::{self, Release, Task, TaskStatus};
+use daichi_engine::releases::edit::{self, NewTask, TaskPatch};
+use daichi_engine::releases::{self, Release, Task, TaskStatus};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 
@@ -57,7 +57,7 @@ pub enum TaskCommand {
     /// Move a task to another column (todo, building, review, done).
     Move { id: String, status: String },
     /// Record what only the user can fix (a key, an account, a file, a decision), then carry on
-    /// with the rest and run `mosim done`. The Board lists it under Blocked.
+    /// with the rest and run `daichi done`. The Board lists it under Blocked.
     Block {
         id: String,
         /// What is missing and what it holds back.
@@ -110,13 +110,13 @@ fn line(task: &Task) -> String {
 }
 
 /// The release `id`, or the current one.
-fn pick_release(project: &mosim_project::Project, id: Option<&str>) -> Result<Release> {
+fn pick_release(project: &daichi_project::Project, id: Option<&str>) -> Result<Release> {
     if let Some(id) = id {
         return Ok(releases::load_release(project, id)?);
     }
     let state = releases::load(project)?;
     let Some(current) = state.current else {
-        bail!("no releases yet: add one with `mosim release new \"v0.1 Prototype\"`");
+        bail!("no releases yet: add one with `daichi release new \"v0.1 Prototype\"`");
     };
     Ok(releases::load_release(project, &current)?)
 }
@@ -226,7 +226,7 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
                     }
                 }
             }
-            println!("The whole task (why, the build's items, other tabs'): mosim task show {id}");
+            println!("The whole task (why, the build's items, other tabs'): daichi task show {id}");
         }
         TaskCommand::Requests { tab, made } => {
             let roadmap = releases::load_roadmap(&project)?;
@@ -268,7 +268,7 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
                 for (s, open, done) in counts {
                     println!("{s}: {open} not made, {done} made");
                 }
-                println!("List one: mosim task requests <tab>");
+                println!("List one: daichi task requests <tab>");
                 return Ok(true);
             };
             let open = list.iter().filter(|r| !r.item.done).count();
@@ -292,7 +292,7 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
                 );
             }
             println!(
-                "One in full: mosim task show <task> <n>. Made it: mosim task tick <task> <n> --evidence \"<what you made>\""
+                "One in full: daichi task show <task> <n>. Made it: daichi task tick <task> <n> --evidence \"<what you made>\""
             );
         }
         TaskCommand::Show { id, item: None } => {
@@ -341,14 +341,14 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
                 println!("touches: {}", task.touches.join(", "));
             }
             if !task.directions.is_empty() {
-                let registry = mosim_engine::sections::Registry::load(&project);
+                let registry = daichi_engine::sections::Registry::load(&project);
                 let skills: Vec<String> = task
                     .directions
                     .iter()
                     .map(|d| {
                         format!(
                             "{d} (skill `{}`)",
-                            mosim_engine::skills::skill_name(&registry, d)
+                            daichi_engine::skills::skill_name(&registry, d)
                         )
                     })
                     .collect();
@@ -356,7 +356,7 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
             }
             if !task.recipes.is_empty() {
                 println!(
-                    "recipes: {} (`mosim recipe show <recipe>`)",
+                    "recipes: {} (`daichi recipe show <recipe>`)",
                     task.recipes.join(", ")
                 );
             }
@@ -422,7 +422,7 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
                 suggest.as_deref(),
             )?;
             println!(
-                "{} blocker{} on {}: carry on with the rest, then run mosim done",
+                "{} blocker{} on {}: carry on with the rest, then run daichi done",
                 task.blocked.len(),
                 if task.blocked.len() == 1 { "" } else { "s" },
                 task.id
@@ -470,13 +470,13 @@ fn clip(s: &str, max: usize) -> String {
     format!("{}…", cut.trim_end())
 }
 
-/// Made from a request's agent (`MOSIM_SESSION` works for a request): it waits in the request,
+/// Made from a request's agent (`DAICHI_SESSION` works for a request): it waits in the request,
 /// out of its tab, until the user approves.
-pub fn made_for_request(project: &mosim_project::Project, made: &str) {
-    let Ok(session) = std::env::var("MOSIM_SESSION") else {
+pub fn made_for_request(project: &daichi_project::Project, made: &str) {
+    let Ok(session) = std::env::var("DAICHI_SESSION") else {
         return;
     };
-    if let Some((task, n)) = mosim_engine::releases::edit::session_request(project, &session) {
-        let _ = mosim_engine::releases::edit::add_made(project, &task, n, made);
+    if let Some((task, n)) = daichi_engine::releases::edit::session_request(project, &session) {
+        let _ = daichi_engine::releases::edit::add_made(project, &task, n, made);
     }
 }

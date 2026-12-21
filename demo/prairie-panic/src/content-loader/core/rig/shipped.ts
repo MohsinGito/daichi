@@ -1,7 +1,7 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * The shipped rig (doc 19, "Use in game"): `characters/<id>.rig.json`, written by Mosim's bake
+ * The shipped rig (doc 19, "Use in game"): `characters/<id>.rig.json`, written by Daichi's bake
  * and never hand-edited. It holds the body as a rig (joints, pieces, looks, dangles, outfits),
  * every move solved into keyed channels (keys reduced to what the motion needs), beats as events
  * and one packed atlas page (a PNG data URL). The game plays it without any solver.

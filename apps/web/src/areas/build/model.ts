@@ -20,12 +20,12 @@ const MB = 1024 * 1024;
 
 /** A target's file, project-relative. */
 export function targetFile(id: string): string {
-  return `.mosim/build/targets/${id}.target.json`;
+  return `.daichi/build/targets/${id}.target.json`;
 }
 
 /** A build's folder (`build.json` with its report, `log.txt`, the artifact), project-relative. */
 export function buildDir(target: string, build: string): string {
-  return `.mosim/local/build/${target}/${build}`;
+  return `.daichi/local/build/${target}/${build}`;
 }
 
 /** A dotted field path as a JSON pointer: `identity.name` → `/identity/name`. */
@@ -664,7 +664,7 @@ export interface AgentJobItem {
 }
 
 /**
- * The agent jobs a target offers now (doc 16, Agents in Build): Ask Mosim's tags in Build.
+ * The agent jobs a target offers now (doc 16, Agents in Build): Ask Daichi's tags in Build.
  * `suggested` marks the ones the Ready card asks for.
  */
 export function agentJobs(ts: TargetState): AgentJobItem[] {
@@ -690,7 +690,7 @@ export function agentJobs(ts: TargetState): AgentJobItem[] {
   return items.map((j) => (asked.has(j.job) && !j.why ? { ...j, suggested: true } : j));
 }
 
-/** An agent job's tag in Ask Mosim, by job id. */
+/** An agent job's tag in Ask Daichi, by job id. */
 export const JOB_LABEL: Record<string, string> = {
   setup: "Set up target",
   fix: "Fix build",

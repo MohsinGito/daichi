@@ -1,19 +1,19 @@
-//! `.mosim/.gitignore`: what an agent makes while it works (tries, checks, film frames, Mosim's
+//! `.daichi/.gitignore`: what an agent makes while it works (tries, checks, film frames, Daichi's
 //! own logs) and demo characters stay out of git; finished work (docs, content, approved art, a
-//! character's body, parts and moves) goes in. Mosim keeps its block up to date; lines the user
+//! character's body, parts and moves) goes in. Daichi keeps its block up to date; lines the user
 //! adds outside it stay.
 
 use std::fmt::Write as _;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 
 use crate::characters;
 use crate::demos::demo_of;
 
-const START: &str = "# Mosim: start (kept up to date by Mosim; add your own lines outside)";
-const END: &str = "# Mosim: end";
+const START: &str = "# Daichi: start (kept up to date by Daichi; add your own lines outside)";
+const END: &str = "# Daichi: end";
 
-/// Work folders, relative to `.mosim/`.
+/// Work folders, relative to `.daichi/`.
 const WORK: &[&str] = &[
     // Sessions, renders, caches, shots.
     "local/",
@@ -53,7 +53,7 @@ pub fn block(project: &Project) -> String {
     out
 }
 
-/// Writes Mosim's block into `.mosim/.gitignore`, replacing the old one.
+/// Writes Daichi's block into `.daichi/.gitignore`, replacing the old one.
 pub fn sync(project: &Project) {
     let path = project.meta_dir().join(".gitignore");
     let old = std::fs::read_to_string(&path).unwrap_or_default();
@@ -76,6 +76,6 @@ pub fn sync(project: &Project) {
     if new != old
         && let Err(err) = fsutil::write_atomic(&path, new.as_bytes())
     {
-        tracing::warn!(%err, "could not update .mosim/.gitignore");
+        tracing::warn!(%err, "could not update .daichi/.gitignore");
     }
 }

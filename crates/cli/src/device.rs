@@ -1,10 +1,10 @@
-//! `mosim device` and `mosim toolchain` (doc 16): devices, a game's log on one, screenshots, and
+//! `daichi device` and `daichi toolchain` (doc 16): devices, a game's log on one, screenshots, and
 //! the tools each platform needs. Short output: agents read it.
 
 use anyhow::{Result, bail};
 use clap::Subcommand;
-use mosim_build::devices::{self, Device, LogLevel, LogLine};
-use mosim_build::toolchain::{self, ToolState};
+use daichi_build::devices::{self, Device, LogLevel, LogLine};
+use daichi_build::toolchain::{self, ToolState};
 use serde_json::json;
 
 use crate::agent::{ProjectArgs, open_project};
@@ -57,7 +57,7 @@ pub enum DeviceCommand {
     Type { device: String, text: String },
 }
 
-use mosim_engine::util::ascii_slug as slug;
+use daichi_engine::util::ascii_slug as slug;
 
 /// A device by id (`android:emulator-5554`), serial, or name (`pixel-8`).
 pub fn resolve(name: &str) -> Result<Device> {
@@ -125,7 +125,7 @@ pub fn cmd_device(args: &ProjectArgs, command: DeviceCommand) -> Result<bool> {
             let target = if let Some(t) = target {
                 t
             } else {
-                let fits: Vec<_> = mosim_build::target::list(&project)
+                let fits: Vec<_> = daichi_build::target::list(&project)
                     .into_iter()
                     .filter(|t| t.platform == device.platform)
                     .collect();
@@ -170,9 +170,9 @@ pub fn cmd_device(args: &ProjectArgs, command: DeviceCommand) -> Result<bool> {
         DeviceCommand::Shot { device, out } => {
             let device = resolve(&device)?;
             let dir = out
-                .or_else(|| std::env::var_os("MOSIM_SCRATCH").map(std::path::PathBuf::from))
-                .unwrap_or_else(|| std::env::temp_dir().join("mosim-shots"));
-            let plugin = mosim_build::platform::get(device.platform)
+                .or_else(|| std::env::var_os("DAICHI_SCRATCH").map(std::path::PathBuf::from))
+                .unwrap_or_else(|| std::env::temp_dir().join("daichi-shots"));
+            let plugin = daichi_build::platform::get(device.platform)
                 .ok_or_else(|| anyhow::anyhow!("no platform for {}", device.id))?;
             let ctx = devices::ActionCtx {
                 device: &device,
@@ -234,7 +234,7 @@ pub fn cmd_device(args: &ProjectArgs, command: DeviceCommand) -> Result<bool> {
 
 fn touch(device: &str, input: &devices::Input) -> Result<bool> {
     let device = resolve(device)?;
-    let plugin = mosim_build::platform::get(device.platform)
+    let plugin = daichi_build::platform::get(device.platform)
         .ok_or_else(|| anyhow::anyhow!("no platform for {}", device.id))?;
     plugin.input(&device, input)?;
     println!("ok");

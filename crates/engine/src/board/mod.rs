@@ -1,4 +1,4 @@
-//! Boards: a free whiteboard the user and an agent both edit, as small files Mosim draws.
+//! Boards: a free whiteboard the user and an agent both edit, as small files Daichi draws.
 //!
 //! One board is one folder. Each item is its own file, so the agent and the user never overwrite
 //! each other's items; where each item sits is the UI's alone:
@@ -9,15 +9,15 @@
 //!   transcript);
 //! - `sketches/<id>.svg`: a freehand drawing;
 //! - `positions.json`: id → `[x, y]` (the UI's moves, and an agent's [`place`]); items without
-//!   one are placed by Mosim along the top, so the board grows upward;
+//!   one are placed by Daichi along the top, so the board grows upward;
 //! - `planned.json`: id → hash of each item when tasks were last made from the board;
 //! - `.trash/`: the files of deleted items, kept a day so an undo can bring them back.
 //!
 //! A board is named by a key ([`dir_of`]): a release id for its plan board
-//! (`.mosim/releases/<id>/plan/`), `design` for the design board (`.mosim/design/board/`, where
+//! (`.daichi/releases/<id>/plan/`), `design` for the design board (`.daichi/design/board/`, where
 //! `planned.json` is what the docs were written from), or a session id for the board the user and
-//! that session's agent share (`.mosim/boards/<id>/`). [`check`] is the free check an agent's turn ends with, and
-//! `mosim board` reads and checks either.
+//! that session's agent share (`.daichi/boards/<id>/`). [`check`] is the free check an agent's turn ends with, and
+//! `daichi board` reads and checks either.
 
 pub mod cards;
 pub mod check;
@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::SystemTime;
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
@@ -58,7 +58,7 @@ pub enum ItemType {
     Voice,
     /// A video (`media/<id>.mp4`), played muted on a click.
     Clip,
-    /// Something Mosim already knows, drawn from its own file each time ([`cards`]): `card` says
+    /// Something Daichi already knows, drawn from its own file each time ([`cards`]): `card` says
     /// which kind, `of` what it shows.
     Card,
     /// Moments in order, as a comic strip ([`views`]): `panels`, each a picture and a few words.
@@ -121,7 +121,7 @@ pub struct Item {
     /// first two).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub axes: Option<[String; 2]>,
-    /// Mockups: what the user picked in its choices (`data-mosim-ask` → its picked answers).
+    /// Mockups: what the user picked in its choices (`data-daichi-ask` → its picked answers).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
     pub picked: BTreeMap<String, Vec<String>>,
@@ -173,7 +173,7 @@ pub struct Item {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export, rename = "Board")]
 pub struct Board {
-    /// The board folder, from the project root (`.mosim/releases/v0-5/plan`).
+    /// The board folder, from the project root (`.daichi/releases/v0-5/plan`).
     pub dir: String,
     pub items: Vec<Item>,
     /// Items new or changed since tasks were last made from the board.
@@ -205,15 +205,15 @@ fn planned_path(dir: &Path) -> PathBuf {
 }
 
 /// Where session boards live, from the project root.
-pub const SESSION_BOARDS: &str = ".mosim/boards";
+pub const SESSION_BOARDS: &str = ".daichi/boards";
 
 /// The design board's key, and its folder from the project root.
 pub const DESIGN: &str = "design";
-pub const DESIGN_BOARD: &str = ".mosim/design/board";
+pub const DESIGN_BOARD: &str = ".daichi/design/board";
 
 /// A board's folder by its key: a release id (`v0-5`: its plan board), `design` (the design
 /// board) or a session id (`s20261123-…`: that session's board).
-pub fn dir_of(project: &mosim_project::Project, key: &str) -> Result<PathBuf> {
+pub fn dir_of(project: &daichi_project::Project, key: &str) -> Result<PathBuf> {
     if key == DESIGN {
         return Ok(project.root().join(DESIGN_BOARD));
     }
@@ -237,7 +237,7 @@ pub fn dir_of(project: &mosim_project::Project, key: &str) -> Result<PathBuf> {
     Ok(project.root().join(SESSION_BOARDS).join(key))
 }
 
-/// The session whose board a project file is in (`.mosim/boards/<id>/…` → `<id>`).
+/// The session whose board a project file is in (`.daichi/boards/<id>/…` → `<id>`).
 #[must_use]
 pub fn session_of(rel: &str) -> Option<&str> {
     let rest = rel.strip_prefix(SESSION_BOARDS)?.strip_prefix('/')?;
@@ -246,7 +246,7 @@ pub fn session_of(rel: &str) -> Option<&str> {
 
 /// Refuses ids that aren't lowercase words with dashes (they're file names).
 pub fn check_id(id: &str) -> Result<()> {
-    if mosim_project::content::is_valid_id(id) && !id.contains("..") && id.len() <= 64 {
+    if daichi_project::content::is_valid_id(id) && !id.contains("..") && id.len() <= 64 {
         Ok(())
     } else {
         Err(Error::Invalid(format!(
@@ -282,7 +282,7 @@ fn raw_items(dir: &Path) -> (BTreeMap<String, Item>, Vec<String>) {
                 continue;
             }
         };
-        for issue in mosim_project::schema::validate(ITEM_SCHEMA, &value) {
+        for issue in daichi_project::schema::validate(ITEM_SCHEMA, &value) {
             let at = if issue.pointer.is_empty() {
                 String::new()
             } else {
@@ -480,7 +480,7 @@ pub fn delete_item(dir: &Path, id: &str) -> Result<()> {
     Ok(())
 }
 
-/// Keeps where the user put an item (unset: back to Mosim's placing).
+/// Keeps where the user put an item (unset: back to Daichi's placing).
 pub fn move_item(dir: &Path, id: &str, at: Option<[f64; 2]>) -> Result<()> {
     check_id(id)?;
     let mut positions: BTreeMap<String, [f64; 2]> =
@@ -500,7 +500,7 @@ pub struct Spot {
     pub size: Option<[f64; 2]>,
 }
 
-/// Places items in one go, at corners measured like `mosim board status` shows them: from the
+/// Places items in one go, at corners measured like `daichi board status` shows them: from the
 /// top-left of what's already placed (or the board's own origin when nothing is). Every id must be
 /// on the board; nothing changes when one isn't.
 pub fn place(dir: &Path, spots: &[Spot]) -> Result<()> {
@@ -699,7 +699,7 @@ pub fn mark_planned(dir: &Path) -> Result<()> {
     Ok(fsutil::write_json(&planned_path(dir), &hashes)?)
 }
 
-/// A board's folder under `.mosim/local/board/`, for what Mosim draws of it.
+/// A board's folder under `.daichi/local/board/`, for what Daichi draws of it.
 fn local_key(board: &Board) -> String {
     board
         .dir
@@ -708,7 +708,7 @@ fn local_key(board: &Board) -> String {
         .to_owned()
 }
 
-/// A short, readable line for one item: what an agent reads in `mosim board status`.
+/// A short, readable line for one item: what an agent reads in `daichi board status`.
 #[must_use]
 pub fn describe(board: &Board, item: &Item) -> String {
     let kind = serde_json::to_value(item.kind)
@@ -735,7 +735,7 @@ pub fn describe(board: &Board, item: &Item) -> String {
         if let Some(src) = &item.src {
             let _ = write!(
                 line,
-                " · look inside with `mosim show clip:{}/{src}`",
+                " · look inside with `daichi show clip:{}/{src}`",
                 board.dir
             );
         }
@@ -810,7 +810,7 @@ pub fn describe_pointed(board: &Board, dir: &Path, pointed: &str) -> Option<Stri
     Some(line)
 }
 
-/// Whether the board is a session's own (`.mosim/boards/<session>/`): ideas, never tasks.
+/// Whether the board is a session's own (`.daichi/boards/<session>/`): ideas, never tasks.
 #[must_use]
 pub fn is_session_board(board: &Board) -> bool {
     board
@@ -819,7 +819,7 @@ pub fn is_session_board(board: &Board) -> bool {
         .is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// Whether the board is the design board (`.mosim/design/board/`): the docs are written from it.
+/// Whether the board is the design board (`.daichi/design/board/`): the docs are written from it.
 #[must_use]
 pub fn is_design_board(board: &Board) -> bool {
     board.dir == DESIGN_BOARD
@@ -893,7 +893,7 @@ mod tests;
 
 /// The file item `id` draws (a mockup page, a drawing, a picture) and its size on the board.
 pub fn item_file(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     dir: &Path,
     id: &str,
 ) -> Result<(PathBuf, [f64; 2])> {
@@ -906,7 +906,7 @@ pub fn item_file(
         .ok_or_else(|| Error::NotFound(format!("board item {id}")))?;
     let src = item.src.as_deref().ok_or_else(|| {
         Error::Invalid(format!(
-            "`{id}` has no file to draw (Mosim draws it: `mosim board status <board> --frame <its frame>` shows it sharp)"
+            "`{id}` has no file to draw (Daichi draws it: `daichi board status <board> --frame <its frame>` shows it sharp)"
         ))
     })?;
     let file = fsutil::join_inside(dir, src)?;

@@ -64,7 +64,7 @@ export class ContentLoader {
 
   /**
    * `<id>.tuning.json`'s `values` as a live object: the same object all run, updated in place
-   * when the file changes (a slider in Mosim, a save), so code that reads it at the time of use
+   * when the file changes (a slider in Daichi, a save), so code that reads it at the time of use
    * always sees the current number.
    */
   config<T extends JsonObject = JsonObject>(id: string): T {
@@ -104,7 +104,7 @@ export class ContentLoader {
 
   /**
    * Builds `<id>.scene.json` into `scene`: what is placed where, on which layer, as the user laid
-   * it out in Mosim. Code finds the parts by name (`place.get("Party/Hero")`) and adds behaviour.
+   * it out in Daichi. Code finds the parts by name (`place.get("Party/Hero")`) and adds behaviour.
    */
   scene(scene: Phaser.Scene, id: string): SceneHandle {
     this.need("scene", id);

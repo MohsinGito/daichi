@@ -206,7 +206,7 @@ pub fn palette_of(images: &[PathBuf]) -> Result<Vec<String>, String> {
         return Err("no images".to_owned());
     }
     let ff = ffmpeg()?;
-    let list = std::env::temp_dir().join(format!("mosim-palette-{}.txt", std::process::id()));
+    let list = std::env::temp_dir().join(format!("daichi-palette-{}.txt", std::process::id()));
     let mut body = String::new();
     for img in images {
         let p = img.display().to_string().replace('\'', "'\\''");

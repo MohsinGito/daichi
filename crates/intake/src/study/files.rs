@@ -6,20 +6,20 @@
 //! study/characters.json  the roster, with tags to filter by
 //! ```
 //!
-//! Mosim checks none of it: it draws what parses and names what didn't (`problems`), so the agent
-//! sees it (`mosim ref page`) and the user sees a quiet note. Paths in it (`shot`, `clip`,
+//! Daichi checks none of it: it draws what parses and names what didn't (`problems`), so the agent
+//! sees it (`daichi ref page`) and the user sees a quiet note. Paths in it (`shot`, `clip`,
 //! `picture`, `file`, `reel`, and `cite` when it is a file) are relative to the game's folder or
 //! a part's, or to the project; they come back project-relative.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub use mosim_engine::blocks::{
+pub use daichi_engine::blocks::{
     Bar, Block, FlowNode, GraphEdge, GraphNode, Mark, Person, Point, Row, Span, Stat, Step,
     StripItem, Swatch, TimelineItem,
 };
-use mosim_engine::blocks::{blocks_of, list_of, read_value, str_of, text_of};
-use mosim_project::{Project, fsutil};
+use daichi_engine::blocks::{blocks_of, list_of, read_value, str_of, text_of};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;

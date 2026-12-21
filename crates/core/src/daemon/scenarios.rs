@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use mosim_engine::scenarios::{self, PlayStatus};
+use daichi_engine::scenarios::{self, PlayStatus};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -129,7 +129,7 @@ impl Daemon {
             let result = tokio::task::spawn_blocking(move || {
                 let project = hh.project();
                 // Its own index: the play check runs for a while and must not hold the shared one.
-                let index = mosim_index::Index::open(&project).map_err(|e| e.to_string())?;
+                let index = daichi_index::Index::open(&project).map_err(|e| e.to_string())?;
                 scenarios::play_check(&project, &index, &ids).map_err(|e| e.to_string())?;
                 scenarios::state(&project, &index, &[]).map_err(|e| e.to_string())
             })
@@ -166,10 +166,10 @@ impl Daemon {
     pub(crate) async fn show_render(
         self: &Arc<Self>,
         params: ShowRenderParams,
-    ) -> RpcResult<mosim_engine::show::Shown> {
+    ) -> RpcResult<daichi_engine::show::Shown> {
         let handle = self.project(&params.project)?;
         blocking(move || {
-            mosim_engine::show::render(&handle.project(), &params.show)
+            daichi_engine::show::render(&handle.project(), &params.show)
                 .map_err(|e| rpc_error(RpcErrorCode::Invalid, e.to_string()))
         })
         .await

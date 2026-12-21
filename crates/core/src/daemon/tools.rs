@@ -1,4 +1,4 @@
-//! Settings · Tools and Account & keys (doc 10): which tools Mosim can use, with versions and
+//! Settings · Tools and Account & keys (doc 10): which tools Daichi can use, with versions and
 //! how to get them, newer versions of the agent CLIs and updating them; which API keys are set.
 
 use std::sync::Arc;
@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use mosim_engine::sessions::harness::{self, Harness, Role, VersionSource};
-use mosim_engine::settings::Settings;
+use daichi_engine::sessions::harness::{self, Harness, Role, VersionSource};
+use daichi_engine::settings::Settings;
 
 use super::pty::PtySpawn;
 use crate::api::{Empty, KeySetParams, RpcErrorCode, ToolInfo, ToolParams, ToolUpdate};
@@ -121,7 +121,7 @@ const TOOLS: [(&str, &str, &str, &str, &str); 21] = [
         "Research Python (UnityPy)",
         "Intake: reading Unity apps",
         "--version",
-        "mosim doctor --install (makes ~/.mosim/research-venv)",
+        "daichi doctor --install (makes ~/.daichi/research-venv)",
     ),
     (
         "yt-dlp",
@@ -193,14 +193,14 @@ pub fn detect() -> Vec<ToolInfo> {
             .map(|(bin, label, purpose, arg, install)| {
                 scope.spawn(move || {
                     let path = if *bin == "google-chrome" {
-                        mosim_engine::show::capture::find_chrome()
+                        daichi_engine::show::capture::find_chrome()
                     } else if *bin == "research-python" {
-                        mosim_intake::app::python::python()
-                            .filter(|_| mosim_intake::app::python::has_module("UnityPy"))
+                        daichi_intake::app::python::python()
+                            .filter(|_| daichi_intake::app::python::has_module("UnityPy"))
                     } else {
                         // Also where installers put things, as intake looks (a short PATH
                         // when opened from the Finder).
-                        mosim_intake::tools::find_bin(bin)
+                        daichi_intake::tools::find_bin(bin)
                     };
                     ToolInfo {
                         name: (*bin).to_owned(),
@@ -251,7 +251,7 @@ fn latest(source: &VersionSource) -> Option<String> {
     harness::version_number(&version)
 }
 
-/// The copy of a harness's CLI Mosim runs: the path from Settings, else the first found.
+/// The copy of a harness's CLI Daichi runs: the path from Settings, else the first found.
 fn harness_path(h: &dyn Harness, custom: &BTreeMap<String, String>) -> Option<PathBuf> {
     let program = custom.get(h.id()).cloned().unwrap_or_else(|| h.program());
     which::which(program).ok()
@@ -335,7 +335,7 @@ impl Daemon {
             if let Some(first) = command.first_mut()
                 && !Path::new(first.as_str()).is_absolute()
             {
-                let found = mosim_intake::tools::find_bin(first)
+                let found = daichi_intake::tools::find_bin(first)
                     .ok_or_else(|| invalid(format!("{first} isn't installed")))?;
                 *first = found.display().to_string();
             }
@@ -368,8 +368,8 @@ impl Daemon {
     pub(crate) async fn devices_presets(
         self: &Arc<Self>,
         _: Empty,
-    ) -> RpcResult<Vec<mosim_project::devices::Device>> {
-        blocking(|| Ok(mosim_project::devices::builtin_devices())).await
+    ) -> RpcResult<Vec<daichi_project::devices::Device>> {
+        blocking(|| Ok(daichi_project::devices::builtin_devices())).await
     }
 
     pub(crate) async fn keys_state(self: &Arc<Self>, _: Empty) -> RpcResult<KeysState> {

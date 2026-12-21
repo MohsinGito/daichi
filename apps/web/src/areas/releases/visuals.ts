@@ -94,7 +94,7 @@ export function taskVisuals(
 
 /**
  * A task's sub-plan: the part of the plan board it's made from, as its own small board. Its
- * `from:` items; a group among them brings everything whose middle lies inside it (as `mosim
+ * `from:` items; a group among them brings everything whose middle lies inside it (as `daichi
  * board status` reads groups); then the questions about those and the arrows between them. Items
  * keep their places, so it reads as that corner of the main board. Empty when the task names
  * nothing on the board.

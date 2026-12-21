@@ -1,4 +1,4 @@
-import type { Inherit, Rig } from "@mosim/runtime/rig";
+import type { Inherit, Rig } from "@daichi/runtime/rig";
 import { AxisField, NumberField, PropLabel, Segmented, Select } from "@/kit";
 import { fromWorld, worldValues } from "../moves/jointSpace";
 import type { KeyedChannel } from "../moves/keying";

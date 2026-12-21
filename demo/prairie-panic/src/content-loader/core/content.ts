@@ -1,10 +1,10 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * The content bundle: a game's content files in one object. They are either the game's own
  * files anywhere in its source (doc 30: `<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`,
  * `theme.json`), named by their path from the game's root (`/src/ui/shop.screen.json`), or, in a
- * game on `@mosim/runtime`, everything under `.mosim/content/` (doc 03), named by its path in
+ * game on `@daichi/runtime`, everything under `.daichi/content/` (doc 03), named by its path in
  * that folder (`ui/shop.layout.json`). Live edits and hot reload replace parts of it in place.
  */
 import type { Json, JsonObject } from "./json";
@@ -40,7 +40,7 @@ export interface AssetBases {
   /** Where the game's `public/` folder is served (`/` in dev, `./` in a build with a relative base). Unset: `/`. */
   root?: string;
   /**
-   * Where the game's project folder is served when Mosim draws content on its own stage (no game
+   * Where the game's project folder is served when Daichi draws content on its own stage (no game
    * server): project paths (aliases, sheets) load from here. Unset in the game, which serves its
    * `public/` folder at `/`.
    */
@@ -90,7 +90,7 @@ export interface Content {
   retention: Record<string, Json>;
   /** `assets.json`: logical names → files relative to the project root. */
   aliases: Record<string, string>;
-  /** `sheets.json`: sprite sheets packed from the images folder (`mosim art pack`). */
+  /** `sheets.json`: sprite sheets packed from the images folder (`daichi art pack`). */
   sheets: Sheets;
   /**
    * Where the game's own content files are, by what they hold: `layout:shop` →
@@ -98,10 +98,10 @@ export interface Content {
    */
   paths: Record<string, string>;
   /**
-   * The game's `mosim.boot.ts`, when it has one (doc 04): `editorBoot()` prepares fonts and
-   * atlases for Mosim's stage modes without the game's own boot (login, menus).
+   * The game's `daichi.boot.ts`, when it has one (doc 04): `editorBoot()` prepares fonts and
+   * atlases for Daichi's stage modes without the game's own boot (login, menus).
    */
-  boot?: MosimBoot;
+  boot?: DaichiBoot;
   /**
    * Set in playtest builds (a build target with `playtest`, doc 22): retention records for real
    * players, and `collect` (when set) is where events and quit strips are posted.
@@ -119,9 +119,9 @@ export interface Sheets {
   byImage: Record<string, string>;
 }
 
-/** What a game's `mosim.boot.ts` exports. */
-export interface MosimBoot {
-  /** Runs before a stage (`?mosim=layout|actor|scene`) builds; may return a promise. */
+/** What a game's `daichi.boot.ts` exports. */
+export interface DaichiBoot {
+  /** Runs before a stage (`?daichi=layout|actor|scene`) builds; may return a promise. */
   editorBoot?: (ctx: { engine: string; game: unknown; mode: string }) => unknown;
 }
 
@@ -254,7 +254,7 @@ function kitSlot(rel: string): ContentSlot | undefined {
 
 /**
  * The file an item is saved in: the game's own file when it has one, else its place under
- * `.mosim/content/`. Actors used in screens (`component`) are kit components there.
+ * `.daichi/content/`. Actors used in screens (`component`) are kit components there.
  */
 export function fileOf(
   content: Content,

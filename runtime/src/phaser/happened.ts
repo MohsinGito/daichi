@@ -55,6 +55,6 @@ export function installHappened(): void {
   });
   before(P.Scenes?.Systems?.prototype, "start", (sys) => {
     const key = (sys as { settings?: { key?: string } }).settings?.key;
-    if (key && !key.startsWith("__mosim")) happened.note(`scene:${key}`);
+    if (key && !key.startsWith("__daichi")) happened.note(`scene:${key}`);
   });
 }

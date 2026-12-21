@@ -1,6 +1,6 @@
-//! Xcode (doc 16, Toolchains): Mosim can't install it (the App Store does), so it finds it,
+//! Xcode (doc 16, Toolchains): Daichi can't install it (the App Store does), so it finds it,
 //! says exactly what to do when it's missing or old, runs the licence step for the user, and
-//! reads the signing teams Xcode knows. Every command Mosim runs gets `DEVELOPER_DIR`, so the
+//! reads the signing teams Xcode knows. Every command Daichi runs gets `DEVELOPER_DIR`, so the
 //! Xcode found here is the one that builds, whatever `xcode-select` points at.
 
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ pub const XCODE_MIN: u32 = 16;
 pub const XCODE_STORE_MIN: u32 = 26;
 /// Where the App Store sells Xcode.
 pub const XCODE_URL: &str = "https://apps.apple.com/app/xcode/id497799835";
-/// The licence id Mosim shows for Xcode's agreement.
+/// The licence id Daichi shows for Xcode's agreement.
 pub const LICENCE: &str = "xcode";
 
 /// An Xcode found on this Mac.
@@ -135,7 +135,7 @@ fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
     parts(a).cmp(&parts(b))
 }
 
-/// `DEVELOPER_DIR` for every command Mosim runs.
+/// `DEVELOPER_DIR` for every command Daichi runs.
 #[must_use]
 pub fn env() -> Vec<(String, String)> {
     xcode()
@@ -347,7 +347,7 @@ pub fn tools() -> Vec<ToolStatus> {
             );
         } else if !licence_ok() {
             x.state = ToolState::Licence;
-            x.detail = "Accept Xcode's licence: Mosim runs the first-launch step (it asks for your Mac's password)".into();
+            x.detail = "Accept Xcode's licence: Daichi runs the first-launch step (it asks for your Mac's password)".into();
         } else {
             x.state = ToolState::Ok;
             x.detail = if found.major() < XCODE_STORE_MIN {
@@ -401,16 +401,16 @@ pub fn install_plan(tool: &str) -> Result<InstallPlan> {
             })
         }
         "xcode" => Err(Error::Invalid(format!(
-            "Install Xcode from the App Store ({XCODE_URL}): Mosim can't install it"
+            "Install Xcode from the App Store ({XCODE_URL}): Daichi can't install it"
         ))),
         "node" => Err(Error::Invalid(
-            "Install Node.js from nodejs.org: Mosim can't install it".into(),
+            "Install Node.js from nodejs.org: Daichi can't install it".into(),
         )),
         other => Err(Error::NotFound(format!("tool {other}"))),
     }
 }
 
-/// Points Mosim at an `Xcode.app` (an Xcode beta next to the release, say).
+/// Points Daichi at an `Xcode.app` (an Xcode beta next to the release, say).
 pub fn locate(path: &Path) -> Result<()> {
     let app = if path.extension().is_some_and(|e| e == "app") {
         path.to_owned()
@@ -444,7 +444,7 @@ pub fn licences() -> Result<Vec<Licence>> {
     Ok(vec![Licence {
         id: LICENCE.into(),
         platform: PlatformId::Ios,
-        text: "Xcode and Apple SDKs Agreement\n\nXcode needs its licence accepted and its first-launch packages installed before it builds. Read the agreement in Xcode › About Xcode › License Agreement, or at https://www.apple.com/legal/sla/docs/xcode.pdf.\n\nAccepting runs `xcodebuild -license accept` and `xcodebuild -runFirstLaunch`. macOS asks for your administrator password: Mosim never sees it.".into(),
+        text: "Xcode and Apple SDKs Agreement\n\nXcode needs its licence accepted and its first-launch packages installed before it builds. Read the agreement in Xcode › About Xcode › License Agreement, or at https://www.apple.com/legal/sla/docs/xcode.pdf.\n\nAccepting runs `xcodebuild -license accept` and `xcodebuild -runFirstLaunch`. macOS asks for your administrator password: Daichi never sees it.".into(),
     }])
 }
 

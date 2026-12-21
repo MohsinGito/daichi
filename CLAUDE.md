@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Mosim is an AI game engine editor. Rust (Cargo) + TypeScript (npm) monorepo.
+Daichi is an AI game engine editor. Rust (Cargo) + TypeScript (npm) monorepo.
 
 ## How to talk to the user (always)
 
@@ -12,7 +12,7 @@ Mosim is an AI game engine editor. Rust (Cargo) + TypeScript (npm) monorepo.
 
 ## Where things are
 
-- `crates/` — Rust: `core` (the background app/daemon), `cli` (`mosim` command), `engine`, `project`,
+- `crates/` — Rust: `core` (the background app/daemon), `cli` (`daichi` command), `engine`, `project`,
   `index`, `intake`, `build`.
 - `apps/web` — the editor UI (React). `apps/desktop` — the Electron app.
 - `runtime/` — game runtime, including the 2D rig.
@@ -27,10 +27,10 @@ npm run gen:types    # regenerate UI types from Rust
 
 Before calling a change done: `npm run lint && npm run typecheck && npm test`.
 
-## Keep Mosim simple (read before adding anything)
+## Keep Daichi simple (read before adding anything)
 
-Mosim runs agents through harnesses (Claude Code, Codex…), not raw model APIs. They are smart, they can see
-their mistakes and fix them. Mosim's job is to hand them the right **tools and information**, then get out of
+Daichi runs agents through harnesses (Claude Code, Codex…), not raw model APIs. They are smart, they can see
+their mistakes and fix them. Daichi's job is to hand them the right **tools and information**, then get out of
 the way. We keep falling into the trap of adding checks; don't.
 
 - **No new checks, gates, validators, nudges or "rejects"** on agent work. Before writing one, ask: does
@@ -52,9 +52,9 @@ the way. We keep falling into the trap of adding checks; don't.
   (shots, status, boards), not guardrails, gates or extra checks on their work. A rule or check that makes the
   agent follow steps instead of thinking makes it dumber; leave it out.
 - Games are web only (Phaser, Three.js). Never build with Unity, Godot or Cocos.
-- `sections/mosim-skill.md` is the guide every agent in a game reads: what Mosim is, where each thing is in
+- `sections/daichi-skill.md` is the guide every agent in a game reads: what Daichi is, where each thing is in
   the app, and how the parts connect. When you add, rename, move or remove a tab, panel or concept, update it
-  in the same change, so agents can guide users with what Mosim is today. Keep it short.
+  in the same change, so agents can guide users with what Daichi is today. Keep it short.
 - Agent CLIs, decoders, builders, platforms, publish steps and paid providers are plugins: one file plus
   one line in its `all()` list.
 - Types the UI sees derive `TS` with `#[ts(export)]`; run `npm run gen:types` and commit the output.

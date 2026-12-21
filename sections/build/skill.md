@@ -1,5 +1,5 @@
 ---
-name: mosim-build
+name: daichi-build
 description: Load when setting up a build target, fixing a failed build, making a build smaller, writing store text, a publish pipeline or a CI workflow.
 ---
 
@@ -7,24 +7,24 @@ description: Load when setting up a build target, fixing a failed build, making 
 
 ## Files
 
-- `.mosim/build/targets/<id>.target.json`: one target: `platform`, `builder`, `store`, `identity` (name, appId,
+- `.daichi/build/targets/<id>.target.json`: one target: `platform`, `builder`, `store`, `identity` (name, appId,
   version, icon, orientation), `settings` (the platform's), `profiles` (dev, release, profile overrides),
   `budget` (downloadMB, installMB), `signing` and `agentFilled`. The schema is `build-target`.
-- `.mosim/build/store/<target>/<locale>.json`: store text in one language (`title`, `short`, `full`, `subtitle`,
+- `.daichi/build/store/<target>/<locale>.json`: store text in one language (`title`, `short`, `full`, `subtitle`,
   `keywords`, `promo`, `whatsNew`, `screenshots`).
-- `.mosim/build/icons/`: the one 1024 px source icon and the splash image. Paths in the target are relative to
-  `.mosim/build/`.
-- `.mosim/local/build/wrapper/<target>/`: the generated native project (Capacitor for Android and iOS). Mosim
+- `.daichi/build/icons/`: the one 1024 px source icon and the splash image. Paths in the target are relative to
+  `.daichi/build/`.
+- `.daichi/local/build/wrapper/<target>/`: the generated native project (Capacitor for Android and iOS). Daichi
   writes id, version, build number, SDK levels, permissions, orientation and name into it before every build;
   anything else changed there stays.
 
 ## Commands
 
-- `mosim build targets`: every target with its ready mark and last build.
-- `mosim build doctor <target>`: what the target still needs, one line each.
-- `mosim build log <target> --errors`: the first error of the last build, then the warnings.
-- `mosim build report <target>`: size by group, the biggest files, failed checks.
-- `mosim build run <target> --profile dev`: builds it (Mosim also rebuilds after a fix).
+- `daichi build targets`: every target with its ready mark and last build.
+- `daichi build doctor <target>`: what the target still needs, one line each.
+- `daichi build log <target> --errors`: the first error of the last build, then the warnings.
+- `daichi build report <target>`: size by group, the biggest files, failed checks.
+- `daichi build run <target> --profile dev`: builds it (Daichi also rebuilds after a fix).
 
 ## Capabilities
 
@@ -51,21 +51,21 @@ publishing are the user's. `agentFilled` can list the fields you fill, so the us
 
 ## Publish
 
-`.mosim/build/publish/<target>.publish.json` (schema `build-publish`) is what Publish does: `ask` (what the user
+`.daichi/build/publish/<target>.publish.json` (schema `build-publish`) is what Publish does: `ask` (what the user
 picks each time: track, rollout with `when`, notes), `steps` (`use` plus the step's arguments, optional `when`,
 `label`, `confirm`) and `show` (the confirm screen). Strings take `{templates}`: ask ids, `version`, `build`,
 `target`, `release.name`, `release.notes`, and what earlier steps set (`notes`, `artifact`).
 
-- Anything game-specific is `game.fn` (`"fn": "publish.<name>"`): export it from `.mosim/adapters/publish.ts`. It
+- Anything game-specific is `game.fn` (`"fn": "publish.<name>"`): export it from `.daichi/adapters/publish.ts`. It
   gets one object: `dryRun`, `release` (version, build, track, every run value) and the step's `args`. When
   `dryRun` is true it changes nothing and returns `{ message }` saying what it would do.
-- Preview dry-runs every step before the user confirms and runs `mosim publish apply`.
-- `mosim publish steps` lists the step library, `mosim publish check` the problems, `mosim publish plan` the plan,
-  `mosim publish preview` every step's dry run.
+- Preview dry-runs every step before the user confirms and runs `daichi publish apply`.
+- `daichi publish steps` lists the step library, `daichi publish check` the problems, `daichi publish plan` the plan,
+  `daichi publish preview` every step's dry run.
 
 ## CI
 
-`.github/workflows/mosim.yml` builds every target with `mosim build run <target>` and publishes on demand with
-`mosim publish apply <target> --yes --by ci`. Accounts come from repository secrets named
-`MOSIM_SECRET_ACCOUNT_<KIND>` (the account's fields as JSON), so the file holds only their names.
-`mosim build ci` prints Mosim's starting workflow.
+`.github/workflows/daichi.yml` builds every target with `daichi build run <target>` and publishes on demand with
+`daichi publish apply <target> --yes --by ci`. Accounts come from repository secrets named
+`DAICHI_SECRET_ACCOUNT_<KIND>` (the account's fields as JSON), so the file holds only their names.
+`daichi build ci` prints Daichi's starting workflow.

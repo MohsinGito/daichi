@@ -1,4 +1,4 @@
-import { ease, SPACING_CURVES, type Spacing } from "@mosim/runtime/rig";
+import { ease, SPACING_CURVES, type Spacing } from "@daichi/runtime/rig";
 import { cn } from "@/lib/utils";
 import { type PlainSpacing, SPACING_WORDS } from "./words";
 

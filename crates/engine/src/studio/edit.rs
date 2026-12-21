@@ -1,5 +1,5 @@
 //! Video edits (plan `studio-video`, Phase 3): the timeline document, the ops that change it,
-//! and undo/redo. One edit lives in `.mosim/studio/edits/<id>/edit.json`.
+//! and undo/redo. One edit lives in `.daichi/studio/edits/<id>/edit.json`.
 //!
 //! The editor applies an op to its own copy at once (the TypeScript mirror,
 //! `apps/web/src/areas/studio/engine/ops.ts`) and sends it here; this is the source of truth that
@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -1135,7 +1135,7 @@ struct History {
     redo: Vec<EditDoc>,
 }
 
-/// Undo histories by edit file, kept while Mosim runs. The lock also keeps one edit's changes
+/// Undo histories by edit file, kept while Daichi runs. The lock also keeps one edit's changes
 /// in order.
 fn histories() -> &'static Mutex<HashMap<PathBuf, History>> {
     static H: OnceLock<Mutex<HashMap<PathBuf, History>>> = OnceLock::new();
@@ -1150,7 +1150,7 @@ pub(crate) fn edits_dir(project: &Project) -> PathBuf {
 pub const EDITS: &str = "edits";
 
 pub(crate) fn edit_file(project: &Project, id: &str) -> Result<PathBuf> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(bad(format!("{id:?} isn't an edit id")));
     }
     Ok(edits_dir(project).join(id).join("edit.json"))
@@ -1273,7 +1273,7 @@ fn source_for(project: &Project, path: &str) -> Result<(ClipSource, i64, bool, S
         Some(kind) => {
             let probed = std::fs::File::open(&file)
                 .ok()
-                .and_then(|f| mosim_media::probe(std::io::BufReader::new(f)).ok())
+                .and_then(|f| daichi_media::probe(std::io::BufReader::new(f)).ok())
                 .filter(|p| p.duration_us > 0);
             let p = match probed {
                 Some(p) => p,
@@ -1282,10 +1282,10 @@ fn source_for(project: &Project, path: &str) -> Result<(ClipSource, i64, bool, S
                     let s = super::analysis::pcm_sound(&file)?;
                     let us =
                         i64::try_from(s.frames * 1_000_000 / u64::from(s.rate.max(1))).unwrap_or(0);
-                    mosim_media::Probe {
+                    daichi_media::Probe {
                         duration_us: us,
                         has_audio: true,
-                        ..mosim_media::Probe::default()
+                        ..daichi_media::Probe::default()
                     }
                 }
                 None => {

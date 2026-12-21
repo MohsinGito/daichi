@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Gets this repo ready to run: checks every tool Mosim needs, installs what it safely can, and
+# Gets this repo ready to run: checks every tool Daichi needs, installs what it safely can, and
 # says exactly what to run for the rest. Safe to run again; finished steps are skipped.
 #
-#   mosim setup            (or `mosim init` inside this repo, or `bash scripts/setup.sh`)
-#   mosim setup --check    only report, change nothing
+#   daichi setup            (or `daichi init` inside this repo, or `bash scripts/setup.sh`)
+#   daichi setup --check    only report, change nothing
 set -uo pipefail
 
 repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
@@ -14,7 +14,7 @@ case "${1:-}" in
   --check) check_only=true ;;
   "") ;;
   *)
-    echo "usage: mosim setup [--check]" >&2
+    echo "usage: daichi setup [--check]" >&2
     exit 2
     ;;
 esac
@@ -150,7 +150,7 @@ else
 fi
 
 # --- cargo-sweep ---------------------------------------------------------------------------
-step "cargo-sweep (mosim start removes old builds from target/ with it)"
+step "cargo-sweep (daichi start removes old builds from target/ with it)"
 if command -v cargo-sweep >/dev/null; then
   ok "cargo-sweep"
 elif command -v cargo >/dev/null && confirm "cargo-sweep is missing. Install it (a minute)?"; then
@@ -182,17 +182,17 @@ else
 fi
 
 # --- First build of the core ---------------------------------------------------------------
-step "Mosim core (debug build the desktop app runs)"
+step "Daichi core (debug build the desktop app runs)"
 if ! command -v cargo >/dev/null; then
   fail "skipped: cargo not available"
 elif $check_only; then
-  if [[ -x target/debug/mosim ]]; then ok "target/debug/mosim exists"; else
+  if [[ -x target/debug/daichi ]]; then ok "target/debug/daichi exists"; else
     fail "not built yet"
-    hint "cargo build -p mosim-cli"
+    hint "cargo build -p daichi-cli"
   fi
 else
-  doing "cargo build -p mosim-cli"
-  if cargo build -q -p mosim-cli; then ok "target/debug/mosim"; else fail "core build failed"; fi
+  doing "cargo build -p daichi-cli"
+  if cargo build -q -p daichi-cli; then ok "target/debug/daichi"; else fail "core build failed"; fi
 fi
 
 # --- Dev signing identity (macOS) ----------------------------------------------------------
@@ -204,67 +204,67 @@ if [[ "$os" == Darwin ]]; then
   identities="$(security find-identity -p codesigning 2>/dev/null)"
   if grep -E '"Apple Development:' <<<"$identities" | grep -vq CSSMERR; then
     ok "Apple Development certificate"
-  elif grep -q '"Mosim Dev"' <<<"$identities"; then
-    ok "Mosim Dev (self-signed)"
-  elif confirm "Make a self-signed \"Mosim Dev\" code-signing certificate in your login keychain?"; then
+  elif grep -q '"Daichi Dev"' <<<"$identities"; then
+    ok "Daichi Dev (self-signed)"
+  elif confirm "Make a self-signed \"Daichi Dev\" code-signing certificate in your login keychain?"; then
     tmp="$(mktemp -d)"
-    if /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Mosim Dev" \
+    if /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Daichi Dev" \
       -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning" \
       -addext "basicConstraints=critical,CA:false" -keyout "$tmp/key.pem" -out "$tmp/cert.pem" \
       >/dev/null 2>&1 \
       && /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
-        -name "Mosim Dev" -passout pass:mosim -out "$tmp/id.p12" \
-      && security import "$tmp/id.p12" -P mosim -T /usr/bin/codesign >/dev/null; then
-      ok "Mosim Dev (self-signed)"
+        -name "Daichi Dev" -passout pass:daichi -out "$tmp/id.p12" \
+      && security import "$tmp/id.p12" -P daichi -T /usr/bin/codesign >/dev/null; then
+      ok "Daichi Dev (self-signed)"
     else
-      fail "couldn't make the Mosim Dev certificate"
+      fail "couldn't make the Daichi Dev certificate"
     fi
     rm -rf "$tmp"
   else
     fail "no code-signing identity: macOS asks for keychain access after every rebuild"
-    hint "run mosim setup again and accept, or sign in to Xcode for an Apple Development certificate"
+    hint "run daichi setup again and accept, or sign in to Xcode for an Apple Development certificate"
   fi
 fi
 
-# --- The `mosim` command -------------------------------------------------------------------
-step "mosim command (scripts/mosim on your PATH)"
-launcher="$repo/scripts/mosim"
+# --- The `daichi` command -------------------------------------------------------------------
+step "daichi command (scripts/daichi on your PATH)"
+launcher="$repo/scripts/daichi"
 bin_dir="$HOME/.local/bin"
-resolves_to_launcher() { [[ "$(readlink -f "$(command -v mosim 2>/dev/null)" 2>/dev/null)" == "$launcher" ]]; }
+resolves_to_launcher() { [[ "$(readlink -f "$(command -v daichi 2>/dev/null)" 2>/dev/null)" == "$launcher" ]]; }
 case "$(basename "${SHELL:-}")" in
   zsh) rc="$HOME/.zshrc" ;;
   bash) if [[ "$os" == Darwin ]]; then rc="$HOME/.bash_profile"; else rc="$HOME/.bashrc"; fi ;;
   *) rc="" ;;
 esac
 if resolves_to_launcher; then
-  ok "mosim → scripts/mosim"
-elif confirm "Put the \`mosim\` command on your PATH (link it into ~/.local/bin)?"; then
-  mkdir -p "$bin_dir" && ln -sfn "$launcher" "$bin_dir/mosim" && doing "linked $bin_dir/mosim"
+  ok "daichi → scripts/daichi"
+elif confirm "Put the \`daichi\` command on your PATH (link it into ~/.local/bin)?"; then
+  mkdir -p "$bin_dir" && ln -sfn "$launcher" "$bin_dir/daichi" && doing "linked $bin_dir/daichi"
   if [[ ":$PATH:" != *":$bin_dir:"* ]]; then
     export PATH="$bin_dir:$PATH"
-    if [[ -n "$rc" ]] && ! grep -qs 'mosim dev launcher' "$rc"; then
-      printf '\n# mosim dev launcher\nexport PATH="$HOME/.local/bin:$PATH"\n' >>"$rc"
+    if [[ -n "$rc" ]] && ! grep -qs 'daichi dev launcher' "$rc"; then
+      printf '\n# daichi dev launcher\nexport PATH="$HOME/.local/bin:$PATH"\n' >>"$rc"
       doing "added ~/.local/bin to PATH in $rc"
     fi
   fi
-  # An older `mosim` earlier on PATH (e.g. the shim the pre-rewrite app wrote to ~/.mosim/bin)
+  # An older `daichi` earlier on PATH (e.g. the shim the pre-rewrite app wrote to ~/.daichi/bin)
   # would still win. Offer to move it aside.
   hash -r
-  other="$(command -v mosim 2>/dev/null)"
-  if [[ -n "$other" && "$other" != "$bin_dir/mosim" ]] && ! resolves_to_launcher; then
+  other="$(command -v daichi 2>/dev/null)"
+  if [[ -n "$other" && "$other" != "$bin_dir/daichi" ]] && ! resolves_to_launcher; then
     if confirm "$other shadows the launcher. Move it to $other.old?"; then
       mv "$other" "$other.old" && hash -r
     fi
   fi
   if resolves_to_launcher; then
-    ok "mosim → scripts/mosim (open a new terminal, or run: exec \$SHELL)"
+    ok "daichi → scripts/daichi (open a new terminal, or run: exec \$SHELL)"
   else
-    fail "mosim still resolves to $(command -v mosim)"
+    fail "daichi still resolves to $(command -v daichi)"
     hint "remove it, or put $bin_dir first on PATH"
   fi
 else
-  fail "mosim isn't on PATH (or points somewhere else: $(command -v mosim 2>/dev/null || echo none))"
-  hint "mkdir -p ~/.local/bin && ln -sfn \"$launcher\" ~/.local/bin/mosim"
+  fail "daichi isn't on PATH (or points somewhere else: $(command -v daichi 2>/dev/null || echo none))"
+  hint "mkdir -p ~/.local/bin && ln -sfn \"$launcher\" ~/.local/bin/daichi"
   hint "and make sure ~/.local/bin comes first on PATH"
 fi
 
@@ -281,10 +281,10 @@ done
 # --- Summary -------------------------------------------------------------------------------
 echo
 if ((${#problems[@]} == 0)); then
-  echo "${green}${bold}Ready.${reset} Run: mosim start desktop  (or: npm run dev)"
+  echo "${green}${bold}Ready.${reset} Run: daichi start desktop  (or: npm run dev)"
 else
   echo "${red}${bold}${#problems[@]} thing(s) need attention:${reset}"
   for p in "${problems[@]}"; do echo "  - $p"; done
-  echo "Fix them (commands above), then run mosim setup again."
+  echo "Fix them (commands above), then run daichi setup again."
   exit 1
 fi

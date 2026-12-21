@@ -10,8 +10,8 @@ import { References } from "./Study";
 
 /**
  * The copy path's step: one agent copies the game the user brought in as ours (its code, and what
- * Mosim knew about it) and sets Mosim up for it, so Scene, Play, the docs and Design show it.
- * It stands in for the study and Design. The user answers and steers it in Ask Mosim.
+ * Daichi knew about it) and sets Daichi up for it, so Scene, Play, the docs and Design show it.
+ * It stands in for the study and Design. The user answers and steers it in Ask Daichi.
  */
 export function CopyStep({ intake, onProceed }: { intake: IntakeState; onProceed: () => void }) {
   const project = useProjectId();
@@ -62,8 +62,8 @@ export function CopyStep({ intake, onProceed }: { intake: IntakeState; onProceed
             }
           >
             {complete
-              ? "The game is copied in under your name and Mosim is set up for it: it opens in Scene and Play, and its docs, plan and content are in Mosim."
-              : "It copies the game in under your name and sets Mosim up for it, so it opens in Scene and Play and its docs, plan and content show here. Answer it in Ask Agent; its terminal is in Agents."}
+              ? "The game is copied in under your name and Daichi is set up for it: it opens in Scene and Play, and its docs, plan and content are in Daichi."
+              : "It copies the game in under your name and sets Daichi up for it, so it opens in Scene and Play and its docs, plan and content show here. Answer it in Ask Agent; its terminal is in Agents."}
           </EmptyState>
         ) : (
           <EmptyState
@@ -76,7 +76,7 @@ export function CopyStep({ intake, onProceed }: { intake: IntakeState; onProceed
             }
           >
             One agent copies the game you brought in as yours: its code, numbers and content, and
-            its docs and plan when Mosim knew it. Then you change or reskin it.
+            its docs and plan when Daichi knew it. Then you change or reskin it.
           </EmptyState>
         )}
       </div>

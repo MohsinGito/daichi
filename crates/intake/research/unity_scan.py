@@ -4,7 +4,7 @@ writes <out>/tables/<name>.json   rows from TextAssets (JSON/CSV) and MonoBehavi
        <out>/luban/<name>.bytes   binary TextAssets (Luban/MessagePack/protobuf candidates) for later steps
        <out>/sprites/<name>.png   up to 120 sample sprites (>= 64 px) for contact sheets
        <out>/clips.json           AnimationClips: name, length (ms), scale keys when readable
-       <out>/scan.report.json     the step report Mosim reads (counts, not decoded, coverage, images, clips)
+       <out>/scan.report.json     the step report Daichi reads (counts, not decoded, coverage, images, clips)
 Bundles that are XOR-ed with one byte, or have junk before `UnityFS`, are read too (counted as encrypted).
 """
 import csv

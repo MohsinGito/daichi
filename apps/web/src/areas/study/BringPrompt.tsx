@@ -117,7 +117,7 @@ export function StudyBar() {
 }
 
 /**
- * Bring a game (`#/study/bring`): Mosim's ask box. A link, anything attached (an app, a folder, a
+ * Bring a game (`#/study/bring`): Daichi's ask box. A link, anything attached (an app, a folder, a
  * video, screenshots, docs) or just words; it goes to the study agent as it is, and sending opens
  * the game page right away.
  */

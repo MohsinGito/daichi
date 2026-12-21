@@ -1,5 +1,5 @@
-import type { FeelKnobs, NumberStyle } from "@mosim/runtime";
-import { readKnobs } from "@mosim/runtime";
+import type { FeelKnobs, NumberStyle } from "@daichi/runtime";
+import { readKnobs } from "@daichi/runtime";
 import { Fragment } from "react";
 import { toast } from "sonner";
 import { useDirection } from "@/data/project";
@@ -12,12 +12,12 @@ export const PROFILE_FILE = "feel/profile.json";
 
 /** The profile file's content when it doesn't exist yet. */
 export function newProfile(k: FeelKnobs): Record<string, unknown> {
-  return { $schema: "https://mosim.dev/schema/feel-profile.json", ...k };
+  return { $schema: "https://daichi.dev/schema/feel-profile.json", ...k };
 }
 
 /**
  * Global feel knobs (doc 08): juice, shake scale, hit-stop scale, number style. Saved to
- * `.mosim/content/feel/profile.json`; the runtime scales every sequence by them, no file edits.
+ * `.daichi/content/feel/profile.json`; the runtime scales every sequence by them, no file edits.
  */
 export function KnobsPanel({
   profile,
@@ -80,8 +80,8 @@ export function KnobsPanel({
         </Button>
         <span className="min-w-0 truncate font-mono text-2xs text-faint">
           {exists
-            ? ".mosim/content/feel/profile.json"
-            : "Saving creates .mosim/content/feel/profile.json"}
+            ? ".daichi/content/feel/profile.json"
+            : "Saving creates .daichi/content/feel/profile.json"}
         </span>
       </div>
       {profileLines.length > 0 ? (

@@ -2,6 +2,6 @@
 
 export type SessionIdParams = { project: string, id: string, 
 /**
- * The agent session asking (`mosim session stop` from its terminal); unset is the user.
+ * The agent session asking (`daichi session stop` from its terminal); unset is the user.
  */
 by?: string, };

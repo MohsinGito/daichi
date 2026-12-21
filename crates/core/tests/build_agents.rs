@@ -1,5 +1,5 @@
 //! Agents in Build (doc 16, B5) on a throwaway daemon with a fake Claude Code: a broken Gradle
-//! config is fixed by the agent in one nudge (Mosim rebuilds after each `mosim done`), and an
+//! config is fixed by the agent in one nudge (Daichi rebuilds after each `daichi done`), and an
 //! unused permission is flagged from the index and removed by the Ready row's fix.
 #![cfg(unix)]
 
@@ -7,21 +7,21 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
-/// The Ready rows `mosim build doctor` prints, read the way the CLI reads them.
+/// The Ready rows `daichi build doctor` prints, read the way the CLI reads them.
 fn doctor(root: &std::path::Path, target: &str) -> Value {
-    let project = mosim_project::Project::open(root).unwrap();
-    let target = mosim_build::target::load(&project, target).unwrap();
-    let mut index = mosim_index::Index::open(&project).unwrap();
+    let project = daichi_project::Project::open(root).unwrap();
+    let target = daichi_build::target::load(&project, target).unwrap();
+    let mut index = daichi_index::Index::open(&project).unwrap();
     index.refresh().unwrap();
-    let facts = mosim_build::CodeFacts {
+    let facts = daichi_build::CodeFacts {
         capabilities: index.capabilities().unwrap_or_default(),
     };
-    serde_json::to_value(mosim_build::doctor::doctor(&project, &target, &facts)).unwrap()
+    serde_json::to_value(daichi_build::doctor::doctor(&project, &target, &facts)).unwrap()
 }
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -67,7 +67,7 @@ async fn fix_build_in_one_nudge_and_flag_unused_permissions() {
     )
     .unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-build.sh");
@@ -168,7 +168,7 @@ async fn fix_build_in_one_nudge_and_flag_unused_permissions() {
             .unwrap()
             .contains("implementation 'com.example:haptics:1.0'")
     );
-    // Mosim rebuilt twice (one still failing, one ok), as the agent.
+    // Daichi rebuilt twice (one still failing, one ok), as the agent.
     let state = snapshot(&daemon, &format!("project/{project}/build")).await;
     let builds = state["targets"][0]["builds"].as_array().unwrap().clone();
     assert_eq!(builds[0]["status"], "ok", "{builds:#?}");

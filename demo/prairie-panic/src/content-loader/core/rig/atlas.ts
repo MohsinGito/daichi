@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Texture atlases in the public Spine text format (pages, then regions with bounds, offsets
  * and rotation). A region is where one image sits on a page; whitespace may be stripped.

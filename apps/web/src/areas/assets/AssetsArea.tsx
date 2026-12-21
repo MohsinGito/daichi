@@ -375,7 +375,7 @@ function Preview({ entry }: { entry: Entry }) {
             <Icon className="size-10 text-faint" />
             {entry.kind === "model" ? (
               <p className="text-sm text-faint">
-                {noModel ?? "Mosim shows .glb and .gltf models here."}
+                {noModel ?? "Daichi shows .glb and .gltf models here."}
               </p>
             ) : null}
           </div>

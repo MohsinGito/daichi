@@ -290,7 +290,7 @@ function Outline({
 
 /**
  * What it is, in full-width rows so nothing leaves a hole: name and pitch beside who it's for,
- * its pictures, its numbers, what Mosim has from it.
+ * its pictures, its numbers, what Daichi has from it.
  */
 function Hero({ page }: { page: Page }) {
   const navigate = useApp((s) => s.navigate);
@@ -355,7 +355,7 @@ function Hero({ page }: { page: Page }) {
       ) : null}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1.5 text-2xs font-semibold text-faint uppercase">
-          What Mosim has from it
+          What Daichi has from it
         </span>
         {page.counts.map((c) => (
           <button
@@ -530,7 +530,7 @@ function Gaps({
   );
 }
 
-/** The game being played and filmed (`mosim ref play`): how far it is, and Stop. */
+/** The game being played and filmed (`daichi ref play`): how far it is, and Stop. */
 function PlayBar({ project, game, play }: { project: string; game: string; play: PlayState }) {
   const [stopping, setStopping] = useState(false);
   const stuck = play.status === "needs-you";

@@ -1,19 +1,19 @@
 //! Recipes (plan `directions-recipes.md`): one per kind of moment or thing in a direction ("Run
 //! attack" in Feel, "Monsters" in Look), the whole chain step by step, written by agents from what
-//! the user brings. A recipe is one file, `.mosim/direction/recipes/<card>/<id>.recipe.json`.
+//! the user brings. A recipe is one file, `.daichi/direction/recipes/<card>/<id>.recipe.json`.
 //!
 //! What was made from what is written down, never guessed: a built file names its recipe
 //! (`"recipe": "feel/run-attack"`, a layer's `"step": "<id>"`, plain-code steps in `"steps"`), and
-//! when an agent's session ends having changed such a file, Mosim notes the recipe's version in
-//! `made.json`. From those two facts Mosim says where a recipe is used, which of those were made
+//! when an agent's session ends having changed such a file, Daichi notes the recipe's version in
+//! `made.json`. From those two facts Daichi says where a recipe is used, which of those were made
 //! from an older version, and which steps nothing names yet. Labels the user sees, never checks.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_index::Index;
-use mosim_project::{Project, fsutil};
+use daichi_index::Index;
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -46,7 +46,7 @@ pub struct RecipeStep {
     pub label: String,
     /// What happens, in plain words.
     pub what: String,
-    /// `reference` (measured, with where), `user` (their pick) or `guess` (Mosim's).
+    /// `reference` (measured, with where), `user` (their pick) or `guess` (Daichi's).
     pub source: String,
     /// What changes with size (`elite`, `boss`).
     pub sizes: BTreeMap<String, String>,
@@ -96,7 +96,7 @@ pub struct RecipeLog {
     pub text: String,
 }
 
-/// One recipe, as its file says. Every text field is free: Mosim draws what is there.
+/// One recipe, as its file says. Every text field is free: Daichi draws what is there.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default)]
 #[ts(export)]
@@ -131,7 +131,7 @@ pub struct RecipeInfo {
     pub recipe: Recipe,
 }
 
-/// A recipe file Mosim couldn't read, and why.
+/// A recipe file Daichi couldn't read, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Unreadable {
@@ -199,7 +199,7 @@ fn made_path(project: &Project) -> PathBuf {
 /// `recipe:feel/run-attack` or `feel/run-attack` → `("feel", "run-attack")`.
 pub fn split_key(key: &str) -> Result<(&str, &str)> {
     let key = key.strip_prefix(PREFIX).unwrap_or(key);
-    let ok = |s: &str| mosim_project::content::is_valid_id(s) && !s.contains('.');
+    let ok = |s: &str| daichi_project::content::is_valid_id(s) && !s.contains('.');
     match key.split_once('/') {
         Some((card, id)) if ok(card) && ok(id) => Ok((card, id)),
         _ => Err(Error::Invalid(format!(
@@ -222,11 +222,11 @@ pub fn board_dir(project: &Project, key: &str) -> Result<PathBuf> {
     Ok(recipes_dir(project).join(card).join(id).join("board"))
 }
 
-/// The recipe board a project file is in (`.mosim/direction/recipes/feel/run-attack/board/…` →
+/// The recipe board a project file is in (`.daichi/direction/recipes/feel/run-attack/board/…` →
 /// `recipe:feel/run-attack`).
 #[must_use]
 pub fn board_of(rel: &str) -> Option<String> {
-    let rest = rel.strip_prefix(".mosim/direction/recipes/")?;
+    let rest = rel.strip_prefix(".daichi/direction/recipes/")?;
     let mut parts = rest.split('/');
     let (card, id, board) = (parts.next()?, parts.next()?, parts.next()?);
     (board == "board" && split_key(&format!("{card}/{id}")).is_ok())
@@ -476,7 +476,7 @@ pub fn set_effort(project: &Project, key: &str, effort: &str) -> Result<RecipeIn
     load(project, key)
 }
 
-/// The clip a recipe's examples point at, as `mosim show` takes it (`clip:<file>`): an example
+/// The clip a recipe's examples point at, as `daichi show` takes it (`clip:<file>`): an example
 /// that is a clip, or one the user brought (`brought:<id>`).
 fn example_clip(project: &Project, recipe: &Recipe) -> Option<String> {
     let brought = crate::direction::load_brought(project);
@@ -490,7 +490,7 @@ fn example_clip(project: &Project, recipe: &Recipe) -> Option<String> {
     })
 }
 
-/// Puts the three cards Mosim keeps from the recipe on a board nothing is on yet: Show (the
+/// Puts the three cards Daichi keeps from the recipe on a board nothing is on yet: Show (the
 /// moment that uses it, with the clip the user brought beside it), Steps (when it has steps) and
 /// How it's made. Once an agent or the user has laid the board out, where the cards go is theirs.
 pub fn ensure_cards(project: &Project, state: &RecipeState) -> Result<()> {
@@ -539,10 +539,10 @@ pub fn build_task(state: &RecipeState) -> String {
     let key = &state.info.key;
     let r = &state.info.recipe;
     let mut out = format!(
-        "Build the recipe `{key}` ({}) into the game. `mosim recipe show {key}` has it step by \
-         step; its board is the place to start (`mosim board status {PREFIX}{key}`): the user's \
+        "Build the recipe `{key}` ({}) into the game. `daichi recipe show {key}` has it step by \
+         step; its board is the place to start (`daichi board status {PREFIX}{key}`): the user's \
          clips, notes and answers are there. Compare with the reference clip \
-         (`mosim show <clip>` has its frames). Name the recipe in each file you make from it \
+         (`daichi show <clip>` has its frames). Name the recipe in each file you make from it \
          (`\"recipe\": \"{key}\"`, a layer's `\"step\"`), and keep its `made` true.\n",
         r.name.trim()
     );
@@ -584,7 +584,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -614,12 +614,12 @@ mod tests {
         let (_dir, project) = project();
         write(
             &project,
-            ".mosim/direction/recipes/feel/run-attack.recipe.json",
+            ".daichi/direction/recipes/feel/run-attack.recipe.json",
             RUN_ATTACK,
         );
         write(
             &project,
-            ".mosim/direction/recipes/feel/broken.recipe.json",
+            ".daichi/direction/recipes/feel/broken.recipe.json",
             "{",
         );
         let book = load_all(&project, None);
@@ -645,7 +645,7 @@ mod tests {
         let (_dir, project) = project();
         write(
             &project,
-            ".mosim/direction/recipes/feel/run-attack.recipe.json",
+            ".daichi/direction/recipes/feel/run-attack.recipe.json",
             RUN_ATTACK,
         );
         write(
@@ -673,7 +673,7 @@ mod tests {
         // The user changes their mind: the moment was made from the older version.
         let path = project
             .root()
-            .join(".mosim/direction/recipes/feel/run-attack.recipe.json");
+            .join(".daichi/direction/recipes/feel/run-attack.recipe.json");
         let text = std::fs::read_to_string(&path).unwrap();
         std::fs::write(&path, text.replace("showpiece", "solid")).unwrap();
         let (all, _) = states(&project, &index, None).unwrap();
@@ -685,7 +685,7 @@ mod tests {
         let (_dir, project) = project();
         write(
             &project,
-            ".mosim/direction/recipes/feel/run-attack.recipe.json",
+            ".daichi/direction/recipes/feel/run-attack.recipe.json",
             RUN_ATTACK,
         );
         let mut index = Index::open(&project).unwrap();
@@ -698,11 +698,11 @@ mod tests {
         // No moment uses it and no clip was brought: nothing to show yet.
         assert_eq!(kinds, ["made", "steps"]);
         assert_eq!(
-            board_of(".mosim/direction/recipes/feel/run-attack/board/items/made.json").as_deref(),
+            board_of(".daichi/direction/recipes/feel/run-attack/board/items/made.json").as_deref(),
             Some("recipe:feel/run-attack")
         );
         assert_eq!(
-            board_of(".mosim/direction/recipes/feel/run-attack.recipe.json"),
+            board_of(".daichi/direction/recipes/feel/run-attack.recipe.json"),
             None
         );
 

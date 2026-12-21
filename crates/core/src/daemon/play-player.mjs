@@ -1,6 +1,6 @@
 // The Direct player of Study's Play (plan `study-play`): Midscene, with a model that reads
-// pictures, plays a game on an Android phone one short piece at a time. Mosim's daemon writes
-// this file next to Midscene (`~/.mosim/tools/midscene`), runs it with node there, films the
+// pictures, plays a game on an Android phone one short piece at a time. Daichi's daemon writes
+// this file next to Midscene (`~/.daichi/tools/midscene`), runs it with node there, films the
 // phone, and reads what happens as JSON lines on stdout:
 //   {"piece": n}               a piece starts (the daemon starts a new clip)
 //   {"said": "…", "seconds": s} what it did (also its line in notes.md)

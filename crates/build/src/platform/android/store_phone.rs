@@ -1,5 +1,5 @@
 //! The store phone (intake, doc 21): a virtual Android phone on a Google Play image, for studying
-//! games whose art and data download only after they open. Mosim's own phone ([`sdk::AVD_NAME`])
+//! games whose art and data download only after they open. Daichi's own phone ([`sdk::AVD_NAME`])
 //! runs a debug image with root, which games with anti-cheat refuse to run on; this one is a
 //! plain store build. It is made once (the image, then the phone, with room for big games),
 //! opens in a window so the user can sign in, and what the game downloaded is copied off it.
@@ -13,7 +13,7 @@ use super::sdk::{self, Sdk};
 use crate::{Error, Result};
 
 /// The store phone's virtual device name.
-pub const AVD: &str = "Mosim_Store_Phone";
+pub const AVD: &str = "Daichi_Store_Phone";
 
 /// Disk for the game and what it downloads (gacha games take 5–20 GB).
 const DATA_SIZE: &str = "32G";

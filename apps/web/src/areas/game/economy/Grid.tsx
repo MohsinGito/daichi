@@ -1,4 +1,4 @@
-import type { Json, JsonObject } from "@mosim/runtime";
+import type { Json, JsonObject } from "@daichi/runtime";
 import { useEffect, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { confirmDelete, IconButton, Input, VirtualList } from "@/kit";
@@ -65,7 +65,7 @@ function Cell({
   kind: Column["kind"];
   readOnly: boolean;
   label: string;
-  /** Makes a read-only cell draggable into Ask Mosim as this row. */
+  /** Makes a read-only cell draggable into Ask Daichi as this row. */
   drag?: ReturnType<typeof dragRef> | undefined;
   onCommit: (v: Json) => void;
 }) {
@@ -128,7 +128,7 @@ export function Grid({
   columns: Column[];
   note?: ((row: JsonObject) => string) | undefined;
   readOnly?: boolean;
-  /** The ref a row drags into Ask Mosim as (by its id cell and note); none, not draggable. */
+  /** The ref a row drags into Ask Daichi as (by its id cell and note); none, not draggable. */
   refOf?: ((row: JsonObject) => string | undefined) | undefined;
   /** The name a dragged row shows by. */
   labelOf?: ((row: JsonObject) => string | undefined) | undefined;

@@ -1,6 +1,6 @@
 /**
  * Dev only (doc 25 Part A): which line of game code made each object (`src/scenes/Level.ts:2:14`),
- * so Mosim can select code-made objects, show their site and edit its literals. Recorded from the
+ * so Daichi can select code-made objects, show their site and edit its literals. Recorded from the
  * stack when an object is added to a scene and mapped through the dev server's source map once
  * per call site. Only installed when the live link is on; never in production.
  */
@@ -203,7 +203,7 @@ export function recordSite(
 /** Records where each object added to `scene` was made. */
 export function watchSites(scene: Phaser.Scene): void {
   scene.sys.events.on("addedtoscene", (go: Phaser.GameObjects.GameObject) => {
-    if (objects.has(go) || go.getData?.("mosim:name") !== undefined) return;
+    if (objects.has(go) || go.getData?.("daichi:name") !== undefined) return;
     // Phaser's own frames (event emitter, display list, factory) come first.
     const at = recordSite(deepStack());
     if (at) objects.set(go, at);

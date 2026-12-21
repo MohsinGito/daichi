@@ -1,17 +1,17 @@
 /**
- * The Scenario toolkit (doc 29): what a Scenario's `run(game, mosim)` gets as `mosim`, so getting
+ * The Scenario toolkit (doc 29): what a Scenario's `run(game, daichi)` gets as `daichi`, so getting
  * the game to a moment doesn't need hand-made polling or fixed waits. It waits by the game's own
  * frames and state, the way browser test tools wait for a page, and a wait that never ends fails
  * with what it waited for instead of hanging.
  *
  * ```ts
- * export async function run(game: Phaser.Game, mosim: ScenarioKit) {
- *   mosim.step("start", "The shop", ["200 gold"]);
- *   await mosim.until(() => game.scene.isActive("Shop"), "the shop");
- *   mosim.step("do", "Buy the first item");
- *   await mosim.tap(game.scene.getScene("Shop").buyButton);
- *   await mosim.happened("sound:coin");
- *   await mosim.settled();
+ * export async function run(game: Phaser.Game, daichi: ScenarioKit) {
+ *   daichi.step("start", "The shop", ["200 gold"]);
+ *   await daichi.until(() => game.scene.isActive("Shop"), "the shop");
+ *   daichi.step("do", "Buy the first item");
+ *   await daichi.tap(game.scene.getScene("Shop").buyButton);
+ *   await daichi.happened("sound:coin");
+ *   await daichi.settled();
  * }
  * ```
  */
@@ -55,11 +55,11 @@ export interface ScenarioKit {
   /**
    * Waits until nothing is moving on its way somewhere: no tween with an end and no camera
    * effect running, for a few frames. Looping idle animations don't count. In a Three.js game
-   * Mosim can't see its animations, so this waits a few frames only.
+   * Daichi can't see its animations, so this waits a few frames only.
    */
   settled(options?: WaitOptions): Promise<void>;
   /**
-   * Names a step so Mosim can show the Scenario as Start → Do → Moment: `start` for the
+   * Names a step so Daichi can show the Scenario as Start → Do → Moment: `start` for the
    * situation it sets up, `do` for what the player does, `moment` for the beat it builds to (the
    * moments the game plays are noted on their own). `details` are short lines under the label.
    */
@@ -102,7 +102,7 @@ export function keyOf(code: string): [key: string, keyCode: number] {
   const digit = /^Digit([0-9])$/.exec(code)?.[1];
   if (digit) return [digit, digit.charCodeAt(0)];
   throw new Error(
-    `[mosim] press: unknown key code "${code}" (use names like "Space", "KeyA", "ArrowLeft")`,
+    `[daichi] press: unknown key code "${code}" (use names like "Space", "KeyA", "ArrowLeft")`,
   );
 }
 
@@ -118,7 +118,7 @@ function describeCheck(check: () => unknown): string {
 /** Thrown inside a run that a newer Scenario replaced, so it stops touching the game. */
 export class Superseded extends Error {
   constructor() {
-    super("[mosim] another Scenario started");
+    super("[daichi] another Scenario started");
   }
 }
 
@@ -159,7 +159,7 @@ export function makeKit(deps: KitDeps): ScenarioKit {
         if (now() - start >= limit) {
           reject(
             new Error(
-              `[mosim] still waiting after ${seconds(limit)} s for ${what ?? describeCheck(check)}`,
+              `[daichi] still waiting after ${seconds(limit)} s for ${what ?? describeCheck(check)}`,
             ),
           );
           return;
@@ -171,7 +171,7 @@ export function makeKit(deps: KitDeps): ScenarioKit {
 
   const toClient = (x: number, y: number) => {
     const canvas = deps.canvas();
-    if (!canvas) throw new Error("[mosim] tap: the game has no canvas yet");
+    if (!canvas) throw new Error("[daichi] tap: the game has no canvas yet");
     const rect = canvas.getBoundingClientRect();
     return {
       x: rect.left + (x * rect.width) / (canvas.width || rect.width || 1),
@@ -199,7 +199,7 @@ export function makeKit(deps: KitDeps): ScenarioKit {
         typeof target === "number" && typeof y === "number"
           ? { x: target, y }
           : deps.point?.(target);
-      if (!at) throw new Error("[mosim] tap: give x, y in canvas pixels, or a game object");
+      if (!at) throw new Error("[daichi] tap: give x, y in canvas pixels, or a game object");
       const { x: cx, y: cy } = toClient(at.x, at.y);
       const base = { x: cx, y: cy, button: 0 } as const;
       send({ kind: "pointer", type: "pointermove", ...base, buttons: 0 });

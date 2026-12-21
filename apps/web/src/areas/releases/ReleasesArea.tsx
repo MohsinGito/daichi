@@ -299,9 +299,9 @@ function AutoRun() {
   );
 }
 
-const TAB_KEY = "mosim.releases.tab";
-/** The release last in view, per project (`mosim.releases.last.<project>`). */
-const LAST_KEY = "mosim.releases.last.";
+const TAB_KEY = "daichi.releases.tab";
+/** The release last in view, per project (`daichi.releases.last.<project>`). */
+const LAST_KEY = "daichi.releases.last.";
 
 /** Which half of a release shows (its board or its tasks); kept for next time. */
 function useReleaseTab(): [ReleaseTab, (t: ReleaseTab) => void] {

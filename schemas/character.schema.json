@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/character.json",
-  "title": "Mosim character",
-  "description": "A 2D (sprite sheet), rigged 2D (body.json + moves, doc 19), imported rig (demos, read from Spine files) or 3D (glTF) character and its clips. Lives in .mosim/characters/<id>/character.json; \"Use in game\" copies the runtime part to mosim/characters/<id>.character.json so actors can use it.",
+  "$id": "https://daichi.dev/schema/character.json",
+  "title": "Daichi character",
+  "description": "A 2D (sprite sheet), rigged 2D (body.json + moves, doc 19), imported rig (demos, read from Spine files) or 3D (glTF) character and its clips. Lives in .daichi/characters/<id>/character.json; \"Use in game\" copies the runtime part to daichi/characters/<id>.character.json so actors can use it.",
   "type": "object",
   "required": ["id", "dim", "source"],
   "properties": {
@@ -11,7 +11,7 @@
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Mosim upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
     },
     "name": { "type": "string" },
     "dim": { "enum": ["2d", "3d", "rig", "rig-import"] },
@@ -43,7 +43,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 1,
-      "description": "Rig: how big the parts' pictures ship in the game's rig file, as a share of their painted size (default 1). Lower makes the file smaller; every bake and save applies it. Stays in .mosim/."
+      "description": "Rig: how big the parts' pictures ship in the game's rig file, as a share of their painted size (default 1). Lower makes the file smaller; every bake and save applies it. Stays in .daichi/."
     },
     "forward": { "enum": ["+z", "-z", "+x", "-x"], "description": "3D: the axis the model faces." },
     "clips": {
@@ -56,12 +56,12 @@
     },
     "moves": {
       "type": "array",
-      "description": "Rig characters: the moves, written by Mosim from moves/*.move.json (names, lengths and beats the game and the index read).",
+      "description": "Rig characters: the moves, written by Daichi from moves/*.move.json (names, lengths and beats the game and the index read).",
       "items": { "$ref": "#/$defs/moveSummary" }
     },
     "demo": {
       "type": "string",
-      "description": "Characters copied from a Mosim demo: the demo's id. Demo characters can't be used in game."
+      "description": "Characters copied from a Daichi demo: the demo's id. Demo characters can't be used in game."
     },
     "wear": {
       "type": "array",

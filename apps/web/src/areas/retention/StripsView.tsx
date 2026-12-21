@@ -129,7 +129,7 @@ export function StripsView({ state }: { state: RetentionState }) {
           </div>
         }
       >
-        When a player quits, Mosim keeps the last 30 seconds so you can watch what went wrong. Your
+        When a player quits, Daichi keeps the last 30 seconds so you can watch what went wrong. Your
         own plays in Play record them, and so do playtest builds (turn on "Playtest build" in a web
         target's settings).
       </EmptyState>

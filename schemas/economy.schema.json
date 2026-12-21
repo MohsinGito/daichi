@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/economy.json",
-  "title": "Mosim economy data",
-  "description": "economy/*.json (doc 17): rows the game reads by id through `mosim.economy`. Each file holds one list named for the file (`currencies.json` → `currencies`). Known lists are currencies, sources, sinks, unlocks and tuning; any other list (`skus`) is read with `economy.rows(file)`. Rows may carry extra columns (a copied reference keeps its own); Mosim reads only the fields below. Lock writes these from a reference's tables (mapping) or from decided docs.",
+  "$id": "https://daichi.dev/schema/economy.json",
+  "title": "Daichi economy data",
+  "description": "economy/*.json (doc 17): rows the game reads by id through `daichi.economy`. Each file holds one list named for the file (`currencies.json` → `currencies`). Known lists are currencies, sources, sinks, unlocks and tuning; any other list (`skus`) is read with `economy.rows(file)`. Rows may carry extra columns (a copied reference keeps its own); Daichi reads only the fields below. Lock writes these from a reference's tables (mapping) or from decided docs.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },

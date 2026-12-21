@@ -70,7 +70,7 @@ function makingIn(folder: string, live: readonly SessionRecord[]): SessionRecord
   return live.find((s) => [...s.touched, ...s.targets].some((p) => p.startsWith(folder)));
 }
 
-const STUDIO = ".mosim/studio/";
+const STUDIO = ".daichi/studio/";
 
 /** Every item of Studio as one list (not yet filtered or sorted). */
 export function workItems(
@@ -213,8 +213,8 @@ export function versionFiles(studio: readonly StudioProject[], picture: string):
 const inStudio = (p: string) => (p.startsWith(STUDIO) ? p.slice(STUDIO.length) : p);
 
 /**
- * The ref a work drags into an agent's terminal as (`@work:<path under .mosim/studio/>`): a picture
- * work by its folder (Mosim tells the agent its pictures in tab order), a lone file by its path.
+ * The ref a work drags into an agent's terminal as (`@work:<path under .daichi/studio/>`): a picture
+ * work by its folder (Daichi tells the agent its pictures in tab order), a lone file by its path.
  */
 export function workRef(item: WorkItem): string {
   if (item.edit) return `work:edits/${item.edit.id}`;

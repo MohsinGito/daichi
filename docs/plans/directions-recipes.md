@@ -1,11 +1,11 @@
 # Directions: recipes the user shapes and every agent follows
 
-Status: built (steps 1 to 7, 2026-12-07). Step 8 dropped: the user reviews each moment themselves. Step 3 tried on the test game (all 7 directions rebuilt as 71 recipes; `fight.hit` rebuilt from `feel/hit`, before/after strips taken); found: `mosim show moment:` can't show a game that plays its moments with its own code; a scenario strip works. Built differently from the text: `direction.state` and `blueprint.state` are live topic parts (`direction`, `blueprint`) rather than one-shot RPCs, so the screens follow agents' writes; a recipe page opens with `recipe.open` (puts its cards on its board), and `recipe.effort` / `recipe.build` back the effort and the one button; a doc, a recipe and the game board open as tabs beside Directions and Blueprint (like Animation), a doc as its words on the left and its board as the canvas (the old reader, side preview, outline, decisions view and the decided-doc gate are gone) · design final · mock: `.mockups/design-tab/` · decisions: `docs/reports/directions-recipes-renderer-decisions.md` · goes with `docs/plans/show-renderer.md` and `docs/plans/board-cards.md`
+Status: built (steps 1 to 7, 2026-12-07). Step 8 dropped: the user reviews each moment themselves. Step 3 tried on the test game (all 7 directions rebuilt as 71 recipes; `fight.hit` rebuilt from `feel/hit`, before/after strips taken); found: `daichi show moment:` can't show a game that plays its moments with its own code; a scenario strip works. Built differently from the text: `direction.state` and `blueprint.state` are live topic parts (`direction`, `blueprint`) rather than one-shot RPCs, so the screens follow agents' writes; a recipe page opens with `recipe.open` (puts its cards on its board), and `recipe.effort` / `recipe.build` back the effort and the one button; a doc, a recipe and the game board open as tabs beside Directions and Blueprint (like Animation), a doc as its words on the left and its board as the canvas (the old reader, side preview, outline, decisions view and the decided-doc gate are gone) · design final · mock: `.mockups/design-tab/` · decisions: `docs/reports/directions-recipes-renderer-decisions.md` · goes with `docs/plans/show-renderer.md` and `docs/plans/board-cards.md`
 
 ## Why
 
 In the test game the feel guide is long and good: an 8-step recipe for a hit, measured from the reference game.
-The agent that built Fights never opened it, and the hit it made is thin. Three things in Mosim caused that:
+The agent that built Fights never opened it, and the hit it made is thin. Three things in Daichi caused that:
 
 - **The guide never reached the agent.** A brief lists only the cards of the tab the job started from
   (`prompts/brief.rs`, `job.direction` or the section's `direction`). A release build gets Done, Code and
@@ -20,7 +20,7 @@ texts. There is nowhere to drop a clip and say "like this". Design's other half,
 folders that grew piece by piece, and finds the tasks built from a doc partly by matching its title in their
 text.
 
-This plan gives each direction **recipes**: one per kind of moment or thing, built by Mosim from what the user
+This plan gives each direction **recipes**: one per kind of moment or thing, built by Daichi from what the user
 brings, handed to the agent that builds that thing, and kept up to date in one place. And it makes each
 direction **a skill**: one per direction, there in every session, so any agent working on that part of the game
 can load it, whether it is building a release task or was just asked something in chat.
@@ -30,7 +30,7 @@ deleted, and both halves read from one place in the engine (see "The rewrite").
 
 Rules it follows: the user brings and decides, the agent does the work. Tools and information, never checks or
 gates on the agent's work. Each fact in one place. Nothing shown as a fact when it's a guess. Minimal UI.
-Everything stays in `.mosim/`.
+Everything stays in `.daichi/`.
 
 ## What the user sees
 
@@ -46,7 +46,7 @@ tabs with counts, then a grid of picture tiles. No side list.
   any the game added. A yellow dot on a tab means a question is waiting there. A **+** after them adds Sound,
   Writing or a new name.
 - **Bring anything** (top right, the same in both tabs) opens one box: drop a video, a screenshot or a game,
-  paste a link, or type a thought. Mosim sorts it into the right direction, or into Blueprint, and works it
+  paste a link, or type a thought. Daichi sorts it into the right direction, or into Blueprint, and works it
   into recipes.
 - On a direction: its few-line summary (today's card) with **Edit**, then one slim row, "2 questions for you",
   that opens to the questions with their buttons: a new step found in a clip (Keep / Skip), a note that goes
@@ -55,17 +55,17 @@ tabs with counts, then a grid of picture tiles. No side list.
   A yellow note says what needs doing ("2 to refresh", "3 steps not built"). **All** shows every direction in
   rows of a few tiles each. There is no look sheet: the look lives in Look's few lines and its recipes.
 
-**A recipe** (`recipe.html`): a board, the same board Mosim uses everywhere else. The board's own changes
+**A recipe** (`recipe.html`): a board, the same board Daichi uses everywhere else. The board's own changes
 (cards, clips, the + and the field) are in `docs/plans/board-cards.md`.
 
-- Three cards Mosim keeps up to date from the recipe:
+- Three cards Daichi keeps up to date from the recipe:
   - **Show**: the clip the user brought beside their own game, with one play button.
   - **Steps**: every step in order, a thin bar for how long each part lasts, yellow for a step that is not in
-    the game yet, and "a guess" on a step Mosim guessed.
+    the game yet, and "a guess" on a step Daichi guessed.
   - **How it's made**: the pattern, the art it uses (marked when still to be made) and how the code plays it.
 - What the user brought for this recipe sits on the board as their own things: clips, pictures, sticky notes,
-  each with a line from Mosim on what it did with it.
-- Mosim's questions are on the board with answers to tap: three looks for the burst as small pictures, or
+  each with a line from Daichi on what it did with it.
+- Daichi's questions are on the board with answers to tap: three looks for the burst as small pictures, or
   whether to keep a guess.
 - One bar at the bottom: **+** to add anything, and one field, "Tell anything, or drop a file here".
 - Top right: **Effort** (Light, Solid, Showpiece) and one button, which reads **Build the N missing steps** or
@@ -96,7 +96,7 @@ mechanics, story, content. It reads the game's `docs/` as they are; nothing move
 | **Or make a new one** | any name: Levels, Story, Camera… |
 
 - The user adds one from **+ Add direction**. An agent can add one too, by writing its card
-  (`.mosim/direction/<id>.md`), the way custom cards already work. Nothing asks first.
+  (`.daichi/direction/<id>.md`), the way custom cards already work. Nothing asks first.
 - VFX and Animation become built-in cards. Sound keeps the card id `audio`. A game that already wrote Sound or
   Writing shows them as directions, as today.
 - Pitch, Code, Responsive and Done are not directions: they say how the game is made, not how it looks or
@@ -105,9 +105,9 @@ mechanics, story, content. It reads the game's `docs/` as they are; nothing move
 
 ## A direction is a skill
 
-Each direction becomes one skill, `direction-<id>` (`direction-feel`, `direction-vfx`). It sits with Mosim's
-other skills in `.mosim/local/agents/skills/`, so every session has it: a release task, a chat, a fix. The
-agent loads it by its description, the same way it loads `mosim-feel` today.
+Each direction becomes one skill, `direction-<id>` (`direction-feel`, `direction-vfx`). It sits with Daichi's
+other skills in `.daichi/local/agents/skills/`, so every session has it: a release task, a chat, a fix. The
+agent loads it by its description, the same way it loads `daichi-feel` today.
 
 A skill is short and has three parts, each from one place:
 
@@ -117,11 +117,11 @@ A skill is short and has three parts, each from one place:
    the line is "<Title> direction for this game. Load before making or changing its <title>."
 2. **The direction in a few lines**: the card's body, as today.
 3. **Its recipes, one line each**: name, effort, what it is in a sentence, `recipe:<card>/<id>`. Then the same
-   short part in every direction skill: `mosim recipe show` for the full recipe, its board as the place to
-   start, `mosim show … --beside` to see the reference beside the game, and `full/<card>.md` for the long
+   short part in every direction skill: `daichi recipe show` for the full recipe, its board as the place to
+   start, `daichi show … --beside` to see the reference beside the game, and `full/<card>.md` for the long
    background.
 
-Mosim puts the three together when it writes the skills at the start of each session (`install.rs`, which
+Daichi puts the three together when it writes the skills at the start of each session (`install.rs`, which
 already does this for the others), so the list of recipes is never older than the files. The skill points and
 never pastes a recipe: a page that keeps growing is the long guide no one read.
 
@@ -163,7 +163,7 @@ uses, so a recipe and a built moment line up on the same timeline.
 }
 ```
 
-- `source` is `reference` (measured, with where), `user` (their pick) or `guess` (Mosim's). The page shows it
+- `source` is `reference` (measured, with where), `user` (their pick) or `guess` (Daichi's). The page shows it
   on every step.
 - A Look, UI or Writing recipe ("Monsters", "Buttons") has no steps. It is `words`, `lines` and `examples`
   (pictures marked "this is it" or "not like this").
@@ -171,26 +171,26 @@ uses, so a recipe and a built moment line up on the same timeline.
 - `made` is how it gets built, in plain words: the pattern, the art and the code. The agent that builds or
   refreshes the moment keeps it current, and the How it's made card shows it. An art entry with no `src` is
   still to be made.
-- Every text field is free. Mosim draws what is there and judges none of it.
+- Every text field is free. Daichi draws what is there and judges none of it.
 - A recipe's **version** is a short hash of its words, effort, steps, lines and examples, made the way a board
   item's is (`board::item_hash`). `made` is not in it: it records how the decision was built, not the decision.
 
 ## Files
 
 ```
-.mosim/direction/<card>.md                    the direction in a few lines; frontmatter gains `skill:`
-.mosim/direction/full/<card>.md               unchanged: the long background, for agents
-.mosim/direction/recipes/<card>/<id>.recipe.json   one recipe
-.mosim/direction/recipes/<card>/<id>/         the frames a recipe was measured from (small pictures)
-.mosim/direction/recipes/<card>/<id>/board/   the recipe's board (board key `recipe:<card>/<id>`)
-.mosim/direction/brought/                     what the user brought: clips, pictures, notes (<id>.md)
-.mosim/direction/brought.json                 the list: id, kind, title, direction, when
-.mosim/direction/proposals.json               unchanged file; an entry can now name a recipe and carry answers
-.mosim/direction/made.json                    built thing → the recipe and version it was made from
-.mosim/local/agents/skills/direction-<card>/SKILL.md   written by Mosim each session, never edited
+.daichi/direction/<card>.md                    the direction in a few lines; frontmatter gains `skill:`
+.daichi/direction/full/<card>.md               unchanged: the long background, for agents
+.daichi/direction/recipes/<card>/<id>.recipe.json   one recipe
+.daichi/direction/recipes/<card>/<id>/         the frames a recipe was measured from (small pictures)
+.daichi/direction/recipes/<card>/<id>/board/   the recipe's board (board key `recipe:<card>/<id>`)
+.daichi/direction/brought/                     what the user brought: clips, pictures, notes (<id>.md)
+.daichi/direction/brought.json                 the list: id, kind, title, direction, when
+.daichi/direction/proposals.json               unchanged file; an entry can now name a recipe and carry answers
+.daichi/direction/made.json                    built thing → the recipe and version it was made from
+.daichi/local/agents/skills/direction-<card>/SKILL.md   written by Daichi each session, never edited
 ```
 
-A studied game is not copied. It stays in Study, where it already lives (`.mosim/reference/<id>/`).
+A studied game is not copied. It stays in Study, where it already lives (`.daichi/reference/<id>/`).
 
 ## How an agent gets a direction
 
@@ -205,15 +205,15 @@ Then four small links, each one a fact someone wrote down, never a guess from na
 
 1. **A task names its directions and recipes.** Task frontmatter gains `directions: [feel, vfx, animation]`
    (the skills to use, for reference) and `recipes: [feel/run-attack, feel/crit]` (the exact moments, when a
-   recipe exists). The planner puts them there; it sees what exists with `mosim recipe list`. `mosim task show`
+   recipe exists). The planner puts them there; it sees what exists with `daichi recipe list`. `daichi task show`
    prints them.
 2. **The brief points at them.** In `prompts/brief.rs`:
    - The cards in a brief become the job's own plus the task's `directions`, and the brief names their skills.
      The dead `applies` field is removed.
    - Next to each target with a recipe, one line: the recipe's name, its effort, how many steps, its file, and
-     `mosim show … --beside` to see the reference next to the game. Today a moment gets no such line; screens
+     `daichi show … --beside` to see the reference next to the game. Today a moment gets no such line; screens
      and configs already do.
-   - The same line names the recipe's board, `mosim board status recipe:feel/run-attack`, as the place to
+   - The same line names the recipe's board, `daichi board status recipe:feel/run-attack`, as the place to
      start. That one command shows the cards, everything the user brought and said, and what changed since
      this agent last looked.
    - The brief points; it never pastes the recipe.
@@ -221,38 +221,38 @@ Then four small links, each one a fact someone wrote down, never a guess from na
    it already says `"see": "<scenario>"`. A layer made for a step says `"step": "cast-ring"`. Steps done in
    plain code are listed in the file's `"steps"`. The index reads these as it reads `"see"`
    (`crates/index/src/content.rs`).
-4. **Mosim notes the version.** When an agent's session ends having changed a file that names a recipe, Mosim
+4. **Daichi notes the version.** When an agent's session ends having changed a file that names a recipe, Daichi
    writes that recipe's current version into `made.json` (where a session's touched files are already
    gathered, `daemon/sessions.rs`). A hand edit by the user doesn't change it.
 
-From links 3 and 4 Mosim can say, without judging anything:
+From links 3 and 4 Daichi can say, without judging anything:
 
 - which moments use a recipe ("Used in your game"),
 - which were made from an older version (the yellow dot, "Refresh N moments"),
 - which steps no moment names yet ("not built yet").
 
-**Skills.** Agents already load skills on their own: the Fights agent opened `mosim-feel` 13 times. What it
-lacked was the game's own feel. The direction skills carry that. The tab skills (`mosim-feel` and the rest)
+**Skills.** Agents already load skills on their own: the Fights agent opened `daichi-feel` 13 times. What it
+lacked was the game's own feel. The direction skills carry that. The tab skills (`daichi-feel` and the rest)
 keep teaching the tools, and each gains one line: this game's direction is in `direction-<id>`.
 `sections/game/recipes.md` (a guide beside the game skill) says how to write a recipe and a skill description.
 
 **Commands.**
 
 ```
-mosim recipe list [<direction>]      each recipe: effort, steps, where it's used, what is older or not built
-mosim recipe show feel/run-attack    the recipe in words, step by step, its file and its board
+daichi recipe list [<direction>]      each recipe: effort, steps, where it's used, what is older or not built
+daichi recipe show feel/run-attack    the recipe in words, step by step, its file and its board
 ```
 
 Agents write recipe files directly. To ask the user something, an agent puts a `question` on the recipe's
 board, as on any board; the tapped answer goes back to the session. Open questions also show on their direction's
-page. `mosim direction learn` stays for one-line taste.
+page. `daichi direction learn` stays for one-line taste.
 
 ## How recipes get made
 
 No new kinds of job. Two jobs the Game tab already has change what they produce:
 
 - **`game.direction`** ("Write Direction") becomes the sorter. Given what the user brought, it looks at each
-  thing (`mosim show clip:…`), decides which direction it belongs to, adds or updates recipes, and asks when
+  thing (`daichi show clip:…`), decides which direction it belongs to, adds or updates recipes, and asks when
   it can't tell or when the new thing goes against an earlier decision. It also turns an existing
   `full/<card>.md` into recipes, which is how a game that already has directions gets its first ones. Each time
   it changes a direction, it keeps the card's `skill:` line true to what the direction now covers. When
@@ -264,7 +264,7 @@ No new kinds of job. Two jobs the Game tab already has change what they produce:
 The design board's docs job (`sections/design/docs.md`) writes recipes as well as cards when the user says
 "This is my game".
 
-**Bring anything.** A drop, a paste or typed words are saved into `.mosim/direction/brought/` and added to
+**Bring anything.** A drop, a paste or typed words are saved into `.daichi/direction/brought/` and added to
 `brought.json`. Big files stream in the way Study's drops do (`PUT /upload/<project>` in `core/server.rs`,
 which today always makes a Study source; it gains a "for Directions" target). Then a fresh `game.direction`
 session starts with those items as its targets, and puts each one on the board of the recipe it belongs to.
@@ -284,13 +284,13 @@ direction skill is the reference, as today's cards are.
 |---|---|
 | **Light** | Rides along in the task that builds the mechanic. |
 | **Solid** | Its own checklist lines in that task, naming the recipe. |
-| **Showpiece** | Its own task after the mechanic works, in a fresh session whose only job is that moment, built next to the reference with `mosim show --beside`. |
+| **Showpiece** | Its own task after the mechanic works, in a fresh session whose only job is that moment, built next to the reference with `daichi show --beside`. |
 
 This replaces splitting a task among helper agents. One agent writes; a fresh session per job, as everywhere
-in Mosim.
+in Daichi.
 
 The planner's example line "done when: `moment:x` has feel and sound" goes. A feel line is ticked with the
-strip from `mosim show`, put on the task's corner of the board, so the user reviews a picture and not a claim.
+strip from `daichi show`, put on the task's corner of the board, so the user reviews a picture and not a claim.
 
 ## The rewrite
 
@@ -299,7 +299,7 @@ Design is rebuilt from the mock, not patched. Old screens are deleted, not hidde
 **One place for each half, in the engine.** The UI only draws; the CLI and the skills read the same thing.
 
 - `direction::state` → every direction (its card, recipes with their state, open questions), the rules
-  cards, and what the user brought. One RPC, `direction.state`. The direction skills and `mosim recipe list`
+  cards, and what the user brought. One RPC, `direction.state`. The direction skills and `daichi recipe list`
   are made from the same function.
 - `blueprint::state` → the overview (brief, key facts, decisions, open questions, the game board), each docs
   folder with its docs, and for each doc its first board picture, the recipes it names and its state from the
@@ -333,7 +333,7 @@ Design is rebuilt from the mock, not patched. Old screens are deleted, not hidde
 
 - **Games with no recipes** behave as today, plus a skill per direction made from the cards they have.
 - **Briefs** still read cards and goldens; they gain cards and lines, and lose nothing.
-- **`mosim direction learn`** and Keep / Skip: unchanged. They show with the questions on their direction.
+- **`daichi direction learn`** and Keep / Skip: unchanged. They show with the questions on their direction.
 - **Goldens:** shown as "this is it" examples on their direction's page.
 - **Reskin, the roadmap, intake's question bank and the index** read cards by id (`direction:<id>`); card files
   don't move.
@@ -349,24 +349,24 @@ Design is rebuilt from the mock, not patched. Old screens are deleted, not hidde
 
 ## Steps
 
-Each step leaves Mosim working. Steps 1 to 3 need no new screens.
+Each step leaves Daichi working. Steps 1 to 3 need no new screens.
 
 1. **Recipes and direction skills exist.** VFX and Animation as built-in cards, the card's `skill:` line, the
    recipe file format, reading them into the Direction state (`direction.rs`, a `recipes.rs` beside it, types
-   exported for the UI), the version hash, `recipe:` as a thing Mosim can link to, `mosim recipe list` /
+   exported for the UI), the version hash, `recipe:` as a thing Daichi can link to, `daichi recipe list` /
    `show`, and `install.rs` writing one `direction-<id>` skill per direction.
 2. **Agents get them.** The brief changes, `directions:` and `recipes:` on tasks, `"recipe"` / `"step"` in
    content files and the index, `made.json`, and the guides (`sections/feel`, `game`, `release/plan.md` and
-   `build.md`, `mosim-skill.md`). Done when a test with a fake agent shows a release build task with
+   `build.md`, `daichi-skill.md`). Done when a test with a fake agent shows a release build task with
    `directions: [feel]` getting a brief that names `direction-feel` and its recipe, and a plain chat session
    having `direction-feel` in its skills.
 3. **The first real proof.** On the test game: `game.direction` turns `full/feel.md` into recipes, then
-   `fight.hit` is rebuilt from its recipe with `mosim show` (needs steps 1 to 4 of the renderer plan). The
+   `fight.hit` is rebuilt from its recipe with `daichi show` (needs steps 1 to 4 of the renderer plan). The
    before and after strips go to the user. This is where we learn if the idea works, before any screen is
    built.
 4. **The Design rewrite.** `direction::state`, `blueprint::state` and their RPCs; the new Design area with
    Directions and Blueprint as in the mock, and the doc page; everything under "Goes" deleted in the same
-   change, with `sections/mosim-skill.md`, the design and mockup guides updated. Done when every Design
+   change, with `sections/daichi-skill.md`, the design and mockup guides updated. Done when every Design
    ability in "What must keep working" works from the new screens and `npm run lint && npm run typecheck &&
    npm test` and clippy pass.
 5. **Bring anything and the questions.** The brought folder and list, the box, the sorter session, and the
@@ -380,11 +380,11 @@ Each step leaves Mosim working. Steps 1 to 3 need no new screens.
    look at the strip beside the reference on the task's corner of the board, which is more accurate than a
    second agent's read. No extra session per Showpiece task.
 
-`sections/mosim-skill.md` is updated in every step that adds, moves or renames something the user sees.
+`sections/daichi-skill.md` is updated in every step that adds, moves or renames something the user sees.
 
 ## Order with the renderer and the board
 
-1. Renderer steps 1 to 4 (one helper, `mosim show`, exact time).
+1. Renderer steps 1 to 4 (one helper, `daichi show`, exact time).
 2. Recipes steps 1 to 3 (agents get recipes; the proof on the test game).
 3. Board steps 1 to 4 (the field, the +, clips, cards). They wait on nothing and can run earlier.
 4. Renderer steps 5 to 8 (moves, clips, numbers, in the app).

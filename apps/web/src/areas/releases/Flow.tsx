@@ -396,7 +396,7 @@ function Frame({
   className?: string;
   style?: CSSProperties | undefined;
   ports: PortSide[];
-  /** Set (with `onDragStart`) to drag the node into Ask Mosim. */
+  /** Set (with `onDragStart`) to drag the node into Ask Daichi. */
   draggable?: boolean | undefined;
   onDragStart?: ((e: DragEvent) => void) | undefined;
   children: ReactNode;

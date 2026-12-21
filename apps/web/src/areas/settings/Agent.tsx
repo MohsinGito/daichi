@@ -40,7 +40,7 @@ const WAYS: { value: MediaWay; label: string; hint: string }[] = [
   {
     value: "direct",
     label: "Direct",
-    hint: "Mosim calls the service with your key (for images, the coding agent asks it)",
+    hint: "Daichi calls the service with your key (for images, the coding agent asks it)",
   },
 ];
 
@@ -97,7 +97,7 @@ function JobRow({
   );
 }
 
-/** Settings · Agent: who does each job, an agent or Mosim calling a service with your key. */
+/** Settings · Agent: who does each job, an agent or Daichi calling a service with your key. */
 export function Agent() {
   const [settings, save] = useSettings();
   const harnesses = useRpc("harness.list", {});
@@ -476,7 +476,7 @@ function KeyDialog({
 
 const OTHER = "__other__";
 
-/** Which copy of an agent Mosim runs: one it found on this computer, or a path the user types
+/** Which copy of an agent Daichi runs: one it found on this computer, or a path the user types
  * (remembered in Settings). The first one found is used when nothing is picked. */
 function Location({
   info: h,

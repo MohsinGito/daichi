@@ -1,4 +1,4 @@
-import { contentFromFiles, Economy, type Json } from "@mosim/runtime";
+import { contentFromFiles, Economy, type Json } from "@daichi/runtime";
 import { describe, expect, it } from "vitest";
 import {
   currencySentence,

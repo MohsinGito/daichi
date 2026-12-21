@@ -3,14 +3,14 @@
  * mockup's page (the file on disk stays as the agent wrote it). While the mockup is open it
  * outlines what's under the pointer; a click on a part, or words highlighted, tells the board
  * what was touched, so the user's note goes to the agent naming exactly that part. Choices the
- * agent builds in (`data-mosim-ask` around `data-mosim-answer` buttons) keep the user's pick.
+ * agent builds in (`data-daichi-ask` around `data-daichi-answer` buttons) keep the user's pick.
  */
 
 import type { Box } from "@/comments";
 import type { BoardItem } from "@/generated/BoardItem";
 
 /** Every message between a mockup and its board carries this. */
-export const KIT = "mosim-mockup";
+export const KIT = "daichi-mockup";
 
 /** A part of the mockup the user touched: an element, or words they highlighted. */
 export interface Touched {
@@ -137,11 +137,11 @@ function pickedJson(picked: Picked): string {
  * earlier picks. It does nothing until the board says the mockup is open.
  */
 export function kitScript(picked: Picked = {}): string {
-  return `<script data-mosim-kit>(${kit.toString()})(${JSON.stringify(KIT)},${pickedJson(picked)})</script>`;
+  return `<script data-daichi-kit>(${kit.toString()})(${JSON.stringify(KIT)},${pickedJson(picked)})</script>`;
 }
 
 /**
- * Runs inside the mockup's page (sandboxed, no network, no access to Mosim): it only reads the
+ * Runs inside the mockup's page (sandboxed, no network, no access to Daichi): it only reads the
  * page and posts to the board. Kept as plain browser code, with nothing from outside it.
  */
 function kit(KEY: string, picked: Record<string, string[]>) {
@@ -150,13 +150,13 @@ function kit(KEY: string, picked: Record<string, string[]>) {
   let swallow = false;
   const post = (msg: Record<string, unknown>) => parent.postMessage({ kit: KEY, ...msg }, "*");
 
-  const askOf = (el: Element) => el.closest("[data-mosim-ask]");
+  const askOf = (el: Element) => el.closest("[data-daichi-ask]");
   const answerOf = (el: Element) =>
-    (el.getAttribute("data-mosim-answer") || el.textContent || "").trim();
+    (el.getAttribute("data-daichi-answer") || el.textContent || "").trim();
   const show = () => {
-    for (const scope of document.querySelectorAll("[data-mosim-ask]")) {
-      const chosen = picked[scope.getAttribute("data-mosim-ask") || ""] || [];
-      for (const a of scope.querySelectorAll("[data-mosim-answer]")) {
+    for (const scope of document.querySelectorAll("[data-daichi-ask]")) {
+      const chosen = picked[scope.getAttribute("data-daichi-ask") || ""] || [];
+      for (const a of scope.querySelectorAll("[data-daichi-answer]")) {
         if (askOf(a) !== scope) continue;
         const on = chosen.includes(answerOf(a));
         a.toggleAttribute("data-picked", on);
@@ -165,7 +165,7 @@ function kit(KEY: string, picked: Record<string, string[]>) {
     }
   };
 
-  const ours = (el: Element | null) => !!el?.closest("[data-mosim-ui]");
+  const ours = (el: Element | null) => !!el?.closest("[data-daichi-ui]");
   /** A field the user types or picks in: it works as it is, it isn't pointed at. */
   const field = (el: Element) => !!el.closest("input,select,textarea,[contenteditable='true']");
 
@@ -210,7 +210,7 @@ function kit(KEY: string, picked: Record<string, string[]>) {
     }
     if (!hover) {
       hover = document.createElement("div");
-      hover.setAttribute("data-mosim-ui", "");
+      hover.setAttribute("data-daichi-ui", "");
       hover.style.cssText =
         "position:fixed;pointer-events:none;z-index:2147483647;outline:2px solid #8b7cf6;outline-offset:1px;border-radius:2px;background:rgba(139,124,246,.08)";
       document.documentElement.appendChild(hover);
@@ -267,13 +267,13 @@ function kit(KEY: string, picked: Record<string, string[]>) {
       e.preventDefault();
       e.stopPropagation();
       if (swallow) return;
-      const answer = el.closest("[data-mosim-answer]");
+      const answer = el.closest("[data-daichi-answer]");
       const scope = answer && askOf(answer);
       if (answer && scope) {
-        const ask = scope.getAttribute("data-mosim-ask") || "";
+        const ask = scope.getAttribute("data-daichi-ask") || "";
         const value = answerOf(answer);
         const now = picked[ask] || [];
-        const many = scope.hasAttribute("data-mosim-many");
+        const many = scope.hasAttribute("data-daichi-many");
         const next = now.includes(value)
           ? now.filter((a) => a !== value)
           : many

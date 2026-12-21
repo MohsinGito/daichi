@@ -18,6 +18,6 @@ maxBytes: number | null,
  */
 opaque: boolean, 
 /**
- * Where the rule comes from; none = Mosim's own choice.
+ * Where the rule comes from; none = Daichi's own choice.
  */
 source: string | null, };

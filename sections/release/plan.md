@@ -17,7 +17,7 @@ is written into the release's folder:
 4. A last **Tidy** task (`kind: polish`, `after:` every other task): stale docs, dead code, failing lines.
 5. `order:` on every task, 1, 2, 3… in the order they should build: each after its `after:` tasks,
    Pre-production first, then groundwork, Tidy last. The Board and the flow show the release in this order.
-6. The plan on the plan board (the `mosim-board` skill), so the user reviews it by seeing it, not by reading: each task's
+6. The plan on the plan board (the `daichi-board` skill), so the user reviews it by seeing it, not by reading: each task's
    sub-plan (Task sub-plans), the idea behind each feature, and a `question` for each choice that's theirs to
    make. Show work the way it's usually shown before it's built: a screen as a mockup (or a wireframe when only
    its layout is settled), a flow as a storyboard (a `storyboard` item: its moments in play order), a choice as a `compare`, a level or
@@ -26,8 +26,8 @@ is written into the release's folder:
 
 ## Read the skills the plan touches
 
-Before writing tasks, load the skill of every area the plan touches: the tabs' (`mosim-animation` for characters,
-rigs and moves, `mosim-ui`, `mosim-feel`, `mosim-audio`, `mosim-art`, `mosim-play`…) and the directions' own
+Before writing tasks, load the skill of every area the plan touches: the tabs' (`daichi-animation` for characters,
+rigs and moves, `daichi-ui`, `daichi-feel`, `daichi-audio`, `daichi-art`, `daichi-play`…) and the directions' own
 (`direction-look`, `direction-vfx`, `direction-writing`). The Animation, UI, Feel and Sound skills end with this
 game's direction, its recipes and the user's latest decisions. Then the plan splits the work the way each part is
 really made, names its real files and refs, and carries what the user already decided, so every agent that builds
@@ -42,7 +42,7 @@ feature, built first. If `release.md` has none, `### foundation · Foundation` i
 A task is a vertical slice for one agent session: rules, server, screens, configs, tests and the docs it changes.
 One task per feature is the default; a feature too big for one session splits into two or three slices the player
 could see work on their own. Tasks are written with `status: todo`, and the planning session ends with
-`mosim done`.
+`daichi done`.
 
 In releases with many features (like the MVP), content is one task per chunk (a world or level band), each
 `after:` the systems it uses. A content task's checklist says how the chunk is checked (configs pass, a Scenario
@@ -62,7 +62,7 @@ so the user plays it there and reviews a picture, not a claim.
 ## Directions and recipes
 
 Each task names the directions its work touches, so the build loads their skills, and the recipes it builds,
-when the game has them (`mosim recipe list` shows what exists, with each recipe's effort):
+when the game has them (`daichi recipe list` shows what exists, with each recipe's effort):
 
 ```yaml
 directions: [feel, vfx, animation]
@@ -95,10 +95,10 @@ description): `Hero moves: idle, run, slash and hit`.
 A request makes its own art: an `[animation]` item draws its character when the game doesn't have it yet, a `[ui]`
 item its icons and panels (from the approved pre-production pictures when there are some), a `[feel]` item its textures, so that art doesn't get an `[art]` item of its own. `[art]` is for art that is the thing itself (a background, a set
 of item icons the game shows). Sounds and music are not requests: the task makes them itself, as untagged items
-(`mosim gen`, as the audio skill says). The integration stays untagged.
+(`daichi gen`, as the audio skill says). The integration stays untagged.
 
 Each tagged item gets a small sketch, its card's picture in the tab: an SVG at `tasks/<task-id>/<n>.svg` beside
-the task file (`n` as `mosim task show` numbers it; it prints the path). A quick drawing of the thing itself (the
+the task file (`n` as `daichi task show` numbers it; it prints the path). A quick drawing of the thing itself (the
 dragon's silhouette, the map's regions, the burst's shape, the sound's rhythm), not a label or an icon set.
 `viewBox="0 0 160 120"`, no fixed size, only shapes (no text, images, scripts or links), under 12 KB. Colours:
 `currentColor` for lines and the theme's `var(--iris)`, `var(--accent)`, `var(--warn)`, `var(--bad)`, `var(--info)`
@@ -113,7 +113,7 @@ or a ref:
 ```markdown
 ## References
 
-- .mosim/reference/<source>/ui/<screen>/ — the layout and parts to match
+- .daichi/reference/<source>/ui/<screen>/ — the layout and parts to match
 - art:ui/dialogue — same frame and palette
 ```
 
@@ -134,12 +134,12 @@ group. Write it for the user, not the builder: plain words, short, no file names
   matters, right under the picture it's about.
 
 Under each picture the user can mark it "This is it" or "Not like this", or say what to change; for a
-picture with `shows` (`mosim board add --shows ui:dialogue`), the game's own screen sits beside it (once
+picture with `shows` (`daichi board add --shows ui:dialogue`), the game's own screen sits beside it (once
 built, what got built). Marks, answers and picks land on the board items, and their words on the task as
 comments naming the item, where you read them. An HTML mockup takes taps on the page (its own buttons and
 scripts work), so the user can try the idea before it's built: when a still wouldn't show a new screen or
-mechanic, make its first picture one they can tap through (the `mosim-mockups` skill). When the plan
-changes, change the page with it. Without a page, Mosim draws a plainer one from the group itself.
+mechanic, make its first picture one they can tap through (the `daichi-mockups` skill). When the plan
+changes, change the page with it. Without a page, Daichi draws a plainer one from the group itself.
 
 The task's `from:` names the group (its build reads everything inside it). Tasks that build the same screens
 (their screens, then the logic behind them) share one group; a picture lives once on the board, in one group,
@@ -151,5 +151,5 @@ whole board still reads as the release.
 
 When the board changes after tasks were made, the user may ask you to update them. Edit the tasks directly:
 add, change or drop them, and keep their sub-plans right (Task sub-plans). A task an agent is building now doesn't change under it: add a comment instead
-(`mosim task comment <task> "…"`). Done tasks stay as they are: a change to done work is a new task.
+(`daichi task comment <task> "…"`). Done tasks stay as they are: a change to done work is a new task.
 

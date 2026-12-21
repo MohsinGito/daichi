@@ -11,8 +11,8 @@ import { PAGE, pageDoc, readAsk } from "./pageKit";
 
 /**
  * A page the agent designed for this game (`views/<id>.html`), in a closed frame. It reaches the
- * game only through `window.mosim`: reads run the section's adapter (sandboxed, cached), and an
- * action opens Mosim's preview-then-apply dialog, so nothing changes without the user.
+ * game only through `window.daichi`: reads run the section's adapter (sandboxed, cached), and an
+ * action opens Daichi's preview-then-apply dialog, so nothing changes without the user.
  */
 export function CustomPage({ section, path }: { section: RunSection; path: string }) {
   const projectId = useProjectId();

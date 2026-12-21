@@ -2,6 +2,6 @@
 
 /**
  * One direction's skill (`direction-<card>`, or its part of its tab's skill), written the way
- * Mosim writes it each session.
+ * Daichi writes it each session.
  */
 export type DirectionSkill = { card: string, name: string, text: string, };

@@ -1,4 +1,4 @@
-//! Mosim core: the local daemon the desktop app, the browser UI and the CLI talk to.
+//! Daichi core: the local daemon the desktop app, the browser UI and the CLI talk to.
 //!
 //! It serves `GET /health`, the `/ws` WebSocket (`MessagePack` RPC and topic subscriptions,
 //! see [`api::ClientFrame`]), project files at `/f/<project>/<path>`, and optionally the built
@@ -17,5 +17,5 @@ mod ws;
 pub use config::Config;
 pub use error::{Error, Result};
 
-/// Version of the core crate, which is also the Mosim app version.
+/// Version of the core crate, which is also the Daichi app version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

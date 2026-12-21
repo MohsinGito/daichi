@@ -8,9 +8,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -46,14 +46,14 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
     let data = dir.path().join("data");
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
-    // A game on `@mosim/runtime`: Use in game registers it in the content folder.
+    // A game on `@daichi/runtime`: Use in game registers it in the content folder.
     std::fs::write(
         root.join("package.json"),
-        r#"{ "dependencies": { "@mosim/runtime": "file:.mosim/runtime" } }"#,
+        r#"{ "dependencies": { "@daichi/runtime": "file:.daichi/runtime" } }"#,
     )
     .unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
@@ -82,7 +82,7 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
     .unwrap();
     copy_dir(
         &fixtures.join("slime"),
-        &root.join(".mosim/characters/slime"),
+        &root.join(".daichi/characters/slime"),
     );
 
     // The dock's ask: section animation, job set (picked from the words), the character.
@@ -133,7 +133,7 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
 
     // The brief points at the body (the agent reads it) and carries the section's loop.
     let brief = std::fs::read_to_string(root.join(".anim-brief.txt")).unwrap();
-    assert!(brief.contains("`mosim anim body slime`"), "{brief}");
+    assert!(brief.contains("`daichi anim body slime`"), "{brief}");
     assert!(!brief.contains("slime · blob"), "{brief}");
     assert!(
         brief.contains("Give the slime a full monster action set"),
@@ -141,9 +141,9 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
     );
 
     // Nine moves, every one passing the move checks.
-    let project_dir = mosim_project::Project::open(&root).unwrap();
+    let project_dir = daichi_project::Project::open(&root).unwrap();
     let state =
-        serde_json::to_value(mosim_engine::anim_tool::lint(&project_dir, "slime", None).unwrap())
+        serde_json::to_value(daichi_engine::anim_tool::lint(&project_dir, "slime", None).unwrap())
             .unwrap();
     let findings: Vec<&Value> = state
         .as_array()
@@ -169,11 +169,11 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
     assert_eq!(names, SET);
 
     // A contact sheet the agent (or the tab) looks at.
-    let rendered = mosim_engine::anim_tool::render(
+    let rendered = daichi_engine::anim_tool::render(
         &project_dir,
         "slime",
         "skill_1",
-        &mosim_engine::anim_tool::RenderMode::Poses,
+        &daichi_engine::anim_tool::RenderMode::Poses,
         false,
         None,
     )
@@ -193,12 +193,12 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
     )
     .await
     .unwrap();
-    let rig_path = root.join(".mosim/content/characters/slime.rig.json");
+    let rig_path = root.join(".daichi/content/characters/slime.rig.json");
     let rig: Value = serde_json::from_str(&std::fs::read_to_string(&rig_path).unwrap()).unwrap();
     assert_eq!(rig["moves"].as_object().unwrap().len(), 9);
     assert_eq!(rig["moves"]["skill_1"]["events"][0]["string"], "slime-hit");
     let shipped: Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join(".mosim/content/characters/slime.character.json"))
+        &std::fs::read_to_string(root.join(".daichi/content/characters/slime.character.json"))
             .unwrap(),
     )
     .unwrap();

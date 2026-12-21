@@ -41,7 +41,7 @@ export function pickSizes(doc: PicDoc, format: PictureFormat | null, asked?: str
 }
 
 /**
- * Draws pictures agents ask for (`mosim pic export` / `save`) while Mosim's window is open: the
+ * Draws pictures agents ask for (`daichi pic export` / `save`) while Daichi's window is open: the
  * engine (Rust) keeps the document, but only the window can draw it. Mounted once; draws off
  * screen, whether the picture is open or not.
  */

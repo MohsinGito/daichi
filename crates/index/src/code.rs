@@ -127,7 +127,7 @@ fn constants(root: Node<'_>, src: &[u8]) -> HashMap<String, String> {
     out
 }
 
-/// Analyzes a source file at `path`: a `.mosim/scenarios/**/<id>.scenario.ts` file also defines
+/// Analyzes a source file at `path`: a `.daichi/scenarios/**/<id>.scenario.ts` file also defines
 /// `scenario:<id>` (doc 29), grouped by its folder, and a game's `<id>.scene.ts` file defines
 /// `scene:<id>`. Both are titled by their `export const name = "…"`.
 #[must_use]
@@ -168,7 +168,7 @@ pub fn analyze_file(path: &str, lang: Lang, text: &str) -> FileFacts {
 }
 
 /// `chapters` of a Scenario file: `export const chapters = { "final-slam": { name: "…", run } }`,
-/// as `(key, name, line)`. Keys Mosim can't use in an id are skipped.
+/// as `(key, name, line)`. Keys Daichi can't use in an id are skipped.
 fn exported_chapters(root: Node<'_>, text: &str) -> Vec<(String, Option<String>, u32)> {
     keyed_entries(root, text, "chapters")
         .into_iter()
@@ -185,7 +185,7 @@ struct Entry {
 }
 
 /// `export const <export> = { "<key>": { name: "…", inputs: {…}, run } }`, in file order. Keys
-/// Mosim can't use in an id are skipped.
+/// Daichi can't use in an id are skipped.
 fn keyed_entries(root: Node<'_>, text: &str, export: &str) -> Vec<Entry> {
     let src = text.as_bytes();
     let mut out = Vec::new();
@@ -291,7 +291,7 @@ fn key_text(node: Node<'_>, src: &[u8]) -> Option<String> {
 /// code that Scene view opens on its own (doc 29).
 #[must_use]
 pub fn scene_file_id(path: &str) -> Option<String> {
-    if path.starts_with(".mosim/") {
+    if path.starts_with(".daichi/") {
         return None;
     }
     let name = path.rsplit('/').next()?;
@@ -303,10 +303,10 @@ pub fn scene_file_id(path: &str) -> Option<String> {
     (!id.is_empty()).then(|| id.to_owned())
 }
 
-/// Where action files live: `.mosim/actions/<group>/<id>.action.ts`, buttons in Play › Actions.
-pub const ACTIONS_DIR: &str = ".mosim/actions/";
+/// Where action files live: `.daichi/actions/<group>/<id>.action.ts`, buttons in Play › Actions.
+pub const ACTIONS_DIR: &str = ".daichi/actions/";
 
-/// `give-coins` and `player` for `.mosim/actions/player/give-coins.action.ts`.
+/// `give-coins` and `player` for `.daichi/actions/player/give-coins.action.ts`.
 #[must_use]
 pub fn action_id(path: &str) -> Option<(String, String)> {
     let inner = path.strip_prefix(ACTIONS_DIR)?;
@@ -343,10 +343,10 @@ pub fn action_meta(lang: Lang, text: &str) -> ActionMeta {
     }
 }
 
-/// Where Scenario files live: Mosim's folder, not the game's code (doc 29).
-pub const SCENARIOS_DIR: &str = ".mosim/scenarios/";
+/// Where Scenario files live: Daichi's folder, not the game's code (doc 29).
+pub const SCENARIOS_DIR: &str = ".daichi/scenarios/";
 
-/// `boss` for `.mosim/scenarios/fights/boss.scenario.ts`. Only files in [`SCENARIOS_DIR`] are
+/// `boss` for `.daichi/scenarios/fights/boss.scenario.ts`. Only files in [`SCENARIOS_DIR`] are
 /// Scenarios; other files there are shortcuts they share.
 #[must_use]
 pub fn scenario_id(path: &str) -> Option<String> {
@@ -360,7 +360,7 @@ pub fn scenario_id(path: &str) -> Option<String> {
     (!id.is_empty()).then(|| id.to_owned())
 }
 
-/// `fights` for `.mosim/scenarios/fights/boss.scenario.ts`: the folder a Scenario sits in, when
+/// `fights` for `.daichi/scenarios/fights/boss.scenario.ts`: the folder a Scenario sits in, when
 /// it isn't at the top.
 #[must_use]
 pub fn scenario_group(path: &str) -> Option<String> {
@@ -633,7 +633,7 @@ fn id_pattern(node: Node<'_>, src: &[u8]) -> String {
     out
 }
 
-/// `this.mosim.ui.open` → `["this", "mosim", "ui", "open"]`, innermost last.
+/// `this.daichi.ui.open` → `["this", "daichi", "ui", "open"]`, innermost last.
 fn callee_chain<'a>(node: Node<'_>, src: &'a [u8]) -> Vec<&'a str> {
     let mut chain = Vec::new();
     let mut current = Some(node);
@@ -1011,7 +1011,7 @@ fn record_scene_key(
     });
 }
 
-/// `mosim.scenario('jump-pit', { name: "Jump over the pit" }, fn)`: a situation the game can jump to,
+/// `daichi.scenario('jump-pit', { name: "Jump over the pit" }, fn)`: a situation the game can jump to,
 /// defined in code (doc 18). Its `name` becomes the item's title.
 fn record_scenario(node: Node<'_>, src: &[u8], facts: &mut FileFacts) {
     let Some(args) = node.child_by_field_name("arguments") else {
@@ -1056,17 +1056,17 @@ import { economy } from "../systems/economy";
 
 export class ShopScene extends Phaser.Scene {
   open() {
-    this.mosim.ui.open('shop', { title: "Shop" });
-    this.mosim.moment(`chest.open`, { at: this.chest });
-    this.mosim.sound("ui.tap");
+    this.daichi.ui.open('shop', { title: "Shop" });
+    this.daichi.moment(`chest.open`, { at: this.chest });
+    this.daichi.sound("ui.tap");
     m.scene.load('frost-1');
-    const p = this.mosim.catalog.product('gems_100');
-    const eco = this.mosim.economy;
-    this.mosim.economy.reward('level.complete', { level }); economy.cost("sword.upgrade");
-    this.mosim.economy.curve('player-xp').at(3); eco.tune('enemy.hp', 100); d3.curve('linear');
-    // this.mosim.moment('commented.out')
+    const p = this.daichi.catalog.product('gems_100');
+    const eco = this.daichi.economy;
+    this.daichi.economy.reward('level.complete', { level }); economy.cost("sword.upgrade");
+    this.daichi.economy.curve('player-xp').at(3); eco.tune('enemy.hp', 100); d3.curve('linear');
+    // this.daichi.moment('commented.out')
     console.log("moment('not-a-call')");
-    this.mosim.moment(`dynamic.${x}`);
+    this.daichi.moment(`dynamic.${x}`);
     other.open('nope'); this.scene.start('Game');
   }
 }
@@ -1114,7 +1114,7 @@ export { economy as eco };
         assert_eq!(pattern("m.moment(`a.${f({ x: 1 })}`);"), "a.*");
         assert_eq!(
             facts.refs[0].snippet.as_deref(),
-            Some("this.mosim.ui.open('shop', { title: \"Shop\" });")
+            Some("this.daichi.ui.open('shop', { title: \"Shop\" });")
         );
         let symbols: Vec<_> = facts
             .symbols
@@ -1137,24 +1137,24 @@ export { economy as eco };
     #[test]
     fn scenario_files_and_parse_errors() {
         assert_eq!(
-            scenario_id(".mosim/scenarios/fights/boss.scenario.ts").as_deref(),
+            scenario_id(".daichi/scenarios/fights/boss.scenario.ts").as_deref(),
             Some("boss")
         );
         assert_eq!(
-            scenario_id(".mosim/scenarios/boss.scenario.js").as_deref(),
+            scenario_id(".daichi/scenarios/boss.scenario.js").as_deref(),
             Some("boss")
         );
         // The game's own code never holds Scenarios.
         assert_eq!(scenario_id("src/scenarios/boss.scenario.ts"), None);
-        assert_eq!(scenario_id(".mosim/scenarios/shared/start.ts"), None);
-        assert_eq!(scenario_id(".mosim/scenarios/.scenario.ts"), None);
+        assert_eq!(scenario_id(".daichi/scenarios/shared/start.ts"), None);
+        assert_eq!(scenario_id(".daichi/scenarios/.scenario.ts"), None);
         assert_eq!(
-            scenario_group(".mosim/scenarios/fights/boss.scenario.ts").as_deref(),
+            scenario_group(".daichi/scenarios/fights/boss.scenario.ts").as_deref(),
             Some("fights")
         );
-        assert_eq!(scenario_group(".mosim/scenarios/boss.scenario.ts"), None);
+        assert_eq!(scenario_group(".daichi/scenarios/boss.scenario.ts"), None);
         let facts = analyze_file(
-            ".mosim/scenarios/fights/boss.scenario.ts",
+            ".daichi/scenarios/fights/boss.scenario.ts",
             Lang::TypeScript,
             "export const name = \"Boss fight, full health\";\nexport function run(game) {}\n",
         );
@@ -1164,7 +1164,7 @@ export { economy as eco };
         assert_eq!(item.category.as_deref(), Some("fights"));
         // Chapters: one jump point per moment, each a Scenario of its own.
         let facts = analyze_file(
-            ".mosim/scenarios/fights/boss.scenario.ts",
+            ".daichi/scenarios/fights/boss.scenario.ts",
             Lang::TypeScript,
             "export const name = \"Boss fight\";\nexport async function run(game) {}\n\
              export const chapters = {\n  \"first-slam\": { name: \"First slam\", run: async () => {} },\n\

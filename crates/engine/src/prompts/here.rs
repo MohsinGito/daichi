@@ -1,5 +1,5 @@
-//! Where the user is in Mosim, in a line ("They're in Play › Level 2, with Spiky (`actor:spiky`)
-//! selected."). The editor keeps it in `.mosim/local/here.json`; the prompt hook adds it to a
+//! Where the user is in Daichi, in a line ("They're in Play › Level 2, with Spiky (`actor:spiky`)
+//! selected."). The editor keeps it in `.daichi/local/here.json`; the prompt hook adds it to a
 //! message when it changed since the last one sent. What they picked on a board is kept beside
 //! it with the board's key: a session's board is only its own session's to hear about.
 
@@ -36,9 +36,9 @@ pub struct Here {
 #[serde(default)]
 #[ts(export)]
 pub struct Pointing {
-    /// The board folder, from the project root (`.mosim/boards/<session>`).
+    /// The board folder, from the project root (`.daichi/boards/<session>`).
     pub dir: String,
-    /// The board's key for `mosim board` (a release id or a session id).
+    /// The board's key for `daichi board` (a release id or a session id).
     pub key: String,
     pub items: Vec<PointedItem>,
 }
@@ -111,7 +111,7 @@ pub fn board_line(b: &Pointing) -> Option<String> {
         .collect();
     let more = b.items.len().saturating_sub(POINTED_MAX);
     Some(format!(
-        "On the board `{}/` (`mosim board status {}`) they're pointing at {}{}: what they say is about {}.",
+        "On the board `{}/` (`daichi board status {}`) they're pointing at {}{}: what they say is about {}.",
         b.dir,
         b.key,
         named.join(", "),
@@ -154,14 +154,14 @@ mod tests {
         let here = Here {
             label: "Releases › v0.2".into(),
             note: Some(
-                "Where: Releases › v0.2 (`.mosim/releases/v0-2/release.md`). Open: task `t3`."
+                "Where: Releases › v0.2 (`.daichi/releases/v0-2/release.md`). Open: task `t3`."
                     .into(),
             ),
             ..Here::default()
         };
         assert_eq!(
             line(&here),
-            "They're in Releases › v0.2 (`.mosim/releases/v0-2/release.md`). Open: task `t3`."
+            "They're in Releases › v0.2 (`.daichi/releases/v0-2/release.md`). Open: task `t3`."
         );
         let picked = Here {
             label: "Play › Level 2".into(),

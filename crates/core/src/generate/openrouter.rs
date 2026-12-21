@@ -14,7 +14,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
-use mosim_build::publish::http::{Http, Request};
+use daichi_build::publish::http::{Http, Request};
 use serde_json::{Value, json};
 
 use super::{Charge, GenModel, GenRequest, Generated, Provider, said};
@@ -339,7 +339,7 @@ fn origin(api: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use mosim_build::publish::http::{Body, Recorded};
+    use daichi_build::publish::http::{Body, Recorded};
 
     use super::*;
 

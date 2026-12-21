@@ -96,4 +96,4 @@ class MixerNode extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("mosim-mixer", MixerNode);
+registerProcessor("daichi-mixer", MixerNode);

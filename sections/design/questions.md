@@ -1,7 +1,7 @@
 # Checklist
 
 What the docs written from the design board cover (doc 24), by area: each topic and the overview doc
-or Direction card it belongs in (`mosim board status design` shows the board; `mosim ref checklist` these).
+or Direction card it belongs in (`daichi board status design` shows the board; `daichi ref checklist` these).
 A checklist, not a form: the docs say as much more as the game needs. `must` marks what a game can't
 be built without.
 

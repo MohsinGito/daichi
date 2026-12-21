@@ -1,16 +1,16 @@
 //! Intake (docs 15, 24): Bring notes what the user brings (their words, paths, links); study
-//! sessions, normal sessions (doc 10), learn the other games into `.mosim/reference/`
+//! sessions, normal sessions (doc 10), learn the other games into `.daichi/reference/`
 //! (optional). Every job (a game brought, a Study button) starts a fresh session. Tools re-runs a
 //! decode once its tool is installed. Design (`design.rs`) decides our game after it. Or one copy
-//! session makes a game the user brought into ours and sets Mosim up for it, in place of both.
+//! session makes a game the user brought into ours and sets Daichi up for it, in place of both.
 
 use std::sync::Arc;
 
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::sessions::{SessionRecord, SessionStatus};
-use mosim_intake::state::{COPY, STUDY};
-use mosim_intake::study::{self, BringResult, PickRow};
-use mosim_intake::{IntakeState, jobs, sources};
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::sessions::{SessionRecord, SessionStatus};
+use daichi_intake::state::{COPY, STUDY};
+use daichi_intake::study::{self, BringResult, PickRow};
+use daichi_intake::{IntakeState, jobs, sources};
 
 use super::handlers::blocking;
 use super::project::ProjectHandle;
@@ -32,7 +32,7 @@ impl Daemon {
         handle: &Arc<ProjectHandle>,
     ) -> RpcResult<IntakeState> {
         let project = handle.project();
-        blocking(move || Ok(mosim_intake::state(&project))).await
+        blocking(move || Ok(daichi_intake::state(&project))).await
     }
 
     pub(super) async fn publish_intake(self: &Arc<Self>, handle: &Arc<ProjectHandle>) {
@@ -254,15 +254,15 @@ impl Daemon {
         blocking(move || {
             sources::load(&project, &params.source)?;
             let dir = sources::reference_dir(&project).join(&params.source);
-            let conn = mosim_intake::tables::open(&dir).map_err(invalid)?;
+            let conn = daichi_intake::tables::open(&dir).map_err(invalid)?;
             let found = params
                 .find
                 .as_deref()
                 .map(str::trim)
                 .filter(|w| !w.is_empty())
-                .map(|w| mosim_intake::tables::find(&conn, w, 60))
+                .map(|w| daichi_intake::tables::find(&conn, w, 60))
                 .unwrap_or_default();
-            let tables = mosim_intake::tables::tables(&conn)
+            let tables = daichi_intake::tables::tables(&conn)
                 .into_iter()
                 .map(|t| IntakeTableInfo {
                     name: t.name,
@@ -280,11 +280,11 @@ impl Daemon {
                     found,
                 });
             };
-            let name = mosim_intake::tables::resolve_table(&conn, name)
+            let name = daichi_intake::tables::resolve_table(&conn, name)
                 .ok_or_else(|| invalid(format!("no table {name}")))?;
             let limit = params.limit.unwrap_or(20).min(200) as usize;
             let (columns, rows) =
-                mosim_intake::tables::sample(&conn, &name, limit).map_err(invalid)?;
+                daichi_intake::tables::sample(&conn, &name, limit).map_err(invalid)?;
             Ok(IntakeTable {
                 tables,
                 table: Some(name),
@@ -365,21 +365,21 @@ impl Daemon {
         params: IntakeInstallParams,
     ) -> RpcResult<IntakeState> {
         let handle = self.project(&params.project)?;
-        let Some(spec) = mosim_intake::tools::spec(&params.tool) else {
+        let Some(spec) = daichi_intake::tools::spec(&params.tool) else {
             return Err(invalid(format!("unknown tool `{}`", params.tool)));
         };
-        if mosim_intake::tools::begin(spec.id) {
+        if daichi_intake::tools::begin(spec.id) {
             let daemon = Arc::clone(self);
             let id = spec.id;
             tokio::spawn(async move {
                 daemon.publish_tools().await;
                 let installed =
-                    blocking(move || mosim_intake::tools::install(id).map_err(invalid)).await;
+                    blocking(move || daichi_intake::tools::install(id).map_err(invalid)).await;
                 if installed.is_ok() {
                     for h in daemon.open_projects() {
                         let project = h.project();
                         let waiting = blocking(move || {
-                            Ok(mosim_intake::tools::waiting_for(
+                            Ok(daichi_intake::tools::waiting_for(
                                 &sources::list(&project),
                                 id,
                             ))

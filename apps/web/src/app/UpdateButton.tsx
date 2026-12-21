@@ -1,4 +1,4 @@
-import type { UpdateState } from "@mosim/desktop/bridge";
+import type { UpdateState } from "@daichi/desktop/bridge";
 import { useEffect, useState } from "react";
 import { Button, Dialog, Tooltip } from "@/kit";
 import { ArrowDown, RotateCw } from "@/kit/icons";
@@ -7,7 +7,7 @@ import { ArrowDown, RotateCw } from "@/kit/icons";
 function useUpdate(): UpdateState {
   const [state, setState] = useState<UpdateState>({ kind: "none" });
   useEffect(() => {
-    const bridge = window.mosim;
+    const bridge = window.daichi;
     if (!bridge) return;
     bridge
       .updateState()
@@ -26,12 +26,12 @@ function useUpdate(): UpdateState {
 export function UpdateButton() {
   const state = useUpdate();
   const [later, setLater] = useState<string | null>(null);
-  const bridge = window.mosim;
+  const bridge = window.daichi;
   if (!bridge || state.kind === "none") return null;
 
   if (state.kind === "available") {
     return (
-      <Tooltip content={`Mosim ${state.version} is out`}>
+      <Tooltip content={`Daichi ${state.version} is out`}>
         <Button
           variant="primary"
           size="sm"
@@ -46,7 +46,7 @@ export function UpdateButton() {
 
   if (state.kind === "downloading") {
     return (
-      <Tooltip content={`Downloading Mosim ${state.version} · ${state.percent}%`}>
+      <Tooltip content={`Downloading Daichi ${state.version} · ${state.percent}%`}>
         <span
           className="grid size-[30px] place-items-center"
           role="progressbar"
@@ -61,7 +61,7 @@ export function UpdateButton() {
   const install = () => void bridge.installUpdate();
   return (
     <>
-      <Tooltip content={`Mosim ${state.version} is downloaded`}>
+      <Tooltip content={`Daichi ${state.version} is downloaded`}>
         <Button variant="primary" size="sm" icon={RotateCw} onClick={() => setLater(null)}>
           Restart to update
         </Button>
@@ -69,7 +69,7 @@ export function UpdateButton() {
       <Dialog
         open={later !== state.version}
         onOpenChange={(open) => setLater(open ? null : state.version)}
-        title={`Mosim ${state.version} is ready`}
+        title={`Daichi ${state.version} is ready`}
         className="w-[min(400px,92vw)]"
         footer={
           <>
@@ -83,7 +83,7 @@ export function UpdateButton() {
         }
       >
         <p className="px-4 py-3 text-sm text-muted">
-          Restart now to update, or it installs the next time you quit Mosim.
+          Restart now to update, or it installs the next time you quit Daichi.
         </p>
       </Dialog>
     </>

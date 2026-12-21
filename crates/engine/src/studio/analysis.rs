@@ -1,5 +1,5 @@
 //! What Studio works out once per media file: waveform peaks, loudness, tempo and beats, strong
-//! onsets. Kept in the app cache (`<cache>/Mosim/media/<content key>/`), not in the project, and
+//! onsets. Kept in the app cache (`<cache>/Daichi/media/<content key>/`), not in the project, and
 //! rebuilt when deleted. The key comes from the file's bytes, so a renamed or copied file reuses it.
 
 use std::collections::HashSet;
@@ -7,7 +7,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, OnceLock};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
@@ -51,10 +51,10 @@ pub struct MediaAnalysis {
 /// Where the app keeps derived media data.
 #[must_use]
 pub fn cache_root() -> PathBuf {
-    std::env::var_os("MOSIM_MEDIA_CACHE")
+    std::env::var_os("DAICHI_MEDIA_CACHE")
         .map(PathBuf::from)
-        .or_else(|| dirs::cache_dir().map(|d| d.join("Mosim").join("media")))
-        .unwrap_or_else(|| std::env::temp_dir().join("mosim-media"))
+        .or_else(|| dirs::cache_dir().map(|d| d.join("Daichi").join("media")))
+        .unwrap_or_else(|| std::env::temp_dir().join("daichi-media"))
 }
 
 /// A key's cache folder, if `key` is a well-formed key.
@@ -162,14 +162,14 @@ pub fn analyze_file(file: &Path) -> Result<MediaAnalysis> {
 
 fn work(file: &Path, key: &str, dir: &Path) -> Result<MediaAnalysis> {
     let started = std::time::Instant::now();
-    let mut peaks = mosim_media::peaks::PeakBuilder::new();
-    let mut beats = mosim_media::beats::BeatTracker::new();
-    let mut meter: Option<mosim_media::LoudnessMeter> = None;
-    let decoded = mosim_media::audio::decode(file, |rate, channels, samples| {
+    let mut peaks = daichi_media::peaks::PeakBuilder::new();
+    let mut beats = daichi_media::beats::BeatTracker::new();
+    let mut meter: Option<daichi_media::LoudnessMeter> = None;
+    let decoded = daichi_media::audio::decode(file, |rate, channels, samples| {
         peaks.push(rate, channels, samples);
         beats.push(rate, channels, samples);
         meter
-            .get_or_insert_with(|| mosim_media::LoudnessMeter::new(channels, rate))
+            .get_or_insert_with(|| daichi_media::LoudnessMeter::new(channels, rate))
             .push(samples);
     });
     std::fs::create_dir_all(dir).map_err(io)?;
@@ -269,7 +269,7 @@ fn pcm_sound_in(root: &Path, file: &Path) -> Result<PcmSound> {
     let mut out = std::io::BufWriter::new(std::fs::File::create(&part).map_err(io)?);
     let mut failed = None;
     let mut kept = 0u16;
-    let info = mosim_media::audio::decode(file, |_, channels, samples| {
+    let info = daichi_media::audio::decode(file, |_, channels, samples| {
         use std::io::Write as _;
         let keep = channels.min(2);
         kept = u16::try_from(keep).unwrap_or(2);

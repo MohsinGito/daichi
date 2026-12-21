@@ -16,5 +16,5 @@ export async function tellStudy(project: string | null, message?: string) {
 
 /** How the agent is told about one game: its name and where its folder is. */
 export function gameRef(game: { id: string; name: string }): string {
-  return `${game.name} (\`.mosim/reference/${game.id}/\`)`;
+  return `${game.name} (\`.daichi/reference/${game.id}/\`)`;
 }

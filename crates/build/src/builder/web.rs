@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::Value;
 
 use super::{Builder, Step};
@@ -206,14 +206,14 @@ impl Builder for WebBuilder {
             ));
         }
         // Sheets out of date with their PNGs are packed first, so the build draws the art as it is.
-        if !mosim_engine::sheets::stale(project).is_empty() {
+        if !daichi_engine::sheets::stale(project).is_empty() {
             let root = root.to_path_buf();
             steps.push(Step::func(
                 "Pack sprite sheets",
-                "mosim art pack",
+                "daichi art pack",
                 move |line| {
                     let project = Project::open(&root)?;
-                    let (_, sheets) = mosim_engine::sheets::pack(&project, None, false)
+                    let (_, sheets) = daichi_engine::sheets::pack(&project, None, false)
                         .map_err(|e| Error::Invalid(e.to_string()))?;
                     for s in sheets.iter().filter(|s| s.packed) {
                         line(&format!("{}: {} frames", s.name, s.frames));
@@ -235,9 +235,9 @@ impl Builder for WebBuilder {
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(false)
         {
-            build = build.env("MOSIM_PLAYTEST", "1");
+            build = build.env("DAICHI_PLAYTEST", "1");
             if let Some(url) = target.setting_str(profile, "collect") {
-                build = build.env("MOSIM_COLLECT", url);
+                build = build.env("DAICHI_COLLECT", url);
             }
         }
         steps.push(build);

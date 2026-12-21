@@ -1,13 +1,13 @@
 //! Small previews of project pictures, for tiles that show many of them small (the art helpers'
 //! pictures in the agent dock). A big agent-drawn picture shown in a 40 px tile still costs its
 //! whole download and decode; its preview is a few KB. Saved under
-//! `.mosim/local/cache/previews/<path>.webp`, remade when the picture is newer, and removed when the
+//! `.daichi/local/cache/previews/<path>.webp`, remade when the picture is newer, and removed when the
 //! picture goes (as it goes, and in a sweep when the project opens).
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 
 use crate::error::{Error, Result};
 use crate::rig::png::{self, Bitmap};
@@ -56,7 +56,7 @@ pub fn ensure(project: &Project, rel: &str, source: &Path) -> Result<Option<Path
     if !matches!(ext.as_deref(), Some("png" | "webp")) {
         return Ok(None);
     }
-    let meta = std::fs::metadata(source).map_err(|e| mosim_project::Error::io(source, e))?;
+    let meta = std::fs::metadata(source).map_err(|e| daichi_project::Error::io(source, e))?;
     if meta.len() <= SMALL_FILE {
         return Ok(None);
     }
@@ -66,7 +66,7 @@ pub fn ensure(project: &Project, rel: &str, source: &Path) -> Result<Option<Path
     {
         return Ok(Some(out));
     }
-    let bytes = std::fs::read(source).map_err(|e| mosim_project::Error::io(source, e))?;
+    let bytes = std::fs::read(source).map_err(|e| daichi_project::Error::io(source, e))?;
     let img = if ext.as_deref() == Some("png") {
         png::decode(&bytes)?
     } else {
@@ -105,10 +105,10 @@ fn page(project: &Project, rel: &str, source: &Path) -> Result<PathBuf> {
     let size = crate::board::page_size(source);
     let shot = out.with_extension("png");
     if let Some(parent) = shot.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| mosim_project::Error::io(parent, e))?;
+        std::fs::create_dir_all(parent).map_err(|e| daichi_project::Error::io(parent, e))?;
     }
     crate::show::draw_file(source, size, &shot)?;
-    let bytes = std::fs::read(&shot).map_err(|e| mosim_project::Error::io(&shot, e))?;
+    let bytes = std::fs::read(&shot).map_err(|e| daichi_project::Error::io(&shot, e))?;
     let _ = std::fs::remove_file(&shot);
     let img = png::decode(&bytes)?;
     let longest = img.width.max(img.height).max(1);
@@ -144,7 +144,7 @@ fn decode_webp(bytes: &[u8]) -> Result<Bitmap> {
 
 /// Removes the previews of a picture or folder that was deleted (`rel` is project-relative).
 pub fn forget(project: &Project, rel: &str) {
-    if rel.is_empty() || rel.starts_with(".mosim/local") {
+    if rel.is_empty() || rel.starts_with(".daichi/local") {
         return;
     }
     let file = preview_path(project, rel);
@@ -157,7 +157,7 @@ pub fn forget(project: &Project, rel: &str) {
     }
 }
 
-/// Removes every preview whose picture is gone (deleted while Mosim was closed), and the folders
+/// Removes every preview whose picture is gone (deleted while Daichi was closed), and the folders
 /// left empty; the number removed.
 #[must_use]
 pub fn sweep(project: &Project) -> usize {
@@ -190,7 +190,7 @@ fn sweep_dir(project: &Project, root: &Path, folder: &Path, removed: &mut usize)
         let temp = path
             .file_name()
             .and_then(|n| n.to_str())
-            .is_some_and(|n| n.ends_with(".mosim-tmp"));
+            .is_some_and(|n| n.ends_with(".daichi-tmp"));
         if !temp && source.is_none_or(|s| !s.is_file()) {
             if std::fs::remove_file(&path).is_ok() {
                 *removed += 1;
@@ -212,7 +212,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let tmp = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(tmp.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(tmp.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (tmp, project)
     }

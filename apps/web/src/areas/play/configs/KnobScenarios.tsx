@@ -28,7 +28,7 @@ function showJob(knob: Knob) {
     knob.low && knob.high ? `Low feels ${knob.low}; high feels ${knob.high}.` : "",
     "Reuse a Scenario (or chapter) that already plays the moment it shapes, or make one that sets up right before it and plays it.",
     `Then link it with "see": "<scenario id>" on this knob in ${knob.config}.tuning.json (or once at the top of the file, when the whole file shows there).`,
-    "`mosim config list` shows every config and the Scenario it names.",
+    "`daichi config list` shows every config and the Scenario it names.",
   ];
   return {
     section: "config",

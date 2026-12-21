@@ -8,9 +8,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -42,7 +42,7 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
 
@@ -83,7 +83,7 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
     .await
     .unwrap();
     let sid = session["id"].as_str().unwrap().to_owned();
-    let record_path = root.join(format!(".mosim/local/sessions/{sid}/session.json"));
+    let record_path = root.join(format!(".daichi/local/sessions/{sid}/session.json"));
 
     // The agent wrote the scene and is still working.
     let file = "src/scenes/Level.ts";
@@ -96,7 +96,7 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
     })
     .await;
 
-    // The user drags the dino: Mosim rewrites the literal.
+    // The user drags the dino: Daichi rewrites the literal.
     let line = std::fs::read_to_string(root.join(file))
         .unwrap()
         .lines()
@@ -116,12 +116,12 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
     .await
     .unwrap();
     assert_eq!(edit["written"], json!(["x"]), "{edit:#}");
-    let hand = read_json(&root.join(".mosim/hand-edits.json"));
+    let hand = read_json(&root.join(".daichi/hand-edits.json"));
     assert_eq!(hand["edits"][0]["value"], 700, "{hand:#}");
     std::fs::write(root.join(".go"), "").unwrap();
 
     // The agent is done and the task is in Review: nothing is sent to the agent for the edit.
-    let task_file = root.join(format!(".mosim/releases/v0-1/tasks/{task_id}.md"));
+    let task_file = root.join(format!(".daichi/releases/v0-1/tasks/{task_id}.md"));
     let in_review = || {
         std::fs::read_to_string(&task_file)
             .unwrap_or_default()
@@ -132,9 +132,9 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
     let log = std::fs::read_to_string(root.join(".fake-log")).unwrap();
     assert_eq!(log.lines().count(), 1, "{log}");
 
-    // The user's next message carries the notice, as one line. Mosim closes the finished agent
+    // The user's next message carries the notice, as one line. Daichi closes the finished agent
     // first, so the message starts it again.
-    let events_path = root.join(format!(".mosim/local/sessions/{sid}/events.jsonl"));
+    let events_path = root.join(format!(".daichi/local/sessions/{sid}/events.jsonl"));
     tokio::time::sleep(Duration::from_secs(5)).await;
     call(
         &daemon,
@@ -160,20 +160,20 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
         "{events}"
     );
     assert!(
-        std::fs::read_dir(root.join(format!(".mosim/local/sessions/{sid}")))
+        std::fs::read_dir(root.join(format!(".daichi/local/sessions/{sid}")))
             .unwrap()
             .all(|e| e.unwrap().file_name() != "context.pending"),
         "the notice was handed over with the message"
     );
 
     // The agent wrote over it: a conflict for the user, named in the session.
-    let hand = read_json(&root.join(".mosim/hand-edits.json"));
+    let hand = read_json(&root.join(".daichi/hand-edits.json"));
     let entry = &hand["edits"][0];
     assert_eq!(entry["agent"]["value"], 500, "{hand:#}");
     assert_eq!(entry["agent"]["task"], task_id.as_str(), "{hand:#}");
     assert_eq!(entry["agent"]["session"], sid.as_str(), "{hand:#}");
     let events =
-        std::fs::read_to_string(root.join(format!(".mosim/local/sessions/{sid}/events.jsonl")))
+        std::fs::read_to_string(root.join(format!(".daichi/local/sessions/{sid}/events.jsonl")))
             .unwrap();
     assert!(
         events.contains("Agent changed a value you set by hand: dino x 700→500"),
@@ -204,7 +204,7 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
             .unwrap()
             .contains("image(700, 288")
     );
-    let hand = read_json(&root.join(".mosim/hand-edits.json"));
+    let hand = read_json(&root.join(".daichi/hand-edits.json"));
     assert!(hand["edits"][0].get("agent").is_none(), "{hand:#}");
     daemon.shutdown();
 }

@@ -16,7 +16,7 @@ import {
   orderFor,
   TINT_SUFFIX,
   timeOfFrame,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { writtenFrame } from "./keying";
 
 /**

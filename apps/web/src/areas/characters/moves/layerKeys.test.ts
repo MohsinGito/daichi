@@ -1,4 +1,4 @@
-import type { MoveFile } from "@mosim/runtime/rig";
+import type { MoveFile } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import {
   amountAt,

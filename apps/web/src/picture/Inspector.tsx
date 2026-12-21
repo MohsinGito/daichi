@@ -405,7 +405,7 @@ function FilterRow({
 }) {
   const def = filterDef(f.filter);
   if (!def)
-    return <p className="text-2xs text-faint">{f.filter} isn't in this version of Mosim.</p>;
+    return <p className="text-2xs text-faint">{f.filter} isn't in this version of Daichi.</p>;
   const values = filterValues(def, f.params);
   const color = ["r", "g", "b"].every((k) => def.params.some((p) => p.id === k));
   const hex = color

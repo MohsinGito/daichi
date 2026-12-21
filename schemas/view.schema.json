@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/view.json",
-  "title": "Mosim view spec",
-  "description": ".mosim/sections/<section>/views/<id>.json: one page of a section, rendered with Mosim's widgets. Data comes from `fn` (a function in the section's adapter), else `file` (+ `pointer`).",
+  "$id": "https://daichi.dev/schema/view.json",
+  "title": "Daichi view spec",
+  "description": ".daichi/sections/<section>/views/<id>.json: one page of a section, rendered with Daichi's widgets. Data comes from `fn` (a function in the section's adapter), else `file` (+ `pointer`).",
   "type": "object",
   "required": ["id", "title"],
   "properties": {
@@ -87,7 +87,7 @@
           "additionalProperties": { "type": "string" }
         },
         "schema": {
-          "description": "form: a JSON Schema, inline or a project path. Default for mosim/ops/<id>.json: <id>.schema.json beside it.",
+          "description": "form: a JSON Schema, inline or a project path. Default for daichi/ops/<id>.json: <id>.schema.json beside it.",
           "type": ["object", "string"]
         },
         "text": { "type": "string" },

@@ -43,7 +43,7 @@ export function TabsSettings() {
   );
 }
 
-/** A tab of the user's own: Mosim makes the empty tab, an agent builds what they asked for. */
+/** A tab of the user's own: Daichi makes the empty tab, an agent builds what they asked for. */
 function NewTab() {
   const project = useProjectId();
   const navigate = useApp((s) => s.navigate);

@@ -6,7 +6,7 @@ import {
   type Pt,
   Rig,
   wrapDeg,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import type { JointEdit } from "../moves/JointGizmo";
 import type { KeyedChannel } from "../moves/keying";
 

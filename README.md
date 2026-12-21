@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/media/logo.svg" width="64" alt="Mosim"></p>
+<p align="center"><img src="docs/media/logo.svg" width="64" alt="Daichi"></p>
 
-<h1 align="center">Mosim</h1>
+<h1 align="center">Daichi</h1>
 
 <p align="center">
   <b>Your AI agent builds the game. You jump to any moment and tune it while it plays.</b><br>
@@ -15,7 +15,7 @@
   <a href="docs/DEVELOPING.md">Build from source</a>
 </p>
 
-<p align="center"><img src="docs/media/animate.gif" width="900" alt="Rigged characters playing their moves in Mosim's Animate tab"></p>
+<p align="center"><img src="docs/media/animate.gif" width="900" alt="Rigged characters playing their moves in Daichi's Animate tab"></p>
 <p align="center"><sub>Characters your agent painted, rigged and animated.</sub></p>
 
 <p align="center"><img src="docs/media/scenarios.gif" width="900" alt="Jumping between scenarios: first wave, boss fight, shop, wave 3"></p>
@@ -28,7 +28,7 @@
 
 ## No more agents working blind
 
-Coding agents can write a whole game, but you can't see what they made until you play through it. Mosim
+Coding agents can write a whole game, but you can't see what they made until you play through it. Daichi
 breaks your game into parts you can look at, jump to and change by hand: every level, fight, screen, hit
 and character. Agents build into those parts, so their work shows up the moment it's done, and you steer
 like a director instead of a tester.
@@ -78,14 +78,14 @@ plays in your game.
 
 ## Try it
 
-1. [Download Mosim](https://mosim-web.mohsin-iqbal0831.workers.dev/) and open it.
+1. [Download Daichi](https://mosim-web.mohsin-iqbal0831.workers.dev/) and open it.
 2. Open a game folder, or the [demo game](demo/prairie-panic) in this repo.
 3. Tell your agent what you want to make. You need one installed, like Claude Code or Codex.
 
-If Mosim helps you, a star on GitHub helps other game makers find it.
+If Daichi helps you, a star on GitHub helps other game makers find it.
 
 ---
 
-Want to change Mosim itself? [docs/DEVELOPING.md](docs/DEVELOPING.md) has how to build it,
+Want to change Daichi itself? [docs/DEVELOPING.md](docs/DEVELOPING.md) has how to build it,
 [CONTRIBUTING.md](CONTRIBUTING.md) how changes get in, and [SECURITY.md](SECURITY.md) how to report a
 security problem privately. MIT licensed.

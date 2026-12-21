@@ -3,7 +3,7 @@
 //! plus the same loop check nested actors use. Saving a loop is refused and names it; a loop an
 //! agent wrote into the files is a Refs error.
 
-use mosim_project::Project;
+use daichi_project::Project;
 
 use super::Task;
 use crate::checks::nesting::{Graph, loop_through, loops};

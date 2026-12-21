@@ -28,7 +28,7 @@ export function Tools() {
         title="Tools"
         description={
           info.data
-            ? `Mosim core ${info.data.version} · ${info.data.platform} · data in ${info.data.dataDir}`
+            ? `Daichi core ${info.data.version} · ${info.data.platform} · data in ${info.data.dataDir}`
             : undefined
         }
       >

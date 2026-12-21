@@ -5,9 +5,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -23,7 +23,7 @@ async fn a_studied_game_shows_its_page_and_everything_it_has() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(
@@ -36,7 +36,7 @@ async fn a_studied_game_shows_its_page_and_everything_it_has() {
     let project = summary["id"].as_str().unwrap().to_owned();
 
     // A game the agent brought in itself (no `source.json`) and started studying.
-    let game = root.join(".mosim/reference/rocks");
+    let game = root.join(".daichi/reference/rocks");
     for (file, body) in [
         ("shots/01-home.jpg", "jpg"),
         ("notes.md", "# Rocks\n\nHats for stars.\n"),

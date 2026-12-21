@@ -107,7 +107,7 @@ const EMPTY = emptyClip("<empty>", 0);
 /**
  * Plays moves on a rig: tracks with crossfades, a queue, joint masks, additive layers, speed,
  * events, per-pair mix times and fading tracks out. Crossfades follow Spine's rules (learnt from
- * its runtime, written for Mosim): a property only the old move poses fades back to setup, one
+ * its runtime, written for Daichi): a property only the old move poses fades back to setup, one
  * both pose goes straight from the old value to the new, an interrupted mix keeps its chain,
  * rotations keep turning the way they started, and looks, draw order and beats switch at once
  * unless a threshold says otherwise.

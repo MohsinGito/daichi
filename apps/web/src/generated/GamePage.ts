@@ -32,6 +32,6 @@ problems: Array<string>,
  */
 picks: Array<PickRow>, 
 /**
- * The game played and filmed (`mosim ref play`), from any part's `play/state.json`.
+ * The game played and filmed (`daichi ref play`), from any part's `play/state.json`.
  */
 play?: PlayState, stamp: number, };

@@ -1,11 +1,11 @@
 //! Studio (doc 08): videos, ads and store screenshots made from the game. One project per folder
-//! in `.mosim/studio/<id>/` with an optional `studio.json` (name, kind, notes) and its media.
+//! in `.daichi/studio/<id>/` with an optional `studio.json` (name, kind, notes) and its media.
 //! Screenshots are captured here from the game's stage modes on the project's devices (0
 //! tokens); video, ads and Seedance are agent work (doc 10).
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -161,7 +161,7 @@ fn measure(path: &Path, kind: &str, bytes: u64, modified: f64) -> Measured {
         }
     } else if kind == "video"
         && let Ok(file) = std::fs::File::open(path)
-        && let Ok(p) = mosim_media::probe(std::io::BufReader::new(file))
+        && let Ok(p) = daichi_media::probe(std::io::BufReader::new(file))
     {
         out.width = (p.width > 0).then_some(p.width);
         out.height = (p.height > 0).then_some(p.height);
@@ -173,7 +173,7 @@ fn measure(path: &Path, kind: &str, bytes: u64, modified: f64) -> Measured {
         out.has_audio = Some(p.has_audio);
     } else if kind == "video"
         && let Ok(file) = std::fs::File::open(path)
-        && let Ok(p) = mosim_media::webm::probe(std::io::BufReader::new(file))
+        && let Ok(p) = daichi_media::webm::probe(std::io::BufReader::new(file))
     {
         out.width = (p.width > 0).then_some(p.width);
         out.height = (p.height > 0).then_some(p.height);
@@ -184,7 +184,7 @@ fn measure(path: &Path, kind: &str, bytes: u64, modified: f64) -> Measured {
         out.fps = (p.fps > 0.0).then_some((p.fps * 100.0).round() / 100.0);
         out.has_audio = Some(p.has_audio);
     } else if kind == "audio"
-        && let Ok(info) = mosim_media::audio::info(path)
+        && let Ok(info) = daichi_media::audio::info(path)
     {
         #[allow(clippy::cast_precision_loss)]
         {
@@ -329,7 +329,7 @@ pub fn list(project: &Project) -> Vec<StudioProject> {
 
 /// Creates or updates a studio project's `studio.json`.
 pub fn save(project: &Project, id: &str, meta: &StudioMeta) -> Result<StudioProject> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!("{id:?} is not a valid studio id")));
     }
     let dir = studio_dir(project).join(id);
@@ -341,7 +341,7 @@ pub fn save(project: &Project, id: &str, meta: &StudioMeta) -> Result<StudioProj
 /// Anything else named is left alone. Returns the project as it is now.
 pub fn delete_media(project: &Project, id: &str, paths: &[String]) -> Result<StudioProject> {
     let dir = studio_dir(project).join(id);
-    if !mosim_project::content::is_valid_id(id) || !(dir.is_dir() || id == EXPORTS) {
+    if !daichi_project::content::is_valid_id(id) || !(dir.is_dir() || id == EXPORTS) {
         return Err(Error::NotFound(format!("studio project {id}")));
     }
     let current = read(project, id);
@@ -367,7 +367,7 @@ pub fn delete_media(project: &Project, id: &str, paths: &[String]) -> Result<Stu
 }
 
 /// How the game is recorded (Studio's recording settings), per project in
-/// `.mosim/studio/settings.json`.
+/// `.daichi/studio/settings.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]
 #[allow(clippy::struct_excessive_bools)]
@@ -383,7 +383,7 @@ pub struct RecordSettings {
     pub shape: String,
     /// Hide the game's buttons and score while recording.
     pub hide_game_ui: bool,
-    /// Hide Mosim's debug drawing while recording.
+    /// Hide Daichi's debug drawing while recording.
     pub hide_debug: bool,
     /// Draw taps and clicks into the video.
     pub show_taps: bool,
@@ -473,7 +473,7 @@ const SIDECARS: [&str; 4] = ["marks.json", "focus.bin", "pic.json", "pic"];
 pub const IMPORTS: &str = "imports";
 
 /// A file in Studio, by project-relative path: its absolute path, refused when it isn't a
-/// picture, video or sound inside `.mosim/studio/`.
+/// picture, video or sound inside `.daichi/studio/`.
 pub(crate) fn studio_file(project: &Project, path: &str) -> Result<PathBuf> {
     let file = project.root().join(path);
     let inside = !path.split('/').any(|p| p == ".." || p.is_empty())
@@ -571,7 +571,7 @@ fn imports_dir(project: &Project) -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// Where an imported file goes: `.mosim/studio/imports/<name>.<ext>` (a free name), made with its
+/// Where an imported file goes: `.daichi/studio/imports/<name>.<ext>` (a free name), made with its
 /// `studio.json` the first time. Refuses what Studio can't show.
 pub fn import_path(project: &Project, file_name: &str) -> Result<PathBuf> {
     let p = Path::new(file_name);
@@ -616,7 +616,7 @@ pub fn import_game_file(project: &Project, path: &str) -> Result<String> {
     let name = slug(&Path::new(path).with_extension("").to_string_lossy());
     let made = imports_dir(project)?.join(format!("{name}.{ext}"));
     if !made.is_file() {
-        std::fs::copy(&from, &made).map_err(|e| mosim_project::Error::io(&made, e))?;
+        std::fs::copy(&from, &made).map_err(|e| daichi_project::Error::io(&made, e))?;
     }
     Ok(project.relative(&made).unwrap_or_default())
 }
@@ -691,7 +691,7 @@ pub fn media_index(project: &Project, path: &str) -> Result<std::sync::Arc<Media
     let reader = std::io::BufReader::new(
         std::fs::File::open(&file).map_err(|e| Error::Invalid(format!("{path}: {e}")))?,
     );
-    let ix = match mosim_media::index(reader) {
+    let ix = match daichi_media::index(reader) {
         Ok(ix) => ix,
         Err(_) if kind_of(&file) == Some("audio") => {
             let view = std::sync::Arc::new(pcm_index(&file)?);
@@ -717,7 +717,7 @@ pub fn media_index(project: &Project, path: &str) -> Result<std::sync::Arc<Media
 }
 
 /// The editor's view of a sample index.
-fn index_view(ix: mosim_media::MediaIndex) -> MediaIndexView {
+fn index_view(ix: daichi_media::MediaIndex) -> MediaIndexView {
     MediaIndexView {
         duration: ix.duration_us,
         tracks: ix
@@ -725,7 +725,7 @@ fn index_view(ix: mosim_media::MediaIndex) -> MediaIndexView {
             .into_iter()
             .map(|t| IndexTrackView {
                 kind: match t.kind {
-                    Some(mosim_media::IndexKind::Audio) => "audio",
+                    Some(daichi_media::IndexKind::Audio) => "audio",
                     _ => "video",
                 }
                 .to_owned(),
@@ -793,7 +793,7 @@ fn pcm_index(file: &Path) -> Result<MediaIndexView> {
 /// The studio project screenshots and clips from Play's Game view go to.
 pub const CAPTURES: &str = "captures";
 
-/// Where a screenshot or clip from Play goes: `.mosim/studio/captures/<name>.<ext>`, made with
+/// Where a screenshot or clip from Play goes: `.daichi/studio/captures/<name>.<ext>`, made with
 /// its `studio.json` the first time. `name` is cleaned to a slug; a taken name gets `-2`, `-3`….
 pub fn capture_path(project: &Project, name: &str, ext: &str) -> Result<PathBuf> {
     let dir = studio_dir(project).join(CAPTURES);
@@ -844,7 +844,7 @@ fn natural(a: &str, b: &str) -> std::cmp::Ordering {
     a.len().cmp(&b.len())
 }
 
-/// What a Studio work the user dragged in (`@work:<rel>`, `rel` under `.mosim/studio/`) is, in
+/// What a Studio work the user dragged in (`@work:<rel>`, `rel` under `.daichi/studio/`) is, in
 /// one short line for the agent: its name, kind, where it is and (a picture work) its pictures in
 /// tab order. `None` when nothing is there.
 #[must_use]
@@ -875,7 +875,7 @@ pub fn describe_work(project: &Project, rel: &str) -> Option<String> {
         let what = match kind_of(&at) {
             Some("video") => "the video",
             Some("audio") => "the sound",
-            _ if crate::picture::has_doc(&at) => "the layered picture (`mosim pic show` it)",
+            _ if crate::picture::has_doc(&at) => "the layered picture (`daichi pic show` it)",
             _ => "the picture",
         };
         return Some(format!("{what} {shown}"));
@@ -886,7 +886,7 @@ pub fn describe_work(project: &Project, rel: &str) -> Option<String> {
     let work = read(project, rel);
     if at.join(playable::PLAYABLE).is_file() {
         return Some(format!(
-            "the playable ad \"{}\" ({shown}/; `mosim playable show {rel}`)",
+            "the playable ad \"{}\" ({shown}/; `daichi playable show {rel}`)",
             work.name
         ));
     }
@@ -919,7 +919,7 @@ mod tests {
     fn describes_a_dragged_work_with_its_pictures_in_tab_order() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let work = studio_dir(&project).join("hero");
         std::fs::create_dir_all(&work).unwrap();
@@ -941,8 +941,8 @@ mod tests {
         assert!(line.contains("\"Hero art\""), "{line}");
         assert!(
             line.ends_with(
-                "1. .mosim/studio/hero/logo.png, 2. .mosim/studio/hero/shot-2.png, \
-                 3. .mosim/studio/hero/shot-10.png"
+                "1. .daichi/studio/hero/logo.png, 2. .daichi/studio/hero/shot-2.png, \
+                 3. .daichi/studio/hero/shot-10.png"
             ),
             "{line}"
         );
@@ -968,7 +968,7 @@ mod tests {
     fn exported_videos_show_in_exports_and_delete_with_their_record() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         assert!(list(&project).iter().all(|p| p.id != EXPORTS));
         let out = edit::edits_dir(&project).join("e1").join(EXPORTS);
@@ -977,7 +977,7 @@ mod tests {
         std::fs::write(out.join("ad-tiktok.export.json"), b"{}").unwrap();
         let all = list(&project);
         let exports = all.iter().find(|p| p.id == EXPORTS).unwrap();
-        let path = ".mosim/studio/edits/e1/exports/ad-tiktok.mp4".to_owned();
+        let path = ".daichi/studio/edits/e1/exports/ad-tiktok.mp4".to_owned();
         assert_eq!(exports.media.len(), 1);
         assert_eq!(exports.media[0].path, path);
         assert_eq!(exports.media[0].kind, "video");
@@ -993,12 +993,12 @@ mod tests {
     fn a_game_file_opens_the_same_copy_every_time() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         std::fs::create_dir_all(dir.path().join("public/ui")).unwrap();
         std::fs::write(dir.path().join("public/ui/gem.png"), png()).unwrap();
         let copy = import_game_file(&project, "public/ui/gem.png").unwrap();
-        assert_eq!(copy, ".mosim/studio/imports/public-ui-gem.png");
+        assert_eq!(copy, ".daichi/studio/imports/public-ui-gem.png");
         // An edit to the copy stays: the next open answers it, untouched.
         std::fs::write(dir.path().join(&copy), b"edited").unwrap();
         assert_eq!(
@@ -1013,11 +1013,11 @@ mod tests {
     fn imports_renames_measures_and_saves_pictures() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         assert!(import_path(&project, "notes.txt").is_err());
         let to = import_path(&project, "My Shot.JPG").unwrap();
-        assert!(to.ends_with(".mosim/studio/imports/my-shot.jpg"));
+        assert!(to.ends_with(".daichi/studio/imports/my-shot.jpg"));
         std::fs::write(&to, png()).unwrap();
         let clip = capture_path(&project, "Boss run", "mp4").unwrap();
         std::fs::write(&clip, b"not an mp4").unwrap();
@@ -1040,22 +1040,22 @@ mod tests {
 
         // Renaming takes the marks along; paths outside Studio are refused.
         let renamed = rename_media(&project, &rec.path, "Boss: first try").unwrap();
-        assert_eq!(renamed, ".mosim/studio/captures/boss-first-try.mp4");
+        assert_eq!(renamed, ".daichi/studio/captures/boss-first-try.mp4");
         assert!(
             project
                 .root()
-                .join(".mosim/studio/captures/boss-first-try.marks.json")
+                .join(".daichi/studio/captures/boss-first-try.marks.json")
                 .is_file()
         );
-        assert!(rename_media(&project, "mosim.json", "x").is_err());
-        assert!(rename_media(&project, ".mosim/studio/../mosim.json", "x").is_err());
+        assert!(rename_media(&project, "daichi.json", "x").is_err());
+        assert!(rename_media(&project, ".daichi/studio/../daichi.json", "x").is_err());
 
         // Saving over a JPEG makes a PNG of the same name; Save as makes a new one.
         let over = save_picture(&project, &pic.path, &png(), None).unwrap();
-        assert_eq!(over, ".mosim/studio/imports/my-shot.png");
+        assert_eq!(over, ".daichi/studio/imports/my-shot.png");
         assert!(!to.exists());
         let copy = save_picture(&project, &over, &png(), Some("Store 1")).unwrap();
-        assert_eq!(copy, ".mosim/studio/imports/store-1.png");
+        assert_eq!(copy, ".daichi/studio/imports/store-1.png");
         assert!(save_picture(&project, &over, b"nope", None).is_err());
 
         // Deleting a clip deletes its marks too.
@@ -1063,7 +1063,7 @@ mod tests {
         assert!(
             !project
                 .root()
-                .join(".mosim/studio/captures/boss-first-try.marks.json")
+                .join(".daichi/studio/captures/boss-first-try.marks.json")
                 .exists()
         );
     }

@@ -68,7 +68,7 @@ export function SharedScene() {
   const projectId = useProjectId();
   const devUrl = useDevUrl();
   const project = useProject();
-  const _contentDir = project?.config.content ?? "mosim";
+  const _contentDir = project?.config.content ?? "daichi";
   const slots = useScene((s) => s.slots);
   const overlays = usePlay((s) => s.overlays);
   const session = useSession("scene");
@@ -148,7 +148,7 @@ export function SharedScene() {
   const framed = phaser ? device : undefined;
   const staged = layout ? framed : undefined;
   // Each Scenario loads a fresh page on it (`?scenario=`), so nothing from the last one stays.
-  // Scenes, actors and screens draw on Mosim's own stage from their files (no game server); a
+  // Scenes, actors and screens draw on Daichi's own stage from their files (no game server); a
   // Scenario, and a scene written as code (`.scene.ts`), need the game running.
   const codeScene =
     target?.mode === "scene" &&
@@ -314,7 +314,7 @@ const GRID_MIN = 12;
  * the device's size (so it lays out as the player sees it), outlined as a scene outlines the
  * device's screen, and the grid around it pans and zooms. The hand tool, space or a
  * middle/right drag pans and the wheel zooms at the pointer, over the game too (its editor
- * passes them on as `mosim-stage`); a click on the empty stage clears the selection; F and Frame
+ * passes them on as `daichi-stage`); a click on the empty stage clears the selection; F and Frame
  * selection centre the selection.
  */
 function ScenarioStage({
@@ -397,7 +397,7 @@ function ScenarioStage({
         at?: [number, number];
         frame?: boolean;
       };
-      if (!el || d?.type !== "mosim-stage") return;
+      if (!el || d?.type !== "daichi-stage") return;
       if (e.source !== el.querySelector("iframe")?.contentWindow) return;
       const l = live.current;
       if (d.pan) l.pan(d.pan[0] * l.scale, d.pan[1] * l.scale);
@@ -484,7 +484,7 @@ function ScenarioStage({
 }
 
 /**
- * The editor and Mosim agree on selection, tool, space, snap and grid: changes made in the
+ * The editor and Daichi agree on selection, tool, space, snap and grid: changes made in the
  * canvas land in the Play store, and the store's are sent to the canvas (again on reconnect).
  */
 function useCanvasSync(projectId: string | null, connected: boolean) {

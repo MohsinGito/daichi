@@ -2,7 +2,7 @@
 //! Notes only. (Wrong `config.get` paths and stale `see` scenarios are missing refs, from the
 //! index.)
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde_json::Value;
 
 use super::{Issue, Severity};
@@ -76,15 +76,15 @@ mod tests {
     fn finds_knob_and_preset_paths() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".mosim")).unwrap();
-        std::fs::create_dir_all(root.join(".mosim/content/config")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/content/config")).unwrap();
         std::fs::write(
-            root.join(".mosim/project.json"),
-            r#"{ "name": "T", "content": ".mosim/content" }"#,
+            root.join(".daichi/project.json"),
+            r#"{ "name": "T", "content": ".daichi/content" }"#,
         )
         .unwrap();
         std::fs::write(
-            root.join(".mosim/content/config/player.json"),
+            root.join(".daichi/content/config/player.json"),
             r#"{ "id": "hero", "values": { "jump": { "height": 900 }, "hp": 5, "waves": [ { "n": 1 } ] },
                  "knobs": { "jump.height": { "says": "x", "min": 200, "max": 800, "key": true },
                             "jump.gone": {}, "waves[*].n": { "says": "y" } },

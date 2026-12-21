@@ -1,6 +1,6 @@
 ---
-name: mosim-design
-description: Load when drawing this game on its design board (.mosim/design/board/), when putting pictures in a doc, when the user changes something about the game's design, or when writing the game's docs and Direction from the board.
+name: daichi-design
+description: Load when drawing this game on its design board (.daichi/design/board/), when putting pictures in a doc, when the user changes something about the game's design, or when writing the game's docs and Direction from the board.
 ---
 
 # Design: the user sees the game before anyone writes it down
@@ -10,9 +10,9 @@ looks at it, points at any part, comments and taps choices. When they say **This
 Direction are written from the board. Later changes to the board show as "N changes", and the docs follow when
 the user asks.
 
-The design board is a board like the release and session boards: the `mosim-board` skill says how boards work
-(its key is `design`, its folder `.mosim/design/board/`), and the `mosim-mockups` skill how to make mockups. You
-see it as the user does with `mosim board status design` and `mosim show board:design/<item>`.
+The design board is a board like the release and session boards: the `daichi-board` skill says how boards work
+(its key is `design`, its folder `.daichi/design/board/`), and the `daichi-mockups` skill how to make mockups. You
+see it as the user does with `daichi board status design` and `daichi show board:design/<item>`.
 
 ## Where it shows
 
@@ -33,7 +33,7 @@ doc. **The doc is the truth**: everything that builds the game reads the docs.
   line of its own, under the part it illustrates. The words in `[...]` are what the picture shows.
 - Show what the words describe: mockups in the game's look, the screens and moments, references the user gave.
   Once a part is built, a shot of the real screen in its place. Keep pictures light: the docs are shared with
-  the game (`mosim art fit --max 1600` shrinks a big PNG).
+  the game (`daichi art fit --max 1600` shrinks a big PNG).
 
 ## What a good design board does
 
@@ -43,7 +43,7 @@ doc. **The doc is the truth**: everything that builds the game reads the docs.
   hidden in long text.
 - Every number says where it comes from (a reference's measured number, a platform's published one), or it's
   plainly a guess.
-- It starts from what the user gave: their words, the games they studied (`.mosim/reference/`), their docs.
+- It starts from what the user gave: their words, the games they studied (`.daichi/reference/`), their docs.
 
 ## Guides beside this skill
 

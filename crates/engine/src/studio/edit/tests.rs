@@ -1,6 +1,6 @@
 use std::io::Cursor;
 
-use mosim_media::{Chunk, FragmentWriter, TrackConfig, TrackKind};
+use daichi_media::{Chunk, FragmentWriter, TrackConfig, TrackKind};
 
 use super::*;
 
@@ -40,7 +40,8 @@ fn recording(project: &Project, name: &str) -> String {
 fn create_apply_undo_redo() {
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     let clip = recording(&project, "boss run");
     let s = create(
         &project,
@@ -113,7 +114,8 @@ fn create_apply_undo_redo() {
 fn refuses_files_outside_studio() {
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     assert!(create(&project, "x", &["package.json".into()], None).is_err());
     assert!(create(&project, "x", &["../secret.mp4".into()], None).is_err());
 }

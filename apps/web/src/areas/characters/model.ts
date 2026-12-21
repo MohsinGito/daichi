@@ -1,4 +1,4 @@
-import type { JsonObject } from "@mosim/runtime";
+import type { JsonObject } from "@daichi/runtime";
 
 /** A clip event: a frame (2D) or time in seconds (3D) that fires a moment. */
 export interface ClipEvent {

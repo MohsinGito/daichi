@@ -5,11 +5,11 @@
 use std::path::Path;
 use std::process::Command;
 
-use mosim_project::init::{InitOptions, init};
+use daichi_project::init::{InitOptions, init};
 use serde_json::{Value, json};
 
-fn mosim(root: &Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_mosim"))
+fn daichi(root: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_daichi"))
         .args(args)
         .arg("--project")
         .arg(root)
@@ -50,9 +50,9 @@ fn the_pipeline_commands_work_on_a_character() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let project = init(root, InitOptions::default()).unwrap();
-    mosim_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
+    daichi_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let character = root.join(".mosim/characters/wren");
+    let character = root.join(".daichi/characters/wren");
     copy_dir(&fixtures.join("wren"), &character);
     std::fs::copy(
         character.join("parts/body.png"),
@@ -76,54 +76,54 @@ fn the_pipeline_commands_work_on_a_character() {
     .unwrap();
 
     // C1: the style card from the master, and drift.
-    let (ok, out) = mosim(root, &["anim", "style", "wren"]);
+    let (ok, out) = daichi(root, &["anim", "style", "wren"]);
     assert!(ok, "{out}");
     assert!(out.contains("style.json · palette #"), "{out}");
     assert!(character.join("style.json").is_file());
-    let (_, out) = mosim(root, &["anim", "drift", "wren", "master.png"]);
+    let (_, out) = daichi(root, &["anim", "drift", "wren", "master.png"]);
     assert!(out.starts_with("ok colour ΔE"), "{out}");
 
     // C2: a look sheet guide for the faces family, then a cut of an empty sheet.
-    let (ok, out) = mosim(root, &["anim", "looks", "wren", "faces"]);
+    let (ok, out) = daichi(root, &["anim", "looks", "wren", "faces"]);
     assert!(ok, "{out}");
     assert!(
         out.contains("looks-faces.png") && out.contains("cell 1"),
         "{out}"
     );
-    assert!(out.contains("mosim anim cut wren faces"), "{out}");
-    let guide = root.join(".mosim/local/anim/wren/looks-faces.png");
+    assert!(out.contains("daichi anim cut wren faces"), "{out}");
+    let guide = root.join(".daichi/local/anim/wren/looks-faces.png");
     assert!(guide.is_file());
     let layout: Value =
         serde_json::from_str(&std::fs::read_to_string(guide.with_extension("json")).unwrap())
             .unwrap();
     assert_ne!(layout["cells"], json!([]));
     // The guide itself has nothing drawn: every cell is reported, nothing registered.
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &["anim", "cut", "wren", "faces", guide.to_str().unwrap()],
     );
     assert!(!ok, "{out}");
     assert!(out.contains("redraw: nothing drawn"), "{out}");
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &["anim", "key", "wren", "master.png", "--out", "master.png"],
     );
     assert!(!ok && out.contains("never overwritten"), "{out}");
 
     // C4: dangles by shape (the blob has none).
-    let (ok, out) = mosim(root, &["anim", "dangles", "wren"]);
+    let (ok, out) = daichi(root, &["anim", "dangles", "wren"]);
     assert!(ok, "{out}");
     assert!(out.contains("no long, thin pieces"), "{out}");
 
     // C7: a genre profile shows up in the lint.
-    let (ok, out) = mosim(root, &["anim", "profile", "--list"]);
+    let (ok, out) = daichi(root, &["anim", "profile", "--list"]);
     assert!(
         ok && out.contains("action-rpg") && out.contains("platformer"),
         "{out}"
     );
-    let (ok, out) = mosim(root, &["anim", "profile", "casual"]);
+    let (ok, out) = daichi(root, &["anim", "profile", "casual"]);
     assert!(ok && out.contains("Casual / idle"), "{out}");
-    let (_, out) = mosim(root, &["anim", "lint", "wren"]);
+    let (_, out) = daichi(root, &["anim", "lint", "wren"]);
     assert!(
         out.contains("anim.profile") && out.contains("wants idle"),
         "{out}"
@@ -140,7 +140,7 @@ fn the_pipeline_commands_work_on_a_character() {
         .to_string(),
     )
     .unwrap();
-    let (ok, out) = mosim(root, &["anim", "skills", "wren", table.to_str().unwrap()]);
+    let (ok, out) = daichi(root, &["anim", "skills", "wren", table.to_str().unwrap()]);
     assert!(ok, "{out}");
     assert!(
         out.contains("wrote 1 moves: skill_2") && out.contains("skipped skill_3"),
@@ -171,7 +171,7 @@ fn the_pipeline_commands_work_on_a_character() {
         .collect();
     let track = root.join("bounce.keypoints.json");
     std::fs::write(&track, json!({ "fps": 30, "frames": frames }).to_string()).unwrap();
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &[
             "anim",
@@ -190,7 +190,7 @@ fn the_pipeline_commands_work_on_a_character() {
     assert!(character.join("moves/bounce.move.json").is_file());
     let video = root.join("clip.mp4");
     std::fs::write(&video, b"fake").unwrap();
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &[
             "anim",

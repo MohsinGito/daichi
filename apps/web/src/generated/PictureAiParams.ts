@@ -48,6 +48,6 @@ area?: [number, number, number, number],
  */
 again?: string, 
 /**
- * The agent session asking (`MOSIM_SESSION`), which a paid call is charged to.
+ * The agent session asking (`DAICHI_SESSION`), which a paid call is charged to.
  */
 session?: string, };

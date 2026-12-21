@@ -3,7 +3,7 @@
  * An image becomes a new texture with the same key and every object showing it switches to it
  * (same frame name); audio gets a new decoded buffer under the same key, so the next play uses it.
  *
- * A packed sheet (`mosim art pack`) that changed is fetched again and swapped under its name;
+ * A packed sheet (`daichi art pack`) that changed is fetched again and swapped under its name;
  * objects keep their frame.
  *
  * Not reloaded: grid sprite sheets (character animations hold the old frames), and audio when
@@ -11,7 +11,7 @@
  */
 import type Phaser from "phaser";
 import { audioUrl, imageUrl, sheetsUrl } from "../core/content";
-import type { MosimGame } from "./plugin";
+import type { DaichiGame } from "./plugin";
 
 export interface AssetFile {
   kind: "image" | "audio" | "model";
@@ -53,7 +53,7 @@ type Textured = Phaser.GameObjects.GameObject & {
   setTexture?: (key: string, frame?: string | number) => unknown;
 };
 
-async function reloadImage(g: MosimGame, path: string): Promise<number> {
+async function reloadImage(g: DaichiGame, path: string): Promise<number> {
   const textures = g.phaserGame.textures;
   if (!textures.exists(path)) return 0;
   const img = await loadImage(imageUrl(g.runtime.content, path));
@@ -74,7 +74,7 @@ async function reloadImage(g: MosimGame, path: string): Promise<number> {
 }
 
 /** Swaps a loaded sheet for its new pages and frames. Returns how many objects show it. */
-async function reloadSheet(g: MosimGame, name: string): Promise<number> {
+async function reloadSheet(g: DaichiGame, name: string): Promise<number> {
   const textures = g.phaserGame.textures;
   if (!textures.exists(name)) return 0;
   const base = sheetsUrl(g.runtime.content);
@@ -99,7 +99,7 @@ async function reloadSheet(g: MosimGame, name: string): Promise<number> {
 }
 
 /** Reloads packed sheets that changed (by name). Returns how many objects picked them up. */
-export async function reloadSheets(g: MosimGame, names: string[]): Promise<number> {
+export async function reloadSheets(g: DaichiGame, names: string[]): Promise<number> {
   let count = 0;
   for (const name of names) {
     try {
@@ -114,7 +114,7 @@ export async function reloadSheets(g: MosimGame, names: string[]): Promise<numbe
   return count;
 }
 
-async function reloadAudio(g: MosimGame, path: string): Promise<number> {
+async function reloadAudio(g: DaichiGame, path: string): Promise<number> {
   const game = g.phaserGame;
   const context = (game.sound as unknown as { context?: BaseAudioContext }).context;
   if (!context || !game.cache.audio.exists(path)) return 0;
@@ -127,7 +127,7 @@ async function reloadAudio(g: MosimGame, path: string): Promise<number> {
 }
 
 /** Reloads changed assets in place. Returns how many objects or sounds picked up the change. */
-export async function reloadAssets(g: MosimGame, files: AssetFile[]): Promise<number> {
+export async function reloadAssets(g: DaichiGame, files: AssetFile[]): Promise<number> {
   let count = 0;
   for (const f of files) {
     try {

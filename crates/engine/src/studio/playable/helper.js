@@ -1,14 +1,14 @@
-// Mosim's playable helper, put at the top of every packed playable (plan `studio-content`,
+// Daichi's playable helper, put at the top of every packed playable (plan `studio-content`,
 // Phase 6). The playable's code reads its settings here and calls `install()` for the install
 // button; the network's own call is filled in when it's packed. In Studio's live view it also
 // takes setting changes and tells Studio what the player picked. Kept tiny: it ships in the ad.
 (() => {
-  const boot = window.__mosimPlayable || {};
+  const boot = window.__daichiPlayable || {};
   const listeners = [];
   const inStudio = boot.network === "preview";
   const tell = (msg) => {
     if (inStudio && window.parent !== window)
-      window.parent.postMessage({ mosim: "playable", ...msg }, "*");
+      window.parent.postMessage({ daichi: "playable", ...msg }, "*");
   };
   const doc = boot.doc || { steps: [], things: [], knobs: [] };
   const knobIn = (list, id) => (list || []).find((k) => k.id === id);
@@ -77,7 +77,7 @@
   };
   window.addEventListener("message", (e) => {
     const d = e.data;
-    if (!inStudio || !d || d.mosim !== "studio") return;
+    if (!inStudio || !d || d.daichi !== "studio") return;
     if (d.t === "doc" && d.doc) {
       Object.assign(doc, d.doc);
       for (const fn of listeners) fn(doc, "doc");
@@ -90,6 +90,6 @@
   function openStore(url) {
     // {install}
   }
-  window.mosimPlayable = api;
+  window.daichiPlayable = api;
   tell({ t: "loaded" });
 })();

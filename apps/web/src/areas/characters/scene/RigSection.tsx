@@ -1,4 +1,4 @@
-import { type BodyFile, DANGLE_PRESETS, type DanglePreset } from "@mosim/runtime/rig";
+import { type BodyFile, DANGLE_PRESETS, type DanglePreset } from "@daichi/runtime/rig";
 import type { ReactNode } from "react";
 import { dragRef, spotRef } from "@/data/attach";
 import {

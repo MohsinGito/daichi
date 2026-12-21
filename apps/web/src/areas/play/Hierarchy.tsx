@@ -1,4 +1,4 @@
-import type { TreeNode } from "@mosim/runtime";
+import type { TreeNode } from "@daichi/runtime";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useDock } from "@/dock/store";
@@ -74,7 +74,7 @@ interface Mods {
 }
 
 /**
- * The node tree a running game reports. Nodes from content files (the game's own, or `.mosim/content/`
+ * The node tree a running game reports. Nodes from content files (the game's own, or `.daichi/content/`
  * in a runtime game) are editable; nodes made by
  * code are a separate dimmed group, grouped by the line that made them (doc 25), with their
  * file:line:col and "Ask to change".
@@ -252,7 +252,7 @@ export function Hierarchy({
       }}
       onDrop={(e) => {
         e.preventDefault();
-        const actor = e.dataTransfer.getData("application/x-mosim-actor") || dragging;
+        const actor = e.dataTransfer.getData("application/x-daichi-actor") || dragging;
         if (actor) onDropActor?.(actor);
       }}
     >

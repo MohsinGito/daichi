@@ -1,10 +1,10 @@
 //! The readable transcript the Agents tab and the dock show, built from `events.jsonl` with the
 //! session's harness: the brief, messages, tool calls collapsed to one line (with their result
-//! and an inline diff for edits), and Mosim's own notes (build, status).
+//! and an inline diff for edits), and Daichi's own notes (build, status).
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -52,8 +52,8 @@ pub enum Entry {
         #[serde(skip_serializing_if = "Option::is_none")]
         output: Option<String>,
     },
-    /// Mosim's own events: build, budget, status.
-    Mosim { at: f64, tone: String, text: String },
+    /// Daichi's own events: build, budget, status.
+    Daichi { at: f64, tone: String, text: String },
     /// A paid call made for the session (a sound, a video), with what it cost.
     Spend {
         at: f64,
@@ -177,7 +177,7 @@ fn relativize(mut input: Value, root: Option<&Path>) -> Value {
         for key in ["file_path", "notebook_path", "path"] {
             if let Some(Value::String(p)) = obj.get_mut(key)
                 && let Some(rel) =
-                    mosim_project::fsutil::relative_slash(root, Path::new(p.as_str()))
+                    daichi_project::fsutil::relative_slash(root, Path::new(p.as_str()))
             {
                 *p = rel;
             }
@@ -223,7 +223,7 @@ fn build_more(out: &mut Vec<Entry>, log: &[Value], harness: &dyn Harness, root: 
                 estimated: item.get("estimated").and_then(Value::as_bool) == Some(true),
                 detail: s(item, "detail").to_owned(),
             }),
-            "mosim" => out.push(Entry::Mosim {
+            "daichi" => out.push(Entry::Daichi {
                 at,
                 tone: s(item, "tone").to_owned(),
                 text: text(),
@@ -265,7 +265,7 @@ fn build_more(out: &mut Vec<Entry>, log: &[Value], harness: &dyn Harness, root: 
                             usage: end.usage,
                             error: end.error,
                         }),
-                        AgentEvent::Error { message } => out.push(Entry::Mosim {
+                        AgentEvent::Error { message } => out.push(Entry::Daichi {
                             at,
                             tone: "bad".into(),
                             text: message,
@@ -351,9 +351,9 @@ mod tests {
     fn builds_entries() {
         let log = vec![
             json!({"t": 1.0, "k": "brief", "system": "sys", "message": "make it bigger"}),
-            json!({"t": 2.0, "k": "agent", "line": r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"/g/.mosim/content/ui/shop.layout.json","old_string":"28","new_string":"34"}}]}}"#}),
+            json!({"t": 2.0, "k": "agent", "line": r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"/g/.daichi/content/ui/shop.layout.json","old_string":"28","new_string":"34"}}]}}"#}),
             json!({"t": 3.0, "k": "agent", "line": r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"ok"}]}}"#}),
-            json!({"t": 4.0, "k": "mosim", "tone": "warn", "text": "blocked: listed on the Board"}),
+            json!({"t": 4.0, "k": "daichi", "tone": "warn", "text": "blocked: listed on the Board"}),
         ];
         let entries = build(
             &log,
@@ -376,7 +376,7 @@ mod tests {
     fn a_view_grown_in_steps_equals_a_full_build() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let id = super::super::new_id();
         super::super::save(

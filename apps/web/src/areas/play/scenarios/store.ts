@@ -39,7 +39,7 @@ export const useScenarioInputs = create<InputsState>()(
           return { values: rest };
         }),
     }),
-    { name: "mosim.scenario-inputs" },
+    { name: "daichi.scenario-inputs" },
   ),
 );
 

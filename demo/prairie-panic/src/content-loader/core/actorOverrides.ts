@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Actors with overrides (doc 25 C2). An actor file is the base; a placed instance
  * (`{ actor: "hero", override: ["pos", "tint"], transform: { pos: [10, 20] }, tint: "gold" }`) keeps

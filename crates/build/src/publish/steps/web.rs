@@ -279,7 +279,7 @@ impl PublishStep for WebUpload {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -405,7 +405,7 @@ impl PublishStep for CloudflarePages {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         _t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -499,7 +499,7 @@ impl PublishStep for Netlify {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         _t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -570,7 +570,7 @@ impl PublishStep for Vercel {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         _t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -704,7 +704,7 @@ impl PublishStep for Ftp {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         _t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -781,7 +781,7 @@ impl PublishStep for CdnPurge {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         _t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -856,7 +856,7 @@ impl PublishStep for PortalZip {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {

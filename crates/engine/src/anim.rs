@@ -1,4 +1,4 @@
-//! Rigged 2D characters (doc 19): `.mosim/characters/<id>/` holds `character.json`
+//! Rigged 2D characters (doc 19): `.daichi/characters/<id>/` holds `character.json`
 //! (`dim: "rig"`, `source: "body.json"`), `body.json` (joints fitted on the parts, stance,
 //! pieces, dangles, outfits), `parts/*.png` (one picture per piece on one shared canvas,
 //! `name--look.png` for alternate looks) and `moves/<name>.move.json`.
@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil, schema};
+use daichi_project::{Project, fsutil, schema};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ts_rs::TS;
@@ -76,7 +76,7 @@ pub struct AnimState {
     pub scene_error: Option<String>,
 }
 
-/// A move from Mosim's library, written for one template.
+/// A move from Daichi's library, written for one template.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -124,7 +124,7 @@ fn character_dir(project: &Project, id: &str) -> PathBuf {
 }
 
 fn check_id(id: &str) -> Result<()> {
-    if mosim_project::content::is_valid_id(id) {
+    if daichi_project::content::is_valid_id(id) {
         Ok(())
     } else {
         Err(Error::Invalid(format!(
@@ -172,7 +172,7 @@ fn first_issue(name: &str, data: &Value) -> Option<String> {
 }
 
 fn io(path: &Path, e: std::io::Error) -> Error {
-    mosim_project::Error::io(path, e).into()
+    daichi_project::Error::io(path, e).into()
 }
 
 /// The library: body templates and moves.
@@ -220,14 +220,14 @@ pub fn profiles() -> Vec<Value> {
         .collect()
 }
 
-/// The project's genre profile: `.mosim/characters/profile.json`, if it has one.
+/// The project's genre profile: `.daichi/characters/profile.json`, if it has one.
 #[must_use]
 pub fn project_profile(project: &Project) -> Option<Value> {
     let path = project.meta_dir().join("characters").join("profile.json");
     fsutil::read_json(&path).ok()
 }
 
-/// Copies a built-in profile into the project (`.mosim/characters/profile.json`).
+/// Copies a built-in profile into the project (`.daichi/characters/profile.json`).
 pub fn use_profile(project: &Project, id: &str) -> Result<Value> {
     let profile = profiles()
         .into_iter()
@@ -598,7 +598,7 @@ pub fn outline_piece(
 pub fn fit_body(project: &Project, id: &str) -> Result<Value> {
     check_id(id)?;
     let dir = character_dir(project, id);
-    let body: Value = mosim_project::fsutil::read_json(&dir.join("body.json"))
+    let body: Value = daichi_project::fsutil::read_json(&dir.join("body.json"))
         .map_err(|_| Error::NotFound(format!("rigged character {id}")))?;
     let tid = body
         .get("template")
@@ -868,8 +868,8 @@ fn export_file(dir: &Path, name: &str, ext: &str) -> Option<PathBuf> {
     found.into_iter().next()
 }
 
-/// A reference rig's skeleton JSON on disk, by name: a decoded export under `.mosim/reference/`,
-/// else a demo's (`~/.mosim/demos/[<game>/]<id>/rig.json.gz`, study only).
+/// A reference rig's skeleton JSON on disk, by name: a decoded export under `.daichi/reference/`,
+/// else a demo's (`~/.daichi/demos/[<game>/]<id>/rig.json.gz`, study only).
 pub fn reference_json(project: &Project, name: &str) -> Result<PathBuf> {
     if let Some(r) = references(project).into_iter().find(|r| r.name == name) {
         return Ok(project.root().join(&r.json));
@@ -884,7 +884,7 @@ pub fn reference_json(project: &Project, name: &str) -> Result<PathBuf> {
         })
 }
 
-/// Decoded Spine exports under `.mosim/reference/<source>/anim/spine/export/<rig>/`.
+/// Decoded Spine exports under `.daichi/reference/<source>/anim/spine/export/<rig>/`.
 #[must_use]
 pub fn references(project: &Project) -> Vec<ReferenceRig> {
     let root = project.meta_dir().join("reference");
@@ -963,13 +963,13 @@ mod tests {
     fn a_picture_from_art_becomes_a_rig_with_its_master() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let mut img = crate::rig::png::Bitmap::blank(8, 8);
         img.data
             .chunks_mut(4)
             .for_each(|p| p.copy_from_slice(&[90, 70, 82, 255]));
-        let rel = ".mosim/art/board/results/v1/hero.png";
+        let rel = ".daichi/art/board/results/v1/hero.png";
         let src = dir.path().join(rel);
         std::fs::create_dir_all(src.parent().unwrap()).unwrap();
         std::fs::write(&src, crate::rig::png::encode(&img).unwrap()).unwrap();

@@ -1,7 +1,7 @@
 import type { DirectionCard } from "@/generated/DirectionCard";
 import type { DocEntry } from "@/generated/DocEntry";
 
-/** What an ask from Roadmap, Docs, Economy or Progression is about: the job it runs and the words Mosim adds to it. */
+/** What an ask from Roadmap, Docs, Economy or Progression is about: the job it runs and the words Daichi adds to it. */
 export interface GameAsk {
   /** The chat's item ref: one conversation per card, doc or view. */
   item: string;
@@ -62,8 +62,8 @@ export function gameAsk(
         section: "game",
         job: "explore",
         targets: [`direction:${card.id}`],
-        attachments: [`.mosim/direction/recipes/${key}.recipe.json`],
-        note: `Where: the recipe \`${key}\` (\`.mosim/direction/recipes/${key}.recipe.json\`, its board \`mosim board status recipe:${key}\`).`,
+        attachments: [`.daichi/direction/recipes/${key}.recipe.json`],
+        note: `Where: the recipe \`${key}\` (\`.daichi/direction/recipes/${key}.recipe.json\`, its board \`daichi board status recipe:${key}\`).`,
         card: card.id,
       };
     }
@@ -112,7 +112,7 @@ export function gameAsk(
       job: "balance",
       targets: [],
       attachments: [],
-      note: `Where: Economy › ${view} (\`.mosim/content/economy/\`).`,
+      note: `Where: Economy › ${view} (\`.daichi/content/economy/\`).`,
     };
   }
   if (tab === "progression") {
@@ -129,7 +129,7 @@ export function gameAsk(
       job: "balance",
       targets: curve ? [`curve:${curve}`] : [],
       attachments: [],
-      note: `Where: Progression${curve ? ` › curve \`${curve}\` (\`.mosim/content/economy/curves/${curve}.csv\`)` : open === "unlocks" ? " › Unlocks (`.mosim/content/economy/unlocks.json`)" : ""}.`,
+      note: `Where: Progression${curve ? ` › curve \`${curve}\` (\`.daichi/content/economy/curves/${curve}.csv\`)` : open === "unlocks" ? " › Unlocks (`.daichi/content/economy/unlocks.json`)" : ""}.`,
     };
   }
   return roadmap();
@@ -143,6 +143,6 @@ function roadmap(): GameAsk {
     job: "roadmap",
     targets: [],
     attachments: [],
-    note: "Where: Design (the board). Phases and the release order are in `.mosim/roadmap.json`, each release in `.mosim/releases/<id>/release.md`.",
+    note: "Where: Design (the board). Phases and the release order are in `.daichi/roadmap.json`, each release in `.daichi/releases/<id>/release.md`.",
   };
 }

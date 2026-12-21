@@ -119,7 +119,7 @@ export function useWidgetData(
 }
 
 /**
- * A form's schema: inline, a project path (`file.json#/pointer`), or for `.mosim/content/ops/<id>.json`
+ * A form's schema: inline, a project path (`file.json#/pointer`), or for `.daichi/content/ops/<id>.json`
  * the schema beside it. `root` resolves `$ref`s.
  */
 export function useSchema(

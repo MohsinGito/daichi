@@ -73,7 +73,7 @@ export class CoreClient {
       this.socket = undefined;
       for (const [id, pending] of this.pending) {
         clearTimeout(pending.timer);
-        pending.reject(new CoreError("disconnected", "Lost connection to the Mosim core"));
+        pending.reject(new CoreError("disconnected", "Lost connection to the Daichi core"));
         this.pending.delete(id);
       }
       if (this.disposed) return;
@@ -103,7 +103,7 @@ export class CoreClient {
   ): Promise<RpcMethods[M]["result"]> {
     return new Promise((resolve, reject) => {
       if (this.status !== "open") {
-        reject(new CoreError("disconnected", "Not connected to the Mosim core"));
+        reject(new CoreError("disconnected", "Not connected to the Daichi core"));
         return;
       }
       const id = this.nextId++;

@@ -1,14 +1,14 @@
 //! Save and Reset for Play's edits (Scene, Game, Scenarios). A drag or a field in Play shows in
 //! the game at once and is written as usual, but stays unsaved: the file's state at the last
 //! Save is kept (`edits.rs`, `Draft`). Save keeps the edits; Reset puts every unsaved file back.
-//! The unsaved list is remembered in `.mosim/local/unsaved-edits.json`, so a restart doesn't
+//! The unsaved list is remembered in `.daichi/local/unsaved-edits.json`, so a restart doesn't
 //! quietly keep them.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -88,7 +88,7 @@ impl Daemon {
     ) -> RpcResult<ResetResult> {
         let handle = self.project(&params.project)?;
         let drafts = handle.edits.take_drafts();
-        let group = format!("reset-{}", mosim_engine::util::now_ms());
+        let group = format!("reset-{}", daichi_engine::util::now_ms());
         let paths = handle.project().content_paths();
         let mut out = ResetResult {
             reset: Vec::new(),
@@ -156,7 +156,7 @@ impl Daemon {
     }
 }
 
-/// Puts a code file back as it was at the last Save, when it still holds what Mosim last wrote.
+/// Puts a code file back as it was at the last Save, when it still holds what Daichi last wrote.
 /// The page reloads for it (the running game shows the edited values).
 fn reset_code(
     handle: &ProjectHandle,

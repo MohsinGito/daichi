@@ -1,7 +1,7 @@
 //! Hand edits to game code (plan doc 25 Part B). The game reports where each object was made
 //! (`src/scenes/Level.ts:2:14`); `code.site` tells the inspector how each property is written
 //! there (literal, constant, computed) and `code.edit` rewrites only the literals. A write the
-//! running game already shows is noted in `.mosim/local/live-writes.json`, so the Vite plugin
+//! running game already shows is noted in `.daichi/local/live-writes.json`, so the Vite plugin
 //! doesn't reload the page for it. Writes join the edit history (`edits.rs`) as text steps.
 //!
 //! Behaviors (doc 25 C3): `code.behavior` reads a `new Bob(dino, { … })` call and Bob's
@@ -12,9 +12,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mosim_index::Lang;
-use mosim_index::sites::{self, BehaviorDef, CodeMap, Kind, SiteInfo};
-use mosim_project::fsutil;
+use daichi_index::Lang;
+use daichi_index::sites::{self, BehaviorDef, CodeMap, Kind, SiteInfo};
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -30,7 +30,7 @@ fn invalid(msg: impl Into<String>) -> crate::api::RpcError {
     rpc_error(RpcErrorCode::Invalid, msg)
 }
 
-/// The file Mosim notes its live-applied code writes in (read by the Vite plugin).
+/// The file Daichi notes its live-applied code writes in (read by the Vite plugin).
 pub const LIVE_WRITES: &str = "live-writes.json";
 
 /// `code.site`: how each property is written at a site.
@@ -235,7 +235,7 @@ fn note_live(local: &Path, rel: &str, text: &str) {
     }
 }
 
-/// Writes a code file Mosim edited: the note first, so the Vite plugin sees it with the change.
+/// Writes a code file Daichi edited: the note first, so the Vite plugin sees it with the change.
 fn write_code(local: &Path, abs: &Path, rel: &str, text: &str, live: bool) -> Result<(), String> {
     if live {
         note_live(local, rel, text);
@@ -330,7 +330,7 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
         let local = handle.project().local_dir();
         // A setting that doesn't apply `now` reloads the page (Vite's own update).
         write_code(&local, &abs, &rel, &out.text, live_now).map_err(invalid)?;
-        // Remembered in `.mosim/hand-edits.json` (doc 25 Part D).
+        // Remembered in `.daichi/hand-edits.json` (doc 25 Part D).
         if let Some(info) = sites::describe_kind(lang, &out.text, line, col, &BTreeMap::new(), kind)
         {
             let values: Vec<_> = params
@@ -511,7 +511,7 @@ fn valid_config_id(id: &str) -> bool {
 fn with_knob(current: &Value, id: &str, path: &[String], value: &Value) -> Result<Value, String> {
     let mut doc = match current {
         Value::Object(o) if !o.is_empty() => Value::Object(o.clone()),
-        _ => json!({ "id": id, "name": mosim_engine::configs::humanize(id), "values": {} }),
+        _ => json!({ "id": id, "name": daichi_engine::configs::humanize(id), "values": {} }),
     };
     let root = doc
         .as_object_mut()
@@ -558,7 +558,7 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
         .behavior
         .as_deref()
         .map_or(Kind::Object, Kind::Behavior);
-    let group = format!("rewrite-{}", mosim_engine::util::now_ms());
+    let group = format!("rewrite-{}", daichi_engine::util::now_ms());
     let mut config = None;
     let to = match (&params.config, &params.path) {
         (Some(id), Some(dotted)) => {
@@ -571,7 +571,7 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
             if segs.iter().any(String::is_empty) {
                 return Err(invalid(format!("{dotted:?} isn't a knob path")));
             }
-            let file = mosim_engine::configs::file_of(&handle.project(), id);
+            let file = daichi_engine::configs::file_of(&handle.project(), id);
             let current = handle
                 .edits
                 .current(&handle.project().content_paths(), &file)
@@ -620,16 +620,16 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
 
 /// For a plain game (doc 30), the import path from `code` (project-relative) to the game's own
 /// content loader, copying the loader in when the game has none yet; `None` for a game on
-/// `@mosim/runtime`, which reads configs through `this.mosim`.
-fn loader_import(project: &mosim_project::Project, code: &str) -> RpcResult<Option<String>> {
-    if mosim_engine::content_files::on_runtime(project) {
+/// `@daichi/runtime`, which reads configs through `this.daichi`.
+fn loader_import(project: &daichi_project::Project, code: &str) -> RpcResult<Option<String>> {
+    if daichi_engine::content_files::on_runtime(project) {
         return Ok(None);
     }
-    let dir = if let Some(dir) = mosim_engine::loader::find(project) {
+    let dir = if let Some(dir) = daichi_engine::loader::find(project) {
         dir
     } else {
-        mosim_engine::loader::add(project, None).map_err(|e| invalid(e.to_string()))?;
-        mosim_engine::loader::find(project)
+        daichi_engine::loader::add(project, None).map_err(|e| invalid(e.to_string()))?;
+        daichi_engine::loader::find(project)
             .ok_or_else(|| invalid("the content loader couldn't be added"))?
     };
     let loader = project.relative(&dir).unwrap_or_default();
@@ -656,13 +656,13 @@ fn relative_import(from_file: &str, to_dir: &str) -> String {
 /// connected (not measured).
 pub(crate) fn measure_trace(
     handle: &ProjectHandle,
-) -> Option<mosim_engine::releases::trace::TraceReport> {
+) -> Option<daichi_engine::releases::trace::TraceReport> {
     let trees = handle.links.game_trees();
     if trees.iter().all(Vec::is_empty) {
         return None;
     }
     let root = handle.root();
-    Some(mosim_engine::releases::trace::measure(&trees, &|p| {
+    Some(daichi_engine::releases::trace::measure(&trees, &|p| {
         code_file(&root, p)
     }))
 }
@@ -671,14 +671,14 @@ impl Daemon {
     pub(crate) async fn trace_measure(
         self: &Arc<Self>,
         params: TraceMeasureParams,
-    ) -> RpcResult<Option<mosim_engine::releases::trace::TraceReport>> {
+    ) -> RpcResult<Option<daichi_engine::releases::trace::TraceReport>> {
         let handle = self.project(&params.project)?;
         let h = Arc::clone(&handle);
         let task = params.task.clone();
         let report = blocking(move || {
             let report = measure_trace(&h);
             if let (Some(r), Some(task)) = (&report, &task) {
-                mosim_engine::releases::trace::save(&h.project(), task, r)
+                daichi_engine::releases::trace::save(&h.project(), task, r)
                     .map_err(|e| invalid(e.to_string()))?;
             }
             Ok(report)
@@ -768,7 +768,7 @@ impl Daemon {
                     },
                     None => fail(
                         Some(rel),
-                        format!("line {line} doesn't make an object Mosim can edit"),
+                        format!("line {line} doesn't make an object Daichi can edit"),
                     ),
                 },
             )

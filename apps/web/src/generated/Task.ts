@@ -26,7 +26,7 @@ feature: string | null,
  */
 after: Array<string>, status: TaskStatus, 
 /**
- * Actual cost in US dollars (Mosim-owned).
+ * Actual cost in US dollars (Daichi-owned).
  */
 cost: number | null, 
 /**
@@ -55,7 +55,7 @@ blocked: Array<Blocker>,
  */
 order: number | null, 
 /**
- * Agent sessions that worked on it (Mosim-owned).
+ * Agent sessions that worked on it (Daichi-owned).
  */
 sessions: Array<string>, 
 /**

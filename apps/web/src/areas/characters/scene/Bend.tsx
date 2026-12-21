@@ -4,7 +4,7 @@ import {
   type PaintMode,
   type Pt,
   paintWeights,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { useMemo, useRef, useState } from "react";
 import { Button, NumberField, Popover, Segmented, SliderField } from "@/kit";
 import { cn } from "@/lib/utils";

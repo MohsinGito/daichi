@@ -3,7 +3,7 @@ import type { MoveFile, PoseFile } from "./move";
 
 /**
  * A joint's name changed everywhere it appears (the body, the scene and every move), so the files
- * never disagree. Build's joint edits and `mosim anim joint` both use these.
+ * never disagree. Build's joint edits and `daichi anim joint` both use these.
  */
 
 /** The part of `scene.json` a joint name reaches: which joint each piece moves with. */

@@ -1,10 +1,10 @@
 /**
- * Plays sound events (`.mosim/content/audio/events.json`) through Phaser's sound manager: picks a clip
+ * Plays sound events (`.daichi/content/audio/events.json`) through Phaser's sound manager: picks a clip
  * from the event (pitch range, cooldown, bus volume), loads it on first use, and ducks buses.
  */
 import type Phaser from "phaser";
 import type { SoundPlay } from "../core/audio";
-import type { MosimRuntime } from "../core/runtime";
+import type { DaichiRuntime } from "../core/runtime";
 import type { Assets } from "./assets";
 
 type Sound = Phaser.Sound.BaseSound & { volume: number; setVolume?: (v: number) => unknown };
@@ -15,11 +15,11 @@ export class SoundPlayer {
 
   constructor(
     private readonly scene: () => Phaser.Scene,
-    private readonly runtime: MosimRuntime,
+    private readonly runtime: DaichiRuntime,
     private readonly assets: Assets,
   ) {}
 
-  /** Plays a one-shot sound event. Unknown events warn in dev (and show in Mosim's checks). */
+  /** Plays a one-shot sound event. Unknown events warn in dev (and show in Daichi's checks). */
   play(id: string): void {
     if (!this.runtime.sounds.has(id)) {
       this.runtime.warn(`no sound event "${id}" in audio/events.json`);

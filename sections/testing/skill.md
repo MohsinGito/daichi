@@ -1,6 +1,6 @@
 ---
-name: mosim-testing
-description: Load when planning, playing or fixing a test run in `.mosim/tests/` (the Testing tab).
+name: daichi-testing
+description: Load when planning, playing or fixing a test run in `.daichi/tests/` (the Testing tab).
 ---
 
 # Testing: agents play the game, the user fixes in the morning
@@ -8,10 +8,10 @@ description: Load when planning, playing or fixing a test run in `.mosim/tests/`
 The user hands over the game and says what to test. A **plan** agent splits that into small tests, **play**
 agents play them one after another (often through the night, up to 10 at once), then a **sort** agent checks
 each problem they found and writes the fix plan, and the user presses **Start fixing**, which starts **fix**
-agents, one per fix, in order: one at a time within a lane, and as many lanes at once as the user allows. Mosim starts the agents and shows what you save, as you save it, on
+agents, one per fix, in order: one at a time within a lane, and as many lanes at once as the user allows. Daichi starts the agents and shows what you save, as you save it, on
 a map: goals → tests → the problems each found → the fixes. You do the testing.
 
-How to play the running game (real taps, pictures, its state, Scenarios) is in the `mosim-test` skill.
+How to play the running game (real taps, pictures, its state, Scenarios) is in the `daichi-test` skill.
 
 ## Three rules
 
@@ -24,10 +24,10 @@ How to play the running game (real taps, pictures, its state, Scenarios) is in t
 
 ## The run's folder
 
-Everything is under `.mosim/tests/<run>/`:
+Everything is under `.daichi/tests/<run>/`:
 
 ```
-run.md                          what the user asked (Mosim writes it); the plan agent names it first
+run.md                          what the user asked (Daichi writes it); the plan agent names it first
 tests/01-first-minutes.md       one per test (the plan agent writes these), played top to bottom
 tests/02-shop-small-phone.md
 found/02-shop-small-phone-1.md  one per problem (the play agent writes these)
@@ -49,7 +49,7 @@ and buttons that are hard to reach.
 
 `goal` groups the tests on the user's screen: Bugs, Looks, Feel, First-time player, Long play, or your own
 word. When a Scenario reaches the spot, name it: the play agent jumps straight there
-(`?mosim=game&scenario=<id>`) instead of playing from the start. The number of tests is the number of agent
+(`?daichi=game&scenario=<id>`) instead of playing from the start. The number of tests is the number of agent
 sessions the run takes, so the user sees how big the night will be before pressing Run.
 
 When a play agent is done, it adds a short `## Notes` at the end of its test: what it tried, what it could
@@ -81,14 +81,14 @@ spot when it helps). `test` is the test's file name without `.md`. Write what a 
 them.
 
 Before saving one, check the game doesn't mean it: its game plan (`docs/brief.md` and the docs it links,
-`.mosim/direction/`), the user's answers (`docs/your-calls.md`) and what earlier runs sorted `meant to be`
-(`.mosim/tests/*/found/`). What they show is on purpose is not a problem.
+`.daichi/direction/`), the user's answers (`docs/your-calls.md`) and what earlier runs sorted `meant to be`
+(`.daichi/tests/*/found/`). What they show is on purpose is not a problem.
 
 ## Planning the fixes
 
 Play agents sometimes flag what is not a problem, or what the game means to do. So before anything is fixed,
 a sort agent checks each problem: it reads it, looks at the game plan (its docs in `docs/`, starting at
-`docs/brief.md`; its rules in `.mosim/direction/`) and at the code, and plays its steps when unsure.
+`docs/brief.md`; its rules in `.daichi/direction/`) and at the code, and plays its steps when unsure.
 Then it adds to the problem's frontmatter:
 
 ```md

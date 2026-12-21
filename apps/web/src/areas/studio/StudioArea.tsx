@@ -352,12 +352,12 @@ function PlayerView({ media: m }: { media: StudioMedia }) {
             ))}
           </section>
         ) : null}
-        {project && window.mosim ? (
+        {project && window.daichi ? (
           <Button
             size="sm"
             variant="ghost"
             icon={FolderOpen}
-            onClick={() => void window.mosim?.reveal(`${project.root}/${m.path}`)}
+            onClick={() => void window.daichi?.reveal(`${project.root}/${m.path}`)}
           >
             Show in folder
           </Button>

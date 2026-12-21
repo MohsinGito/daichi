@@ -9,7 +9,7 @@ import {
 } from "react";
 import { clamp, cn } from "@/lib/utils";
 
-const KEY = "mosim.panelSizes";
+const KEY = "daichi.panelSizes";
 
 function loadSizes(): Record<string, number> {
   try {

@@ -15,11 +15,11 @@ import common as C
 
 def main(args):
     if not args:
-        C.die('usage: mosim rig spikes <char> <piece>[+<piece>…] [min_len]')
+        C.die('usage: daichi rig spikes <char> <piece>[+<piece>…] [min_len]')
     plan = C.load_plan()
     import os
     if not os.path.exists(C.path('cut', 'pieces.npy')):
-        C.die('run `mosim rig cut` first: spikes are found on a cut piece')
+        C.die('run `daichi rig cut` first: spikes are found on a cut piece')
     seg = np.load(C.path('cut', 'pieces.npy'))
     names = C.piece_names(plan)
     want = args[0].split('+')

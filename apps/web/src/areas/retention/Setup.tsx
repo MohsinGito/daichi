@@ -8,7 +8,7 @@ import { pullReal } from "./data";
 
 const STEPS = [
   ["The agent marks key moments", "Like “beats the first boss”. The game plays the same."],
-  ["You and testers play", "Mosim counts how far each player gets."],
+  ["You and testers play", "Daichi counts how far each player gets."],
   ["Fix the biggest drop", "One click hands it to the agent."],
 ] as const;
 

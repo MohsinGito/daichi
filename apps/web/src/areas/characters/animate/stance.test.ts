@@ -1,4 +1,4 @@
-import { type BodyFile, buildBody, Rig } from "@mosim/runtime/rig";
+import { type BodyFile, buildBody, Rig } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import { clearStance, moveBones, setupValues, withStance } from "./stance";
 

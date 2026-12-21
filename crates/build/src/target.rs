@@ -1,8 +1,8 @@
-//! Targets: `.mosim/build/targets/<id>.target.json` (doc 16, Files).
+//! Targets: `.daichi/build/targets/<id>.target.json` (doc 16, Files).
 
 use std::path::PathBuf;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -101,7 +101,7 @@ pub struct Identity {
     #[ts(optional)]
     pub app_id: Option<String>,
     pub version: String,
-    /// Written by Mosim only: +1 on every release build.
+    /// Written by Daichi only: +1 on every release build.
     #[serde(default)]
     pub build: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -131,7 +131,7 @@ pub struct Budget {
     pub install_mb: Option<f64>,
 }
 
-/// One thing Mosim can build. Unknown keys are kept, so saving never drops an agent's fields.
+/// One thing Daichi can build. Unknown keys are kept, so saving never drops an agent's fields.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -189,19 +189,19 @@ impl Target {
     }
 }
 
-/// `.mosim/build/`.
+/// `.daichi/build/`.
 #[must_use]
 pub fn build_dir(project: &Project) -> PathBuf {
     project.meta_dir().join("build")
 }
 
-/// `.mosim/build/targets/`.
+/// `.daichi/build/targets/`.
 #[must_use]
 pub fn targets_dir(project: &Project) -> PathBuf {
     build_dir(project).join("targets")
 }
 
-/// `.mosim/build/targets/<id>.target.json`.
+/// `.daichi/build/targets/<id>.target.json`.
 #[must_use]
 pub fn target_path(project: &Project, id: &str) -> PathBuf {
     targets_dir(project).join(format!("{id}.target.json"))
@@ -251,7 +251,7 @@ pub fn load(project: &Project, id: &str) -> Result<Target> {
     Ok(fsutil::read_json(&path)?)
 }
 
-/// Validates and writes a target. The build number is Mosim's: a save keeps the one on disk.
+/// Validates and writes a target. The build number is Daichi's: a save keeps the one on disk.
 pub fn save(project: &Project, mut target: Target) -> Result<Target> {
     if !is_valid_id(&target.id) {
         return Err(Error::Invalid(format!(
@@ -281,7 +281,7 @@ pub(crate) fn write(project: &Project, target: &Target) -> Result<()> {
         let mut ordered = Map::new();
         ordered.insert(
             "$schema".into(),
-            Value::String(mosim_project::schema::schema_url("build-target")),
+            Value::String(daichi_project::schema::schema_url("build-target")),
         );
         for (k, v) in std::mem::take(map) {
             if k != "$schema" {

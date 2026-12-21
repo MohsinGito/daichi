@@ -1,6 +1,6 @@
 /**
- * Mosim's icons: the Playroom set in `svg/`, generated into `generated.tsx`
- * (`npm run gen:icons -w @mosim/web`). Import from `@/kit/icons`.
+ * Daichi's icons: the Playroom set in `svg/`, generated into `generated.tsx`
+ * (`npm run gen:icons -w @daichi/web`). Import from `@/kit/icons`.
  *
  * Each file is exported as `<Name>Icon` (play.svg → PlayIcon). The short names below are the
  * names the code used before the set existed; they point at the matching file.

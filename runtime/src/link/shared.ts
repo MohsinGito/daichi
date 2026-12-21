@@ -1,10 +1,10 @@
 /**
  * What the dev link does the same way in every engine (doc 29, doc 30): it finds the Scenario
- * files in `.mosim/scenarios/` and the game's own content files, passes on a content file saved
+ * files in `.daichi/scenarios/` and the game's own content files, passes on a content file saved
  * on disk, and hands every change to the game's own content loader.
  */
 
-import info from "virtual:mosim-link";
+import info from "virtual:daichi-link";
 import { contentFromFiles, isOwned } from "../core/content";
 import type { Json } from "../core/json";
 import type { ContentStore } from "../core/store";
@@ -12,14 +12,14 @@ import { FILE_EVENT } from "../core/store";
 import type { ActionModule } from "./actions";
 import type { ScenarioModule } from "./scenarios";
 
-// Scenarios live in Mosim's folder, never in the game's code (doc 29).
+// Scenarios live in Daichi's folder, never in the game's code (doc 29).
 export const scenarioFiles = import.meta.glob<ScenarioModule>(
-  "/.mosim/scenarios/**/*.scenario.{ts,tsx,js,mjs}",
+  "/.daichi/scenarios/**/*.scenario.{ts,tsx,js,mjs}",
 );
 
 // Actions too: buttons the user clicks in Play › Actions.
 export const actionFiles = import.meta.glob<ActionModule>(
-  "/.mosim/actions/**/*.action.{ts,tsx,js,mjs}",
+  "/.daichi/actions/**/*.action.{ts,tsx,js,mjs}",
 );
 
 // The game's content files, by path from its root (the same files its own loader reads).
@@ -34,7 +34,7 @@ export const content = contentFromFiles(
       "!**/node_modules/**",
       "!**/dist/**",
       "!**/public/**",
-      "!**/.mosim/**",
+      "!**/.daichi/**",
     ],
     { eager: true, import: "default" },
   ),
@@ -43,18 +43,18 @@ export const content = contentFromFiles(
 );
 
 // A content file saved on disk (the Vite plugin sends it instead of reloading the page).
-import.meta.hot?.on("mosim:reload", (data) => {
-  window.dispatchEvent(new CustomEvent("mosim:reload", { detail: data }));
+import.meta.hot?.on("daichi:reload", (data) => {
+  window.dispatchEvent(new CustomEvent("daichi:reload", { detail: data }));
 });
 
 const query = new URLSearchParams(location.search);
 
-/** `?mosim=`: what Scene view asked this page to show (`layout`, `actor`, `scene`), if anything. */
-export const mode = query.get("mosim");
+/** `?daichi=`: what Scene view asked this page to show (`layout`, `actor`, `scene`), if anything. */
+export const mode = query.get("daichi");
 /** `?scene=`: the scene file Scene view asked for. */
 export const sceneId = query.get("scene") ?? "";
 
-/** Whether the page shows one of the game's own screens or actors alone, on Mosim's stage. */
+/** Whether the page shows one of the game's own screens or actors alone, on Daichi's stage. */
 export const alone =
   (mode === "layout" || mode === "actor") &&
   content.paths[`${mode}:${query.get("id") ?? ""}`] !== undefined;
@@ -76,7 +76,7 @@ export function whenLoaded(start: () => void): void {
   else addEventListener("load", start, { once: true });
 }
 
-/** A full-page element over the game, for Mosim's own stage. */
+/** A full-page element over the game, for Daichi's own stage. */
 export function stageElement(): HTMLDivElement {
   const parent = document.createElement("div");
   parent.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#1b1d24";

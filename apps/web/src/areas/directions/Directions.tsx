@@ -293,7 +293,7 @@ function Questions({ state, only }: { state: DirectionState; only?: string }) {
               text={q.item.text ?? ""}
               from={`On ${recipeName(q.recipe)}`}
               // The question is one item on its recipe's board.
-              drag={`file:.mosim/direction/recipes/${q.recipe}/board/items/${q.item.id}.json`}
+              drag={`file:.daichi/direction/recipes/${q.recipe}/board/items/${q.item.id}.json`}
             >
               {(q.item.answers ?? []).map((a, i) => (
                 <Button
@@ -321,7 +321,7 @@ function Questions({ state, only }: { state: DirectionState; only?: string }) {
               key={p.id}
               text={p.text}
               from={`A line for ${cardTitle(p.card)}`}
-              drag={spotRef(".mosim/direction/proposals.json", `/${state.proposals.indexOf(p)}`)}
+              drag={spotRef(".daichi/direction/proposals.json", `/${state.proposals.indexOf(p)}`)}
             >
               <Button
                 size="sm"

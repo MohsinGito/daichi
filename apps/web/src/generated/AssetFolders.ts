@@ -5,7 +5,7 @@
  */
 export type AssetFolders = { images?: string, audio?: string, models?: string, 
 /**
- * Packed sprite sheets made from the images folder (`mosim art pack`). Unset: a
+ * Packed sprite sheets made from the images folder (`daichi art pack`). Unset: a
  * `SpriteSheets` folder beside the images folder.
  */
 sheets?: string, };

@@ -13,7 +13,7 @@ fn doc_path(doc: &str) -> String {
 }
 
 /// The task of a build session: the task, its feature's why and docs, the release goal, and how
-/// Mosim follows the work (the checklist, blockers).
+/// Daichi follows the work (the checklist, blockers).
 #[must_use]
 pub fn task_message(task: &Task, release: Option<&Release>) -> String {
     let mut out = format!("Task {}: {}", task.id, task.title);
@@ -57,7 +57,7 @@ pub fn task_message(task: &Task, release: Option<&Release>) -> String {
         let mockups: Vec<String> = items
             .iter()
             .filter(|i| i.kind == crate::board::ItemType::Mockup)
-            .map(|i| format!("`mosim show board:{}/{}`", r.id, i.id))
+            .map(|i| format!("`daichi show board:{}/{}`", r.id, i.id))
             .collect();
         if !mockups.is_empty() {
             lines.push(format!(
@@ -68,7 +68,7 @@ pub fn task_message(task: &Task, release: Option<&Release>) -> String {
         if !lines.is_empty() {
             let _ = write!(
                 out,
-                "\n\nThis task's board, its corner of the release's plan board (what the user drew, wrote or said; open the files to see them). The user comments on the task by adding notes there, and `mosim board status {}` shows the board as it is now:\n{}",
+                "\n\nThis task's board, its corner of the release's plan board (what the user drew, wrote or said; open the files to see them). The user comments on the task by adding notes there, and `daichi board status {}` shows the board as it is now:\n{}",
                 r.id,
                 lines.join("\n")
             );
@@ -84,7 +84,7 @@ pub fn task_message(task: &Task, release: Option<&Release>) -> String {
     if let Some(skin) = release.and_then(|r| r.skin.as_deref()) {
         let _ = write!(
             out,
-            "\n\nPart of the reskin `{skin}` (`.mosim/skins/{skin}/`); `mosim skin check {skin}` lists what's left in it."
+            "\n\nPart of the reskin `{skin}` (`.daichi/skins/{skin}/`); `daichi skin check {skin}` lists what's left in it."
         );
     }
     let mut guides = vec!["`build.md`"];
@@ -96,12 +96,12 @@ pub fn task_message(task: &Task, release: Option<&Release>) -> String {
     }
     let _ = write!(
         out,
-        "\n\nHow to build it: {} beside the `mosim-release` skill.",
+        "\n\nHow to build it: {} beside the `daichi-release` skill.",
         guides.join(" and ")
     );
     let _ = write!(
         out,
-        "\n\nThe Board shows the checklist: `mosim task tick {id} <n> --evidence \"…\"` ticks an item. What only the user can do (a key, an account, a file, a decision) goes on the Board with `mosim task block {id} \"<what>\" --fix \"<what they do>\"` (`--suggest \"<your pick and why>\"` for a decision) while the rest carries on.",
+        "\n\nThe Board shows the checklist: `daichi task tick {id} <n> --evidence \"…\"` ticks an item. What only the user can do (a key, an account, a file, a decision) goes on the Board with `daichi task block {id} \"<what>\" --fix \"<what they do>\"` (`--suggest \"<your pick and why>\"` for a decision) while the rest carries on.",
         id = task.id
     );
     out
@@ -145,7 +145,7 @@ pub fn release_plan_message(release: &Release, before: Option<&Release>, notes: 
     if let Some(skin) = &release.skin {
         let _ = write!(
             out,
-            "\n\nThis release is the reskin `{skin}`. Review before planning:\n- `.mosim/skins/{skin}/skin.md`: the user's idea and every decision, step by step\n- `look/`, `world/`, `characters/`, `props/`, `screens/`, `feel/` in that folder: the picked pictures\n- `before/`: what the game was before\n- `mosim skin show {skin}`: what's in the game\n- `reskin.md` beside the `mosim-release` skill: how it's planned"
+            "\n\nThis release is the reskin `{skin}`. Review before planning:\n- `.daichi/skins/{skin}/skin.md`: the user's idea and every decision, step by step\n- `look/`, `world/`, `characters/`, `props/`, `screens/`, `feel/` in that folder: the picked pictures\n- `before/`: what the game was before\n- `daichi skin show {skin}`: what's in the game\n- `reskin.md` beside the `daichi-release` skill: how it's planned"
         );
     } else if !release.goal.trim().is_empty() {
         let _ = write!(out, "\nGoal: {}", release.goal.trim());
@@ -174,7 +174,7 @@ pub fn release_plan_message(release: &Release, before: Option<&Release>, notes: 
     if !release.plan.items.is_empty() {
         let _ = write!(
             out,
-            "\n\nThe release has a plan board (`{}/`, {} items): what the user and you drew, wrote and said about it. Read all of it first (`mosim board status {}`, then the files it names; mockups and sketches are pictures to look at) and plan from it. Give each task its pictures on the board (a `group`) with `from:` naming it, and its plan page (`tasks/<task>/page.md`; `plan.md` beside the `mosim-release` skill, Task sub-plans). Items that read like later ideas stay on the board without a task.",
+            "\n\nThe release has a plan board (`{}/`, {} items): what the user and you drew, wrote and said about it. Read all of it first (`daichi board status {}`, then the files it names; mockups and sketches are pictures to look at) and plan from it. Give each task its pictures on the board (a `group`) with `from:` naming it, and its plan page (`tasks/<task>/page.md`; `plan.md` beside the `daichi-release` skill, Task sub-plans). Items that read like later ideas stay on the board without a task.",
             release.plan.dir,
             release.plan.items.len(),
             release.id
@@ -202,13 +202,13 @@ pub fn release_plan_message(release: &Release, before: Option<&Release>, notes: 
         && release.features.is_empty()
         && !board;
     out.push_str(if nothing {
-        "\n\nFirst: there's nothing to plan from yet (no goal, features or board). Ask the user, in short easy words, starting with \"So what are we planning for this release?\", then end your turn (no `mosim done`) and plan from what they tell you."
+        "\n\nFirst: there's nothing to plan from yet (no goal, features or board). Ask the user, in short easy words, starting with \"So what are we planning for this release?\", then end your turn (no `daichi done`) and plan from what they tell you."
     } else {
-        "\n\nFirst, before planning: tell the user in 2-3 short lines, in easy everyday words, what you found and what you'll plan from, and ask if they want to talk anything through first. End your turn without `mosim done`; plan once they say go (or after you've talked it through)."
+        "\n\nFirst, before planning: tell the user in 2-3 short lines, in easy everyday words, what you found and what you'll plan from, and ask if they want to talk anything through first. End your turn without `daichi done`; plan once they say go (or after you've talked it through)."
     });
     let _ = write!(
         out,
-        "\n\nThen load the skill of every area the plan touches (characters and animation, screens, feel, sound, the directions; `plan.md`, Read the skills the plan touches), write its exit lines in `release.md` (## Exit lines) and one task file per session of work in `.mosim/releases/{}/tasks/` (`plan.md` beside the `mosim-release` skill has the format), starting with a Pre-production task when the release has new things to look at (screens, characters, effects; `preproduction.md`) and ending with a Tidy task. Put what the user should see or decide on the plan board too (the ideas, mockups of new screens, questions for their choices; the `mosim-board` skill). Every task with something to see gets its group of pictures there and its plan page (`tasks/<task>/page.md`; `plan.md`, Task sub-plans). Run `mosim board check {}`. Then run `mosim done`; the user reviews the tasks and may ask for changes here.",
+        "\n\nThen load the skill of every area the plan touches (characters and animation, screens, feel, sound, the directions; `plan.md`, Read the skills the plan touches), write its exit lines in `release.md` (## Exit lines) and one task file per session of work in `.daichi/releases/{}/tasks/` (`plan.md` beside the `daichi-release` skill has the format), starting with a Pre-production task when the release has new things to look at (screens, characters, effects; `preproduction.md`) and ending with a Tidy task. Put what the user should see or decide on the plan board too (the ideas, mockups of new screens, questions for their choices; the `daichi-board` skill). Every task with something to see gets its group of pictures there and its plan page (`tasks/<task>/page.md`; `plan.md`, Task sub-plans). Run `daichi board check {}`. Then run `daichi done`; the user reviews the tasks and may ask for changes here.",
         release.id, release.id
     );
     if release.skin.is_some() && !notes.trim().is_empty() {
@@ -245,7 +245,7 @@ pub fn board_message(release: &Release) -> String {
     if !release.plan.items.is_empty() {
         let _ = write!(
             out,
-            "\n\nThe board has {} items; keep the user's and build on them (`mosim board status {}`).",
+            "\n\nThe board has {} items; keep the user's and build on them (`daichi board status {}`).",
             release.plan.items.len(),
             release.id
         );
@@ -257,7 +257,7 @@ pub fn board_message(release: &Release) -> String {
     };
     let _ = write!(
         out,
-        "\n\n{ask} The `mosim-board` skill says how. Make no tasks. Run `mosim board check {}`, then run `mosim done`; the user edits the board and may ask for more here.",
+        "\n\n{ask} The `daichi-board` skill says how. Make no tasks. Run `daichi board check {}`, then run `daichi done`; the user edits the board and may ask for more here.",
         release.id
     );
     out
@@ -290,7 +290,7 @@ pub fn plan_update_message(release: &Release) -> String {
         .collect();
     let _ = write!(
         out,
-        "\n\nIts tasks:\n{}\n\nUpdate the tasks for these changes now, and their pictures with them (`plan.md` beside the `mosim-release` skill, Update tasks and Task sub-plans, says how), then run `mosim done`.",
+        "\n\nIts tasks:\n{}\n\nUpdate the tasks for these changes now, and their pictures with them (`plan.md` beside the `daichi-release` skill, Update tasks and Task sub-plans, says how), then run `daichi done`.",
         tasks.join("\n")
     );
     out
@@ -300,7 +300,7 @@ pub fn plan_update_message(release: &Release) -> String {
 #[must_use]
 pub fn roadmap_message(changed: &[String]) -> String {
     let mut out = String::from(
-        "Plan the game: read the decided docs (`docs/`, `decisions.md`) and Direction, then write `.mosim/roadmap.json` (phases with their gate lines, the release order) and one `.mosim/releases/<id>/release.md` per release with its goal and features (the `mosim-game` skill, Roadmap, has the format). No tasks yet.",
+        "Plan the game: read the decided docs (`docs/`, `decisions.md`) and Direction, then write `.daichi/roadmap.json` (phases with their gate lines, the release order) and one `.daichi/releases/<id>/release.md` per release with its goal and features (the `daichi-game` skill, Roadmap, has the format). No tasks yet.",
     );
     if !changed.is_empty() {
         let _ = write!(
@@ -310,7 +310,7 @@ pub fn roadmap_message(changed: &[String]) -> String {
         );
     }
     out.push_str(
-        "\n\nThe user reads it in the Roadmap and may ask for changes here; apply them and end the turn. Then run `mosim done`.",
+        "\n\nThe user reads it in the Roadmap and may ask for changes here; apply them and end the turn. Then run `daichi done`.",
     );
     out
 }
@@ -329,7 +329,7 @@ mod tests {
         let mut r = releases::parse_release(
             "v0-3",
             "---\nname: Come back tomorrow\n---\n## Goal\nDay 2?\n\n## Features\n### daily · Daily calendar\nwhy: Return.\ndocs: gdd/retention\n- 2026-11-20 · you: Keep it one tap.\n",
-            ".mosim/releases/v0-3/release.md".into(),
+            ".daichi/releases/v0-3/release.md".into(),
         );
         r.log = (0..12).map(|i| format!("line {i}")).collect();
         let m = task_message(&t, Some(&r));
@@ -344,10 +344,10 @@ mod tests {
             "{m}"
         );
         assert!(!m.contains("line 11"), "the log stays in log.md: {m}");
-        assert!(m.contains("mosim task tick calendar"), "{m}");
+        assert!(m.contains("daichi task tick calendar"), "{m}");
         let plan = release_plan_message(&r, None, "");
         assert!(plan.contains("daily · Daily calendar: Return."), "{plan}");
-        assert!(plan.contains(".mosim/releases/v0-3/tasks/"), "{plan}");
+        assert!(plan.contains(".daichi/releases/v0-3/tasks/"), "{plan}");
         assert!(plan.contains("Goal: Day 2?"), "{plan}");
         assert!(
             plan.contains("what you found and what you'll plan from"),

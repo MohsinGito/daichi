@@ -29,8 +29,8 @@ export interface AreaDef {
   label: string;
   icon: IconType;
   /**
-   * Where it sits on the rail: Mosim's fixed tools (`top`, `plan`, `make`), or `game`, the tabs
-   * each game lays out for itself in `.mosim/tabs.json` (`gameTabs.ts`).
+   * Where it sits on the rail: Daichi's fixed tools (`top`, `plan`, `make`), or `game`, the tabs
+   * each game lays out for itself in `.daichi/tabs.json` (`gameTabs.ts`).
    */
   group: "top" | "plan" | "make" | "game" | "system";
   /** One line for the palette and tooltips. */

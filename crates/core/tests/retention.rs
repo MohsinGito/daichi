@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -21,12 +21,12 @@ async fn retention_topic_plays_mode_and_checks() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let root = dir.path().join("game");
-    let retention = root.join(".mosim/content/retention");
+    let retention = root.join(".daichi/content/retention");
     std::fs::create_dir_all(retention.join("players")).unwrap();
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(
         root.join("package.json"),
-        r#"{ "dependencies": { "@mosim/runtime": "file:.mosim/runtime" } }"#,
+        r#"{ "dependencies": { "@daichi/runtime": "file:.daichi/runtime" } }"#,
     )
     .unwrap();
     std::fs::write(
@@ -47,11 +47,11 @@ async fn retention_topic_plays_mode_and_checks() {
     std::fs::write(retention.join("players/casual.json"), r#"{ "skill": 0.4 }"#).unwrap();
     std::fs::write(
         root.join("src/hero.ts"),
-        "const retention = this.mosim.retention;\nretention.step('first-kill');\nretention.level('forest-1').start();\n",
+        "const retention = this.daichi.retention;\nretention.step('first-kill');\nretention.level('forest-1').start();\n",
     )
     .unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(
@@ -64,7 +64,7 @@ async fn retention_topic_plays_mode_and_checks() {
     let project_id = summary["id"].as_str().unwrap().to_owned();
 
     // A game played in Play sent these over the live link.
-    let project = mosim_project::Project::open(&root).unwrap();
+    let project = daichi_project::Project::open(&root).unwrap();
     let events = [
         json!({ "t": 1000.0, "type": "session", "session": "s1", "playMs": 0 }),
         json!({ "t": 1200.0, "type": "step", "id": "move", "session": "s1", "playMs": 200 }),
@@ -72,10 +72,10 @@ async fn retention_topic_plays_mode_and_checks() {
         json!({ "t": 9300.0, "type": "level", "id": "forest-1", "outcome": "fail", "session": "s1", "playMs": 8300 }),
     ];
     assert_eq!(
-        mosim_engine::retention::append(&project, "a1b2", &events).unwrap(),
+        daichi_engine::retention::append(&project, "a1b2", &events).unwrap(),
         4
     );
-    assert!(mosim_engine::retention::append(&project, "../x", &events).is_err());
+    assert!(daichi_engine::retention::append(&project, "../x", &events).is_err());
 
     let topic = format!("project/{project_id}/retention");
     let state = daemon.snapshot(&topic).await.unwrap();

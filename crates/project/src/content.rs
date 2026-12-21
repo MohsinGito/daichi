@@ -1,4 +1,4 @@
-//! Content files (under `.mosim/content/`, or the game's own in its source, doc 30) and the
+//! Content files (under `.daichi/content/`, or the game's own in its source, doc 30) and the
 //! `kind:id` references that point at them.
 
 use std::fmt;
@@ -34,10 +34,10 @@ pub enum ContentKind {
     Catalog,
     /// `ops/<id>.json`: live-ops config the game reads (event calendar, flags, offers).
     Ops,
-    /// `ops/<id>.schema.json`: the game's JSON Schema for that config, so Mosim can edit it as a form.
+    /// `ops/<id>.schema.json`: the game's JSON Schema for that config, so Daichi can edit it as a form.
     OpsSchema,
     AssetAliases,
-    /// `sheets.json`: which image is in which sprite sheet (written by `mosim art pack`).
+    /// `sheets.json`: which image is in which sprite sheet (written by `daichi art pack`).
     SpriteSheets,
     /// `economy/*.json` and `economy/*.csv` (currencies, sources, SKUs): rows the game loads.
     Economy,
@@ -112,12 +112,12 @@ pub struct ContentFile {
 }
 
 /// Folders a game's own content files are never read from: installed code, builds, files served
-/// as they are, and Mosim's own folder.
-const NOT_OWNED: [&str; 4] = ["node_modules", "dist", "public", ".mosim"];
+/// as they are, and Daichi's own folder.
+const NOT_OWNED: [&str; 4] = ["node_modules", "dist", "public", ".daichi"];
 
 /// Classifies one of the game's own content files (doc 30) by its path from the game's root:
 /// `<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `<id>.tuning.json` (the numbers the
-/// game is tuned by, doc 18), `<id>.rig.json` (a rigged character Mosim made for the game, doc 19)
+/// game is tuned by, doc 18), `<id>.rig.json` (a rigged character Daichi made for the game, doc 19)
 /// and `theme.json`, in any folder of the game's source. The file name is the id.
 #[must_use]
 pub fn classify_owned(rel: &str) -> Option<ContentFile> {
@@ -191,7 +191,7 @@ pub fn classify_file(file: &str) -> Option<ContentFile> {
 pub struct ContentPaths {
     /// The game's root.
     pub root: PathBuf,
-    /// The content folder (`.mosim/content`).
+    /// The content folder (`.daichi/content`).
     pub content: PathBuf,
 }
 
@@ -319,7 +319,7 @@ pub enum RefKind {
     Color,
     Font,
     Bus,
-    /// A release task (`.mosim/releases/<id>/tasks/<task>.md`).
+    /// A release task (`.daichi/releases/<id>/tasks/<task>.md`).
     Task,
     /// A doc under `docs`.
     Doc,
@@ -327,11 +327,11 @@ pub enum RefKind {
     Direction,
     /// An asset file (image, audio, model) by path.
     Asset,
-    /// A character (`.mosim/characters/<id>`), usable from actors once registered.
+    /// A character (`.daichi/characters/<id>`), usable from actors once registered.
     Character,
     /// A UI flow in `ui/flows.json`.
     Flow,
-    /// An art request under `.mosim/art/<id>`.
+    /// An art request under `.daichi/art/<id>`.
     Art,
     /// A reference game's contact sheet (`reference:<source>/<sheet>`), a golden for art and feel jobs.
     Reference,
@@ -349,8 +349,8 @@ pub enum RefKind {
     Tune,
     /// A config file or a path in it (`config:player`, `config:player.jump.height`, doc 18).
     Config,
-    /// A situation the game can jump to: a `.mosim/scenarios/**/<id>.scenario.ts` file (doc 29), or one
-    /// registered in code with `mosim.scenario('jump-pit', …)`.
+    /// A situation the game can jump to: a `.daichi/scenarios/**/<id>.scenario.ts` file (doc 29), or one
+    /// registered in code with `daichi.scenario('jump-pit', …)`.
     Scenario,
     /// A rigged character's move (`move:wren/slash`, doc 19), listed in its shipped
     /// `characters/<id>.character.json`.
@@ -361,7 +361,7 @@ pub enum RefKind {
     Level,
     /// A player type, `retention/players/<id>.json`.
     Player,
-    /// A release, `.mosim/releases/<id>/release.md` (doc 23).
+    /// A release, `.daichi/releases/<id>/release.md` (doc 23).
     Release,
     /// A feature: a `### <id> · <title>` block in a release's `release.md`.
     Feature,
@@ -373,7 +373,7 @@ pub enum RefKind {
     /// An image key the game's code loads (`this.load.image("dino", …)`) and draws
     /// (`this.add.image(x, y, "dino")`), doc 29.
     Texture,
-    /// A direction's recipe, `.mosim/direction/recipes/<card>/<id>.recipe.json`
+    /// A direction's recipe, `.daichi/direction/recipes/<card>/<id>.recipe.json`
     /// (`recipe:feel/run-attack`).
     Recipe,
 }
@@ -567,7 +567,7 @@ mod tests {
             "package.json",
             "node_modules/x/a.actor.json",
             "public/a.screen.json",
-            ".mosim/content/actors/hero.actor.json",
+            ".daichi/content/actors/hero.actor.json",
             "dist/theme.json",
             "src/.screen.json",
         ] {
@@ -579,7 +579,7 @@ mod tests {
 
         let paths = ContentPaths {
             root: PathBuf::from("/game"),
-            content: PathBuf::from("/game/.mosim/content"),
+            content: PathBuf::from("/game/.daichi/content"),
         };
         assert_eq!(
             paths.file("/src/ui/shop.screen.json").unwrap(),
@@ -587,7 +587,7 @@ mod tests {
         );
         assert_eq!(
             paths.file("ui/shop.layout.json").unwrap(),
-            PathBuf::from("/game/.mosim/content/ui/shop.layout.json")
+            PathBuf::from("/game/.daichi/content/ui/shop.layout.json")
         );
         assert!(paths.file("/src/main.ts").is_err());
         assert!(paths.file("/../x.screen.json").is_err());
@@ -599,7 +599,7 @@ mod tests {
         );
         assert_eq!(
             paths
-                .name(Path::new("/game/.mosim/content/ui/shop.layout.json"))
+                .name(Path::new("/game/.daichi/content/ui/shop.layout.json"))
                 .as_deref(),
             Some("ui/shop.layout.json")
         );

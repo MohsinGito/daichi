@@ -86,7 +86,7 @@ export function SessionTerminal({
       setBusy(false);
     }
   };
-  // A session whose agent has closed (done, idle, or Mosim restarted) opens again by itself,
+  // A session whose agent has closed (done, idle, or Daichi restarted) opens again by itself,
   // once per session shown: one that closes again by the idle timer while shown isn't opened
   // over and over, and keeps the Resume button. A failed open falls back to it too.
   const [opened, setOpened] = useState<string | null>(null);

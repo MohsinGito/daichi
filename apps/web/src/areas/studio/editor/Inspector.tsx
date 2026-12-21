@@ -143,7 +143,7 @@ function Head({ clip, kind }: { clip: EditClip; kind: string }) {
   return (
     <div
       className="flex items-center gap-2.5 border-line border-b p-3"
-      {...(spot ? dragRef(spotRef(`.mosim/studio/edits/${ed.id}/edit.json`, spot), name) : {})}
+      {...(spot ? dragRef(spotRef(`.daichi/studio/edits/${ed.id}/edit.json`, spot), name) : {})}
     >
       <span className="grid h-9 w-14 shrink-0 place-items-center overflow-hidden rounded-[5px] bg-surface-2 text-faint">
         {still ? (
@@ -893,7 +893,7 @@ function useGameFonts(): { value: string; label: string }[] {
   return useMemo(
     () =>
       (assets.data ?? [])
-        .filter((a) => a.kind === "font" && !a.path.startsWith(".mosim/"))
+        .filter((a) => a.kind === "font" && !a.path.startsWith(".daichi/"))
         .map((a) => ({ value: a.path, label: `${displayName(a.path)} (game)` })),
     [assets.data],
   );

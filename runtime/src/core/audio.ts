@@ -1,5 +1,5 @@
 /**
- * Sound events (`.mosim/content/audio/events.json`) and buses (`audio/buses.json`). Engine-free: this
+ * Sound events (`.daichi/content/audio/events.json`) and buses (`audio/buses.json`). Engine-free: this
  * picks the clip, volume and rate for a play, honouring cooldowns; adapters do the playing.
  */
 import type { JsonObject } from "./json";

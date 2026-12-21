@@ -1,9 +1,9 @@
 /**
  * The economy simulator (doc 17, E3): one deterministic player, 0 tokens, run on every edit. It
- * reads the same files the game does through `@mosim/runtime`'s `Economy`, so a reward means the
+ * reads the same files the game does through `@daichi/runtime`'s `Economy`, so a reward means the
  * same thing here and in the game.
  */
-import type { Amounts, Economy, JsonObject } from "@mosim/runtime";
+import type { Amounts, Economy, JsonObject } from "@daichi/runtime";
 
 /** How the simulated player plays. Overridden by `sim.*` knobs in `tuning.json`. */
 export interface SimSettings {

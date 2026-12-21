@@ -58,12 +58,12 @@ export function RunMenu({ run, withOpen = false }: { run: TestRun; withOpen?: bo
     ...(working(run) && ref
       ? [{ label: "Stop", icon: Square, onSelect: () => void call(() => rpc("tests.stop", ref)) }]
       : []),
-    ...(project && window.mosim
+    ...(project && window.daichi
       ? [
           {
             label: "Show in folder",
             icon: FolderOpen,
-            onSelect: () => void window.mosim?.reveal(`${project.root}/${runDir(run.id)}`),
+            onSelect: () => void window.daichi?.reveal(`${project.root}/${runDir(run.id)}`),
           },
         ]
       : []),

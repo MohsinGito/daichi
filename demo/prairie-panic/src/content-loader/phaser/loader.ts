@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * The content loader for Phaser (doc 30): builds the game's own content files (screens, actors,
  * feel) into real Phaser objects. Logic stays in the game's code; these files hold what a person
@@ -66,7 +66,7 @@ export class ContentLoader {
 
   /**
    * `<id>.tuning.json`'s `values` as a live object: the same object all run, updated in place
-   * when the file changes (a slider in Mosim, a save), so code that reads it at the time of use
+   * when the file changes (a slider in Daichi, a save), so code that reads it at the time of use
    * always sees the current number.
    */
   config<T extends JsonObject = JsonObject>(id: string): T {
@@ -106,7 +106,7 @@ export class ContentLoader {
 
   /**
    * Builds `<id>.scene.json` into `scene`: what is placed where, on which layer, as the user laid
-   * it out in Mosim. Code finds the parts by name (`place.get("Party/Hero")`) and adds behaviour.
+   * it out in Daichi. Code finds the parts by name (`place.get("Party/Hero")`) and adds behaviour.
    */
   scene(scene: Phaser.Scene, id: string): SceneHandle {
     this.need("scene", id);

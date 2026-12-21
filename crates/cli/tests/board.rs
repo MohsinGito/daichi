@@ -1,13 +1,13 @@
-//! `mosim board` end to end: an agent reads a release's plan board, checks it, adds a picture
+//! `daichi board` end to end: an agent reads a release's plan board, checks it, adds a picture
 //! and places items. (`shot` and `grab` need Chrome and a running game, so they aren't here.)
 
 use std::path::Path;
 use std::process::Command;
 
-use mosim_project::init::{InitOptions, init};
+use daichi_project::init::{InitOptions, init};
 
-fn mosim(root: &Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_mosim"))
+fn daichi(root: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_daichi"))
         .args(args)
         .arg("--project")
         .arg(root)
@@ -26,12 +26,12 @@ fn board_status_check_add_and_place() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     init(root, InitOptions::default()).unwrap();
-    let plan = root.join(".mosim/releases/v0-1/plan");
+    let plan = root.join(".daichi/releases/v0-1/plan");
     std::fs::create_dir_all(plan.join("items")).unwrap();
     std::fs::create_dir_all(plan.join("mockups")).unwrap();
 
     // An empty board is fine.
-    let (ok, out) = mosim(root, &["board", "check", "v0-1"]);
+    let (ok, out) = daichi(root, &["board", "check", "v0-1"]);
     assert!(ok, "{out}");
     assert!(out.contains("ok"), "{out}");
 
@@ -46,7 +46,7 @@ fn board_status_check_add_and_place() {
         r#"{ "type": "mockup", "title": "Shop", "src": "mockups/shop.html", "by": "agent" }"#,
     )
     .unwrap();
-    let (ok, out) = mosim(root, &["board", "check", "v0-1"]);
+    let (ok, out) = daichi(root, &["board", "check", "v0-1"]);
     assert!(!ok, "{out}");
     assert!(out.contains("items/boss.json"), "{out}");
     assert!(out.contains("shop:"), "{out}");
@@ -62,13 +62,13 @@ fn board_status_check_add_and_place() {
         "<html><body><p>Shop</p></body></html>",
     )
     .unwrap();
-    let (ok, out) = mosim(root, &["board", "check", "v0-1"]);
+    let (ok, out) = daichi(root, &["board", "check", "v0-1"]);
     assert!(ok, "{out}");
 
     // A picture from a file, then everything placed at once.
     let png = dir.path().join("ref.png");
     std::fs::write(&png, b"\x89PNG\r\n\x1a\n").unwrap();
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &[
             "board",
@@ -82,7 +82,7 @@ fn board_status_check_add_and_place() {
     assert!(ok, "{out}");
     let pic = out.trim().to_owned();
     assert!(pic.starts_with("pic-"), "{pic}");
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &[
             "board",
@@ -93,22 +93,22 @@ fn board_status_check_add_and_place() {
         ],
     );
     assert!(ok, "{out}");
-    let (ok, out) = mosim(root, &["board", "place", "v0-1", "boss=nowhere"]);
+    let (ok, out) = daichi(root, &["board", "place", "v0-1", "boss=nowhere"]);
     assert!(!ok, "{out}");
 
     // Status lists every item, as words and as JSON.
-    let (ok, out) = mosim(root, &["board", "status", "v0-1", "--no-picture"]);
+    let (ok, out) = daichi(root, &["board", "status", "v0-1", "--no-picture"]);
     assert!(ok, "{out}");
     for id in ["boss", "shop", pic.as_str()] {
         assert!(out.contains(id), "{id}: {out}");
     }
-    let (ok, out) = mosim(root, &["board", "--json", "status", "v0-1"]);
+    let (ok, out) = daichi(root, &["board", "--json", "status", "v0-1"]);
     assert!(ok, "{out}");
     let board: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(board["items"].as_array().unwrap().len(), 3);
     assert_eq!(board["issues"], serde_json::json!([]));
 
     // A release that isn't there has no board.
-    let (ok, out) = mosim(root, &["board", "status", "v9-9", "--no-picture"]);
+    let (ok, out) = daichi(root, &["board", "status", "v9-9", "--no-picture"]);
     assert!(!ok, "{out}");
 }

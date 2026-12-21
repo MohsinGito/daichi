@@ -209,7 +209,7 @@ function family(font: string): Promise<string> {
       .catch(() => font);
   } else if (FONT_FILE.test(font)) {
     const url = urls.fonts[font];
-    const name = `mosim-${font.replace(/[^a-z0-9]+/gi, "-")}`;
+    const name = `daichi-${font.replace(/[^a-z0-9]+/gi, "-")}`;
     p = !url
       ? Promise.resolve("Inter Variable")
       : new FontFace(name, `url(${JSON.stringify(url)})`)

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Drawn effect art in feel layers (doc 03): `particles` may burst images instead of dots, and
  * `sprite` plays one image or a flipbook of frames where the moment happens. The players (Phaser,

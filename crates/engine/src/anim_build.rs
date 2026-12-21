@@ -1,8 +1,8 @@
-//! Body edits for the rig controls (doc 19, engine split) behind `mosim anim handle | follow |
+//! Body edits for the rig controls (doc 19, engine split) behind `daichi anim handle | follow |
 //! point | hitbox | mask | path | shape | mix | target`: each reads `body.json`, changes one thing with
 //! [`crate::rig::controls`], checks it and saves it schema-checked.
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde_json::{Map, Value, json};
 
 use crate::anim_tool;
@@ -93,7 +93,7 @@ pub fn add_handle(
     save(project, id, &controls::upsert(&body, "handles", item), name)
 }
 
-/// What `mosim anim lag` asks for: chains (a base joint, or `a,b,c`) and how the spring feels.
+/// What `daichi anim lag` asks for: chains (a base joint, or `a,b,c`) and how the spring feels.
 #[derive(Debug, Clone, Default)]
 pub struct LagSpec {
     pub chains: Vec<String>,
@@ -446,7 +446,7 @@ pub fn set_mix(project: &Project, id: &str, from: &str, to: &str, secs: Option<f
     Ok(())
 }
 
-/// Our character's numbers beside a reference rig's (`mosim anim target`), from files only.
+/// Our character's numbers beside a reference rig's (`daichi anim target`), from files only.
 pub fn target(project: &Project, id: &str, reference: &str) -> Result<Value> {
     let json = crate::anim::reference_json(project, reference)?;
     let mut extra = Map::new();

@@ -18,7 +18,7 @@ duration?: number, target: string, label: string,
  */
 what: string, 
 /**
- * `reference` (measured, with where), `user` (their pick) or `guess` (Mosim's).
+ * `reference` (measured, with where), `user` (their pick) or `guess` (Daichi's).
  */
 source: string, 
 /**

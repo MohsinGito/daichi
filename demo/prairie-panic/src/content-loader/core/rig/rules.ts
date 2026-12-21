@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Looks by rule (doc 20, C3): a piece picks its look from the pose, written once in the body.
  * The reference keys ~93 hand and sleeve swaps per move; with rules a move keys none and only

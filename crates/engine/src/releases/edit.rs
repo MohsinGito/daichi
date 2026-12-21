@@ -7,7 +7,7 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -444,7 +444,7 @@ pub fn update(project: &Project, id: &str, patch: &TaskPatch) -> Result<Task> {
             fields.push(("needs-you", None));
             fields.push(("escalated", None));
         } else if s == TaskStatus::Review {
-            // A step is where a Building task is; Review has none (Mosim may set `regressions`
+            // A step is where a Building task is; Review has none (Daichi may set `regressions`
             // after, through `step`).
             fields.push(("step", None));
         }
@@ -483,12 +483,12 @@ fn move_task(project: &Project, id: &str, to: &str) -> Result<()> {
         return Err(Error::NotFound(format!("release {to}")));
     }
     let dest = dir.join("tasks").join(format!("{id}.md"));
-    std::fs::create_dir_all(dir.join("tasks")).map_err(|e| mosim_project::Error::io(&dir, e))?;
-    std::fs::rename(&path, &dest).map_err(|e| mosim_project::Error::io(&path, e))?;
+    std::fs::create_dir_all(dir.join("tasks")).map_err(|e| daichi_project::Error::io(&dir, e))?;
+    std::fs::rename(&path, &dest).map_err(|e| daichi_project::Error::io(&path, e))?;
     Ok(())
 }
 
-/// Sets a task's spend and sessions from the session records (Mosim-owned).
+/// Sets a task's spend and sessions from the session records (Daichi-owned).
 pub fn set_spend(project: &Project, id: &str, cost: f64, sessions: &[String]) -> Result<Task> {
     let (path, text) = read_task(project, id)?;
     let text = set_frontmatter(
@@ -523,7 +523,7 @@ pub fn set_needs_you(project: &Project, id: &str, needs_you: bool) -> Result<Tas
 // ---------------------------------------------------------------------------------------------
 // Ticks
 
-/// The result of `mosim task tick` (and of ticking an exit or gate line).
+/// The result of `daichi task tick` (and of ticking an exit or gate line).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct TickOutcome {
@@ -616,7 +616,7 @@ pub fn tick(
 }
 
 /// The request a session works for: `ask:<task>/<n>` on it, or on the session that started it
-/// (`mosim art start` from a request's agent).
+/// (`daichi art start` from a request's agent).
 #[must_use]
 pub fn session_request(project: &Project, session: &str) -> Option<(String, u32)> {
     let record = crate::sessions::load(project, session).ok()?;
@@ -631,7 +631,7 @@ pub fn session_request(project: &Project, session: &str) -> Option<(String, u32)
 }
 
 /// What a project-relative file an agent writes belongs to, as a request's made ref:
-/// `.mosim/art/ui/gem/results/v1/a.png` → `art:ui/gem`, `.mosim/characters/hero/…` →
+/// `.daichi/art/ui/gem/results/v1/a.png` → `art:ui/gem`, `.daichi/characters/hero/…` →
 /// `character:hero`.
 #[must_use]
 pub fn made_ref(project: &Project, rel: &str) -> Option<String> {
@@ -814,7 +814,7 @@ pub fn unblock(project: &Project, id: &str) -> Result<Task> {
 
 /// Accepts a Review task, or a blocked Building one ("approve anyway"): it moves to Done and its
 /// release's log gains a line (`note`: what changed, where, gotchas; plus what was left open).
-/// With `commit`, Mosim commits the work (never pushes).
+/// With `commit`, Daichi commits the work (never pushes).
 pub fn accept(
     project: &Project,
     id: &str,
@@ -911,7 +911,7 @@ fn git_commit(project: &Project, task: &Task) -> Result<Option<String>> {
         ));
     }
     let message = format!(
-        "{}\n\nMosim task {} ({})",
+        "{}\n\nDaichi task {} ({})",
         task.title, task.id, task.release
     );
     let out = git(&["commit", "-q", "-m", &message]).map_err(|e| Error::Invalid(e.to_string()))?;
@@ -934,7 +934,7 @@ pub fn delete(project: &Project, id: &str) -> Result<()> {
         return Err(Error::Invalid("only To do tasks can be deleted".to_owned()));
     }
     let (_, path) = find_task(project, id)?;
-    std::fs::remove_file(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+    std::fs::remove_file(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
     Ok(())
 }
 
@@ -1243,7 +1243,7 @@ pub fn save_roadmap(project: &Project, roadmap: &Roadmap) -> Result<Roadmap> {
     let mut value = serde_json::Map::new();
     value.insert(
         "$schema".to_owned(),
-        serde_json::Value::String(mosim_project::schema::schema_url("roadmap")),
+        serde_json::Value::String(daichi_project::schema::schema_url("roadmap")),
     );
     if let serde_json::Value::Object(rest) =
         serde_json::to_value(roadmap).map_err(|e| Error::Invalid(e.to_string()))?
@@ -1276,15 +1276,15 @@ mod tests {
     fn a_comment_can_be_deleted() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
-        std::fs::create_dir_all(root.join(".mosim/releases/v0-1/tasks")).unwrap();
-        std::fs::write(root.join(".mosim/project.json"), r#"{"name":"t"}"#).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/releases/v0-1/tasks")).unwrap();
+        std::fs::write(root.join(".daichi/project.json"), r#"{"name":"t"}"#).unwrap();
         std::fs::write(
-            root.join(".mosim/releases/v0-1/release.md"),
+            root.join(".daichi/releases/v0-1/release.md"),
             "---\nid: v0-1\nname: One\n---\n",
         )
         .unwrap();
         std::fs::write(
-            root.join(".mosim/releases/v0-1/tasks/a.md"),
+            root.join(".daichi/releases/v0-1/tasks/a.md"),
             "---\nid: a\ntitle: A\nstatus: todo\n---\n\n## Why\n\nx\n",
         )
         .unwrap();

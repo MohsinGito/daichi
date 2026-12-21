@@ -1187,7 +1187,7 @@ pub enum Rewrite {
     Number(Value),
     /// A config knob. With `loader` (the import path of the game's own content loader, doc 30),
     /// `content.config("<id>").<path>`, importing `content` when the file doesn't yet; without,
-    /// `<scene>.mosim.config.use("<id>").<path>` for a game on `@mosim/runtime` (the scene
+    /// `<scene>.daichi.config.use("<id>").<path>` for a game on `@daichi/runtime` (the scene
     /// expression is found from the call).
     Config {
         id: String,
@@ -1243,11 +1243,11 @@ fn scene_expr(call: &Call<'_>, src: &str) -> Option<String> {
     }
 }
 
-/// `this.mosim.config.use("level").dino.x`, or `content.config("level").dino.x` from the game's
+/// `this.daichi.config.use("level").dino.x`, or `content.config("level").dino.x` from the game's
 /// own loader (non-identifier keys as `["…"]`).
 fn config_expr(scene: Option<&str>, id: &str, path: &[String]) -> String {
     let mut out = match scene {
-        Some(scene) => format!("{scene}.mosim.config.use({})", format_string(id, "\"")),
+        Some(scene) => format!("{scene}.daichi.config.use({})", format_string(id, "\"")),
         None => format!("content.config({})", format_string(id, "\"")),
     };
     for seg in path {
@@ -1301,7 +1301,7 @@ pub fn rewrite(
             loader: None,
         } => {
             let scene =
-                scene_expr(&call, src).ok_or("Mosim can't tell which scene this call runs in")?;
+                scene_expr(&call, src).ok_or("Daichi can't tell which scene this call runs in")?;
             config_expr(Some(&scene), id, path)
         }
     };
@@ -1682,7 +1682,7 @@ mod tests {
     }
 
     const BOB: &str = r#"
-import { Behavior } from "@mosim/runtime/phaser";
+import { Behavior } from "@daichi/runtime/phaser";
 export class Bob extends Behavior<Phaser.GameObjects.Image> {
   static settings = {
     height: { type: "number", default: 10, min: 0, max: 100, applies: "now", doc: "Bob height in px" },

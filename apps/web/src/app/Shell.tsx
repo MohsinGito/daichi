@@ -57,7 +57,7 @@ export function Shell() {
 const OPENED_ON_DEFAULT = typeof window !== "undefined" && !window.location.hash;
 
 /**
- * Mosim opens on Play, but a game that isn't set up yet has nothing to play: it opens on the
+ * Daichi opens on Play, but a game that isn't set up yet has nothing to play: it opens on the
  * Study tab instead. Only on launch; Play stays reachable after.
  */
 function useSetupFirst() {
@@ -95,7 +95,7 @@ function Body() {
   // The window's title names its project (the macOS Window menu, the taskbar, ⌘` switching).
   const projectName = project?.config.name;
   useEffect(() => {
-    document.title = projectName ? `${projectName} — Mosim` : "Mosim";
+    document.title = projectName ? `${projectName} — Daichi` : "Daichi";
   }, [projectName]);
 
   // Reopen the last project after a core restart (the core forgets open projects), or the one a
@@ -129,8 +129,8 @@ function Body() {
             art="signal"
             title={
               status === "connecting"
-                ? "Connecting to the Mosim core…"
-                : "The Mosim core isn't running"
+                ? "Connecting to the Daichi core…"
+                : "The Daichi core isn't running"
             }
           >
             {status === "connecting" ? (
@@ -138,7 +138,7 @@ function Body() {
                 <Spinner /> One moment.
               </span>
             ) : (
-              "Run `mosim serve`; Mosim reconnects."
+              "Run `daichi serve`; Daichi reconnects."
             )}
           </EmptyState>
         </div>

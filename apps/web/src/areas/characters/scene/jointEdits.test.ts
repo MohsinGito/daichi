@@ -1,4 +1,4 @@
-import type { BodyFile, MoveFile, Template } from "@mosim/runtime/rig";
+import type { BodyFile, MoveFile, Template } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import {
   addJoint,

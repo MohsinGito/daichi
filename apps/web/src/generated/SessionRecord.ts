@@ -54,12 +54,12 @@ cliSession: string | null,
  */
 parent: string | null, 
 /**
- * The session whose agent started this one (`mosim art start` from a coding agent's session):
+ * The session whose agent started this one (`daichi art start` from a coding agent's session):
  * the dock shows its terminal under that one.
  */
 spawnedBy: string | null, turns: number, 
 /**
- * Messages submitted at the CLI's prompt (typed or sent by Mosim): comments waiting at the
+ * Messages submitted at the CLI's prompt (typed or sent by Daichi): comments waiting at the
  * prompt went with the last one (doc 32).
  */
 prompts: number, 

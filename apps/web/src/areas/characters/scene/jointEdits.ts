@@ -6,7 +6,7 @@ import {
   type Rigging as RigNames,
   remapBody,
   renameJoint,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { duplicatePieces, partName, type Scene, withChange } from "./scene";
 
 /**

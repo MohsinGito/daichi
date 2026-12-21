@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/build-target.json",
-  "title": "Mosim build target",
-  "description": ".mosim/build/targets/<id>.target.json: one thing Mosim can build (doc 16): a platform, the engine builder, identity, settings, profiles and a size budget. Secrets are `secret:<name>` refs into the OS keychain, never values.",
+  "$id": "https://daichi.dev/schema/build-target.json",
+  "title": "Daichi build target",
+  "description": ".daichi/build/targets/<id>.target.json: one thing Daichi can build (doc 16): a platform, the engine builder, identity, settings, profiles and a size budget. Secrets are `secret:<name>` refs into the OS keychain, never values.",
   "type": "object",
   "required": ["id", "platform", "builder", "identity"],
   "properties": {
@@ -115,12 +115,12 @@
           "type": "integer",
           "minimum": 0,
           "title": "Build number",
-          "description": "Written by Mosim: +1 on every release build. Never edit it by hand."
+          "description": "Written by Daichi: +1 on every release build. Never edit it by hand."
         },
         "icon": {
           "type": "string",
           "title": "Icon",
-          "description": "One square source image (1024 px), relative to .mosim/build/."
+          "description": "One square source image (1024 px), relative to .daichi/build/."
         },
         "orientation": {
           "enum": ["any", "portrait", "landscape"],
@@ -175,13 +175,13 @@
         "playtest": {
           "type": "boolean",
           "title": "Playtest build",
-          "description": "Records real players for Retention (steps, levels, sessions, quit strips). Events go to collect, or to whatever the game sends them to; Mosim reads them back through .mosim/adapters/retention.ts."
+          "description": "Records real players for Retention (steps, levels, sessions, quit strips). Events go to collect, or to whatever the game sends them to; Daichi reads them back through .daichi/adapters/retention.ts."
         },
         "collect": {
           "type": "string",
           "title": "Collect URL",
           "pattern": "^https?://",
-          "description": "Playtest builds post { player, events } and { player, strip } here as JSON (the game's own backend or a collector its publish pipeline deploys). Mosim hosts nothing."
+          "description": "Playtest builds post { player, events } and { player, strip } here as JSON (the game's own backend or a collector its publish pipeline deploys). Daichi hosts nothing."
         }
       }
     },
@@ -204,7 +204,7 @@
           "type": "string",
           "title": "Notary profile",
           "pattern": "^[A-Za-z0-9._-]+$",
-          "description": "macOS: the notarytool keychain profile release builds are notarized with. Store it once: xcrun notarytool store-credentials mosim-notary."
+          "description": "macOS: the notarytool keychain profile release builds are notarized with. Store it once: xcrun notarytool store-credentials daichi-notary."
         },
         "certificate": {
           "type": "string",

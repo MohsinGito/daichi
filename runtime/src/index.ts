@@ -1,7 +1,7 @@
 /**
- * `@mosim/runtime`: the engine-free core (doc 04). Loads `.mosim/content/` content, lays out UI, binds
- * state, resolves moments and sounds, and links to Mosim in dev. Engine adapters live in
- * `@mosim/runtime/phaser`, `/three` and `/dom`; the Vite plugin in `/vite`.
+ * `@daichi/runtime`: the engine-free core (doc 04). Loads `.daichi/content/` content, lays out UI, binds
+ * state, resolves moments and sounds, and links to Daichi in dev. Engine adapters live in
+ * `@daichi/runtime/phaser`, `/three` and `/dom`; the Vite plugin in `/vite`.
  */
 
 export type { ActorLookup, Merged } from "./core/actorOverrides";
@@ -43,10 +43,10 @@ export type {
   AssetBases,
   Content,
   ContentSlot,
+  DaichiBoot,
   Design,
   KitFiles,
   KitPart,
-  MosimBoot,
   Sheets,
 } from "./core/content";
 export {
@@ -101,11 +101,11 @@ export type {
   ApplyLevel,
   CodeChange,
   CodeProps,
+  DaichiMessage,
   LinkMode,
   LintIssue,
   Mode,
   MomentAt,
-  MosimMessage,
   NodeSource,
   RuntimeMessage,
   Tool,
@@ -136,6 +136,6 @@ export {
   typeDef,
 } from "./core/props";
 export type { MomentParts, RuntimeOptions } from "./core/runtime";
-export { MosimRuntime } from "./core/runtime";
+export { DaichiRuntime } from "./core/runtime";
 export { expandStates } from "./core/states";
 export type { Take, TakeEvent } from "./core/take";

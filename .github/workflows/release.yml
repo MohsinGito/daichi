@@ -103,7 +103,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mosim-${{ runner.os }}
+          name: daichi-${{ runner.os }}
           if-no-files-found: error
           path: |
             apps/desktop/release/*.dmg
@@ -156,7 +156,7 @@ jobs:
             function flush() { if (text != "") print text; text = "" }
           ' CHANGELOG.md > notes.md
           gh release create "v$version" installers/* --notes-file notes.md --generate-notes \
-            --title "Mosim $version" --target "$GITHUB_SHA" "${flags[@]}"
+            --title "Daichi $version" --target "$GITHUB_SHA" "${flags[@]}"
 
       # The website keeps a copy of the release list in its pages (visitors' browsers also read it
       # from GitHub). This asks Cloudflare to rebuild it, with the deploy hook from the Worker's

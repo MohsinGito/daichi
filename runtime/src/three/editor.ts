@@ -4,8 +4,8 @@
  * for move (W) / rotate (E) / scale (R), hand (Q) has no gizmo, F frames the selection.
  *
  * Edit loop (doc 04): a drag moves the object at 60 fps, applies the edit to the in-memory content
- * quietly (no rebuild), and streams `patch` ops on `<pointer>/transform/pos|rot|scale` to Mosim
- * at most once per frame, with one `group` per drag. Mosim saves the file.
+ * quietly (no rebuild), and streams `patch` ops on `<pointer>/transform/pos|rot|scale` to Daichi
+ * at most once per frame, with one `group` per drag. Daichi saves the file.
  */
 import type { Object3D } from "three";
 import { BoxHelper, GridHelper, MathUtils } from "three";
@@ -14,7 +14,7 @@ import { TransformControls } from "three/examples/jsm/controls/TransformControls
 import { fileOf } from "../core/content";
 import type { Json, JsonObject } from "../core/json";
 import { obj } from "../core/json";
-import type { MosimMessage, Space, Tool } from "../core/link";
+import type { DaichiMessage, Space, Tool } from "../core/link";
 import type { PatchOp } from "../core/patch";
 import type { EditorApi, LinkHost } from "./devlink";
 import { frame } from "./stage";
@@ -72,15 +72,15 @@ export function attach(host: LinkHost): EditorApi {
 
   const gizmo = new TransformControls(camera, canvas);
   const helper = gizmo.getHelper();
-  helper.userData.mosimEditor = true;
+  helper.userData.daichiEditor = true;
   scene.add(helper);
 
   let grid = new GridHelper(40, 40, 0x555a66, 0x30333c);
-  grid.userData.mosimEditor = true;
+  grid.userData.daichiEditor = true;
   scene.add(grid);
 
   const box = new BoxHelper(scene, 0x8b7cf6);
-  box.userData.mosimEditor = true;
+  box.userData.daichiEditor = true;
   box.visible = false;
   scene.add(box);
 
@@ -104,7 +104,7 @@ export function attach(host: LinkHost): EditorApi {
     tool === "rotate" ? "rot" : tool === "scale" || tool === "rect" ? "scale" : "pos";
 
   const refreshGizmo = () => {
-    const editable = selected && data(selected).mosimOrigin;
+    const editable = selected && data(selected).daichiOrigin;
     if (selected && editable && tool !== "hand") {
       gizmo.setMode(gizmoMode());
       // Scale always runs on the object's own axes; move and rotate follow the toggle.
@@ -129,7 +129,7 @@ export function attach(host: LinkHost): EditorApi {
     queued.clear();
   };
 
-  /** Applies ops locally now (without a rebuild) and queues them for Mosim. */
+  /** Applies ops locally now (without a rebuild) and queues them for Daichi. */
   const apply = (file: string, ops: PatchOp[], quiet: boolean) => {
     if (quiet) m.quietly(() => runtime.patch(file, ops, { force: true }));
     else runtime.patch(file, ops, { force: true });
@@ -152,7 +152,7 @@ export function attach(host: LinkHost): EditorApi {
   gizmo.addEventListener("dragging-changed", (e) => {
     const dragging = (e as unknown as { value: boolean }).value;
     orbit.enabled = !dragging;
-    const origin = selected ? data(selected).mosimOrigin : undefined;
+    const origin = selected ? data(selected).daichiOrigin : undefined;
     if (dragging) {
       group = `drag-${Date.now().toString(36)}`;
       dragFile = origin?.file;
@@ -169,7 +169,7 @@ export function attach(host: LinkHost): EditorApi {
   });
   gizmo.addEventListener("objectChange", () => {
     if (!selected) return;
-    const origin = data(selected).mosimOrigin;
+    const origin = data(selected).daichiOrigin;
     if (!origin) return;
     const node = obj(at(runtime.fileJson(origin.file), origin.pointer));
     apply(origin.file, transformOps(selected, origin.pointer, node, part()), true);
@@ -278,7 +278,7 @@ export function attach(host: LinkHost): EditorApi {
     link.send({ type: "select", id: selectedId });
   };
 
-  const handle = (msg: MosimMessage) => {
+  const handle = (msg: DaichiMessage) => {
     switch (msg.type) {
       case "tool": {
         if (msg.space) space = msg.space;
@@ -294,7 +294,7 @@ export function attach(host: LinkHost): EditorApi {
         scene.remove(grid);
         grid.dispose();
         grid = new GridHelper(step * 40, 40, 0x555a66, 0x30333c);
-        grid.userData.mosimEditor = true;
+        grid.userData.daichiEditor = true;
         grid.visible = msg.show;
         scene.add(grid);
         break;

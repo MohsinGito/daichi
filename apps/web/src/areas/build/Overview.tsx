@@ -29,7 +29,7 @@ import {
 import { Check, ChevronRight, Sparkles } from "@/kit/icons";
 import { ago, cn, plural } from "@/lib/utils";
 import { draftKey, useBuildPrefs } from "@/stores/build";
-import { AskMosimLink } from "./Agents";
+import { AskDaichiLink } from "./Agents";
 import type { Tab } from "./BuildArea";
 import {
   buildDir,
@@ -505,7 +505,7 @@ function RecentBuilds({ ts, go }: { ts: TargetState; go: (tab?: Tab, build?: str
     <Card className="overflow-hidden">
       <CardHead
         title={
-          <span {...dragRef(`file:.mosim/local/build/${ts.target.id}`, "Recent builds")}>
+          <span {...dragRef(`file:.daichi/local/build/${ts.target.id}`, "Recent builds")}>
             Recent builds
           </span>
         }
@@ -551,7 +551,7 @@ function RecentBuilds({ ts, go }: { ts: TargetState; go: (tab?: Tab, build?: str
             </Td>
             <Td>{ago(b.started)}</Td>
             <Td className="text-right">
-              {b.status === "failed" ? <AskMosimLink label="Fix build" /> : null}
+              {b.status === "failed" ? <AskDaichiLink label="Fix build" /> : null}
             </Td>
           </Tr>
         ))}

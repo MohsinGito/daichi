@@ -8,7 +8,7 @@ import {
   type Region,
   type ResolveRegion,
   type Template,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
@@ -119,7 +119,7 @@ export function useBody(id: string): BodyKit {
     () => library?.templates.find((t) => t.id === (body?.template ?? "humanoid")),
     [library, body?.template],
   );
-  const prefix = `.mosim/characters/${id}/`;
+  const prefix = `.daichi/characters/${id}/`;
   const { partPaths, outfitParts, allParts } = useMemo(() => {
     const rel = (p: string) => (p.startsWith(prefix) ? p.slice(prefix.length) : p);
     const base: string[] = [];

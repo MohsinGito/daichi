@@ -1,12 +1,12 @@
 //! Game services: `catalog.sync` (in-app products from the catalog), `symbols.upload` (Sentry,
 //! Crashlytics, Play), `remote-config.set` (Firebase Remote Config) and `game.fn` (any function
-//! in `.mosim/adapters/publish.ts`, run like live-ops adapters: sandboxed, timed, logged).
+//! in `.daichi/adapters/publish.ts`, run like live-ops adapters: sandboxed, timed, logged).
 
 use std::path::PathBuf;
 use std::time::Duration;
 
-use mosim_engine::run::adapter;
-use mosim_project::Project;
+use daichi_engine::run::adapter;
+use daichi_project::Project;
 use serde_json::{Map, Value, json};
 
 use super::{PublishStep, StepCtx, StepGroup, StepOutput, arg, need, require};
@@ -15,12 +15,12 @@ use crate::target::Target;
 use crate::{Error, Result};
 
 /// The adapter publish functions live in.
-pub const ADAPTER: &str = ".mosim/adapters/publish.ts";
+pub const ADAPTER: &str = ".daichi/adapters/publish.ts";
 /// How long a game function may take.
 const FN_TIMEOUT: Duration = Duration::from_secs(180);
 
 fn catalog(project: &Project) -> Vec<Value> {
-    mosim_project::fsutil::read_json::<Value>(
+    daichi_project::fsutil::read_json::<Value>(
         &project.content_dir().join("catalog/monetization.json"),
     )
     .ok()
@@ -48,7 +48,7 @@ fn store_id(p: &Value, store: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-/// `catalog.sync`: in-app products and prices from `.mosim/content/catalog/monetization.json` into the
+/// `catalog.sync`: in-app products and prices from `.daichi/content/catalog/monetization.json` into the
 /// store. Play gets new products and changed prices and titles; App Store Connect gets new
 /// products (prices are set there, Apple prices by tier per country).
 pub struct CatalogSync;
@@ -530,7 +530,7 @@ impl PublishStep for RemoteConfigSet {
     }
 }
 
-/// `fn: "publish.bumpMinVersion"` → (`.mosim/adapters/publish.ts`, `bumpMinVersion`): the
+/// `fn: "publish.bumpMinVersion"` → (`.daichi/adapters/publish.ts`, `bumpMinVersion`): the
 /// adapter file's name may lead the function.
 fn game_fn(args: &Map<String, Value>) -> Option<(String, String)> {
     let f = arg(args, "fn")?;
@@ -544,7 +544,7 @@ fn game_fn(args: &Map<String, Value>) -> Option<(String, String)> {
     Some((adapter_path, func))
 }
 
-/// `game.fn`: a function the game exports from `.mosim/adapters/publish.ts`, called with the
+/// `game.fn`: a function the game exports from `.daichi/adapters/publish.ts`, called with the
 /// step's `args` and the run's values; the dry run calls it with `dryRun: true`.
 pub struct GameFn;
 
@@ -556,14 +556,14 @@ impl PublishStep for GameFn {
         StepGroup::GameServices
     }
     fn summary(&self) -> &'static str {
-        "Calls a function the game exports from .mosim/adapters/publish.ts (dryRun: true in the preview)"
+        "Calls a function the game exports from .daichi/adapters/publish.ts (dryRun: true in the preview)"
     }
     fn args(&self) -> &'static str {
         "fn: publish.<name>, args?: {…}"
     }
     fn check(&self, project: &Project, _t: &Target, args: &Map<String, Value>) -> Vec<String> {
         let Some((adapter_path, func)) = game_fn(args) else {
-            return vec!["needs `fn` (a function in .mosim/adapters/publish.ts)".into()];
+            return vec!["needs `fn` (a function in .daichi/adapters/publish.ts)".into()];
         };
         let Ok(file) = adapter::adapter_file(project, &adapter_path) else {
             return vec![format!("{adapter_path} doesn't exist: write {func} there")];

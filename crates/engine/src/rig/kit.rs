@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mosim_project::Project;
+use daichi_project::Project;
 
 use crate::error::{Error, Result};
 
@@ -34,7 +34,7 @@ pub const PACKAGES: &[&str] = &[
     "opencv-python-headless",
 ];
 
-/// The kit's commands, as `mosim rig <command>` runs them.
+/// The kit's commands, as `daichi rig <command>` runs them.
 pub const COMMANDS: &[&str] = &[
     "regions",
     "cut",
@@ -57,7 +57,7 @@ fn fnv1a(parts: &[(&str, &str)]) -> u64 {
 
 /// Writes the kit once per version and returns its folder.
 fn kit_dir() -> Result<PathBuf> {
-    let dir = std::env::temp_dir().join(format!("mosim-rigkit-{:016x}", fnv1a(FILES)));
+    let dir = std::env::temp_dir().join(format!("daichi-rigkit-{:016x}", fnv1a(FILES)));
     if FILES
         .iter()
         .all(|(n, s)| std::fs::read_to_string(dir.join(n)).is_ok_and(|t| t == *s))
@@ -65,9 +65,9 @@ fn kit_dir() -> Result<PathBuf> {
         return Ok(dir);
     }
     let tmp = dir.with_extension(format!("{}.tmp", std::process::id()));
-    std::fs::create_dir_all(&tmp).map_err(|e| mosim_project::Error::io(&tmp, e))?;
+    std::fs::create_dir_all(&tmp).map_err(|e| daichi_project::Error::io(&tmp, e))?;
     for (n, s) in FILES {
-        std::fs::write(tmp.join(n), s).map_err(|e| mosim_project::Error::io(tmp.join(n), e))?;
+        std::fs::write(tmp.join(n), s).map_err(|e| daichi_project::Error::io(tmp.join(n), e))?;
     }
     if std::fs::rename(&tmp, &dir).is_err() {
         // another run wrote it first
@@ -78,7 +78,7 @@ fn kit_dir() -> Result<PathBuf> {
 
 /// The character folder, checked.
 pub fn character_dir(project: &Project, id: &str) -> Result<PathBuf> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!(
             "{id:?} is not a valid character id"
         )));
@@ -86,7 +86,7 @@ pub fn character_dir(project: &Project, id: &str) -> Result<PathBuf> {
     let dir = project.meta_dir().join("characters").join(id);
     if !dir.is_dir() {
         return Err(Error::NotFound(format!(
-            "character {id} (no .mosim/characters/{id}/; `mosim anim new {id}` makes one)"
+            "character {id} (no .daichi/characters/{id}/; `daichi anim new {id}` makes one)"
         )));
     }
     Ok(dir)
@@ -94,8 +94,8 @@ pub fn character_dir(project: &Project, id: &str) -> Result<PathBuf> {
 
 fn install_hint() -> String {
     format!(
-        "the rig kit needs the research venv (`mosim doctor --install`) with its image packages: \
-         ~/.mosim/research-venv/bin/pip install {}",
+        "the rig kit needs the research venv (`daichi doctor --install`) with its image packages: \
+         ~/.daichi/research-venv/bin/pip install {}",
         PACKAGES.join(" ")
     )
 }

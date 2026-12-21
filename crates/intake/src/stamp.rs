@@ -5,7 +5,7 @@
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -110,7 +110,7 @@ pub fn run(
             inputs: print,
             ok,
             detail: detail.clone(),
-            at: mosim_engine::sessions::now(),
+            at: daichi_engine::sessions::now(),
         },
     );
     (ok, detail, false)

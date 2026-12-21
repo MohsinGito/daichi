@@ -488,7 +488,7 @@ function Editor({
 
   if (file.error) {
     return (
-      <EmptyState art="compass" title="Mosim can't show this kind of file">
+      <EmptyState art="compass" title="Daichi can't show this kind of file">
         {file.error.message}
       </EmptyState>
     );

@@ -17,13 +17,13 @@ agents are worst at:
   this reason.
 - **Fitting words in a box.** An agent can't measure text, so labels get cut off or spill.
 - **Looking alike across many files.** Ten mockups written one by one drift apart in colours, sizes and type.
-- **Seeing small things in a big picture.** `mosim board status` draws the whole board in one 1,600 px
+- **Seeing small things in a big picture.** `daichi board status` draws the whole board in one 1,600 px
   picture. At 20 items it's clear; at 200 every item is a few pixels and the agent sees nothing.
 - **Long readings.** Every item is listed every time, so a big board fills the agent's context before it
   starts.
 
 Agents are good at: writing a list of what to show, in words, in order; picking from a few named options;
-fixing what they can clearly see. So the agent should say **what** to show, and Mosim should decide **where**
+fixing what they can clearly see. So the agent should say **what** to show, and Daichi should decide **where**
 and **how it looks**.
 
 **Big boards get slow and empty-looking.** Pictures already load small copies and skip what's off screen.
@@ -36,9 +36,9 @@ Plugins are one file plus one line. Delete before adding. Minimal UI.
 
 ## What the user sees
 
-### Views: drawings Mosim makes from a short list
+### Views: drawings Daichi makes from a short list
 
-A **view** is one item on the board that the agent fills with a short list, and Mosim lays out and draws in
+A **view** is one item on the board that the agent fills with a short list, and Daichi lays out and draws in
 the game's colours. Every view of a kind looks the same in every game, so the board looks made by one hand.
 
 | View | The agent writes | The user sees |
@@ -71,7 +71,7 @@ One item, many panels, left to right.
 
 ### Big boards stay fast and full
 
-- **Mockups always show a picture.** Mosim takes a picture of each mockup once, when it's added or changed
+- **Mockups always show a picture.** Daichi takes a picture of each mockup once, when it's added or changed
   (as it already does for pictures' small copies), and shows that whenever the mockup isn't running. Zoomed
   out, the board looks like the real thing, not blank cards. Zoomed in, the live page runs as now.
 - **Far off screen, nothing is drawn.** Items and whole frames well outside the view are not drawn at all
@@ -104,7 +104,7 @@ One item, many panels, left to right.
   ] }
 ```
 
-The content lives in the item's own file (unlike a card, which reads a file Mosim already has). Each view kind
+The content lives in the item's own file (unlike a card, which reads a file Daichi already has). Each view kind
 is a plugin, one file plus one line on each side, like cards:
 
 - **Engine** (`crates/engine/src/board/views.rs`, `all()`): the kind's name, its fields, its layout (where
@@ -113,31 +113,31 @@ is a plugin, one file plus one line on each side, like cards:
 - **Web** (`apps/web/src/areas/releases/board/views/`): how it draws, from the engine's layout.
 
 The layout is worked out in one place (the engine) and used by the app, by the `board status` picture and by
-`mosim show board:<board>/<item>`, so all three show the same thing. Text is measured when laid out, so a
+`daichi show board:<board>/<item>`, so all three show the same thing. Text is measured when laid out, so a
 long title wraps or shortens with "…" instead of spilling.
 
 **Flow layout**: boxes in columns by how far along the links they are, rows ordered to keep links from
 crossing. A small hand-written layout, the same idea `tidy.rs` already uses for items linked by arrows. No
 new library.
 
-**Pins**: the agent can't place by pixel, so `mosim show` can draw any picture with a light lettered grid
+**Pins**: the agent can't place by pixel, so `daichi show` can draw any picture with a light lettered grid
 over it (A–H across, 1–8 down) and a pin names a cell (`"at": "C4"`), or a part of a mockup by its `id`.
 The user can drag a pin to the exact spot.
 
-**Chart**: bars or a line, from labels and numbers; the axis, steps and colours are Mosim's.
+**Chart**: bars or a line, from labels and numbers; the axis, steps and colours are Daichi's.
 
 ### A look for mockups
 
-Mosim adds a small stylesheet to every HTML mockup it shows (it already adds a script for touching parts):
+Daichi adds a small stylesheet to every HTML mockup it shows (it already adds a script for touching parts):
 the game's colours and fonts as variables, and a few ready classes (a panel, a button, a title, a wireframe
 grey). The agent uses `class="m-button"` instead of restyling a button in each file, and mockups match. The
-`mosim-mockups` skill names them. Mockups that don't use them look as they do today.
+`daichi-mockups` skill names them. Mockups that don't use them look as they do today.
 
 ### Big boards for the agent
 
-- `mosim board status <board>` on a big board starts with a **map**: each frame as one line (name, how many
+- `daichi board status <board>` on a big board starts with a **map**: each frame as one line (name, how many
   items, what changed) and a picture of the frames, then only the items outside frames and what changed.
-- `mosim board status <board> <frame>` reads one frame in full, with a picture of just that frame, sharp.
+- `daichi board status <board> <frame>` reads one frame in full, with a picture of just that frame, sharp.
 - Folded frames are one line each.
 
 The picture stays readable at any size, and the agent reads what it needs. Nothing makes it read either.
@@ -154,7 +154,7 @@ The picture stays readable at any size, and the agent reads what it needs. Nothi
 ```
 <board>/items/<id>.json      a view:  { "type": "view", "view": "<kind>", "title"?: "…", …its fields }
 <board>/items/<id>.json      a frame: gains "folded": true
-<board>/previews/<id>.webp   a mockup's picture, made by Mosim (not in git)
+<board>/previews/<id>.webp   a mockup's picture, made by Daichi (not in git)
 ```
 
 `Item` (`board/mod.rs`) gains `view`, `panels`, `options`, `boxes`, `links`, `pins`, `points`, `rows`
@@ -173,9 +173,9 @@ The picture stays readable at any size, and the agent reads what it needs. Nothi
 ## What must keep working
 
 - Every board that exists opens and looks as it did. The ten kinds don't change.
-- `mosim board place`, tidy, frames and arrows: a view is laid out like any item (`size_of` in `read.rs`).
+- `daichi board place`, tidy, frames and arrows: a view is laid out like any item (`size_of` in `read.rs`).
 - Planning from a board: a view's hash is its own file.
-- `mosim board check`: unchanged, no rule for views.
+- `daichi board check`: unchanged, no rule for views.
 - Copy and paste between boards: a view copies with the pictures it uses.
 - Mockups, cards, clips, pointing, the field at the bottom, zoom, undo.
 

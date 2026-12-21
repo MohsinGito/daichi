@@ -6,7 +6,7 @@ import type { TestCase } from "./TestCase";
 import type { TestSession } from "./TestSession";
 
 /**
- * One test run (`.mosim/tests/<id>/`).
+ * One test run (`.daichi/tests/<id>/`).
  */
 export type TestRun = { 
 /**
@@ -42,7 +42,7 @@ sort?: TestSession,
  */
 fixes: Array<Fix>, 
 /**
- * What Mosim is doing with it now (the daemon fills it in).
+ * What Daichi is doing with it now (the daemon fills it in).
  */
 going?: Going, 
 /**

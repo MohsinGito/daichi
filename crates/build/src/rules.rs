@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::Value;
 
 use crate::capabilities::CodeFacts;
@@ -35,7 +35,7 @@ pub fn store_row(project: &Project, target: &Target, facts: &CodeFacts) -> Optio
             "store-rules",
             "Store rules",
             ReadyStatus::Ok,
-            format!("Meets {label}'s rules Mosim checks"),
+            format!("Meets {label}'s rules Daichi checks"),
         ),
         Some(worst) => {
             let status = if worst.level == CheckLevel::Error {
@@ -81,7 +81,7 @@ fn catalog_keys(store: &str) -> Option<&'static [&'static str]> {
     }
 }
 
-/// Products in `.mosim/content/catalog/monetization.json` with no id for this target's store.
+/// Products in `.daichi/content/catalog/monetization.json` with no id for this target's store.
 #[must_use]
 pub fn catalog(project: &Project, target: &Target, profile: Profile) -> Vec<BuildCheck> {
     let Some(store) = target.store.as_deref() else {
@@ -91,7 +91,7 @@ pub fn catalog(project: &Project, target: &Target, profile: Profile) -> Vec<Buil
         return Vec::new();
     };
     let path = project.content_dir().join("catalog/monetization.json");
-    let Ok(catalog) = mosim_project::fsutil::read_json::<Value>(&path) else {
+    let Ok(catalog) = daichi_project::fsutil::read_json::<Value>(&path) else {
         return Vec::new();
     };
     let rel = project
@@ -150,7 +150,7 @@ pub fn catalog(project: &Project, target: &Target, profile: Profile) -> Vec<Buil
 #[must_use]
 pub fn catalog_row(project: &Project, target: &Target) -> Option<ReadyRow> {
     catalog_keys(target.store.as_deref()?)?;
-    let products = mosim_project::fsutil::read_json::<Value>(
+    let products = daichi_project::fsutil::read_json::<Value>(
         &project.content_dir().join("catalog/monetization.json"),
     )
     .ok()?

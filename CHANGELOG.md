@@ -1,7 +1,7 @@
 # What's new
 
-What changed in each version of Mosim, newest first. Downloads are on the
-[Releases page](https://github.com/MohsinGito/mosim/releases).
+What changed in each version of Daichi, newest first. Downloads are on the
+[Releases page](https://github.com/MohsinGito/daichi/releases).
 
 ## 0.4.5
 
@@ -16,7 +16,7 @@ What changed in each version of Mosim, newest first. Downloads are on the
 - Characters now have two tabs, Pose and Moves. Joints, turn and shift are tools right on the picture, and
   one Save keeps both.
 - You can drag almost anything on screen into the agent chat.
-- On Linux, the dock now shows the Mosim icon.
+- On Linux, the dock now shows the Daichi icon.
 
 ## 0.4.4
 
@@ -34,7 +34,7 @@ What changed in each version of Mosim, newest first. Downloads are on the
 - Effects get their own VFX group in Play's Scenarios, where each one plays alone so you can look at it and
   tune it.
 - In Animate, the Default pose switch sets how a character stands before any move.
-- Mosim no longer stops agents from pushing, publishing or deploying: you and your agents decide.
+- Daichi no longer stops agents from pushing, publishing or deploying: you and your agents decide.
 
 ## 0.4.2
 
@@ -47,11 +47,11 @@ What changed in each version of Mosim, newest first. Downloads are on the
 
 ## 0.4.0
 
-- Antigravity, Google's coding agent, now works in Mosim like Claude Code, Codex and the others.
+- Antigravity, Google's coding agent, now works in Daichi like Claude Code, Codex and the others.
 - Settings has a new Tabs page: turn the tabs on the left on or off, or add a new tab by saying what
   it should show, and an agent builds it.
 - When a new version is out, an Update button shows at the top right instead of a system popup.
-- A new readme and website that show what Mosim does in the first few seconds.
+- A new readme and website that show what Daichi does in the first few seconds.
 
 ## 0.3.0
 
@@ -60,7 +60,7 @@ What changed in each version of Mosim, newest first. Downloads are on the
 - Agents now set up a character's Scene (its parts as layers) before rigging it, so you can always see
   and fix the art first.
 - Reference rigs and demos open in place with a Back button instead of filling your tabs.
-- A demo game, Prairie Panic, is on GitHub: open it in Mosim to try scenarios, live tuning, game feel,
+- A demo game, Prairie Panic, is on GitHub: open it in Daichi to try scenarios, live tuning, game feel,
   rigged characters, a release board and Feel recipes.
 
 ## 0.2.1
@@ -71,7 +71,7 @@ What changed in each version of Mosim, newest first. Downloads are on the
 ## 0.2.0
 
 - Nothing new inside the app this time.
-- This version checks that Mosim updates itself: if you have 0.1.0, it should offer you 0.2.0.
+- This version checks that Daichi updates itself: if you have 0.1.0, it should offer you 0.2.0.
 
 ## 0.1.0
 

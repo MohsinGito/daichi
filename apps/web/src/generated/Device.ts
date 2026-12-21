@@ -2,7 +2,7 @@
 import type { DeviceKind } from "./DeviceKind";
 
 /**
- * A screen Mosim previews and lints against. Sizes are CSS pixels in the device's default
+ * A screen Daichi previews and lints against. Sizes are CSS pixels in the device's default
  * orientation; `dpr` turns them into the real pixels the linter measures text in.
  */
 export type Device = { id: string, name: string, width: number, height: number, dpr: number, 

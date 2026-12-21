@@ -87,7 +87,7 @@ export function useGameFonts(): { value: string; label: string }[] {
   return useMemo(
     () =>
       (assets.data ?? [])
-        .filter((a) => a.kind === "font" && !a.path.startsWith(".mosim/"))
+        .filter((a) => a.kind === "font" && !a.path.startsWith(".daichi/"))
         .map((a) => ({
           value: a.path,
           label: `${(a.path.split("/").pop() ?? a.path).replace(/\.[^.]+$/, "")} (game)`,

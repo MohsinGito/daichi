@@ -1,14 +1,14 @@
 //! Recipes (plan `directions-recipes.md`): a recipe's page is its board. Opening it puts the cards
-//! Mosim keeps from the recipe on the board; the user picks its effort; one button starts a fresh
+//! Daichi keeps from the recipe on the board; the user picks its effort; one button starts a fresh
 //! session that builds the steps the game doesn't have yet and brings older moments up to date.
 //! Words typed on its board go to the recipe's own session (`board.send`, `tell_recipe_board`).
 
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::recipes::{self, RecipeInfo, RecipeState};
-use mosim_engine::sessions::SessionRecord;
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::recipes::{self, RecipeInfo, RecipeState};
+use daichi_engine::sessions::SessionRecord;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -58,7 +58,7 @@ impl Daemon {
         .await
     }
 
-    /// Opens a recipe's page: its board gets the cards Mosim keeps from it, when it has none.
+    /// Opens a recipe's page: its board gets the cards Daichi keeps from it, when it has none.
     pub(crate) async fn recipe_open(
         self: &Arc<Self>,
         params: RecipeParams,
@@ -145,7 +145,7 @@ impl Daemon {
         pointing: Option<&str>,
     ) -> RpcResult<String> {
         let mut text = format!(
-            "The user changed the recipe's board (`{dir}/`) or wants you to look at it again (`mosim board status {}`)",
+            "The user changed the recipe's board (`{dir}/`) or wants you to look at it again (`daichi board status {}`)",
             item_of(key)
         );
         if let Some(w) = words {
@@ -171,7 +171,7 @@ impl Daemon {
         let state = self.recipe_state(project_id, key).await?;
         let task = format!(
             "The user is shaping the recipe `{key}` ({name}, `{path}`) on its board \
-             (`mosim board status {item}`; `mosim recipe show {key}`). Answer on the board: give \
+             (`daichi board status {item}`; `daichi recipe show {key}`). Answer on the board: give \
              options as a question with one to three pictures to tap, and write each pick into \
              the recipe (its words, steps, effort, lines or examples) with a dated line in its \
              `log`.\n\n{text}",

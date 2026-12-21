@@ -1,5 +1,5 @@
-import type { Analysis } from "@mosim/runtime/retention";
-import { shareText } from "@mosim/runtime/retention";
+import type { Analysis } from "@daichi/runtime/retention";
+import { shareText } from "@daichi/runtime/retention";
 import { useEffect, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
@@ -37,7 +37,7 @@ export function BotsPanel({ state, analysis }: { state: RetentionState; analysis
 
   return (
     <Panel
-      title={<span {...dragRef("file:.mosim/local/retention/bots", "Bot runs")}>Bot runs</span>}
+      title={<span {...dragRef("file:.daichi/local/retention/bots", "Bot runs")}>Bot runs</span>}
       description="Scripted bots play the real build headless as each player type (mistakes, reaction time), through scenarios and drivers. They measure; they never guess. 0 tokens, CPU time only."
       actions={
         running ? (

@@ -1,11 +1,11 @@
-//! `mosim playable` (plan `studio-content`, Phase 6): agents make and check playable ads. A
-//! playable is a small copy of a slice of the game in `.mosim/studio/<id>/src/`; its settings,
+//! `daichi playable` (plan `studio-content`, Phase 6): agents make and check playable ads. A
+//! playable is a small copy of a slice of the game in `.daichi/studio/<id>/src/`; its settings,
 //! steps and networks are in `playable.json` beside it. `pack` makes the one-file ads and checks
 //! them against each network's rules; the user's playable editor follows the files.
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::studio::playable::{self, networks};
+use daichi_engine::studio::playable::{self, networks};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 
@@ -45,7 +45,7 @@ pub fn cmd_playable(args: &ProjectArgs, command: PlayableCommand) -> Result<bool
                 print_json(&s)?;
             } else {
                 println!(
-                    "{}: make its page in .mosim/studio/{}/src/index.html",
+                    "{}: make its page in .daichi/studio/{}/src/index.html",
                     s.id, s.id
                 );
             }
@@ -84,7 +84,7 @@ pub fn cmd_playable(args: &ProjectArgs, command: PlayableCommand) -> Result<bool
                 );
             }
             if s.stale {
-                println!("  changed since it was packed: run `mosim playable pack {id}`");
+                println!("  changed since it was packed: run `daichi playable pack {id}`");
             }
         }
         PlayableCommand::Pack { id, networks } => {

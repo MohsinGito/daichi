@@ -1,5 +1,5 @@
 /**
- * Behaviors (doc 25 C3): a plain class attached to a Phaser object, with settings Mosim can edit
+ * Behaviors (doc 25 C3): a plain class attached to a Phaser object, with settings Daichi can edit
  * by hand. Phaser Editor's user component without the code generator:
  *
  * ```ts
@@ -27,7 +27,7 @@ import type { Applies } from "../core/props";
 import type { ObjectSite } from "./sites";
 import { deepStack, recordSite } from "./sites";
 
-/** One setting, in the property table's entry shape. Read by Mosim from the source. */
+/** One setting, in the property table's entry shape. Read by Daichi from the source. */
 export interface SettingDef {
   type?: "number" | "string" | "boolean" | "color";
   default: Json;
@@ -112,7 +112,7 @@ export abstract class Behavior<
   update?(time: number, delta: number): void;
   /** Once, when the target or the scene is destroyed, or `remove()` is called. */
   destroy?(): void;
-  /** A setting was changed while running (a hand edit in Mosim). */
+  /** A setting was changed while running (a hand edit in Daichi). */
   changed?(names: string[]): void;
 
   /** Detaches the behavior: no more updates, and `destroy` runs. */

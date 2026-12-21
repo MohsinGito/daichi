@@ -136,8 +136,8 @@ function verdict(o: ExportOutput): { tone: "ok" | "warn"; text: string } {
 function JobRow({ job, project, root }: { job: ExportJob; project: string; root?: string }) {
   const running = job.state === "rendering" || job.state === "waiting" || job.state === "saving";
   const reveal =
-    root && window.mosim?.reveal
-      ? () => void window.mosim?.reveal(`${root}/${job.path}`)
+    root && window.daichi?.reveal
+      ? () => void window.daichi?.reveal(`${root}/${job.path}`)
       : undefined;
   const failedChecks = job.checks.filter((c) => !c.ok);
   let status: React.ReactNode;

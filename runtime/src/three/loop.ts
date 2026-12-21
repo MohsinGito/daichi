@@ -1,6 +1,6 @@
 /**
  * The adapter's clock. Three has no scene clock, so the runtime keeps one: feel tweens, hitstop
- * and slowmo, particles and trails run on it, and Mosim's play/pause/step/timescale drive it.
+ * and slowmo, particles and trails run on it, and Daichi's play/pause/step/timescale drive it.
  *
  * It ticks itself on `requestAnimationFrame` until the game calls `m.update(dt)`; from then on the
  * game's frame drives it. `update` returns the game-time delta (0 while paused or in hitstop,
@@ -31,16 +31,16 @@ const MAX_DT = 0.1;
 
 export class Loop {
   paused = false;
-  /** Timescale set by Mosim or the game (1 = normal). */
+  /** Timescale set by Daichi or the game (1 = normal). */
   scale = 1;
   /** Game time in seconds. */
   time = 0;
-  /** Who ticks the clock: itself on rAF, the game's `update`, or a Mosim stage. */
+  /** Who ticks the clock: itself on rAF, the game's `update`, or a Daichi stage. */
   driver: "auto" | "game" | "stage" = "auto";
   onPause: ((paused: boolean) => void) | undefined;
-  /** Called on each `step` while paused (Mosim's link steps the game's own frame with it). */
+  /** Called on each `step` while paused (Daichi's link steps the game's own frame with it). */
   onStep: (() => void) | undefined;
-  /** How the self-driven loop asks for its next frame (Mosim's link keeps its own running while it holds the game's). */
+  /** How the self-driven loop asks for its next frame (Daichi's link keeps its own running while it holds the game's). */
   raf: (cb: FrameRequestCallback) => number = (cb) => requestAnimationFrame(cb);
   private tweens: Tween[] = [];
   private slows: { scale: number; left: number }[] = [];

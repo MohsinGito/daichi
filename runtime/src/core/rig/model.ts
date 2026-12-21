@@ -1,7 +1,7 @@
 /**
  * The rig model (doc 19): a small posed body, self-moving dangles and timed beats.
  *
- * Written from Mosim's own format only (clean room). Coordinates are y up, in art pixels.
+ * Written from Daichi's own format only (clean room). Coordinates are y up, in art pixels.
  * Rotations are degrees. Everything is index-based so a pose is a few flat arrays.
  *
  * Words: a **joint** is a posable bone; a **piece** is a place on a joint that draws one

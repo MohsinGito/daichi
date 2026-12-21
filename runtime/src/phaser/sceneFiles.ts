@@ -1,7 +1,7 @@
 /**
  * Scene files (doc 29): `<id>.scene.ts` modules in the game's own code, each one laid-out place
- * (a level, a background, a screen) that Mosim's Scene view opens on its own, like a Unity
- * scene. Plain Phaser: the game imports the file and calls it; nothing in it imports Mosim.
+ * (a level, a background, a screen) that Daichi's Scene view opens on its own, like a Unity
+ * scene. Plain Phaser: the game imports the file and calls it; nothing in it imports Daichi.
  *
  * ```ts
  * // src/scenes/forest.scene.ts
@@ -21,7 +21,7 @@
 import type Phaser from "phaser";
 
 export interface SceneModule {
-  /** What Mosim calls it; the file name when absent. */
+  /** What Daichi calls it; the file name when absent. */
   name?: string;
   /** Loads what `create` uses. */
   preload?: (scene: Phaser.Scene) => void;

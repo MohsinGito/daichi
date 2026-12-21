@@ -1,4 +1,4 @@
-import type { PatchOp, Take } from "@mosim/runtime";
+import type { PatchOp, Take } from "@daichi/runtime";
 import { useEffect, useRef } from "react";
 import { useProjectId } from "@/data/project";
 import type { Device } from "@/generated/Device";

@@ -1,10 +1,10 @@
-//! The Mosim index (plan doc 02, part 1): what exists in a game and where, built by Mosim and
+//! The Daichi index (plan doc 02, part 1): what exists in a game and where, built by Daichi and
 //! never by agents.
 //!
 //! [`Index::refresh`] walks the project, re-analyzes only files whose size or mtime changed,
 //! and stores definitions (`ui:shop`), references with <file:line> (code calls like
 //! `ui.open('shop')` and content refs like `style: "title"`), exported symbols, imports, folder
-//! roles and assets in `.mosim/local/index.db`. The queries behind the editor's search, uses,
+//! roles and assets in `.daichi/local/index.db`. The queries behind the editor's search, uses,
 //! `missing` and `map` read from it.
 
 mod code;
@@ -70,8 +70,8 @@ impl std::fmt::Debug for Index {
 }
 
 impl Index {
-    /// Opens the index for `project`, at `.mosim/local/index.db`.
-    pub fn open(project: &mosim_project::Project) -> Result<Self> {
+    /// Opens the index for `project`, at `.daichi/local/index.db`.
+    pub fn open(project: &daichi_project::Project) -> Result<Self> {
         let db = project.local_dir().join("index.db");
         Self::open_at(project.root(), &project.config.content, &db)
     }
@@ -104,7 +104,7 @@ impl Index {
         &self.root
     }
 
-    /// Whether the game's `package.json` lists `@mosim/runtime`, so its runtime calls are Mosim's.
+    /// Whether the game's `package.json` lists `@daichi/runtime`, so its runtime calls are Daichi's.
     fn on_runtime(&self) -> bool {
         std::fs::read_to_string(self.root.join("package.json"))
             .ok()
@@ -112,7 +112,7 @@ impl Index {
             .is_some_and(|pkg| {
                 ["dependencies", "devDependencies", "optionalDependencies"]
                     .iter()
-                    .any(|g| pkg.get(g).and_then(|d| d.get("@mosim/runtime")).is_some())
+                    .any(|g| pkg.get(g).and_then(|d| d.get("@daichi/runtime")).is_some())
             })
     }
 
@@ -242,7 +242,7 @@ impl Index {
         if q.is_empty() {
             return Ok(WhereResult::default());
         }
-        let (bare, as_ref) = match q.parse::<mosim_project::ContentRef>() {
+        let (bare, as_ref) = match q.parse::<daichi_project::ContentRef>() {
             Ok(r) => (r.id.clone(), r.key()),
             Err(_) => (q.to_owned(), String::new()),
         };
@@ -301,7 +301,7 @@ impl Index {
         let mut q = query.trim().to_lowercase();
         let mut kinds: Vec<String> = kinds.to_vec();
         if let Some((kind, rest)) = q.split_once(':')
-            && kind.parse::<mosim_project::content::RefKind>().is_ok()
+            && kind.parse::<daichi_project::content::RefKind>().is_ok()
         {
             kinds = vec![kind.to_owned()];
             q = rest.to_owned();
@@ -347,7 +347,7 @@ impl Index {
     /// Every place that references it.
     pub fn uses(&self, reference: &str) -> Result<Vec<Usage>> {
         let key = reference
-            .parse::<mosim_project::ContentRef>()
+            .parse::<daichi_project::ContentRef>()
             .map_or_else(|_| reference.to_owned(), |r| r.key());
         // A config file is also read through its paths (`config.get('player.jump.height')`).
         let paths = if key.starts_with("config:") && !key.contains('.') {
@@ -398,7 +398,7 @@ impl Index {
     /// References with no definition, definitions nothing uses, layouts with
     /// no states.
     pub fn missing(&self) -> Result<MissingReport> {
-        // Runtime calls (`moment('crit')`) only mean Mosim's content in a game on the runtime; a
+        // Runtime calls (`moment('crit')`) only mean Daichi's content in a game on the runtime; a
         // plain game's own `push.moment('arena')` is its code, not a missing ref (doc 29).
         let skip = if self.on_runtime() {
             "'doc', 'key'"
@@ -680,7 +680,7 @@ impl Index {
 
     /// Code files a file reaches (doc 29): itself, what it imports (relative imports, followed
     /// through), and the files defining the scenes it starts by key (`scene.start("Level")`).
-    /// This is how Mosim knows which Scenarios a change can affect.
+    /// This is how Daichi knows which Scenarios a change can affect.
     pub fn reach(&self, from: &str) -> Result<BTreeSet<String>> {
         Ok(self.code_graph()?.reach(from))
     }

@@ -1,6 +1,6 @@
 //! Retention (doc 22): the game's steps, levels, player types and sets
-//! (`.mosim/content/retention/`), and the plays the running game reports over the live link
-//! (`.mosim/local/retention/plays/<player>.jsonl`, one event per line). Plays are folded into one
+//! (`.daichi/content/retention/`), and the plays the running game reports over the live link
+//! (`.daichi/local/retention/plays/<player>.jsonl`, one event per line). Plays are folded into one
 //! [`PlayerTrace`] per player here; the funnel, the stats and the fast model are the runtime's
 //! (`runtime/src/retention/`), so the tab, the CLI and the session checks compute the same thing.
 //!
@@ -15,7 +15,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -24,7 +24,7 @@ use crate::checks::runtime_lint::run_node;
 use crate::error::{Error, Result};
 use crate::util::now_ms;
 
-/// The retention core (`runtime/src/retention/`) bundled by `npm run build:lint -w @mosim/runtime`.
+/// The retention core (`runtime/src/retention/`) bundled by `npm run build:lint -w @daichi/runtime`.
 const BUNDLE: &str = include_str!("../retention-tool.js");
 const TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -90,7 +90,7 @@ pub struct PlayerTrace {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct RetentionState {
-    /// Whether `.mosim/content/retention/` exists.
+    /// Whether `.daichi/content/retention/` exists.
     pub present: bool,
     pub files: RetentionFiles,
     /// Dev plays from the live link and real players from the adapter, one trace per player.
@@ -159,7 +159,7 @@ pub fn load_files(project: &Project) -> RetentionFiles {
     }
 }
 
-/// `.mosim/local/retention/`: plays and the last simulation.
+/// `.daichi/local/retention/`: plays and the last simulation.
 #[must_use]
 pub fn local_dir(project: &Project) -> PathBuf {
     project.local_dir().join("retention")
@@ -356,7 +356,7 @@ pub fn state(project: &Project) -> RetentionState {
     }
 }
 
-/// `.mosim/retention.json`: who drives fixes, shared with the team.
+/// `.daichi/retention.json`: who drives fixes, shared with the team.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct RetentionSettings {
@@ -398,7 +398,7 @@ pub fn save_settings(project: &Project, settings: &RetentionSettings) -> Result<
     Ok(())
 }
 
-/// What `mosim sim` prints and remembers.
+/// What `daichi sim` prints and remembers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SimOutcome {
     /// At most five lines.
@@ -461,7 +461,7 @@ fn tool<T: serde::de::DeserializeOwned>(project: &Project, request: Value) -> Re
 }
 
 /// Runs the fast model on the current files and plays, compared with the run remembered in
-/// `memory` (a file under `.mosim/local/retention/`), which it then replaces. Unchanged inputs
+/// `memory` (a file under `.daichi/local/retention/`), which it then replaces. Unchanged inputs
 /// print "unchanged since last run".
 fn sim_with(project: &Project, set: Option<&str>, memory: &str) -> Result<SimOutcome> {
     let path = local_dir(project).join(memory);
@@ -477,12 +477,12 @@ fn sim_with(project: &Project, set: Option<&str>, memory: &str) -> Result<SimOut
     })
 }
 
-/// `mosim sim [--set id]`: top leak, what changed since the last run, the label.
+/// `daichi sim [--set id]`: top leak, what changed since the last run, the label.
 pub fn sim(project: &Project, set: Option<&str>) -> Result<SimOutcome> {
     sim_with(project, set, "last-sim.json")
 }
 
-/// `mosim leaks`: one line per leak.
+/// `daichi leaks`: one line per leak.
 pub fn leaks(project: &Project, set: Option<&str>) -> Result<Vec<String>> {
     let out: ToolLeaks = tool(project, serde_json::json!({ "op": "leaks", "set": set }))?;
     Ok(out.lines)
@@ -559,13 +559,13 @@ impl DriveJob {
     }
 }
 
-/// `mosim players list`: one line per type.
+/// `daichi players list`: one line per type.
 #[must_use]
 pub fn player_lines(project: &Project) -> Vec<String> {
     let files = load_files(project);
     if files.players.is_empty() {
         return vec![
-            "No player types yet: add .mosim/content/retention/players/<id>.json".to_owned(),
+            "No player types yet: add .daichi/content/retention/players/<id>.json".to_owned(),
         ];
     }
     files
@@ -605,7 +605,7 @@ pub fn done_lines(project: &Project, touched: &[String]) -> Option<Vec<String>> 
     let relevant = touched.iter().any(|t| {
         t.starts_with(&retention)
             || (!t.starts_with(&content)
-                && !t.starts_with(".mosim/")
+                && !t.starts_with(".daichi/")
                 && [".ts", ".tsx", ".js", ".jsx", ".mjs"]
                     .iter()
                     .any(|e| t.ends_with(e)))

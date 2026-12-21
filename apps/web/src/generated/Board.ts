@@ -6,7 +6,7 @@ import type { BoardItem } from "./BoardItem";
  */
 export type Board = { 
 /**
- * The board folder, from the project root (`.mosim/releases/v0-5/plan`).
+ * The board folder, from the project root (`.daichi/releases/v0-5/plan`).
  */
 dir: string, items: Array<BoardItem>, 
 /**

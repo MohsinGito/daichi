@@ -1,4 +1,4 @@
-//! What Mosim types into a session when the game's build failed after its `mosim done`.
+//! What Daichi types into a session when the game's build failed after its `daichi done`.
 
 use super::problem_list;
 
@@ -8,11 +8,11 @@ use super::problem_list;
 pub fn fix(problems: &[String], task: Option<&str>) -> String {
     let block = task.map_or_else(String::new, |id| {
         format!(
-            " What only the user can fix, record with `mosim task block {id} \"<what>\" --fix \"<what the user does>\"` (a decision: add `--suggest \"<your answer and what it is based on>\"`) and leave."
+            " What only the user can fix, record with `daichi task block {id} \"<what>\" --fix \"<what the user does>\"` (a decision: add `--suggest \"<your answer and what it is based on>\"`) and leave."
         )
     });
     format!(
-        "Mosim ran the game's build after your changes and it failed:\n{}\n\nFix it, then run `mosim done`. `mosim check --gate` runs the build again.{block}",
+        "Daichi ran the game's build after your changes and it failed:\n{}\n\nFix it, then run `daichi done`. `daichi check --gate` runs the build again.{block}",
         problem_list(problems)
     )
 }
@@ -21,7 +21,7 @@ pub fn fix(problems: &[String], task: Option<&str>) -> String {
 #[must_use]
 pub fn handoff_ask(problems: &[String], session: &str) -> String {
     format!(
-        "Mosim ran the game's build after your changes and it failed:\n{}\n\nYour context is long. Write a short handoff note (what's done, what's left, this failure) to `.mosim/local/sessions/{session}/handoff.md`, then run `mosim handoff`. A fresh session goes on from it.",
+        "Daichi ran the game's build after your changes and it failed:\n{}\n\nYour context is long. Write a short handoff note (what's done, what's left, this failure) to `.daichi/local/sessions/{session}/handoff.md`, then run `daichi handoff`. A fresh session goes on from it.",
         problem_list(problems)
     )
 }
@@ -33,7 +33,7 @@ pub fn queued(words: &str, problems: &[String]) -> String {
         return words.to_owned();
     }
     format!(
-        "{words}\n\nMosim also ran the game's build after your changes and it failed:\n{}\nFix this too, then run `mosim done`.",
+        "{words}\n\nDaichi also ran the game's build after your changes and it failed:\n{}\nFix this too, then run `daichi done`.",
         problem_list(problems)
     )
 }

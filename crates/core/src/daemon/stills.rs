@@ -1,5 +1,5 @@
-//! Stills of a video edit for agents (`mosim video look`): Mosim's window draws the edit at the
-//! asked times (as the export does), and the pictures land in `.mosim/local/video-looks/<edit>/`
+//! Stills of a video edit for agents (`daichi video look`): Daichi's window draws the edit at the
+//! asked times (as the export does), and the pictures land in `.daichi/local/video-looks/<edit>/`
 //! for the agent to look at.
 
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ use super::handlers::blocking;
 use super::{Daemon, ProjectHandle, RpcResult, internal, rpc_error};
 use crate::api::{Ack, RpcErrorCode};
 
-/// How long `mosim video look` waits for Mosim's window.
+/// How long `daichi video look` waits for Daichi's window.
 const STILLS_WAIT: Duration = Duration::from_secs(120);
 /// Most stills one look draws.
 const MOST: usize = 24;
@@ -26,7 +26,7 @@ fn invalid(msg: impl Into<String>) -> crate::api::RpcError {
     rpc_error(RpcErrorCode::Invalid, msg)
 }
 
-/// Stills of an edit Mosim's window is asked to draw.
+/// Stills of an edit Daichi's window is asked to draw.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -40,7 +40,7 @@ pub struct StillsAsk {
     pub max_width: u32,
 }
 
-/// `studio.stills`: has Mosim's window draw an edit at these times (seconds); without times,
+/// `studio.stills`: has Daichi's window draw an edit at these times (seconds); without times,
 /// `count` evenly spread over it (default 6).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export, optional_fields)]
@@ -147,7 +147,7 @@ impl Daemon {
         let duration = {
             let (h, id) = (Arc::clone(&handle), params.id.clone());
             blocking(move || {
-                Ok(mosim_engine::studio::edit::open(&h.project(), &id)?
+                Ok(daichi_engine::studio::edit::open(&h.project(), &id)?
                     .doc
                     .duration())
             })
@@ -157,7 +157,7 @@ impl Daemon {
             return Err(invalid("the edit is empty: add clips first"));
         }
         let times = times(params.at.as_deref(), params.count, duration);
-        let id = format!("s{}", mosim_engine::util::now_ms());
+        let id = format!("s{}", daichi_engine::util::now_ms());
         let (tx, rx) = oneshot::channel();
         handle.stills.asks.lock().expect("stills lock").insert(
             id.clone(),
@@ -179,7 +179,7 @@ impl Daemon {
             Ok(Ok(Ok(r))) => Ok(r),
             Ok(Ok(Err(e))) => Err(invalid(e)),
             Ok(Err(_)) | Err(_) => Err(invalid(
-                "Mosim's window didn't draw the stills: it must be open (the edit needn't be)",
+                "Daichi's window didn't draw the stills: it must be open (the edit needn't be)",
             )),
         }
     }
@@ -217,7 +217,7 @@ impl Daemon {
             let h = Arc::clone(&handle);
             blocking(move || {
                 let project = h.project();
-                if !mosim_project::content::is_valid_id(&ask.edit) {
+                if !daichi_project::content::is_valid_id(&ask.edit) {
                     return Err(invalid("not an edit id"));
                 }
                 let dir = project.local_dir().join("video-looks").join(&ask.edit);
@@ -225,7 +225,7 @@ impl Daemon {
                 #[allow(clippy::cast_precision_loss)]
                 for (t, data) in ask.times.iter().zip(pictures) {
                     let file = dir.join(still_name(*t));
-                    mosim_project::fsutil::write_atomic(&file, &data).map_err(internal)?;
+                    daichi_project::fsutil::write_atomic(&file, &data).map_err(internal)?;
                     stills.push(Still {
                         at: (*t as f64 / 1e4).round() / 100.0,
                         file: file

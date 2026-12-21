@@ -31,7 +31,7 @@ const study = (status: IntakeJob["status"]): IntakeJob => ({
 const design = (patch: Partial<DesignState>): DesignState =>
   ({
     board: {
-      dir: ".mosim/design/board",
+      dir: ".daichi/design/board",
       items: [],
       changed: [],
       removed: [],
@@ -87,12 +87,12 @@ describe("words", () => {
         source({ kind: "app", steps: [{ name: "unpack", status: "skipped", needs: [] }] }),
       ).tone,
     ).toBe("warn");
-    // Noted, not read: the agent brings it in; a folder already in .mosim/reference is listed.
-    expect(sourceStatus(source({ kind: "folder", path: "/study/.mosim" }))).toEqual({
+    // Noted, not read: the agent brings it in; a folder already in .daichi/reference is listed.
+    expect(sourceStatus(source({ kind: "folder", path: "/study/.daichi" }))).toEqual({
       label: "for the agent",
       tone: "ok",
     });
-    expect(sourceStatus(source({ kind: "folder" }))).toEqual({ label: "in .mosim", tone: "ok" });
+    expect(sourceStatus(source({ kind: "folder" }))).toEqual({ label: "in .daichi", tone: "ok" });
   });
 });
 

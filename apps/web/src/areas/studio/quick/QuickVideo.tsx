@@ -47,7 +47,7 @@ const useQuickEdits = create<QuickEditsState>()(
           return { by: { ...s.by, [project]: rest } };
         }),
     }),
-    { name: "mosim.studio.quickEdits" },
+    { name: "daichi.studio.quickEdits" },
   ),
 );
 

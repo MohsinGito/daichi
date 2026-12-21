@@ -1,4 +1,4 @@
-import type { TreeNode } from "@mosim/runtime";
+import type { TreeNode } from "@daichi/runtime";
 import { useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -359,7 +359,7 @@ function LogRow({
     void navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`));
   const openFile = () => {
     if (!frame) return;
-    if (window.mosim && project) void window.mosim.reveal(`${project.root}/${frame.file}`);
+    if (window.daichi && project) void window.daichi.reveal(`${project.root}/${frame.file}`);
     else copy(frameLabel(frame), frameLabel(frame));
   };
   const full = [l.text, ...(l.frames ?? []).map((f) => `  at ${f.func ?? ""} ${frameLabel(f)}`)];

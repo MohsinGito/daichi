@@ -1,9 +1,9 @@
-//! User settings that steer the engine (`~/.mosim/settings.json`).
+//! User settings that steer the engine (`~/.daichi/settings.json`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -25,10 +25,10 @@ pub struct Budgets {
 #[ts(export)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct Settings {
-    /// Which agent CLI fills each role. Mosim starts it with the job and nothing else: models,
+    /// Which agent CLI fills each role. Daichi starts it with the job and nothing else: models,
     /// thinking level and accounts are set inside each CLI.
     pub agents: Agents,
-    /// Who makes pictures, video and sound (Settings · Agent): an agent, or Mosim calling a
+    /// Who makes pictures, video and sound (Settings · Agent): an agent, or Daichi calling a
     /// service directly with the user's key.
     pub media: Media,
     /// Who plays a game Study films (Settings · Agent › Player).
@@ -52,7 +52,7 @@ pub struct Settings {
     pub budget_action: BudgetAction,
     /// Context size (tokens) after which a session writes a handoff note and a fresh one goes on.
     pub handoff_tokens: u32,
-    /// USD rates for paid generation Mosim prices itself (`mosim gen`), overriding each
+    /// USD rates for paid generation Daichi prices itself (`daichi gen`), overriding each
     /// provider's default: `elevenlabs.credit` (per credit, from the user's plan),
     /// `seedance.<model>` (per million tokens).
     pub gen_rates: BTreeMap<String, f64>,
@@ -82,10 +82,10 @@ impl Default for Agents {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum MediaWay {
-    /// An agent makes it with its own tools and saves it where Mosim says.
+    /// An agent makes it with its own tools and saves it where Daichi says.
     #[default]
     Agent,
-    /// Mosim calls the service itself with the user's key and prices the call.
+    /// Daichi calls the service itself with the user's key and prices the call.
     Direct,
 }
 
@@ -120,7 +120,7 @@ impl MediaPick {
 #[ts(export)]
 pub struct Media {
     /// Every image: art requests, the Art tab's changes and the picture editor's AI tools. An
-    /// agent draws them, or the coding agent makes them with `mosim gen image` (direct).
+    /// agent draws them, or the coding agent makes them with `daichi gen image` (direct).
     pub image: MediaPick,
     pub video: MediaPick,
     /// Sound effects, music and voice.
@@ -156,7 +156,7 @@ impl Media {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum PlayWay {
-    /// An agent plays it, looking and tapping with `mosim device`: the study agent (through its
+    /// An agent plays it, looking and tapping with `daichi device`: the study agent (through its
     /// own helpers), or the player agent in rounds the study agent watches.
     #[default]
     Agent,
@@ -168,7 +168,7 @@ pub enum PlayWay {
 /// Who plays (Settings · Agent › Player). The model fields are Midscene's: any OpenAI-style
 /// address, the model's name there, and its family (`qwen3.6`, `gemini`, `gpt-5`…). Its key is
 /// the `play` key. Direct plays with that model; Agent uses it, when set, to aim taps described
-/// in words (`mosim device tap <device> "the red X"`).
+/// in words (`daichi device tap <device> "the red X"`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(export)]
@@ -236,7 +236,7 @@ impl Settings {
         })
     }
 
-    pub fn save(&self, path: &Path) -> mosim_project::Result<()> {
+    pub fn save(&self, path: &Path) -> daichi_project::Result<()> {
         fsutil::write_json(path, self)
     }
 

@@ -2,6 +2,6 @@
 import type { ShowRequest } from "./ShowRequest";
 
 /**
- * `show.render`: pictures of anything in the game (the same files `mosim show` makes).
+ * `show.render`: pictures of anything in the game (the same files `daichi show` makes).
  */
 export type ShowRenderParams = { project: string, show: ShowRequest, };

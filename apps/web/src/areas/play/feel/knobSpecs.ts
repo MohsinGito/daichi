@@ -1,8 +1,8 @@
 /**
- * Global feel knobs (doc 08): one value in `.mosim/content/feel/profile.json` scales every sequence at
+ * Global feel knobs (doc 08): one value in `.daichi/content/feel/profile.json` scales every sequence at
  * runtime.
  */
-import type { NumberStyle } from "@mosim/runtime";
+import type { NumberStyle } from "@daichi/runtime";
 
 export type Knob = "juice" | "shake" | "hitstop" | "number";
 

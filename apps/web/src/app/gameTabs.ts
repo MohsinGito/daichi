@@ -6,9 +6,9 @@ import { SHOWN_AREAS } from "./areas";
 import { sectionIcon } from "./sectionIcon";
 
 /** Where a game lays out its own tabs (agents edit it; the rail follows live). */
-export const TABS_FILE = ".mosim/tabs.json";
+export const TABS_FILE = ".daichi/tabs.json";
 
-/** `.mosim/tabs.json`: headings with tab ids in order, tabs to hide, new names for built-in tabs. */
+/** `.daichi/tabs.json`: headings with tab ids in order, tabs to hide, new names for built-in tabs. */
 interface TabsFile {
   groups?: { name?: string; tabs?: string[] }[];
   hidden?: string[];
@@ -29,7 +29,7 @@ export interface GameTabGroup {
   tabs: GameTab[];
 }
 
-/** Without a tabs file: Mosim's starting layout, one "Grow" heading; the game's own tabs join it. */
+/** Without a tabs file: Daichi's starting layout, one "Grow" heading; the game's own tabs join it. */
 const DEFAULT: TabsFile = {
   groups: [
     { name: "Grow", tabs: ["economy", "progression", "liveops", "monetization", "retention"] },
@@ -75,7 +75,7 @@ export function useGameTabs(): GameTabGroup[] {
   return groups.filter((g) => g.tabs.length > 0);
 }
 
-/** A tab's name: what `.mosim/tabs.json` renamed it to, else its own. */
+/** A tab's name: what `.daichi/tabs.json` renamed it to, else its own. */
 export function useTabName(id: string, name: string): string {
   const file = useJsonFile<TabsFile>(TABS_FILE);
   return file.data?.names?.[id] ?? name;

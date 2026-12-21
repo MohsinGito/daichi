@@ -1,4 +1,4 @@
-//! View specs (doc 09): the small JSON a section's pages are made of, rendered by Mosim's own
+//! View specs (doc 09): the small JSON a section's pages are made of, rendered by Daichi's own
 //! widgets. `views/<id>.json` under a section folder.
 
 use std::collections::BTreeMap;
@@ -72,7 +72,7 @@ impl WidgetType {
         Self::ALL.into_iter().find(|t| t.as_str() == s)
     }
 
-    /// What a data function must return for this widget, for `mosim ops check`.
+    /// What a data function must return for this widget, for `daichi ops check`.
     #[must_use]
     pub fn expects(self) -> &'static str {
         match self {
@@ -194,7 +194,7 @@ pub struct Widget {
     /// `list` / `timeline`: item field names when they differ (`{ "title": "name" }`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fields: BTreeMap<String, String>,
-    /// `form`: a JSON Schema (inline or a project path). Default for `.mosim/content/ops/<id>.json`:
+    /// `form`: a JSON Schema (inline or a project path). Default for `.daichi/content/ops/<id>.json`:
     /// the `<id>.schema.json` beside it.
     #[ts(optional, type = "Record<string, unknown> | string")]
     #[serde(default, skip_serializing_if = "Option::is_none")]

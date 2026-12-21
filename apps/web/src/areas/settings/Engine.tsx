@@ -44,7 +44,7 @@ export function Budgets() {
   );
 }
 
-/** What paid generation costs (`mosim gen`): the rates Mosim prices ElevenLabs and Seedance at. */
+/** What paid generation costs (`daichi gen`): the rates Daichi prices ElevenLabs and Seedance at. */
 function GenRates() {
   const [settings, save] = useSettings();
   if (!settings) return null;

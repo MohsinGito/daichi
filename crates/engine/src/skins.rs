@@ -1,8 +1,8 @@
 //! Reskin (plan doc 28): a new look, story or pace for a game that already works.
 //!
-//! - [`inventory`]: what's in the game's skin, from what Mosim already indexes (0 tokens), and
+//! - [`inventory`]: what's in the game's skin, from what Daichi already indexes (0 tokens), and
 //!   what a reskin won't reach (colours and words written straight in code).
-//! - A new skin is one folder, `.mosim/skins/<id>/`. It is decided in [`STEPS`]: the style on
+//! - A new skin is one folder, `.daichi/skins/<id>/`. It is decided in [`STEPS`]: the style on
 //!   the whole game first, then one part at a time (world, characters, feel…). `skin.md` is the
 //!   skin's doc: frontmatter, the user's sentence, then one `## <step>` section per step with
 //!   what was decided (the agent writes it; a pick adds its line). Each step's picks are in its
@@ -18,10 +18,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_index::skin::{Hardcoded, HardcodedKind, is_hex_colour};
-use mosim_index::{AssetKind, Index};
-use mosim_project::devices::resolve_devices;
-use mosim_project::{Project, fsutil};
+use daichi_index::skin::{Hardcoded, HardcodedKind, is_hex_colour};
+use daichi_index::{AssetKind, Index};
+use daichi_project::devices::resolve_devices;
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -209,7 +209,7 @@ fn files_ending(dir: &Path, suffix: &str) -> Vec<PathBuf> {
 }
 
 /// The game's images: indexed image assets in its images folder (all of them when it names none).
-fn game_images(project: &Project, index: &Index) -> Result<Vec<mosim_index::Asset>> {
+fn game_images(project: &Project, index: &Index) -> Result<Vec<daichi_index::Asset>> {
     let dir = project
         .config
         .assets
@@ -221,7 +221,7 @@ fn game_images(project: &Project, index: &Index) -> Result<Vec<mosim_index::Asse
         .assets()?
         .into_iter()
         .filter(|a| a.kind == AssetKind::Image)
-        .filter(|a| !a.path.starts_with(".mosim/"))
+        .filter(|a| !a.path.starts_with(".daichi/"))
         .filter(|a| dir.as_deref().is_none_or(|d| a.path.starts_with(d)))
         .collect())
 }
@@ -248,7 +248,7 @@ fn image_folder(project: &Project, path: &str) -> String {
 /// Every string under a `text` key of a screen (the game's own or the content folder's), with
 /// the screen's ref.
 fn layout_words(project: &Project) -> Vec<(String, String)> {
-    let screens = crate::content_files::list(project, mosim_project::content::ContentKind::Layout);
+    let screens = crate::content_files::list(project, daichi_project::content::ContentKind::Layout);
     let mut out = Vec::new();
     for (id, path) in screens {
         let mut screen = crate::content_files::read(project, &path);
@@ -295,7 +295,7 @@ fn kit_palette(project: &Project) -> BTreeMap<String, String> {
         .unwrap_or_default()
 }
 
-/// What's in the game: one row per group, built from the index and the files Mosim reads.
+/// What's in the game: one row per group, built from the index and the files Daichi reads.
 #[allow(clippy::too_many_lines)] // one block per group
 pub fn inventory(project: &Project, index: &Index) -> Result<SkinInventory> {
     let content = project.content_dir();
@@ -760,14 +760,14 @@ pub struct NewSkin {
     pub target: SkinTarget,
 }
 
-/// `.mosim/skins/`.
+/// `.daichi/skins/`.
 #[must_use]
 pub fn skins_dir(project: &Project) -> PathBuf {
     project.meta_dir().join("skins")
 }
 
 fn skin_dir(project: &Project, id: &str) -> Result<PathBuf> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!("{id:?} is not a valid skin id")));
     }
     Ok(skins_dir(project).join(id))
@@ -1084,7 +1084,7 @@ pub fn pick(
         }
     }
     let to = folder.join(format!("{base}.{ext}"));
-    let bytes = std::fs::read(&from).map_err(|e| mosim_project::Error::io(&from, e))?;
+    let bytes = std::fs::read(&from).map_err(|e| daichi_project::Error::io(&from, e))?;
     fsutil::write_atomic(&to, &bytes)?;
     let rel = project.relative(&to).unwrap_or_default();
     update_skin(project, id, |text| {
@@ -1118,7 +1118,7 @@ pub fn unpick(project: &Project, id: &str, file: &str) -> Result<Skin> {
     let Some((step, heading)) = step.filter(|_| is_pickable(&path)) else {
         return Err(Error::Invalid(format!("{file} is not a pick of skin {id}")));
     };
-    std::fs::remove_file(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+    std::fs::remove_file(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
     let rel = project.relative(&path).unwrap_or_default();
     let skin = update_skin(project, id, |text| {
         let body = crate::releases::section(&text, heading).to_owned();
@@ -1176,7 +1176,8 @@ pub fn clear_options(project: &Project, id: &str) -> Result<usize> {
         let options = dir.join(step_folder(step)).join("options");
         if options.is_dir() {
             cleared += picks_under(project, &options).len();
-            std::fs::remove_dir_all(&options).map_err(|e| mosim_project::Error::io(&options, e))?;
+            std::fs::remove_dir_all(&options)
+                .map_err(|e| daichi_project::Error::io(&options, e))?;
         }
     }
     Ok(cleared)
@@ -1260,12 +1261,12 @@ fn before_refs(index: &Index) -> Result<Vec<String>> {
 fn before_page(
     base: &str,
     r: &str,
-    device: &mosim_project::Device,
+    device: &daichi_project::Device,
     out: &std::path::Path,
 ) -> Result<capture::Page> {
     match r.strip_prefix("scenario:") {
         Some(id) => Ok(capture::Page {
-            url: capture::game_url(base, &format!("mosim=game&scenario={}", url_encode(id))),
+            url: capture::game_url(base, &format!("daichi=game&scenario={}", url_encode(id))),
             width: device.width,
             height: device.height,
             dpr: device.dpr,
@@ -1424,21 +1425,21 @@ pub fn adopt_look(project: &Project, id: &str) -> Result<Skin> {
     let keep = dir.join("before/look");
     if card.is_file() {
         let to = keep.join("look.md");
-        std::fs::create_dir_all(&keep).map_err(|e| mosim_project::Error::io(&keep, e))?;
-        std::fs::copy(&card, &to).map_err(|e| mosim_project::Error::io(&to, e))?;
+        std::fs::create_dir_all(&keep).map_err(|e| daichi_project::Error::io(&keep, e))?;
+        std::fs::copy(&card, &to).map_err(|e| daichi_project::Error::io(&to, e))?;
     }
     for old in images_under(project, &anchors) {
         let from = project.resolve(&old)?;
         let rel = from.strip_prefix(&anchors).unwrap_or(&from).to_path_buf();
         let to = keep.join(&rel);
         if let Some(parent) = to.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| mosim_project::Error::io(parent, e))?;
+            std::fs::create_dir_all(parent).map_err(|e| daichi_project::Error::io(parent, e))?;
         }
-        std::fs::rename(&from, &to).map_err(|e| mosim_project::Error::io(&from, e))?;
+        std::fs::rename(&from, &to).map_err(|e| daichi_project::Error::io(&from, e))?;
     }
     let new_card = dir.join("look/look.md");
     if new_card.is_file() {
-        std::fs::copy(&new_card, &card).map_err(|e| mosim_project::Error::io(&card, e))?;
+        std::fs::copy(&new_card, &card).map_err(|e| daichi_project::Error::io(&card, e))?;
     }
     for image in images_under(project, &dir.join("look")) {
         let from = project.resolve(&image)?;
@@ -1448,9 +1449,9 @@ pub fn adopt_look(project: &Project, id: &str) -> Result<Skin> {
             .unwrap_or("anchor.png");
         let to = anchors.join(format!("{id}-{name}"));
         if let Some(parent) = to.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| mosim_project::Error::io(parent, e))?;
+            std::fs::create_dir_all(parent).map_err(|e| daichi_project::Error::io(parent, e))?;
         }
-        std::fs::copy(&from, &to).map_err(|e| mosim_project::Error::io(&to, e))?;
+        std::fs::copy(&from, &to).map_err(|e| daichi_project::Error::io(&to, e))?;
     }
     set_status(project, id, SkinStatus::Shipped)
 }
@@ -1458,14 +1459,14 @@ pub fn adopt_look(project: &Project, id: &str) -> Result<Skin> {
 // ---------------------------------------------------------------------------------------------
 // A copy
 
-/// Folders a copy leaves out (from the root): builds, Mosim's machine-local state, git.
+/// Folders a copy leaves out (from the root): builds, Daichi's machine-local state, git.
 /// Installed packages (`node_modules`) are left out wherever they are.
-const COPY_SKIP: [&str; 4] = ["dist", "build", ".git", ".mosim/local"];
+const COPY_SKIP: [&str; 4] = ["dist", "build", ".git", ".daichi/local"];
 
 fn copy_tree(from: &Path, to: &Path, root: &Path) -> Result<()> {
-    std::fs::create_dir_all(to).map_err(|e| mosim_project::Error::io(to, e))?;
+    std::fs::create_dir_all(to).map_err(|e| daichi_project::Error::io(to, e))?;
     for entry in std::fs::read_dir(from)
-        .map_err(|e| mosim_project::Error::io(from, e))?
+        .map_err(|e| daichi_project::Error::io(from, e))?
         .flatten()
     {
         let path = entry.path();
@@ -1476,11 +1477,11 @@ fn copy_tree(from: &Path, to: &Path, root: &Path) -> Result<()> {
         let dest = to.join(entry.file_name());
         let kind = entry
             .file_type()
-            .map_err(|e| mosim_project::Error::io(&path, e))?;
+            .map_err(|e| daichi_project::Error::io(&path, e))?;
         if kind.is_dir() {
             copy_tree(&path, &dest, root)?;
         } else if kind.is_file() {
-            std::fs::copy(&path, &dest).map_err(|e| mosim_project::Error::io(&dest, e))?;
+            std::fs::copy(&path, &dest).map_err(|e| daichi_project::Error::io(&dest, e))?;
         }
     }
     Ok(())
@@ -1581,13 +1582,13 @@ pub fn check(project: &Project, index: &Index, id: &str) -> Result<Vec<SkinIssue
     let skin = get(project, id)?;
     let Some(before) = skin.before else {
         return Err(Error::Invalid(format!(
-            "skin {id} has no Before yet; take it first (Reskin tab, or `mosim skin before {id}`)"
+            "skin {id} has no Before yet; take it first (Reskin tab, or `daichi skin before {id}`)"
         )));
     };
     let mut out = Vec::new();
 
     // Images: not redrawn, or redrawn at another size.
-    let now: BTreeMap<String, mosim_index::Asset> = game_images(project, index)?
+    let now: BTreeMap<String, daichi_index::Asset> = game_images(project, index)?
         .into_iter()
         .map(|a| (a.path.clone(), a))
         .collect();
@@ -1729,7 +1730,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -1857,7 +1858,7 @@ mod tests {
         let card = skin.card("characters").unwrap();
         assert_eq!(
             card.picks,
-            vec![".mosim/skins/frozen-winter/characters/hero.png"]
+            vec![".daichi/skins/frozen-winter/characters/hero.png"]
         );
         assert_eq!(skin.card("sounds").unwrap().options, Vec::<String>::new());
         assert_eq!(skin.notes, "Keep the hero's scarf red.");
@@ -1882,7 +1883,7 @@ mod tests {
         assert!(to.join("src/main.ts").is_file());
         assert!(!to.join("node_modules").exists());
         assert_eq!(skin.target, SkinTarget::Copy);
-        assert!(to.join(".mosim/skins/winter/skin.md").is_file());
+        assert!(to.join(".daichi/skins/winter/skin.md").is_file());
         assert_eq!(list(&project).len(), 0);
         let copy = Project::open(&to).unwrap();
         assert!(copy.config.name.ends_with("· Winter"));

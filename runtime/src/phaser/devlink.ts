@@ -1,6 +1,6 @@
 /**
  * The live link for Phaser games (dev only; loaded with `import()` so production builds never
- * contain it). Reports the hierarchy, node rects, perf and console to Mosim, and obeys its
+ * contain it). Reports the hierarchy, node rects, perf and console to Daichi, and obeys its
  * play/pause/step, state swaps, live patches, reloads and moment previews.
  */
 import Phaser from "phaser";
@@ -20,7 +20,7 @@ import type { At } from "./feel";
 import { installHappened } from "./happened";
 import type { CodeTarget } from "./pick";
 import { codeObjects, pick, shownScenes, targets, uiFile, worldId } from "./pick";
-import type { MosimGame } from "./plugin";
+import type { DaichiGame } from "./plugin";
 import { reloadAssets } from "./reloadAssets";
 import { codeId, objectSite, onSiteResolved } from "./sites";
 import { type LayoutHandle, openLayouts } from "./ui";
@@ -36,7 +36,7 @@ export interface DevLink {
   refreshRects: () => void;
 }
 
-export function connect(g: MosimGame): DevLink | undefined {
+export function connect(g: DaichiGame): DevLink | undefined {
   const url = g.runtime.mode.link;
   if (!url) return undefined;
   const link = new Link(url);
@@ -77,7 +77,7 @@ export function connect(g: MosimGame): DevLink | undefined {
   };
 
   /**
-   * CSS px per canvas px. Mosim reads rects and sends points in the page's CSS px (the device's
+   * CSS px per canvas px. Daichi reads rects and sends points in the page's CSS px (the device's
    * screen); a game whose canvas is bigger (a 720-wide design on a 375-wide phone) is scaled.
    */
   const cssPerPx = () => {
@@ -222,7 +222,7 @@ export function connect(g: MosimGame): DevLink | undefined {
       if (t?.kind === "world") at = t.holder;
       else if (t) at = { x: t.rect.x + t.rect.w / 2, y: t.rect.y + t.rect.h / 2 };
     } else if (m.at) at = { x: m.at.x / cssPerPx(), y: m.at.y / cssPerPx() };
-    scene.mosim?.moment(m.id as ContentId<"moment">, at ? { at } : {});
+    scene.daichi?.moment(m.id as ContentId<"moment">, at ? { at } : {});
   });
   link.on("restart-scene", () => {
     if (g.runtime.probes.restartScene()) return;
@@ -363,12 +363,12 @@ type CodeMade = Pick<CodeTarget, "id" | "object" | "site" | "n" | "count">;
  * Every code-made object the hierarchy lists (see `tree`): each shown scene's top-level code
  * objects and their containers' parts, drawn or not, with a box or not.
  */
-function codeMade(g: MosimGame): CodeMade[] {
+function codeMade(g: DaichiGame): CodeMade[] {
   const out: CodeMade[] = [];
   for (const s of shownScenes(g)) {
     const key = s.phaserScene.sys.settings.key;
     const walk = (go: Phaser.GameObjects.GameObject) => {
-      if (go.getData?.("mosim:origin")) return;
+      if (go.getData?.("daichi:origin")) return;
       const at = objectSite(go);
       out.push({
         id: codeId(go, key),
@@ -398,10 +398,10 @@ function codeProps(t: CodeMade): import("../core/link").CodeProps {
 }
 
 /**
- * The hierarchy Mosim shows: open layouts, loaded scene files, and code-made objects (a
+ * The hierarchy Daichi shows: open layouts, loaded scene files, and code-made objects (a
  * container's parts under it), of the scenes on screen.
  */
-function tree(g: MosimGame): TreeNode[] {
+function tree(g: DaichiGame): TreeNode[] {
   const nodes: TreeNode[] = [];
   for (const s of shownScenes(g)) {
     for (const h of s.ui.openLayouts()) {
@@ -421,9 +421,9 @@ function tree(g: MosimGame): TreeNode[] {
     const scene = s.phaserScene;
     const key = scene.sys.settings.key;
     const walk = (go: Phaser.GameObjects.GameObject, parent: string | undefined) => {
-      const origin = go.getData?.("mosim:origin") as NodeOrigin | undefined;
+      const origin = go.getData?.("daichi:origin") as NodeOrigin | undefined;
       if (!origin) return;
-      const name = (go.getData?.("mosim:name") as string | undefined) ?? (go.name || go.type);
+      const name = (go.getData?.("daichi:name") as string | undefined) ?? (go.name || go.type);
       const id = worldId(origin, go);
       nodes.push({
         id,
@@ -434,12 +434,12 @@ function tree(g: MosimGame): TreeNode[] {
         visible: (go as unknown as { visible?: boolean }).visible !== false,
       });
       const list = (go as Phaser.GameObjects.Container).list;
-      if (Array.isArray(list)) for (const c of list) if (c.getData?.("mosim:name")) walk(c, id);
+      if (Array.isArray(list)) for (const c of list) if (c.getData?.("daichi:name")) walk(c, id);
     };
     for (const go of scene.children.list) {
-      if (go.getData?.("mosim:editor")) continue;
+      if (go.getData?.("daichi:editor")) continue;
       if (
-        (go.getData?.("mosim:scene") !== undefined || go.getData?.("mosim:stage") === true) &&
+        (go.getData?.("daichi:scene") !== undefined || go.getData?.("daichi:stage") === true) &&
         Array.isArray((go as Phaser.GameObjects.Container).list)
       ) {
         for (const c of (go as Phaser.GameObjects.Container).list) walk(c, undefined);
@@ -500,7 +500,7 @@ function codeParts(
   const list = (go as Phaser.GameObjects.Container).list;
   if (!Array.isArray(list)) return;
   for (const part of list) {
-    if (part.getData?.("mosim:origin")) {
+    if (part.getData?.("daichi:origin")) {
       built(part, parent);
       continue;
     }
@@ -583,7 +583,7 @@ function settled(game: Phaser.Game): Promise<void> {
  * the recorder's hooks (each drawn frame, holding the loop, hiding debug drawing and the UI, the
  * followed hero, scene changes, the game's big moments).
  */
-function phaserCapture(g: MosimGame): import("../core/capture").CaptureHost {
+function phaserCapture(g: DaichiGame): import("../core/capture").CaptureHost {
   const game = g.phaserGame;
   let audio: MediaStream | undefined;
   const running = () => game.scene.getScenes(true);

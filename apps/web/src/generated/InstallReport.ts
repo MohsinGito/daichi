@@ -9,7 +9,7 @@ export type InstallReport = {
  */
 skills: Array<string>, 
 /**
- * Instruction files whose Mosim block was written or updated.
+ * Instruction files whose Daichi block was written or updated.
  */
 instructions: Array<string>, 
 /**
@@ -17,6 +17,6 @@ instructions: Array<string>,
  */
 permissions: boolean, 
 /**
- * Skill folders older installs wrote outside `.mosim/` that were removed.
+ * Skill folders older installs wrote outside `.daichi/` that were removed.
  */
 removed: Array<string>, };

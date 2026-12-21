@@ -1,4 +1,4 @@
-//! `mosim cost` (doc 10 cost control) and `mosim session …`: list, show, wait for, stop and tell
+//! `daichi cost` (doc 10 cost control) and `daichi session …`: list, show, wait for, stop and tell
 //! agent sessions, and the hooks the session runner installs in agent CLIs: `snapshot`
 //! (pre-write), `guard` (pre-shell) and `hook` (session start, prompt and turn end).
 
@@ -6,8 +6,8 @@ use std::io::Read as _;
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
-use mosim_engine::sessions::{self, cost, transcript};
-use mosim_engine::settings::Settings;
+use daichi_engine::sessions::{self, cost, transcript};
+use daichi_engine::settings::Settings;
 
 use serde_json::json;
 
@@ -23,7 +23,7 @@ pub enum SessionCommand {
     },
     /// One session's transcript, one line per entry.
     Show { id: String },
-    /// Wait until agents finish. No ids: the ones this session started (`MOSIM_SESSION`), or
+    /// Wait until agents finish. No ids: the ones this session started (`DAICHI_SESSION`), or
     /// every running one outside a session. Exit 0 when all are finished, 3 when some are still
     /// running after `timeout` seconds (run it again).
     Wait {
@@ -31,7 +31,7 @@ pub enum SessionCommand {
         #[arg(long, default_value_t = 100)]
         timeout: u64,
     },
-    /// Stop agents you started (`MOSIM_SESSION`): their CLI ends, what they already made stays.
+    /// Stop agents you started (`DAICHI_SESSION`): their CLI ends, what they already made stays.
     /// Outside a session, any agent.
     Stop {
         #[arg(required = true)]
@@ -41,11 +41,11 @@ pub enum SessionCommand {
     /// one"): it reads it as its next message, like the user typing in its terminal.
     Tell { id: String, text: String },
     /// Keep a file as it is before an agent writes it (the pre-write hook). Reads the tool
-    /// call as JSON on stdin; the session is `MOSIM_SESSION`.
+    /// call as JSON on stdin; the session is `DAICHI_SESSION`.
     #[command(hide = true)]
     Snapshot,
     /// Tell the session runner about a CLI event (`start`, `prompt`, `stop`, `notify`): appends
-    /// it to `MOSIM_HOOKS`. The CLI's JSON is the last argument (Codex) or stdin (Claude Code, OMP).
+    /// it to `DAICHI_HOOKS`. The CLI's JSON is the last argument (Codex) or stdin (Claude Code, OMP).
     /// Prints nothing and always exits 0, so it never changes what the agent does.
     #[command(hide = true)]
     Hook {
@@ -55,9 +55,9 @@ pub enum SessionCommand {
 }
 
 pub(crate) fn settings() -> Settings {
-    let dir = std::env::var_os("MOSIM_DATA_DIR")
+    let dir = std::env::var_os("DAICHI_DATA_DIR")
         .map(std::path::PathBuf::from)
-        .or_else(|| dirs_home().map(|h| h.join(".mosim")))
+        .or_else(|| dirs_home().map(|h| h.join(".daichi")))
         .unwrap_or_default();
     Settings::load(&dir.join("settings.json"))
 }
@@ -68,7 +68,7 @@ fn dirs_home() -> Option<std::path::PathBuf> {
         .map(std::path::PathBuf::from)
 }
 
-/// `mosim cost`.
+/// `daichi cost`.
 pub fn cmd_cost(args: &ProjectArgs) -> Result<bool> {
     let project = open_project(args)?;
     let report = cost::report(&project, &settings());
@@ -117,7 +117,7 @@ fn cost_text(r: &sessions::SessionRecord) -> String {
     }
 }
 
-/// `mosim session …`.
+/// `daichi session …`.
 pub fn cmd_session(args: &ProjectArgs, command: SessionCommand) -> Result<bool> {
     match command {
         SessionCommand::List { limit } => {
@@ -169,7 +169,7 @@ pub fn cmd_session(args: &ProjectArgs, command: SessionCommand) -> Result<bool> 
                             None => "…",
                         }
                     ),
-                    transcript::Entry::Mosim { text, .. } => format!("mosim: {}", first(text)),
+                    transcript::Entry::Daichi { text, .. } => format!("daichi: {}", first(text)),
                     transcript::Entry::Spend {
                         source,
                         usd,
@@ -211,9 +211,9 @@ pub fn cmd_session(args: &ProjectArgs, command: SessionCommand) -> Result<bool> 
     }
 }
 
-/// `mosim session wait`: polls `session.json` until the sessions are no longer working.
-fn wait(project: &mosim_project::Project, ids: &[String], timeout: u64) -> Result<bool> {
-    let me = std::env::var("MOSIM_SESSION").ok();
+/// `daichi session wait`: polls `session.json` until the sessions are no longer working.
+fn wait(project: &daichi_project::Project, ids: &[String], timeout: u64) -> Result<bool> {
+    let me = std::env::var("DAICHI_SESSION").ok();
     let mine = |r: &sessions::SessionRecord| {
         if !ids.is_empty() {
             ids.contains(&r.id)
@@ -230,7 +230,7 @@ fn wait(project: &mosim_project::Project, ids: &[String], timeout: u64) -> Resul
             .filter(|r| mine(r))
             .collect();
         if let Some(missing) = ids.iter().find(|id| !list.iter().any(|r| &&r.id == id)) {
-            anyhow::bail!("no session {missing} (mosim session list)");
+            anyhow::bail!("no session {missing} (daichi session list)");
         }
         let running = list.iter().filter(|r| r.status.is_active()).count();
         if running == 0 {
@@ -248,15 +248,15 @@ fn wait(project: &mosim_project::Project, ids: &[String], timeout: u64) -> Resul
             return Ok(true);
         }
         if started.elapsed() > std::time::Duration::from_secs(timeout) {
-            println!("{running} still running: run mosim session wait again");
+            println!("{running} still running: run daichi session wait again");
             std::process::exit(3);
         }
         std::thread::sleep(std::time::Duration::from_secs(2));
     }
 }
 
-/// `mosim session stop`: each session's status after it stopped.
-fn stop(project: &mosim_project::Project, ids: &[String]) -> Result<bool> {
+/// `daichi session stop`: each session's status after it stopped.
+fn stop(project: &daichi_project::Project, ids: &[String]) -> Result<bool> {
     for id in ids {
         let record = control(project, id, "session.stop", json!({}))?;
         println!(
@@ -268,8 +268,8 @@ fn stop(project: &mosim_project::Project, ids: &[String]) -> Result<bool> {
     Ok(true)
 }
 
-/// `mosim session tell`: the text goes in as the session's next message.
-fn tell(project: &mosim_project::Project, id: &str, text: &str) -> Result<bool> {
+/// `daichi session tell`: the text goes in as the session's next message.
+fn tell(project: &daichi_project::Project, id: &str, text: &str) -> Result<bool> {
     control(project, id, "session.reply", json!({ "text": text }))?;
     println!("{id} got it: it reads it as its next message");
     Ok(true)
@@ -278,18 +278,18 @@ fn tell(project: &mosim_project::Project, id: &str, text: &str) -> Result<bool> 
 /// Sends `method` for one session, after checking this agent may: it started it, or the call
 /// isn't from an agent. An agent never stops itself, its parent or the user's other sessions.
 pub(crate) fn control(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     id: &str,
     method: &str,
     mut params: serde_json::Value,
 ) -> Result<sessions::SessionRecord> {
     let record = sessions::load(project, id)
-        .with_context(|| format!("no session {id} (mosim session list)"))?;
-    let me = std::env::var("MOSIM_SESSION").ok();
+        .with_context(|| format!("no session {id} (daichi session list)"))?;
+    let me = std::env::var("DAICHI_SESSION").ok();
     if let Some(me) = &me
         && record.spawned_by.as_deref() != Some(me.as_str())
     {
-        anyhow::bail!("{id} wasn't started by you: only the user can change it (from Mosim)");
+        anyhow::bail!("{id} wasn't started by you: only the user can change it (from Daichi)");
     }
     params["by"] = json!(me);
     params["project"] = json!(daemon_client::open_project(project.root())?);
@@ -317,7 +317,7 @@ fn first(text: &str) -> String {
 
 fn hook(kind: &str, payload: Option<String>) -> Result<()> {
     use std::io::Write as _;
-    let file = std::env::var_os("MOSIM_HOOKS").context("MOSIM_HOOKS is not set")?;
+    let file = std::env::var_os("DAICHI_HOOKS").context("DAICHI_HOOKS is not set")?;
     let text = if let Some(p) = payload {
         p
     } else {
@@ -352,7 +352,7 @@ fn hook(kind: &str, payload: Option<String>) -> Result<()> {
 }
 
 /// Claude Code's status line redraws often: only a new cost goes into `hooks.jsonl`, as
-/// `{"cost":{"total_cost_usd":…}}` (the rest of its payload is screen detail Mosim doesn't keep).
+/// `{"cost":{"total_cost_usd":…}}` (the rest of its payload is screen detail Daichi doesn't keep).
 fn status_cost(hooks: &std::path::Path, payload: &serde_json::Value) -> Result<()> {
     use std::io::Write as _;
     let Some(total) = payload
@@ -380,7 +380,7 @@ fn status_cost(hooks: &std::path::Path, payload: &serde_json::Value) -> Result<(
 }
 
 /// The status line the user set for Claude Code (`statusLine.command` in their own
-/// `settings.json`), run on the same input, so a Mosim session's screen looks as theirs does.
+/// `settings.json`), run on the same input, so a Daichi session's screen looks as theirs does.
 /// Empty when they set none.
 fn own_status_line(input: &str) -> String {
     use std::io::Write as _;
@@ -417,24 +417,24 @@ fn own_status_line(input: &str) -> String {
         .unwrap_or_default()
 }
 
-/// What each Mosim thing the user dropped or typed into the message (`@kind:id`) is and where it
+/// What each Daichi thing the user dropped or typed into the message (`@kind:id`) is and where it
 /// lives: the same entries a message sent from an Ask box carries. `session` is
-/// `<root>/.mosim/local/sessions/<id>`.
+/// `<root>/.daichi/local/sessions/<id>`.
 fn pointed(session: &std::path::Path, prompt: &str) -> Option<String> {
-    let refs = mosim_engine::mention::refs_in(prompt);
+    let refs = daichi_engine::mention::refs_in(prompt);
     if refs.is_empty() {
         return None;
     }
     let root = session.ancestors().nth(4)?;
-    let project = mosim_project::Project::open(root).ok()?;
+    let project = daichi_project::Project::open(root).ok()?;
     // The app keeps the index up to date; a prompt shouldn't wait on a walk of the game.
-    let index = mosim_index::Index::open(&project).ok()?;
-    let said = mosim_engine::mention::describe(&project, &index, &refs).ok()?;
+    let index = daichi_index::Index::open(&project).ok()?;
+    let said = daichi_engine::mention::describe(&project, &index, &refs).ok()?;
     (!said.is_empty()).then(|| said.trim_end().to_owned())
 }
 
 /// What changed on the boards this session reads (its own, and its release's plan board) since it
-/// last read them, one short line each. `session` is `<root>/.mosim/local/sessions/<id>`.
+/// last read them, one short line each. `session` is `<root>/.daichi/local/sessions/<id>`.
 fn board_changes(session: &std::path::Path) -> Vec<String> {
     let Some(id) = session.file_name().and_then(|n| n.to_str()) else {
         return Vec::new();
@@ -445,7 +445,7 @@ fn board_changes(session: &std::path::Path) -> Vec<String> {
     let Some(root) = local.parent().and_then(std::path::Path::parent) else {
         return Vec::new();
     };
-    let Ok(project) = mosim_project::Project::open(root) else {
+    let Ok(project) = daichi_project::Project::open(root) else {
         return Vec::new();
     };
     let release = std::fs::read_to_string(session.join("session.json"))
@@ -461,18 +461,18 @@ fn board_changes(session: &std::path::Path) -> Vec<String> {
         .into_iter()
         .flatten()
         .filter_map(|key| {
-            let dir = mosim_engine::board::dir_of(&project, &key).ok()?;
-            mosim_engine::board::read::changes(root, local, &dir, &key, id)
+            let dir = daichi_engine::board::dir_of(&project, &key).ok()?;
+            daichi_engine::board::read::changes(root, local, &dir, &key, id)
                 .ok()
                 .flatten()
         })
         .collect()
 }
 
-/// `hooks` is `<root>/.mosim/local/sessions/<id>/hooks.jsonl`. Adds, out of sight, where the
-/// user is (when it changed) and anything Mosim queued for this message (doc 31).
+/// `hooks` is `<root>/.daichi/local/sessions/<id>/hooks.jsonl`. Adds, out of sight, where the
+/// user is (when it changed) and anything Daichi queued for this message (doc 31).
 fn prompt_here(hooks: &std::path::Path, payload: &serde_json::Value) -> Result<()> {
-    let dir = hooks.parent().context("MOSIM_HOOKS has no folder")?;
+    let dir = hooks.parent().context("DAICHI_HOOKS has no folder")?;
     let prompt = payload
         .get("prompt")
         .and_then(serde_json::Value::as_str)
@@ -497,7 +497,7 @@ fn prompt_here(hooks: &std::path::Path, payload: &serde_json::Value) -> Result<(
         let sent_file = dir.join("here.sent");
         let sent = std::fs::read_to_string(&sent_file).ok();
         if let Some(add) =
-            mosim_engine::prompts::here::addition(Some(&line), sent.as_deref(), prompt)
+            daichi_engine::prompts::here::addition(Some(&line), sent.as_deref(), prompt)
         {
             parts.push(add);
         }
@@ -516,20 +516,20 @@ fn prompt_here(hooks: &std::path::Path, payload: &serde_json::Value) -> Result<(
     Ok(())
 }
 
-/// `mosim done` / `mosim handoff`: marks how this turn ends, beside the session's hooks.
+/// `daichi done` / `daichi handoff`: marks how this turn ends, beside the session's hooks.
 pub fn cmd_end(ending: sessions::Ending) -> Result<bool> {
-    let hooks = std::env::var_os("MOSIM_HOOKS")
-        .context("not in a Mosim session (MOSIM_HOOKS is not set)")?;
+    let hooks = std::env::var_os("DAICHI_HOOKS")
+        .context("not in a Daichi session (DAICHI_HOOKS is not set)")?;
     let dir = std::path::Path::new(&hooks)
         .parent()
-        .context("MOSIM_HOOKS has no folder")?;
+        .context("DAICHI_HOOKS has no folder")?;
     sessions::mark_ending(dir, ending)?;
-    println!("Noted. End your turn now; Mosim takes it from here.");
+    println!("Noted. End your turn now; Daichi takes it from here.");
     Ok(true)
 }
 
 fn snapshot(args: &ProjectArgs) -> Result<()> {
-    let id = std::env::var("MOSIM_SESSION").context("MOSIM_SESSION is not set")?;
+    let id = std::env::var("DAICHI_SESSION").context("DAICHI_SESSION is not set")?;
     let mut input = String::new();
     std::io::stdin().read_to_string(&mut input)?;
     let call: serde_json::Value = serde_json::from_str(&input).context("hook input is not JSON")?;
@@ -562,7 +562,7 @@ mod here_tests {
     fn what_is_dropped_at_the_prompt_is_told_to_the_agent() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let game = project.meta_dir().join("reference/rocks/study");
         std::fs::create_dir_all(&game).unwrap();

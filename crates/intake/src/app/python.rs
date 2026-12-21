@@ -1,5 +1,5 @@
 //! The Python decoders (`crates/intake/research/`): `UnityPy` has no equal, so Unity steps stay in
-//! Python. They run in a managed venv (`~/.mosim/research-venv`, made by `mosim doctor --install`)
+//! Python. They run in a managed venv (`~/.daichi/research-venv`, made by `daichi doctor --install`)
 //! with `-I`, from a scripts folder of their own (never the source folder), with paths as
 //! arguments. The scripts ship inside the binary and are written out on first use.
 
@@ -19,7 +19,7 @@ pub fn ensure_venv() -> Result<PathBuf, String> {
     python().ok_or_else(|| "the venv has no python".to_owned())
 }
 
-/// `(file name, contents)` of every script Mosim runs or offers agents.
+/// `(file name, contents)` of every script Daichi runs or offers agents.
 pub const SCRIPTS: &[(&str, &str)] = &[
     (
         "unity_scan.py",
@@ -60,13 +60,13 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ),
 ];
 
-/// `~/.mosim/`.
+/// `~/.daichi/`.
 pub(crate) fn home() -> PathBuf {
-    std::env::var_os("MOSIM_HOME")
+    std::env::var_os("DAICHI_HOME")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".mosim")))
-        .or_else(|| std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join(".mosim")))
-        .unwrap_or_else(|| PathBuf::from(".mosim"))
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".daichi")))
+        .or_else(|| std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join(".daichi")))
+        .unwrap_or_else(|| PathBuf::from(".daichi"))
 }
 
 /// The research venv.
@@ -75,10 +75,10 @@ pub fn venv_dir() -> PathBuf {
     home().join("research-venv")
 }
 
-/// The venv's interpreter (`MOSIM_RESEARCH_PYTHON` overrides it), if it exists.
+/// The venv's interpreter (`DAICHI_RESEARCH_PYTHON` overrides it), if it exists.
 #[must_use]
 pub fn python() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("MOSIM_RESEARCH_PYTHON") {
+    if let Some(p) = std::env::var_os("DAICHI_RESEARCH_PYTHON") {
         return Some(PathBuf::from(p));
     }
     let dir = venv_dir();
@@ -130,7 +130,7 @@ pub fn scripts_dir() -> std::io::Result<PathBuf> {
 /// Runs a research script with the venv's Python in isolated mode.
 pub fn run(script: &str, args: &[&Path], timeout: Duration) -> Result<String, String> {
     let py = python().ok_or_else(|| {
-        "The research Python isn't set up. Run `mosim doctor --install` (makes ~/.mosim/research-venv with UnityPy).".to_owned()
+        "The research Python isn't set up. Run `daichi doctor --install` (makes ~/.daichi/research-venv with UnityPy).".to_owned()
     })?;
     let dir = scripts_dir().map_err(|e| e.to_string())?;
     let mut cmd = Command::new(py);
@@ -141,7 +141,7 @@ pub fn run(script: &str, args: &[&Path], timeout: Duration) -> Result<String, St
     super::run_tool(&mut cmd, timeout)
 }
 
-/// Makes the venv and installs what the decoders need (`mosim doctor --install`).
+/// Makes the venv and installs what the decoders need (`daichi doctor --install`).
 pub fn install() -> Result<String, String> {
     let dir = venv_dir();
     let py = ensure_venv()?;

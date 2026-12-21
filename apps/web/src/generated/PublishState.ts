@@ -18,6 +18,6 @@ runs: Array<PublishRun>, running?: PublishRun,
  */
 log: Array<string>, accounts: Array<AccountKind>, connected: Array<AccountInfo>, steps: Array<StepInfo>, 
 /**
- * `.github/workflows/mosim.yml`, when it exists.
+ * `.github/workflows/daichi.yml`, when it exists.
  */
 ci: boolean, };

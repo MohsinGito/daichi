@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Draw-time effects on a live rig (doc 19, engine split): they move the drawn corners only, never
  * the joints. Jitter shakes every corner a little (rage, cold); swirl twists everything near a

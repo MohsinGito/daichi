@@ -1,5 +1,5 @@
-import type { JsonObject } from "@mosim/runtime";
-import { expandStates } from "@mosim/runtime";
+import type { JsonObject } from "@daichi/runtime";
+import { expandStates } from "@daichi/runtime";
 import { useMemo } from "react";
 import { useJsonFiles } from "@/data/files";
 import { useContent, useKit, useProject, useProjectId, useThumbs } from "@/data/project";
@@ -12,7 +12,7 @@ import { Preview } from "./Preview";
 /** Shared data for tiles: layouts, states, kit components, and the tile renderer. */
 export function useTileData(layouts: ItemSummary[]) {
   const all = useContent();
-  const contentDir = useProject()?.config.content ?? "mosim";
+  const contentDir = useProject()?.config.content ?? "daichi";
   const layoutFiles = useJsonFiles(useMemo(() => layouts.map((l) => l.path), [layouts]));
   // A game's own screen (`<id>.screen.json`, doc 30) carries its states; a layout in the
   // content folder has them beside it.

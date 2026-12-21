@@ -1,10 +1,10 @@
-// The page's own clock, held for Mosim's `show` (put in the page before any of its code runs).
+// The page's own clock, held for Daichi's `show` (put in the page before any of its code runs).
 // Timers, animation frames, `performance.now()` and `Date.now()` stand still from the start and
-// only move when `__mosimClock.step(ms)` moves them, so each frame is drawn and shot at an exact
+// only move when `__daichiClock.step(ms)` moves them, so each frame is drawn and shot at an exact
 // time and the same run gives the same frames. Nothing in the game changes; the browser still
 // draws on its own clock, so pictures can be taken at any point.
 (() => {
-  if (globalThis.__mosimClock) return;
+  if (globalThis.__daichiClock) return;
   const g = globalThis;
   const real = {
     setTimeout: g.setTimeout.bind(g),
@@ -47,7 +47,7 @@
   Date.now = () => Math.round(dateAt + now);
   // Lets the page's promises and events run between timers.
   const breathe = () => new Promise((r) => real.setTimeout(r, 0));
-  g.__mosimClock = {
+  g.__daichiClock = {
     now: () => now,
     /** Moves the clock `ms` forward: the timers due run in order, then one animation frame. */
     async step(ms) {

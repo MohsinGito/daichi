@@ -1,4 +1,4 @@
-import type { BodyFile } from "@mosim/runtime/rig";
+import type { BodyFile } from "@daichi/runtime/rig";
 import { useEffect, useState } from "react";
 import { dragRef } from "@/data/attach";
 import {

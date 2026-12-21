@@ -1,4 +1,4 @@
-import type { Beat } from "@mosim/runtime/rig";
+import type { Beat } from "@daichi/runtime/rig";
 import { useState } from "react";
 import { useItems } from "@/data/project";
 import { Badge, Button, IconButton, Input, Select } from "@/kit";

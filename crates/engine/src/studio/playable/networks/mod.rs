@@ -63,7 +63,7 @@ pub struct Network {
     pub head: Vec<String>,
     /// Tags added at the end of `<body>`.
     pub body_end: Vec<String>,
-    /// Rules Mosim can't check from the file, shown under the checks.
+    /// Rules Daichi can't check from the file, shown under the checks.
     pub rules: Vec<String>,
     /// Where the rules come from.
     pub source: String,

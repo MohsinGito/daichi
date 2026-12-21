@@ -4,16 +4,16 @@
  */
 import type {
   CodeProps,
+  DaichiMessage,
   Json,
   JsonObject,
   LintIssue,
-  MosimMessage,
   PatchOp,
   Rect,
   Take,
   TreeNode,
-} from "@mosim/runtime";
-import { getPointer } from "@mosim/runtime";
+} from "@daichi/runtime";
+import { getPointer } from "@daichi/runtime";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 import { rpc } from "@/data/core";
@@ -55,7 +55,7 @@ export interface Session {
   space: string | null;
   /** Situations the game can jump to (doc 18). */
   scenarios: { id: string; name: string }[];
-  /** The last Scenario Mosim asked for and whether it opened; `at` is when Mosim heard. */
+  /** The last Scenario Daichi asked for and whether it opened; `at` is when Daichi heard. */
   opened: { id: string; ok: boolean; at: number } | null;
   /** Live numbers the game reports (doc 18). */
   watches: Record<string, { value: number | string | boolean | null; unit?: string }>;
@@ -63,7 +63,7 @@ export interface Session {
   props: { id: string; info: CodeProps } | null;
   /** How the game took the last change (doc 25 Part E). */
   applied: Applied | null;
-  /** The last take the game sent (doc 18, side by side); `at` is when Mosim got it. */
+  /** The last take the game sent (doc 18, side by side); `at` is when Daichi got it. */
   take: (Take & { at: number }) | null;
   /** The last screenshot or clip saved to Studio from this game, or why it wasn't. */
   capture: {
@@ -80,7 +80,7 @@ export interface Applied {
   level: "now" | "rebuild" | "restart" | "reload";
   files: string[];
   count: number;
-  /** When Mosim got it (Unix ms). */
+  /** When Daichi got it (Unix ms). */
   at: number;
 }
 
@@ -100,7 +100,7 @@ export function useEdits(): EditsState | undefined {
 }
 
 /** Sends a message to one game (or every game when `session` is undefined). */
-export function sendLink(project: string, session: string | undefined, message: MosimMessage) {
+export function sendLink(project: string, session: string | undefined, message: DaichiMessage) {
   return rpc("link.send", {
     project,
     ...(session ? { session } : {}),
@@ -117,7 +117,7 @@ export function linkUrl(project: string, session: string): string {
 }
 
 /**
- * The game's dev server URL from `project.json` `run`, if any, on the port Mosim gave its run
+ * The game's dev server URL from `project.json` `run`, if any, on the port Daichi gave its run
  * (another one when the project's was taken).
  */
 export function useDevUrl(): string | null {
@@ -151,7 +151,7 @@ export interface GameParams {
 }
 
 export function gameUrl(base: string, project: string, p: GameParams): string {
-  const q = new URLSearchParams({ mosim: p.mode });
+  const q = new URLSearchParams({ daichi: p.mode });
   if (p.scene) q.set("scene", p.scene);
   if (p.id) q.set("id", p.id);
   if (p.state) q.set("state", p.state);
@@ -161,12 +161,12 @@ export function gameUrl(base: string, project: string, p: GameParams): string {
   if (p.scenario) q.set("scenario", p.scenario);
   if (p.scenario && p.inputs) q.set("inputs", JSON.stringify(p.inputs));
   if (p.edit) q.set("edit", "1");
-  q.set("mosimLink", linkUrl(project, p.session));
+  q.set("daichiLink", linkUrl(project, p.session));
   return `${base}${base.includes("?") ? "&" : "?"}${q.toString()}`;
 }
 
 /**
- * Mosim's own stage (`stage.html`) showing a scene, actor or screen from its files: the same
+ * Daichi's own stage (`stage.html`) showing a scene, actor or screen from its files: the same
  * query the game's page would get, without the game's dev server.
  */
 export function stageUrl(project: string, p: GameParams): string {
@@ -308,9 +308,9 @@ export function contentFile(path: string, contentDir: string): string {
   return path.startsWith(`${contentDir}/`) ? path.slice(contentDir.length + 1) : `/${path}`;
 }
 
-/** A content file's path in the project (`contentFile` back), for a drag into Ask Mosim. */
+/** A content file's path in the project (`contentFile` back), for a drag into Ask Daichi. */
 export function useProjectPath(): (file: string) => string {
-  const contentDir = useProject()?.config.content ?? "mosim";
+  const contentDir = useProject()?.config.content ?? "daichi";
   return useCallback(
     (file) => (file.startsWith("/") ? file.slice(1) : `${contentDir}/${file}`),
     [contentDir],
@@ -324,7 +324,7 @@ export function useProjectPath(): (file: string) => string {
 export function useFileOf(): (kind: "ui" | "actor" | "component" | "moment", id: string) => string {
   const items = useContent();
   const project = useProject();
-  const contentDir = project?.config.content ?? "mosim";
+  const contentDir = project?.config.content ?? "daichi";
   const runtime = project?.runtime ?? false;
   return useCallback(
     (kind, id) => {

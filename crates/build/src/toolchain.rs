@@ -1,8 +1,8 @@
-//! Toolchains (doc 16): find what a platform needs, install it when Mosim can, and always show the
-//! path. Detection order: `~/.mosim/toolchains.json` (a tool the user located, or one Mosim
+//! Toolchains (doc 16): find what a platform needs, install it when Daichi can, and always show the
+//! path. Detection order: `~/.daichi/toolchains.json` (a tool the user located, or one Daichi
 //! installed) → the platform's own places (env vars, the usual folders) → `PATH`. Platforms say
 //! which tools they need and how to install them ([`InstallPlan`]); this module runs the plans:
-//! downloads with resume and checksums into `~/.mosim/toolchains/`, archives, and commands.
+//! downloads with resume and checksums into `~/.daichi/toolchains/`, archives, and commands.
 
 use std::collections::{BTreeMap, HashMap};
 use std::io::{Read as _, Write as _};
@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -139,18 +139,18 @@ static PROBES: Mutex<Option<HashMap<String, (Instant, serde_json::Value)>>> = Mu
 // ---------------------------------------------------------------------------------------------
 // Where tools are
 
-/// `~/.mosim` (or `MOSIM_DATA_DIR`, like the daemon).
+/// `~/.daichi` (or `DAICHI_DATA_DIR`, like the daemon).
 #[must_use]
 pub fn home() -> PathBuf {
-    match std::env::var_os("MOSIM_DATA_DIR").filter(|v| !v.is_empty()) {
+    match std::env::var_os("DAICHI_DATA_DIR").filter(|v| !v.is_empty()) {
         Some(dir) => PathBuf::from(dir),
         None => dirs::home_dir()
             .unwrap_or_else(std::env::temp_dir)
-            .join(".mosim"),
+            .join(".daichi"),
     }
 }
 
-/// `~/.mosim/toolchains/`: managed installs shared by every project.
+/// `~/.daichi/toolchains/`: managed installs shared by every project.
 #[must_use]
 pub fn managed_dir() -> PathBuf {
     home().join("toolchains")
@@ -161,7 +161,7 @@ pub fn managed_dir() -> PathBuf {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum ToolSource {
-    /// Mosim installed it into `~/.mosim/toolchains/`.
+    /// Daichi installed it into `~/.daichi/toolchains/`.
     Managed,
     /// Found where the OS or another app put it.
     System,
@@ -175,7 +175,7 @@ pub struct Located {
     pub source: ToolSource,
 }
 
-/// `~/.mosim/toolchains.json`: `{ "tools": { "<id>": { "path", "source" } } }`.
+/// `~/.daichi/toolchains.json`: `{ "tools": { "<id>": { "path", "source" } } }`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct ToolchainsFile {
     #[serde(default)]
@@ -228,9 +228,9 @@ pub enum ToolState {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum InstallKind {
-    /// Mosim installs it (Install button).
+    /// Daichi installs it (Install button).
     Managed,
-    /// The user installs it from a page Mosim opens (Xcode, Node).
+    /// The user installs it from a page Daichi opens (Xcode, Node).
     Manual,
 }
 
@@ -280,7 +280,7 @@ impl ToolStatus {
     }
 }
 
-/// A licence the user must accept before Mosim installs what it covers. Shown in full, accepted
+/// A licence the user must accept before Daichi installs what it covers. Shown in full, accepted
 /// by a click, never silently.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -432,7 +432,7 @@ fn download(
         std::fs::create_dir_all(dir).map_err(|e| io(dir, e))?;
     }
     let curl = which::which("curl").map_err(|_| {
-        Error::Invalid("curl isn't installed: Mosim downloads tools with it".into())
+        Error::Invalid("curl isn't installed: Daichi downloads tools with it".into())
     })?;
     let mut child = Command::new(curl)
         .args(["-L", "--fail", "--silent", "--show-error", "-C", "-", "-o"])
@@ -525,7 +525,7 @@ pub fn verify(path: &Path, checksum: &Checksum) -> Result<()> {
         Ok(())
     } else {
         Err(Error::Invalid(format!(
-            "{} failed its checksum (expected {expected}, got {actual}); Mosim deleted it, try again",
+            "{} failed its checksum (expected {expected}, got {actual}); Daichi deleted it, try again",
             path.file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
         )))
@@ -670,7 +670,7 @@ pub fn arch() -> &'static str {
     }
 }
 
-/// Node.js, which the wrappers' CLIs (Capacitor, Electron, Tauri) run on. Mosim can't install it.
+/// Node.js, which the wrappers' CLIs (Capacitor, Electron, Tauri) run on. Daichi can't install it.
 #[must_use]
 pub fn node_row(platform: PlatformId, needs: &str) -> ToolStatus {
     let mut node = ToolStatus {
@@ -683,7 +683,7 @@ pub fn node_row(platform: PlatformId, needs: &str) -> ToolStatus {
         path: None,
         source: None,
         needs: needs.to_owned(),
-        detail: "Install Node.js from nodejs.org (Mosim can't install it)".into(),
+        detail: "Install Node.js from nodejs.org (Daichi can't install it)".into(),
         install: InstallKind::Manual,
         size: None,
         url: Some("https://nodejs.org".into()),

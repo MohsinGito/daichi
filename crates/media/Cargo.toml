@@ -1,6 +1,6 @@
 [package]
-name = "mosim-media"
-description = "Mosim media: recording sink (fragmented MP4), replay buffer, MP4 reading (pure Rust)"
+name = "daichi-media"
+description = "Daichi media: recording sink (fragmented MP4), replay buffer, MP4 reading (pure Rust)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

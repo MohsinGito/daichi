@@ -2,7 +2,7 @@ import { type ClassValue, clsx } from "clsx";
 import { type RefObject, useEffect, useRef } from "react";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// Teach tailwind-merge Mosim's custom text sizes, so `text-2xs` is a size, not a colour.
+// Teach tailwind-merge Daichi's custom text sizes, so `text-2xs` is a size, not a colour.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {

@@ -690,7 +690,7 @@ export const ICON_FILES = [
   "zap",
 ] as const;
 
-/** The two-colour Mosim mark (brand/logo-color.svg). */
+/** The two-colour Daichi mark (brand/logo-color.svg). */
 export function LogoMark({ size = 24 }: { size?: number }) {
   return (
     <svg
@@ -702,7 +702,7 @@ export function LogoMark({ size = 24 }: { size?: number }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       role="img"
-      aria-label="Mosim"
+      aria-label="Daichi"
     >
       <path d="M5 26V8Q5 4 8 6L16 13V26" stroke="#b6a0ef" />
       <path d="M16 13 24 6Q27 4 27 8V26" stroke="#a2efc5" />

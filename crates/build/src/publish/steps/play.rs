@@ -126,7 +126,7 @@ impl PublishStep for PlayUpload {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         t: &crate::Target,
         _args: &Map<String, Value>,
     ) -> Vec<String> {

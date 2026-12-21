@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "build",
   "name": "Build",
   "description": "Build targets: what the game ships as, on which platform and store, and what Publish does. Agents fill targets, fix failed builds, make builds smaller, write store text, publish pipelines and CI; only the user signs and publishes.",
@@ -7,7 +7,7 @@
   "shows": "Build tab",
   "icon": "package",
   "group": "ship",
-  "owns": [".mosim/build/**", ".mosim/adapters/publish.ts", ".github/workflows/mosim.yml"],
+  "owns": [".daichi/build/**", ".daichi/adapters/publish.ts", ".github/workflows/daichi.yml"],
   "direction": ["pitch", "look", "responsive"],
   "jobs": {
     "setup": {
@@ -17,7 +17,7 @@
     },
     "fix": {
       "name": "Fix build",
-      "description": "A build failed: find the cause from the first error, the step, the target and the toolchain, and make the smallest fix. Mosim rebuilds after it.",
+      "description": "A build failed: find the cause from the first error, the step, the target and the toolchain, and make the smallest fix. Daichi rebuilds after it.",
       "brief": ["target"]
     },
     "optimize": {
@@ -32,7 +32,7 @@
     },
     "pipeline": {
       "name": "Publish pipeline",
-      "description": "Write the target's publish pipeline from what the game has (stores, server, catalog, crash SDKs): the smallest one that ships, game-specific steps as game.fn in .mosim/adapters/publish.ts, every step able to dry-run.",
+      "description": "Write the target's publish pipeline from what the game has (stores, server, catalog, crash SDKs): the smallest one that ships, game-specific steps as game.fn in .daichi/adapters/publish.ts, every step able to dry-run.",
       "brief": ["target"]
     },
     "ci": {

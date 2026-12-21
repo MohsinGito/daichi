@@ -1,8 +1,8 @@
 /**
- * API exposed to the renderer as `window.mosim` by the preload script.
+ * API exposed to the renderer as `window.daichi` by the preload script.
  * Keep it small: every member is attack surface for untrusted page content.
  */
-export interface MosimBridge {
+export interface DaichiBridge {
   /** Base URL of the core sidecar, e.g. `http://127.0.0.1:51234`. */
   readonly coreUrl: string;
   /** Token the core requires on `/ws` and `/f` (`?token=`). */
@@ -82,28 +82,28 @@ export interface GoogleSignIn {
 export type AppCommand = "open-project";
 
 /** Prefix of the renderer argv entry that carries the core URL (main → preload). */
-export const CORE_URL_ARG = "--mosim-core-url=";
+export const CORE_URL_ARG = "--daichi-core-url=";
 /** Prefix of the renderer argv entry that carries the core token (main → preload). */
-export const CORE_TOKEN_ARG = "--mosim-core-token=";
+export const CORE_TOKEN_ARG = "--daichi-core-token=";
 
 /** Prefix of the renderer argv entry that carries the window's project folder (main → preload). */
-export const PROJECT_ARG = "--mosim-project=";
+export const PROJECT_ARG = "--daichi-project=";
 
 /** IPC channels the preload may invoke (and `command`, which main sends). */
 export const IPC = {
-  pickFolder: "mosim:pick-folder",
-  reveal: "mosim:reveal",
-  titleBar: "mosim:title-bar",
-  menus: "mosim:menus",
-  openMenu: "mosim:open-menu",
-  newWindow: "mosim:new-window",
-  showProject: "mosim:show-project",
-  capture: "mosim:capture",
-  command: "mosim:command",
-  fullScreen: "mosim:full-screen",
-  googleSignIn: "mosim:google-sign-in",
-  update: "mosim:update",
-  updateState: "mosim:update-state",
-  updateDownload: "mosim:update-download",
-  updateInstall: "mosim:update-install",
+  pickFolder: "daichi:pick-folder",
+  reveal: "daichi:reveal",
+  titleBar: "daichi:title-bar",
+  menus: "daichi:menus",
+  openMenu: "daichi:open-menu",
+  newWindow: "daichi:new-window",
+  showProject: "daichi:show-project",
+  capture: "daichi:capture",
+  command: "daichi:command",
+  fullScreen: "daichi:full-screen",
+  googleSignIn: "daichi:google-sign-in",
+  update: "daichi:update",
+  updateState: "daichi:update-state",
+  updateDownload: "daichi:update-download",
+  updateInstall: "daichi:update-install",
 } as const;

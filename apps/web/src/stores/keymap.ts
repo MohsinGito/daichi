@@ -30,7 +30,7 @@ const DEFAULTS = Object.fromEntries(ACTIONS.map((a) => [a.id, a.combo])) as Reco
   ActionId,
   string
 >;
-const KEY = "mosim.keymap";
+const KEY = "daichi.keymap";
 
 /** A key event as a combo string: `Mod+Shift+K` (Mod is ⌘ or Ctrl). Null for bare modifiers. */
 export function comboOf(

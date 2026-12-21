@@ -1,5 +1,5 @@
 ---
-name: mosim-config
+name: daichi-config
 description: Load when a number shapes how the game plays (speed, jump, health, damage, spawn rate, wave size, camera lag, timers), when asked to make something feel different, or when adding scenarios and watches.
 ---
 
@@ -25,8 +25,8 @@ words are what make it usable.
 ## Tuning files: `<id>.tuning.json`
 
 Anywhere in the game's source; the file name is the id. One file per system, named in player words
-(`player`, `camera`, `waves`). The game reads it through its content loader (`mosim content add` copies it
-in the first time; the `mosim-content` skill):
+(`player`, `camera`, `waves`). The game reads it through its content loader (`daichi content add` copies it
+in the first time; the `daichi-content` skill):
 
 ```ts
 import { content } from "./content-loader";
@@ -35,7 +35,7 @@ body.setVelocityX(dir * player.run.speed);         // read at the time of use, s
 content.onConfigChange(() => this.rebuildPool());   // re-read what you copied at boot
 ```
 
-Mosim changes the file and the running game's object in place, so a value read at the time of use is
+Daichi changes the file and the running game's object in place, so a value read at the time of use is
 always current; one copied into a field at boot (a pool size, a tilemap) misses changes unless it is re-read
 in `onConfigChange` or the knob is marked `apply`.
 
@@ -51,7 +51,7 @@ in `onConfigChange` or the knob is marked `apply`.
 ```
 
 - **Words are the UI.** For each knob a person would touch write `says` (one sentence for the player)
-  and `low`/`high` (what each end feels like). Mark the few that define the game `key: true` (Mosim shows
+  and `low`/`high` (what each end feels like). Mark the few that define the game `key: true` (Daichi shows
   them first). Internals: `advanced: true`. Optional: `name`, `step`, `options`, `apply` (`scene`,
   `restart`), `tags`. `waves[*].count` gives every row of a list the same knob. `min`/`max` are checked.
 - **The control comes from the value.** A number is a slider (give it `min`/`max`/`unit`; without them the
@@ -61,24 +61,24 @@ in `onConfigChange` or the knob is marked `apply`.
 - **Presets** are named sets of values for one file (`"Easy"`, `"Arcade"`): a whole feel the user can switch
   to in one click. Add them when the system has clear styles worth comparing.
 - **Make it visible.** Every moment a knob shapes has a Scenario or a chapter of one that sets up right before
-  it and plays it (the `mosim-test` skill), and the knob names it: `"see": "<scenario id>"` (a chapter is
+  it and plays it (the `daichi-test` skill), and the knob names it: `"see": "<scenario id>"` (a chapter is
   `<id>.<chapter>`). Put `see` once at the top of the file when the whole system shows in one Scenario
   (`"see": "wave-5"`), and on a knob that shows elsewhere. One Scenario can show many knobs. The user picks a
-  knob and jumps straight there, and old and new play side by side from it. `mosim config list` shows every
+  knob and jumps straight there, and old and new play side by side from it. `daichi config list` shows every
   knob with the Scenario it names, `no Scenario`, or `no such Scenario`.
 
-## A game on `@mosim/runtime`
+## A game on `@daichi/runtime`
 
-It keeps the same files as `.mosim/content/config/<id>.json` and reads them with
-`this.mosim.config.use("player")` (Three: `game.config`), `config.get("player.jump.height", 400)` and
+It keeps the same files as `.daichi/content/config/<id>.json` and reads them with
+`this.daichi.config.use("player")` (Three: `game.config`), `config.get("player.jump.height", 400)` and
 `config.onChange`. It can also show live numbers beside the knobs:
-`this.mosim.watch("air-time", () => this.player.airTime, { unit: "s" })`, each as its own statement
+`this.daichi.watch("air-time", () => this.player.airTime, { unit: "s" })`, each as its own statement
 (production builds remove them). Three games restarting a scene for `apply: "scene"` knobs register how:
 `game.onSceneRestart(() => …)`.
 
 ## Old and new, side by side
 
-When someone changes a knob and presses Play, Mosim opens two fresh copies of the game, one with the
+When someone changes a knob and presses Play, Daichi opens two fresh copies of the game, one with the
 old values and one with the new, and replays what they just did in both: it jumps to the last scenario,
 seeds `Math.random` (and Phaser's `Math.RND`) the same, and plays back their keys and pointer on the
 same timing. So the only difference on screen should be the change. That holds when:
@@ -91,6 +91,6 @@ same timing. So the only difference on screen should be the change. That holds w
 
 ## Tuning
 
-`mosim config find "floaty"` finds a knob (`mosim config list --key` lists the key ones).
-`mosim config set player.jump.height 480` changes a value (editing the file works too); values stay inside min/max.
+`daichi config find "floaty"` finds a knob (`daichi config list --key` lists the key ones).
+`daichi config set player.jump.height 480` changes a value (editing the file works too); values stay inside min/max.
 A tuning request changes values, not code. When no knob covers it, add the knob (value, words, scenario).

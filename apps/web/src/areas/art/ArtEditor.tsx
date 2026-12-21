@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { boxIn, Commentable, placeWords, type Surface, useComments, whereOn } from "@/comments";
-import { dragRef, MOSIM_FILE, setRef } from "@/data/attach";
+import { DAICHI_FILE, dragRef, setRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
-import { askMosim } from "@/dock/ask";
+import { askDaichi } from "@/dock/ask";
 import { chatKey, useDock } from "@/dock/store";
 import type { ArtRequest } from "@/generated/ArtRequest";
 import { Button, ContextMenu, EmptyState, IconButton, type MenuItem, Resizable } from "@/kit";
@@ -84,7 +84,7 @@ export function ArtEditor({
   const onSaved = useCallback((p: string) => onImage(p), [onImage]);
   // A version's picture, or a Studio picture opened on its own, opens in the picture editor.
   const editable =
-    img !== undefined && (version !== undefined || (plain && img.startsWith(".mosim/studio/")));
+    img !== undefined && (version !== undefined || (plain && img.startsWith(".daichi/studio/")));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the image changes
   useEffect(() => setMeasured(null), [img]);
@@ -196,7 +196,7 @@ export function ArtEditor({
                   const chat = chatKey(projectId, `art:${r.id}`, "art");
                   useDock.getState().newChat(chat);
                   useDock.getState().show(chat);
-                  askMosim({
+                  askDaichi({
                     section: "art",
                     job: "change",
                     title: "Edit",
@@ -370,7 +370,7 @@ function Thumbs({
             draggable
             onDragStart={(e) => {
               setRef(e.dataTransfer, `file:${p}`, fileName(p));
-              e.dataTransfer.setData(MOSIM_FILE, p);
+              e.dataTransfer.setData(DAICHI_FILE, p);
             }}
             onClick={() => onSelect(p)}
             data-art-thumb={p}

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/project.json",
-  "title": "Mosim project",
-  "description": "A game's .mosim/project.json: name, engine, run and gate commands, design size, devices and folders.",
+  "$id": "https://daichi.dev/schema/project.json",
+  "title": "Daichi project",
+  "description": "A game's .daichi/project.json: name, engine, run and gate commands, design size, devices and folders.",
   "type": "object",
   "required": ["name"],
   "properties": {
@@ -15,18 +15,18 @@
     },
     "content": {
       "type": "string",
-      "default": "mosim",
+      "default": "daichi",
       "description": "Folder (relative to the game root) holding shipped content."
     },
     "run": {
       "type": "object",
-      "description": "Processes Mosim starts to run the game, by name (client, server, ...).",
+      "description": "Processes Daichi starts to run the game, by name (client, server, ...).",
       "additionalProperties": { "$ref": "#/$defs/runTarget" }
     },
     "gate": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 },
-      "description": "Commands that must all pass (typecheck, test, build). Run by Mosim after sessions."
+      "description": "Commands that must all pass (typecheck, test, build). Run by Daichi after sessions."
     },
     "design": {
       "type": "object",

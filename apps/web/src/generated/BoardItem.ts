@@ -50,7 +50,7 @@ measures?: Array<BoardMeasure>,
  */
 axes?: [string, string], 
 /**
- * Mockups: what the user picked in its choices (`data-mosim-ask` → its picked answers).
+ * Mockups: what the user picked in its choices (`data-daichi-ask` → its picked answers).
  */
 picked?: { [key in string]?: Array<string> }, 
 /**

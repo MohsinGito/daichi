@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
-use mosim_build::publish::http::{Http, Request};
+use daichi_build::publish::http::{Http, Request};
 use serde_json::{Value, json};
 
 use super::{Charge, GenRequest, Generated, Provider, rate, said};
@@ -163,7 +163,7 @@ impl Provider for Seedance {
 
 #[cfg(test)]
 mod tests {
-    use mosim_build::publish::http::Recorded;
+    use daichi_build::publish::http::Recorded;
 
     use super::*;
 
@@ -201,7 +201,7 @@ mod tests {
         assert_eq!(out.ext, "mp4");
         let sent = http.requests.lock().unwrap();
         let body: Value = match &sent[0].body {
-            mosim_build::publish::http::Body::Bytes(b) => serde_json::from_slice(b).unwrap(),
+            daichi_build::publish::http::Body::Bytes(b) => serde_json::from_slice(b).unwrap(),
             other => panic!("{other:?}"),
         };
         assert_eq!(

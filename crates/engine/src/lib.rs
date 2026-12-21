@@ -1,11 +1,11 @@
-//! The Mosim engine (plan doc 02): the layer between the user, the agents and the game that
+//! The Daichi engine (plan doc 02): the layer between the user, the agents and the game that
 //! makes every session start informed, end checked, and leave the project in sync.
 //!
 //! - [`direction`]: taste cards, goldens and learned-line proposals; [`recipes`]: each
 //!   direction's recipes and what was made from them.
 //! - [`skills`]: every skill agents get, one per direction among them.
 //! - [`sections`]: the standard shape of every area, with its agent skill and jobs.
-//! - [`prompts`]: every word Mosim adds to an agent's context, one file per situation ([`brief`]
+//! - [`prompts`]: every word Daichi adds to an agent's context, one file per situation ([`brief`]
 //!   compiles the base a session starts with).
 //! - [`checks`]: free checks (gate, schema, refs, UI lint) and the nudge they produce.
 //! - [`kit`]: direct token edits and what a change affects.
@@ -14,7 +14,7 @@
 //! - [`skins`]: reskins (doc 28): what's in the game's skin, new skins, the skin check.
 //! - [`install`]: skills, the `CLAUDE.md` block and permission rules in the game.
 //!
-//! The index itself lives in `mosim-index`.
+//! The index itself lives in `daichi-index`.
 
 pub mod actions;
 pub mod anim;

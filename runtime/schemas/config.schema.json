@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/config.json",
-  "title": "Mosim config",
-  "description": "mosim/config/<id>.json (doc 18): the values one system of the game is tuned by, read by id with `config.use(id)` / `config.get('id.path')`. `values` is free-shaped; `knobs` is optional editor metadata keyed by path (`jump.height`, `waves[*].count`); `presets` are named partial overrides. Production builds bundle `values` and `presets` only.",
+  "$id": "https://daichi.dev/schema/config.json",
+  "title": "Daichi config",
+  "description": "daichi/config/<id>.json (doc 18): the values one system of the game is tuned by, read by id with `config.use(id)` / `config.get('id.path')`. `values` is free-shaped; `knobs` is optional editor metadata keyed by path (`jump.height`, `waves[*].count`); `presets` are named partial overrides. Production builds bundle `values` and `presets` only.",
   "type": "object",
   "required": ["values"],
   "properties": {
@@ -15,7 +15,7 @@
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Mosim upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
     },
     "name": { "type": "string", "description": "The system in player words (`Player`)." },
     "says": {

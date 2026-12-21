@@ -9,7 +9,7 @@ use std::io::BufWriter;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mosim_media::{Chunk, FragmentWriter, ReplayRing, TrackConfig};
+use daichi_media::{Chunk, FragmentWriter, ReplayRing, TrackConfig};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
@@ -24,7 +24,7 @@ pub enum SinkCmd {
         tracks: Vec<TrackConfig>,
         replay_seconds: u32,
     },
-    /// Start writing a clip (named by Mosim).
+    /// Start writing a clip (named by Daichi).
     Clip {
         name: String,
     },
@@ -72,10 +72,10 @@ struct Open {
 pub type Notify = Arc<dyn Fn(Value) + Send + Sync>;
 
 /// Starts a sink for one game link. Returns the queue to feed it.
-pub fn spawn(project: mosim_project::Project, notify: Notify) -> mpsc::Sender<SinkCmd> {
+pub fn spawn(project: daichi_project::Project, notify: Notify) -> mpsc::Sender<SinkCmd> {
     let (tx, mut rx) = mpsc::channel::<SinkCmd>(QUEUE);
     std::thread::Builder::new()
-        .name("mosim-recorder".into())
+        .name("daichi-recorder".into())
         .spawn(move || {
             let mut sink = Sink {
                 project,
@@ -95,7 +95,7 @@ pub fn spawn(project: mosim_project::Project, notify: Notify) -> mpsc::Sender<Si
 }
 
 struct Sink {
-    project: mosim_project::Project,
+    project: daichi_project::Project,
     notify: Notify,
     tracks: Vec<TrackConfig>,
     ring: Option<ReplayRing>,
@@ -159,7 +159,7 @@ impl Sink {
         if self.tracks.is_empty() {
             return Err("the game's recorder isn't ready".into());
         }
-        let path = mosim_engine::studio::capture_path(&self.project, name, "mp4")
+        let path = daichi_engine::studio::capture_path(&self.project, name, "mp4")
             .map_err(|e| e.to_string())?;
         let file = std::fs::File::create(&path).map_err(|e| e.to_string())?;
         let writer = FragmentWriter::new(BufWriter::with_capacity(1 << 20, file), &self.tracks)
@@ -184,7 +184,7 @@ impl Sink {
         let note = match result {
             Ok(_) if started => {
                 write_sidecars(&open.path, t0.unwrap_or(0), &open.marks, &open.focus);
-                mosim_engine::studio::analysis::prepare(open.path.clone());
+                daichi_engine::studio::analysis::prepare(open.path.clone());
                 note(&self.project, &open.name, Some(&open.path), None)
             }
             Ok(_) => {
@@ -207,11 +207,11 @@ impl Sink {
             .as_ref()
             .filter(|r| r.span_us() > 0)
             .ok_or("nothing kept yet: turn on \"Always keep the last\" and play a moment")?;
-        let path = mosim_engine::studio::capture_path(&self.project, name, "mp4")
+        let path = daichi_engine::studio::capture_path(&self.project, name, "mp4")
             .map_err(|e| e.to_string())?;
         let file = std::fs::File::create(&path).map_err(|e| e.to_string())?;
         ring.save(BufWriter::new(file)).map_err(|e| e.to_string())?;
-        mosim_engine::studio::analysis::prepare(path.clone());
+        daichi_engine::studio::analysis::prepare(path.clone());
         let rel = self.project.relative(&path).unwrap_or_default();
         (self.notify)(note(&self.project, name, Some(&path), None));
         Ok(rel)
@@ -238,7 +238,7 @@ fn write_sidecars(
             .collect();
         let path = clip.with_extension("marks.json");
         if let Err(e) =
-            mosim_project::fsutil::write_json(&path, &serde_json::json!({ "marks": list }))
+            daichi_project::fsutil::write_json(&path, &serde_json::json!({ "marks": list }))
         {
             tracing::warn!(err = %e, "marks not saved");
         }
@@ -253,7 +253,7 @@ fn write_sidecars(
             bytes.extend_from_slice(&y.to_le_bytes());
         }
         if let Err(e) =
-            mosim_project::fsutil::write_atomic(&clip.with_extension("focus.bin"), &bytes)
+            daichi_project::fsutil::write_atomic(&clip.with_extension("focus.bin"), &bytes)
         {
             tracing::warn!(err = %e, "focus not saved");
         }
@@ -261,7 +261,7 @@ fn write_sidecars(
 }
 
 fn note(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     name: &str,
     path: Option<&std::path::Path>,
     error: Option<&str>,

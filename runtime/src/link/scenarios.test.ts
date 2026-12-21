@@ -19,7 +19,7 @@ describe("registerScenarios", () => {
     const probes = new Probes(true);
     const run = registerScenarios(
       probes,
-      { "/.mosim/scenarios/boss.scenario.ts": async () => m },
+      { "/.daichi/scenarios/boss.scenario.ts": async () => m },
       {},
       () => ({}) as ScenarioKit,
     );

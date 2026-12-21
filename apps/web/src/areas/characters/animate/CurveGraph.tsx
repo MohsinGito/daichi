@@ -1,4 +1,4 @@
-import type { CurveChannel } from "@mosim/runtime/rig";
+import type { CurveChannel } from "@daichi/runtime/rig";
 import { useEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuItem } from "@/kit";
 import { cn } from "@/lib/utils";

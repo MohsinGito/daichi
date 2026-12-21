@@ -1,7 +1,7 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * Global feel knobs (`.mosim/content/feel/profile.json`, doc 08): one change scales every sequence at play
+ * Global feel knobs (`.daichi/content/feel/profile.json`, doc 08): one change scales every sequence at play
  * time, without editing each `*.feel.json`. Both feel players run each layer through `scaleLayer`.
  */
 import type { Json, JsonObject } from "./json";

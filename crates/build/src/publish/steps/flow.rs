@@ -4,7 +4,7 @@
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::{Map, Value};
 
 use super::{PublishStep, StepCtx, StepGroup, StepOutput, arg, num};

@@ -11,7 +11,7 @@ export type Brief = { section: string, job: string,
  */
 agent: Role, 
 /**
- * The skill the agent loads on demand (`mosim-ui`).
+ * The skill the agent loads on demand (`daichi-ui`).
  */
 skill: string, 
 /**

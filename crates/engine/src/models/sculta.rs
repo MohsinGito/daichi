@@ -1,6 +1,6 @@
-//! Sculta (`model.sculta`): a free modeling engine for agents, run from npm at the version Mosim
-//! pins, so its language matches what `mosim model sculta spec` prints. It runs as its own
-//! program (GPL), never linked into Mosim.
+//! Sculta (`model.sculta`): a free modeling engine for agents, run from npm at the version Daichi
+//! pins, so its language matches what `daichi model sculta spec` prints. It runs as its own
+//! program (GPL), never linked into Daichi.
 
 use std::path::Path;
 use std::process::Command;
@@ -8,7 +8,7 @@ use std::process::Command;
 use super::{Maker, output};
 use crate::error::{Error, Result};
 
-/// The npm package and version every `mosim model` call runs.
+/// The npm package and version every `daichi model` call runs.
 pub const PACKAGE: &str = "sculta-3d@0.4.7";
 
 pub struct Sculta;
@@ -23,7 +23,7 @@ fn command(args: &[&str]) -> Result<Command> {
     Ok(cmd)
 }
 
-/// Runs any Sculta command with the terminal's input and output (`mosim model sculta spec`).
+/// Runs any Sculta command with the terminal's input and output (`daichi model sculta spec`).
 /// Returns whether it succeeded.
 pub fn run(args: &[String]) -> Result<bool> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();

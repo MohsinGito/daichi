@@ -5,7 +5,7 @@ import {
   drawList,
   type MoveFile,
   Rig,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { useEffect, useMemo, useState } from "react";
 import { cachedThumb, thumb } from "../rig/thumbs";
 import type { BodyKit } from "../rig/useBody";

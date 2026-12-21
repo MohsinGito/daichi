@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -21,7 +21,7 @@ async fn the_file_list_shows_everything_and_marks_what_git_ignores() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(
@@ -58,7 +58,7 @@ async fn the_file_list_shows_everything_and_marks_what_git_ignores() {
     assert_eq!(find("node_modules").unwrap()["ignored"], true);
     assert_eq!(find(".env").unwrap()["ignored"], true);
     assert_eq!(find(".gitignore").unwrap()["ignored"], false);
-    assert_eq!(find(".mosim").unwrap()["isDir"], true);
+    assert_eq!(find(".daichi").unwrap()["isDir"], true);
     // Folders first.
     assert_eq!(entries[0]["isDir"], true);
 

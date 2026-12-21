@@ -8,7 +8,7 @@ import type { TargetState } from "./TargetState";
 
 export type BuildState = { targets: Array<TargetState>, broken: Array<BrokenTarget>, platforms: Array<PlatformInfo>, 
 /**
- * The engine builder new targets use (`web`), when Mosim recognises the project.
+ * The engine builder new targets use (`web`), when Daichi recognises the project.
  */
 builder?: string, running?: RunningBuild, 
 /**

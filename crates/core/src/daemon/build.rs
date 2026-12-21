@@ -7,12 +7,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mosim_build::builder::Step;
-use mosim_build::devices::{Device, DeviceAction, DeviceKind, RunCtx};
-use mosim_build::platform::Reach;
-use mosim_build::run::{Hooks, RunOptions};
-use mosim_build::state::RunningBuild;
-use mosim_build::{BuildRecord, BuildState, Profile, Target};
+use daichi_build::builder::Step;
+use daichi_build::devices::{Device, DeviceAction, DeviceKind, RunCtx};
+use daichi_build::platform::Reach;
+use daichi_build::run::{Hooks, RunOptions};
+use daichi_build::state::RunningBuild;
+use daichi_build::{BuildRecord, BuildState, Profile, Target};
 use tokio::sync::{mpsc, oneshot};
 
 use super::handlers::blocking;
@@ -28,9 +28,9 @@ const LOG_LINES: usize = 2000;
 /// How often a running build's log is published.
 const PUBLISH_EVERY: Duration = Duration::from_millis(250);
 
-impl From<mosim_build::Error> for crate::api::RpcError {
-    fn from(err: mosim_build::Error) -> Self {
-        use mosim_build::Error as E;
+impl From<daichi_build::Error> for crate::api::RpcError {
+    fn from(err: daichi_build::Error) -> Self {
+        use daichi_build::Error as E;
         match err {
             E::Project(e) => e.into(),
             E::NotFound(m) => rpc_error(RpcErrorCode::NotFound, format!("{m} not found")),
@@ -85,7 +85,7 @@ enum Event {
     Started(BuildRecord),
     Line(String),
     Step(String, Option<u32>),
-    Done(Result<BuildRecord, mosim_build::Error>),
+    Done(Result<BuildRecord, daichi_build::Error>),
 }
 
 /// What running a build on a device needs, worked out before the build starts.
@@ -99,14 +99,14 @@ struct DeviceRunPlan {
 
 /// Installs and launches a finished build (blocking, on the build's thread).
 fn run_on_device(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     record: &mut BuildRecord,
     run: &DeviceRunPlan,
     hooks: &mut Hooks<'_>,
-) -> Result<(), mosim_build::Error> {
-    let target = mosim_build::target::load(project, &record.target)?;
-    let plugin = mosim_build::platform::get(target.platform)
-        .ok_or_else(|| mosim_build::Error::Invalid("unknown platform".into()))?;
+) -> Result<(), daichi_build::Error> {
+    let target = daichi_build::target::load(project, &record.target)?;
+    let plugin = daichi_build::platform::get(target.platform)
+        .ok_or_else(|| daichi_build::Error::Invalid("unknown platform".into()))?;
     let artifact = record.artifact.as_ref().map(|a| project.root().join(a));
     let ctx = RunCtx {
         device: &run.device,
@@ -135,7 +135,7 @@ fn run_on_device(
                         .is_err()
                     {
                         if start.elapsed() > Duration::from_secs(60) {
-                            return Err(mosim_build::Error::Invalid(format!(
+                            return Err(daichi_build::Error::Invalid(format!(
                                 "the dev server isn't listening on :{port}: see Play › dev server"
                             )));
                         }
@@ -147,13 +147,13 @@ fn run_on_device(
             ),
         );
     }
-    mosim_build::run::run_on_device(project, record, &run.device, &steps, hooks)
+    daichi_build::run::run_on_device(project, record, &run.device, &steps, hooks)
 }
 
 /// What the index knows about the game's code that Build checks (blocking: locks the index).
-pub(crate) fn code_facts(handle: &super::ProjectHandle) -> mosim_build::CodeFacts {
+pub(crate) fn code_facts(handle: &super::ProjectHandle) -> daichi_build::CodeFacts {
     let index = handle.index.lock().expect("index lock poisoned");
-    mosim_build::CodeFacts {
+    daichi_build::CodeFacts {
         capabilities: index.capabilities().unwrap_or_else(|err| {
             tracing::warn!(%err, "could not read capabilities from the index");
             Vec::new()
@@ -175,8 +175,8 @@ impl Daemon {
         let tid = target_id.to_owned();
         let did = device_id.to_owned();
         let (target, device) = blocking(move || {
-            let target = mosim_build::target::load(&project, &tid)?;
-            let device = mosim_build::devices::all()
+            let target = daichi_build::target::load(&project, &tid)?;
+            let device = daichi_build::devices::all()
                 .into_iter()
                 .find(|d| d.id == did)
                 .ok_or_else(|| {
@@ -213,7 +213,7 @@ impl Daemon {
                     .unwrap_or_else(|| format!("{} isn't ready", device.name)),
             ));
         }
-        let plugin = mosim_build::platform::get(target.platform)
+        let plugin = daichi_build::platform::get(target.platform)
             .ok_or_else(|| rpc_error(RpcErrorCode::Invalid, "unknown platform"))?;
         let mut plan = DeviceRunPlan {
             device: device.clone(),
@@ -264,7 +264,7 @@ impl Daemon {
         let live: Vec<String> = running.iter().map(|r| r.build.clone()).collect();
         let mut state = blocking(move || {
             let facts = code_facts(&handle);
-            Ok(mosim_build::state(&handle.project(), &live, &facts))
+            Ok(daichi_build::state(&handle.project(), &live, &facts))
         })
         .await?;
         state.running = running;
@@ -290,14 +290,14 @@ impl Daemon {
         let h = Arc::clone(&handle);
         let target = blocking(move || {
             let project = h.project();
-            let target = mosim_build::target::create(
+            let target = daichi_build::target::create(
                 &project,
                 params.platform,
                 params.id.as_deref().filter(|s| !s.is_empty()),
                 params.store.as_deref(),
             )?;
             // A new target is what the user works on next: switch to it.
-            mosim_build::active::switch(&project, target.platform, Some(&target.id), None)?;
+            daichi_build::active::switch(&project, target.platform, Some(&target.id), None)?;
             Ok(target)
         })
         .await?;
@@ -312,7 +312,7 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let h = Arc::clone(&handle);
         let target =
-            blocking(move || Ok(mosim_build::target::save(&h.project(), *params.target)?)).await?;
+            blocking(move || Ok(daichi_build::target::save(&h.project(), *params.target)?)).await?;
         self.publish_parts(&handle, &["build"]).await;
         Ok(target)
     }
@@ -320,11 +320,11 @@ impl Daemon {
     pub(crate) async fn build_platform_switch(
         self: &Arc<Self>,
         params: BuildSwitchParams,
-    ) -> RpcResult<mosim_build::active::ActiveBuild> {
+    ) -> RpcResult<daichi_build::active::ActiveBuild> {
         let handle = self.project(&params.project)?;
         let h = Arc::clone(&handle);
         let active = blocking(move || {
-            Ok(mosim_build::active::switch(
+            Ok(daichi_build::active::switch(
                 &h.project(),
                 params.platform,
                 params.target.as_deref(),
@@ -352,7 +352,7 @@ impl Daemon {
             ));
         }
         let h = Arc::clone(&handle);
-        blocking(move || Ok(mosim_build::target::delete(&h.project(), &params.target)?)).await?;
+        blocking(move || Ok(daichi_build::target::delete(&h.project(), &params.target)?)).await?;
         self.publish_parts(&handle, &["build"]).await;
         Ok(Ack { ok: true })
     }
@@ -363,7 +363,7 @@ impl Daemon {
     ) -> RpcResult<BuildRecord> {
         let handle = self.project(&params.project)?;
         blocking(move || {
-            Ok(mosim_build::run::get(
+            Ok(daichi_build::run::get(
                 &handle.project(),
                 &params.target,
                 params.build.as_deref(),
@@ -376,12 +376,12 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         blocking(move || {
             let project = handle.project();
-            let record = mosim_build::run::get(&project, &params.target, params.build.as_deref())?;
-            let lines = mosim_build::run::log(&project, &params.target, Some(&record.id))?;
+            let record = daichi_build::run::get(&project, &params.target, params.build.as_deref())?;
+            let lines = daichi_build::run::log(&project, &params.target, Some(&record.id))?;
             Ok(BuildLog {
                 build: Some(record.id),
                 target: Some(params.target),
-                running: record.status == mosim_build::BuildStatus::Running,
+                running: record.status == daichi_build::BuildStatus::Running,
                 lines,
             })
         })
@@ -448,7 +448,7 @@ impl Daemon {
                         target: params.target.clone(),
                         profile,
                         step: "Starting".into(),
-                        started: mosim_engine::sessions::now(),
+                        started: daichi_engine::sessions::now(),
                         cancelling: false,
                     }),
                     pid: None,
@@ -487,9 +487,9 @@ impl Daemon {
             opts.facts = facts;
             opts.remote = remote;
             let mut result =
-                mosim_build::run::run_with(&project, &target, profile, &by, &opts, &mut hooks);
+                daichi_build::run::run_with(&project, &target, profile, &by, &opts, &mut hooks);
             if let (Ok(record), Some(run)) = (&mut result, &run_on) {
-                if record.status == mosim_build::BuildStatus::Ok {
+                if record.status == daichi_build::BuildStatus::Ok {
                     if let Err(err) = run_on_device(&project, record, run, &mut hooks) {
                         (hooks.on_line)(&err.to_string());
                     }
@@ -521,25 +521,25 @@ impl Daemon {
         target: &str,
         device: bool,
         cancelled: &Arc<AtomicBool>,
-    ) -> RpcResult<Option<(mosim_build::remote::Remote, Arc<AtomicBool>)>> {
+    ) -> RpcResult<Option<(daichi_build::remote::Remote, Arc<AtomicBool>)>> {
         let project = handle.project();
         let tid = target.to_owned();
-        let target = blocking(move || Ok(mosim_build::target::load(&project, &tid)?)).await?;
-        let Some(host) = mosim_build::remote::host_for(target.platform) else {
+        let target = blocking(move || Ok(daichi_build::target::load(&project, &tid)?)).await?;
+        let Some(host) = daichi_build::remote::host_for(target.platform) else {
             return Ok(None);
         };
         if device {
             return Err(rpc_error(
                 RpcErrorCode::Invalid,
                 format!(
-                    "{} builds on {}: its devices and logs are there, so Run it from Mosim on that Mac",
+                    "{} builds on {}: its devices and logs are there, so Run it from Daichi on that Mac",
                     target.id, host.name
                 ),
             ));
         }
         let token = self
             .keys
-            .get(&mosim_build::remote::token_secret(&host.id))
+            .get(&daichi_build::remote::token_secret(&host.id))
             .ok_or_else(|| {
                 rpc_error(
                     RpcErrorCode::Invalid,
@@ -550,7 +550,7 @@ impl Daemon {
                 )
             })?;
         Ok(Some((
-            mosim_build::remote::Remote { host, token },
+            daichi_build::remote::Remote { host, token },
             Arc::clone(cancelled),
         )))
     }
@@ -559,13 +559,13 @@ impl Daemon {
     pub(crate) async fn build_host_save(
         self: &Arc<Self>,
         params: crate::api::BuildHostSaveParams,
-    ) -> RpcResult<Vec<mosim_build::remote::BuildHost>> {
+    ) -> RpcResult<Vec<daichi_build::remote::BuildHost>> {
         if let Some(token) = params.token.as_deref().filter(|t| !t.trim().is_empty()) {
             self.keys
-                .set(&mosim_build::remote::token_secret(&params.host.id), token)
+                .set(&daichi_build::remote::token_secret(&params.host.id), token)
                 .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))?;
         }
-        let hosts = blocking(move || Ok(mosim_build::remote::save_host(params.host)?)).await?;
+        let hosts = blocking(move || Ok(daichi_build::remote::save_host(params.host)?)).await?;
         self.publish_all_builds().await;
         Ok(hosts)
     }
@@ -583,14 +583,14 @@ impl Daemon {
     pub(crate) async fn build_agent(
         self: &Arc<Self>,
         params: BuildAgentParams,
-    ) -> RpcResult<mosim_engine::sessions::SessionRecord> {
+    ) -> RpcResult<daichi_engine::sessions::SessionRecord> {
         let handle = self.project(&params.project)?;
         let busy = self
             .sessions
             .active_items(&params.project, "build")
             .into_iter()
             .find(|i| {
-                mosim_build::agents::parse_item(i).is_some_and(|(_, t, _)| t == params.target)
+                daichi_build::agents::parse_item(i).is_some_and(|(_, t, _)| t == params.target)
             });
         if let Some(item) = busy {
             return Err(rpc_error(
@@ -608,20 +608,20 @@ impl Daemon {
             let project = h.project();
             let facts = code_facts(&h);
             let mut task =
-                mosim_build::agents::task(&project, job, &target, build.as_deref(), &facts)?;
+                daichi_build::agents::task(&project, job, &target, build.as_deref(), &facts)?;
             if let Some(note) = note {
                 task.task = format!("{}\n\nThe user adds: {}", task.task, note.trim());
             }
-            mosim_build::agents::guard(&project, &target)?;
+            daichi_build::agents::guard(&project, &target)?;
             Ok(task)
         })
         .await?;
         let spec = super::sessions::SessionSpec {
-            request: mosim_engine::brief::BriefRequest {
+            request: daichi_engine::brief::BriefRequest {
                 section: "build".to_owned(),
                 job: task.job.as_str().to_owned(),
                 task: task.task,
-                ..mosim_engine::brief::BriefRequest::default()
+                ..daichi_engine::brief::BriefRequest::default()
             },
             title: Some(task.title),
             item: Some(task.item),
@@ -639,9 +639,9 @@ impl Daemon {
         let h = Arc::clone(&handle);
         let changes = blocking(move || {
             let project = h.project();
-            let mut target = mosim_build::target::load(&project, &params.target)?;
+            let mut target = daichi_build::target::load(&project, &params.target)?;
             let changes = match params.fix.as_str() {
-                "capabilities" => mosim_build::capabilities::apply(&mut target, &code_facts(&h)),
+                "capabilities" => daichi_build::capabilities::apply(&mut target, &code_facts(&h)),
                 other => {
                     return Err(rpc_error(
                         RpcErrorCode::Invalid,
@@ -650,7 +650,7 @@ impl Daemon {
                 }
             };
             if !changes.is_empty() {
-                mosim_build::target::save(&project, target)?;
+                daichi_build::target::save(&project, target)?;
             }
             Ok(changes)
         })
@@ -665,7 +665,7 @@ impl Daemon {
     pub(crate) fn build_problems(
         self: &Arc<Self>,
         handle: &super::ProjectHandle,
-        record: &mosim_engine::sessions::SessionRecord,
+        record: &daichi_engine::sessions::SessionRecord,
     ) -> Vec<String> {
         if record.section != "build" {
             return Vec::new();
@@ -673,14 +673,14 @@ impl Daemon {
         let Some((job, target, profile)) = record
             .item
             .as_deref()
-            .and_then(mosim_build::agents::parse_item)
+            .and_then(daichi_build::agents::parse_item)
         else {
             return Vec::new();
         };
         let project = handle.project();
         let facts = code_facts(handle);
-        let mut problems = mosim_build::agents::problems(&project, job, &target, &facts);
-        if job == mosim_build::agents::AgentJob::Fix && problems.is_empty() {
+        let mut problems = daichi_build::agents::problems(&project, job, &target, &facts);
+        if job == daichi_build::agents::AgentJob::Fix && problems.is_empty() {
             let profile = profile.unwrap_or(Profile::Release);
             problems.extend(self.rebuild_after_fix(&handle.id, &target, profile));
         }
@@ -699,7 +699,7 @@ impl Daemon {
         let started = std::time::Instant::now();
         while self.builds.running(project).is_some() {
             if started.elapsed() > Duration::from_secs(20 * 60) {
-                return Some("Mosim couldn't rebuild: another build kept running".into());
+                return Some("Daichi couldn't rebuild: another build kept running".into());
             }
             std::thread::sleep(Duration::from_secs(2));
         }
@@ -712,8 +712,8 @@ impl Daemon {
             device: None,
         };
         match rt.block_on(self.build_run(params)) {
-            Ok(record) => mosim_build::agents::rebuild_problem(&record),
-            Err(err) => Some(format!("Mosim couldn't rebuild: {}", err.message)),
+            Ok(record) => daichi_build::agents::rebuild_problem(&record),
+            Err(err) => Some(format!("Daichi couldn't rebuild: {}", err.message)),
         }
     }
 

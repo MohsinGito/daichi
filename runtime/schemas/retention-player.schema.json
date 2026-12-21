@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/retention-player.json",
-  "title": "Mosim player type",
+  "$id": "https://daichi.dev/schema/retention-player.json",
+  "title": "Daichi player type",
   "description": "retention/players/<id>.json (doc 22): one kind of player as a few numbers. Every number is optional; the defaults below apply. Player types are numbers, never prompts: the fast model and bots play by them.",
   "type": "object",
   "properties": {
@@ -14,7 +14,7 @@
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Mosim upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
     },
     "name": { "type": "string" },
     "says": { "type": "string", "description": "Who this is, in one or two plain sentences." },

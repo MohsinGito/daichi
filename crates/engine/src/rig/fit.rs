@@ -864,7 +864,7 @@ mod tests {
 
     /// The bodies the TypeScript player's tests stand on (`runtime/src/core/rig/fixtures/`), made
     /// here: a humanoid placed from its template alone, 200 px tall, and a slime fitted on two
-    /// rectangles. `MOSIM_WRITE_FIXTURES=1` writes them again after a fit change.
+    /// rectangles. `DAICHI_WRITE_FIXTURES=1` writes them again after a fit change.
     #[test]
     fn player_test_bodies_match_the_fit() {
         let t = template("humanoid");
@@ -885,8 +885,8 @@ mod tests {
             .join("../../runtime/src/core/rig/fixtures");
         for (name, body) in [("humanoid", humanoid), ("slime", slime)] {
             let path = dir.join(format!("{name}.body.json"));
-            let text = mosim_project::fsutil::format_json(&body);
-            if std::env::var_os("MOSIM_WRITE_FIXTURES").is_some() {
+            let text = daichi_project::fsutil::format_json(&body);
+            if std::env::var_os("DAICHI_WRITE_FIXTURES").is_some() {
                 std::fs::create_dir_all(&dir).unwrap();
                 std::fs::write(&path, &text).unwrap();
             }
@@ -894,7 +894,7 @@ mod tests {
                 serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
             assert_eq!(
                 stored, body,
-                "{name}.body.json is stale: run with MOSIM_WRITE_FIXTURES=1"
+                "{name}.body.json is stale: run with DAICHI_WRITE_FIXTURES=1"
             );
         }
     }

@@ -1,9 +1,9 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * The content a running game reads, kept current in place: files replaced or patched while it
  * runs (a hand edit, a save, undo) reach whatever was built from them through `onChange`. Engine
- * free. The content loader a game owns (doc 30) uses it as is; `MosimRuntime` adds the rest of a
+ * free. The content loader a game owns (doc 30) uses it as is; `DaichiRuntime` adds the rest of a
  * runtime game on top.
  */
 import type { Content } from "./content";

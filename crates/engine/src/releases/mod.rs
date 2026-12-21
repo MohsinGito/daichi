@@ -1,10 +1,10 @@
 //! Releases (plan doc 23): the roadmap and the releases it orders, each with its features, tasks
-//! and log, for the Roadmap and Releases views and the `mosim task` commands.
+//! and log, for the Roadmap and Releases views and the `daichi task` commands.
 //!
-//! - `.mosim/roadmap.json`: phases (name, gate lines, decision) and the release order;
-//! - `.mosim/releases/<id>/release.md`: one release (goal, exit lines, features, notes);
-//! - `.mosim/releases/<id>/tasks/<task>.md`: one task, one agent session's work;
-//! - `.mosim/releases/<id>/log.md`: one line per accepted task.
+//! - `.daichi/roadmap.json`: phases (name, gate lines, decision) and the release order;
+//! - `.daichi/releases/<id>/release.md`: one release (goal, exit lines, features, notes);
+//! - `.daichi/releases/<id>/tasks/<task>.md`: one task, one agent session's work;
+//! - `.daichi/releases/<id>/log.md`: one line per accepted task.
 //!
 //! This module reads them into [`ReleasesState`]; [`edit`] writes them (keeping files readable and
 //! their frontmatter comments in place).
@@ -16,7 +16,7 @@ pub mod trace;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -66,14 +66,14 @@ pub struct GateDecision {
 pub struct Phase {
     pub id: String,
     pub name: String,
-    /// Exit lines, from the docs or the user (Mosim never fills numbers itself).
+    /// Exit lines, from the docs or the user (Daichi never fills numbers itself).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gate: Vec<ChecklistItem>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decision: Option<GateDecision>,
 }
 
-/// `.mosim/roadmap.json`.
+/// `.daichi/roadmap.json`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default)]
 #[ts(export, optional_fields)]
@@ -207,7 +207,7 @@ pub struct Release {
     pub notes: String,
     /// The day it shipped.
     pub shipped: Option<String>,
-    /// The reskin it builds (`.mosim/skins/<id>/`, doc 28).
+    /// The reskin it builds (`.daichi/skins/<id>/`, doc 28).
     pub skin: Option<String>,
     pub tasks: Vec<Task>,
     /// `log.md`: one line per accepted task.
@@ -558,7 +558,7 @@ pub struct ChecklistItem {
     pub done: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done_when: Option<String>,
-    /// What the tick was proved with (`mosim task tick … --evidence`).
+    /// What the tick was proved with (`daichi task tick … --evidence`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<String>,
     /// A tagged item's small SVG sketch, the markup of `tasks/<task>/<n>.svg` beside the task
@@ -683,7 +683,7 @@ pub struct Task {
     /// Tasks that must be built (review or done) first.
     pub after: Vec<String>,
     pub status: TaskStatus,
-    /// Actual cost in US dollars (Mosim-owned).
+    /// Actual cost in US dollars (Daichi-owned).
     pub cost: Option<f64>,
     /// Content refs it changes (`ui:daily`); tasks side by side never share one.
     pub touches: Vec<String>,
@@ -702,7 +702,7 @@ pub struct Task {
     pub blocked: Vec<Blocker>,
     /// Position in To do (lower first); the Board runs To do top to bottom.
     pub order: Option<f64>,
-    /// Agent sessions that worked on it (Mosim-owned).
+    /// Agent sessions that worked on it (Daichi-owned).
     pub sessions: Vec<String>,
     /// The pipeline step it is in (`build`, `checks`, `nudge`, `blocked`, `stopped`, `failed`).
     pub step: Option<String>,
@@ -1045,7 +1045,7 @@ fn is_image(path: &Path) -> bool {
 }
 
 /// A reference as files the UI can show: a ref stays as is; a path (from the project root or
-/// `.mosim/`) is its file, or a folder's images (a few levels down, `preview.png` first).
+/// `.daichi/`) is its file, or a folder's images (a few levels down, `preview.png` first).
 fn resolve_reference(project: &Project, at: &str, note: Option<&str>) -> Vec<ItemReference> {
     let reference = |at: String| ItemReference {
         at,
@@ -1199,7 +1199,7 @@ pub fn load_task(project: &Project, id: &str) -> Result<Task> {
 pub struct Request<'a> {
     pub release: &'a Release,
     pub task: &'a Task,
-    /// 1-based, as `mosim task tick` numbers it.
+    /// 1-based, as `daichi task tick` numbers it.
     pub n: usize,
     pub item: &'a ChecklistItem,
 }
@@ -1266,7 +1266,7 @@ pub struct ReleasesState {
     pub docs_changed: bool,
 }
 
-/// The Done card's bullet items (`.mosim/direction/done.md`).
+/// The Done card's bullet items (`.daichi/direction/done.md`).
 #[must_use]
 pub fn done_items(project: &Project) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(project.direction_dir().join("done.md")) else {
@@ -1281,7 +1281,7 @@ pub fn done_items(project: &Project) -> Vec<String> {
         .collect()
 }
 
-/// Agent spend since `since_ms`, from `.mosim/local/sessions/*/session.json` (`cost`, `started`).
+/// Agent spend since `since_ms`, from `.daichi/local/sessions/*/session.json` (`cost`, `started`).
 #[must_use]
 pub fn cost_since(project: &Project, since_ms: u64) -> f64 {
     #[derive(Deserialize)]
@@ -1420,7 +1420,7 @@ mod tests {
     fn made_things_wait_in_their_request_until_approved() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let tasks = project.releases_dir().join("v0-2").join("tasks");
         std::fs::create_dir_all(&tasks).unwrap();

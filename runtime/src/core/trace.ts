@@ -1,7 +1,7 @@
 /**
  * What a Scenario does while it runs (doc 29, dev only): the moments it plays and the steps the
- * Scenario names (`mosim.step("do", "Walk right")`). Noted by the game itself. (Which configs show in
- * a Scenario is the config's own `see`.) The dev link sends each finished trace to Mosim.
+ * Scenario names (`daichi.step("do", "Walk right")`). Noted by the game itself. (Which configs show in
+ * a Scenario is the config's own `see`.) The dev link sends each finished trace to Daichi.
  */
 
 export type StepKind = "start" | "do" | "moment";

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/audio-buses.json",
-  "title": "Mosim audio buses",
-  "description": "mosim/audio/buses.json: mix buses (music, sfx, ui, voice, master) with default volumes and ducking.",
+  "$id": "https://daichi.dev/schema/audio-buses.json",
+  "title": "Daichi audio buses",
+  "description": "daichi/audio/buses.json: mix buses (music, sfx, ui, voice, master) with default volumes and ducking.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" }

@@ -92,7 +92,7 @@ export function Accounts() {
  * user copies EmbeddedSetup's `oauth_token` cookie by hand.
  */
 function GoogleSignIn({ onDone }: { onDone: () => void }) {
-  const bridge = window.mosim;
+  const bridge = window.daichi;
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -272,8 +272,8 @@ function AppleSignIn({ ipatool, onDone }: { ipatool: boolean; onDone: () => void
         </Button>
       </div>
       <p className="text-xs text-faint">
-        The first sign-in prepares Apple's signing code and can take a few minutes. Mosim keeps only
-        the Apple ID; ipatool keeps the session in your keychain.
+        The first sign-in prepares Apple's signing code and can take a few minutes. Daichi keeps
+        only the Apple ID; ipatool keeps the session in your keychain.
       </p>
     </div>
   );

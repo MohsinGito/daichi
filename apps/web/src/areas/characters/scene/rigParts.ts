@@ -1,4 +1,4 @@
-import type { BodyFile, DangleSettings } from "@mosim/runtime/rig";
+import type { BodyFile, DangleSettings } from "@daichi/runtime/rig";
 
 /**
  * A joint's rig parts in Build (doc 19, engine split): the handles that reach with it (IK), the

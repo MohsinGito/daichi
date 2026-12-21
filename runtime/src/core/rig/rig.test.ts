@@ -611,9 +611,9 @@ describe("body, solver and moves", () => {
 
 const REF = join(
   process.env.HOME ?? "",
-  "Desktop/Projects/Mohsin/ref-game-study/.mosim/reference/ref-game/anim/spine/export",
+  "Desktop/Projects/Mohsin/ref-game-study/.daichi/reference/ref-game/anim/spine/export",
 );
-const ref = process.env.MOSIM_REFERENCE_RIGS ?? REF;
+const ref = process.env.DAICHI_REFERENCE_RIGS ?? REF;
 
 describe.skipIf(!existsSync(ref))("reference rigs (study only, read from disk)", () => {
   const rigs = ["character_Female_1", "character_Male_1", "primaryWeapon", "secondaryWeapon"];

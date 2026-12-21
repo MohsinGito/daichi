@@ -4,7 +4,7 @@
 use std::io::Write as _;
 use std::path::Path;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::{Map, Value, json};
 
 use super::{Package, Platform, PlatformInfo, StoreInfo};
@@ -81,7 +81,7 @@ pub(crate) fn package_version(project: &Project) -> Option<String> {
 }
 
 pub(crate) fn slug(name: &str) -> String {
-    let s = mosim_engine::util::ascii_slug(name);
+    let s = daichi_engine::util::ascii_slug(name);
     if s.is_empty() { "game".to_owned() } else { s }
 }
 

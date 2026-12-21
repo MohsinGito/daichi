@@ -20,7 +20,7 @@ export type GameImage = {
 };
 
 /**
- * Every picture in the game's images folder (anywhere outside `.mosim/` when the project names
+ * Every picture in the game's images folder (anywhere outside `.daichi/` when the project names
  * none), with its kind and the art request that made it. Undefined while loading.
  */
 export function useGameImages(art: ArtRequest[] | undefined): GameImage[] | undefined {
@@ -29,7 +29,7 @@ export function useGameImages(art: ArtRequest[] | undefined): GameImage[] | unde
   const assets = useRpc("index.assets", projectId ? { project: projectId } : null);
   return useMemo(() => {
     if (!assets.data) return undefined;
-    const inside = (p: string) => (dir ? p.startsWith(`${dir}/`) : !p.startsWith(".mosim/"));
+    const inside = (p: string) => (dir ? p.startsWith(`${dir}/`) : !p.startsWith(".daichi/"));
     return assets.data
       .filter((a) => a.kind === "image" && inside(a.path))
       .map((a) => {
@@ -62,7 +62,7 @@ export function useLanding(
     const landed = new Set(images.map((i) => i.request?.id).filter(Boolean));
     const used = new Set(
       assets.data
-        .filter((a) => a.kind === "image" && !a.path.startsWith(".mosim/art/"))
+        .filter((a) => a.kind === "image" && !a.path.startsWith(".daichi/art/"))
         .map((a) => a.path.split("/").pop()),
     );
     return art.filter(
@@ -75,7 +75,7 @@ export function useLanding(
 
 /**
  * The art request a game image came from: the one that targets it, else one whose newest
- * pictures have its file name (`mosim art use` keeps the names).
+ * pictures have its file name (`daichi art use` keeps the names).
  */
 function madeBy(art: ArtRequest[] | undefined, path: string, rel: string): ArtRequest | undefined {
   const name = path.split("/").pop();

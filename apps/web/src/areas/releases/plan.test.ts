@@ -14,7 +14,7 @@ import {
 } from "./plan";
 
 const board = (items: BoardItem[], extra: Partial<Board> = {}): Board => ({
-  dir: ".mosim/releases/v0-5/plan",
+  dir: ".daichi/releases/v0-5/plan",
   items,
   changed: [],
   removed: [],

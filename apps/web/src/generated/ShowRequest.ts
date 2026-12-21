@@ -6,7 +6,7 @@
 export type ShowRequest = { 
 /**
  * `ui:shop`, `actor:chest`, `scene:frost-1`, `scenario:fight.win`, `moment:fight.hit`,
- * `move:hero/slash`, `board:v0-3/pic-1`, `clip:.mosim/reference/video/run.mp4`.
+ * `move:hero/slash`, `board:v0-3/pic-1`, `clip:.daichi/reference/video/run.mp4`.
  */
 what: string, 
 /**

@@ -8,24 +8,24 @@ An agent can only make a hit feel good if it can see the hit. Today it can't. In
 built Fights took still pictures of screens and never once looked at how a hit plays over time. It marked the
 hit done with four of the feel guide's steps missing.
 
-Mosim already makes pictures in many separate ways, each with its own command, its own code and its own
+Daichi already makes pictures in many separate ways, each with its own command, its own code and its own
 limits. None of them can show the game at an exact time.
 
 | Today | What it shows | How it's made |
 |---|---|---|
-| `mosim ui shot` | one screen in one state | headless Chrome on the game's dev server (`releases/replay.rs`) |
-| `mosim board shot` | one mockup on a board | Chrome's own `--screenshot` on a file (`board::chrome_shot`) |
-| `mosim board grab` | the game at a Scenario, put on a board | the `ui shot` path with another URL |
-| `mosim device shot` | a real phone or emulator | adb / simctl |
-| `mosim anim render` | a character's move as a sheet of frames | a rig drawer in node, no browser (`anim_tool.rs`) |
-| `mosim scenario check` | the game at a Scenario, compared with its approved look | a second headless helper (`headless.rs`) |
+| `daichi ui shot` | one screen in one state | headless Chrome on the game's dev server (`releases/replay.rs`) |
+| `daichi board shot` | one mockup on a board | Chrome's own `--screenshot` on a file (`board::chrome_shot`) |
+| `daichi board grab` | the game at a Scenario, put on a board | the `ui shot` path with another URL |
+| `daichi device shot` | a real phone or emulator | adb / simctl |
+| `daichi anim render` | a character's move as a sheet of frames | a rig drawer in node, no browser (`anim_tool.rs`) |
+| `daichi scenario check` | the game at a Scenario, compared with its approved look | a second headless helper (`headless.rs`) |
 
 There are three browser helpers (`replay.rs`, `headless.rs`, `chrome_shot`) that do nearly the same job. Every
 shot is taken after a fixed wait on the wall clock (1.5 to 3 s), so a flash that lasts two frames is never
 caught. A feel moment can't be shown at all: `replay::step_url` answers "can't be staged" for `moment:`.
 
-This plan makes one door, `mosim show`, backed by one helper. Agents use it first for anything they want to
-see. The user sees the same pictures in Mosim. Every later improvement lands once.
+This plan makes one door, `daichi show`, backed by one helper. Agents use it first for anything they want to
+see. The user sees the same pictures in Daichi. Every later improvement lands once.
 
 Rules it follows: a tool that shows, never a check that judges. Delete before adding: the old commands and the
 extra helpers go. Web games only. Test media is always muted.
@@ -35,17 +35,17 @@ extra helpers go. Web games only. Test media is always muted.
 One command. It takes the thing to show and, when wanted, a time.
 
 ```
-mosim show ui:shop --state long --device iphone-se     one screen
-mosim show actor:chest                                 one actor or scene, straight from its file
-mosim show scenario:fight.win --at 2.4                 the real game, 2.4 s into a Scenario
-mosim show moment:fight.hit                            a strip of frames across the moment
-mosim show moment:fight.hit --from 0.3 --to 0.7 --frames 12
-mosim show move:hero/slash                             a character's move, as frames
-mosim show board:v0-3/pic-mx935n0d                     a mockup or picture on a board
-mosim show clip:.mosim/reference/video/run.mp4 --from 42 --to 44
-mosim show device:pixel-8                              a real phone
-mosim show moment:fight.hit --beside clip:…run.mp4@42  the clip on top, the game under it, same times
-mosim show scenario:fight.win --board v0-3             also puts the picture on that board
+daichi show ui:shop --state long --device iphone-se     one screen
+daichi show actor:chest                                 one actor or scene, straight from its file
+daichi show scenario:fight.win --at 2.4                 the real game, 2.4 s into a Scenario
+daichi show moment:fight.hit                            a strip of frames across the moment
+daichi show moment:fight.hit --from 0.3 --to 0.7 --frames 12
+daichi show move:hero/slash                             a character's move, as frames
+daichi show board:v0-3/pic-mx935n0d                     a mockup or picture on a board
+daichi show clip:.daichi/reference/video/run.mp4 --from 42 --to 44
+daichi show device:pixel-8                              a real phone
+daichi show moment:fight.hit --beside clip:…run.mp4@42  the clip on top, the game under it, same times
+daichi show scenario:fight.win --board v0-3             also puts the picture on that board
 ```
 
 What comes back is always the same shape:
@@ -55,7 +55,7 @@ What comes back is always the same shape:
 - **Numbers read from the running game**, printed after the path and saved beside the picture:
 
 ```
-.mosim/local/show/moment-fight.hit/strip.png · 12 frames · 0.00 to 1.10 s
+.daichi/local/show/moment-fight.hit/strip.png · 12 frames · 0.00 to 1.10 s
 played: sound 0.00 · particles "bloom" 0.00 · camera "punch" 0.00 · number 0.02 · particles "embers" 0.12
 camera: moved 5 px at 0.00 s, back by 0.09 s
 not measured: freeze (none played)
@@ -68,7 +68,7 @@ agent looks on its own, and that case is added to `show` later.
 
 ## What the user sees
 
-- The pictures an agent makes with `show` are the same files Mosim draws. The Show card on a board
+- The pictures an agent makes with `show` are the same files Daichi draws. The Show card on a board
   (`docs/plans/board-cards.md`; on a recipe's board in `.mockups/design-tab/recipe.html`) is `show` strips: the
   reference clip on one side, the game on the other, played by one button.
 - Play › a Scenario's **Moments** gets the same strip under the "Play the moment" button, so the user can step
@@ -85,7 +85,7 @@ A new module, `crates/engine/src/show/`, owns every picture.
   of `replay::capture`, `headless::run` and `chrome_shot`, which are then deleted. `chrome.js` stays as the
   shared launch code.
 - `target.rs`: turns what was asked (`ui:…`, `moment:…`, `clip:…`) into how to make it. Screens, actors and
-  scenes reuse `replay::step_url`. Scenarios reuse the `?mosim=game&scenario=` URL. Moves call the rig drawer
+  scenes reuse `replay::step_url`. Scenarios reuse the `?daichi=game&scenario=` URL. Moves call the rig drawer
   that `anim render` uses today. Clips call ffmpeg. Devices call the platform plugin.
 - `strip.rs`: lays frames in a row with their times (the `png` crate is already in the engine).
 - `numbers.rs`: what was read from the game while shooting.
@@ -115,7 +115,7 @@ pixel for pixel. the test game plays its moments with its own code, so `show mom
 it says so and points to `show scenario:<id> --from/--to`.
 
 **This was the one unproven part, so it was step 1.** If Chrome's held clock doesn't drive the game's drawing
-cleanly, the fallback is the game's own clock: Mosim can already pause, step and slow a running game over its
+cleanly, the fallback is the game's own clock: Daichi can already pause, step and slow a running game over its
 link (`core/link.ts`, `phaser/devlink.ts`, `three/loop.ts`). The feel timers would move onto that clock, and
 the helper would step it.
 
@@ -124,7 +124,7 @@ the helper would step it.
 A feel file names the Scenario that shows it (`"see": "fight.win"`). `show moment:fight.hit` plays that
 Scenario, waits until the game plays the moment (the game already notes each moment by id,
 `ContentStore.moment` → `trace.moment`), and starts the strip there. If the moment never plays in that
-Scenario, `show` says so. A moment with no `"see"` is told it needs one; that is already what Mosim asks of
+Scenario, `show` says so. A moment with no `"see"` is told it needs one; that is already what Daichi asks of
 every moment.
 
 ### Numbers
@@ -148,39 +148,39 @@ game's frames at the same times.
 ## Files
 
 ```
-.mosim/local/show/<what>/
+.daichi/local/show/<what>/
   strip.png          the picture that was asked for (or frame.png for one frame)
   f000.png …         each frame at full size
   show.json          what was shown, the times, the device, the numbers
 ```
 
-Local only (already git-ignored with the rest of `.mosim/local/`). `--board <key>` copies the picture into that
+Local only (already git-ignored with the rest of `.daichi/local/`). `--board <key>` copies the picture into that
 board's `media/` and adds it as an item, as `board grab` does now.
 
 ## What goes away
 
 | Gone | Use instead |
 |---|---|
-| `mosim ui shot` | `mosim show ui:<screen>` |
-| `mosim board shot` | `mosim show board:<board>/<item>` |
-| `mosim board grab` | `mosim show scenario:<id> --board <board>` |
-| `mosim device shot` | `mosim show device:<id>` |
-| `mosim anim render` | `mosim show move:<character>/<move>` (its poses, frames, silhouette and x-ray options carry over) |
+| `daichi ui shot` | `daichi show ui:<screen>` |
+| `daichi board shot` | `daichi show board:<board>/<item>` |
+| `daichi board grab` | `daichi show scenario:<id> --board <board>` |
+| `daichi device shot` | `daichi show device:<id>` |
+| `daichi anim render` | `daichi show move:<character>/<move>` (its poses, frames, silhouette and x-ray options carry over) |
 | `replay::capture*`, `headless::run`, `board::chrome_shot` | `show::capture` |
 
 ## What stays
 
-- **`mosim scenario check` and `scenario approve`.** They compare a Scenario with its approved look; that is
+- **`daichi scenario check` and `scenario approve`.** They compare a Scenario with its approved look; that is
   their own job. They use the one helper underneath. To just look at a Scenario, agents use `show`.
-- **`mosim rig film` and `rig audit`.** These are rig-building tools (every frame at 1:1, close-ups that follow
+- **`daichi rig film` and `rig audit`.** These are rig-building tools (every frame at 1:1, close-ups that follow
   a part), not ways to look at the game.
-- **Studio capture and recording, `mosim video look`.** They work on the open game window and on video edits.
+- **Studio capture and recording, `daichi video look`.** They work on the open game window and on video edits.
   They can come through the same door later; nothing here blocks that.
 - **Thumbnails, Reskin pictures, retention bots.** Same results, now through the one helper.
 
 ## Steps
 
-Each step leaves Mosim working.
+Each step leaves Daichi working.
 
 1. **Prove exact frames.** On the test game's `fight.hit`: hold the clock, step 1/60 s, shoot 12 frames, twice.
    Done when both runs give the same frames (measured with the pixel compare `scenarios.rs` already has) and a
@@ -189,10 +189,10 @@ Each step leaves Mosim working.
 2. **One helper.** Build `show::capture`, move every caller onto it (`cli/tools.rs`, `board/mod.rs`,
    `board/read.rs`, `thumbs.rs`, `skins.rs`, `scenarios.rs`, `retention/bots.rs`), delete the three old helpers. No change
    anyone can see; the existing tests for thumbnails, the play check and boards still pass.
-3. **`mosim show` for still pictures:** screens, actors, scenes, Scenarios, board items, devices. Remove
+3. **`daichi show` for still pictures:** screens, actors, scenes, Scenarios, board items, devices. Remove
    `ui shot`, `board shot`, `board grab`, `device shot`. Update the skills that name them
    (`sections/test-skill.md`, `board-skill.md`, `mockup-skill.md`, `design/*.md`, `ui/skill.md`) and
-   `sections/mosim-skill.md`.
+   `sections/daichi-skill.md`.
 4. **Time.** `--at`, `--from/--to`, `--frames`, the strip, and moments. This is the step that lets an agent see
    a hit.
 5. **Moves.** `show move:` in front of the rig drawer; remove `anim render`; update `sections/animation/`.
@@ -210,8 +210,8 @@ the proof on the test game), then steps 5 to 8 here, then the recipe screens. Se
 
 ## Open questions
 
-- **The name.** `mosim show` reads well ("show me this") but `mosim task show` also exists. Alternative:
-  `mosim see`, which matches the `"see"` field. My pick: `show`.
+- **The name.** `daichi show` reads well ("show me this") but `daichi task show` also exists. Alternative:
+  `daichi see`, which matches the `"see"` field. My pick: `show`.
 - **How many frames by default** for a moment. My pick: the whole moment at 12 frames, with `--frames` and
   `--from/--to` to zoom in.
 - **Should `video look` and Studio captures move behind `show` in this plan** or later? My pick: later.

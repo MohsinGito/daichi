@@ -1,5 +1,5 @@
 /**
- * `mosim anim target <id> --vs <reference>` (doc 19, engine split): a character's numbers beside a
+ * `daichi anim target <id> --vs <reference>` (doc 19, engine split): a character's numbers beside a
  * reference rig's, read from files only. Counts with where they come from, no grades.
  */
 

@@ -2,7 +2,7 @@
  * Curve shapes for the Progression tab (doc 17): a curve starts from a preset with a start and an
  * end value; the CSV is what the game reads, the preset isn't stored.
  */
-import { parseCsv } from "@mosim/runtime";
+import { parseCsv } from "@daichi/runtime";
 
 export type Shape = "gentle" | "steady" | "steep" | "s-curve";
 

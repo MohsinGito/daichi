@@ -1,10 +1,10 @@
-//! `mosim release`: list the game's releases and add a new one to the roadmap (doc 23).
+//! `daichi release`: list the game's releases and add a new one to the roadmap (doc 23).
 //! A new release gets its folder, `release.md` and plan board; the Roadmap shows it right away.
 
 use anyhow::{Result, bail};
 use clap::Subcommand;
-use mosim_engine::releases::edit::{self, NewRelease};
-use mosim_engine::releases::{self, ReleaseKind};
+use daichi_engine::releases::edit::{self, NewRelease};
+use daichi_engine::releases::{self, ReleaseKind};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 
@@ -12,7 +12,7 @@ use crate::agent::{ProjectArgs, open_project, print_json};
 pub enum ReleaseCommand {
     /// The releases in roadmap order: id, version, name, phase, status, task count.
     List,
-    /// Add a release: `mosim release new "v0.6 Events"` (or just `Events` for the next version).
+    /// Add a release: `daichi release new "v0.6 Events"` (or just `Events` for the next version).
     New {
         /// `v0.6 Events`, `0.6 Events` or just `Events`.
         #[arg(required = true, num_args = 1..)]
@@ -42,7 +42,7 @@ pub fn cmd_release(args: &ProjectArgs, command: ReleaseCommand) -> Result<bool> 
                 return Ok(true);
             }
             if state.releases.is_empty() {
-                println!("no releases yet: add one with `mosim release new \"v0.1 Prototype\"`");
+                println!("no releases yet: add one with `daichi release new \"v0.1 Prototype\"`");
             }
             for r in &state.releases {
                 let current = if state.current.as_deref() == Some(r.id.as_str()) {
@@ -88,8 +88,8 @@ pub fn cmd_release(args: &ProjectArgs, command: ReleaseCommand) -> Result<bool> 
                 print_json(&release)?;
             } else {
                 println!(
-                    "added {} (v{} {}): write its features in .mosim/releases/{}/release.md, \
-                     its plan board is `mosim board … {}`",
+                    "added {} (v{} {}): write its features in .daichi/releases/{}/release.md, \
+                     its plan board is `daichi board … {}`",
                     release.id, release.version, release.name, release.id, release.id
                 );
             }

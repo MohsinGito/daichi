@@ -1,4 +1,4 @@
-//! JSON Schemas shipped with Mosim (`schemas/` at the repo root), compiled once.
+//! JSON Schemas shipped with Daichi (`schemas/` at the repo root), compiled once.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -56,7 +56,7 @@ schemas![
 /// The public URL a schema is published under (and referenced by `$schema` in content files).
 #[must_use]
 pub fn schema_url(name: &str) -> String {
-    format!("https://mosim.dev/schema/{name}.json")
+    format!("https://daichi.dev/schema/{name}.json")
 }
 
 /// One schema violation, located by JSON pointer.
@@ -68,7 +68,7 @@ pub struct SchemaIssue {
     pub message: String,
 }
 
-/// Resolves `https://mosim.dev/schema/<name>.json` to the embedded schema, never the network.
+/// Resolves `https://daichi.dev/schema/<name>.json` to the embedded schema, never the network.
 struct EmbeddedRetriever;
 
 impl jsonschema::Retrieve for EmbeddedRetriever {
@@ -78,7 +78,7 @@ impl jsonschema::Retrieve for EmbeddedRetriever {
     ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
         let name = uri
             .as_str()
-            .strip_prefix("https://mosim.dev/schema/")
+            .strip_prefix("https://daichi.dev/schema/")
             .and_then(|rest| rest.strip_suffix(".json"))
             .ok_or_else(|| format!("unknown schema {}", uri.as_str()))?;
         let source = source(name).ok_or_else(|| format!("unknown schema {name}"))?;
@@ -116,7 +116,7 @@ fn compiled() -> &'static Compiled {
 }
 
 /// Compiles a schema a game wrote itself (an ops config's `<id>.schema.json`). It may `$ref`
-/// Mosim's schemas by URL; nothing is fetched from the network.
+/// Daichi's schemas by URL; nothing is fetched from the network.
 pub fn compile_custom(schema: &Value) -> Result<jsonschema::Validator, String> {
     jsonschema::options()
         .with_retriever(EmbeddedRetriever)

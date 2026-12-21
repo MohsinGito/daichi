@@ -1,6 +1,6 @@
 //! Running a build (doc 16, Builds): the builder's steps through the shell with their output
 //! streamed, then packaging, the report and the checks. Every build is a folder in
-//! `.mosim/local/build/<target>/<build>/` with `build.json`, `log.txt`, the artifact and
+//! `.daichi/local/build/<target>/<build>/` with `build.json`, `log.txt`, the artifact and
 //! `symbols/`. The daemon and the CLI share this; the daemon passes hooks to stream and cancel.
 
 use std::io::{BufRead as _, BufReader, Write as _};
@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -124,7 +124,7 @@ pub struct Hooks<'a> {
     pub cancelled: &'a AtomicBool,
 }
 
-/// `.mosim/local/build/<target>/`.
+/// `.daichi/local/build/<target>/`.
 #[must_use]
 pub fn target_builds_dir(project: &Project, target: &str) -> PathBuf {
     project.local_dir().join("build").join(target)
@@ -296,7 +296,7 @@ fn run_step(
     }
     let mut cmd = shell(&step.cmd);
     cmd.current_dir(&step.cwd)
-        .env_remove("MOSIM_TOKEN")
+        .env_remove("DAICHI_TOKEN")
         .env("FORCE_COLOR", "0")
         .env("CI", "1")
         .stdin(Stdio::null())
@@ -320,7 +320,7 @@ fn run_step(
 #[derive(Debug, Clone, Default)]
 pub struct RunOptions {
     /// The game URL a dev build loads, live link included
-    /// (`http://localhost:5173/?mosim=game&mosimLink=…`). Only the running app knows it.
+    /// (`http://localhost:5173/?daichi=game&daichiLink=…`). Only the running app knows it.
     pub dev_url: Option<String>,
     /// Package as this instead of the target's format (`apk`: devices can't install an `aab`).
     pub format: Option<String>,
@@ -568,14 +568,14 @@ fn adopt_remote(
 /// What every step gets in its environment, so a game's build can read the target.
 fn step_env(target: &target::Target, profile: Profile, build: u32) -> Vec<(String, String)> {
     vec![
-        ("MOSIM_TARGET".to_owned(), target.id.clone()),
+        ("DAICHI_TARGET".to_owned(), target.id.clone()),
         (
-            "MOSIM_PLATFORM".to_owned(),
+            "DAICHI_PLATFORM".to_owned(),
             target.platform.as_str().to_owned(),
         ),
-        ("MOSIM_PROFILE".to_owned(), profile.as_str().to_owned()),
-        ("MOSIM_VERSION".to_owned(), target.identity.version.clone()),
-        ("MOSIM_BUILD".to_owned(), build.to_string()),
+        ("DAICHI_PROFILE".to_owned(), profile.as_str().to_owned()),
+        ("DAICHI_VERSION".to_owned(), target.identity.version.clone()),
+        ("DAICHI_BUILD".to_owned(), build.to_string()),
     ]
 }
 
@@ -824,7 +824,7 @@ pub fn settle_interrupted(project: &Project, target: &str, live: &[String]) {
     for mut record in list(project, target, KEEP) {
         if record.status == BuildStatus::Running && !live.contains(&record.id) {
             record.status = BuildStatus::Failed;
-            record.error = Some("Interrupted: Mosim stopped while it ran".into());
+            record.error = Some("Interrupted: Daichi stopped while it ran".into());
             if record.finished.is_none() {
                 record.finished = Some(record.started);
             }

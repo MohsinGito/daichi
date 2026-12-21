@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -185,7 +185,7 @@ pub struct GamePage {
     pub problems: Vec<String>,
     /// Skip / Idea / Copy per area (filled when asked for).
     pub picks: Vec<PickRow>,
-    /// The game played and filmed (`mosim ref play`), from any part's `play/state.json`.
+    /// The game played and filmed (`daichi ref play`), from any part's `play/state.json`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub play: Option<crate::play::PlayState>,
@@ -306,7 +306,7 @@ impl Catalog {
                 link: p.link,
             })
             .collect();
-        let stamp = mosim_engine::util::now_ms();
+        let stamp = daichi_engine::util::now_ms();
         let card = GameCard {
             id: game.id.clone(),
             name: game.name.clone(),
@@ -519,7 +519,7 @@ impl Found {
         let store: BTreeSet<&str> = media.shots.iter().map(String::as_str).collect();
         let files = files_in(&dir);
         for (path, bytes) in files {
-            let inner = mosim_project::fsutil::relative_slash(&dir, &path).unwrap_or_default();
+            let inner = daichi_project::fsutil::relative_slash(&dir, &path).unwrap_or_default();
             let rel = sources::rel(project, &path);
             let ext = path
                 .extension()
@@ -668,7 +668,7 @@ impl Found {
     /// The study's roster, joined with the skeletons tools decoded (by `rig`); a skeleton no
     /// character names is one of its own.
     fn characters(&mut self, project: &Project, parts: &[&Source], roster: &files::Roster) {
-        let rigs: Vec<mosim_engine::anim::ReferenceRig> = mosim_engine::anim::references(project)
+        let rigs: Vec<daichi_engine::anim::ReferenceRig> = daichi_engine::anim::references(project)
             .into_iter()
             .filter(|r| parts.iter().any(|p| p.id == r.source))
             .collect();
@@ -766,7 +766,7 @@ fn files_in(dir: &Path) -> Vec<(std::path::PathBuf, Option<u64>)> {
             let Ok(ft) = e.file_type() else { continue };
             let path = e.path();
             if ft.is_dir() {
-                let inner = mosim_project::fsutil::relative_slash(dir, &path).unwrap_or_default();
+                let inner = daichi_project::fsutil::relative_slash(dir, &path).unwrap_or_default();
                 if !skipped(&inner) {
                     stack.push(path);
                 }

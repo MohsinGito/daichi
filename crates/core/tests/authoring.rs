@@ -5,9 +5,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -16,7 +16,7 @@ async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value
     daemon.dispatch(request).await.map_err(|e| e.message)
 }
 
-const BOB: &str = r#"import { Behavior } from "@mosim/runtime/phaser";
+const BOB: &str = r#"import { Behavior } from "@daichi/runtime/phaser";
 export class Bob extends Behavior<Phaser.GameObjects.Image> {
   static settings = {
     height: { type: "number", default: 10, min: 0, max: 100 },
@@ -34,9 +34,9 @@ export class Level extends Phaser.Scene {
 }
 "#;
 
-/// A game on `@mosim/runtime` (made before doc 29).
+/// A game on `@daichi/runtime` (made before doc 29).
 const ON_RUNTIME: &str =
-    r#"{ "dependencies": { "phaser": "3", "@mosim/runtime": "file:.mosim/runtime" } }"#;
+    r#"{ "dependencies": { "phaser": "3", "@daichi/runtime": "file:.daichi/runtime" } }"#;
 
 async fn open(dir: &Path) -> (Arc<Daemon>, String) {
     open_with(dir, ON_RUNTIME).await
@@ -51,7 +51,7 @@ async fn open_with(dir: &Path, package: &str) -> (Arc<Daemon>, String) {
     std::fs::write(root.join("src/behaviors/Bob.ts"), BOB).unwrap();
     std::fs::write(root.join("src/scenes/Level.ts"), LEVEL).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(

@@ -1,9 +1,9 @@
 /**
  * Retention marks (doc 22): the game says where a new player got to (`step`) and how each level
  * went (`level(id).start()/.fail()/.done()`); sessions, pure play time and runtime errors are
- * recorded without any call. In dev the events go to Mosim over the live link (`forwardRetention`),
+ * recorded without any call. In dev the events go to Daichi over the live link (`forwardRetention`),
  * where they become the game's own funnel. Playtest builds record too and hand events to whatever
- * the game offers (`onEvents`, or the target's `collect` URL); Mosim reads them back through the
+ * the game offers (`onEvents`, or the target's `collect` URL); Daichi reads them back through the
  * game's `retention.events` adapter (doc 22, real players). Production records nothing.
  *
  * Dev and playtest builds also keep quit strips (`onStrip`): the last 30 s before a session ended
@@ -20,14 +20,14 @@ export type { QuitStrip, StripFrame, StripInput, StripMark } from "./strip";
 
 export type RetentionKind = "step" | "level";
 
-/** A step or level id: a literal union once the game includes `.mosim/types/mosim-ids.d.ts`. */
-export type RetentionId<K extends RetentionKind> = MosimIds extends {
+/** A step or level id: a literal union once the game includes `.daichi/types/daichi-ids.d.ts`. */
+export type RetentionId<K extends RetentionKind> = DaichiIds extends {
   [P in K]: infer U extends string;
 }
   ? U
   : string;
 
-/** One thing that happened, as it is stored (`.mosim/local/retention/plays/<player>.jsonl`). */
+/** One thing that happened, as it is stored (`.daichi/local/retention/plays/<player>.jsonl`). */
 export interface RetentionEvent {
   /** Unix ms. */
   t: number;
@@ -77,8 +77,8 @@ export interface RetentionStore {
   remove(key: string): void;
 }
 
-const PLAYER_KEY = "mosim.retention.player";
-const STEPS_KEY = "mosim.retention.steps";
+const PLAYER_KEY = "daichi.retention.player";
+const STEPS_KEY = "daichi.retention.steps";
 /** A frame longer than this is a long frame. */
 export const LONG_FRAME_MS = 200;
 
@@ -175,7 +175,7 @@ export class Retention {
     }
   }
 
-  /** Whether events are recorded (dev, a game Mosim plays). */
+  /** Whether events are recorded (dev, a game Daichi plays). */
   get recording(): boolean {
     return this.options.record;
   }
@@ -316,7 +316,7 @@ export class Retention {
     if (ids[list].size === 0 || ids[list].has(id)) return;
     const kind = list === "steps" ? "step" : "level";
     this.options.warn(
-      `${kind} "${id}" isn't in .mosim/content/retention/${list}.json (add it there, with words)`,
+      `${kind} "${id}" isn't in .daichi/content/retention/${list}.json (add it there, with words)`,
       { code: "retention.missing", ref: `${kind}:${id}`, file: `retention/${list}.json` },
     );
   }

@@ -6,9 +6,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -50,7 +50,7 @@ async fn preview_apply_and_confirm() {
     let game = dir.path().join("game");
     std::fs::create_dir_all(&game).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(
@@ -103,8 +103,8 @@ async fn preview_apply_and_confirm() {
         ],
         "show": ["version"]
     });
-    mosim_build::publish::save(
-        &mosim_project::Project::open(&game).unwrap(),
+    daichi_build::publish::save(
+        &daichi_project::Project::open(&game).unwrap(),
         &serde_json::from_value(pipeline).unwrap(),
     )
     .unwrap();
@@ -139,7 +139,7 @@ async fn preview_apply_and_confirm() {
     let done = until(&daemon, &project, &preview_id, "done").await;
     assert_eq!(done["preview"], true);
     let t: Value = serde_json::from_str(
-        &std::fs::read_to_string(game.join(".mosim/build/targets/web.target.json")).unwrap(),
+        &std::fs::read_to_string(game.join(".daichi/build/targets/web.target.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(
@@ -168,16 +168,16 @@ async fn preview_apply_and_confirm() {
     let finished = until(&daemon, &project, &run_id, "done").await;
     assert_eq!(finished["steps"][2]["status"], "ok", "{finished:#}");
     let t: Value = serde_json::from_str(
-        &std::fs::read_to_string(game.join(".mosim/build/targets/web.target.json")).unwrap(),
+        &std::fs::read_to_string(game.join(".daichi/build/targets/web.target.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(t["identity"]["version"], "0.2.0");
     assert_eq!(t["identity"]["build"], 1);
 
     // Agents reach the daemon through POST /rpc: publishing and accounts are refused there.
-    let app = mosim_core::server::router(
+    let app = daichi_core::server::router(
         Arc::clone(&daemon),
-        &mosim_core::server::ServerOptions::default(),
+        &daichi_core::server::ServerOptions::default(),
     );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -202,7 +202,7 @@ async fn preview_apply_and_confirm() {
             reply["err"]["message"]
                 .as_str()
                 .unwrap()
-                .contains("only Mosim's window"),
+                .contains("only Daichi's window"),
             "{method}: {reply}"
         );
     }

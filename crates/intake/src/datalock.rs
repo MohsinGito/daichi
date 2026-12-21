@@ -1,9 +1,9 @@
 //! Data lock (doc 15): copying a reference's numbers is done by tools, not by the model.
 //!
-//! The study writes a small mapping, `.mosim/reference/<source>/mapping.json`: per data file, a
+//! The study writes a small mapping, `.daichi/reference/<source>/mapping.json`: per data file, a
 //! read-only SQL query over the source's `tables.db` whose column aliases are our field names, plus
-//! the transforms the user asked for, as a short list they can read. Mosim generates the files
-//! from the tables (`mosim ref data`, and again when the study is done), so every number is the
+//! the transforms the user asked for, as a short list they can read. Daichi generates the files
+//! from the tables (`daichi ref data`, and again when the study is done), so every number is the
 //! reference's, and [`verify`] re-runs the mapping and compares the files cell for cell.
 //!
 //! ```json
@@ -18,7 +18,7 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -80,7 +80,7 @@ pub struct Output {
     pub sql: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub transforms: Vec<Transform>,
-    /// "Make it ours" (doc 17): Mosim no longer generates or checks the file, but keeps the query
+    /// "Make it ours" (doc 17): Daichi no longer generates or checks the file, but keeps the query
     /// so the tabs can still show the reference's values behind ours.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ours: bool,
@@ -206,10 +206,10 @@ fn content_path(project: &Project, file: &str) -> Result<PathBuf, String> {
     if file.contains("..") || file.starts_with('/') {
         return Err(format!("{file}: must be inside the content folder"));
     }
-    if mosim_project::classify_content(file).is_none_or(|c| {
+    if daichi_project::classify_content(file).is_none_or(|c| {
         !matches!(
             c.kind,
-            mosim_project::ContentKind::Economy | mosim_project::ContentKind::Curve
+            daichi_project::ContentKind::Economy | daichi_project::ContentKind::Curve
         )
     }) {
         return Err(format!(
@@ -242,7 +242,7 @@ fn render(source_id: &str, file: &str, cols: &[String], rows: &[Map<String, Valu
     let mut doc = Map::new();
     doc.insert(
         "$schema".to_owned(),
-        Value::String(mosim_project::schema::schema_url("economy")),
+        Value::String(daichi_project::schema::schema_url("economy")),
     );
     doc.insert("source".to_owned(), Value::String(source_id.to_owned()));
     doc.insert(
@@ -286,7 +286,7 @@ pub fn apply(project: &Project, area: Option<&str>) -> (Vec<String>, Vec<String>
                 match write_output(project, &id, &dir, out) {
                     Ok(file) => written.push(file),
                     Err(e) => problems.push(format!(
-                        ".mosim/reference/{id}/mapping.json {}: {e}",
+                        ".daichi/reference/{id}/mapping.json {}: {e}",
                         out.file
                     )),
                 }
@@ -346,7 +346,7 @@ fn first_difference(rel: &str, now: &str, expect: &str) -> String {
     )
 }
 
-/// A data file Mosim generates from a reference, as the Economy and Progression tabs show it
+/// A data file Daichi generates from a reference, as the Economy and Progression tabs show it
 /// (doc 17): edits to it become transforms on the mapping, or it is made ours.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

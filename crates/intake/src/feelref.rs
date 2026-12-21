@@ -1,10 +1,10 @@
 //! The Feel reference (doc 15, "Feel: from presets to a reference"): a reference game's moments
-//! with **measured** timings and its quality bar, in `.mosim/content/feel/reference.json`.
+//! with **measured** timings and its quality bar, in `.daichi/content/feel/reference.json`.
 //!
 //! Timings come from tools: decoded animation clips (`raw/report.json` clips) and the timed
 //! changes between video keyframes (`media/feel.csv`), named by the vision read
 //! (`reads/moments.json`). The Feel lock session only writes the mapping,
-//! `.mosim/reference/<source>/feel-map.json`:
+//! `.daichi/reference/<source>/feel-map.json`:
 //!
 //! ```json
 //! { "moments": [ { "ref": "UIDialog_Show", "id": "popup.open", "ours": "popup.open" },
@@ -12,14 +12,14 @@
 //!   "bar": { "vfx_density": "high on skills, low on taps" } }
 //! ```
 //!
-//! Mosim looks every `ref` up in the measurements, writes `feel/reference.json`, and for moments
+//! Daichi looks every `ref` up in the measurements, writes `feel/reference.json`, and for moments
 //! with `ours` writes `feel/<ours>.feel.json` with the measured timing and curve (0 extra tokens).
 //! Decided feel files that already exist are left alone unless the area is "copy exactly".
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -169,7 +169,7 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
         let map: FeelMap = match fsutil::read_json(&path) {
             Ok(m) => m,
             Err(e) => {
-                problems.push(format!(".mosim/reference/{}/feel-map.json: {e}", s.id));
+                problems.push(format!(".daichi/reference/{}/feel-map.json: {e}", s.id));
                 continue;
             }
         };
@@ -179,7 +179,7 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
         for m in map.moments {
             let Some(x) = lookup(&measured, &m.reference) else {
                 problems.push(format!(
-                    ".mosim/reference/{}/feel-map.json {}: `{}` is not a measured clip or video change (see the source's feel digest and media/feel.csv)",
+                    ".daichi/reference/{}/feel-map.json {}: `{}` is not a measured clip or video change (see the source's feel digest and media/feel.csv)",
                     s.id, m.id, m.reference
                 ));
                 continue;
@@ -199,7 +199,7 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
             }
             moments.push(row);
             if let Some(ours) = &m.ours {
-                if !mosim_project::content::is_valid_id(ours) {
+                if !daichi_project::content::is_valid_id(ours) {
                     problems.push(format!(
                         "feel-map {}: `{ours}` is not a valid moment id",
                         m.id
@@ -222,7 +222,7 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
                     }
                 }
                 let feel = json!({
-                    "$schema": mosim_project::schema::schema_url("feel"),
+                    "$schema": daichi_project::schema::schema_url("feel"),
                     "id": ours,
                     "moment": ours,
                     "duration": x.duration,
@@ -239,7 +239,7 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
         return (written, problems);
     }
     let reference = json!({
-        "$schema": mosim_project::schema::schema_url("feel-reference"),
+        "$schema": daichi_project::schema::schema_url("feel-reference"),
         "source": from.join(", "),
         "moments": moments,
         "bar": bar,

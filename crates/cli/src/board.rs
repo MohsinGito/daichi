@@ -1,10 +1,10 @@
-//! `mosim board status|check|add|place`: a board for the agent that reads and draws it: a
+//! `daichi board status|check|add|place`: a board for the agent that reads and draws it: a
 //! release's plan board (by its id), the design board (`design`) or a session's board (by the
 //! session id).
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::board::{self, check, read};
+use daichi_engine::board::{self, check, read};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 
@@ -103,7 +103,7 @@ pub fn cmd_board(args: &ProjectArgs, command: &BoardCommand) -> Result<bool> {
                 print_json(&b)?;
             } else {
                 // What changed is kept per reader: the session running this, else one shared record.
-                let reader = std::env::var("MOSIM_SESSION").unwrap_or_else(|_| "agent".to_owned());
+                let reader = std::env::var("DAICHI_SESSION").unwrap_or_else(|_| "agent".to_owned());
                 print!(
                     "{}",
                     read::read(

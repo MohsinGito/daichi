@@ -17,7 +17,7 @@ interface Preferences {
   set: (patch: Partial<Omit<Preferences, "set">>) => void;
 }
 
-const KEY = "mosim.preferences";
+const KEY = "daichi.preferences";
 
 /** Bumped when a default changes; older saves drop the values that were only the old default. */
 const VERSION = 2;
@@ -101,5 +101,5 @@ export function applyPreferences(
   const css = getComputedStyle(root);
   const chrome = css.getPropertyValue("--chrome").trim();
   const muted = css.getPropertyValue("--muted").trim();
-  if (chrome && muted) void window.mosim?.setTitleBar(chrome, muted).catch(() => {});
+  if (chrome && muted) void window.daichi?.setTitleBar(chrome, muted).catch(() => {});
 }

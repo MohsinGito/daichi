@@ -1,7 +1,7 @@
 //! Where an exported video goes (plan `studio-video`, Phase 5). Each destination is a plugin: one
 //! file describing the place's rules (sizes, frame rate, length, file size, sound) and the quality
-//! Mosim exports it at, plus one line in [`all`]. Rules a place publishes carry its page in
-//! `source`; settings that are Mosim's own choice say so in their doc comments.
+//! Daichi exports it at, plus one line in [`all`]. Rules a place publishes carry its page in
+//! `source`; settings that are Daichi's own choice say so in their doc comments.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -79,7 +79,7 @@ pub struct Bitrate {
     pub high: u32,
 }
 
-/// The loudness Mosim evens social and store videos to. Mosim's own setting (it is the level the
+/// The loudness Daichi evens social and store videos to. Daichi's own setting (it is the level the
 /// big video sites play at), not a rule any of them publishes as a requirement.
 pub const EVEN_LOUDNESS: f64 = -14.0;
 

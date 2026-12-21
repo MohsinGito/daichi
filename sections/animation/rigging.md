@@ -1,10 +1,10 @@
 # Rigging with the rig kit
 
-The plan format for `mosim rig` and the image prompts that worked.
+The plan format for `daichi rig` and the image prompts that worked.
 
 ## The commands
 
-`mosim rig regions` numbers the master's regions; `cut` cuts the plan's pieces along its lines; `spikes` finds
+`daichi rig regions` numbers the master's regions; `cut` cuts the plan's pieces along its lines; `spikes` finds
 the points of a cut piece (mane, crest) as strokes for the plan; `compose` stacks every piece into the
 character; `build` writes joints, meshes and foot handles from the plan (moves are move files, written after). Its pictures are the
 newest ones: the layers as they are now (the scene stays), unless `cut`/`compose` made pieces after
@@ -43,7 +43,7 @@ that follow each part; `compare` picks the closer of two tries; `inventory` show
 }
 ```
 
-**Pieces.** Guides for the cut: `regions` (numbers from `mosim rig regions`), `strokes` (polylines along the piece,
+**Pieces.** Guides for the cut: `regions` (numbers from `daichi rig regions`), `strokes` (polylines along the piece,
 the best guide for long things), `seeds` (points inside). A piece with `"from": "drawn"` is not cut: its
 guides, `outline` or `box` only tell the tools where it shows. `build` takes its picture from the scene (the
 skill's "Painting parts"). `compose`, stacking it with cut pieces, takes `rig/drawn/<piece>.png`, a
@@ -82,7 +82,7 @@ These are for cutting a new painting into a rig. A new look on a rig that alread
 the skill's "New look on an existing rig".
 
 Use `master.png` as a reference and say which parts you need. For a separate art agent attach it with
-`mosim art new … --ref`.
+`daichi art new … --ref`.
 
 **All the parts on one sheet** (the master attached; this made the cleanest joints):
 
@@ -102,7 +102,7 @@ A first try may come back with blurry or fringed open ends; a redraw that names 
 > face, jewellery, …] exactly as they are. Transparent background (real alpha, no green or other backdrop). Make
 > two independent tries.
 
-`mosim rig compare` picks the closer try; it goes in `rig/drawn/body.png` at the master's size.
+`daichi rig compare` picks the closer try; it goes in `rig/drawn/body.png` at the master's size.
 
 **Hidden part of a cut piece**: the piece on white with its hidden part in bright green, "paint only the green as
 the plain continuation of this piece's own surface; never another body part; no outlines inside the green". Use

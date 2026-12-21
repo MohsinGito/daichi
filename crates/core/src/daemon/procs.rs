@@ -37,14 +37,14 @@ pub enum ProcStatus {
 pub struct ProcInfo {
     pub name: String,
     pub cmd: String,
-    /// The port this run uses: the one Mosim gave it while running (another when the
+    /// The port this run uses: the one Daichi gave it while running (another when the
     /// project's was taken), else the project's.
     pub port: Option<u16>,
     pub status: ProcStatus,
     pub pid: Option<u32>,
     pub started: Option<f64>,
     pub exit_code: Option<i32>,
-    /// Something answers on `port` (this process, or one started outside Mosim when this one
+    /// Something answers on `port` (this process, or one started outside Daichi when this one
     /// isn't running).
     pub port_open: bool,
     /// The last lines of output.
@@ -60,7 +60,7 @@ struct Proc {
     lines: VecDeque<String>,
     /// The command it runs (for the ledger).
     cmd: String,
-    /// The port Mosim gave this run.
+    /// The port Daichi gave this run.
     port: Option<u16>,
     /// Bumped on every start, so an old process's exit doesn't overwrite a new one.
     generation: u64,
@@ -89,7 +89,7 @@ struct Started {
 }
 
 /// Kills a process and everything it started.
-pub use mosim_engine::util::kill_tree;
+pub use daichi_engine::util::kill_tree;
 
 /// Reaps the ledger of every daemon in `dir` that is no longer running (other live daemons, like a
 /// browser-mode core beside the app's, keep theirs).
@@ -132,7 +132,7 @@ fn alive(_: u32) -> bool {
 /// counts while it still leads its own group and runs the recorded command, so a reused pid is
 /// never touched.
 fn reap_orphans(ledger: &std::path::Path) {
-    let Ok(started) = mosim_project::fsutil::read_json::<Vec<Started>>(ledger) else {
+    let Ok(started) = daichi_project::fsutil::read_json::<Vec<Started>>(ledger) else {
         return;
     };
     for s in started {
@@ -195,17 +195,17 @@ pub fn own_group(c: &mut tokio::process::Command) {
     let _ = c;
 }
 
-/// How long a stopped run gets to let go of its port before Mosim looks for another.
+/// How long a stopped run gets to let go of its port before Daichi looks for another.
 const RELEASE: Duration = Duration::from_secs(3);
 
-/// Whether nothing listens on `port` and Mosim could listen there.
+/// Whether nothing listens on `port` and Daichi could listen there.
 fn port_free(port: u16) -> bool {
     !port_open(port) && std::net::TcpListener::bind(("127.0.0.1", port)).is_ok()
 }
 
-/// The port a run starts on: the project's when free, else (when the command takes Mosim's
+/// The port a run starts on: the project's when free, else (when the command takes Daichi's
 /// port) the next free one, so several games and stray copies never collide. `taken` are ports
-/// Mosim's other runs hold; `released` waits for a run Mosim just stopped to let go.
+/// Daichi's other runs hold; `released` waits for a run Daichi just stopped to let go.
 fn pick_port(wanted: u16, taken: &[u16], movable: bool, released: bool) -> Result<u16, String> {
     let deadline = std::time::Instant::now() + RELEASE;
     while released && !port_free(wanted) && std::time::Instant::now() < deadline {
@@ -217,7 +217,7 @@ fn pick_port(wanted: u16, taken: &[u16], movable: bool, released: bool) -> Resul
     }
     if !movable {
         return Err(format!(
-            "Port {wanted} is used by something Mosim didn't start, and this command can't move \
+            "Port {wanted} is used by something Daichi didn't start, and this command can't move \
              to another port. Stop it and try again."
         ));
     }
@@ -255,7 +255,7 @@ fn listeners(port: u16) -> Vec<u32> {
     .unwrap_or_default()
 }
 
-/// Stops one process (not its group: a copy started outside Mosim may share a terminal's).
+/// Stops one process (not its group: a copy started outside Daichi may share a terminal's).
 fn kill_one(pid: u32) {
     #[cfg(unix)]
     let _ = std::process::Command::new("kill")
@@ -317,7 +317,7 @@ impl Procs {
                 .map_or(Ok(()), std::fs::create_dir_all)
                 .map_err(anyhow::Error::from)
                 .and_then(|()| {
-                    mosim_project::fsutil::write_json(path, &started).map_err(anyhow::Error::from)
+                    daichi_project::fsutil::write_json(path, &started).map_err(anyhow::Error::from)
                 })
         };
         if let Err(e) = result {
@@ -336,7 +336,7 @@ impl Procs {
     }
 
     /// The state of a project's run commands.
-    pub fn infos(&self, project: &str, config: &mosim_project::ProjectConfig) -> Vec<ProcInfo> {
+    pub fn infos(&self, project: &str, config: &daichi_project::ProjectConfig) -> Vec<ProcInfo> {
         let map = self.map.lock().expect("procs lock poisoned");
         config
             .run
@@ -370,7 +370,7 @@ impl Procs {
             .collect()
     }
 
-    /// The ports Mosim's running processes hold, except `(project, name)`'s own.
+    /// The ports Daichi's running processes hold, except `(project, name)`'s own.
     fn ports_taken(&self, except: &(String, String)) -> Vec<u16> {
         let map = self.map.lock().expect("procs lock poisoned");
         map.iter()
@@ -421,7 +421,7 @@ impl Procs {
 /// How often the port watcher looks.
 const WATCH_EVERY: Duration = Duration::from_secs(2);
 
-/// Notices ports that open or close on their own (a copy started or stopped outside Mosim, a
+/// Notices ports that open or close on their own (a copy started or stopped outside Daichi, a
 /// server that crashed its listener) and republishes those projects' processes.
 pub(crate) fn watch_ports(daemon: &Arc<Daemon>) {
     if tokio::runtime::Handle::try_current().is_err() {
@@ -568,13 +568,13 @@ pub fn strip_ansi(s: &str) -> String {
     out
 }
 
-/// The run command with Mosim's dev link, when it starts Vite (doc 29).
+/// The run command with Daichi's dev link, when it starts Vite (doc 29).
 fn linked_command(
-    game: &mosim_project::Project,
+    game: &daichi_project::Project,
     cmd: &str,
-) -> Option<mosim_engine::runtime_pkg::DevCommand> {
-    match mosim_engine::runtime_pkg::ensure_link(game) {
-        Ok(config) => mosim_engine::runtime_pkg::dev_command(game, cmd, &config),
+) -> Option<daichi_engine::runtime_pkg::DevCommand> {
+    match daichi_engine::runtime_pkg::ensure_link(game) {
+        Ok(config) => daichi_engine::runtime_pkg::dev_command(game, cmd, &config),
         Err(e) => {
             tracing::warn!(error = %e, "could not write the dev link");
             None
@@ -584,14 +584,14 @@ fn linked_command(
 
 /// `node_modules/.bin` first on `PATH` (as package managers do), and the game's own Vite
 /// config when its script names one.
-fn with_link_env(cmd: &mut tokio::process::Command, l: &mosim_engine::runtime_pkg::DevCommand) {
+fn with_link_env(cmd: &mut tokio::process::Command, l: &daichi_engine::runtime_pkg::DevCommand) {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let joined =
         std::env::join_paths(std::iter::once(l.bin.clone()).chain(std::env::split_paths(&path)))
             .unwrap_or(path);
     cmd.env("PATH", joined);
     if let Some(c) = &l.game_config {
-        cmd.env(mosim_engine::runtime_pkg::GAME_CONFIG_ENV, c);
+        cmd.env(daichi_engine::runtime_pkg::GAME_CONFIG_ENV, c);
     }
 }
 
@@ -607,7 +607,7 @@ impl Daemon {
         &self,
         key: &(String, String),
         wanted: u16,
-        linked: &mut Option<mosim_engine::runtime_pkg::DevCommand>,
+        linked: &mut Option<daichi_engine::runtime_pkg::DevCommand>,
         released: bool,
     ) -> RpcResult<u16> {
         let taken = self.procs.ports_taken(key);
@@ -618,7 +618,7 @@ impl Daemon {
                 .map_err(|e| rpc_error(RpcErrorCode::Internal, e.to_string()))?
                 .map_err(|e| rpc_error(RpcErrorCode::Invalid, e))?;
         if let Some(l) = linked {
-            l.cmd = mosim_engine::runtime_pkg::on_port(&l.cmd, port);
+            l.cmd = daichi_engine::runtime_pkg::on_port(&l.cmd, port);
         }
         Ok(port)
     }
@@ -627,11 +627,11 @@ impl Daemon {
     pub(crate) async fn start_proc(self: &Arc<Self>, project: &str, name: &str) -> RpcResult<()> {
         let handle = self.project(project)?;
         let game = handle.project();
-        // The game plays its content with Mosim's runtime copy: bring it up to this Mosim's
+        // The game plays its content with Daichi's runtime copy: bring it up to this Daichi's
         // before the game runs, so the editor and the game speak the same version.
-        let runtime = mosim_engine::runtime_pkg::state(&game);
+        let runtime = daichi_engine::runtime_pkg::state(&game);
         if runtime.wired && runtime.copied && !runtime.current {
-            if let Err(e) = mosim_engine::runtime_pkg::write(&game) {
+            if let Err(e) = daichi_engine::runtime_pkg::write(&game) {
                 tracing::warn!(project, error = %e, "could not update the game's runtime copy");
             }
         }
@@ -644,13 +644,13 @@ impl Daemon {
         })?;
         let key = (project.to_owned(), name.to_owned());
         let released = self.procs.stop(project, name);
-        // A plain game (doc 29) gets Mosim's dev link from Mosim's own Vite config; the game's
+        // A plain game (doc 29) gets Daichi's dev link from Daichi's own Vite config; the game's
         // files stay as they are.
         let mut linked = (!runtime.wired)
             .then(|| linked_command(&game, &run.cmd))
             .flatten();
-        // Mosim hands out the port: the project's, or the next free one when it is taken and the
-        // command takes Mosim's (a linked Vite does). Others keep theirs (`PORT` is a hint).
+        // Daichi hands out the port: the project's, or the next free one when it is taken and the
+        // command takes Daichi's (a linked Vite does). Others keep theirs (`PORT` is a hint).
         let port = match run.port {
             Some(wanted) => Some(self.run_port(&key, wanted, &mut linked, released).await?),
             None => None,
@@ -660,7 +660,7 @@ impl Daemon {
             with_link_env(&mut cmd, l);
         }
         cmd.current_dir(handle.root())
-            .env_remove("MOSIM_TOKEN")
+            .env_remove("DAICHI_TOKEN")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -680,7 +680,7 @@ impl Daemon {
             p.generation += 1;
             p.pid = child.id();
             p.status = ProcStatus::Running;
-            p.started = Some(mosim_engine::sessions::now());
+            p.started = Some(daichi_engine::sessions::now());
             p.exit_code = None;
             p.port = port;
             // What actually runs, so a later daemon recognises it in the ledger.
@@ -690,13 +690,13 @@ impl Daemon {
             p.lines.push_back(format!("$ {}", run.cmd));
             if let Some(l) = &linked {
                 p.lines
-                    .push_back(format!("[mosim] with the dev link: {}", l.cmd));
+                    .push_back(format!("[daichi] with the dev link: {}", l.cmd));
             }
             if let (Some(wanted), Some(port)) = (run.port, port)
                 && wanted != port
             {
                 p.lines.push_back(format!(
-                    "[mosim] port {wanted} is in use, so this run uses {port}"
+                    "[daichi] port {wanted} is in use, so this run uses {port}"
                 ));
             }
             p.generation
@@ -716,7 +716,7 @@ impl Daemon {
         Ok(())
     }
 
-    /// The game's run commands: status, port and last lines of output (`mosim run list`).
+    /// The game's run commands: status, port and last lines of output (`daichi run list`).
     pub(crate) async fn proc_list(
         self: &Arc<Self>,
         params: ProjectRef,
@@ -743,8 +743,8 @@ impl Daemon {
         Ok(Ack { ok: true })
     }
 
-    /// Stops whatever Mosim didn't start that listens on a run command's port, then starts
-    /// Mosim's own.
+    /// Stops whatever Daichi didn't start that listens on a run command's port, then starts
+    /// Daichi's own.
     pub(crate) async fn proc_free(self: &Arc<Self>, params: ProcParams) -> RpcResult<Ack> {
         let handle = self.project(&params.project)?;
         let port = handle
@@ -760,7 +760,7 @@ impl Daemon {
                     tracing::info!(
                         pid,
                         port,
-                        "stopping a process Mosim didn't start on the port"
+                        "stopping a process Daichi didn't start on the port"
                     );
                     kill_one(pid);
                 }
@@ -788,7 +788,7 @@ mod tests {
         let ledger = dir.path().join(format!("{}.json", u32::MAX - 1));
         let live = dir.path().join(format!("{}.json", std::process::id()));
         // Left running: its own group, as `start_proc` makes them.
-        let cmd = "sleep 30 && echo mosim-orphan";
+        let cmd = "sleep 30 && echo daichi-orphan";
         let mut child = shell_command(cmd).spawn().unwrap();
         let pid = child.id().unwrap();
         // A pid that isn't running what the ledger says is left alone.
@@ -796,7 +796,7 @@ mod tests {
             pid: std::process::id(),
             cmd: "not-this-command".into(),
         };
-        mosim_project::fsutil::write_json(
+        daichi_project::fsutil::write_json(
             &ledger,
             &[
                 Started {

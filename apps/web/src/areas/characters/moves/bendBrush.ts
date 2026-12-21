@@ -1,4 +1,10 @@
-import { type BuiltBody, lookVertices, type MeshLook, type Pt, type Rig } from "@mosim/runtime/rig";
+import {
+  type BuiltBody,
+  lookVertices,
+  type MeshLook,
+  type Pt,
+  type Rig,
+} from "@daichi/runtime/rig";
 
 /**
  * Bending a picture inside a move (bend keys, `deforms`): where its mesh points are on this frame,
