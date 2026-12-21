@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use mosim_engine::brief::BriefRequest;
-use mosim_engine::design::journey::{self, Journey, LookMark};
 use mosim_engine::design::{self, DesignState};
 use mosim_engine::sessions::{SessionRecord, SessionStatus};
 use serde::{Deserialize, Serialize};
@@ -47,21 +46,6 @@ pub struct DesignBringParams {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub files: Vec<String>,
-}
-
-/// `design.look`: the user's verdict on a check of the game's page (Looks right, Something's
-/// off), kept in `.mosim/design/looked.json`. No `mark` clears it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, optional_fields)]
-pub struct DesignLookParams {
-    pub project: String,
-    /// The check's key: `<stop>/<check id>`.
-    pub check: String,
-    #[serde(default)]
-    pub mark: Option<LookMark>,
-    /// What's off, in the user's words.
-    #[serde(default)]
-    pub words: Option<String>,
 }
 
 /// The chat item of a design job's session.
@@ -264,29 +248,6 @@ impl Daemon {
             ..SessionSpec::default()
         };
         Box::pin(self.start_session(&params.project, spec)).await
-    }
-
-    /// Keeps the user's verdict on a check; the page shows it at once.
-    pub(crate) async fn design_look(
-        self: &Arc<Self>,
-        params: DesignLookParams,
-    ) -> RpcResult<Journey> {
-        let handle = self.project(&params.project)?;
-        let project = handle.project();
-        let read = Arc::clone(&handle);
-        let page = blocking(move || {
-            journey::look(
-                &project,
-                &params.check,
-                params.mark,
-                params.words.as_deref(),
-            )?;
-            let index = read.index.lock().expect("index lock poisoned");
-            Ok(journey::read(&project, &index)?)
-        })
-        .await?;
-        self.publish_parts(&handle, &["journey"]).await;
-        Ok(page)
     }
 
     /// A design session settled: the board, docs and data it wrote show everywhere.

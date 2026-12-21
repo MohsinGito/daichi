@@ -17,7 +17,6 @@ import type { ExportJob } from "@/generated/ExportJob";
 import type { HandEdits } from "@/generated/HandEdits";
 import type { IntakeState } from "@/generated/IntakeState";
 import type { ItemSummary } from "@/generated/ItemSummary";
-import type { Journey } from "@/generated/Journey";
 import type { MissingReport } from "@/generated/MissingReport";
 import type { PlayableState } from "@/generated/PlayableState";
 import type { ProcInfo } from "@/generated/ProcInfo";
@@ -124,8 +123,6 @@ export const useIntake = () => usePart<IntakeState>("intake");
 export const useStudy = () => usePart<StudyState>("study");
 /** Start › Design: the board, its frames, comments, approvals and sessions (doc 24). */
 export const useDesign = () => usePart<DesignState>("design");
-/** The game's page in Design: the game from start to end, with the user's marks. */
-export const useJourney = () => usePart<Journey>("journey");
 export const useQueue = () => usePart<QueueState>("queue");
 /** Testing: every test run with its tests, what they found and the round going now. */
 export const useTests = () => usePart<TestsState>("tests");

@@ -96,15 +96,16 @@ The rail on the left, top to bottom:
   **Player**: an agent (the study agent itself, or another agent picked there, which plays in rounds of
   10 minutes the study agent coaches, keeping a how-to-play notebook in `play/game-sense.md`), or
   (Direct) a model that reads pictures, at an address the user gives.
-- **Design**: what the game is. **Home** is the game's page: the whole game in the order a player lives it,
-  one chapter per stop, with what is built, being built or only designed, and **checks** for the user (one
-  thing to play, what to look for, **Looks right** or **Something's off**; what is off comes to an agent with
-  their words). An agent writes it in `.mosim/design/page/` (the `mosim-design` skill, `page.md`); `mosim
-  design page` shows it with the user's marks. A game with docs and no page shows **Write my game's page**.
-  Beside Home: **Docs** (every doc in `docs/` as a card, a tab per folder, with search), **Rules** (Pitch, Code, Responsive, Done and any
-  the game adds), the short cards every agent reads, and **The game board**. A new rule is
-  `.mosim/direction/<id>.md` with `rule: true` in its frontmatter and a `# Title`; the user can add one there
-  too. A doc opens in its own tab as a page with its pictures in it, typed on like a Google Doc.
+- **Design**: what the game is, as docs. **Home** shows the **Main design** (`docs/brief.md`: the game on one
+  page, linking the other docs) and **Rules** (Pitch, Code, Responsive, Done and any the game adds: the
+  short cards every agent reads) first, then every doc in `docs/` as a card, a tab per folder, with search and
+  **New doc** (write it, ask an agent, or sketch it on the board first). Each card shows where the doc stands:
+  **Draft**, **Decided** (`status: decided`; the user's **This is it** sets it) or **In the game** (a done
+  feature of a release names it in `docs:`). A doc opens in its own tab as a page with its pictures in it,
+  typed on like a Google Doc; its **Page / Board** switch shows it on the game's one design board instead,
+  zoomed in on the items its `**Board:**` line names (the main design's is the whole board, with **Draw my
+  game**, **This is my game** and **Update the docs**). A new rule is `.mosim/direction/<id>.md` with
+  `rule: true` in its frontmatter and a `# Title`; the user can add one there too.
 - **Directions**: how the game looks, moves and feels: Look, UI, Feel, VFX, Animation and any the game
   adds, each with **Open doc** (top right: its skill exactly as agents get it and its full direction, both
   editable) and its **recipes** as tiles (one per kind of moment or thing, like a hit or the

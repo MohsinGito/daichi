@@ -21,9 +21,10 @@ docs/
 
 `mosim ref checklist` lists the overview files the tabs read, by area.
 
-- A `**Board:** home-screen, shop` line links a doc to the board items it comes from. `status: decided` means
-  the user said this is their game; what the board didn't settle stays `status: draft` and goes in
-  `questions.md`.
+- A `**Board:** home-screen, shop` line links a doc to the board items it comes from: their ids, as
+  `mosim board status design` lists them. Keep it true; the doc's Board view zooms in on those items.
+- `status: decided` means the user said this is their game; what the board didn't settle stays
+  `status: draft` and goes in `questions.md`.
 - The v0.1 mark goes in `brief.md` under `## v0.1 mark`, one line per number:
   `- playtime: 5 · Poki developer guide` (the metric, the target, then its source). Retention shows what
   players did against it.

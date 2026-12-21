@@ -63,9 +63,6 @@ Beside this skill. Open every guide that fits your job before you start; one job
 finish after changing code, Mosim builds the game; if it sends a note that the build failed, fix it and run
 `mosim done` again.
 
-When a task builds something a player can see, add it to its stop on the game's page (`.mosim/design/page/`,
-the `mosim-design` skill's `page.md`) with a check for the user: what to play and what to look for.
-
 ## Handoff
 
 Mosim decides when a session hands off: when your context is too long, its note asks for a handoff and says where

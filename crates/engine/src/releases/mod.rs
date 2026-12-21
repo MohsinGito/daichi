@@ -178,7 +178,7 @@ pub struct Feature {
     pub why: String,
     /// Docs it comes from (`gdd/retention`).
     pub docs: Vec<String>,
-    /// Design board frames it builds (`home, battle`): the Journey shows it under their chapter.
+    /// Design board frames it builds (`home, battle`).
     pub board: Vec<String>,
     /// From its tasks: done when they all are.
     pub status: FeatureStatus,

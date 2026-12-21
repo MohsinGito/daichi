@@ -262,14 +262,6 @@ const BUILTIN_EXTRAS: &[(&str, &str, &str)] = &[
     ),
     (
         "design",
-        "page.md",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/design/page.md"
-        )),
-    ),
-    (
-        "design",
         "questions.md",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),

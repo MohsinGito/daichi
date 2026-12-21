@@ -10,7 +10,6 @@ mod build;
 mod configs;
 mod content;
 mod daemon_client;
-mod design;
 mod device;
 mod generate;
 mod model;
@@ -280,14 +279,6 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Design: the game's page as Mosim draws it (`design page`).
-    Design {
-        #[command(subcommand)]
-        command: design::DesignCommand,
-        #[command(flatten)]
-        project: ProjectArgs,
-    },
-
     /// A release's plan board: what's on it, what changed since its tasks were made, the check, a
     /// mockup drawn to PNG.
     Board {
@@ -516,7 +507,6 @@ fn main() -> Result<()> {
         Command::Run { command, project } => run::cmd_run(&project, command)?,
         Command::Action { command, project } => run::cmd_action(&project, command)?,
         Command::Board { command, project } => board::cmd_board(&project, &command)?,
-        Command::Design { command, project } => design::cmd_design(&project, &command)?,
         Command::Pic { command, project } => pic::cmd_pic(&project, command)?,
         Command::Playable { command, project } => playable::cmd_playable(&project, command)?,
         Command::Video { command, project } => video::cmd_video(&project, command)?,

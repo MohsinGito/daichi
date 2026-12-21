@@ -44,7 +44,7 @@ use crate::daemon::board::{
     BoardMoveParams, BoardSendParams, BoardSent, BoardWriteParams,
 };
 use crate::daemon::configs::{ConfigKnobsForParams, ConfigPresetParams, KnobsFor};
-use crate::daemon::design::{DesignBringParams, DesignLookParams, DesignStartParams};
+use crate::daemon::design::{DesignBringParams, DesignStartParams};
 use crate::daemon::economy::{
     EconomyChangeParams, EconomyFileParams, EconomyFiles, EconomyReference, EconomyWriteParams,
 };
@@ -409,7 +409,6 @@ rpc_table! {
     "design.state" => design_state(ProjectRef) -> mosim_engine::design::DesignState;
     "design.start" => design_start(DesignStartParams) -> mosim_engine::design::DesignState;
     "design.bring" => design_bring(DesignBringParams) -> mosim_engine::sessions::SessionRecord;
-    "design.look" => design_look(DesignLookParams) -> mosim_engine::design::journey::Journey;
     "tests.state" => tests_state(ProjectRef) -> mosim_engine::testing::TestsState;
     "tests.start" => tests_start(TestsStartParams) -> mosim_engine::testing::TestRun;
     "tests.run" => tests_run(TestsRunParams) -> Ack;

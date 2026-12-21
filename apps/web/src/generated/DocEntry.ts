@@ -23,4 +23,9 @@ cover: string | null,
 /**
  * Its opening words, as plain text (a card without a picture shows them).
  */
-intro: string, };
+intro: string, 
+/**
+ * The design board items it comes from (its `**Board:** home-screen, shop` line): its
+ * Board view zooms in on them.
+ */
+board: Array<string>, };

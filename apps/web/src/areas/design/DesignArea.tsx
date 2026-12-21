@@ -1,64 +1,52 @@
 import { type ReactNode, useEffect } from "react";
 import { useDirection, useDocs, useProjectId } from "@/data/project";
 import { AreaHeader, Skeleton } from "@/kit";
-import { BookOpen, FileText, LayoutGrid, ScrollText } from "@/kit/icons";
+import { FileText, ScrollText } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { OpenTabs } from "../shared/OpenTabs";
 import { routeTabs } from "../shared/routeTabs";
-import { DesignBoardView } from "./DesignBoard";
-import { DocPage } from "./DocPage";
-import { Docs } from "./Docs";
-import { parseRoute } from "./model";
-import { Page } from "./Page";
+import { DocView } from "./DocView";
+import { Home } from "./Home";
+import { MAIN, parseRoute } from "./model";
 import { Rules } from "./Rules";
 
-/** Design's open docs, per project (`doc:<id>`), each a tab beside the fixed ones. */
+/** Design's open tabs, per project: a doc (`doc:<id>`, on its page or its board) or the rules. */
 const useDesignTabs = routeTabs("mosim.design.open");
 
-/** Where the home was last left (a stop of the page), to come back to it. */
+/** Where the home was last left (a folder), to come back to it. */
 let lastHome: string[] = [];
 
 /**
- * Design (area `design`): what the game is. Home is the game's page (`#/design`, a stop at
- * `#/design/<stop>`); beside it Docs (`#/design/docs`, a folder at `#/design/docs/<folder>`), Rules (`#/design/rules`) and the game
- * board (`#/design/board`). A doc opens in a tab of its own: `#/design/doc/<doc id>`.
+ * Design (area `design`): what the game is, as docs. Home shows the main design and the rules
+ * first, then every doc as a card. A doc opens in a tab of its own, as its page or its part of
+ * the game's one board; the rules open in a tab too.
  */
 export default function DesignArea() {
   const path = useApp((s) => s.route.path);
   const project = useProjectId();
-  const navigate = useApp((s) => s.navigate);
   const route = parseRoute(path);
   const pathKey = path.join("/");
-  const doc = route.page === "doc" ? route.id : undefined;
-  const home = route.page === "home";
+  const key = route.page === "doc" ? `doc:${route.id}` : route.page === "rules" ? "rules" : null;
   useEffect(() => {
     const p = pathKey ? pathKey.split("/") : [];
-    if (home) lastHome = p;
-    else if (project && doc) useDesignTabs.getState().add(project, { key: `doc:${doc}`, path: p });
-  }, [project, home, doc, pathKey]);
+    if (!key) lastHome = p;
+    else if (project) useDesignTabs.getState().add(project, { key, path: p });
+  }, [project, key, pathKey]);
 
-  if (route.page === "doc") return <DocPage id={route.id} />;
-  if (route.page === "board") return <DesignBoardView />;
-  if (route.page === "home") return <Page stop={route.stop} />;
-  return (
-    <>
-      <DesignTop />
-      {route.page === "docs" ? (
-        <Docs
-          folder={route.folder}
-          onFolder={(f) => navigate("design", f ? ["docs", f] : ["docs"])}
-          onOpen={(id) => navigate("design", ["doc", ...id.split("/")])}
-        />
-      ) : (
+  if (route.page === "doc") return <DocView id={route.id} view={route.view} />;
+  if (route.page === "rules")
+    return (
+      <>
+        <DesignTop />
         <main className="min-h-0 min-w-0 flex-1 overflow-auto">
-          <RulesTab />
+          <RulesPage />
         </main>
-      )}
-    </>
-  );
+      </>
+    );
+  return <Home folder={route.folder} />;
 }
 
-function RulesTab() {
+function RulesPage() {
   const direction = useDirection();
   if (!direction) return <Skeleton lines={6} className="p-8" />;
   return (
@@ -68,20 +56,22 @@ function RulesTab() {
   );
 }
 
-/** Design's top row: Home, Docs, Rules and The game board, then a tab for each doc opened. */
+/** A doc's name in Design: the main design goes by that name. */
+export function useDocTitle(): (id: string) => string {
+  const docs = useDocs();
+  return (id) => (id === MAIN ? "Main design" : (docs?.find((d) => d.id === id)?.title ?? id));
+}
+
+/** Design's top row: Home, then a tab for each doc opened and the rules. */
 export function DesignTop({ actions }: { actions?: ReactNode }) {
   const path = useApp((s) => s.route.path);
   const navigate = useApp((s) => s.navigate);
   const project = useProjectId();
-  const docs = useDocs();
-  const stored = useDesignTabs((s) => (project ? s.open[project] : undefined)) ?? [];
-  const tabs = stored.filter((t) => t.key.startsWith("doc:"));
+  const title = useDocTitle();
+  const tabs = useDesignTabs((s) => (project ? s.open[project] : undefined)) ?? [];
   const route = parseRoute(path);
-  const open = route.page === "doc" ? `doc:${route.id}` : undefined;
-  const label = (key: string) => {
-    const id = key.slice("doc:".length);
-    return docs?.find((d) => d.id === id)?.title ?? id;
-  };
+  const open = route.page === "doc" ? `doc:${route.id}` : route.page === "rules" ? "rules" : null;
+  const label = (key: string) => (key === "rules" ? "Rules" : title(key.slice("doc:".length)));
   const close = (key: string) => {
     if (!project) return;
     const i = tabs.findIndex((t) => t.key === key);
@@ -90,11 +80,6 @@ export function DesignTop({ actions }: { actions?: ReactNode }) {
     const next = tabs[i + 1] ?? tabs[i - 1];
     navigate("design", next && next.key !== key ? next.path : lastHome);
   };
-  const fixed = [
-    { page: "docs", label: "Docs", icon: BookOpen, drag: "file:docs" },
-    { page: "rules", label: "Rules", icon: ScrollText, drag: undefined },
-    { page: "board", label: "The game board", icon: LayoutGrid, drag: "file:.mosim/design/board" },
-  ] as const;
   return (
     <AreaHeader
       tabs={
@@ -102,26 +87,16 @@ export function DesignTop({ actions }: { actions?: ReactNode }) {
           label="Design tabs"
           home={route.page === "home"}
           onHome={() => navigate("design", lastHome)}
-          tabs={[
-            ...fixed.map((f) => ({
-              key: f.page,
-              label: f.label,
-              icon: f.icon,
-              on: route.page === f.page,
-              onClick: () => navigate("design", [f.page]),
-              drag: f.drag,
-            })),
-            ...tabs.map((t) => ({
-              key: t.key,
-              label: label(t.key),
-              title: label(t.key),
-              icon: FileText,
-              on: t.key === open,
-              onClick: () => navigate("design", t.path),
-              onClose: () => close(t.key),
-              drag: t.key,
-            })),
-          ]}
+          tabs={tabs.map((t) => ({
+            key: t.key,
+            label: label(t.key),
+            title: label(t.key),
+            icon: t.key === "rules" ? ScrollText : FileText,
+            on: t.key === open,
+            onClick: () => navigate("design", t.path),
+            onClose: () => close(t.key),
+            drag: t.key === "rules" ? undefined : t.key,
+          }))}
         />
       }
       actions={actions}
