@@ -16,11 +16,14 @@ export interface MeshNow {
   count: number;
 }
 
-/** The piece's mesh as posed now, or null when it has none or shows another picture here. */
+/**
+ * The piece's mesh (or a hit box's corners) as posed now, or null when it has none or shows
+ * another picture here.
+ */
 export function meshNow(rig: Rig, built: BuiltBody, piece: string): MeshNow | null {
   const pi = built.piece(piece);
   const look = pi >= 0 ? rig.lookOf(pi) : null;
-  if (look?.type !== "mesh") return null;
+  if (look?.type !== "mesh" && look?.type !== "box") return null;
   const n = look.count;
   const ex = built.bend(
     piece,
@@ -46,7 +49,9 @@ export function meshNow(rig: Rig, built: BuiltBody, piece: string): MeshNow | nu
     turn[v * 4 + 2] = (px[v * 2 + 1] ?? 0) - (z[1] ?? 0);
     turn[v * 4 + 3] = (py[v * 2 + 1] ?? 0) - (z[1] ?? 0);
   }
-  return { points, turn, triangles: look.triangles, hull: look.hull, count: n };
+  return look.type === "mesh"
+    ? { points, turn, triangles: look.triangles, hull: look.hull, count: n }
+    : { points, turn, triangles: [], hull: n, count: n };
 }
 
 /** How much each point (screen px, x,y each) follows a grab at `at`: 1 there, 0 at `radius`. */

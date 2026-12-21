@@ -1,17 +1,17 @@
 {
   "template": "prop",
-  "canvas": [1024.0, 1024.0],
-  "origin": [512.0, 960.0],
+  "canvas": [1024, 1024],
+  "origin": [512, 960],
   "joints": [
     {
-      "name": "root",
-      "at": [512.0, 960.0]
+      "name": "fx",
+      "at": [512, 960]
     },
     {
-      "name": "hip",
-      "parent": "root",
-      "at": [512.0, 944.0],
-      "tip": [512.0, 160.0]
+      "name": "fx_fire",
+      "parent": "fx",
+      "at": [512, 944],
+      "tip": [512, 160]
     }
   ],
   "stance": {},
@@ -19,7 +19,7 @@
     {
       "name": "flame",
       "image": "parts/flame.png",
-      "joint": "hip"
+      "joint": "fx_fire"
     }
   ],
   "dangles": []

@@ -6,95 +6,113 @@
   "joints": [
     {
       "name": "root",
+      "color": "#c4bccf",
       "at": [0, 0]
     },
     {
       "name": "hip",
+      "color": "#c4bccf",
       "parent": "root",
       "at": [0, 0.47]
     },
     {
       "name": "chest",
+      "color": "#c4bccf",
       "parent": "hip",
       "at": [0, 0.6]
     },
     {
       "name": "neck",
+      "color": "#c4bccf",
       "parent": "chest",
       "at": [0, 0.76]
     },
     {
       "name": "head",
+      "color": "#f2c94c",
       "parent": "neck",
       "at": [0.01, 0.8],
       "tip": [0.01, 1]
     },
     {
       "name": "shoulder.l",
+      "color": "#5aa2ff",
       "parent": "chest",
       "at": [-0.07, 0.73]
     },
     {
       "name": "elbow.l",
+      "color": "#5aa2ff",
       "parent": "shoulder.l",
       "at": [-0.1, 0.59]
     },
     {
       "name": "hand.l",
+      "color": "#5aa2ff",
       "parent": "elbow.l",
       "at": [-0.12, 0.46],
       "tip": [-0.125, 0.41]
     },
     {
       "name": "shoulder.r",
+      "color": "#ff8a4c",
       "parent": "chest",
       "at": [0.07, 0.73]
     },
     {
       "name": "elbow.r",
+      "color": "#ff8a4c",
       "parent": "shoulder.r",
       "at": [0.1, 0.59]
     },
     {
       "name": "hand.r",
+      "color": "#ff8a4c",
       "parent": "elbow.r",
       "at": [0.12, 0.46],
       "tip": [0.125, 0.41]
     },
     {
       "name": "weapon.r",
+      "color": "#ff8a4c",
       "parent": "hand.r",
       "at": [0.125, 0.44],
       "tip": [0.13, 0.82]
     },
     {
       "name": "thigh.l",
+      "color": "#5aa2ff",
       "parent": "hip",
       "at": [-0.05, 0.45]
     },
     {
       "name": "knee.l",
+      "color": "#5aa2ff",
       "parent": "thigh.l",
       "at": [-0.055, 0.26]
     },
     {
       "name": "foot.l",
+      "color": "#5aa2ff",
       "parent": "knee.l",
       "at": [-0.06, 0.05],
       "tip": [0, 0.01]
     },
     {
       "name": "thigh.r",
+      "color": "#ff8a4c",
       "parent": "hip",
       "at": [0.05, 0.45]
     },
     {
       "name": "knee.r",
+      "color": "#ff8a4c",
       "parent": "thigh.r",
       "at": [0.055, 0.26]
     },
     {
       "name": "foot.r",
+      "color": "#ff8a4c",
       "parent": "knee.r",
       "at": [0.06, 0.05],
       "tip": [0.12, 0.01]

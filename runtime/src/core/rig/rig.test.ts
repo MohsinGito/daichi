@@ -11,6 +11,7 @@ import {
   drawList,
   feelTiming,
   fromSpineJson,
+  hitBoxes,
   keysOf,
   lookVertices,
   type MeshLook,
@@ -409,6 +410,41 @@ describe("body, solver and moves", () => {
     expect(far.notes.join(" ")).toMatch(/hand\.r out of reach/);
   });
 
+  it("a rest pose's size and slant reach the setup pose", () => {
+    const body = plainBody();
+    body.stance = { ...body.stance, head: { scaleX: 1.5, shearY: 10 } };
+    const built = buildBody(body);
+    const head = built.rig.joints[built.joint("head")];
+    expect(head?.scaleX).toBe(1.5);
+    expect(head?.scaleY).toBe(1);
+    expect(head?.shearY).toBe(10);
+  });
+
+  it("a handle can bend the other way, and keeps its live options", () => {
+    const plain = new Poser(buildBody(plainBody()), t);
+    const body: BodyFile = {
+      ...plainBody(),
+      handles: [
+        {
+          name: "hand.r",
+          joint: "hand.r",
+          chain: ["shoulder.r", "elbow.r"],
+          flip: true,
+          live: true,
+          mix: 0.5,
+          softness: 4,
+          stretch: true,
+        },
+      ],
+    };
+    const built = buildBody(body);
+    const flipped = new Poser(built, t);
+    const bend = (p: Poser) => p.handles.find((h) => h.name === "hand.r")?.bend;
+    expect(bend(flipped)).toBe(-(bend(plain) ?? 0));
+    const reach = built.rig.reaches.find((r) => r.name === "hand.r");
+    expect(reach).toMatchObject({ strength: 0.5, softness: 4, stretch: true, compress: false });
+  });
+
   it("bakes every library move without sliding pinned feet", () => {
     const built = buildBody(plainBody());
     const poser = new Poser(built, t);
@@ -479,6 +515,78 @@ describe("body, solver and moves", () => {
     expect((half[0] ?? 0) - (start[0] ?? 0)).toBeCloseTo(4, 1);
     expect((end[7] ?? 0) - (start[7] ?? 0)).toBeCloseTo(6, 1);
     expect((end[2] ?? 0) - (start[2] ?? 0)).toBeCloseTo(0, 1);
+  });
+
+  it("a piece that uses another's mesh bakes with that mesh and its own picture", () => {
+    const body = humanoid();
+    const [x, y] = body.joints.find((j) => j.name === "chest")?.at ?? [0, 0];
+    const square = [x - 10, y - 10, x + 10, y - 10, x + 10, y + 10, x - 10, y + 10];
+    const mesh = {
+      vertices: square,
+      triangles: [0, 1, 2, 0, 2, 3],
+      hull: 4,
+      weights: [0, 1, 2, 3].map(() => [["chest", 1]] as [string, number][]),
+    };
+    body.pieces = [
+      { name: "shirt", image: "shirt", joint: "chest", mesh },
+      { name: "coat", image: "coat", joint: "chest", meshOf: "shirt" },
+      { name: "badge", image: "badge", joint: "chest", meshOf: "nobody" },
+    ];
+    const built = buildBody(body);
+    const look = (name: string) => {
+      const looks = built.rig.outfits[0]?.looks.get(built.piece(name));
+      return looks?.get(name);
+    };
+    const coat = look("coat") as MeshLook;
+    expect(coat.type).toBe("mesh");
+    expect(coat.image).toBe("coat");
+    expect(coat.triangles).toEqual(mesh.triangles);
+    expect(coat.uvs).toEqual((look("shirt") as MeshLook).uvs);
+    // A shared mesh that isn't there: it moves stiff with its joint.
+    expect(look("badge")?.type).toBe("region");
+  });
+
+  it("bend keys move a hit box's points inside a move", () => {
+    const body = humanoid();
+    const [x, y] = body.joints.find((j) => j.name === "chest")?.at ?? [0, 0];
+    body.hitboxes = [
+      {
+        name: "hurt",
+        joint: "chest",
+        polygon: [
+          [x - 10, y - 10],
+          [x + 10, y - 10],
+          [x, y + 10],
+        ],
+      },
+    ];
+    const built = buildBody(body);
+    const move: MoveFile = {
+      name: "reach",
+      kind: "action",
+      length: 10,
+      poses: [{ at: 0 }, { at: 10 }],
+      deforms: {
+        hurt: [
+          [0, [0, 0, 0, 0, 0, 0]],
+          [10, [0, 0, 12, 0, 0, -4]],
+        ],
+      },
+    };
+    const baked = bakeMove(new Poser(built, template("humanoid")), move);
+    const rig = new Rig(built.rig);
+    const at = (t: number) => {
+      rig.pose();
+      applyClip(rig, baked.clip, t);
+      rig.update(0, "off");
+      return hitBoxes(rig).find((h) => h.name === "hurt")?.polygon ?? new Float32Array(6);
+    };
+    const start = at(0);
+    const end = at(10 / 30);
+    expect((end[2] ?? 0) - (start[2] ?? 0)).toBeCloseTo(12, 1);
+    // Canvas y down is rig y up.
+    expect((end[5] ?? 0) - (start[5] ?? 0)).toBeCloseTo(4, 1);
+    expect((end[0] ?? 0) - (start[0] ?? 0)).toBeCloseTo(0, 1);
   });
 
   it("loops meet themselves and feel sliders retime", () => {

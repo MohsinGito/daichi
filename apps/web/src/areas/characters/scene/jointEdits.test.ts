@@ -1,12 +1,14 @@
 import type { BodyFile, MoveFile, Template } from "@mosim/runtime/rig";
 import { describe, expect, it } from "vitest";
 import {
+  addJoint,
   deleteJoint,
   duplicateJoint,
   jointName,
   moveTip,
   type Rigging,
   renameJoint,
+  renameMatches,
   setParent,
   splitJoint,
 } from "./jointEdits";
@@ -149,36 +151,60 @@ describe("renameJoint", () => {
   });
 });
 
+describe("renameMatches", () => {
+  it("swaps a word in every joint name, everywhere", () => {
+    const { rigging: r, renamed } = renameMatches(rig(), ".r", "_right", template);
+    expect(renamed).toEqual([
+      ["arm.r", "arm_right"],
+      ["hand.r", "hand_right"],
+    ]);
+    expect(r.body.joints.find((j) => j.name === "hand_right")?.parent).toBe("arm_right");
+    expect(r.body.stance).toEqual({ arm_right: { rotate: 10 } });
+    expect(renameMatches(rig(), "nothing", "x").renamed).toEqual([]);
+  });
+});
+
 describe("deleteJoint", () => {
-  it("hands its children, pieces and weights to its parent, and drops its keys", () => {
+  it("deletes the joint and everything under it, like Spine", () => {
     const r = deleteJoint(rig(), "arm.r", template);
     if (typeof r === "string") throw new Error(r);
     const b = r.body;
-    expect(b.joints.map((j) => j.name)).toEqual(["root", "hip", "hand.r", "tail"]);
-    expect(b.joints.find((j) => j.name === "hand.r")?.parent).toBe("hip");
+    expect(b.joints.map((j) => j.name)).toEqual(["root", "hip", "tail"]);
     expect(b.stance).toEqual({});
-    const arm = b.pieces.find((p) => p.name === "arm");
-    expect(arm?.joint).toBe("hip");
-    expect(arm?.bones).toEqual(["hip", "hand.r"]);
-    expect(arm?.mesh?.weights[1]).toEqual([
-      ["hip", 0.5],
-      ["hand.r", 0.5],
-    ]);
+    expect(b.pieces.map((p) => p.name)).toEqual(["torso"]);
+    expect(r.scene?.pieces.map((p) => p.name)).toEqual(["torso"]);
+    expect(b.points).toEqual([]);
+    expect(b.follows).toEqual([]);
     const m = r.moves.wave;
     expect(m?.curves).toEqual({ hip: { x: [[0, 1]] } });
     expect(m?.offsets).toEqual({});
-    expect(m?.mask).toEqual(["hand.r"]);
-    expect(m?.poses[0]).not.toHaveProperty("arm.r");
-    expect(r.scene?.pieces.find((p) => p.name === "arm")?.joint).toBe("hip");
+    expect(m?.mask).toEqual([]);
+    expect(m?.poses[0]).toEqual({ at: 0 });
+    expect(m?.beats?.[0]?.on).toBe("hip");
   });
 
-  it("lets the first child take the root's place", () => {
-    const r = deleteJoint(rig(), "root");
+  it("drops the keys of the pieces that went with it", () => {
+    const keyed = rig();
+    keyed.moves.wave = {
+      ...move(),
+      looks: { hand: [[0, null]], torso: [[0, null]] },
+      colors: { arm: [[0, "#ff0000ff"]] },
+      order: [{ at: 0, front: ["hand", "torso"], above: { arm: "torso" } }],
+    };
+    const r = deleteJoint(keyed, "arm.r", template);
     if (typeof r === "string") throw new Error(r);
-    expect(r.body.joints[0]).toEqual({ name: "hip", at: [50, 80] });
+    const m = r.moves.wave;
+    expect(m?.looks).toEqual({ torso: [[0, null]] });
+    expect(m?.colors).toEqual({});
+    expect(m?.order).toEqual([{ at: 0, front: ["torso"], above: {} }]);
+    // A move with nothing of theirs stays the same file.
+    const plain = deleteJoint(rig(), "tail", template);
+    if (typeof plain === "string") throw new Error(plain);
+    expect(Object.keys(plain.moves.wave?.curves ?? {})).toEqual(["arm.r", "hip"]);
   });
 
-  it("keeps the last joint", () => {
+  it("keeps a joint: the root with everything under it can't go", () => {
+    expect(typeof deleteJoint(rig(), "root")).toBe("string");
     const one: Rigging = {
       body: { template: "prop", joints: [{ name: "root", at: [0, 0] }], pieces: [] },
       scene: null,
@@ -268,5 +294,21 @@ describe("splitJoint", () => {
       pieces: [],
     };
     expect(typeof splitJoint(b, "root", 3)).toBe("string");
+  });
+});
+
+describe("bone colours", () => {
+  it("a new joint and a split take their parent's colour", () => {
+    const b = body();
+    b.joints = b.joints.map((j) => (j.name === "arm.r" ? { ...j, color: "#ff8a4c" } : j));
+    const added = addJoint(b, { name: "finger", parent: "arm.r", at: [85, 60] });
+    expect(added.joints.at(-1)?.color).toBe("#ff8a4c");
+    expect(
+      addJoint(b, { name: "x", parent: "hip", at: [0, 0] }).joints.at(-1)?.color,
+    ).toBeUndefined();
+    const split = splitJoint(b, "arm.r", 3);
+    if (typeof split === "string") throw new Error(split);
+    for (const n of split.added)
+      expect(split.body.joints.find((j) => j.name === n)?.color).toBe("#ff8a4c");
   });
 });

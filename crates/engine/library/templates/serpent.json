@@ -4,15 +4,21 @@
   "about": "A head on a chain of segments (snakes, worms, eels, dragons on the ground); facing right.",
   "unit": 100,
   "joints": [
-    { "name": "root", "at": [0, 0] },
-    { "name": "hip", "parent": "root", "at": [-0.6, 0.12] },
-    { "name": "seg.1", "parent": "hip", "at": [-0.4, 0.14] },
-    { "name": "seg.2", "parent": "seg.1", "at": [-0.2, 0.16] },
-    { "name": "seg.3", "parent": "seg.2", "at": [0, 0.2] },
-    { "name": "seg.4", "parent": "seg.3", "at": [0.2, 0.32] },
-    { "name": "chest", "parent": "seg.4", "at": [0.32, 0.55] },
-    { "name": "head", "parent": "chest", "at": [0.4, 0.8], "tip": [0.62, 0.82] },
-    { "name": "jaw", "parent": "head", "at": [0.46, 0.74], "tip": [0.62, 0.72] }
+    { "name": "root", "color": "#c4bccf", "at": [0, 0] },
+    { "name": "hip", "color": "#c4bccf", "parent": "root", "at": [-0.6, 0.12] },
+    { "name": "seg.1", "color": "#c4bccf", "parent": "hip", "at": [-0.4, 0.14] },
+    { "name": "seg.2", "color": "#c4bccf", "parent": "seg.1", "at": [-0.2, 0.16] },
+    { "name": "seg.3", "color": "#c4bccf", "parent": "seg.2", "at": [0, 0.2] },
+    { "name": "seg.4", "color": "#c4bccf", "parent": "seg.3", "at": [0.2, 0.32] },
+    { "name": "chest", "color": "#c4bccf", "parent": "seg.4", "at": [0.32, 0.55] },
+    {
+      "name": "head",
+      "color": "#f2c94c",
+      "parent": "chest",
+      "at": [0.4, 0.8],
+      "tip": [0.62, 0.82]
+    },
+    { "name": "jaw", "color": "#f2c94c", "parent": "head", "at": [0.46, 0.74], "tip": [0.62, 0.72] }
   ],
   "handles": [
     { "name": "hip", "joint": "hip", "body": true },

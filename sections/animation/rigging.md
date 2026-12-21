@@ -7,7 +7,7 @@ The plan format for `mosim rig` and the image prompts that worked.
 `mosim rig regions` numbers the master's regions; `cut` cuts the plan's pieces along its lines; `spikes` finds
 the points of a cut piece (mane, crest) as strokes for the plan; `compose` stacks every piece into the
 character; `build` writes joints, meshes and foot handles from the plan (moves are move files, written after). Its pictures are the
-newest ones: Build's pieces as they are now (the scene stays), unless `cut`/`compose` made pieces after
+newest ones: the layers as they are now (the scene stays), unless `cut`/`compose` made pieces after
 it. The body starts over from the plan: added looks stay, other body.json edits (weights, handles) go; `film` renders every frame of a move; `audit` makes close-ups
 that follow each part; `compare` picks the closer of two tries; `inventory` shows what moves in a reference move.
 
@@ -69,6 +69,9 @@ It is free: keyed legs play as keyed, and a pose that wants the foot planted say
 `origin` (the feet) defaults to the middle of the art's lowest pixels, so set it for a floating or long-tailed
 character (the spot under its body where the game stands it); `mesh_step` (px between mesh points, 26) and
 `falloff` (px, smaller is stiffer between joints) shape the meshes.
+In `body.json` a joint's `color` (`#rrggbb`) is its bone's colour on the editor's canvas (new joints take their
+parent's); the game never draws it. A piece's `meshOf` (another piece's name, in place of its `mesh`) bends it
+with that piece's mesh and weights, only the picture differing: the same arm in another outfit.
 
 **Piece joints.** `joints` lists joint or chain names (a chain name means all its joints). A split half
 (`<piece>_back`) uses its piece's joints.

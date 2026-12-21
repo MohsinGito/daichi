@@ -169,12 +169,13 @@ export class LiveRig {
   /**
    * Points a handle (a reach, by name) at a world point (rig space: pixels, y up, feet at 0, 0)
    * every frame until released: a gun at the mouse, a head at a target. `mix` 0..1 is how far
-   * the handle wins over the move. False when the rig has no such handle.
+   * the handle wins over the move (default: the handle's strength). False when the rig has no
+   * such handle.
    */
-  aim(handle: string, x: number, y: number, mix = 1): boolean {
+  aim(handle: string, x: number, y: number, mix?: number): boolean {
     const r = this.rig.reachIndex(handle);
     if (r < 0) return false;
-    this.aims.set(r, { x, y, mix });
+    this.aims.set(r, { x, y, mix: mix ?? this.rig.data.reaches[r]?.strength ?? 1 });
     return true;
   }
 

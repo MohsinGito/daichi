@@ -1,4 +1,4 @@
-import { type BodyFile, type BodyMesh, type MoveFile, meshJoints } from "@mosim/runtime/rig";
+import { type BodyFile, type BodyMesh, meshJoints } from "@mosim/runtime/rig";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { boxIn, Commentable, placeWords, type Surface, whereOn } from "@/comments";
@@ -19,10 +19,10 @@ import {
   Input,
   Menu,
   type MenuItem,
+  Resizable,
   SearchInput,
-  Segmented,
-  Select,
   Skeleton,
+  Tooltip,
   VirtualList,
 } from "@/kit";
 import {
@@ -37,6 +37,7 @@ import {
   Plus,
   RotateCw,
   Sparkles,
+  SquareDashed,
   Trash2,
 } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
@@ -50,21 +51,21 @@ import {
   CanvasViewport,
   typing,
 } from "../../shared/canvas/CanvasViewport";
+import { type CharacterMode, ListSection, ModeSwitch, useSection } from "../animate/Studio";
 import { partName as jointWords } from "../animate/words";
 import { CharacterBar, WithBar } from "../bar";
-import {
-  adoptDraft,
-  type DraftEdit,
-  draftNow,
-  recordTogether,
-  useDraft,
-  useDraftsUndo,
-  usePending,
-} from "../drafts";
-import { useWornOutfit } from "../outfits/worn";
-import { useLibrary } from "../rig/assets";
+import { useDraft, useDraftsUndo, usePending } from "../drafts";
+import { OutfitPicker } from "../outfits/OutfitPicker";
+import { useWornOutfits, wornIn } from "../outfits/worn";
+import { PickPath, ViewSwitches } from "../rig/CanvasView";
 import { useBodyEdits } from "../rig/useBody";
-import { BendBar, BendOverlay, type BendView, type WeightBrush } from "./Bend";
+import {
+  BendBar,
+  BendOverlay,
+  type BendView,
+  type OutlineSettings,
+  type WeightBrush,
+} from "./Bend";
 import { pixelAt } from "./eyedropper";
 import { JointInspector, JointsOverlay, type RigTool, Standing } from "./Joints";
 import {
@@ -72,33 +73,47 @@ import {
   copyPicture,
   JointTree,
   type JointTreeEdits,
+  PicturePreview,
   PicturesTray,
   RenameField,
   uploadPictures,
 } from "./JointTree";
-import {
-  addJoint,
-  attachPieces,
-  deleteJoint,
-  duplicateJoint,
-  jointName,
-  moveTip,
-  type Rigging,
-  renameJoint,
-  setParent,
-  splitJoint,
-  subtree,
-} from "./jointEdits";
-import { useJointView } from "./jointView";
+import { addJoint, attachPieces, jointName, moveTip, type Rigging, subtree } from "./jointEdits";
+import { litPiece, useJointView, useLitPiece } from "./jointView";
 import {
   bendJoints,
+  boneSegments,
   clearMesh,
+  fillBends,
+  meshSource,
+  meshSources,
   pointCount,
   removePoints,
   setBendJoints,
+  setMeshOf,
   withMesh,
+  withOutline,
 } from "./meshEdits";
-import { CanvasInspector, LayersInspector, PieceInspector, SceneInspector } from "./SceneInspector";
+import { type Drawing, OthersOverlay } from "./OthersOverlay";
+import {
+  addOther,
+  cutBy,
+  type OtherChange,
+  type OtherKind,
+  othersOf,
+  removeOther,
+  renameOther,
+  updateOther,
+} from "./others";
+import { useQuickPicks } from "./quickPicks";
+import {
+  CanvasInspector,
+  type LayerActions,
+  LayersInspector,
+  OtherInspector,
+  PieceInspector,
+  SceneInspector,
+} from "./SceneInspector";
 import {
   type BrushSettings,
   type BrushTool,
@@ -108,7 +123,6 @@ import {
   type PaintControl,
   ScenePaint,
 } from "./ScenePaint";
-
 import { SceneTools, ToolPalette } from "./SceneTools";
 import {
   BLENDS,
@@ -130,6 +144,7 @@ import {
   pastePieces,
   pieceRect,
   piecesIn,
+  pieceTransform,
   renamePiece,
   reorder,
   type Scene,
@@ -139,6 +154,7 @@ import {
   updatePiece,
   withChange,
 } from "./scene";
+import { useJointKeys, useRigEdits } from "./useRigEdits";
 
 type Reference = "grey" | "colour" | "off";
 
@@ -174,10 +190,11 @@ type Pt = [number, number];
 
 /** Canvas settings kept while Mosim is open. */
 const viewKept = { snap: true };
-/** The Bend tool's view and weight brush, kept between layers and visits. */
-const bendKept: { view: BendView; brush: WeightBrush } = {
+/** The Bend tool's view, weight brush and outline settings, kept between layers and visits. */
+const bendKept: { view: BendView; brush: WeightBrush; outline: OutlineSettings } = {
   view: "points",
   brush: { mode: "add", size: 80, strength: 30 },
+  outline: { detail: 5, padding: 2 },
 };
 
 /** A downscaled alpha map of a piece's picture, to pick pieces by what is drawn. */
@@ -209,15 +226,15 @@ const float = "rounded-[var(--radius-card)] border border-line-2 bg-surface p-1 
 let clip: { from: string; pieces: ScenePiece[] } | null = null;
 
 /**
- * A rigged character's Build view (doc 19): its scene, the pieces over the master painting, with its
- * joints and the pose every move starts from. The agent builds the scene; here the user moves,
+ * A rigged character's rest pose and layers (doc 19): its scene, the pieces over the master
+ * painting, with its joints and the pose every move starts from. The agent builds the scene; here the user moves,
  * sizes, turns, mirrors, orders, hides and locks pieces, and cuts, crops, draws on and erases a
  * piece's picture right where it sits; drags where each part bends (Joints, on the drawing); and
  * turns and shifts parts in the default pose (Turn, Shift, on the character standing). The tools
  * are on the canvas. The scene (`scene.json`) and the body (`body.json`) save together, and the
  * scene reaches the rig.
  */
-export function SceneTab({ id }: { id: string }) {
+export function SceneTab({ id, onMode }: { id: string; onMode: (mode: CharacterMode) => void }) {
   const anim = useAnim(id);
   if (!anim)
     return (
@@ -252,10 +269,20 @@ export function SceneTab({ id }: { id: string }) {
       </WithBar>
     );
   }
-  return <SceneEditor key={id} id={id} anim={anim} scene={anim.scene} />;
+  return <SceneEditor key={id} id={id} anim={anim} scene={anim.scene} onMode={onMode} />;
 }
 
-function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState; scene: Scene }) {
+function SceneEditor({
+  id,
+  anim,
+  scene: server,
+  onMode,
+}: {
+  id: string;
+  anim: AnimState;
+  scene: Scene;
+  onMode: (mode: CharacterMode) => void;
+}) {
   const project = useProjectId();
   const dir = `.mosim/characters/${id}`;
   const url = useCallback(
@@ -295,26 +322,30 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     ],
     [doc.outfits, body?.outfits],
   );
-  /** The outfit worn here and in Animate (`null`: the base look). */
-  const [worn, setWorn] = useWornOutfit(id);
-  const outfit = worn && outfits.includes(worn) ? worn : null;
-  /** The worn outfit's looks from drawn parts the scene doesn't hold yet. */
+  /** The outfits worn here and in Animate (none: the base look), top to bottom. */
+  const [wornAll, setWorn] = useWornOutfits(id);
+  const worn = useMemo(() => wornIn(outfits, wornAll), [outfits, wornAll]);
+  /** The outfit edits go to: the last worn, on top of the others (`null`: the base look). */
+  const outfit = worn.at(-1) ?? null;
+  /** The worn outfits' looks from drawn parts the scene doesn't hold yet (a later one wins). */
   const drawn = useMemo(() => {
     const out: Record<string, string> = {};
-    const looks = body?.outfits?.find((o) => o.name === outfit)?.looks ?? {};
-    for (const [k, v] of Object.entries(looks)) if (v.includes("/")) out[k] = v;
+    for (const name of worn) {
+      const looks = body?.outfits?.find((o) => o.name === name)?.looks ?? {};
+      for (const [k, v] of Object.entries(looks)) if (v.includes("/")) out[k] = v;
+    }
     return out;
-  }, [body?.outfits, outfit]);
-  /** The scene as the worn outfit and the shown canvas arrange it (the same layers on every canvas). */
+  }, [body?.outfits, worn]);
+  /** The scene as the worn outfits and the shown canvas arrange it (the same layers on every canvas). */
   const scene = useMemo(
-    () => canvasView(outfitView(doc, outfit, drawn, size), onCanvas),
-    [doc, outfit, drawn, size, onCanvas],
+    () => canvasView(outfitView(doc, worn, drawn, size), onCanvas),
+    [doc, worn, drawn, size, onCanvas],
   );
   const shown = useRef(scene);
   shown.current = scene;
 
   const inView = (fn: (s: Scene) => Scene) => (s: Scene) =>
-    editInOutfit(s, outfit, (v) => editOnCanvas(v, onCanvas, fn), drawn, size);
+    editInOutfit(s, worn, (v) => editOnCanvas(v, onCanvas, fn), drawn, size);
   const edit = (fn: (s: Scene) => Scene) => h.record(inView(fn));
   const live = (fn: (s: Scene) => Scene) => h.preview(inView(fn));
 
@@ -322,7 +353,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     if (outfits.includes(name)) return;
     h.record((s) => ({ ...s, outfits: [...(s.outfits ?? []), { name }] }));
     bodyEdits.record((b) => (b ? { ...b, outfits: [...(b.outfits ?? []), { name }] } : b));
-    setWorn(name);
+    setWorn([name]);
     setSelected([]);
   };
   const removeOutfit = (name: string) => {
@@ -339,7 +370,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       const pieces = b.pieces.filter((p) => p.outfit !== name);
       return left.length ? { ...rest, pieces, outfits: left } : { ...rest, pieces };
     });
-    setWorn(null);
+    setWorn(worn.filter((o) => o !== name));
   };
   const settle = h.settle;
 
@@ -348,10 +379,6 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   const [selected, setSelected] = useState<string[]>([]);
   const [reference, setReference] = useState<Reference>("grey");
   const [backdrop, setBackdrop] = useState<Backdrop>("panel");
-  /** The list on the left: joints with their pieces inside, or the layers front to back. */
-  const [listView, setListView] = useState<"joints" | "layers">("joints");
-  /** The bones show faintly over the art (the Joints tool shows them to drag). */
-  const [bones, setBones] = useState(true);
   /** The Reference (the bottom layer) is picked: the inspector shows how it is shown. */
   const [referencePicked, setReferencePicked] = useState(false);
   /** How strongly the Reference shows, 0–100. */
@@ -400,12 +427,15 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
    * turned or shifted joint's children stay where they are. */
   const [rigTool, setRigTool] = useState<RigTool | null>(null);
   const [joint, pickJoint] = useState<string | null>(null);
-  const [keepKids, setKeepKids] = useState(false);
   const pickedJoint = joint && body?.joints.some((j) => j.name === joint) ? joint : null;
   /** The joint whose name is being typed in the list. */
   const [renamingJoint, setRenamingJoint] = useState<string | null>(null);
   /** The Bend tool: the picked layer's mesh (Points) or its joints' pull (Weights). */
   const [bending, setBending] = useState(false);
+  /** The picked hit box, mask or point (edited with the Joints tool). */
+  const [other, setOther] = useState<string | null>(null);
+  /** A new hit box or mask being clicked out on the canvas. */
+  const [drawing, setDrawing] = useState<(Drawing & { joint: string; from?: string }) | null>(null);
   const [bendView, setBendViewRaw] = useState(bendKept.view);
   const setBendView = (v: BendView) => {
     bendKept.view = v;
@@ -418,6 +448,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       bendKept.brush = { ...b, ...change };
       return bendKept.brush;
     });
+  const [outline, setOutline] = useState(bendKept.outline);
   const [weightJointRaw, setWeightJoint] = useState<string | null>(null);
   /** P: the next click on a joint is the one the picked joint hangs from. */
   const [parenting, setParenting] = useState(false);
@@ -433,8 +464,12 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   };
   const px = (v: number) => (snap ? Math.round(v) : Math.round(v * 100) / 100);
   const jointView = useJointView(id);
-  const library = useLibrary();
-  const template = library?.templates.find((t) => t.id === (body?.template ?? "humanoid"));
+  /** The canvas switches, as the joint overlay takes them. */
+  const boneView = {
+    bones: jointView.shows("bones"),
+    pick: jointView.picks("bones"),
+    names: jointView.names,
+  };
   /** The open picture, to keep (or drop) it when another layer is picked. */
   const control = useRef<PaintControl | null>(null);
   /** How many steps the open picture can take back and redo. */
@@ -504,9 +539,11 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   /** The picked layer in the body (its joints and mesh), once it is there (after Save). */
   const bodyPiece =
     first && selected.length === 1 ? body?.pieces.find((p) => p.name === first.name) : undefined;
-  const bendList = bodyPiece ? bendJoints(bodyPiece) : [];
-  /** Its mesh: bendy pieces have one (over its joints, or a dangle it rides). */
-  const bendMesh = bodyPiece?.mesh;
+  /** The piece whose mesh it uses: the one it shares (`meshOf`), else itself. */
+  const meshPiece = bodyPiece && body ? meshSource(body, bodyPiece) : undefined;
+  const bendList = meshPiece ? bendJoints(meshPiece) : [];
+  /** Its mesh: bendy pieces have one (over its joints, or a dangle it rides), or share one. */
+  const bendMesh = meshPiece?.mesh;
   /** The joints whose pull can be painted: those it bends with, and any its mesh still has. */
   const weightList = [...new Set([...bendList, ...(bendMesh ? meshJoints(bendMesh) : [])])];
   const weightJoint =
@@ -589,7 +626,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     }
   }, [scene.pieces, url, files]);
 
-  const visible = (p: ScenePiece) => !p.hidden;
+  const visible = (p: ScenePiece) => !p.hidden && jointView.shows("pictures");
 
   /** The top piece drawn at a canvas point (locked pieces are skipped). */
   const pick = (x: number, y: number): ScenePiece | undefined => {
@@ -692,6 +729,21 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   /** The joint the rig has a piece on (it guesses from the name when the scene doesn't say). */
   const rigJoint = (name: string) => body?.pieces.find((b) => b.name === name)?.joint;
   const jointOf = (p: ScenePiece) => p.joint ?? rigJoint(p.name);
+  /** The one picked layer, whose place in the rig shows along the canvas bottom. */
+  const pathLayer = selected.length === 1 ? byName.get(selected[0] ?? "") : undefined;
+  const others = useMemo(() => (body ? othersOf(body) : []), [body]);
+  const cuts = useMemo(() => (body ? cutBy(body) : undefined), [body]);
+  const otherItem = other ? others.find((o) => o.name === other) : undefined;
+  // A joint picked lets the hit box, mask or point go; so does leaving the joint tools.
+  useEffect(() => {
+    if (pickedJoint) setOther(null);
+  }, [pickedJoint]);
+  useEffect(() => {
+    if (rigTool !== "joints") {
+      setOther(null);
+      setDrawing(null);
+    }
+  }, [rigTool]);
 
   /** Makes a piece move with a joint; a picture not on the canvas yet is placed on that joint. */
   const attach = (name: string, joint: string) => {
@@ -860,10 +912,11 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     if (!control.current || (await control.current.done())) endMode();
   };
 
-  /** Picks layers; an open picture is kept first. */
+  /** Picks layers (the joint is let go); an open picture is kept first. */
   const choose = (names: string[]) => {
     setReferencePicked(false);
     setRigTool(null);
+    if (names.length) pickJoint(null);
     if (!mode) setSelected(names);
     else void finishEdit().then(() => setSelected(names));
   };
@@ -879,6 +932,8 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     setParenting(false);
     setBending(false);
     setRigTool(t);
+    // With a layer picked, the tool opens on the joint it moves with.
+    if (!pickedJoint && first && selected.length === 1) pickJoint(jointOf(first) ?? null);
   };
 
   // ── bend ─────────────────────────────────────────────────────────────────
@@ -900,17 +955,65 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     setCanvasName(null);
     setBending(true);
   };
-  /** The picked layer's new mesh; `local`: a drag still going. */
+  /** The picked layer's new mesh (the shared one, when it shares); `local`: a drag still going. */
   const setMesh = (next: BodyMesh, local: boolean) => {
     const b = bodyNow.current;
-    if (b && bodyPiece) bodyEdits.commit(withMesh(b, bodyPiece.name, next), { local });
+    if (b && meshPiece) bodyEdits.commit(withMesh(b, meshPiece.name, next), { local });
   };
   /** Auto: the engine makes the mesh again from the picture. */
   const autoMesh = () => {
     const b = bodyNow.current;
+    if (!b || !meshPiece) return;
+    setBendPoints([]);
+    bodyEdits.commitRemeshed(clearMesh(b, meshPiece.name));
+  };
+  /** Outline from picture: the mesh it started from, what it shows now, and the latest trace asked. */
+  const outlining = useRef<{ base: BodyMesh; shown: BodyMesh | null; ask: number } | null>(null);
+  const traceOutline = async (settings: OutlineSettings) => {
+    bendKept.outline = settings;
+    setOutline(settings);
+    if (!project || !meshPiece || !bendMesh) return;
+    const run = outlining.current ?? { base: bendMesh, shown: null, ask: 0 };
+    outlining.current = run;
+    const ask = ++run.ask;
+    const traced = await rpc("anim.outline", {
+      project,
+      id,
+      image: meshPiece.image,
+      ...(meshPiece.box ? { box: meshPiece.box } : {}),
+      ...settings,
+    }).catch((e: unknown) => {
+      toast(`Couldn't trace the picture: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    });
+    if (!traced || outlining.current !== run || ask !== run.ask) return;
+    const next = withOutline(run.base, traced);
+    if (!next) return toast("The picture's outline came out too small to use.");
+    run.shown = next;
+    setBendPoints([]);
+    setMesh(next, true);
+  };
+  /** The outline box closed: what it shows is kept, as one undo step. */
+  const endOutline = () => {
+    const run = outlining.current;
+    outlining.current = null;
+    if (run?.shown) setMesh(run.shown, false);
+  };
+  /** Add points where it bends: inside points along the joints its mesh bends with. */
+  const fillMesh = () => {
+    const b = bodyNow.current;
+    if (!b || !bendMesh) return;
+    const next = fillBends(bendMesh, boneSegments(b, bendList));
+    if (!next) return toast("No room for more points along its joints.");
+    setBendPoints([]);
+    setMesh(next, false);
+  };
+  /** The picked layer uses another layer's mesh (null: its own again). */
+  const shareMesh = (from: string | null) => {
+    const b = bodyNow.current;
     if (!b || !bodyPiece) return;
     setBendPoints([]);
-    bodyEdits.commitRemeshed(clearMesh(b, bodyPiece.name));
+    bodyEdits.commitRemeshed(setMeshOf(b, bodyPiece.name, from));
   };
   const removeBendPoints = () => {
     if (!bendMesh || !bendPoints.length) return;
@@ -929,54 +1032,9 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   };
 
   // ── joint edits (body, scene and every move, as one undo step) ──────────
-  const moveKey = (name: string) => `${project}/${id}/move/${name}`;
-  const moveEntries = () => (anim.moves ?? []).filter((m) => !m.error && m.data);
-  /** The character's files as edited now (unsaved edits included). */
-  const rigging = (): Rigging | null => {
-    const b = bodyNow.current;
-    if (!b) return null;
-    return {
-      body: b,
-      scene: present.current,
-      moves: Object.fromEntries(
-        moveEntries().map((m) => [m.name, (draftNow(moveKey(m.name)) ?? m.data) as MoveFile]),
-      ),
-    };
-  };
-  /** Puts a joint edit in every file it changed, as one undo step; `remesh`: bendy pieces too. */
-  const applyRig = (before: Rigging, after: Rigging, remesh = true) => {
-    if (!project) return;
-    const edits: DraftEdit[] = [];
-    if (after.body !== before.body)
-      edits.push({
-        key: bodyKey,
-        saved: anim.body,
-        write: (v) => rpc("anim.body.save", { project, id, body: v as never }),
-        next: () => after.body,
-      });
-    if (after.scene && after.scene !== before.scene) {
-      const s = after.scene;
-      edits.push({ key: sceneKey, saved: server, write: (v) => write(v as Scene), next: () => s });
-    }
-    for (const m of moveEntries()) {
-      const a = after.moves[m.name];
-      if (!a || a === before.moves[m.name]) continue;
-      edits.push({
-        key: moveKey(m.name),
-        saved: m.data,
-        write: (v) => rpc("anim.move.save", { project, id, name: m.name, data: v as never }),
-        next: () => a,
-      });
-    }
-    if (!edits.length) return;
-    recordTogether(edits);
-    if (!remesh || after.body === before.body) return;
-    rpc("anim.body.remesh", { project, id, body: after.body as never })
-      .then((meshed) => {
-        if (draftNow(bodyKey) === after.body) adoptDraft(bodyKey, meshed);
-      })
-      .catch((e: Error) => toast.error(e.message));
-  };
+  const rig = useRigEdits(id, joint, pickJoint);
+  useJointKeys(rigTool ? pickedJoint : null, rig.duplicate, setRenamingJoint);
+  const { rigging, applyRig } = rig;
 
   /** A joint drawn on empty canvas: it hangs from the picked one and takes the picked layers. */
   const createJoint = (at: Pt, tip: Pt, keepParent: boolean) => {
@@ -999,69 +1057,6 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     if (!keepParent || !pickedJoint) pickJoint(name);
   };
 
-  const renameJointTo = (from: string, typed: string) => {
-    const r = rigging();
-    if (!r) return;
-    const to = jointName(
-      typed,
-      r.body.joints.map((j) => j.name).filter((n) => n !== from),
-    );
-    if (to === from) return;
-    applyRig(r, renameJoint(r, from, to, template), false);
-    for (const [has, set] of [
-      [jointView.hidden, jointView.hide],
-      [jointView.locked, jointView.lock],
-    ] as const)
-      if (has.has(from)) {
-        set([from], false);
-        set([to], true);
-      }
-    if (joint === from) pickJoint(to);
-  };
-
-  const deleteJointNamed = (name: string) => {
-    const r = rigging();
-    if (!r) return;
-    const out = deleteJoint(r, name, template);
-    if (typeof out === "string") {
-      toast(out);
-      return;
-    }
-    applyRig(r, out);
-    if (joint === name) pickJoint(null);
-    toast(`Deleted ${jointWords(name)}`, { action: { label: "Undo", onClick: both.undo } });
-  };
-
-  const duplicateJointNamed = (name: string) => {
-    const r = rigging();
-    const out = r ? duplicateJoint(r, name) : null;
-    if (!r || !out) return;
-    applyRig(r, out.rig);
-    pickJoint(out.copy);
-  };
-
-  const splitJointNamed = (name: string, count: number, shrink: boolean) => {
-    const r = rigging();
-    if (!r) return;
-    const out = splitJoint(r.body, name, count, shrink);
-    if (typeof out === "string") {
-      toast(out);
-      return;
-    }
-    applyRig(r, { ...r, body: out.body });
-  };
-
-  const parentJoint = (name: string, parent: string) => {
-    const r = rigging();
-    if (!r) return;
-    const next = setParent(r.body, name, parent);
-    if (!next) {
-      toast("A joint can't hang from one below it.");
-      return;
-    }
-    applyRig(r, { ...r, body: next });
-  };
-
   /** Picks the layers on a joint and every joint below it. */
   const selectLayersOf = (name: string) => {
     const under = new Set(subtree(body?.joints ?? [], name));
@@ -1082,13 +1077,93 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     if (name && !rigTool) void startRigTool("joints");
   };
 
+  useQuickPicks(
+    id,
+    pickedJoint ? [pickedJoint] : [],
+    (names) => pickFromTree(names),
+    (name) => Boolean(bodyNow.current?.joints.some((j) => j.name === name)),
+  );
+
   const treeEdits: JointTreeEdits = {
-    onRename: renameJointTo,
-    onDuplicate: duplicateJointNamed,
-    onDelete: deleteJointNamed,
-    onSplit: splitJointNamed,
-    onParent: parentJoint,
+    onRename: rig.rename,
+    onRenameAll: rig.renameAll,
+    onDuplicate: rig.duplicate,
+    onDelete: rig.remove,
+    onSplit: rig.split,
+    onParent: rig.parent,
     onSelectLayers: selectLayersOf,
+    onColor: rig.recolor,
+  };
+
+  // ── hit boxes, masks and points ─────────────────────────────────────────
+  /** Picks a hit box, mask or point (with the Joints tool, where they are edited). */
+  const pickOther = async (name: string) => {
+    if (rigTool !== "joints") await startRigTool("joints");
+    pickJoint(null);
+    setOther(name);
+  };
+  /** A new point at the joint's tip, facing along it; a new hit box or mask is clicked out. */
+  const newOther = async (kind: OtherKind, jointName: string, piece?: string) => {
+    if (rigTool !== "joints") await startRigTool("joints");
+    const r = rig.rigging();
+    const j = r?.body.joints.find((x) => x.name === jointName);
+    if (!r || !j) return;
+    if (kind !== "point") {
+      pickJoint(null);
+      setOther(null);
+      setDrawing({ kind, joint: jointName, ...(piece ? { from: piece } : {}) });
+      return;
+    }
+    const at = j.tip ?? j.at;
+    const rotate = j.tip
+      ? Math.round((Math.atan2(-(j.tip[1] - j.at[1]), j.tip[0] - j.at[0]) * 180) / Math.PI)
+      : 0;
+    const out = addOther(r.body, {
+      kind: "point",
+      name: `${jointName}_point`,
+      joint: jointName,
+      at,
+      rotate,
+    });
+    applyRig(r, { ...r, body: out.body }, false);
+    pickJoint(null);
+    setOther(out.name);
+  };
+  const finishDrawing = (polygon: Pt[] | null) => {
+    const d = drawing;
+    setDrawing(null);
+    const r = rig.rigging();
+    if (!d || !polygon || !r) return;
+    const out =
+      d.kind === "mask"
+        ? addOther(r.body, {
+            kind: "mask",
+            name: `${d.from ?? d.joint}_mask`,
+            joint: d.joint,
+            polygon,
+            from: d.from ?? "",
+          })
+        : addOther(r.body, { kind: "hitbox", name: `${d.joint}_hit`, joint: d.joint, polygon });
+    applyRig(r, { ...r, body: out.body }, false);
+    setOther(out.name);
+  };
+  const changeOther = (name: string, change: OtherChange, local = false) => {
+    const b = bodyNow.current;
+    if (b) bodyEdits.commit(updateOther(b, name, change), { local });
+  };
+  const renameOtherTo = (from: string, typed: string) => {
+    const r = rig.rigging();
+    if (!r) return;
+    const out = renameOther(r, from, typed);
+    if (out.to === from) return;
+    applyRig(r, out.rig, false);
+    setOther(out.to);
+  };
+  const deleteOther = (name: string) => {
+    const r = rig.rigging();
+    if (!r) return;
+    applyRig(r, removeOther(r, name), false);
+    if (other === name) setOther(null);
   };
 
   /** Changes a joint's own fields; bendy pieces get fresh meshes once a drag ends. */
@@ -1122,22 +1197,22 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       const mod = e.metaKey || e.ctrlKey;
       if (rigTool) {
         // A joint tool: Esc lets go (the parent pick, the joint, then the layers), V goes back to
-        // moving layers; with the Joints tool, P picks a new parent, F2 renames, Delete deletes.
+        // moving layers; with the Joints tool, P picks a new parent, Delete deletes (Mod+D and
+        // F2 are the joint keys shared with Animate).
         const edits = rigTool === "joints" && pickedJoint;
-        if (mod && !e.altKey && k === "d" && edits) duplicateJointNamed(pickedJoint);
-        else if (mod || e.altKey) return;
+        if (mod || e.altKey) return;
         else if (k === "escape") {
           if (parenting) setParenting(false);
+          else if (other) setOther(null);
           else if (joint) pickJoint(null);
           else setSelected([]);
         } else if (k === "v") setRigTool(null);
         else if (k === "j") setRigTool("joints");
         else if (k === "p" && edits) setParenting(true);
-        else if ((k === "delete" || k === "backspace") && edits) deleteJointNamed(pickedJoint);
-        else if (k === "f2" && pickedJoint) {
-          setListView("joints");
-          setRenamingJoint(pickedJoint);
-        } else return;
+        else if ((k === "delete" || k === "backspace") && rigTool === "joints" && otherItem)
+          deleteOther(otherItem.name);
+        else if ((k === "delete" || k === "backspace") && edits) rig.remove([pickedJoint]);
+        else return;
         e.preventDefault();
         return;
       }
@@ -1201,7 +1276,6 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       } else if (mod || e.altKey) {
         return;
       } else if (k === "f2" && first && selected.length === 1) {
-        setListView("layers");
         setRenameAsk((a) => ({ name: first.name, n: (a?.n ?? 0) + 1 }));
       } else if (k === "escape") setSelected([]);
       else if (k === "backspace" || k === "delete") void removeSelected();
@@ -1256,7 +1330,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   const onBoardDown = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
     if (e.button !== 0 || t.closest("button, input, textarea, [data-float]")) return;
-    if (mode || rigTool || bending) return;
+    if (mode || rigTool || bending || !jointView.picks("pictures")) return;
     const at = world(e);
     const hit = pick(at[0], at[1]);
     if (!hit) return;
@@ -1343,13 +1417,9 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
     e.preventDefault();
     const c: Pt = [p.x ?? 0, p.y ?? 0];
     const s0 = p.scale ?? 1;
-    const turn = ((p.rotate ?? 0) * Math.PI) / 180;
-    const half: Pt = [(hx * n[0] * s0) / 2, (hy * n[1] * s0) / 2];
-    // From the still corner to the centre.
-    const arm: Pt = [
-      half[0] * Math.cos(turn) - half[1] * Math.sin(turn),
-      half[0] * Math.sin(turn) + half[1] * Math.cos(turn),
-    ];
+    const r = pieceRect(p, n);
+    // From the still corner to the centre (the frame's corners: leaned and turned, not mirrored).
+    const arm = boxOffset({ ...r, flip: false }, (hx * r.w) / 2, (hy * r.h) / 2);
     const still: Pt = [c[0] - arm[0], c[1] - arm[1]];
     const from = world(e);
     const d0 = Math.max(1, Math.hypot(from[0] - still[0], from[1] - still[1]));
@@ -1363,6 +1433,9 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
         live((x) =>
           updatePiece(x, p.name, {
             scale: s,
+            ...(p.scaleY !== undefined
+              ? { scaleY: Math.round(p.scaleY * (s / s0) * 1000) / 1000 }
+              : {}),
             x: px(still[0] + (arm[0] * s) / s0),
             y: px(still[1] + (arm[1] * s) / s0),
           }),
@@ -1398,20 +1471,20 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
   const count = scene.pieces.length;
 
   const boxStyle = (p: ScenePiece, n: Pt, at = shownPlacement(p)): React.CSSProperties => {
-    const s = p.scale ?? 1;
+    const r = pieceRect(p, n);
     return {
-      left: at.x - (n[0] * s) / 2,
-      top: at.y - (n[1] * s) / 2,
-      width: n[0] * s,
-      height: n[1] * s,
-      transform: `rotate(${at.rotate}deg)${p.flip ? " scaleX(-1)" : ""}`,
+      left: at.x - r.w / 2,
+      top: at.y - r.h / 2,
+      width: r.w,
+      height: r.h,
+      transform: pieceTransform(p, at.rotate),
     };
   };
 
   const outfitSwitch = (
     <OutfitSwitch
       outfits={outfits}
-      outfit={outfit}
+      worn={worn}
       onWear={(o) => {
         setWorn(o);
         choose([]);
@@ -1420,6 +1493,19 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       onRemove={removeOutfit}
     />
   );
+  /** What the picked layers' panel can do to them. */
+  const layerActions: LayerActions = {
+    locked: first?.locked === true,
+    mirrored: first?.flip === true,
+    onTurn: turn,
+    onMirror: () => eachSelected((p) => ({ flip: p.flip ? undefined : true })),
+    onFlip: () => eachSelected(flippedUpsideDown),
+    onStep: (by) => first && edit((s) => step(s, first.name, by)),
+    canForward: selected.length === 1 && index < count - 1,
+    canBackward: selected.length === 1 && index > 0,
+    onRedraw: () => void runJob(sceneJob(id, doc, selected, outfit)),
+    onRemove: () => void removeSelected(),
+  };
   const palette = (
     <ToolPalette
       tool={mode}
@@ -1427,26 +1513,8 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
       canEdit={Boolean(
         first && isPlaced(first) && firstSize && !first.locked && selected.length === 1,
       )}
-      hasJoints={Boolean(body?.joints.length)}
       hasBody={Boolean(body)}
-      bones={bones}
-      onBones={() => setBones(!bones)}
-      layer={
-        first && isPlaced(first) && !rigTool
-          ? {
-              locked: first.locked === true,
-              mirrored: first.flip === true,
-              onTurn: turn,
-              onMirror: () => eachSelected((p) => ({ flip: p.flip ? undefined : true })),
-              onFlip: () => eachSelected(flippedUpsideDown),
-              onStep: (by) => edit((s) => step(s, first.name, by)),
-              canForward: selected.length === 1 && index < count - 1,
-              canBackward: selected.length === 1 && index > 0,
-              onRedraw: () => void runJob(sceneJob(id, doc, selected, outfit)),
-              onRemove: () => void removeSelected(),
-            }
-          : null
-      }
+      picked={Boolean(first && isPlaced(first) && !rigTool)}
       onTool={startMode}
       onRigTool={(t) => void startRigTool(t)}
       onMove={() => {
@@ -1498,8 +1566,14 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
         onPaste={() => void pasteClip()}
         onRename={renameLayer}
         renameAsk={renameAsk}
-        view={body?.joints.length ? listView : "layers"}
-        onView={body?.joints.length ? setListView : undefined}
+        cuts={cuts}
+        onNewMask={(name) => {
+          const p = byName.get(name);
+          const j = p ? jointOf(p) : undefined;
+          if (j && body?.pieces.some((x) => x.name === name)) void newOther("mask", j, name);
+          else toast("Save the layer onto a joint first: a mask starts at a layer of the rig.");
+        }}
+        onMode={onMode}
         tree={
           body?.joints.length ? (
             <JointTree
@@ -1516,6 +1590,14 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
               edit={treeEdits}
               renaming={renamingJoint}
               onRenaming={setRenamingJoint}
+              others={{
+                items: others,
+                picked: otherItem?.name ?? null,
+                onPick: (n) => void pickOther(n),
+                onNew: (kind, j, piece) => void newOther(kind, j, piece),
+                onDelete: deleteOther,
+                ...(cuts ? { cuts } : {}),
+              }}
             />
           ) : null
         }
@@ -1555,8 +1637,6 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
             size={size}
             picked={pickedJoint}
             onPick={pickJoint}
-            keepKids={keepKids}
-            onKeepKids={setKeepKids}
             palette={palette}
             outfitSwitch={outfitSwitch}
             layersUnsaved={h.dirty}
@@ -1572,6 +1652,10 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
                   onBrush={changeBrush}
                   picked={bendPoints.length}
                   onRemove={removeBendPoints}
+                  outline={outline}
+                  onOutline={(o) => void traceOutline(o)}
+                  onOutlineEnd={endOutline}
+                  onFill={fillMesh}
                 />
               ) : mode ? (
                 <SceneTools
@@ -1637,16 +1721,34 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
                 if (bending) setBendPoints([]);
                 else if (rigTool) {
                   pickJoint(null);
+                  setOther(null);
                   setParenting(false);
                 } else if (!mode) setSelected([]);
               }}
               onPress={onEmptyPress}
+              info={<ViewSwitches character={id} />}
+              bar={
+                body && !mode && !bending ? (
+                  <PickPath
+                    joints={body.joints}
+                    joint={rigTool ? pickedJoint : pathLayer ? jointOf(pathLayer) : null}
+                    piece={rigTool ? null : pathLayer?.name}
+                    onPick={(name) => pickFromTree([name])}
+                  />
+                ) : null
+              }
               overlay={
                 <>
                   <Commentable surface={commentOn} />
                   {bending && bendHint ? (
                     <p className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-surface/85 px-3 py-1 text-xs text-muted shadow-raised">
                       {bendHint}
+                    </p>
+                  ) : null}
+                  {drawing ? (
+                    <p className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-surface/85 px-3 py-1 text-xs text-muted shadow-raised">
+                      Click out the {drawing.kind === "mask" ? "mask" : "hit box"}: click the first
+                      corner or press Enter to close it · Esc cancels
                     </p>
                   ) : null}
                   {parenting && pickedJoint ? (
@@ -1713,17 +1815,41 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
                     );
                   })}
 
-                  {bones && !rigTool && !mode && body?.joints.length ? (
-                    <div className="pointer-events-none absolute inset-0 opacity-50">
+                  {!rigTool && !mode && body?.joints.length ? (
+                    <div className="pointer-events-none absolute inset-0 opacity-60">
                       <JointsOverlay
                         body={body}
                         zoom={view.z}
                         picked={null}
                         world={world}
                         hidden={jointView.hidden}
+                        view={boneView}
+                        onTag={(name) => pickFromTree([name])}
                       />
                     </div>
                   ) : null}
+
+                  {mode ? null : (
+                    <Lit>
+                      {(name) => {
+                        const p = byName.get(name);
+                        const n = p?.image ? natural[p.image] : undefined;
+                        if (!p || !isPlaced(p) || !n || selected.includes(name)) return null;
+                        return (
+                          <Selection
+                            piece={p}
+                            src={url(p.image)}
+                            natural={n}
+                            at={shownPlacement(p)}
+                            zoom={view.z}
+                            handles={false}
+                            onScale={() => {}}
+                            onRotate={() => {}}
+                          />
+                        );
+                      }}
+                    </Lit>
+                  )}
 
                   {selected.map((name) => {
                     const p = byName.get(name);
@@ -1766,6 +1892,7 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
                       world={world}
                       hidden={jointView.hidden}
                       locked={jointView.locked}
+                      view={boneView}
                       edit={{
                         onPick: (name) => {
                           pickJoint(name);
@@ -1784,9 +1911,24 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
                         onParent: (name) => {
                           setParenting(false);
                           if (name && pickedJoint && name !== pickedJoint)
-                            parentJoint(pickedJoint, name);
+                            rig.parent(pickedJoint, name);
                         },
                       }}
+                    />
+                  ) : null}
+
+                  {body && !mode && !bending && (jointView.shows("others") || drawing) ? (
+                    <OthersOverlay
+                      body={body}
+                      zoom={view.z}
+                      world={world}
+                      picked={otherItem?.name ?? null}
+                      pickable={jointView.picks("others")}
+                      editable={rigTool === "joints"}
+                      onPick={(n) => void pickOther(n)}
+                      onChange={changeOther}
+                      drawing={drawing}
+                      onDrawn={finishDrawing}
                     />
                   ) : null}
 
@@ -1834,77 +1976,107 @@ function SceneEditor({ id, anim, scene: server }: { id: string; anim: AnimState;
         )}
       </div>
 
-      {rigTool && body ? (
-        <JointInspector
-          id={id}
-          name={pickedJoint}
-          body={body}
-          keepKids={keepKids}
-          layers={rigTool === "joints" ? selected : []}
-          onBody={(next) => bodyEdits.commit(next)}
-          onJoint={(change) => pickedJoint && editJoint(pickedJoint, change)}
-          onParent={(parent) => pickedJoint && parentJoint(pickedJoint, parent)}
-        />
-      ) : referencePicked ? (
-        <SceneInspector
-          reference={reference}
-          referenceName={onCanvas ?? "main"}
-          referenceUrl={refUrl}
-          referencePath={`${dir}/${refRel}`}
-          fade={fade}
-          onReference={setReference}
-          onFade={setFade}
-          onCutNew={() => void addPart("part")}
-        />
-      ) : first && selected.length === 1 ? (
-        <PieceInspector
-          character={id}
-          piece={first}
-          joint={jointOf(first)}
-          joints={body?.joints.map((j) => j.name) ?? []}
-          onJoint={(joint) => edit((s) => updatePiece(s, first.name, { joint }))}
-          onChange={(change) => edit((s) => updatePiece(s, first.name, change))}
-          onBlend={setBlend}
-          bend={
-            bodyPiece && body
-              ? {
-                  joints: bendList,
-                  own: bodyPiece.joint,
-                  all: body.joints.map((j) => j.name),
-                  points: bendMesh ? pointCount(bendMesh) : null,
-                  editing: bending,
-                  onJoints: setBendList,
-                  onEdit: () => void startBend(),
-                  onAuto: autoMesh,
-                  paint:
-                    bending && bendView === "weights" && bendMesh
-                      ? { joints: weightList, joint: weightJoint, onJoint: setWeightJoint }
-                      : null,
-                }
-              : undefined
-          }
-        />
-      ) : selected.length > 1 ? (
-        <LayersInspector pieces={selected.flatMap((n) => byName.get(n) ?? [])} onBlend={setBlend} />
-      ) : (
-        <CanvasInspector
-          size={size}
-          onSize={(canvas) => edit((s) => ({ ...s, canvas }))}
-          backdrop={backdrop}
-          onBackdrop={setBackdrop}
-          snap={snap}
-          onSnap={setSnap}
-          counts={
-            body
-              ? {
-                  joints: body.joints.length,
-                  layers: body.pieces.length,
-                  points: body.pieces.reduce((n, p) => n + (p.mesh?.vertices.length ?? 0) / 2, 0),
-                }
-              : null
-          }
-        />
-      )}
+      <Resizable
+        as="aside"
+        id="build.right"
+        edge="left"
+        size={300}
+        min={220}
+        max={560}
+        className="flex flex-col border-l border-line"
+      >
+        {rigTool === "joints" && body && otherItem ? (
+          <OtherInspector
+            item={otherItem}
+            body={body}
+            onRename={(typed) => renameOtherTo(otherItem.name, typed)}
+            onChange={(change, local) => changeOther(otherItem.name, change, local)}
+            onDelete={() => deleteOther(otherItem.name)}
+          />
+        ) : rigTool && body ? (
+          <JointInspector
+            id={id}
+            name={pickedJoint}
+            body={body}
+            layers={rigTool === "joints" ? selected : []}
+            onBody={(next) => bodyEdits.commit(next)}
+            onJoint={(change, live) => pickedJoint && editJoint(pickedJoint, change, live)}
+            onColor={(color) => pickedJoint && rig.recolor([pickedJoint], color)}
+            onInherit={(inherit) => pickedJoint && rig.setJoints([pickedJoint], { inherit })}
+            onParent={(parent) => pickedJoint && rig.parent(pickedJoint, parent)}
+            tool={rigTool}
+            onTool={(t) => void startRigTool(t)}
+          />
+        ) : referencePicked ? (
+          <SceneInspector
+            reference={reference}
+            referenceName={onCanvas ?? "main"}
+            referenceUrl={refUrl}
+            referencePath={`${dir}/${refRel}`}
+            fade={fade}
+            onReference={setReference}
+            onFade={setFade}
+            onCutNew={() => void addPart("part")}
+          />
+        ) : first && selected.length === 1 ? (
+          <PieceInspector
+            character={id}
+            piece={first}
+            joint={jointOf(first)}
+            joints={body?.joints.map((j) => j.name) ?? []}
+            onJoint={(joint) => edit((s) => updatePiece(s, first.name, { joint }))}
+            onChange={(change) => edit((s) => updatePiece(s, first.name, change))}
+            onLive={(change) => live((s) => updatePiece(s, first.name, change))}
+            onBlend={setBlend}
+            actions={layerActions}
+            bend={
+              bodyPiece && body
+                ? {
+                    joints: bendList,
+                    own: bodyPiece.joint,
+                    all: body.joints.map((j) => j.name),
+                    points: bendMesh ? pointCount(bendMesh) : null,
+                    editing: bending,
+                    onJoints: setBendList,
+                    onEdit: () => void startBend(),
+                    onAuto: autoMesh,
+                    shared: bodyPiece.meshOf ?? null,
+                    sources: meshSources(body, bodyPiece.name),
+                    onShare: shareMesh,
+                    paint:
+                      bending && bendView === "weights" && bendMesh
+                        ? { joints: weightList, joint: weightJoint, onJoint: setWeightJoint }
+                        : null,
+                  }
+                : undefined
+            }
+          />
+        ) : selected.length > 1 ? (
+          <LayersInspector
+            pieces={selected.flatMap((n) => byName.get(n) ?? [])}
+            onBlend={setBlend}
+            actions={layerActions}
+          />
+        ) : (
+          <CanvasInspector
+            size={size}
+            onSize={(canvas) => edit((s) => ({ ...s, canvas }))}
+            backdrop={backdrop}
+            onBackdrop={setBackdrop}
+            snap={snap}
+            onSnap={setSnap}
+            counts={
+              body
+                ? {
+                    joints: body.joints.length,
+                    layers: body.pieces.length,
+                    points: body.pieces.reduce((n, p) => n + (p.mesh?.vertices.length ?? 0) / 2, 0),
+                  }
+                : null
+            }
+          />
+        )}
+      </Resizable>
     </div>
   );
 }
@@ -1947,10 +2119,11 @@ function LayersPanel({
   referencePicked,
   fade,
   onPickReference,
-  view,
-  onView,
+  onMode,
   tree,
   tray,
+  onNewMask,
+  cuts,
 }: {
   /** The character id: a layer dragged into Ask Mosim is its part. */
   character: string;
@@ -1984,16 +2157,24 @@ function LayersPanel({
   /** How strongly the Reference shows, 0–100. */
   fade: number;
   onPickReference: () => void;
-  /** Joints (the tree) or Layers (front to back); no switch when the body has no joints. */
-  view: "joints" | "layers";
-  onView: ((view: "joints" | "layers") => void) | undefined;
-  /** The joints with their pieces inside. */
+  onMode: (mode: CharacterMode) => void;
+  /** The joints with their pieces inside (none before the body has joints). */
   tree: React.ReactNode;
   /** The pictures not on the canvas yet, at the bottom. */
   tray: React.ReactNode;
+  /** A new mask starting at this layer (once it is in the rig). */
+  onNewMask?: ((name: string) => void) | undefined;
+  /** For each layer a mask cuts, the mask. */
+  cuts?: Map<string, string> | undefined;
 }) {
   const count = scene.pieces.length;
   const [filter, setFilter] = useState("");
+  const [jointsOpen, setJointsOpen] = useSection("build.joints");
+  const [layersOpen, setLayersOpen] = useSection("build.layers", !tree);
+  // Renaming a layer (F2) happens in its row: open the layers for it.
+  useEffect(() => {
+    if (renameAsk) setLayersOpen(true);
+  }, [renameAsk, setLayersOpen]);
   // Front first, like a layers panel.
   const rows = useMemo(() => {
     const q = filter.trim().toLowerCase().replaceAll(" ", "_");
@@ -2036,6 +2217,9 @@ function LayersPanel({
       disabled: selected.length > 1,
       onSelect: () => startRename(p.name),
     },
+    ...(onNewMask
+      ? [{ label: "New mask", icon: SquareDashed, onSelect: () => onNewMask(p.name) }]
+      : []),
     "separator",
     { label: "Delete", icon: Trash2, danger: true, shortcut: "Delete", onSelect: onRemove },
   ];
@@ -2107,37 +2291,8 @@ function LayersPanel({
 
   return (
     <nav className="flex w-64 shrink-0 flex-col border-r border-line">
-      <div
-        className={cn(
-          "flex h-10 shrink-0 items-center gap-2 border-b border-line pr-2",
-          onView ? "pl-2" : "pl-4",
-        )}
-      >
-        {onView ? (
-          <Segmented
-            size="sm"
-            label="List by"
-            value={view}
-            onChange={onView}
-            options={[
-              { value: "joints", label: "Joints" },
-              { value: "layers", label: "Layers" },
-            ]}
-          />
-        ) : (
-          <>
-            <span
-              className="text-sm font-medium text-fg"
-              {...dragRef(
-                spotRef(`.mosim/characters/${character}/scene.json`, "/pieces"),
-                "Layers",
-              )}
-            >
-              Layers
-            </span>
-            <span className="text-xs text-faint tabular-nums">{count}</span>
-          </>
-        )}
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line pr-2 pl-2">
+        <ModeSwitch value="build" onChange={onMode} />
         <div className="ml-auto flex items-center gap-0.5">
           <IconButton
             size="sm"
@@ -2232,198 +2387,216 @@ function LayersPanel({
           />
         </div>
       </div>
-      {count > 8 && view === "layers" ? (
-        <SearchInput
-          value={filter}
-          onChange={setFilter}
-          placeholder="Find a layer"
-          className="px-2 pb-2"
-        />
-      ) : null}
-      {naming !== null ? (
-        <div className="flex items-center gap-1 px-2 pb-2">
-          <Input
-            autoFocus
-            aria-label="Body part name"
-            placeholder="Name, e.g. arm_left"
-            value={naming}
-            onChange={(e) => setNaming(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") add();
-              else if (e.key === "Escape") setNaming(null);
-              else return;
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            className="min-w-0 flex-1"
+      <ListSection
+        label="Layers"
+        grow={false}
+        count={count}
+        open={layersOpen}
+        onToggle={() => setLayersOpen(!layersOpen)}
+        drag={dragRef(spotRef(`.mosim/characters/${character}/scene.json`, "/pieces"), "Layers")}
+      >
+        {count > 8 ? (
+          <SearchInput
+            value={filter}
+            onChange={setFilter}
+            placeholder="Find a layer"
+            className="px-2 pb-2"
           />
-          <Button size="sm" variant="primary" onClick={add}>
-            Add
-          </Button>
-        </div>
-      ) : null}
-      {count === 0 && naming === null ? (
-        <div className="grid gap-3 px-4 py-2 text-xs text-muted">
-          <p>
-            No layers. Add a body part: it starts as the whole master, and you draw around the part
-            to keep.
-          </p>
-          <Button
-            size="sm"
-            icon={Plus}
-            className="justify-self-start"
-            onClick={() => setNaming("")}
-          >
-            Add body part
-          </Button>
-        </div>
-      ) : null}
-      {view === "joints" ? <div className="min-h-0 flex-1 overflow-y-auto px-2">{tree}</div> : null}
-      {view === "layers" && count > 0 && rows.length === 0 ? (
-        <p className="px-4 py-2 text-xs text-faint">No layer named like that.</p>
-      ) : null}
-      <VirtualList
-        className={cn("min-h-0 flex-1 px-2", view !== "layers" && "hidden")}
-        items={rows}
-        rowHeight={ROW}
-        getKey={(p) => p.name}
-        scrollTo={selected[0] ? rows.findIndex((p) => p.name === selected[0]) : undefined}
-        render={(p) => {
-          const on = selected.includes(p.name);
-          const drop = over?.name === p.name ? over : null;
-          return (
-            <div className="relative py-px" style={{ height: ROW }}>
-              {drop ? (
-                <span
-                  className={cn(
-                    "pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-accent",
-                    drop.after ? "-bottom-px" : "-top-px",
-                  )}
-                />
-              ) : null}
-              <ContextMenu items={rowMenu(p)}>
-                <div
-                  className={cn(
-                    "group flex h-full items-center gap-1 rounded-[var(--radius-card)] pr-1 transition-colors duration-[var(--dur-fast)]",
-                    on ? "bg-selected" : "hover:bg-surface-2",
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-label={p.hidden ? `Show ${p.name}` : `Hide ${p.name}`}
-                    title={
-                      p.hidden
-                        ? "Show (H) · Alt-click: show only this"
-                        : "Hide (H) · Alt-click: show only this"
-                    }
-                    onPointerDown={(e) => eyeDown(e, p)}
-                    onPointerEnter={() => eyeEnter(p)}
+        ) : null}
+        {naming !== null ? (
+          <div className="flex items-center gap-1 px-2 pb-2">
+            <Input
+              autoFocus
+              aria-label="Body part name"
+              placeholder="Name, e.g. arm_left"
+              value={naming}
+              onChange={(e) => setNaming(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") add();
+                else if (e.key === "Escape") setNaming(null);
+                else return;
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              className="min-w-0 flex-1"
+            />
+            <Button size="sm" variant="primary" onClick={add}>
+              Add
+            </Button>
+          </div>
+        ) : null}
+        {count === 0 && naming === null ? (
+          <div className="grid gap-3 px-4 py-2 text-xs text-muted">
+            <p>
+              No layers. Add a body part: it starts as the whole master, and you draw around the
+              part to keep.
+            </p>
+            <Button
+              size="sm"
+              icon={Plus}
+              className="justify-self-start"
+              onClick={() => setNaming("")}
+            >
+              Add body part
+            </Button>
+          </div>
+        ) : null}
+        {count > 0 && rows.length === 0 ? (
+          <p className="px-4 py-2 text-xs text-faint">No layer named like that.</p>
+        ) : null}
+        <VirtualList
+          className="min-h-0 flex-initial px-2"
+          items={rows}
+          rowHeight={ROW}
+          getKey={(p) => p.name}
+          scrollTo={selected[0] ? rows.findIndex((p) => p.name === selected[0]) : undefined}
+          render={(p) => {
+            const on = selected.includes(p.name);
+            const drop = over?.name === p.name ? over : null;
+            return (
+              <div className="relative py-px" style={{ height: ROW }}>
+                {drop ? (
+                  <span
                     className={cn(
-                      "grid h-full w-7 shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors duration-[var(--dur-fast)] hover:text-fg",
-                      p.hidden ? "text-faint/60" : "text-muted",
+                      "pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-accent",
+                      drop.after ? "-bottom-px" : "-top-px",
+                    )}
+                  />
+                ) : null}
+                <ContextMenu items={rowMenu(p)}>
+                  <div
+                    onPointerEnter={() => litPiece(p.name)}
+                    onPointerLeave={() => litPiece(null)}
+                    className={cn(
+                      "group flex h-full items-center gap-1 rounded-[var(--radius-card)] pr-1 transition-colors duration-[var(--dur-fast)]",
+                      on ? "bg-selected" : "hover:bg-surface-2",
                     )}
                   >
-                    {p.hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                  </button>
-                  <button
-                    type="button"
-                    draggable
-                    title={p.name}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/x-piece", p.name);
-                      setRef(e.dataTransfer, `part:${character}/${p.name}`, p.name);
-                    }}
-                    onDragOver={(e) => {
-                      if (!e.dataTransfer.types.includes("text/x-piece")) return;
-                      e.preventDefault();
-                      const r = e.currentTarget.getBoundingClientRect();
-                      const after = e.clientY > r.top + r.height / 2;
-                      setOver((o) =>
-                        o?.name === p.name && o.after === after ? o : { name: p.name, after },
-                      );
-                    }}
-                    onDragLeave={() => setOver((o) => (o?.name === p.name ? null : o))}
-                    onDragEnd={() => setOver(null)}
-                    onDrop={(e) => {
-                      const name = e.dataTransfer.getData("text/x-piece");
-                      const after = over?.after ?? false;
-                      setOver(null);
-                      const f = at.get(name);
-                      const t = at.get(p.name);
-                      if (!name || name === p.name || f === undefined || t === undefined) return;
-                      // Rows run front first: before a row is in front of it.
-                      onMove(name, (after ? t : t + 1) - (f < t ? 1 : 0));
-                    }}
-                    className={cn(
-                      "flex min-w-0 items-center gap-2.5 text-left",
-                      renaming?.name !== p.name && "flex-1",
-                    )}
-                    onClick={(e) => click(e, p.name)}
-                    onContextMenu={() => {
-                      if (!on) onSelect([p.name]);
-                    }}
-                    onDoubleClick={() => startRename(p.name)}
-                  >
-                    <span
+                    <button
+                      type="button"
+                      aria-label={p.hidden ? `Show ${p.name}` : `Hide ${p.name}`}
+                      title={
+                        p.hidden
+                          ? "Show (H) · Alt-click: show only this"
+                          : "Hide (H) · Alt-click: show only this"
+                      }
+                      onPointerDown={(e) => eyeDown(e, p)}
+                      onPointerEnter={() => eyeEnter(p)}
                       className={cn(
-                        "checker grid size-8 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-small)] border",
-                        on ? "border-accent/60" : "border-line",
-                        p.hidden && "opacity-40",
+                        "grid h-full w-7 shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors duration-[var(--dur-fast)] hover:text-fg",
+                        p.hidden ? "text-faint/60" : "text-muted",
                       )}
                     >
-                      {p.image ? (
-                        <img
-                          src={url(p.image)}
-                          alt=""
-                          draggable={false}
-                          className="max-h-7 max-w-7 object-contain"
-                        />
-                      ) : null}
-                    </span>
-                    <span className={cn("grid min-w-0", renaming?.name === p.name && "hidden")}>
-                      <span
-                        className={cn(
-                          "truncate text-sm first-letter:uppercase",
-                          !isPlaced(p) || p.hidden ? "text-faint" : "text-fg",
-                        )}
+                      {p.hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      draggable
+                      title={p.name}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/x-piece", p.name);
+                        setRef(e.dataTransfer, `part:${character}/${p.name}`, p.name);
+                      }}
+                      onDragOver={(e) => {
+                        if (!e.dataTransfer.types.includes("text/x-piece")) return;
+                        e.preventDefault();
+                        const r = e.currentTarget.getBoundingClientRect();
+                        const after = e.clientY > r.top + r.height / 2;
+                        setOver((o) =>
+                          o?.name === p.name && o.after === after ? o : { name: p.name, after },
+                        );
+                      }}
+                      onDragLeave={() => setOver((o) => (o?.name === p.name ? null : o))}
+                      onDragEnd={() => setOver(null)}
+                      onDrop={(e) => {
+                        const name = e.dataTransfer.getData("text/x-piece");
+                        const after = over?.after ?? false;
+                        setOver(null);
+                        const f = at.get(name);
+                        const t = at.get(p.name);
+                        if (!name || name === p.name || f === undefined || t === undefined) return;
+                        // Rows run front first: before a row is in front of it.
+                        onMove(name, (after ? t : t + 1) - (f < t ? 1 : 0));
+                      }}
+                      className={cn(
+                        "flex min-w-0 items-center gap-2.5 text-left",
+                        renaming?.name !== p.name && "flex-1",
+                      )}
+                      onClick={(e) => click(e, p.name)}
+                      onContextMenu={() => {
+                        if (!on) onSelect([p.name]);
+                      }}
+                      onDoubleClick={() => startRename(p.name)}
+                    >
+                      <Tooltip
+                        side="right"
+                        content={p.image ? <PicturePreview src={url(p.image)} /> : "Not drawn yet"}
                       >
-                        {p.name.replaceAll("_", " ")}
+                        <span
+                          className={cn(
+                            "checker grid size-8 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-small)] border",
+                            on ? "border-accent/60" : "border-line",
+                            p.hidden && "opacity-40",
+                          )}
+                        >
+                          {p.image ? (
+                            <img
+                              src={url(p.image)}
+                              alt=""
+                              draggable={false}
+                              className="max-h-7 max-w-7 object-contain"
+                            />
+                          ) : null}
+                        </span>
+                      </Tooltip>
+                      <span className={cn("grid min-w-0", renaming?.name === p.name && "hidden")}>
+                        <span
+                          className={cn(
+                            "truncate text-sm first-letter:uppercase",
+                            !isPlaced(p) || p.hidden ? "text-faint" : "text-fg",
+                          )}
+                        >
+                          {p.name.replaceAll("_", " ")}
+                        </span>
+                        {!isPlaced(p) ? (
+                          <span className="text-2xs text-faint">
+                            {p.image ? "not placed" : "not drawn"}
+                          </span>
+                        ) : p.joint ? (
+                          <span className="truncate text-2xs text-faint">
+                            on {p.joint.replaceAll("_", " ")}
+                            {cuts?.get(p.name)
+                              ? ` · cut by ${cuts.get(p.name)?.replaceAll("_", " ")}`
+                              : ""}
+                          </span>
+                        ) : null}
                       </span>
-                      {!isPlaced(p) ? (
-                        <span className="text-2xs text-faint">
-                          {p.image ? "not placed" : "not drawn"}
-                        </span>
-                      ) : p.joint ? (
-                        <span className="truncate text-2xs text-faint">
-                          on {p.joint.replaceAll("_", " ")}
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-                  {renaming?.name === p.name ? (
-                    <RenameField
-                      value={renaming.text}
-                      onChange={(text) => setRenaming({ name: p.name, text })}
-                      onDone={finishRename}
-                      onCancel={() => setRenaming(null)}
+                    </button>
+                    {renaming?.name === p.name ? (
+                      <RenameField
+                        value={renaming.text}
+                        onChange={(text) => setRenaming({ name: p.name, text })}
+                        onDone={finishRename}
+                        onCancel={() => setRenaming(null)}
+                      />
+                    ) : null}
+                    <IconButton
+                      size="sm"
+                      icon={Lock}
+                      label={p.locked ? "Unlock (L)" : "Lock (L)"}
+                      active={p.locked === true}
+                      className={cn(!p.locked && "opacity-0 group-hover:opacity-100")}
+                      onClick={() => onChange([p.name], { locked: p.locked ? undefined : true })}
                     />
-                  ) : null}
-                  <IconButton
-                    size="sm"
-                    icon={Lock}
-                    label={p.locked ? "Unlock (L)" : "Lock (L)"}
-                    active={p.locked === true}
-                    className={cn(!p.locked && "opacity-0 group-hover:opacity-100")}
-                    onClick={() => onChange([p.name], { locked: p.locked ? undefined : true })}
-                  />
-                </div>
-              </ContextMenu>
-            </div>
-          );
-        }}
-      />
+                  </div>
+                </ContextMenu>
+              </div>
+            );
+          }}
+        />
+      </ListSection>
       {/* The master: the background layer, always at the back. */}
-      <div className="px-2 pb-1">
+      <div className="shrink-0 px-2 pb-1">
         <div
           className={cn(
             "flex items-center gap-1 rounded-[var(--radius-card)] border-t border-line pt-1 pr-1",
@@ -2482,31 +2655,38 @@ function LayersPanel({
           <Lock className="mx-1.5 size-3.5 shrink-0 text-faint" aria-label="Always at the back" />
         </div>
       </div>
-      {tray}
+      {tree ? (
+        <ListSection
+          label="Joints"
+          grow={false}
+          open={jointsOpen}
+          onToggle={() => setJointsOpen(!jointsOpen)}
+        >
+          <div className="min-h-0 overflow-y-auto px-2">{tree}</div>
+        </ListSection>
+      ) : null}
+      <div className="mt-auto shrink-0">{tray}</div>
     </nav>
   );
 }
 
 // ── poses ──────────────────────────────────────────────────────────────────
 
-const NEW_OUTFIT = "__new";
-const REMOVE_OUTFIT = "__remove";
-const BASE_LOOK = "__base";
-
 /**
- * Which outfit the scene shows (the base look, or one outfit): the same switch as in Animate.
- * "New outfit…" names one, and it starts as the base look; the worn one can be removed here.
+ * Which outfits the scene shows (none: the base look; several can be worn): the same picker as in
+ * Animate. Edits go to the last one ticked in list order. "New outfit…" names one, and it starts as
+ * the base look; a worn one can be removed here.
  */
 function OutfitSwitch({
   outfits,
-  outfit,
+  worn,
   onWear,
   onAdd,
   onRemove,
 }: {
   outfits: string[];
-  outfit: string | null;
-  onWear: (outfit: string | null) => void;
+  worn: string[];
+  onWear: (worn: string[]) => void;
   onAdd: (name: string) => void;
   /** Takes an outfit (and the layers only it has) out of the scene and the body. */
   onRemove: (name: string) => void;
@@ -2530,22 +2710,18 @@ function OutfitSwitch({
   };
   return (
     <div className="relative">
-      <Select
-        size="sm"
-        label="Outfit"
-        value={outfit ?? BASE_LOOK}
-        onChange={(v) => {
-          if (v === NEW_OUTFIT) setNaming("");
-          else if (v === REMOVE_OUTFIT && outfit) void remove(outfit);
-          else onWear(v === BASE_LOOK ? null : v);
-        }}
-        options={[
-          { value: BASE_LOOK, label: "Base look" },
-          ...outfits.map((o) => ({ value: o, label: o.replaceAll("_", " ") })),
-          { value: NEW_OUTFIT, label: "New outfit…" },
-          ...(outfit
-            ? [{ value: REMOVE_OUTFIT, label: `Remove ${outfit.replaceAll("_", " ")}…` }]
-            : []),
+      <OutfitPicker
+        outfits={outfits}
+        worn={worn}
+        onWear={onWear}
+        extra={[
+          { label: "New outfit…", icon: Plus, onSelect: () => setNaming("") },
+          ...worn.map((o) => ({
+            label: `Remove ${o.replaceAll("_", " ")}…`,
+            icon: Trash2,
+            danger: true,
+            onSelect: () => void remove(o),
+          })),
         ]}
       />
       {naming !== null ? (
@@ -2695,6 +2871,12 @@ function PosePicker({
  */
 // ── canvas bits ───────────────────────────────────────────────────────────
 
+/** The piece hovered in a list, drawn by `children` (nothing while none is). */
+function Lit({ children }: { children: (piece: string) => React.ReactNode }) {
+  const piece = useLitPiece((s) => s.piece);
+  return piece ? children(piece) : null;
+}
+
 function Selection({
   piece: p,
   src,
@@ -2714,7 +2896,8 @@ function Selection({
   onScale: (e: React.PointerEvent, hx: number, hy: number) => void;
   onRotate: (e: React.PointerEvent) => void;
 }) {
-  const s = p.scale ?? 1;
+  const r = pieceRect(p, natural);
+  const s = Math.min(r.w / natural[0], r.h / natural[1]);
   const inv = `scale(${1 / zoom})`;
   const corner = "absolute size-2.5 rounded-full border border-accent bg-surface shadow-raised";
   // The outline traces what is drawn: the picture's alpha grown by 3 screen pixels, less itself.
@@ -2727,15 +2910,16 @@ function Selection({
       style={{
         left: at.x,
         top: at.y,
-        width: natural[0] * s,
-        height: natural[1] * s,
+        width: r.w,
+        height: r.h,
         outlineWidth: 1 / zoom,
-        transform: `translate(-50%, -50%) rotate(${at.rotate}deg)`,
+        transform: `translate(-50%, -50%) rotate(${at.rotate}deg)${p.shear ? ` skewX(${p.shear}deg)` : ""}`,
       }}
     >
       <svg
         aria-hidden
         viewBox={`0 0 ${natural[0]} ${natural[1]}`}
+        preserveAspectRatio="none"
         className="absolute inset-0 size-full overflow-visible text-accent"
         style={p.flip ? { transform: "scaleX(-1)" } : undefined}
       >

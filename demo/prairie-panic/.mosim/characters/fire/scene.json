@@ -4,11 +4,14 @@
   "pieces": [
     {
       "name": "flame",
-      "joint": "hip",
-      "image": "scene/pieces/flame.png",
-      "x": 510.0,
-      "y": 513.0,
-      "scale": 1.0
+      "joint": "fx_fire",
+      "image": "scene/pieces/flame-2.png",
+      "previous": "scene/pieces/flame.png",
+      "x": 512.0,
+      "y": 512.0,
+      "scale": 1.0,
+      "rotate": 14.0,
+      "flip": false
     }
   ],
   "comments": []

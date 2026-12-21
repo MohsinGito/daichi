@@ -391,3 +391,23 @@ export function moveLayerKey(
     colors: { ...move.colors, [key.piece]: [...rest, moved].sort((a, b) => a[0] - b[0]) },
   });
 }
+
+/**
+ * Adjust (the timeline toggle) on colour: each of these colour keys on the piece shifted by the
+ * same RGBA change (0..1 each, kept in range). Keys are written frames.
+ */
+export function adjustColorKeys(
+  move: MoveFile,
+  piece: string,
+  at: readonly number[],
+  by: readonly number[],
+): MoveFile {
+  const keys = move.colors?.[piece];
+  if (!keys?.length || !at.length) return move;
+  const next = keys.map((k): ColorKey => {
+    if (!at.includes(k[0])) return k;
+    const c = hexColor(k[1]).map((v, i) => Math.max(0, Math.min(1, v + (by[i] ?? 0))));
+    return colorKey(k[0], colorHex(c), colorDark(k), colorHeld(k));
+  });
+  return tidy({ ...move, colors: { ...move.colors, [piece]: next } });
+}

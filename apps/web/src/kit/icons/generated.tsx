@@ -87,6 +87,10 @@ export const ClapperboardIcon = createIcon(
   "clapperboard",
   <path d="M3.2956 10.1418H20.9V18.944Q20.9 20.9 18.944 20.9H5.2516Q3.2956 20.9 3.2956 18.944ZM3.2956 10.1418L3.1 6.3275Q3.0022 5.3495 4.078 5.1538L18.944 3.1Q19.922 3.0022 20.1176 4.078L20.9 7.7945ZM8.1857 4.567L10.533 9.2615M14.0538 3.7846L16.4011 8.4791" />,
 );
+export const ClipboardPasteIcon = createIcon(
+  "clipboard-paste",
+  <path d="M9 4h6v3H9ZM15 5h2q2 0 2 2v12q0 2-2 2H7q-2 0-2-2V7q0-2 2-2h2M9 14h6M12 11v6" />,
+);
 export const CodeIcon = createIcon(
   "code",
   <path d="M8.44 6.66L3.1 12L8.44 17.34M15.56 6.66L20.9 12L15.56 17.34M13.78 3.99L10.22 20.01" />,
@@ -112,6 +116,9 @@ export const CrosshairIcon = createIcon(
   <path d="M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M12 3v4M12 17v4M3 12h4M17 12h4M12 12h.01" />,
 );
 export const CrownIcon = createIcon("crown", <path d="M4 17 3 6l5 4 4-7 4 7 5-4-1 11ZM5 21h14" />);
+export const CurveBezierIcon = createIcon("curve-bezier", <path d="M3 19C10 19 14 5 21 5" />);
+export const CurveLinearIcon = createIcon("curve-linear", <path d="M3 19 21 5" />);
+export const CurveSteppedIcon = createIcon("curve-stepped", <path d="M3 19h6v-7h6V5h6" />);
 export const EraserIcon = createIcon(
   "eraser",
   <path d="M7 21h13M5.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 20H8.5l-3-3a1 1 0 0 1 0-1.5ZM10 11l5 5" />,
@@ -152,6 +159,7 @@ export const FilmIcon = createIcon(
   "film",
   <path d="M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3ZM7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M7 12h10" />,
 );
+export const FilterIcon = createIcon("filter", <path d="M3 5h18l-7 8.5V19l-4 2v-7.5Z" />);
 export const FlipHorizontalIcon = createIcon(
   "flip-horizontal",
   <path d="M12 3v3M12 9v2M12 14v2M12 19v2M3 7l5 5-5 5ZM21 7l-5 5 5 5Z" />,
@@ -555,6 +563,7 @@ export const ICON_FILES = [
   "circle-x",
   "circle",
   "clapperboard",
+  "clipboard-paste",
   "code",
   "columns",
   "copy",
@@ -562,6 +571,9 @@ export const ICON_FILES = [
   "crop-frame",
   "crosshair",
   "crown",
+  "curve-bezier",
+  "curve-linear",
+  "curve-stepped",
   "eraser",
   "external-link",
   "eye-off",
@@ -572,6 +584,7 @@ export const ICON_FILES = [
   "file-search",
   "file-text",
   "film",
+  "filter",
   "flip-horizontal",
   "folder-open",
   "folder",

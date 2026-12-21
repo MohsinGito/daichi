@@ -18,8 +18,9 @@ use super::geom::{Pt, hypot, js_round};
 use super::png::Bitmap;
 use crate::scene::ScenePiece;
 
-/// Where a picture sits on the canvas: its centre, canvas pixels per picture pixel, clockwise
-/// turn in degrees, and a mirror.
+/// Where a picture sits on the canvas: its centre, canvas pixels per picture pixel (across, and
+/// up and down when `scale_y` is set), clockwise turn in degrees, a mirror, and a lean in degrees.
+/// The picture is sized, leaned, then turned.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Placement {
     pub x: f64,
@@ -27,6 +28,39 @@ pub struct Placement {
     pub scale: f64,
     pub rotate: f64,
     pub flip: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scale_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shear: Option<f64>,
+}
+
+impl Placement {
+    /// Upright and unmirrored, `scale` both ways.
+    #[must_use]
+    pub fn plain(x: f64, y: f64, scale: f64) -> Self {
+        Self {
+            x,
+            y,
+            scale,
+            rotate: 0.0,
+            flip: false,
+            scale_y: None,
+            shear: None,
+        }
+    }
+
+    /// Canvas pixels per picture pixel across (negative when mirrored) and up and down.
+    fn sizes(&self) -> (f64, f64) {
+        (
+            self.scale * if self.flip { -1.0 } else { 1.0 },
+            self.scale_y.unwrap_or(self.scale),
+        )
+    }
+
+    /// How far the lean moves a point across per pixel up or down.
+    fn lean(&self) -> f64 {
+        self.shear.unwrap_or(0.0).to_radians().tan()
+    }
 }
 
 /// A piece's placement, when it has one.
@@ -38,6 +72,8 @@ pub fn placement_of(p: &ScenePiece) -> Option<Placement> {
         scale: p.scale.unwrap_or(1.0),
         rotate: p.rotate.unwrap_or(0.0),
         flip: p.flip.unwrap_or(false),
+        scale_y: p.scale_y,
+        shear: p.shear,
     })
 }
 
@@ -144,7 +180,8 @@ pub fn straight(img: &Bitmap) -> Bitmap {
 fn corners(t: &Placement, w: f64, h: f64) -> [Pt; 4] {
     let c = (t.rotate * std::f64::consts::PI / 180.0).cos();
     let s = (t.rotate * std::f64::consts::PI / 180.0).sin();
-    let sx = t.scale * if t.flip { -1.0 } else { 1.0 };
+    let (sx, sy) = t.sizes();
+    let k = t.lean();
     [
         [-w / 2.0, -h / 2.0],
         [w / 2.0, -h / 2.0],
@@ -152,8 +189,8 @@ fn corners(t: &Placement, w: f64, h: f64) -> [Pt; 4] {
         [-w / 2.0, h / 2.0],
     ]
     .map(|[u, v]| {
-        let px = u * sx;
-        let py = v * t.scale;
+        let py = v * sy;
+        let px = u * sx + k * py;
         [t.x + px * c - py * s, t.y + px * s + py * c]
     })
 }
@@ -176,7 +213,8 @@ fn draw_over(
     let y1 = max(1).ceil().min(l.h as f64);
     let c = (-t.rotate * std::f64::consts::PI / 180.0).cos();
     let s = (-t.rotate * std::f64::consts::PI / 180.0).sin();
-    let sx = t.scale * if t.flip { -1.0 } else { 1.0 };
+    let (sx, sy) = t.sizes();
+    let k = t.lean();
     let (iw, ih) = (f64::from(img.width), f64::from(img.height));
     let (mut area, mut outside) = (0, 0);
     let mut y = y0;
@@ -185,8 +223,9 @@ fn draw_over(
         while x < x1 {
             let dx = x + 0.5 - t.x;
             let dy = y + 0.5 - t.y;
-            let u = (dx * c - dy * s) / sx + iw / 2.0;
-            let v = (dx * s + dy * c) / t.scale + ih / 2.0;
+            let ry = dx * s + dy * c;
+            let u = (dx * c - dy * s - k * ry) / sx + iw / 2.0;
+            let v = ry / sy + ih / 2.0;
             if !(u < -1.0 || v < -1.0 || u > iw + 1.0 || v > ih + 1.0) {
                 let px = sample(img, u, v);
                 let a = px[3];
@@ -228,13 +267,11 @@ pub fn master_on_canvas(master: &Bitmap, size: [u32; 2]) -> Bitmap {
     if master.width == size[0] && master.height == size[1] {
         return master.clone();
     }
-    let t = Placement {
-        x: f64::from(size[0]) / 2.0,
-        y: f64::from(size[1]) / 2.0,
-        scale: f64::from(size[0]) / f64::from(master.width),
-        rotate: 0.0,
-        flip: false,
-    };
+    let t = Placement::plain(
+        f64::from(size[0]) / 2.0,
+        f64::from(size[1]) / 2.0,
+        f64::from(size[0]) / f64::from(master.width),
+    );
     render_piece(size, master, &t)
 }
 
@@ -475,7 +512,7 @@ pub fn lift(
         ))
     } else if hypot(pivot[0] - t0.x, pivot[1] - t0.y) > r {
         Some(format!(
-            "{} is off {name}: fit the body (or drag the joint in Build) first",
+            "{} is off {name}: fit the body (or drag the joint in the rest pose) first",
             target.piece.joint.as_deref().unwrap_or_default()
         ))
     } else {
@@ -918,6 +955,30 @@ mod tests {
             y: Some(y),
             ..ScenePiece::default()
         }
+    }
+
+    #[test]
+    fn a_piece_stretches_and_leans() {
+        let red = square(10, 10, [255, 0, 0, 255]);
+        let alpha = |img: &Bitmap, x: u32, y: u32| img.data[((y * img.width + x) * 4 + 3) as usize];
+        // Twice as tall: 10 across, 20 down, around (20, 20).
+        let tall = Placement {
+            scale_y: Some(2.0),
+            ..Placement::plain(20.0, 20.0, 1.0)
+        };
+        let img = render_piece([40, 40], &red, &tall);
+        assert_eq!(alpha(&img, 20, 12), 255);
+        assert_eq!(alpha(&img, 20, 28), 255);
+        assert_eq!(alpha(&img, 27, 20), 0);
+        // Leaned 45°: the bottom row slides right by half the height, the top row left.
+        let leaned = Placement {
+            shear: Some(45.0),
+            ..Placement::plain(20.0, 20.0, 1.0)
+        };
+        let img = render_piece([40, 40], &red, &leaned);
+        assert_eq!(alpha(&img, 28, 24), 255);
+        assert_eq!(alpha(&img, 12, 24), 0);
+        assert_eq!(alpha(&img, 12, 16), 255);
     }
 
     #[test]

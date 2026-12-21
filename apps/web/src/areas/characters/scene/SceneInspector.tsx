@@ -1,8 +1,11 @@
+import type { BodyFile } from "@mosim/runtime/rig";
+import { useEffect, useState } from "react";
 import { dragRef } from "@/data/attach";
 import {
   AxisField,
   Button,
   IconButton,
+  Input,
   InspectorSection,
   NumberField,
   PanelHead,
@@ -13,11 +16,35 @@ import {
   SliderField,
   Switch,
 } from "@/kit";
-import { LassoIcon, MeshIcon, XIcon } from "@/kit/icons";
+import {
+  ArrowDown,
+  ArrowUp,
+  FlipHorizontal,
+  type IconType,
+  LassoIcon,
+  MaximizeIcon,
+  MeshIcon,
+  MoveIcon,
+  RotateCcw,
+  RotateCw,
+  ShearIcon,
+  Sparkles,
+  Trash2,
+  XIcon,
+} from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { BACKDROPS, type Backdrop } from "../../shared/canvas/CanvasViewport";
 import { partName } from "../animate/words";
-import { BLENDS, blendOf, type Change, isPlaced, type PieceBlend, type ScenePiece } from "./scene";
+import { maskCuts, OTHER_WORDS, type Other } from "./others";
+import {
+  BLENDS,
+  blendOf,
+  type Change,
+  flippedUpsideDown,
+  isPlaced,
+  type PieceBlend,
+  type ScenePiece,
+} from "./scene";
 
 type Reference = "grey" | "colour" | "off";
 
@@ -103,20 +130,135 @@ export function SceneInspector({
 
 const r = Math.round;
 
-/**
- * Build's right panel for the picked piece: the joint it moves with (the same as dragging it onto
- * a joint in the list) and where it sits. Its other tools are on the canvas.
- */
-export function PieceInspector({
-  character,
-  piece,
-  joint,
-  joints,
-  onJoint,
-  onChange,
-  onBlend,
-  bend,
+/** What can be done to the picked layers from their panel. */
+export interface LayerActions {
+  locked: boolean;
+  mirrored: boolean;
+  onTurn: (by: number) => void;
+  onMirror: () => void;
+  onFlip: () => void;
+  /** Moves it forward (1) or back (-1). */
+  onStep: (by: 1 | -1) => void;
+  canForward: boolean;
+  canBackward: boolean;
+  onRedraw: () => void;
+  onRemove: () => void;
+}
+
+/** The panel head's buttons for the picked layers: redraw with the agent, delete. */
+function HeadButtons({ actions }: { actions: LayerActions }) {
+  return (
+    <>
+      <IconButton
+        size="sm"
+        icon={Sparkles}
+        label="Redraw with the agent"
+        onClick={actions.onRedraw}
+      />
+      <IconButton
+        size="sm"
+        icon={Trash2}
+        label="Delete"
+        shortcut="Delete"
+        onClick={actions.onRemove}
+      />
+    </>
+  );
+}
+
+/** A transform row's name with its icon, like Spine's. */
+function Label({
+  icon: Icon,
+  title,
+  children,
 }: {
+  icon: IconType;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <PropLabel title={title}>
+      <span className="flex items-center gap-1.5">
+        <Icon aria-hidden className="size-3.5 shrink-0" />
+        {children}
+      </span>
+    </PropLabel>
+  );
+}
+
+/** Quick turns by a quarter, beside the Turn number. */
+function QuarterTurns({ actions }: { actions: Pick<LayerActions, "locked" | "onTurn"> }) {
+  return (
+    <>
+      <IconButton
+        size="sm"
+        icon={RotateCcw}
+        label="Rotate left"
+        disabled={actions.locked}
+        onClick={() => actions.onTurn(-90)}
+      />
+      <IconButton
+        size="sm"
+        icon={RotateCw}
+        label="Rotate right"
+        disabled={actions.locked}
+        onClick={() => actions.onTurn(90)}
+      />
+    </>
+  );
+}
+
+/** Mirror (left to right) and upside down. */
+function FlipButtons({
+  actions,
+}: {
+  actions: Pick<LayerActions, "locked" | "mirrored" | "onMirror" | "onFlip">;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      <Button
+        size="sm"
+        icon={FlipHorizontal}
+        className={cn("flex-1", actions.mirrored && "bg-selected text-fg")}
+        aria-pressed={actions.mirrored}
+        disabled={actions.locked}
+        onClick={actions.onMirror}
+      >
+        Mirror
+      </Button>
+      <Button
+        size="sm"
+        icon={FlipHorizontal}
+        className="flex-1 [&_svg]:rotate-90"
+        disabled={actions.locked}
+        onClick={actions.onFlip}
+      >
+        Upside down
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Build's right panel for the picked piece, everything it can do in one place (like Spine's): the
+ * joint it moves with (the same as dragging it onto a joint in the list), where it sits, turns and
+ * flips, its order, bend and blend. Redraw and Delete are in the head. Drawing tools are on the
+ * canvas.
+ */
+export function PieceInspector(props: PieceProps & { actions: LayerActions }) {
+  return (
+    <Panel
+      title={partName(props.piece.name)}
+      drag={`part:${props.character}/${props.piece.name}`}
+      actions={<HeadButtons actions={props.actions} />}
+    >
+      <PieceSections {...props} />
+    </Panel>
+  );
+}
+
+/** What the picked piece's sections show and change. */
+export interface PieceProps {
   character: string;
   piece: ScenePiece;
   /** The joint it moves with now (the scene's, else the rig's guess). */
@@ -124,12 +266,32 @@ export function PieceInspector({
   joints: string[];
   onJoint: (joint: string | undefined) => void;
   onChange: (change: Change<ScenePiece>) => void;
+  /** A change shown while a number is scrubbed, before it is saved. */
+  onLive: (change: Change<ScenePiece>) => void;
   onBlend: (blend: PieceBlend | undefined) => void;
   /** How it bends (absent until it is in the body: after Save). */
   bend?: BendInfo | undefined;
-}) {
+  /** Turns, flips and order (Redraw and Delete are the panel head's). */
+  actions: Omit<LayerActions, "onRedraw" | "onRemove">;
+  /** Show the Order section (Animate keys order in a move instead). */
+  order?: boolean;
+}
+
+/** The picked piece's sections (Build's panel, and Animate's for a picked layer). */
+export function PieceSections({
+  piece,
+  joint,
+  joints,
+  onJoint,
+  onChange,
+  onLive,
+  onBlend,
+  bend,
+  actions,
+  order = true,
+}: PieceProps) {
   return (
-    <Panel title={partName(piece.name)} drag={`part:${character}/${piece.name}`}>
+    <>
       {joints.length ? (
         <InspectorSection title="Moves with">
           <div className="grid gap-1.5 px-2.5 pb-2.5">
@@ -147,29 +309,90 @@ export function PieceInspector({
           </div>
         </InspectorSection>
       ) : null}
-      <InspectorSection title="Place">
+      <InspectorSection title="Transform">
         {isPlaced(piece) ? (
-          <PropGrid className="px-2.5 pb-2.5">
-            <PropLabel title="Its centre, in pixels on the canvas">Position</PropLabel>
-            <div className="grid grid-cols-2 gap-1">
-              <AxisField axis="x" value={r(piece.x)} onCommit={(x) => onChange({ x })} />
-              <AxisField axis="y" value={r(piece.y)} onCommit={(y) => onChange({ y })} />
+          <PropGrid className="grid-cols-[88px_minmax(0,1fr)] px-2.5 pb-2.5">
+            <Label icon={RotateCw} title="How far it is turned, in degrees">
+              Rotate
+            </Label>
+            <div className="flex items-center gap-0.5">
+              <NumberField
+                label=""
+                value={r(piece.rotate ?? 0)}
+                suffix="°"
+                className="min-w-0 flex-1"
+                onCommit={(v) => onChange({ rotate: v || undefined })}
+                onLive={(v) => onLive({ rotate: v || undefined })}
+              />
+              <QuarterTurns actions={actions} />
             </div>
-            <PropLabel>Turn</PropLabel>
+            <Label icon={MoveIcon} title="Its centre, in pixels on the canvas">
+              Translate
+            </Label>
+            <div className="grid grid-cols-1 gap-1 @[18rem]:grid-cols-2">
+              <AxisField
+                axis="x"
+                value={r(piece.x)}
+                onCommit={(x) => onChange({ x })}
+                onLive={(x) => onLive({ x })}
+              />
+              <AxisField
+                axis="y"
+                value={r(piece.y)}
+                onCommit={(y) => onChange({ y })}
+                onLive={(y) => onLive({ y })}
+              />
+            </div>
+            <Label icon={MaximizeIcon} title="Width and height: 1 is as drawn, below 0 flips it">
+              Scale
+            </Label>
+            <div className="grid grid-cols-1 gap-1 @[18rem]:grid-cols-2">
+              {(["x", "y"] as const).map((axis) => {
+                const sx = piece.scale ?? 1;
+                const sy = piece.scaleY ?? sx;
+                // The file keeps sizes positive: a mirror is `flip`, and upside down is a mirror
+                // turned half round, so a minus here sets those.
+                const shown = axis === "x" ? (piece.flip ? -sx : sx) : sy;
+                // `live`: a scrub still going (it turns upside down once, at its end).
+                const size = (v: number, live = false): Change<ScenePiece> => {
+                  const n = Math.max(0.01, Math.abs(v));
+                  const [w, h] = axis === "x" ? [n, sy] : [sx, n];
+                  const change: Change<ScenePiece> = {
+                    scale: w === 1 ? undefined : w,
+                    scaleY: h === w ? undefined : h,
+                  };
+                  if (axis === "x" && v < 0 !== Boolean(piece.flip))
+                    return { ...change, flip: piece.flip ? undefined : true };
+                  if (axis === "y" && v < 0 && !live)
+                    return { ...change, ...flippedUpsideDown(piece) };
+                  return change;
+                };
+                return (
+                  <AxisField
+                    key={axis}
+                    axis={axis}
+                    value={Math.round(shown * 100) / 100}
+                    step={0.01}
+                    onCommit={(v) => onChange(size(v))}
+                    onLive={(v) => onLive(size(v, true))}
+                  />
+                );
+              })}
+            </div>
+            <Label icon={ShearIcon} title="Leans it sideways, in degrees">
+              Shear
+            </Label>
             <NumberField
               label=""
-              value={r(piece.rotate ?? 0)}
+              value={r(piece.shear ?? 0)}
+              min={-80}
+              max={80}
               suffix="°"
-              onCommit={(v) => onChange({ rotate: v || undefined })}
+              onCommit={(v) => onChange({ shear: v || undefined })}
+              onLive={(v) => onLive({ shear: v || undefined })}
             />
-            <PropLabel>Size</PropLabel>
-            <NumberField
-              label=""
-              value={r((piece.scale ?? 1) * 100)}
-              min={1}
-              suffix="%"
-              onCommit={(v) => onChange({ scale: v === 100 ? undefined : v / 100 })}
-            />
+            <Label icon={FlipHorizontal}>Flip</Label>
+            <FlipButtons actions={actions} />
           </PropGrid>
         ) : (
           <p className="px-2.5 pb-2.5 text-xs text-muted">
@@ -179,9 +402,35 @@ export function PieceInspector({
           </p>
         )}
       </InspectorSection>
+      {order && isPlaced(piece) ? (
+        <InspectorSection title="Order">
+          <div className="flex gap-1 px-2.5 pb-2.5">
+            <Button
+              size="sm"
+              icon={ArrowUp}
+              className="flex-1"
+              title="Bring forward ( ] )"
+              disabled={!actions.canForward}
+              onClick={() => actions.onStep(1)}
+            >
+              Forward
+            </Button>
+            <Button
+              size="sm"
+              icon={ArrowDown}
+              className="flex-1"
+              title="Send backward ( [ )"
+              disabled={!actions.canBackward}
+              onClick={() => actions.onStep(-1)}
+            >
+              Back
+            </Button>
+          </div>
+        </InspectorSection>
+      ) : null}
       {bend ? <BendSection {...bend} /> : null}
       <BlendSection pieces={[piece]} onBlend={onBlend} />
-    </Panel>
+    </>
   );
 }
 
@@ -201,6 +450,11 @@ export interface BendInfo {
   onEdit: () => void;
   /** Makes the mesh again from the picture (hand edits go). */
   onAuto: () => void;
+  /** The layer whose mesh it uses (`meshOf`), or null: its own. */
+  shared: string | null;
+  /** Layers whose mesh it could use. */
+  sources: string[];
+  onShare: (from: string | null) => void;
   /** Painting weights: the joints whose pull can be painted, and the one picked. */
   paint: { joints: string[]; joint: string | null; onJoint: (j: string) => void } | null;
 }
@@ -218,10 +472,52 @@ function BendSection({
   onJoints,
   onEdit,
   onAuto,
+  shared,
+  sources,
+  onShare,
   paint,
 }: BendInfo) {
   const left = all.filter((j) => !joints.includes(j));
   const bendy = joints.length >= 2;
+  const share =
+    (sources.length || shared) && !paint ? (
+      <Select
+        size="sm"
+        label="Use the mesh of"
+        value={shared ?? OWN}
+        onChange={(v) => onShare(v === OWN ? null : v)}
+        options={[
+          { value: OWN, label: "Its own mesh" },
+          ...[...new Set([...(shared ? [shared] : []), ...sources])].map((p) => ({
+            value: p,
+            label: `Mesh of ${p}`,
+          })),
+        ]}
+      />
+    ) : null;
+  if (shared && !paint)
+    return (
+      <InspectorSection
+        title="Bend"
+        meta={
+          points ? <span className="ml-auto text-2xs text-faint">{points} points</span> : undefined
+        }
+      >
+        <div className="grid gap-1.5 px-2.5 pb-2.5">
+          {share}
+          <p className="text-2xs text-faint">
+            {points
+              ? `Bends with the mesh of ${shared}: only the picture differs. Editing it changes both.`
+              : `${shared} has no mesh, so this moves stiff with its joint.`}
+          </p>
+          {points ? (
+            <Button size="sm" icon={MeshIcon} disabled={editing} onClick={onEdit}>
+              {editing ? "Editing on the canvas" : "Edit mesh"}
+            </Button>
+          ) : null}
+        </div>
+      </InspectorSection>
+    );
   // Painting: every joint the mesh can be pulled by, picked by a click.
   const rows = paint ? paint.joints : joints;
   return (
@@ -316,6 +612,7 @@ function BendSection({
             </Button>
           </div>
         ) : null}
+        {share}
       </div>
     </InspectorSection>
   );
@@ -323,17 +620,31 @@ function BendSection({
 
 /** The add-a-joint list's resting choice. */
 const ADD = "__add_joint__";
+/** The mesh list's choice for the layer's own mesh. */
+const OWN = "__own_mesh__";
 
 /** Build's right panel while several layers are picked: what they share. */
 export function LayersInspector({
   pieces,
   onBlend,
+  actions,
 }: {
   pieces: ScenePiece[];
   onBlend: (blend: PieceBlend | undefined) => void;
+  actions: LayerActions;
 }) {
   return (
-    <Panel title={`${pieces.length} layers`}>
+    <Panel title={`${pieces.length} layers`} actions={<HeadButtons actions={actions} />}>
+      <InspectorSection title="Transform">
+        <PropGrid className="grid-cols-[88px_minmax(0,1fr)] px-2.5 pb-2.5">
+          <Label icon={RotateCw}>Rotate</Label>
+          <div className="flex gap-0.5">
+            <QuarterTurns actions={actions} />
+          </div>
+          <Label icon={FlipHorizontal}>Flip</Label>
+          <FlipButtons actions={actions} />
+        </PropGrid>
+      </InspectorSection>
       <BlendSection pieces={pieces} onBlend={onBlend} />
     </Panel>
   );
@@ -460,15 +771,18 @@ function CanvasSize({
 function Panel({
   title,
   drag,
+  actions,
   children,
 }: {
   title: string;
   /** What its head drags into Ask Agent as. */
   drag?: string;
+  /** Buttons at the right of its head. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-l border-line">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PanelHead
         className="h-10"
         title={
@@ -476,8 +790,139 @@ function Panel({
             {title}
           </span>
         }
+        actions={actions}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-    </aside>
+      <div className="@container min-h-0 flex-1 overflow-y-auto">{children}</div>
+    </div>
+  );
+}
+
+/** Build's right panel for a picked hit box, mask or point: its name, joint and settings. */
+export function OtherInspector({
+  item,
+  body,
+  onRename,
+  onChange,
+  onDelete,
+}: {
+  item: Other;
+  body: BodyFile;
+  onRename: (typed: string) => void;
+  onChange: (
+    change: {
+      joint?: string;
+      from?: string;
+      end?: string | undefined;
+      rotate?: number;
+    },
+    live?: boolean,
+  ) => void;
+  onDelete: () => void;
+}) {
+  const [name, setName] = useState(item.name);
+  useEffect(() => setName(item.name), [item.name]);
+  const layers = [...body.pieces]
+    .reverse()
+    .map((p) => ({ value: p.name, label: partName(p.name) }));
+  const done = () => {
+    if (name.trim() && name !== item.name) onRename(name);
+    else setName(item.name);
+  };
+  return (
+    <Panel title={`${OTHER_WORDS[item.kind]}: ${partName(item.name)}`}>
+      <InspectorSection title="Name">
+        <div className="grid gap-1.5 px-2.5 pb-2.5">
+          <Input
+            aria-label="Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={done}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              else if (e.key === "Escape") setName(item.name);
+            }}
+            className="h-7"
+          />
+          <p className="text-2xs text-faint">
+            {item.kind === "hitbox"
+              ? "The game finds this hit box by its name."
+              : item.kind === "point"
+                ? "The game finds this point by its name (to spawn shots or effects there)."
+                : "Layers from the first to the last show only inside the shape."}
+          </p>
+        </div>
+      </InspectorSection>
+      <InspectorSection title="Moves with">
+        <div className="px-2.5 pb-2.5">
+          <Select
+            size="sm"
+            label="Moves with"
+            value={item.joint}
+            onChange={(joint) => onChange({ joint })}
+            options={body.joints.map((j) => ({ value: j.name, label: partName(j.name) }))}
+          />
+        </div>
+      </InspectorSection>
+      {item.kind === "mask" ? (
+        <InspectorSection title="Cuts">
+          <PropGrid className="px-2.5 pb-2.5">
+            <PropLabel title="The first layer (from the back) that shows only inside the shape">
+              First
+            </PropLabel>
+            <Select
+              size="sm"
+              label="First layer"
+              value={item.from}
+              onChange={(from) => onChange({ from })}
+              options={layers}
+            />
+            <PropLabel title="The last layer it cuts (in front of the first)">Last</PropLabel>
+            <Select
+              size="sm"
+              label="Last layer"
+              value={item.end ?? item.from}
+              onChange={(end) => onChange({ end: end === item.from ? undefined : end })}
+              options={layers}
+            />
+          </PropGrid>
+          <p className="px-2.5 pb-2.5 text-2xs text-faint">
+            Cuts{" "}
+            {maskCuts(body, item)
+              .map((n) => partName(n))
+              .join(", ") || "nothing"}
+            .
+          </p>
+        </InspectorSection>
+      ) : null}
+      {item.kind === "point" ? (
+        <InspectorSection title="Place">
+          <PropGrid className="px-2.5 pb-2.5">
+            <PropLabel>Position</PropLabel>
+            <span className="text-xs text-muted">
+              {Math.round(item.at[0])}, {Math.round(item.at[1])}
+            </span>
+            <PropLabel title="Where it points: 0 is right, 90 up">Direction</PropLabel>
+            <NumberField
+              label=""
+              value={Math.round(item.rotate ?? 0)}
+              suffix="°"
+              onCommit={(rotate) => onChange({ rotate })}
+              onLive={(rotate) => onChange({ rotate }, true)}
+            />
+          </PropGrid>
+        </InspectorSection>
+      ) : (
+        <p className="px-2.5 py-2 text-2xs text-faint">
+          {item.polygon.length} corners. Drag a corner to move it, press an edge to add one,
+          double-click a corner to take it away, drag inside to move it all.
+          {item.kind === "hitbox" ? " In a move, the Bend tool keys its corners." : ""}
+        </p>
+      )}
+      <div className="px-2.5 py-2">
+        <Button size="sm" variant="ghost" icon={Trash2} onClick={onDelete}>
+          Delete
+        </Button>
+      </div>
+    </Panel>
   );
 }

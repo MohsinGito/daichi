@@ -9,6 +9,7 @@ import {
   easeKeys,
   keyId,
   keyState,
+  lastKeyFrame,
   ownKeys,
   pasteKeys,
   scaleKeys,
@@ -154,5 +155,18 @@ describe("more key edits", () => {
   it("finds the channels that differ from rest", () => {
     const rest = { rotate: 0, x: 0, y: 0, scaleX: 1, scaleY: 1, shearX: 0, shearY: 0 };
     expect(changedChannels({ ...rest, rotate: 360, y: 3 }, rest)).toEqual(["y"]);
+  });
+});
+
+describe("lastKeyFrame", () => {
+  it("finds the latest key of any kind", () => {
+    const m: MoveFile = {
+      ...move(),
+      poses: [{ at: 0 }, { at: 12 }],
+      curves: { arm: { rotate: [[20, 5]] } },
+      looks: { hand: [[44, null]] },
+      beats: [{ at: 30 }],
+    };
+    expect(lastKeyFrame(m)).toBe(44);
   });
 });

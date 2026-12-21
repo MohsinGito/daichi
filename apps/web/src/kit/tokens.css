@@ -29,6 +29,8 @@
   /* Stage gizmos: bones and sway lines, and the picked one. */
   --bone: #4cd98a;
   --bone-picked: #b57bff;
+  /* The dark line round every bone, so it reads on any art (the same in both themes). */
+  --bone-line: rgb(12 8 18 / 0.85);
   --shadow: 0 10px 30px rgb(6 3 10 / 0.45);
   --highlight: inset 0 1px 0 rgb(255 255 255 / 0.035);
   --grid-dot: rgb(255 255 255 / 0.05);
@@ -76,6 +78,7 @@
   --info: #2f7fd1;
   --bone: #1f9d63;
   --bone-picked: #8b4fe3;
+  --bone-line: rgb(12 8 18 / 0.85);
   --shadow: 0 10px 30px rgb(40 20 60 / 0.12);
   --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
   --grid-dot: rgb(40 20 60 / 0.07);

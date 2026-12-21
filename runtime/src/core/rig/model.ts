@@ -168,6 +168,8 @@ export interface ReachData {
   compress: boolean;
   stretch: boolean;
   outfit: boolean;
+  /** How strongly a live handle reaches when the game aims it without a mix (0..1, default 1). */
+  strength?: number;
 }
 
 export interface FollowAmounts {

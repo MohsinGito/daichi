@@ -36,8 +36,8 @@ use crate::api::{
 };
 use crate::daemon::anim::{
     AnimBodySaveParams, AnimCreateParams, AnimFromArtParams, AnimIdParams, AnimMoveParams,
-    AnimMoveSaveParams, AnimPartsAddParams, AnimPieceImageParams, AnimSceneSaveParams,
-    CharacterUsage, CharacterUsageParams, DemoAddParams,
+    AnimMoveSaveParams, AnimOutlineParams, AnimPartsAddParams, AnimPieceImageParams,
+    AnimSceneSaveParams, CharacterUsage, CharacterUsageParams, DemoAddParams,
 };
 use crate::daemon::board::{
     BoardCardParams, BoardCopyParams, BoardItemParams, BoardMedia, BoardMediaParams,
@@ -300,6 +300,7 @@ rpc_table! {
     "anim.fromArt" => anim_from_art(AnimFromArtParams) -> mosim_engine::characters::CharacterEntry;
     "anim.body.save" => anim_body_save(AnimBodySaveParams) -> mosim_engine::anim::AnimState;
     "anim.body.remesh" => anim_body_remesh(AnimBodySaveParams) -> Value;
+    "anim.outline" => anim_outline(AnimOutlineParams) -> Vec<[f64; 2]>;
     "anim.move.save" => anim_move_save(AnimMoveSaveParams) -> mosim_engine::anim::AnimState;
     "anim.move.delete" => anim_move_delete(AnimMoveParams) -> mosim_engine::anim::AnimState;
     "anim.parts.add" => anim_parts_add(AnimPartsAddParams) -> mosim_engine::anim::AnimState;

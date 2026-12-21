@@ -1563,6 +1563,8 @@ fn set_placement(p: &mut crate::scene::ScenePiece, t: &crate::rig::scene::Placem
     p.scale = Some(t.scale);
     p.rotate = Some(t.rotate);
     p.flip = Some(t.flip);
+    p.scale_y = t.scale_y;
+    p.shear = t.shear;
 }
 
 /// A file's size and modified time, to tell whether someone else wrote it since.
@@ -1612,6 +1614,8 @@ fn scene_picture(
                 scale: l.scale.unwrap_or(1.0),
                 rotate: l.rotate.unwrap_or(0.0),
                 flip: l.flip.unwrap_or(false),
+                scale_y: l.scale_y,
+                shear: l.shear,
             };
             Some((l.image.clone(), t))
         }
@@ -1649,6 +1653,8 @@ fn set_scene_picture(
                     l.scale = Some(t.scale);
                     l.rotate = Some(t.rotate);
                     l.flip = Some(t.flip);
+                    l.scale_y = t.scale_y;
+                    l.shear = t.shear;
                 }
             }
         }
@@ -1671,13 +1677,11 @@ fn adopt_part(
     let rel = w.next_piece_file(&stem);
     let img = read_png(part)?;
     write_picture(&w.dir.join(&rel), &img)?;
-    let t = crate::rig::scene::Placement {
-        x: f64::from(w.size[0]) / 2.0,
-        y: f64::from(w.size[1]) / 2.0,
-        scale: f64::from(w.size[0]) / f64::from(img.width.max(1)),
-        rotate: 0.0,
-        flip: false,
-    };
+    let t = crate::rig::scene::Placement::plain(
+        f64::from(w.size[0]) / 2.0,
+        f64::from(w.size[1]) / 2.0,
+        f64::from(w.size[0]) / f64::from(img.width.max(1)),
+    );
     set_scene_picture(w, name, o, rel.clone(), full.then_some(&t));
     Ok(rel)
 }

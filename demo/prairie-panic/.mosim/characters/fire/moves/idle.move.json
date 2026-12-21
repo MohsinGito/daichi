@@ -2,11 +2,24 @@
   "name": "idle",
   "kind": "action",
   "fps": 30,
-  "length": 30,
+  "length": 77,
   "poses": [
     {
       "at": 0,
       "role": "ready"
     }
-  ]
+  ],
+  "colors": {
+    "flame": [
+      [49, "#ffffff00"]
+    ]
+  },
+  "curves": {
+    "fx_fire": {
+      "scaleX": [
+        [23, 0, "smooth"],
+        [49, -0.5, "smooth"]
+      ]
+    }
+  }
 }

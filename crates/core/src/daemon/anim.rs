@@ -58,6 +58,25 @@ pub struct AnimBodySaveParams {
     pub body: Value,
 }
 
+/// A piece picture's outline for the Bend tool (`anim.outline`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct AnimOutlineParams {
+    pub project: String,
+    pub id: String,
+    /// The picture, as the piece names it.
+    pub image: String,
+    /// Its opaque box on the canvas (x, y, w, h); measured when left out.
+    #[serde(default, rename = "box")]
+    #[ts(rename = "box", optional)]
+    pub bounds: Option<[f64; 4]>,
+    /// 1–10: fewer or more points (5 matches Make mesh).
+    pub detail: f64,
+    /// Pixels grown around the picture.
+    pub padding: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct AnimMoveSaveParams {
@@ -445,6 +464,26 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let h = Arc::clone(&handle);
         blocking(move || Ok(anim::remesh_body(&h.project(), &params.id, &params.body)?)).await
+    }
+
+    /// A piece picture's outline traced from its alpha (canvas px), not saved.
+    pub(crate) async fn anim_outline(
+        self: &Arc<Self>,
+        params: AnimOutlineParams,
+    ) -> RpcResult<Vec<[f64; 2]>> {
+        let handle = self.project(&params.project)?;
+        let h = Arc::clone(&handle);
+        blocking(move || {
+            Ok(anim::outline_piece(
+                &h.project(),
+                &params.id,
+                &params.image,
+                params.bounds,
+                params.detail,
+                params.padding,
+            )?)
+        })
+        .await
     }
 
     pub(crate) async fn anim_move_save(

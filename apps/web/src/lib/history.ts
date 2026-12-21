@@ -171,10 +171,17 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
-/** Whether a key event belongs to a text field (it keeps its own undo) or a dialog. */
+/**
+ * Whether a key event belongs to a text field (it keeps its own undo) or a dialog. A field marked
+ * `data-app-undo` (a number with nothing typed in it) leaves undo to the editor.
+ */
 function typing(target: EventTarget | null) {
   const el = target as HTMLElement | null;
-  return Boolean(el?.closest?.("input, textarea, select, [contenteditable=true], [role=dialog]"));
+  return Boolean(
+    el?.closest?.(
+      "input:not([data-app-undo]), textarea, select, [contenteditable=true], [role=dialog]",
+    ),
+  );
 }
 
 /** Mod+Z undoes; Mod+Shift+Z and Mod+Y redo. */

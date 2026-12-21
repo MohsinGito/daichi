@@ -4,13 +4,18 @@ import {
   addPoint,
   bendJoints,
   clearMesh,
+  fillBends,
+  meshSource,
+  meshSources,
   movePoints,
   nearestPoint,
   pointCount,
   pointsIn,
   removePoints,
   setBendJoints,
+  setMeshOf,
   triangulate,
+  withOutline,
 } from "./meshEdits";
 
 /** A 100×100 square on the canvas with one point in the middle. */
@@ -140,5 +145,94 @@ describe("mesh points", () => {
     );
     expect(tris.length).toBe(6 * 3);
     expect(new Set(tris).size).toBe(6);
+  });
+});
+
+describe("outline from the picture", () => {
+  it("swaps the outline, keeps inside points still inside, and blends the pull onto the new outline", () => {
+    const next = withOutline(square, [
+      [10, 10],
+      [90, 10],
+      [90, 90],
+      [10, 90],
+      [50, 5],
+    ]);
+    expect(next?.hull).toBe(5);
+    expect(pointCount(next as BodyMesh)).toBe(6);
+    expect(next?.painted).toBe(true);
+    // The middle point stays with its own pull.
+    expect(next?.weights[5]).toEqual(square.weights[4]);
+    // A corner near the top-left takes mostly `a`.
+    expect(next?.weights[0]?.[0]?.[0]).toBe("a");
+    expect((next?.triangles.length ?? 0) / 3).toBeGreaterThanOrEqual(4);
+  });
+
+  it("drops inside points the new outline leaves out", () => {
+    const next = withOutline(square, [
+      [0, 0],
+      [40, 0],
+      [40, 40],
+      [0, 40],
+    ]);
+    expect(pointCount(next as BodyMesh)).toBe(4);
+    expect(withOutline(square, [[0, 0]])).toBeNull();
+  });
+});
+
+describe("points where it bends", () => {
+  it("adds points along the bones and across the bend, with the pull already there", () => {
+    const tall: BodyMesh = {
+      vertices: [0, 0, 60, 0, 60, 200, 0, 200],
+      triangles: [0, 1, 2, 0, 2, 3],
+      hull: 4,
+      weights: [[["a", 1]], [["a", 1]], [["b", 1]], [["b", 1]]],
+    };
+    const next = fillBends(tall, [
+      [
+        [30, 0],
+        [30, 100],
+      ],
+      [
+        [30, 100],
+        [30, 200],
+      ],
+    ]) as BodyMesh;
+    expect(pointCount(next)).toBeGreaterThan(6);
+    expect(next.hull).toBe(4);
+    expect(next.vertices.slice(0, 8)).toEqual(tall.vertices);
+    // A row across the bend (y = 100), wider than the bone itself.
+    const row = Array.from({ length: pointCount(next) }, (_, i) => [
+      next.vertices[i * 2] ?? 0,
+      next.vertices[i * 2 + 1] ?? 0,
+    ]).filter(([, y]) => y === 100);
+    expect(row.length).toBeGreaterThan(1);
+    for (const w of next.weights) expect(w.reduce((s, [, v]) => s + v, 0)).toBeCloseTo(1, 3);
+    // Nothing left to add the second time.
+    expect(
+      fillBends(next, [
+        [
+          [30, 0],
+          [30, 200],
+        ],
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe("shared meshes", () => {
+  it("a piece uses another's mesh and goes back to its own", () => {
+    const two: BodyFile = {
+      ...body,
+      pieces: [...body.pieces, { name: "coat", image: "parts/coat.png", joint: "a", mesh: square }],
+    };
+    expect(meshSources(two, "coat")).toEqual(["arm"]);
+    const linked = setMeshOf(two, "coat", "arm");
+    const coat = linked.pieces[1];
+    expect(coat?.meshOf).toBe("arm");
+    expect(coat?.mesh).toBeUndefined();
+    expect(meshSource(linked, coat as never).name).toBe("arm");
+    // A piece that shares can't be shared from.
+    expect(meshSources(linked, "arm")).toEqual([]);
+    expect(setMeshOf(linked, "coat", null).pieces[1]?.meshOf).toBeUndefined();
   });
 });

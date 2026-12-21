@@ -1012,6 +1012,102 @@ export function retimePose(move: MoveFile, index: number, at: number): MoveFile 
   return out;
 }
 
+/**
+ * A loop with every key slid `by` frames: poses, fine curves and layers, colour, look, order,
+ * shape, path, follow and bend keys and beats. Keys pushed off one end come round to the other,
+ * so the loop plays the same, only starting at another point (a second walker out of step).
+ * Where two keys of one track land on the same frame (a key on the last frame and one on the
+ * first), the first is kept.
+ */
+export function shiftLoop(move: MoveFile, by: number): MoveFile {
+  const L = move.length;
+  if (!by || L <= 0) return move;
+  const w = (f: number) => {
+    const t = (((f + by) % L) + L) % L;
+    return Math.round(t * 100) / 100;
+  };
+  /** Each item at its wrapped frame, the first one kept per frame, in frame order. */
+  const wrap = <T>(items: T[], at: (x: T) => number, set: (x: T, f: number) => T): T[] => {
+    const seen = new Set<number>();
+    const out: T[] = [];
+    for (const x of items) {
+      const f = w(at(x));
+      if (seen.has(f)) continue;
+      seen.add(f);
+      out.push(set(x, f));
+    }
+    return out.sort((a, b) => at(a) - at(b));
+  };
+  const curveSet = (set: CurveSet): CurveSet =>
+    Object.fromEntries(
+      Object.entries(set).map(([joint, chans]) => [
+        joint,
+        Object.fromEntries(
+          Object.entries(chans).map(([ch, keys]) => [
+            ch,
+            wrap(
+              keys ?? [],
+              (k) => k[0],
+              (k, f) => atFrame(k, f),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  const each = <K>(rec: Record<string, K[]>, at: (k: K) => number, set: (k: K, f: number) => K) =>
+    Object.fromEntries(Object.entries(rec).map(([n, keys]) => [n, wrap(keys, at, set)]));
+  const out: MoveFile = {
+    ...move,
+    poses: wrap(
+      move.poses,
+      (p) => p.at,
+      (p, at) => ({ ...p, at }),
+    ),
+  };
+  if (move.curves) out.curves = curveSet(move.curves);
+  if (move.layers) out.layers = move.layers.map((l) => ({ ...l, curves: curveSet(l.curves) }));
+  if (move.colors)
+    out.colors = each(
+      move.colors,
+      (k) => k[0],
+      (k, f) => colorKey(f, k[1], colorDark(k), colorHeld(k)),
+    );
+  if (move.looks)
+    out.looks = each(
+      move.looks,
+      (k) => k[0],
+      (k, f): LookKey => [f, k[1]],
+    );
+  for (const field of ["shapes", "paths", "follows"] as const) {
+    const set = move[field];
+    if (set)
+      out[field] = each(
+        set,
+        (k) => k[0],
+        (k, f) => atFrame(k, f),
+      );
+  }
+  if (move.deforms)
+    out.deforms = each(
+      move.deforms,
+      (k) => k[0],
+      (k, f): DeformKey => [f, k[1]],
+    );
+  if (move.order)
+    out.order = wrap(
+      move.order,
+      (k) => k.at,
+      (k, at) => ({ ...k, at }),
+    );
+  if (move.beats)
+    out.beats = wrap(
+      move.beats,
+      (b) => b.at,
+      (b, at) => ({ ...b, at: Math.round(at) }),
+    );
+  return out;
+}
+
 /** Mirrors a pose: `.l` ↔ `.r` goals, x flipped. */
 export function mirrorPose(pose: PoseFile): PoseFile {
   const out: PoseFile = { at: pose.at };

@@ -4,8 +4,8 @@
   "about": "One posable piece (chests, doors, signs, plants, weapons on their own).",
   "unit": 100,
   "joints": [
-    { "name": "root", "at": [0, 0] },
-    { "name": "hip", "parent": "root", "at": [0, 0.02], "tip": [0, 1] }
+    { "name": "root", "color": "#c4bccf", "at": [0, 0] },
+    { "name": "hip", "color": "#c4bccf", "parent": "root", "at": [0, 0.02], "tip": [0, 1] }
   ],
   "handles": [{ "name": "hip", "joint": "hip", "body": true }],
   "chains": [["hip"]],

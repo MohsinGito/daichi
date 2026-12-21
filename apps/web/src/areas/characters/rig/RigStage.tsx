@@ -66,6 +66,45 @@ function Xray({ rig, api }: { rig: Rig; api: StageApi }) {
 }
 
 /**
+ * Hit boxes, masks and points over a posed rig (Animate's Others switch): each where its joint has
+ * it on this frame, a point as a cross with its direction.
+ */
+export function OthersOnStage({ rig, api }: { rig: Rig; api: StageApi }) {
+  const lines = xrayList(rig, { skip: ["joint", "region", "hull", "triangles", "path"] });
+  return (
+    <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      {lines.map((l) => {
+        const pts: Pt[] = [];
+        for (let k = 0; k + 1 < l.points.length; k += 2)
+          pts.push(api.toScreen([l.points[k] ?? 0, l.points[k + 1] ?? 0]));
+        if (l.kind === "point") {
+          const [[x, y] = [0, 0], [dx, dy] = [0, 0]] = pts;
+          const len = Math.hypot(dx - x, dy - y) || 1;
+          const tip: Pt = [x + ((dx - x) / len) * 24, y + ((dy - y) / len) * 24];
+          return (
+            <path
+              key={`p:${l.name}`}
+              d={`M${x - 6} ${y}H${x + 6}M${x} ${y - 6}V${y + 6}M${x} ${y}L${tip[0]} ${tip[1]}`}
+              className="fill-none stroke-iris"
+              strokeWidth={1.5}
+            />
+          );
+        }
+        return (
+          <polygon
+            key={`${l.kind}:${l.name}`}
+            points={pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}
+            className={l.kind === "box" ? "fill-ok/10 stroke-ok" : "fill-none stroke-accent"}
+            strokeWidth={1.25}
+            strokeDasharray={l.kind === "clip" ? "5 3" : undefined}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/**
  * A value read every animation frame while `on` (a playhead, a clock): only the caller re-renders
  * when it changes, not the screen around it. Off, it is read on each render.
  */
@@ -109,6 +148,7 @@ export function RigStage({
   bounds,
   layers,
   silhouette = false,
+  art = true,
   xray = false,
   overlay,
   liveOverlay = true,
@@ -131,6 +171,8 @@ export function RigStage({
   bounds?: { x: number; y: number; width: number; height: number } | null | undefined;
   layers?: (() => StageLayer[]) | undefined;
   silhouette?: boolean;
+  /** Draw the pictures (off: only the overlay shows, the bones). */
+  art?: boolean;
   /** Draw joints, mesh hulls, paths, hit shapes, points and masks over the rig. */
   xray?: boolean;
   overlay?: ((api: StageApi) => ReactNode) | undefined;
@@ -164,6 +206,7 @@ export function RigStage({
     liveOverlay,
     xray,
     live,
+    art,
   });
   // A parent render hands new inputs (its tick and layers close over the new state): pose again.
   // The stage's own overlay refresh re-renders with the same inputs and doesn't count.
@@ -174,7 +217,8 @@ export function RigStage({
     was.rig !== rig ||
     was.silhouette !== silhouette ||
     was.resolve !== resolve ||
-    was.live !== live
+    was.live !== live ||
+    was.art !== art
   )
     dirty.current.pose = true;
   props.current = {
@@ -190,6 +234,7 @@ export function RigStage({
     liveOverlay,
     xray,
     live,
+    art,
   };
   const redraw = useRef<() => void>(() => {});
 
@@ -241,7 +286,7 @@ export function RigStage({
       dirty.current.view = false;
       if (pose) {
         p.tick?.(dt);
-        list = drawList(p.rig, p.resolve);
+        list = p.art ? drawList(p.rig, p.resolve) : [];
         sync(list, p.pageSource);
         extra = p.layers?.() ?? [];
         for (const layer of extra) sync(layer.list, p.pageSource);
@@ -328,7 +373,7 @@ export function RigStage({
     if (animate) return;
     dirty.current.pose = true;
     redraw.current();
-  }, [version, rig, silhouette, xray, animate]);
+  }, [version, rig, silhouette, xray, animate, art]);
 
   const dpr = globalThis.devicePixelRatio || 1;
   const api: StageApi = {
