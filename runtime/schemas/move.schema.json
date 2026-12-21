@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/move.json",
-  "title": "Mosim move",
-  "description": "One animation of a rigged character (doc 19): key poses with roles and spacing, five feel sliders, curves (fine keys and additive layers), colour and draw-order keys, and beats. Lives in .mosim/characters/<id>/moves/<name>.move.json. Goals are written in rig space (pixels, y up) relative to a named joint; Mosim solves them into joint channels.",
+  "$id": "https://daichi.dev/schema/move.json",
+  "title": "Daichi move",
+  "description": "One animation of a rigged character (doc 19): key poses with roles and spacing, five feel sliders, curves (fine keys and additive layers), colour and draw-order keys, and beats. Lives in .daichi/characters/<id>/moves/<name>.move.json. Goals are written in rig space (pixels, y up) relative to a named joint; Daichi solves them into joint channels.",
   "type": "object",
   "required": ["name", "kind", "length", "poses"],
   "properties": {

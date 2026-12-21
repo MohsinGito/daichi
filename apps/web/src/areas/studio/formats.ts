@@ -35,7 +35,7 @@ export function openInStudio(project: string, file: OpenFile) {
   useApp.getState().navigate("studio", [file.kind, file.path]);
 }
 
-const STUDIO = ".mosim/studio/";
+const STUDIO = ".daichi/studio/";
 
 /** The folder a project-relative file is in, ending in `/`. */
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/") + 1);

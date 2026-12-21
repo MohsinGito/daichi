@@ -4,7 +4,7 @@
 use std::io::Read as _;
 use std::path::Path;
 
-use mosim_media::{Chunk, IndexKind, Mp4Writer, TrackConfig, TrackKind, index};
+use daichi_media::{Chunk, IndexKind, Mp4Writer, TrackConfig, TrackKind, index};
 
 fn video(w: u32, h: u32) -> TrackConfig {
     TrackConfig {
@@ -37,7 +37,7 @@ fn top_boxes(file: &Path) -> Vec<String> {
         .unwrap()
         .read_to_end(&mut buf)
         .unwrap();
-    mosim_media::boxes::children(&buf, 0, buf.len())
+    daichi_media::boxes::children(&buf, 0, buf.len())
         .iter()
         .map(|b| String::from_utf8_lossy(&b.kind).into_owned())
         .collect()
@@ -107,7 +107,7 @@ fn samples_read_back_and_moov_comes_first() {
         .unwrap();
     assert_eq!(s.pts.len(), usize::try_from(a).unwrap());
     assert_eq!((s.sample_rate, s.channels), (48_000, 2));
-    let p = mosim_media::probe(std::fs::File::open(&out).unwrap()).unwrap();
+    let p = daichi_media::probe(std::fs::File::open(&out).unwrap()).unwrap();
     assert!(!p.fragmented && p.has_video && p.has_audio);
     assert!((p.fps - 30.0).abs() < 0.1, "{}", p.fps);
 }

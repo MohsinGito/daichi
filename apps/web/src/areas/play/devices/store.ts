@@ -46,7 +46,7 @@ export const useDevicesView = create<DevicesPrefs>()(
         })),
     }),
     {
-      name: "mosim.devices",
+      name: "daichi.devices",
       version: 1,
       partialize: ({ hidden, turned, frame, safe, lint, zoom }) => ({
         hidden,
@@ -76,9 +76,9 @@ export function useDeviceList() {
       toast.error((e as Error).message);
     }
   };
-  // None while the game uses Mosim's default list (no `devices` in project.json).
+  // None while the game uses Daichi's default list (no `devices` in project.json).
   const refOf = (id: string) =>
-    ids.includes(id) ? spotRef(".mosim/project.json", `/devices/${ids.indexOf(id)}`) : undefined;
+    ids.includes(id) ? spotRef(".daichi/project.json", `/devices/${ids.indexOf(id)}`) : undefined;
   return { devices: project?.devices ?? [], ids, save, refOf };
 }
 

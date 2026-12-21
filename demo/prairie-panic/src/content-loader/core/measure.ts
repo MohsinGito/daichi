@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /** Exact text widths from the browser's canvas, for text fit in real renderers. */
 import type { Measure } from "./layout";
 import { GLYPH_WIDTH } from "./layout";

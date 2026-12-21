@@ -1,7 +1,7 @@
 //! The `project/<id>/build` topic: every target with its Ready rows and recent builds, the
 //! platform tiles, and the build running now (filled in by the daemon).
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -54,7 +54,7 @@ pub struct BuildState {
     pub targets: Vec<TargetState>,
     pub broken: Vec<BrokenTarget>,
     pub platforms: Vec<PlatformInfo>,
-    /// The engine builder new targets use (`web`), when Mosim recognises the project.
+    /// The engine builder new targets use (`web`), when Daichi recognises the project.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub builder: Option<String>,
@@ -111,7 +111,7 @@ fn broken(project: &Project, ok: &[TargetState]) -> Vec<BrokenTarget> {
             if ok.iter().any(|t| t.target.id == id) {
                 return None;
             }
-            let error = match mosim_project::fsutil::read_json::<Target>(&e.path()) {
+            let error = match daichi_project::fsutil::read_json::<Target>(&e.path()) {
                 Ok(_) => format!("its id doesn't match the file name ({id})"),
                 Err(err) => err.to_string(),
             };

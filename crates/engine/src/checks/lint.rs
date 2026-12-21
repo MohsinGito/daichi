@@ -10,8 +10,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use mosim_project::devices::{Device, resolve_devices};
-use mosim_project::{Design, Project, fsutil};
+use daichi_project::devices::{Device, resolve_devices};
+use daichi_project::{Design, Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -67,7 +67,7 @@ impl LintContext {
     #[must_use]
     pub fn load(project: &Project) -> Self {
         use crate::content_files as files;
-        use mosim_project::content::ContentKind;
+        use daichi_project::content::ContentKind;
         let owned = files::owned(project);
         // The split kit files over the one-file theme, slices included.
         let tokens = files::kit_in(project, &owned).tokens;
@@ -150,7 +150,7 @@ fn lint_with<S: AsRef<str>>(project: &Project, ctx: &LintContext, ids: &[S]) -> 
 /// Whether the game has a screen with this id.
 #[must_use]
 pub fn has_screen(project: &Project, id: &str) -> bool {
-    crate::content_files::find(project, mosim_project::content::ContentKind::Layout, id).is_some()
+    crate::content_files::find(project, daichi_project::content::ContentKind::Layout, id).is_some()
 }
 
 /// Adds the runtime layout engine's issues (every layout × state × device) to `out`.
@@ -290,7 +290,7 @@ fn load_states(
     let Some(map) = map else {
         return Vec::new();
     };
-    let (expanded, errors) = mosim_project::states::expand(map);
+    let (expanded, errors) = daichi_project::states::expand(map);
     for err in errors {
         issues.push(Issue {
             r#ref: Some(format!("ui:{id}")),

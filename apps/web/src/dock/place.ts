@@ -32,7 +32,7 @@ export interface Place {
   targets: string[];
   attachments: string[];
   /**
-   * Where the user is, for Mosim to say in one sentence to the agent ("They're in Play › Level 2,
+   * Where the user is, for Daichi to say in one sentence to the agent ("They're in Play › Level 2,
    * with Spiky (`actor:spiky`) selected."). The terminal's prompt hook adds it when it changes.
    */
   here: Here;

@@ -1,6 +1,6 @@
 //! Antigravity (`agy`, Google's CLI), interactive: the real `agy` screen in the session's terminal,
 //! as a coding agent. `agy` loads hooks, rules and skills from the `.agents/` folder of every
-//! workspace folder, so the session folder is added to the workspace (`--add-dir`) with Mosim's
+//! workspace folder, so the session folder is added to the workspace (`--add-dir`) with Daichi's
 //! hooks in `.agents/hooks.json`: nothing goes in the game's own `.agents/` or in the user's
 //! Antigravity settings. Permission rules go in `--settings` (this session only, never saved).
 //! The hooks name the conversation and its transcript
@@ -33,7 +33,7 @@ fn command_rule(rule: &str) -> Option<String> {
     (!inner.is_empty()).then(|| format!("command({inner})"))
 }
 
-/// The session's `.agents/hooks.json`: Mosim's hooks, under one named entry. `PreToolUse` and
+/// The session's `.agents/hooks.json`: Daichi's hooks, under one named entry. `PreToolUse` and
 /// `PostToolUse` handlers sit under a tool matcher; the other events list handlers directly.
 fn hooks_file(launch: &Launch) -> Option<Value> {
     let handler = |command: String| json!({ "type": "command", "command": command, "timeout": 10 });
@@ -60,7 +60,7 @@ fn hooks_file(launch: &Launch) -> Option<Value> {
     if !pre_tool.is_empty() {
         hooks.insert("PreToolUse".into(), Value::Array(pre_tool));
     }
-    (!hooks.is_empty()).then(|| json!({ "mosim": hooks }))
+    (!hooks.is_empty()).then(|| json!({ "daichi": hooks }))
 }
 
 /// The transcript writes each tool argument as JSON text (`"Path": "\"/a.ts\""`): decoded, so
@@ -101,7 +101,7 @@ impl Harness for Antigravity {
     }
 
     /// Homebrew's copy updates with Homebrew (`agy update` is turned off there). Its install
-    /// script's copy lists its newest version nowhere Mosim can read, so it updates itself.
+    /// script's copy lists its newest version nowhere Daichi can read, so it updates itself.
     fn update_plan(&self, program: &Path) -> Option<UpdatePlan> {
         match brew_package(program)? {
             VersionSource::BrewCask(name) => Some(UpdatePlan {
@@ -147,11 +147,11 @@ impl Harness for Antigravity {
         }
         // The guide is an always-on rule, which `agy` puts in its system prompt every turn: the
         // first message is only what the user (or the job) says, and an idle session waits.
-        // `agy` finds no skills in Mosim's folder, so the guide lists them.
+        // `agy` finds no skills in Daichi's folder, so the guide lists them.
         let system = super::harness::with_skills(launch);
         if !system.is_empty() {
             files.push((
-                dir.join(".agents/rules/mosim.md"),
+                dir.join(".agents/rules/daichi.md"),
                 format!("---\ntrigger: always_on\n---\n\n{system}\n"),
             ));
         }
@@ -318,14 +318,14 @@ mod tests {
 
     fn launch() -> Launch {
         Launch {
-            session_dir: "/p/.mosim/local/sessions/s1".into(),
-            system: "# How Mosim works".into(),
+            session_dir: "/p/.daichi/local/sessions/s1".into(),
+            system: "# How Daichi works".into(),
             message: "# Task\nBuild it".into(),
             new_session: Some("u-1".into()),
-            allow: vec!["Bash(mosim:*)".into(), "WebSearch".into()],
+            allow: vec!["Bash(daichi:*)".into(), "WebSearch".into()],
             deny: vec!["Bash(git push:*)".into(), "Read(./node_modules/**)".into()],
-            hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
-            snapshot_hook: Some("mosim session snapshot".into()),
+            hook: Some(vec!["/bin/daichi".into(), "session".into(), "hook".into()]),
+            snapshot_hook: Some("daichi session snapshot".into()),
             read_dirs: vec!["/refs".into()],
             ..Launch::default()
         }
@@ -334,7 +334,7 @@ mod tests {
     #[test]
     fn builds_a_command() {
         let spec = Antigravity.command(&launch());
-        let dir = Path::new("/p/.mosim/local/sessions/s1");
+        let dir = Path::new("/p/.daichi/local/sessions/s1");
         assert_eq!(
             spec.args,
             [
@@ -343,7 +343,7 @@ mod tests {
                 "--settings",
                 &dir.join("agy-settings.json").display().to_string(),
                 "--add-dir",
-                "/p/.mosim/local/sessions/s1",
+                "/p/.daichi/local/sessions/s1",
                 "--add-dir",
                 "/refs",
                 "-i",
@@ -353,9 +353,9 @@ mod tests {
         let (_, rule) = spec
             .files
             .iter()
-            .find(|(p, _)| p == &dir.join(".agents/rules/mosim.md"))
+            .find(|(p, _)| p == &dir.join(".agents/rules/daichi.md"))
             .unwrap();
-        assert_eq!(rule, "---\ntrigger: always_on\n---\n\n# How Mosim works\n");
+        assert_eq!(rule, "---\ntrigger: always_on\n---\n\n# How Daichi works\n");
         let file = |name: &str| -> Value {
             let (_, text) = spec
                 .files
@@ -366,12 +366,12 @@ mod tests {
         };
         assert_eq!(
             file("agy-settings.json")["permissions"],
-            json!({ "allow": ["command(mosim)"], "deny": ["command(git push)"] })
+            json!({ "allow": ["command(daichi)"], "deny": ["command(git push)"] })
         );
         let hooks = file(".agents/hooks.json");
         assert_eq!(
-            hooks["mosim"]["Stop"][0]["command"],
-            "/bin/mosim session hook stop"
+            hooks["daichi"]["Stop"][0]["command"],
+            "/bin/daichi session hook stop"
         );
 
         // Idle (no message yet): the guide as a rule, nothing sent.
@@ -383,7 +383,7 @@ mod tests {
         assert!(!idle.args.contains(&"-i".to_owned()));
         assert!(
             idle.args
-                .contains(&"/p/.mosim/local/sessions/s1".to_owned())
+                .contains(&"/p/.daichi/local/sessions/s1".to_owned())
         );
 
         // Resumed: the conversation, and the message alone.

@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use mosim_engine::anim_tool::{self, AnimIssue};
+use daichi_engine::anim_tool::{self, AnimIssue};
 use serde_json::{Value, json};
 
 fn root() -> PathBuf {
@@ -83,7 +83,8 @@ fn judges_baked_moves_against_their_files() {
     }
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     let to = project.meta_dir().join("characters/wren");
     copy(&root().join("crates/cli/tests/fixtures/wren"), &to);
     let mut body: Value =

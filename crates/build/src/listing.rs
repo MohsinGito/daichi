@@ -1,10 +1,10 @@
-//! Store listings (doc 16, Store listing job): `.mosim/build/store/<target>/<locale>.json`, one
+//! Store listings (doc 16, Store listing job): `.daichi/build/store/<target>/<locale>.json`, one
 //! file per language with the store's text fields. Each store's limits are checked with 0
 //! tokens, so the listing agent is nudged until its text fits.
 
 use std::path::PathBuf;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::Value;
 
 use crate::checks::{BuildCheck, CheckLevel};
@@ -67,7 +67,7 @@ pub fn fields(store: &str) -> &'static [Field] {
     }
 }
 
-/// `.mosim/build/store/<target>/`.
+/// `.daichi/build/store/<target>/`.
 #[must_use]
 pub fn dir(project: &Project, target: &str) -> PathBuf {
     build_dir(project).join("store").join(target)
@@ -99,8 +99,8 @@ pub fn list(project: &Project, target: &str) -> Vec<(String, String, Result<Valu
             let name = e.file_name().to_string_lossy().into_owned();
             let locale = name.strip_suffix(".json")?.to_owned();
             let rel = project.relative(&e.path()).unwrap_or(name);
-            let value =
-                mosim_project::fsutil::read_json::<Value>(&e.path()).map_err(|err| err.to_string());
+            let value = daichi_project::fsutil::read_json::<Value>(&e.path())
+                .map_err(|err| err.to_string());
             Some((locale, rel, value))
         })
         .collect();
@@ -212,7 +212,7 @@ mod tests {
     fn checks_limits_per_store() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let target: Target = serde_json::from_value(serde_json::json!({
             "id": "android-play", "platform": "android", "builder": "web", "store": "google-play",
@@ -220,7 +220,7 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(row(&project, &target).unwrap().status, ReadyStatus::Todo);
-        mosim_project::fsutil::write_json(
+        daichi_project::fsutil::write_json(
             &super::dir(&project, "android-play").join("en-US.json"),
             &serde_json::json!({
                 "title": "Wren Hollow",

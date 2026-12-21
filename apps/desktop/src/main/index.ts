@@ -19,10 +19,10 @@ import { loadWindows, type SavedWindow, saveWindows } from "./session";
 import { type CoreSidecar, startCore } from "./sidecar";
 import { startAutoUpdates } from "./updater";
 
-const DEV_SERVER_URL = process.env.MOSIM_DEV_SERVER_URL ?? "http://127.0.0.1:7421";
-// Production UI is served from app://mosim/ (origin "app://mosim", trusted by the core's CORS).
+const DEV_SERVER_URL = process.env.DAICHI_DEV_SERVER_URL ?? "http://127.0.0.1:7421";
+// Production UI is served from app://daichi/ (origin "app://daichi", trusted by the core's CORS).
 const APP_SCHEME = "app";
-const APP_ORIGIN = `${APP_SCHEME}://mosim`;
+const APP_ORIGIN = `${APP_SCHEME}://daichi`;
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -32,7 +32,7 @@ const CSP = [
   "media-src 'self' blob: http://127.0.0.1:*",
   "font-src 'self' data:",
   "connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*",
-  // Game view embeds the game's own dev server; Scene view, Mosim's own stage page.
+  // Game view embeds the game's own dev server; Scene view, Daichi's own stage page.
   "frame-src 'self' http://localhost:* http://127.0.0.1:*",
 ].join("; ");
 
@@ -48,13 +48,13 @@ const windows = new Map<BrowserWindow, string | null>();
 let quitting = false;
 
 // Packaged builds get the icon from electron-builder (build/icon.png). In dev the binary is the stock
-// Electron one, so set the Mosim icon on the dock and windows ourselves.
+// Electron one, so set the Daichi icon on the dock and windows ourselves.
 const DEV_ICON = app.isPackaged
   ? undefined
   : nativeImage.createFromPath(path.join(app.getAppPath(), "build/icon.png"));
 
 // Windows groups the taskbar and names notifications by this id; in dev it would be Electron's.
-if (process.platform === "win32") app.setAppUserModelId("dev.mosim.app");
+if (process.platform === "win32") app.setAppUserModelId("dev.daichi.app");
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -68,7 +68,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     if (app.isPackaged) registerAppProtocol(path.join(process.resourcesPath, "web"));
     if (DEV_ICON && !DEV_ICON.isEmpty()) app.dock?.setIcon(DEV_ICON);
-    app.setAboutPanelOptions({ applicationName: "Mosim", applicationVersion: app.getVersion() });
+    app.setAboutPanelOptions({ applicationName: "Daichi", applicationVersion: app.getVersion() });
     registerIpc();
     setAppMenu({
       newWindow: () => {
@@ -228,7 +228,7 @@ function createWindow(core: CoreSidecar, saved?: Partial<SavedWindow>) {
     ...(saved?.bounds ?? cascade()),
     minWidth: 960,
     minHeight: 600,
-    title: "Mosim",
+    title: "Daichi",
     ...(DEV_ICON && !DEV_ICON.isEmpty() ? { icon: DEV_ICON } : {}),
     // Matches the UI's --chrome token so the window never flashes another colour.
     backgroundColor: TITLE_BAR.color,
@@ -244,7 +244,7 @@ function createWindow(core: CoreSidecar, saved?: Partial<SavedWindow>) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // The Game view runs the game in a <webview> of its own, so Mosim's mute is the browser's
+      // The Game view runs the game in a <webview> of its own, so Daichi's mute is the browser's
       // own (`setAudioMuted`). Locked down in `will-attach-webview` below.
       webviewTag: true,
       additionalArguments: [
@@ -332,7 +332,7 @@ function cascade(): Partial<Rectangle> {
   return { x: from.x + 28, y: from.y + 28, width: from.width, height: from.height };
 }
 
-/** Serves the built web UI from `root` on app://mosim/, with an SPA fallback and a CSP. */
+/** Serves the built web UI from `root` on app://daichi/, with an SPA fallback and a CSP. */
 function registerAppProtocol(root: string) {
   protocol.handle(APP_SCHEME, async (request) => {
     const { pathname } = new URL(request.url);

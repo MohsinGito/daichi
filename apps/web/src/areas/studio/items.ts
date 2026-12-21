@@ -175,7 +175,7 @@ export const useStudioTabs = create<TabsState>()(
           },
         })),
     }),
-    { name: "mosim.studio.tabs" },
+    { name: "daichi.studio.tabs" },
   ),
 );
 
@@ -197,6 +197,6 @@ export const useLastPage = create<LastPageState>()(
             : { last: { ...s.last, [project]: { ...s.last[project], [work]: path } } },
         ),
     }),
-    { name: "mosim.studio.lastPage" },
+    { name: "daichi.studio.lastPage" },
   ),
 );

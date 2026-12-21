@@ -6,8 +6,8 @@ import { Sparkles } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 
 /**
- * Starts a Build agent job on a target (doc 16): agents fill the target, fix a failed build (Mosim
- * rebuilds after each fix), optimize or write store text; they never sign or publish. Ask Mosim
+ * Starts a Build agent job on a target (doc 16): agents fill the target, fix a failed build (Daichi
+ * rebuilds after each fix), optimize or write store text; they never sign or publish. Ask Daichi
  * runs these from its tags in Build; `note` is what the user typed with it.
  */
 export function startBuildAgent(
@@ -26,10 +26,10 @@ export function startBuildAgent(
 }
 
 /**
- * Where an agent job lives now: "Ask Mosim › Write publish pipeline" opens the dock, whose tag
+ * Where an agent job lives now: "Ask Daichi › Write publish pipeline" opens the dock, whose tag
  * runs it. Build pages point there instead of having agent buttons of their own.
  */
-export function AskMosimLink({ label }: { label: string }) {
+export function AskDaichiLink({ label }: { label: string }) {
   const toggleDock = useApp((s) => s.toggleDock);
   return (
     <button

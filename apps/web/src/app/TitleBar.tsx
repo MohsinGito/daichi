@@ -25,7 +25,7 @@ import { useOpenProject } from "./projectActions";
 import { UpdateButton } from "./UpdateButton";
 
 /** The desktop app on macOS: the traffic lights sit at the header's left. */
-const MAC_DESKTOP = window.mosim?.platform === "darwin";
+const MAC_DESKTOP = window.daichi?.platform === "darwin";
 
 /**
  * Logo, project switcher, command palette, then Comment, Ask, Agents and Settings (doc 01,
@@ -261,7 +261,7 @@ function TitleIcon({
 /** Whether the desktop window is in full screen, where macOS hides the traffic lights. */
 function useFullScreen() {
   const [fullScreen, setFullScreen] = useState(false);
-  useEffect(() => window.mosim?.onFullScreen(setFullScreen), []);
+  useEffect(() => window.daichi?.onFullScreen(setFullScreen), []);
   return fullScreen;
 }
 
@@ -272,7 +272,7 @@ function useFullScreen() {
 function AppMenus() {
   const [menus, setMenus] = useState<string[]>([]);
   useEffect(() => {
-    void window.mosim
+    void window.daichi
       ?.menus()
       .then(setMenus)
       .catch(() => {});
@@ -286,7 +286,7 @@ function AppMenus() {
           type="button"
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
-            void window.mosim?.openMenu(i, r.left, r.bottom + 4);
+            void window.daichi?.openMenu(i, r.left, r.bottom + 4);
           }}
           className="h-7 rounded-[var(--radius-control)] px-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-fg"
         >
@@ -297,7 +297,7 @@ function AppMenus() {
   );
 }
 
-/** The Mosim mark (brand/logo-color.svg). */
+/** The Daichi mark (brand/logo-color.svg). */
 export function Logo({ size = 22 }: { size?: number }) {
   return <LogoMark size={size} />;
 }

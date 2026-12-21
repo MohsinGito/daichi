@@ -4,7 +4,7 @@
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error(transparent)]
-    Project(#[from] mosim_project::Error),
+    Project(#[from] daichi_project::Error),
     #[error("{0} not found")]
     NotFound(String),
     #[error("{0}")]

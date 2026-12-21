@@ -10,7 +10,7 @@ import { useApp } from "@/stores/app";
 /**
  * What the game's code makes straight through the engine (particles, sounds, sprite clips) that
  * this area should own: the Refs check's `outside.<section>` findings. Nothing when there are none.
- * "Move into Mosim" puts the ask in the dock.
+ * "Move into Daichi" puts the ask in the dock.
  */
 export function MadeInCode({
   code,
@@ -60,7 +60,7 @@ export function MadeInCode({
             toast.message("The ask is in the dock", { description: "Check it and press Enter." });
           }}
         >
-          Move into Mosim
+          Move into Daichi
         </Button>
       </div>
       {open ? (

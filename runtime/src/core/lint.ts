@@ -1,6 +1,6 @@
 /**
  * Geometry lint on a laid-out layout: what only the layout engine can see. Stacks whose items
- * don't fit. Runs wherever `computeLayout` runs (the game, the stage, Mosim's previews) so it
+ * don't fit. Runs wherever `computeLayout` runs (the game, the stage, Daichi's previews) so it
  * matches the player.
  */
 import type { LaidNode } from "./layout";

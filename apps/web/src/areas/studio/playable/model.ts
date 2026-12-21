@@ -153,8 +153,8 @@ export function mb(bytes: number): string {
 export function shrinkTask(id: string, file: PackedFile, max: number, network: string): string {
   const p = file.parts;
   return [
-    `Make the playable in .mosim/studio/${id}/ small enough for ${network}: it is ${mb(file.bytes)} and the most ${network} takes is ${mb(max)}.`,
+    `Make the playable in .daichi/studio/${id}/ small enough for ${network}: it is ${mb(file.bytes)} and the most ${network} takes is ${mb(max)}.`,
     `Measured inside it: pictures ${mb(p.pictures)}, sound ${mb(p.sound)}, video ${mb(p.video)}, fonts ${mb(p.fonts)}, code ${mb(p.code)}.`,
-    `Keep how it plays and looks. Check with \`mosim playable pack ${id}\`.`,
+    `Keep how it plays and looks. Check with \`daichi playable pack ${id}\`.`,
   ].join("\n");
 }

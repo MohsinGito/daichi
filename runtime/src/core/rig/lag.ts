@@ -1,5 +1,5 @@
 /**
- * Follow-through as keys (`mosim anim lag <char> <move> <chain…>`): each joint down a chain
+ * Follow-through as keys (`daichi anim lag <char> <move> <chain…>`): each joint down a chain
  * follows the one before it like a damped spring, so it drags, overshoots and settles, a little
  * later at each joint. The result is written as a layer of smooth keys (`lag:<base>`) the agent
  * can see in `--graph`, edit, mute or delete. Dangles do the same thing at play time; a chain gets

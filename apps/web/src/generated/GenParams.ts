@@ -15,6 +15,6 @@ out: string, seconds?: number,
  */
 image?: string, count?: number, options: { [key in string]?: string }, 
 /**
- * The session it's for (`MOSIM_SESSION`): its cost goes up by what this cost.
+ * The session it's for (`DAICHI_SESSION`): its cost goes up by what this cost.
  */
 session?: string, };

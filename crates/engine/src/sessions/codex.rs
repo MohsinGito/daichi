@@ -1,10 +1,10 @@
 //! Codex, interactive: the real `codex` screen in the session's terminal. It fills both roles:
 //! a coding agent, and the art agent that draws pictures.
-//! `notify` tells Mosim when a turn ends and the thread id, which names its rollout
+//! `notify` tells Daichi when a turn ends and the thread id, which names its rollout
 //! (`~/.codex/sessions/…/rollout-…-<id>.jsonl`): the runner tails that for commands, file
 //! changes and token counts. Replies are typed into the live screen; a finished one is resumed
 //! with `codex resume <id>`. Its log carries usage, not cost, so its sessions' cost is not
-//! measured (Mosim never guesses one).
+//! measured (Daichi never guesses one).
 
 use std::io::{BufRead as _, BufReader};
 use std::path::{Path, PathBuf};
@@ -78,7 +78,7 @@ fn find_rollout(thread: &str) -> Option<PathBuf> {
 /// earliest such one wins, so sessions launched one after another each find their own.
 fn new_rollout(root: &Path, cwd: &Path, since: SystemTime, taken: &[PathBuf]) -> Option<PathBuf> {
     let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
-    // A little slack: the file's clock and Mosim's agree only to the filesystem's precision.
+    // A little slack: the file's clock and Daichi's agree only to the filesystem's precision.
     let since = since.checked_sub(Duration::from_secs(2)).unwrap_or(since);
     let days: Vec<PathBuf> = subdirs_desc(root)
         .iter()
@@ -331,7 +331,7 @@ impl Harness for Codex {
         }
         if let Some(hook) = &launch.hook {
             // Codex asks the user to trust any new or changed hook before it runs, which would
-            // stall the session on a prompt. The hook is Mosim's own, so skip that check.
+            // stall the session on a prompt. The hook is Daichi's own, so skip that check.
             args.push("--dangerously-bypass-hook-trust".into());
             // Codex runs `notify` after each turn with the turn's JSON as the last argument.
             let mut notify = hook.clone();
@@ -365,7 +365,7 @@ impl Harness for Codex {
         // The guide rides as developer instructions, out of the conversation: the first message is
         // only what the user (or the job) says, and an idle session opens and waits. A JSON string
         // is a valid TOML string, so the text arrives as written.
-        // Codex finds no skills in Mosim's folder, so the guide lists them.
+        // Codex finds no skills in Daichi's folder, so the guide lists them.
         let system = super::harness::with_skills(launch);
         if !system.is_empty() {
             args.push("-c".into());
@@ -552,7 +552,7 @@ mod tests {
         assert_eq!(end.usage.cache_read, 40);
         let spec = h.command(&Launch {
             resume: Some("th_1".into()),
-            system: "# How \"Mosim\" works\n- a".into(),
+            system: "# How \"Daichi\" works\n- a".into(),
             message: "again".into(),
             ..Launch::default()
         });
@@ -561,11 +561,11 @@ mod tests {
         // The guide is developer instructions, never part of the message.
         assert!(
             spec.args
-                .contains(&r##"developer_instructions="# How \"Mosim\" works\n- a""##.to_owned())
+                .contains(&r##"developer_instructions="# How \"Daichi\" works\n- a""##.to_owned())
         );
         // Idle (no message yet): nothing is sent, Codex waits for the user.
         let spec = h.command(&Launch {
-            system: "# How Mosim works".into(),
+            system: "# How Daichi works".into(),
             ..Launch::default()
         });
         assert!(!spec.args.contains(&"--".to_owned()));
@@ -579,35 +579,35 @@ mod tests {
         // References ride along as images on a new conversation, never as the prompt.
         let spec = h.command(&Launch {
             message: "draw it".into(),
-            images: vec!["/p/.mosim/art/gem/reference/style.png".into()],
-            hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
+            images: vec!["/p/.daichi/art/gem/reference/style.png".into()],
+            hook: Some(vec!["/bin/daichi".into(), "session".into(), "hook".into()]),
             ..Launch::default()
         });
         assert!(
             spec.args
-                .contains(&"--image=/p/.mosim/art/gem/reference/style.png".to_owned())
+                .contains(&"--image=/p/.daichi/art/gem/reference/style.png".to_owned())
         );
         assert!(
             spec.args
-                .contains(&r#"notify=["/bin/mosim","session","hook","notify"]"#.to_owned())
+                .contains(&r#"notify=["/bin/daichi","session","hook","notify"]"#.to_owned())
         );
-        // Mosim's own hook must not stop the session on Codex's trust prompt.
+        // Daichi's own hook must not stop the session on Codex's trust prompt.
         assert!(
             spec.args
                 .contains(&"--dangerously-bypass-hook-trust".to_owned())
         );
         assert!(spec.args.contains(
-            &r#"hooks.UserPromptSubmit=[{hooks=[{type="command",command="/bin/mosim session hook prompt"}]}]"#
+            &r#"hooks.UserPromptSubmit=[{hooks=[{type="command",command="/bin/daichi session hook prompt"}]}]"#
                 .to_owned()
         ));
         assert_eq!(spec.args.last().map(String::as_str), Some("draw it"));
         // No model or effort: the user sets those inside Codex. Dropped folders are read in place.
         let spec = h.command(&Launch {
-            read_dirs: vec!["/study/.mosim".into()],
+            read_dirs: vec!["/study/.daichi".into()],
             ..Launch::default()
         });
         let args = spec.args.join(" ");
         assert!(!args.contains("--model") && !args.contains("model_reasoning_effort"));
-        assert!(args.contains("--add-dir /study/.mosim"));
+        assert!(args.contains("--add-dir /study/.daichi"));
     }
 }

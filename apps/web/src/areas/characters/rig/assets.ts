@@ -1,5 +1,5 @@
-import type { Template } from "@mosim/runtime/rig";
-import { type Bitmap, opaqueBox, type Region } from "@mosim/runtime/rig";
+import type { Template } from "@daichi/runtime/rig";
+import { type Bitmap, opaqueBox, type Region } from "@daichi/runtime/rig";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { topics, useOpenProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -173,9 +173,9 @@ export function croppedRegion(
   return { ...r, x: BORDER, y: BORDER, pageW: r.w + BORDER * 2, pageH: r.h + BORDER * 2 };
 }
 
-/** Project path of a character file (`parts/torso.png` → `.mosim/characters/wren/parts/torso.png`). */
+/** Project path of a character file (`parts/torso.png` → `.daichi/characters/wren/parts/torso.png`). */
 export function characterPath(id: string, rel: string): string {
-  return `.mosim/characters/${id}/${rel}`;
+  return `.daichi/characters/${id}/${rel}`;
 }
 
 /** The URL of a character file at a file version (`"0"`: never changed while the core ran). */

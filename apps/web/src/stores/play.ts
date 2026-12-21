@@ -62,7 +62,7 @@ interface PlayState {
   /** An actor being dragged from the content browser (the canvas takes the drop). */
   dragging: string | null;
   setDragging: (actor: string | null) => void;
-  /** Bumped by Frame selection where Mosim frames it (a Scenario's stage). */
+  /** Bumped by Frame selection where Daichi frames it (a Scenario's stage). */
   frameTick: number;
   frameSelection: () => void;
   setTool: (tool: PlayTool) => void;
@@ -83,7 +83,7 @@ interface PlayState {
   setTab: (tab: "scene" | "game") => void;
 }
 
-const KEY = "mosim.play";
+const KEY = "daichi.play";
 
 function load(): Partial<PlayState> {
   try {

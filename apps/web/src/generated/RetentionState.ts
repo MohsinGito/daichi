@@ -12,7 +12,7 @@ import type { StripInfo } from "./StripInfo";
  */
 export type RetentionState = { 
 /**
- * Whether `.mosim/content/retention/` exists.
+ * Whether `.daichi/content/retention/` exists.
  */
 present: boolean, files: RetentionFiles, 
 /**

@@ -1,11 +1,11 @@
 """Unity 2D animated characters -> Spine 4.0 JSON, atlas and images (0 tokens).
 
-usage: ~/.mosim/research-venv/bin/python -I unity2d_spine.py --out <dir> [--unity <version>] [--only <word>] <bundle or folder>...
-       (or `mosim ref unity2d --out <dir> <path>...`)
+usage: ~/.daichi/research-venv/bin/python -I unity2d_spine.py --out <dir> [--unity <version>] [--only <word>] <bundle or folder>...
+       (or `daichi ref unity2d --out <dir> <path>...`)
 Use it when a Unity game animates its characters with Unity's own tools instead of Spine: sprites on a Transform tree
 moved by AnimationClips (bones), flipbooks that swap a SpriteRenderer's sprite frame by frame, parts switched on and
 off, tints. Every GameObject with an Animator whose tree holds SpriteRenderers becomes `<out>/<name>/<name>.json` +
-`<name>.atlas` + `images/`, the folder shape Mosim's rig and the Characters -> Demos packer read.
+`<name>.atlas` + `images/`, the folder shape Daichi's rig and the Characters -> Demos packer read.
 What it carries: each Transform under the Animator as a bone (2D: x, y, rotation about z, scale x, y), each
 SpriteRenderer as a slot (draw order from sorting layer, sorting order, then the tree) with one region per sprite it
 can show, and per clip of the Animator's controller: bone moves, sprite swaps and on/off (attachment keys) and colour.

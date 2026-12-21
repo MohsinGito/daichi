@@ -1,4 +1,4 @@
-# Contributing to Mosim
+# Contributing to Daichi
 
 Thanks for wanting to help. This page says how changes get in and what we look for.
 
@@ -34,7 +34,7 @@ npm run lint && npm run typecheck && npm test
 
 ## What we look for
 
-Mosim hands AI agents the right tools and information, then gets out of their way. Changes that fit:
+Daichi hands AI agents the right tools and information, then gets out of their way. Changes that fit:
 
 - **Keep it simple.** The smallest change that works. No extra layers, options or "just in case" code.
 - **Tools, not rules.** Give agents a way to see and show their work. Don't add checks, gates or
@@ -52,9 +52,9 @@ Mosim hands AI agents the right tools and information, then gets out of their wa
 
 ## Bugs, ideas and security
 
-- Found a bug or have an idea? [Open an issue](https://github.com/MohsinGito/mosim/issues/new/choose).
+- Found a bug or have an idea? [Open an issue](https://github.com/MohsinGito/daichi/issues/new/choose).
 - Found a security problem? Please don't open a public issue. See [SECURITY.md](SECURITY.md).
 
 ## License
 
-Mosim is MIT licensed. By sending a pull request you agree your change is under the same license.
+Daichi is MIT licensed. By sending a pull request you agree your change is under the same license.

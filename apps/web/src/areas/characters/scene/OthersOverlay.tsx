@@ -1,4 +1,4 @@
-import type { BodyFile, Pt } from "@mosim/runtime/rig";
+import type { BodyFile, Pt } from "@daichi/runtime/rig";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { addCorner, directionTo, moveCorner, type Other, othersOf, removeCorner } from "./others";

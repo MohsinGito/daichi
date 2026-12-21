@@ -1,4 +1,4 @@
-/** JSON values as they come from `.mosim/content/` files, and small readers that never throw. */
+/** JSON values as they come from `.daichi/content/` files, and small readers that never throw. */
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonObject = { [key: string]: Json };

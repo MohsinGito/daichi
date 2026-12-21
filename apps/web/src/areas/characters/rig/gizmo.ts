@@ -3,7 +3,7 @@
  * tools): bone outlines, axis arrows, distances, all in screen pixels.
  */
 
-import type { Pt } from "@mosim/runtime/rig";
+import type { Pt } from "@daichi/runtime/rig";
 
 /** A unit screen direction from a to b (x right, y down). */
 export function unit(a: Pt, b: Pt): Pt {

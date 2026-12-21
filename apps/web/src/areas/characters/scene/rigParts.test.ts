@@ -1,4 +1,4 @@
-import type { BodyFile } from "@mosim/runtime/rig";
+import type { BodyFile } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import {
   above,

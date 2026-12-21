@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "retention",
   "name": "Retention",
   "description": "Where players are lost and who: steps and levels the game marks, player types as numbers, a 0-token simulation.",
@@ -7,7 +7,7 @@
   "shows": "Retention tab",
   "icon": "users",
   "group": "run",
-  "owns": [".mosim/content/retention/**", ".mosim/adapters/retention.ts"],
+  "owns": [".daichi/content/retention/**", ".daichi/adapters/retention.ts"],
   "direction": ["pitch", "done"],
   "jobs": {
     "tweak": {
@@ -32,12 +32,12 @@
     },
     "events": {
       "name": "Read real players",
-      "description": "Write .mosim/adapters/retention.ts so Mosim can read playtest players' events from the game's backend.",
+      "description": "Write .daichi/adapters/retention.ts so Daichi can read playtest players' events from the game's backend.",
       "brief": ["target", "usages", "docs"]
     },
     "page": {
       "name": "Custom page",
-      "description": "The user asked for a page of their own on this tab: design it (views/<id>.html) and the adapter functions it calls, in Mosim's look unless they ask for another.",
+      "description": "The user asked for a page of their own on this tab: design it (views/<id>.html) and the adapter functions it calls, in Daichi's look unless they ask for another.",
       "brief": ["target", "usages", "docs"]
     }
   }

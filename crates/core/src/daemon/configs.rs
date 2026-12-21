@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use mosim_engine::checks::{CheckKind, Issue};
-use mosim_engine::configs::{self, ConfigFile};
-use mosim_project::{Project, fsutil};
+use daichi_engine::checks::{CheckKind, Issue};
+use daichi_engine::configs::{self, ConfigFile};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -108,8 +108,11 @@ pub struct KnobsFor {
     pub code: Vec<String>,
 }
 
-fn config_file(project: &mosim_project::Project, id: &str) -> Result<String, crate::api::RpcError> {
-    if !mosim_project::content::is_valid_id(id) || id.contains('.') {
+fn config_file(
+    project: &daichi_project::Project,
+    id: &str,
+) -> Result<String, crate::api::RpcError> {
+    if !daichi_project::content::is_valid_id(id) || id.contains('.') {
         return Err(invalid(format!("{id:?} is not a config id")));
     }
     Ok(configs::file_of(project, id))
@@ -323,18 +326,18 @@ impl Daemon {
                 code.push(path.to_owned());
             }
             if let Some(file) = &params.file
-                && let Some(c) = mosim_project::content::classify_file(file)
+                && let Some(c) = daichi_project::content::classify_file(file)
             {
                 let kind = match c.kind {
-                    mosim_project::ContentKind::Actor => "actor",
-                    mosim_project::ContentKind::Scene => "scene",
-                    mosim_project::ContentKind::Layout => "ui",
-                    mosim_project::ContentKind::Component => "component",
+                    daichi_project::ContentKind::Actor => "actor",
+                    daichi_project::ContentKind::Scene => "scene",
+                    daichi_project::ContentKind::Layout => "ui",
+                    daichi_project::ContentKind::Component => "component",
                     _ => "",
                 };
                 if let (false, Some(id)) = (kind.is_empty(), c.id) {
                     for usage in index.uses(&format!("{kind}:{id}"))? {
-                        if usage.source == mosim_index::RefSource::Code {
+                        if usage.source == daichi_index::RefSource::Code {
                             code.push(usage.path);
                         }
                     }

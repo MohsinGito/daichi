@@ -3,7 +3,7 @@
  * words over knobs and the other tabs' values (0 tokens), the knob-first dock match, and the job a
  * request needs. Mirrors `crates/engine/src/configs.rs` where both sides must agree.
  */
-import type { Json, PatchOp } from "@mosim/runtime";
+import type { Json, PatchOp } from "@daichi/runtime";
 import type { ConfigFile } from "@/generated/ConfigFile";
 import type { ElsewhereGroup } from "@/generated/ElsewhereGroup";
 import type { ElsewhereItem } from "@/generated/ElsewhereItem";

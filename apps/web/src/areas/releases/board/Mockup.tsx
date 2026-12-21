@@ -28,7 +28,7 @@ const INPUT_ROOM = 170;
 const INPUT_WIDTH = 288;
 
 /**
- * An HTML mockup in a closed frame (no network, no access to Mosim), or an SVG as a picture. The
+ * An HTML mockup in a closed frame (no network, no access to Daichi), or an SVG as a picture. The
  * frame only runs while it's on screen and big enough to see; otherwise a light card stands in.
  * Opened (a double-click), it takes the pointer: a click on a part, or words highlighted, opens
  * a note on exactly that part for the agent, and its choices keep the user's picks. `play` lets
@@ -175,7 +175,7 @@ export function Mockup({
       ref={box}
       className={cn("relative size-full overflow-hidden bg-bg-2", open && "ring-2 ring-iris")}
     >
-      {/* Mosim's picture of the page: what shows zoomed out, and while the page loads. */}
+      {/* Daichi's picture of the page: what shows zoomed out, and while the page loads. */}
       {html && onScreen && projectId && !noPicture && !(run && loaded) ? (
         <img
           src={previewUrl(projectId, path)}

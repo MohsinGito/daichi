@@ -2,7 +2,7 @@
 //! from Settings › Accounts, kept in the OS keychain). The region of the account, and apps the
 //! anonymous accounts can't see. The token reaches goopdl only through its environment.
 //!
-//! Signing in: Mosim's own browser window opens Google's `EmbeddedSetup`, reads the one-time
+//! Signing in: Daichi's own browser window opens Google's `EmbeddedSetup`, reads the one-time
 //! `oauth_token` cookie, and [`aas_token`] exchanges it for the long-lived AAS token (the same
 //! request goopdl's `auth login` makes). The form goes to curl on stdin, never on its command line.
 

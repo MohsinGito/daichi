@@ -1,5 +1,5 @@
 /**
- * The engine-free part of a running Mosim game: the content bundle, catalog, sound events,
+ * The engine-free part of a running Daichi game: the content bundle, catalog, sound events,
  * moment lookup, dev warnings, and hot reload. Each adapter (Phaser, Three, DOM) wraps one.
  */
 import { SoundEvents } from "./audio";
@@ -29,7 +29,7 @@ export type {
 export interface RuntimeOptions {
   /** Dev builds warn about missing refs; production stays quiet. */
   dev?: boolean;
-  /** Defaults to the page URL's `?mosim=` query. */
+  /** Defaults to the page URL's `?daichi=` query. */
   mode?: LinkMode;
 }
 
@@ -39,14 +39,14 @@ export interface MomentParts {
   sound: boolean;
 }
 
-export class MosimRuntime extends ContentStore {
+export class DaichiRuntime extends ContentStore {
   readonly catalog: Catalog;
   readonly economy: Economy;
   /** Tunable values by id (doc 18): `config.use("player")`. */
   readonly config: Config;
-  /** Scenarios and watches for Mosim's Configs tab (dev only; no-ops otherwise). */
+  /** Scenarios and watches for Daichi's Configs tab (dev only; no-ops otherwise). */
   readonly probes: Probes;
-  /** Steps and levels the game marks (doc 22); recorded in dev while Mosim plays the game. */
+  /** Steps and levels the game marks (doc 22); recorded in dev while Daichi plays the game. */
   readonly retention: Retention;
   readonly sounds: SoundEvents;
   declare readonly mode: LinkMode;
@@ -64,7 +64,7 @@ export class MosimRuntime extends ContentStore {
       mode:
         options.mode ??
         (typeof location === "undefined" ? { mode: "off" } : readMode(location.search)),
-      tag: "mosim",
+      tag: "daichi",
     });
     this.catalog = new Catalog(
       () => this.content.catalog,
@@ -88,7 +88,7 @@ export class MosimRuntime extends ContentStore {
     const bot = this.dev && this.mode.bot === true;
     const playtest = !this.dev && playing && content.playtest !== undefined;
     this.retention = new Retention({
-      // A game Mosim plays in dev, a bot run, or a playtest build (never stage modes or production).
+      // A game Daichi plays in dev, a bot run, or a playtest build (never stage modes or production).
       record: devPlay || bot || playtest,
       // Quit strips: dev plays and playtest builds, never bots or production.
       strips: devPlay || playtest,
@@ -115,11 +115,11 @@ export class MosimRuntime extends ContentStore {
     );
     // Replays read the issues straight from the page (no link there).
     if (this.dev) {
-      (globalThis as Record<string, unknown>).__mosimIssues = () => this.issues();
+      (globalThis as Record<string, unknown>).__daichiIssues = () => this.issues();
     }
-    // The Vite plugin forwards content file changes as a `mosim:reload` window event.
+    // The Vite plugin forwards content file changes as a `daichi:reload` window event.
     if (this.dev && typeof window !== "undefined") {
-      window.addEventListener("mosim:reload", (e) => {
+      window.addEventListener("daichi:reload", (e) => {
         const files = (e as CustomEvent<{ files?: Record<string, Json | null> }>).detail?.files;
         if (!files) return;
         this.resetIssues();
@@ -182,7 +182,7 @@ export class MosimRuntime extends ContentStore {
 const OPEN_MS = 15000;
 
 /**
- * `?mosim=game&scenario=<id>` (a Before shot, doc 28): jumps to the Scenario as soon as the game
+ * `?daichi=game&scenario=<id>` (a Before shot, doc 28): jumps to the Scenario as soon as the game
  * registers it, after the frame that registered it. Settles once the Scenario's run has: false
  * when it threw, or when the game didn't register it in time.
  */
@@ -197,7 +197,7 @@ function jumpWhenRegistered(
       if (done) return;
       done = true;
       off();
-      console.warn(`[mosim] no scenario "${id}"`);
+      console.warn(`[daichi] no scenario "${id}"`);
       resolve(false);
     }, OPEN_MS);
     const off = probes.onScenarios((list) => {

@@ -1,5 +1,5 @@
-import type { CodeProps, Json, PropDef, TreeNode } from "@mosim/runtime";
-import { typeDef } from "@mosim/runtime";
+import type { CodeProps, Json, PropDef, TreeNode } from "@daichi/runtime";
+import { typeDef } from "@daichi/runtime";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -36,7 +36,7 @@ import { type Session, sendLink } from "./link";
 /*
  * The inspector for objects made by plain game code (doc 25), laid out like the content inspector:
  * a header, then folding sections (Transform, the type's own fields, Display, behaviors) with a
- * label column and compact fields. A field is editable when Mosim can write it in the code: a
+ * label column and compact fields. A field is editable when Daichi can write it in the code: a
  * literal, a constant, or a value the line doesn't set yet (its setter is added). The rest are
  * locked, and a warning box at the top says why and offers to have the agent make them editable.
  */
@@ -74,7 +74,7 @@ const hex = (v: Json | undefined) =>
 /** What an input needs to know about a property or a behavior setting. */
 type FieldDef = Pick<PropDef, "name" | "step" | "min" | "max"> & { type: string };
 
-/** Whether Mosim can write a field, and why not when it can't. */
+/** Whether Daichi can write a field, and why not when it can't. */
 type Access =
   | { mode: "edit" }
   /** Not set on the line yet: an edit adds its setter. */
@@ -89,7 +89,7 @@ function accessOf(v: SiteValue | undefined, loading: boolean, canAdd: boolean): 
   if (v?.kind === "absent")
     return canAdd ? { mode: "add" } : { mode: "locked", why: "Not set on the line that makes it" };
   if (loading) return { mode: "loading" };
-  return { mode: "locked", why: "Mosim couldn't find it in the code" };
+  return { mode: "locked", why: "Daichi couldn't find it in the code" };
 }
 
 /** The value the code writes, when it is a plain one (to compare with what the game shows). */
@@ -177,7 +177,7 @@ function TextField({
   );
 }
 
-/** One field: an input when Mosim can write it, a locked box when it can't. */
+/** One field: an input when Daichi can write it, a locked box when it can't. */
 function FieldCell({
   def,
   axis,
@@ -417,7 +417,7 @@ function MakeItDialog({
               label="Config"
               hint={
                 runtime
-                  ? `.mosim/content/config/${config || "…"}.json`
+                  ? `.daichi/content/config/${config || "…"}.json`
                   : `${config || "…"}.tuning.json in the game, read with content.config("${config || "…"}")`
               }
             >
@@ -568,13 +568,13 @@ interface Locked {
   why: string;
 }
 
-/** After an edit, how long until Mosim asks the game for its values again and compares. */
+/** After an edit, how long until Daichi asks the game for its values again and compares. */
 const RECHECK_MS = 600;
 const COMPARE_MS = 1200;
 
 /**
  * The inspector for an object made by plain game code (doc 25). The property table says which
- * fields its type has and where each lives in code; Mosim edits the literals (and constants, and
+ * fields its type has and where each lives in code; Daichi edits the literals (and constants, and
  * adds missing setters) by hand, 0 tokens. Computed values are locked.
  */
 export function CodeInspector({
@@ -662,8 +662,8 @@ export function CodeInspector({
         <div className="grid justify-items-start gap-2 p-2.5 text-xs text-muted">
           <p>
             {!def
-              ? `Mosim can't edit a ${reported.type} by hand yet.`
-              : "Mosim couldn't tell which line of code made it, so it can't edit it by hand."}
+              ? `Daichi can't edit a ${reported.type} by hand yet.`
+              : "Daichi couldn't tell which line of code made it, so it can't edit it by hand."}
           </p>
           {askButton}
         </div>
@@ -694,7 +694,7 @@ export function CodeInspector({
     conflicts.find((e) => e.prop === prop && e.site && sameLine(e.site, madeHere));
   const accessFor = (p: PropDef) =>
     accessOf(values[p.name], site.isPending, Boolean((p.code as CodeMap).setters?.length));
-  /** Why the game shows something other than what Mosim (or the code) set, when it does. */
+  /** Why the game shows something other than what Daichi (or the code) set, when it does. */
   const flagFor = (p: PropDef): string | undefined => {
     const now = reported.values[p.name];
     const wrote = putBack[p.name];
@@ -757,9 +757,9 @@ export function CodeInspector({
       ...moving.map((l) => `- ${l.prop}: ${l.why}`),
     ];
     ask(
-      `Make ${reported.name} (${reported.type}, made in ${madeHere}) editable by hand in Mosim's inspector. ` +
+      `Make ${reported.name} (${reported.type}, made in ${madeHere}) editable by hand in Daichi's inspector. ` +
         `These values can't be changed there right now:\n${lines.join("\n")}\n` +
-        "Change how the code sets them so each one is a plain value or a config Mosim can edit, " +
+        "Change how the code sets them so each one is a plain value or a config Daichi can edit, " +
         "keeping how the game looks and plays the same.",
     );
   };
@@ -826,7 +826,7 @@ export function CodeInspector({
                 </p>
                 {locked.length ? (
                   <p className="text-2xs text-muted">
-                    The game's code works these out itself, so Mosim can't write a new value for
+                    The game's code works these out itself, so Daichi can't write a new value for
                     them by hand.
                   </p>
                 ) : null}

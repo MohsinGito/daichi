@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
-use mosim_engine::checks::{self, CheckKind, CheckStatus, Severity};
-use mosim_engine::sections::Registry;
-use mosim_engine::settings::Settings;
-use mosim_engine::{direction, docs, releases};
-use mosim_index::Index;
-use mosim_project::Project;
+use daichi_engine::checks::{self, CheckKind, CheckStatus, Severity};
+use daichi_engine::sections::Registry;
+use daichi_engine::settings::Settings;
+use daichi_engine::{direction, docs, releases};
+use daichi_index::Index;
+use daichi_project::Project;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, NoCache, new_debouncer_opt};
 use serde_json::Value;
@@ -76,9 +76,9 @@ pub struct ProjectHandle {
     /// The UI gallery's background renders: whether one runs and its last problem.
     pub thumbs: Mutex<ThumbsRun>,
     pub(super) rig_jobs: Mutex<super::anim::RigJobs>,
-    /// Pictures Mosim's window is asked to draw for agents (`mosim pic export`).
+    /// Pictures Daichi's window is asked to draw for agents (`daichi pic export`).
     pub renders: super::picture::Renders,
-    /// Video stills Mosim's window is asked to draw for agents (`mosim video look`).
+    /// Video stills Daichi's window is asked to draw for agents (`daichi video look`).
     pub stills: super::stills::Stills,
     /// When "Agent drives" last looked for a retention leak to fix (doc 22).
     pub retention_drive: Mutex<Option<std::time::Instant>>,
@@ -133,15 +133,15 @@ pub fn project_id(root: &Path) -> String {
 impl ProjectHandle {
     /// Opens a project and brings its index up to date (blocking).
     pub fn open(project: Project) -> RpcResult<Self> {
-        // Docs moved from `.mosim/docs/` to the game's own `docs/`; old games move once.
+        // Docs moved from `.daichi/docs/` to the game's own `docs/`; old games move once.
         let old_docs = project.meta_dir().join("docs");
         if old_docs.is_dir() && !project.docs_dir().exists() {
             if let Err(err) = std::fs::rename(&old_docs, project.docs_dir()) {
-                tracing::warn!(%err, "could not move .mosim/docs to docs");
+                tracing::warn!(%err, "could not move .daichi/docs to docs");
             }
         }
-        // Comments and their pictures left by sessions from before (Mosim quit or crashed).
-        mosim_engine::sessions::drop_all_comments(&project);
+        // Comments and their pictures left by sessions from before (Daichi quit or crashed).
+        daichi_engine::sessions::drop_all_comments(&project);
         let mut index = Index::open(&project)?;
         index.refresh()?;
         let registry = Registry::load(&project);
@@ -203,11 +203,11 @@ impl ProjectHandle {
         Ok(ProjectSummary {
             id: self.id.clone(),
             root: project.root().display().to_string(),
-            devices: mosim_project::devices::resolve_devices(&project.config.devices),
+            devices: daichi_project::devices::resolve_devices(&project.config.devices),
             config: project.config.clone(),
             stats,
             health: self.health(&project),
-            runtime: mosim_engine::content_files::on_runtime(&project),
+            runtime: daichi_engine::content_files::on_runtime(&project),
         })
     }
 
@@ -263,19 +263,19 @@ impl ProjectHandle {
             "releases" => serde_json::to_value(releases::load(&project)?),
             "docs" => serde_json::to_value(docs::with_skins(&project)?),
             "checks" => serde_json::to_value(&*self.checks.lock().expect("checks lock poisoned")),
-            "kit" => serde_json::to_value(mosim_engine::kit::with_file(&project)?),
+            "kit" => serde_json::to_value(daichi_engine::kit::with_file(&project)?),
             "link" => serde_json::to_value(self.links.state()),
             "edits" => serde_json::to_value(self.edits.state()),
             "hand" => serde_json::to_value(super::hand::load(project.root())),
             "sections" => {
                 serde_json::to_value(self.registry.read().expect("registry lock poisoned").all())
             }
-            "art" => serde_json::to_value(mosim_engine::art::list(&project)),
+            "art" => serde_json::to_value(daichi_engine::art::list(&project)),
             "run" => {
                 let registry = self.registry.read().expect("registry lock poisoned");
-                serde_json::to_value(mosim_engine::run::state(&project, &registry))
+                serde_json::to_value(daichi_engine::run::state(&project, &registry))
             }
-            "characters" => serde_json::to_value(mosim_engine::characters::list(&project)),
+            "characters" => serde_json::to_value(daichi_engine::characters::list(&project)),
             "configs" => serde_json::to_value(self.configs_state()),
             "scenarios" => {
                 let running = self
@@ -284,40 +284,40 @@ impl ProjectHandle {
                     .expect("scenario runs lock poisoned")
                     .clone();
                 let index = self.index.lock().expect("index lock poisoned");
-                serde_json::to_value(mosim_engine::scenarios::state(&project, &index, &running)?)
+                serde_json::to_value(daichi_engine::scenarios::state(&project, &index, &running)?)
             }
-            "retention" => serde_json::to_value(mosim_engine::retention::state(&project)),
-            "actions" => serde_json::to_value(mosim_engine::actions::list(&project)),
-            "sessions" => serde_json::to_value(mosim_engine::sessions::shown(&project)),
+            "retention" => serde_json::to_value(daichi_engine::retention::state(&project)),
+            "actions" => serde_json::to_value(daichi_engine::actions::list(&project)),
+            "sessions" => serde_json::to_value(daichi_engine::sessions::shown(&project)),
             "cost" => {
-                serde_json::to_value(mosim_engine::sessions::cost::report(&project, settings))
+                serde_json::to_value(daichi_engine::sessions::cost::report(&project, settings))
             }
             other if other.starts_with("anim/") => {
                 let id = &other["anim/".len()..];
-                serde_json::to_value(mosim_engine::anim::state(&project, id)?)
+                serde_json::to_value(daichi_engine::anim::state(&project, id)?)
             }
             other if other.starts_with("board/") => {
                 let key = &other["board/".len()..];
-                let dir = mosim_engine::board::dir_of(&project, key)?;
-                serde_json::to_value(mosim_engine::board::load(project.root(), &dir))
+                let dir = daichi_engine::board::dir_of(&project, key)?;
+                serde_json::to_value(daichi_engine::board::load(project.root(), &dir))
             }
             other if other.starts_with("session/") => {
                 let id = &other["session/".len()..];
-                serde_json::to_value(mosim_engine::sessions::transcript::view(&project, id)?)
+                serde_json::to_value(daichi_engine::sessions::transcript::view(&project, id)?)
             }
-            "studio" => serde_json::to_value(mosim_engine::studio::list(&project)),
+            "studio" => serde_json::to_value(daichi_engine::studio::list(&project)),
             "pictures" => serde_json::to_value(self.pictures_state()),
-            "studioEdits" => serde_json::to_value(mosim_engine::studio::edit::list(&project)),
-            "playables" => serde_json::to_value(mosim_engine::studio::playable::list(&project)),
+            "studioEdits" => serde_json::to_value(daichi_engine::studio::edit::list(&project)),
+            "playables" => serde_json::to_value(daichi_engine::studio::playable::list(&project)),
             "studioExports" => serde_json::to_value(super::exports::list(&project)),
             "studioStills" => serde_json::to_value(self.stills_state()),
-            "skins" => serde_json::to_value(mosim_engine::skins::list(&project)),
-            "intake" => serde_json::to_value(mosim_intake::state(&project)),
+            "skins" => serde_json::to_value(daichi_engine::skins::list(&project)),
+            "intake" => serde_json::to_value(daichi_intake::state(&project)),
             "study" => serde_json::to_value(self.studies.state(&project)),
-            "design" => serde_json::to_value(mosim_engine::design::state(&project)),
+            "design" => serde_json::to_value(daichi_engine::design::state(&project)),
             "files" => serde_json::to_value(&*self.files.lock().expect("files lock poisoned")),
             "thumbs" => {
-                let mut state = mosim_engine::thumbs::state(&project);
+                let mut state = daichi_engine::thumbs::state(&project);
                 let run = self.thumbs.lock().expect("thumbs lock poisoned");
                 state.rendering = run.rendering;
                 state.error.clone_from(&run.error);
@@ -359,7 +359,7 @@ impl ProjectHandle {
                 *kind,
                 &project,
                 &self.index.lock().expect("index lock poisoned"),
-                Duration::from_secs(mosim_engine::settings::GATE_TIMEOUT_SECS),
+                Duration::from_secs(daichi_engine::settings::GATE_TIMEOUT_SECS),
             )?;
             layouts = lint.or(layouts);
             reports.push(report);
@@ -442,7 +442,7 @@ impl ProjectHandle {
             } else if is_code(rel) && self.edits.observe_code(rel, text.as_deref(), source) {
                 parts.insert("edits");
             }
-            // A content file with unsaved Mosim edits is about to be overwritten by them.
+            // A content file with unsaved Daichi edits is about to be overwritten by them.
             if super::hand::has_file(&hand, rel) && !self.edits.is_dirty(key) {
                 let (conflicts, changed) =
                     super::hand::observe(root, rel, text.as_deref(), who.filter(|_| !own));
@@ -468,12 +468,12 @@ impl ProjectHandle {
         let root = self.root();
         let mut rels: Vec<String> = paths
             .iter()
-            .filter_map(|p| mosim_project::fsutil::relative_slash(&root, p))
+            .filter_map(|p| daichi_project::fsutil::relative_slash(&root, p))
             .filter(|rel| relevant(rel))
             .collect();
         let mut batch = Batch::default();
-        // Mosim's own list of hand-set values: only its topic changes.
-        let hand_file = format!(".mosim/{}", super::hand::FILE);
+        // Daichi's own list of hand-set values: only its topic changes.
+        let hand_file = format!(".daichi/{}", super::hand::FILE);
         if rels.contains(&hand_file) {
             batch.parts.insert("hand");
             rels.retain(|r| *r != hand_file);
@@ -489,7 +489,7 @@ impl ProjectHandle {
         for rel in &rels {
             if let Some(file) = content_name(rel, &content_prefix) {
                 batch.content.push(file);
-            } else if is_code(rel) && !rel.starts_with(".mosim/") {
+            } else if is_code(rel) && !rel.starts_with(".daichi/") {
                 batch.code.push(rel.clone());
             } else if let Some(asset) = asset_dirs.iter().find_map(|(kind, dir)| {
                 rel.strip_prefix(dir.as_str())
@@ -500,7 +500,7 @@ impl ProjectHandle {
         }
         let mut parts = BTreeSet::new();
 
-        if rels.iter().any(|r| r == ".mosim/project.json") {
+        if rels.iter().any(|r| r == ".daichi/project.json") {
             let mut project = self.project.write().expect("project lock poisoned");
             if let Err(err) = project.reload() {
                 tracing::warn!(%err, "project.json is unreadable; keeping the last good config");
@@ -514,13 +514,13 @@ impl ProjectHandle {
             }
             parts.extend(["", "content", "missing", "kit"]);
         }
-        if rels.iter().any(|r| r.starts_with(".mosim/sections/")) {
+        if rels.iter().any(|r| r.starts_with(".daichi/sections/")) {
             *self.registry.write().expect("registry lock poisoned") =
                 Registry::load(&self.project());
             parts.extend(["sections", "run"]);
         }
         if rels.iter().any(|r| {
-            r.starts_with(".mosim/adapters/")
+            r.starts_with(".daichi/adapters/")
                 || r.starts_with(&format!("{content}/ops/"))
                 || r.starts_with(&format!("{content}/catalog/"))
         }) {
@@ -548,7 +548,7 @@ impl ProjectHandle {
         let touched_content = !batch.content.is_empty();
         let touched_code = changes
             .paths()
-            .any(|p| !p.starts_with(&content_prefix) && !p.starts_with(".mosim/") && is_code(p));
+            .any(|p| !p.starts_with(&content_prefix) && !p.starts_with(".daichi/") && is_code(p));
         if !changes.is_empty() {
             // Directions say which recipes a built file names.
             parts.extend(["", "content", "missing", "scenarios", "direction"]);
@@ -559,10 +559,10 @@ impl ProjectHandle {
             batch.dependents = dependents(&index, &batch.content);
         }
 
-        let touched_sections = rels.iter().any(|r| r.starts_with(".mosim/sections/"));
+        let touched_sections = rels.iter().any(|r| r.starts_with(".daichi/sections/"));
         if touched_content || touched_code || touched_sections || parts.contains("") {
             let mut kinds = vec![CheckKind::Refs];
-            if touched_content || rels.iter().any(|r| r.starts_with(".mosim/")) {
+            if touched_content || rels.iter().any(|r| r.starts_with(".daichi/")) {
                 kinds.extend([CheckKind::Schema, CheckKind::Lint]);
             }
             if touched_code {
@@ -584,7 +584,7 @@ impl ProjectHandle {
         let (tx, mut rx) = mpsc::unbounded_channel::<Vec<PathBuf>>();
         let root_for_events = root.clone();
         // No file-id cache: it stats every file under each watched folder up front (seconds for a
-        // big `.mosim/reference/`), and only the changed paths matter here, as on Linux.
+        // big `.daichi/reference/`), and only the changed paths matter here, as on Linux.
         let handler = move |result: DebounceEventResult| {
             let Ok(events) = result else { return };
             let paths: Vec<PathBuf> = events
@@ -594,7 +594,7 @@ impl ProjectHandle {
                 .filter(|e| !matches!(e.event.kind, EventKind::Access(_)))
                 .flat_map(|e| e.event.paths)
                 .filter(|p| {
-                    mosim_project::fsutil::relative_slash(&root_for_events, p)
+                    daichi_project::fsutil::relative_slash(&root_for_events, p)
                         .is_some_and(|r| relevant(&r))
                 })
                 .collect();
@@ -644,12 +644,12 @@ impl ProjectHandle {
         Ok(())
     }
 
-    /// New folders at the top or in `.mosim/` get a watch (see [`watch_folder`]). Files written
+    /// New folders at the top or in `.daichi/` get a watch (see [`watch_folder`]). Files written
     /// into one before its watch began sent no event of their own, so they are returned to be
     /// handled as changed.
     fn watch_new_dirs(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
         let root = self.root();
-        let mosim = root.join(".mosim");
+        let daichi = root.join(".daichi");
         let mut watcher = self.watcher.lock().expect("watcher lock poisoned");
         let Some(debouncer) = watcher.as_mut() else {
             return Vec::new();
@@ -657,7 +657,7 @@ impl ProjectHandle {
         let mut found = Vec::new();
         for path in paths {
             let parent = path.parent();
-            if (parent == Some(root.as_path()) || parent == Some(mosim.as_path())) && path.is_dir()
+            if (parent == Some(root.as_path()) || parent == Some(daichi.as_path())) && path.is_dir()
             {
                 let name = path
                     .file_name()
@@ -665,10 +665,10 @@ impl ProjectHandle {
                     .unwrap_or_default();
                 if !UNWATCHED.contains(&name) && watch_folder(debouncer, &root, path).is_ok() {
                     found.extend(
-                        mosim_project::fsutil::files_under(path, |d| UNWATCHED.contains(&d))
+                        daichi_project::fsutil::files_under(path, |d| UNWATCHED.contains(&d))
                             .into_iter()
                             .filter(|f| {
-                                mosim_project::fsutil::relative_slash(&root, f)
+                                daichi_project::fsutil::relative_slash(&root, f)
                                     .is_some_and(|r| relevant(&r))
                             }),
                     );
@@ -685,14 +685,14 @@ impl ProjectHandle {
         let content = project.content_dir();
         let mut ids = Vec::new();
         for path in paths {
-            let Some(rel) = mosim_project::fsutil::relative_slash(&content, path) else {
+            let Some(rel) = daichi_project::fsutil::relative_slash(&content, path) else {
                 // One of the game's own content files (doc 30).
-                use mosim_project::ContentKind as K;
+                use daichi_project::ContentKind as K;
                 let owned = project
                     .relative(path)
-                    .and_then(|rel| mosim_project::classify_owned(&rel));
+                    .and_then(|rel| daichi_project::classify_owned(&rel));
                 let rel = project.relative(path).unwrap_or_default();
-                if let Some(id) = mosim_index::scene_file_id(&rel) {
+                if let Some(id) = daichi_index::scene_file_id(&rel) {
                     ids.push(format!("scene~{id}"));
                 }
                 match owned.map(|f| (f.kind, f.id)) {
@@ -744,11 +744,11 @@ impl ProjectHandle {
 fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
     let mut parts = BTreeSet::new();
     let any = |prefix: &str| rels.iter().any(|r| r.starts_with(prefix));
-    if any(".mosim/direction/") {
+    if any(".daichi/direction/") {
         // The Done card's items show on every task; Lock's progress shows on Start.
         parts.extend(["direction", "", "releases", "intake"]);
     }
-    if any(".mosim/releases/") || rels.iter().any(|r| r == ".mosim/roadmap.json") {
+    if any(".daichi/releases/") || rels.iter().any(|r| r == ".daichi/roadmap.json") {
         // Start knows when the game is planned; Design's doc cards show what a release built.
         parts.extend(["releases", "intake"]);
     }
@@ -757,48 +757,48 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
         // the brief carries the v0.1 mark Retention shows.
         parts.extend(["docs", "intake", "releases", "retention"]);
     }
-    if any(".mosim/reference/") {
+    if any(".daichi/reference/") {
         // Design's board task and options name the references.
         parts.extend(["intake", "design"]);
     }
-    if any(".mosim/design/") {
+    if any(".daichi/design/") {
         // The design board, and what the docs were written from.
         parts.insert("design");
     }
-    if any(".mosim/art/") {
+    if any(".daichi/art/") {
         parts.insert("art");
     }
-    if any(".mosim/tests/") {
+    if any(".daichi/tests/") {
         parts.insert("tests");
     }
-    if any(".mosim/actions/") {
+    if any(".daichi/actions/") {
         parts.insert("actions");
     }
-    if any(".mosim/takes/") || any(".mosim/scenarios/") {
+    if any(".daichi/takes/") || any(".daichi/scenarios/") {
         parts.insert("scenarios");
     }
     // package.json names the build script the Ready card shows.
-    if any(".mosim/build/") || rels.iter().any(|r| r == "package.json") {
+    if any(".daichi/build/") || rels.iter().any(|r| r == "package.json") {
         parts.insert("build");
         parts.insert("publish");
     }
-    if any(".mosim/adapters/") || any(".github/") || any(".mosim/releases/") {
+    if any(".daichi/adapters/") || any(".github/") || any(".daichi/releases/") {
         parts.insert("publish");
     }
-    if any(".mosim/studio/") {
+    if any(".daichi/studio/") {
         parts.extend(["studio", "playables", "studioEdits"]);
     }
-    if any(".mosim/skins/") {
+    if any(".daichi/skins/") {
         // Docs lists each skin's doc.
         parts.extend(["skins", "docs"]);
     }
     if rels
         .iter()
-        .any(|r| r.starts_with(".mosim/characters/") && !super::anim::rig_work(r))
+        .any(|r| r.starts_with(".daichi/characters/") && !super::anim::rig_work(r))
         || any(&format!("{content}/characters/"))
         || rels.iter().any(|r| {
-            mosim_project::classify_owned(r)
-                .is_some_and(|f| f.kind == mosim_project::ContentKind::Rig)
+            daichi_project::classify_owned(r)
+                .is_some_and(|f| f.kind == daichi_project::ContentKind::Rig)
         })
     {
         parts.insert("characters");
@@ -807,21 +807,21 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
     if any(&format!("{content}/kit/"))
         || rels
             .iter()
-            .any(|r| mosim_project::content::classify_owned(r).is_some_and(|f| f.id.is_none()))
+            .any(|r| daichi_project::content::classify_owned(r).is_some_and(|f| f.id.is_none()))
     {
         parts.insert("kit");
     }
-    if any(".mosim/config/") {
+    if any(".daichi/config/") {
         parts.insert("configs");
     }
-    if any(&format!("{content}/retention/")) || rels.iter().any(|r| r == ".mosim/retention.json") {
+    if any(&format!("{content}/retention/")) || rels.iter().any(|r| r == ".daichi/retention.json") {
         parts.insert("retention");
     }
     parts
 }
 
-/// Watches `path`, a folder at the project's top or in its `.mosim/`, with everything in it.
-/// `.mosim/` itself is watched alone and its folders one by one, all but `local/`: agents write
+/// Watches `path`, a folder at the project's top or in its `.daichi/`, with everything in it.
+/// `.daichi/` itself is watched alone and its folders one by one, all but `local/`: agents write
 /// hundreds of thousands of work files there (a night of testing), which no view takes from the
 /// watcher, and watching them kept the watcher busy for nothing.
 fn watch_folder(
@@ -829,11 +829,11 @@ fn watch_folder(
     root: &Path,
     path: &Path,
 ) -> notify::Result<()> {
-    let mosim = root.join(".mosim");
-    if path == mosim.join("local") {
+    let daichi = root.join(".daichi");
+    if path == daichi.join("local") {
         return Ok(());
     }
-    if path != mosim {
+    if path != daichi {
         return debouncer.watch(path, RecursiveMode::Recursive);
     }
     debouncer.watch(path, RecursiveMode::NonRecursive)?;
@@ -851,11 +851,11 @@ fn watch_folder(
     Ok(())
 }
 
-/// A Study import writes up to hundreds of thousands of files under `.mosim/reference/`; only
+/// A Study import writes up to hundreds of thousands of files under `.daichi/reference/`; only
 /// which source changed matters (Study finds that game again; Design and Start refresh), so one
 /// path stands for each source's folder.
 fn collapse_reference(root: &Path, paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    let reference = root.join(".mosim/reference");
+    let reference = root.join(".daichi/reference");
     let mut seen = BTreeSet::new();
     paths
         .into_iter()
@@ -868,11 +868,11 @@ fn collapse_reference(root: &Path, paths: Vec<PathBuf>) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The sources whose folders changed (`.mosim/reference/<id>/…`).
+/// The sources whose folders changed (`.daichi/reference/<id>/…`).
 fn reference_ids(rels: &[String]) -> Vec<String> {
     let mut ids: Vec<String> = rels
         .iter()
-        .filter_map(|r| r.strip_prefix(".mosim/reference/"))
+        .filter_map(|r| r.strip_prefix(".daichi/reference/"))
         .filter_map(|r| r.split('/').next())
         .filter(|id| !id.is_empty() && !id.starts_with('.'))
         .map(str::to_owned)
@@ -883,10 +883,10 @@ fn reference_ids(rels: &[String]) -> Vec<String> {
 
 fn relevant(rel: &str) -> bool {
     !(rel.is_empty()
-        || rel.starts_with(".mosim/local")
+        || rel.starts_with(".daichi/local")
         || rel.starts_with(".git/")
         || rel.contains("node_modules/")
-        || rel.ends_with(".mosim-tmp")
+        || rel.ends_with(".daichi-tmp")
         || rel
             .split('/')
             .next_back()
@@ -917,15 +917,15 @@ fn content_name(rel: &str, content_prefix: &str) -> Option<String> {
     if let Some(inner) = rel.strip_prefix(content_prefix) {
         return Some(inner.to_owned());
     }
-    mosim_project::classify_owned(rel).map(|_| format!("/{rel}"))
+    daichi_project::classify_owned(rel).map(|_| format!("/{rel}"))
 }
 
 fn dependents(index: &Index, files: &[String]) -> Vec<String> {
     let mut queue: Vec<String> = files
         .iter()
-        .filter_map(|f| mosim_project::classify_file(f))
+        .filter_map(|f| daichi_project::classify_file(f))
         .filter_map(|c| {
-            use mosim_project::ContentKind as K;
+            use daichi_project::ContentKind as K;
             let kind = match c.kind {
                 K::Layout => "ui",
                 K::Component => "component",
@@ -943,7 +943,7 @@ fn dependents(index: &Index, files: &[String]) -> Vec<String> {
         for usage in index.uses(&key).unwrap_or_default() {
             if let Some(from) = usage
                 .from_ref
-                .filter(|_| usage.source == mosim_index::RefSource::Content)
+                .filter(|_| usage.source == daichi_index::RefSource::Content)
             {
                 if seen.insert(from.clone()) {
                     out.push(from.clone());
@@ -978,7 +978,7 @@ impl Daemon {
         let root = handle.root();
         let rels: Vec<String> = paths
             .iter()
-            .filter_map(|p| mosim_project::fsutil::relative_slash(&root, p))
+            .filter_map(|p| daichi_project::fsutil::relative_slash(&root, p))
             .filter(|rel| relevant(rel))
             .collect();
         // Deleted pictures (or folders) take their small previews with them.
@@ -991,12 +991,12 @@ impl Daemon {
             let project = handle.project();
             tokio::task::spawn_blocking(move || {
                 for rel in &gone {
-                    mosim_engine::previews::forget(&project, rel);
+                    daichi_engine::previews::forget(&project, rel);
                 }
             });
         }
         if !rels.is_empty() {
-            let now = mosim_engine::util::now_ms();
+            let now = daichi_engine::util::now_ms();
             let mut files = handle.files.lock().expect("files lock poisoned");
             for rel in &rels {
                 if root.join(rel).exists() {
@@ -1026,9 +1026,9 @@ impl Daemon {
         let boards: BTreeSet<String> = rels
             .iter()
             .filter_map(|r| {
-                mosim_engine::board::session_of(r)
+                daichi_engine::board::session_of(r)
                     .map(str::to_owned)
-                    .or_else(|| mosim_engine::recipes::board_of(r))
+                    .or_else(|| daichi_engine::recipes::board_of(r))
             })
             .map(|id| format!("board/{id}"))
             .collect();
@@ -1041,8 +1041,8 @@ impl Daemon {
             let topic = format!("project/{}/thumbs", handle.id);
             if self.hub.is_watched(&topic) {
                 let project = handle.project();
-                let devices = mosim_engine::thumbs::rendered_devices(&project);
-                if !devices.is_empty() && mosim_engine::show::capture::dev_server_up(&project) {
+                let devices = daichi_engine::thumbs::rendered_devices(&project);
+                if !devices.is_empty() && daichi_engine::show::capture::dev_server_up(&project) {
                     self.render_thumbs(handle, layouts, devices).await;
                 }
             }
@@ -1099,7 +1099,7 @@ impl Daemon {
             assets: batch.assets.iter().map(|(_, p)| p.clone()).collect(),
             dependents: batch.dependents.clone(),
             reloaded: batch.big,
-            at: mosim_engine::util::now_ms(),
+            at: daichi_engine::util::now_ms(),
         });
         self.publish_parts(handle, &["link"]).await;
     }

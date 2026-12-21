@@ -231,8 +231,8 @@ export function Library({ onOpen }: { onOpen: (m: StudioMedia) => void }) {
   };
 
   const reveal =
-    project && window.mosim
-      ? (path: string) => void window.mosim?.reveal(`${project.root}/${path}`)
+    project && window.daichi
+      ? (path: string) => void window.daichi?.reveal(`${project.root}/${path}`)
       : undefined;
 
   const menu = (i: WorkItem): MenuItem[] => [

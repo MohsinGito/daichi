@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use base64::Engine as _;
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -309,7 +309,7 @@ fn orientation(doc: &PlayableDoc) -> (&'static str, u8) {
 }
 
 /// The page for one network (`None` = Studio's live view): the network's tags, then the
-/// settings and Mosim's helper, at the top of `<head>`; the network's closing tags at the end
+/// settings and Daichi's helper, at the top of `<head>`; the network's closing tags at the end
 /// of `<body>`.
 fn wrap(page: &str, doc: &PlayableDoc, net: Option<&Network>) -> String {
     let (orient, _) = orientation(doc);
@@ -334,7 +334,7 @@ fn wrap(page: &str, doc: &PlayableDoc, net: Option<&Network>) -> String {
     }
     let _ = write!(
         head,
-        "<script>window.__mosimPlayable={boot};</script><script>{helper}</script>"
+        "<script>window.__daichiPlayable={boot};</script><script>{helper}</script>"
     );
     let mut page = page.to_owned();
     let open_head = regex::Regex::new(r"(?i)<head(\s[^>]*)?>").expect("valid regex");
@@ -406,7 +406,7 @@ fn build(project: &Project, src: &Path, out: &Path) -> Result<PathBuf> {
     let config = out.join(".vite.config.mjs");
     let q = |p: &Path| serde_json::to_string(&p.to_string_lossy()).unwrap_or_default();
     let text = format!(
-        r#"// Made by Mosim to pack this playable into one file. Remade on every pack.
+        r#"// Made by Daichi to pack this playable into one file. Remade on every pack.
 import {{ defineConfig, loadConfigFromFile, mergeConfig }} from "vite";
 const own = await loadConfigFromFile({{ command: "build", mode: "production" }}, undefined, {src}).catch(() => null);
 export default mergeConfig(own?.config ?? {{}}, defineConfig({{
@@ -450,7 +450,7 @@ pub fn pack(project: &Project, id: &str, only: Option<&[String]>) -> Result<Pack
     let src = d.join(SRC);
     if !src.join("index.html").is_file() {
         return Err(Error::Invalid(format!(
-            "the playable isn't made yet: its page goes in .mosim/studio/{id}/{SRC}/index.html"
+            "the playable isn't made yet: its page goes in .daichi/studio/{id}/{SRC}/index.html"
         )));
     }
     let out = d.join(OUT);

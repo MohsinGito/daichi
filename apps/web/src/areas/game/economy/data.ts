@@ -1,4 +1,4 @@
-import { Economy, type Json, type JsonObject } from "@mosim/runtime";
+import { Economy, type Json, type JsonObject } from "@daichi/runtime";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ export const LISTS = ["currencies", "sources", "sinks", "unlocks", "tuning"] as 
 export type ListName = (typeof LISTS)[number];
 
 export interface EconomyFiles {
-  /** Every file under `.mosim/content/economy/` with whether it's copied from a reference. */
+  /** Every file under `.daichi/content/economy/` with whether it's copied from a reference. */
   files: EconomyFile[];
   /** `file id → JSON or CSV text`, as the runtime bundles them. */
   economyFiles: Record<string, Json>;
@@ -25,7 +25,7 @@ export interface EconomyData extends EconomyFiles {
   economy: Economy;
   curves: string[];
   sim: SimResult;
-  /** The project's content folder (`mosim`). */
+  /** The project's content folder (`daichi`). */
   content: string;
 }
 
@@ -47,7 +47,7 @@ export function useEconomy(): EconomyData | undefined {
   const projectId = useProjectId();
   const project = useProject();
   const status = useSocketStatus();
-  const content = project?.config.content ?? "mosim";
+  const content = project?.config.content ?? "daichi";
   const list = useRpc("economy.files", projectId ? { project: projectId } : null);
   const files = list.data?.files ?? [];
   const read = useQueries({
@@ -169,7 +169,7 @@ export async function addRow(
   const ops = exists
     ? [{ op: "add", path: `/${list}/-`, value: row }]
     : [
-        { op: "add", path: "/$schema", value: "https://mosim.dev/schema/economy.json" },
+        { op: "add", path: "/$schema", value: "https://daichi.dev/schema/economy.json" },
         { op: "add", path: `/${list}`, value: [row] },
       ];
   await call(rpc("content.patch", { project, file, ops, label: `Add ${row.id ?? list}` }));

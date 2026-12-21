@@ -1,12 +1,12 @@
 /**
- * Action files: `.mosim/actions/<group>/<id>.action.ts`, buttons the user clicks in Play › Actions
+ * Action files: `.daichi/actions/<group>/<id>.action.ts`, buttons the user clicks in Play › Actions
  * ("Give 1000 coins", "Clear save", "Unlock every level"). Agents write them for each game; like
- * Scenarios they sit in Mosim's folder and only the dev link loads them, so the game's builds never
- * contain them. Mosim lists them from the files; the ones that need the game (the default) run
+ * Scenarios they sit in Daichi's folder and only the dev link loads them, so the game's builds never
+ * contain them. Daichi lists them from the files; the ones that need the game (the default) run
  * here when the user clicks them.
  *
  * ```ts
- * // .mosim/actions/player/give-coins.action.ts
+ * // .daichi/actions/player/give-coins.action.ts
  * export const name = "Give coins";
  * export const inputs = { amount: { type: "number", default: 1000 } };
  * export function run(game: Phaser.Game, { amount }: { amount: number }) {
@@ -21,12 +21,12 @@ import type { Probes } from "../core/config";
 import type { ScenarioKit } from "./kit";
 
 export interface ActionModule {
-  run?: (game: never, inputs: never, mosim: ScenarioKit) => unknown;
+  run?: (game: never, inputs: never, daichi: ScenarioKit) => unknown;
 }
 
 export type ActionFiles = Record<string, () => Promise<ActionModule>>;
 
-/** `give-coins` for `/.mosim/actions/player/give-coins.action.ts`. */
+/** `give-coins` for `/.daichi/actions/player/give-coins.action.ts`. */
 function actionId(path: string): string | undefined {
   return /\/([^/]+)\.action\.(?:ts|tsx|js|mjs)$/.exec(path)?.[1] || undefined;
 }

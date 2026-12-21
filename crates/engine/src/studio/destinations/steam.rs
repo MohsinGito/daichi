@@ -1,6 +1,6 @@
 //! Steam store trailer. Steamworks' trailer page (partner.steamgames.com/doc/store/trailer): the
 //! highest size you have up to 1920×1080, 30 or 60 fps, 5,000+ kbps, MP4 with H.264 and AAC
-//! preferred. Mosim exports at YouTube's rates (above Steam's floor).
+//! preferred. Daichi exports at YouTube's rates (above Steam's floor).
 
 use super::{Destination, EVEN_LOUDNESS, youtube_bitrates};
 

@@ -3,11 +3,11 @@
 ## Why
 
 Opening a scene, actor or screen today starts the game's dev server and shows the thing inside the game's
-own page. It is slow, it fails when the server fails, and Mosim's guide tells agents to write scenes as
+own page. It is slow, it fails when the server fails, and Daichi's guide tells agents to write scenes as
 code (`<id>.scene.ts`), which can only be seen by running the game. Users end up asking the agent for
 everything, because editing by hand is slower than asking.
 
-The goal is Unity's model: a scene, actor or screen is a saved file of *what is where*. Mosim opens it
+The goal is Unity's model: a scene, actor or screen is a saved file of *what is where*. Daichi opens it
 straight away, the user drags, swaps and retypes, the change is saved into the file, and the game shows
 exactly that. The game's code adds behaviour (input, rules, motion, effects); it never decides how a file
 looks when it opens.
@@ -25,20 +25,20 @@ looks when it opens.
 Scenarios are the only thing that runs the game. They leave the file list: the file list shows files, the
 Scenarios list shows moments.
 
-## 1. Mosim's own stage (no game server)
+## 1. Daichi's own stage (no game server)
 
-Scene, actor and screen views load a page Mosim serves itself (`stage.html` in the web app) instead of the
-game's dev server. It runs the same `@mosim/runtime` code the game uses, so the picture is the same as in
+Scene, actor and screen views load a page Daichi serves itself (`stage.html` in the web app) instead of the
+game's dev server. It runs the same `@daichi/runtime` code the game uses, so the picture is the same as in
 the game:
 
 - `stage.content` RPC: every content file of the project by the name the runtime uses (`ui/title.layout.json`,
   `/src/hero.actor.json`), plus the design size and the asset bases as `/f/<project>/…` URLs. Pending hand
   edits are included.
-- The page builds `contentFromFiles(files, base)`, boots Phaser with `mosim.plugin(content)` in the mode the
+- The page builds `contentFromFiles(files, base)`, boots Phaser with `daichi.plugin(content)` in the mode the
   query asks for (`scene`, `actor`, `layout`), and connects the live link, so the existing editor (select,
   move, gizmos, hierarchy, patches) works unchanged.
 - Fonts come from the Fonts kit (a font file or a family name); atlases from `sheets.json`. Game code
-  (`mosim.boot.ts`, `.scene.ts`) does not run on the stage.
+  (`daichi.boot.ts`, `.scene.ts`) does not run on the stage.
 - Play's Game view (Scenarios) still loads the game's dev server. Scene view starts it only for a code
   scene (`.scene.ts`, kept working but no longer recommended).
 - Next: thumbnails render on the same stage (today they still load the game's page, through the shared
@@ -72,7 +72,7 @@ kit/
 - Games on the copied loader keep the kit folder anywhere in their source (`src/kit/…`), found by the
   folder name `kit`.
 - Old `theme.json`, `kit/tokens.json` and `kit/slices.json` keep working and are read under the split
-  files; `mosim content split-kit` moves a game over (slices into folders by their shared first word).
+  files; `daichi content split-kit` moves a game over (slices into folders by their shared first word).
 - Kit edits (`kit.set`) go to the kind's file; a slice's insets to its own file.
 - Play › Kits shows Colors, Text styles and Fonts as tiles (each opens the kit on that tab) and a Slices
   folder: its sub-folders, then each slice drawn stretched; double-click edits the insets. The kit dialog
@@ -96,7 +96,7 @@ its file and the kit; code adds behaviour.** Concretely:
 - Anything the runtime can't express yet is a gap to report, not to patch in game code.
 - Write it however you like otherwise: folders, libraries, architecture are the agent's.
 
-Next: Mosim checks, after each job, that every scene, actor and screen builds on the stage with no missing
+Next: Daichi checks, after each job, that every scene, actor and screen builds on the stage with no missing
 image, slice, colour, text style or actor, and reports what doesn't (the layout lint covers screens today).
 
 Supporting runtime changes: any look value in an actor or screen may read props or data (`"flipX": "@flip"`,

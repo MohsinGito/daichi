@@ -1,39 +1,39 @@
-# Build Mosim from source
+# Build Daichi from source
 
-For people who want to change Mosim itself. To make games, [download the app](https://github.com/MohsinGito/mosim/releases/latest).
+For people who want to change Daichi itself. To make games, [download the app](https://github.com/MohsinGito/daichi/releases/latest).
 The plan lives in [`plans`](plans).
 
 ## What's here
 
 ```
-crates/project   mosim-project: project.json, folders, content kinds, JSON Schemas, devices
-crates/index     mosim-index: SQLite index, tree-sitter code scan, where/uses/missing/map
-crates/engine    mosim-engine: Direction, Sections, brief compiler, checks + UI lint, kit, agent files
-crates/core      mosim-core: the daemon (HTTP, MessagePack WebSocket RPC + topics, watcher)
-crates/cli       `mosim` binary: serve, init, and the agent commands
+crates/project   daichi-project: project.json, folders, content kinds, JSON Schemas, devices
+crates/index     daichi-index: SQLite index, tree-sitter code scan, where/uses/missing/map
+crates/engine    daichi-engine: Direction, Sections, brief compiler, checks + UI lint, kit, agent files
+crates/core      daichi-core: the daemon (HTTP, MessagePack WebSocket RPC + topics, watcher)
+crates/cli       `daichi` binary: serve, init, and the agent commands
 apps/web         React UI (browser + desktop): app shell, areas, Make dock, kit
 apps/desktop     Electron main + preload; runs the core as a sidecar with a per-launch token
 schemas/         JSON Schemas for every content file (embedded in the binary)
 sections/        Built-in section manifests, agent skills and the core brief
 runtime/         The game-side code: the content loader games copy in, the dev link, the 2D rig, and the
-                 legacy @mosim/runtime
+                 legacy @daichi/runtime
 ```
 
 ## The engine in one minute
 
-Mosim reads a game as it is: its own code and the content files it ships (`<id>.screen.json`,
+Daichi reads a game as it is: its own code and the content files it ships (`<id>.screen.json`,
 `<id>.actor.json`, `<id>.feel.json`, `<id>.tuning.json`, `theme.json`, read by a loader the game owns), and
-`.mosim/` (what Mosim knows: Direction, docs, board, Scenarios; `local/` is git-ignored). Games made before
-that keep their content in `.mosim/content/` and import `@mosim/runtime`.
+`.daichi/` (what Daichi knows: Direction, docs, board, Scenarios; `local/` is git-ignored). Games made before
+that keep their content in `.daichi/content/` and import `@daichi/runtime`.
 
 - **Index.** Every content definition, every loader call in code (`content.screen(this, 'shop')`,
-  `content.feel(this, 'crit')`) and plain engine key (`this.sound.play('jump')`), exported symbols, folder roles and assets, in `.mosim/local/index.db`, refreshed
+  `content.feel(this, 'crit')`) and plain engine key (`this.sound.play('jump')`), exported symbols, folder roles and assets, in `.daichi/local/index.db`, refreshed
   incrementally on file change.
 - **Direction.** Short taste cards with a token budget, goldens (starred items agents match), and
-  learned lines agents propose with `mosim direction learn` and the user accepts.
+  learned lines agents propose with `daichi direction learn` and the user accepts.
 - **Sections.** Every area has a manifest, an agent skill and jobs, each run by the coding or art agent.
-  `mosim init`/`install` puts the skills in `.claude/skills/`, one short block in `CLAUDE.md`, and
-  permission rules that skip reading build output and Mosim's own state.
+  `daichi init`/`install` puts the skills in `.claude/skills/`, one short block in `CLAUDE.md`, and
+  permission rules that skip reading build output and Daichi's own state.
 - **Brief compiler.** Core guide, game card, Direction, section (cached prefix), then the target with
   its uses, goldens and lint, then the task. About 1.6k tokens for a UI tweak; budget 4k.
 - **Free checks.** Gate (the game's own commands), schema, refs and a static UI lint over every
@@ -44,22 +44,22 @@ that keep their content in `.mosim/content/` and import `@mosim/runtime`.
 Try it on a game (`-C` points at its folder):
 
 ```sh
-cargo run -p mosim-cli -- where shop -C path/to/game
-cargo run -p mosim-cli -- missing -C path/to/game
-cargo run -p mosim-cli -- check --gate -C path/to/game
-cargo run -p mosim-cli -- brief ui tweak -t ui:shop@long --task "titles feel small" -C path/to/game
-cargo run -p mosim-cli -- explain ui.anchors
+cargo run -p daichi-cli -- where shop -C path/to/game
+cargo run -p daichi-cli -- missing -C path/to/game
+cargo run -p daichi-cli -- check --gate -C path/to/game
+cargo run -p daichi-cli -- brief ui tweak -t ui:shop@long --task "titles feel small" -C path/to/game
+cargo run -p daichi-cli -- explain ui.anchors
 ```
 
 Every command takes `--json`. In a game folder, `-C` is not needed: commands find the nearest
-`.mosim/project.json`.
+`.daichi/project.json`.
 
 ## Stack
 
 | Area | Tech |
 | --- | --- |
 | Core and CLI | Rust (edition 2024), tokio, axum, rusqlite, tree-sitter, notify, jsonschema, rmp-serde, ts-rs, clap |
-| Web UI | React 19, TypeScript (strict), Vite, Tailwind v4 with Mosim tokens, Radix, cmdk, TanStack Query and Virtual, Zustand, react-resizable-panels |
+| Web UI | React 19, TypeScript (strict), Vite, Tailwind v4 with Daichi tokens, Radix, cmdk, TanStack Query and Virtual, Zustand, react-resizable-panels |
 | Desktop | Electron (sandboxed renderer, context isolation), electron-builder |
 | Tooling | Cargo + npm workspaces, Biome, Vitest, cargo-nextest, clippy pedantic, rustfmt, GitHub Actions |
 
@@ -74,10 +74,10 @@ Every command takes `--json`. In a game folder, `-C` is not needed: commands fin
 
 ```sh
 npm run setup   # (= bash scripts/setup.sh) checks all of the above, installs what it can,
-                # puts the `mosim` command on your PATH, and says what to run for the rest
+                # puts the `daichi` command on your PATH, and says what to run for the rest
 ```
 
-After that, open a new terminal and `mosim setup` (or `mosim init` inside this repo) re-runs it;
+After that, open a new terminal and `daichi setup` (or `daichi init` inside this repo) re-runs it;
 `--check` only reports.
 `npm install` alone is enough if you already have the tools.
 
@@ -99,31 +99,31 @@ hasn't already.
 The CLI can also run on its own:
 
 ```sh
-cargo run -p mosim-cli -- --version
-cargo run -p mosim-cli -- serve            # API + built web UI from apps/web/dist on :7420
+cargo run -p daichi-cli -- --version
+cargo run -p daichi-cli -- serve            # API + built web UI from apps/web/dist on :7420
 ```
 
 ### Configuration
 
 | Env var | Flag | Default |
 | --- | --- | --- |
-| `MOSIM_HOST` | `--host` | `127.0.0.1` |
-| `MOSIM_PORT` | `--port` | `7420` (`0` picks a free port) |
-| `MOSIM_DATA_DIR` | `--data-dir` | `~/.mosim` (recent projects, settings) |
-| `MOSIM_TOKEN` | `--token` | none; when set, `/ws` and `/f` require `?token=` (the desktop app always sets one) |
-| `MOSIM_WEB_DIR` | `--web-dir` | `web/` next to the binary, then `./apps/web/dist` |
+| `DAICHI_HOST` | `--host` | `127.0.0.1` |
+| `DAICHI_PORT` | `--port` | `7420` (`0` picks a free port) |
+| `DAICHI_DATA_DIR` | `--data-dir` | `~/.daichi` (recent projects, settings) |
+| `DAICHI_TOKEN` | `--token` | none; when set, `/ws` and `/f` require `?token=` (the desktop app always sets one) |
+| `DAICHI_WEB_DIR` | `--web-dir` | `web/` next to the binary, then `./apps/web/dist` |
 | `RUST_LOG` | | `info` |
 
 ## Build and distribute
 
 | Command | Output |
 | --- | --- |
-| `npm run build` | `apps/web/dist`, `target/release/mosim`, `apps/desktop/dist` |
+| `npm run build` | `apps/web/dist`, `target/release/daichi`, `apps/desktop/dist` |
 | `npm run dist` | Runs `build`, then makes an installer for the current OS in `apps/desktop/release/`: `.dmg` (macOS), NSIS `.exe` (Windows), `.AppImage` + `.deb` + `.rpm` (Linux; the `.rpm` needs `rpmbuild`, from the `rpm` package on Ubuntu) |
 
-The installer bundles the release `mosim` binary as `resources/bin/mosim[.exe]` and the web UI as
-`resources/web`. On Linux the app's executable is `mosim-desktop`, so it doesn't clash with the
-`mosim` CLI.
+The installer bundles the release `daichi` binary as `resources/bin/daichi[.exe]` and the web UI as
+`resources/web`. On Linux the app's executable is `daichi-desktop`, so it doesn't clash with the
+`daichi` CLI.
 
 ### Releases and auto-update
 
@@ -149,7 +149,7 @@ releases by hand, with the version you type.
 To test an update locally, run `npm run dist` for an older and then a newer version
 (`npx electron-builder --publish never -c.extraMetadata.version=0.2.0` in `apps/desktop`), serve
 the folder with `npx serve apps/desktop/release -l 8080`, and launch the older installed build with
-`MOSIM_UPDATE_URL=http://127.0.0.1:8080`. `MOSIM_DISABLE_UPDATES=1` turns updates off.
+`DAICHI_UPDATE_URL=http://127.0.0.1:8080`. `DAICHI_DISABLE_UPDATES=1` turns updates off.
 
 Release builds of the Mac app are signed with a Developer ID certificate and notarized by Apple
 (the `MAC_CERT_*` and `APPLE_*` secrets in the release workflow); macOS updates only work for signed

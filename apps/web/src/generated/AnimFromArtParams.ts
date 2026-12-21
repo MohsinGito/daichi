@@ -6,6 +6,6 @@ export type AnimFromArtParams = { project: string,
  */
 id: string, 
 /**
- * Project path of the picture (`.mosim/art/<id>/results/v2/hero.png`).
+ * Project path of the picture (`.daichi/art/<id>/results/v2/hero.png`).
  */
 image: string, };

@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { routeForRef } from "@/app/navigation";
-import { dragRef, fileLabel, MOSIM_FILE, setRef } from "@/data/attach";
+import { DAICHI_FILE, dragRef, fileLabel, setRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useArt, useProjectId, useReleases, useSessions } from "@/data/project";
 import { chatKey, useDock } from "@/dock/store";
@@ -106,7 +106,7 @@ export function useAskBack(): (() => void) | undefined {
 }
 
 /**
- * Opens Ask Mosim on one request: picked as the selection (the agent learns the task and how to
+ * Opens Ask Daichi on one request: picked as the selection (the agent learns the task and how to
  * tick it) with its prompt typed in, so the user reads it and sends. Nothing starts until then;
  * one an agent is making just shows its chat.
  */
@@ -121,7 +121,7 @@ function openAsk(ask: TaskAsk, busy: boolean) {
   requestAnimationFrame(() => document.getElementById("dock-input")?.focus());
 }
 
-/** A request dragged into Ask Mosim: the agent is told what it asks, its brief and how to tick it. */
+/** A request dragged into Ask Daichi: the agent is told what it asks, its brief and how to tick it. */
 const askDrag = (ask: TaskAsk) =>
   dragRef(`request:${ask.task.id}/${ask.n}`, askTitle(ask.item.text).title);
 
@@ -143,7 +143,7 @@ function MakeIt({ ask, busy }: { ask: TaskAsk; busy: boolean }) {
 
 /**
  * One request still to make: its sketch, a short title and what it asks. A click opens it on its
- * own canvas with Ask Mosim beside it.
+ * own canvas with Ask Daichi beside it.
  */
 function RequestCard({
   ask,
@@ -413,7 +413,7 @@ interface Shown {
 
 /**
  * One request open in its tab: an empty board to make it on (its sketch shows what is asked), the
- * full request and its references down the left. Ask Mosim stays as it is until Build opens it with
+ * full request and its references down the left. Ask Daichi stays as it is until Build opens it with
  * the request typed in. Esc goes back to the requests.
  */
 function AskView({
@@ -554,7 +554,7 @@ function AskView({
                       onDragStart={(e) => {
                         const ref = r.at.includes(":") ? r.at : r.img ? `file:${r.img}` : "";
                         if (ref) setRef(e.dataTransfer, ref, r.note || fileLabel(r.img ?? r.at));
-                        if (r.img) e.dataTransfer.setData(MOSIM_FILE, r.img);
+                        if (r.img) e.dataTransfer.setData(DAICHI_FILE, r.img);
                       }}
                       onClick={() => setShown((s) => (s === r.at ? null : r.at))}
                       className="grid min-w-0 content-start gap-1 text-left"

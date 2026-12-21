@@ -1,5 +1,5 @@
 /**
- * JSON Patch (RFC 6902: add, remove, replace, move, copy, test) for live edits. Mosim streams
+ * JSON Patch (RFC 6902: add, remove, replace, move, copy, test) for live edits. Daichi streams
  * `patch { file, ops }` while the user drags in Scene view; the runtime applies them in memory.
  */
 import type { Json } from "./json";

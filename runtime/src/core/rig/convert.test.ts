@@ -102,12 +102,12 @@ const PROP: Template = {
   tests: [],
 };
 
-describe("imported rig → Mosim character", () => {
+describe("imported rig → Daichi character", () => {
   const data = fromSpineJson(SPINE, "test");
   const conv = new RigConverter(data, { resolve, pages });
   const { body } = conv;
 
-  it("names everything the Mosim way", () => {
+  it("names everything the Daichi way", () => {
     expect(body.joints.map((j) => j.name)).toEqual([
       "root",
       "hip",

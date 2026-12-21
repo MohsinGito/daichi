@@ -10,13 +10,13 @@ mod web;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mosim_project::Project;
+use daichi_project::Project;
 
 use crate::Result;
 use crate::doctor::ReadyRow;
 use crate::target::{PlatformId, Profile, Target};
 
-/// Work a step does in Mosim itself instead of a command (writing a wrapper's files); it gets a
+/// Work a step does in Daichi itself instead of a command (writing a wrapper's files); it gets a
 /// line writer for the log.
 pub type StepFn = Arc<dyn Fn(&mut dyn FnMut(&str)) -> Result<()> + Send + Sync>;
 
@@ -44,7 +44,7 @@ impl Step {
         }
     }
 
-    /// A step done in Mosim; `what` is the line the log shows for it.
+    /// A step done in Daichi; `what` is the line the log shows for it.
     #[must_use]
     pub fn func(
         label: &str,

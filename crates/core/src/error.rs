@@ -6,7 +6,7 @@ pub enum Error {
     #[error("invalid value {value:?} for {key}")]
     InvalidEnv { key: &'static str, value: String },
 
-    #[error("could not determine the home directory; set MOSIM_DATA_DIR")]
+    #[error("could not determine the home directory; set DAICHI_DATA_DIR")]
     NoHomeDir,
 
     #[error(transparent)]

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "testing",
   "name": "Testing",
   "description": "Testing: the user hands over the game and says what to test; a plan agent splits it into small tests, play agents play them through the night and save each problem with a picture, a sort agent checks each problem and plans the fixes, and fix agents make them, one per lane at a time.",
@@ -7,7 +7,7 @@
   "shows": "Testing",
   "icon": "bug",
   "group": "releases",
-  "owns": [".mosim/tests/**"],
+  "owns": [".daichi/tests/**"],
   "direction": [],
   "jobs": {
     "plan": {

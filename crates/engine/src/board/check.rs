@@ -1,8 +1,8 @@
-//! What breaks a board: bad files and missing sources, listed by `mosim board check`.
+//! What breaks a board: bad files and missing sources, listed by `daichi board check`.
 
 use std::path::Path;
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 
 use super::{Board, ItemType, NOTE_COLORS};
 

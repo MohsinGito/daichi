@@ -1,4 +1,4 @@
-//! Session cost is only what was measured: Mosim prices no tokens. Tokens still count as the
+//! Session cost is only what was measured: Daichi prices no tokens. Tokens still count as the
 //! transcript streams (subagents included) and repeated lines never double count; a paid call
 //! adds once; the CLI's own cost is added when it reports it, and until then the model's cost is
 //! not measured. Runs a fake agent CLI.
@@ -8,9 +8,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -58,7 +58,7 @@ async fn cost_is_live_and_counted_once() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-cost.sh");

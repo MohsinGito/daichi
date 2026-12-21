@@ -2,7 +2,7 @@
 
 use std::io::Cursor;
 
-use mosim_media::{Chunk, FragmentWriter, ReplayRing, TrackConfig, TrackKind, probe};
+use daichi_media::{Chunk, FragmentWriter, ReplayRing, TrackConfig, TrackKind, probe};
 
 /// A real `avcC` (High profile, level 5.1) with a tiny SPS/PPS.
 const AVCC: [u8; 23] = [

@@ -14,7 +14,7 @@ import { openRef } from "./work";
  * A design's work can hold several pictures (a set of store screenshots, one per screen), like
  * documents open as tabs in a picture editor: each its own layers, undo and export. The tabs sit
  * first in the editor's bar, before the tool's options; the open one is renamed from Studio's own tab. Agents add pictures with
- * `mosim pic new <format> --into <work>` or `mosim pic copy <image>`.
+ * `daichi pic new <format> --into <work>` or `daichi pic copy <image>`.
  */
 
 export function PageTabs({

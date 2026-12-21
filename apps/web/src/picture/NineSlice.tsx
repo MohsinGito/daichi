@@ -1,4 +1,4 @@
-import type { JsonObject } from "@mosim/runtime";
+import type { JsonObject } from "@daichi/runtime";
 import { useState } from "react";
 import { toast } from "sonner";
 import { patchContent } from "@/areas/play/link";
@@ -31,7 +31,7 @@ async function pixelsOf(engine: PictureEngine): Promise<ImageData> {
 
 /**
  * The picture editor's 9-slice mode (plan `studio-content`, embedded in UI kit › Slices, doc 08):
- * the slice's picture with four guides to drag, Mosim's detected insets, and the picture
+ * the slice's picture with four guides to drag, Daichi's detected insets, and the picture
  * stretched to three sizes so a bad slice is obvious. Saves the theme's `slices` (or
  * `kit/slices.json` in a runtime game).
  */

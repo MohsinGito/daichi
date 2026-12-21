@@ -5,10 +5,10 @@ Status: steps 1 to 5 done (2026-12-07; not yet built: pointing at one step insid
 
 ## Why
 
-The recipe page ended up as a board: three cards Mosim fills in, the user's own clips and notes around them,
+The recipe page ended up as a board: three cards Daichi fills in, the user's own clips and notes around them,
 one + and one field at the bottom (`.mockups/design-tab/recipe.html`). The user liked it.
 
-Mosim has one board, and it is already used in five places: the Design board, a design part's board, a
+Daichi has one board, and it is already used in five places: the Design board, a design part's board, a
 release's plan board, a session's board and a task's overview. So these changes belong in the board itself,
 once, and every place gets them. The recipes plan then only says "a recipe has a board".
 
@@ -17,7 +17,7 @@ What the board can't do today:
 - **It can't show how something plays.** It holds nine kinds of thing (note, text, mockup, image, sketch, voice,
   question, arrow, group). None plays a clip: the file list in `board/mod.rs` (`MEDIA`) has no video, and the
   web board has no video player.
-- **It can't show a thing Mosim already knows.** To put a moment's steps on a board, an agent has to retype them
+- **It can't show a thing Daichi already knows.** To put a moment's steps on a board, an agent has to retype them
   in a note or build a mockup, and that copy goes stale.
 - **Adding is spread out.** Nine tools sit in a bar (`board/Tools.tsx`), with Picture, Live game, Talk and Copy
   board beside them.
@@ -34,7 +34,7 @@ fact in one place. Delete before adding. Minimal UI.
 
 The mock is the target. On every board:
 
-- **Cards.** A card is a thing on the board that Mosim draws from a file it already has, so it is always
+- **Cards.** A card is a thing on the board that Daichi draws from a file it already has, so it is always
   current. Three to start:
   - **Show**: the thing playing, as pictures over time, with one play button. It can put a reference clip
     beside the game. Nothing else on it.
@@ -42,8 +42,8 @@ The mock is the target. On every board:
     that is not in the game yet.
   - **How it's made**: the pattern, the art it uses and how the code plays it, in plain words.
 - **Clips.** A video can sit on a board next to pictures. It plays muted, on a click.
-- **The look.** Calm and flat, like Figma or Linear, in Mosim's colours: every item a plain card with a thin
-  line, a note's colour a small mark on it, frames a thin dashed line with their name above, Mosim's questions
+- **The look.** Calm and flat, like Figma or Linear, in Daichi's colours: every item a plain card with a thin
+  line, a note's colour a small mark on it, frames a thin dashed line with their name above, Daichi's questions
   a soft blue card.
 - **Tools down the left.** Select, Sticky note, Text, Picture, Draw, Arrow, Frame, then **+** for the rest
   (voice note, the live game, and the cards once they exist). While drawing, pen, box, eraser, colours and
@@ -53,7 +53,7 @@ The mock is the target. On every board:
   arrows come when both ends do). Copy board goes.
 - **One field.** "Tell anything, or drop a file here." Words go to the agent that belongs to that board,
   along with whatever the user is pointing at. A dropped file lands on the board and is pointed at.
-- The user's things, Mosim's questions with answers to tap, moving and zooming: as today.
+- The user's things, Daichi's questions with answers to tap, moving and zooming: as today.
 
 ## How it works
 
@@ -63,7 +63,7 @@ A card is one more kind of item. Its file says which card it is and what it show
 
 ```json
 { "type": "card", "card": "steps", "of": "moment:fight.hit", "by": "agent" }
-{ "type": "card", "card": "show", "of": "moment:fight.hit", "beside": "clip:.mosim/reference/video/run.mp4@42" }
+{ "type": "card", "card": "show", "of": "moment:fight.hit", "beside": "clip:.daichi/reference/video/run.mp4@42" }
 { "type": "card", "card": "made", "of": "recipe:feel/run-attack" }
 ```
 
@@ -80,7 +80,7 @@ A card kind is a plugin, one file plus one line in a list, on each side:
 | Card | What `of` can be | Draws | Arrives in |
 |---|---|---|---|
 | `steps` | a feel moment (`moment:fight.hit`, its layers), later a recipe | parts and steps over time (`kit/Timeline.tsx` already draws bars over time) | step 4 |
-| `show` | anything `mosim show` takes | the strip from the renderer's `show.render`, with play; `beside` adds the reference | step 5 |
+| `show` | anything `daichi show` takes | the strip from the renderer's `show.render`, with play; `beside` adds the reference | step 5 |
 | `made` | a recipe (its `made` part) | pattern, art, code | the recipes plan |
 
 A card with an `of` it can't read says so on the card ("can't find `moment:fight.hit`"). That is all; nothing
@@ -90,14 +90,14 @@ A step inside a Steps card can be pointed at like an item. `pointed` takes `<ite
 message the agent gets (`prompts/here.rs`) names the step.
 
 Why not a mockup? A mockup is the agent's own page, free in form, and right for a screen that doesn't exist
-yet. A card is for something that exists as data: Mosim draws it the same way in every game, and the agent
+yet. A card is for something that exists as data: Daichi draws it the same way in every game, and the agent
 writes data, not UI.
 
 ### Clips
 
 A `clip` item: a video file in the board's `media/` folder, drawn with a muted player that plays on a click and
-loops. `MEDIA` gains `mp4`. `mosim board add` takes a clip as it takes a picture. In what an agent reads, a clip
-is listed with `mosim show clip:<file>` as the way to look inside it.
+loops. `MEDIA` gains `mp4`. `daichi board add` takes a clip as it takes a picture. In what an agent reads, a clip
+is listed with `daichi show clip:<file>` as the way to look inside it.
 
 ### The tool bar
 
@@ -111,7 +111,7 @@ card kinds join + when they arrive.
 
 ### Copy and paste
 
-⌘C on picked items puts `mosim-board-items:{project, board, ids}` on the clipboard. ⌘V on any board of the
+⌘C on picked items puts `daichi-board-items:{project, board, ids}` on the clipboard. ⌘V on any board of the
 same game calls `board.copy` with `from` and `ids`: the daemon copies those items and their files
 (`copy_items`) under ids free on this board and returns them; the board lays them out as they were and puts
 them in the middle of the view (on their own board: a little down and right), picked, as one undo step.
@@ -140,13 +140,13 @@ Duplicate (⌘D, the item menu) is the same call with this board as `from`. Copy
 
 ### What an agent reads
 
-"Look at the board first" is one command that already exists: `mosim board status <key>` gives a picture of the
+"Look at the board first" is one command that already exists: `daichi board status <key>` gives a picture of the
 board, every item in reading order, and what changed since that agent last looked (`board/read.rs`).
 
 - Cards and clips show in it: a card as its content in words (the steps, the pattern), drawn in the picture as
   a titled box.
 - `sections/board-skill.md` gains the two new kinds, and one line: when a job names a board, start there.
-- Wherever a prompt names a thing that has a board, it adds the `mosim board status` line. Tasks already do
+- Wherever a prompt names a thing that has a board, it adds the `daichi board status` line. Tasks already do
   (`prompts/task.rs`). Briefs gain it for recipes in the recipes plan.
 
 This is taught as the easy way. Nothing checks that the agent looked.
@@ -178,11 +178,11 @@ A new home for a board is one arm in `dir_of` (`board/mod.rs`). This plan adds n
 ## What must keep working
 
 - **Every board that exists** opens and looks as it did. The nine kinds don't change.
-- **Layout:** `mosim board place`, tidy, groups, arrows. Cards and clips get a size (`size_of` in `read.rs`) and
+- **Layout:** `daichi board place`, tidy, groups, arrows. Cards and clips get a size (`size_of` in `read.rs`) and
   are laid out like any item.
 - **Planning from a board:** `planned.json` and the item hashes. A card's hash is its own small file; a change
   in the thing it shows is not a change to the board.
-- **`mosim board check`:** unchanged. It gains no rule for cards.
+- **`daichi board check`:** unchanged. It gains no rule for cards.
 - **A task's corner:** a named group on the release's board, shown in the task's overview. Cards can sit in it.
 - **Zoom, fit, undo and redo** (`ZoomBar` in `board/Canvas.tsx`): unchanged.
 - **Mockups, grabs, the live game, voice notes:** unchanged; they are reached from +.
@@ -197,7 +197,7 @@ A new home for a board is one arm in `dir_of` (`board/mod.rs`). This plan adds n
 
 ## Steps
 
-Each step leaves Mosim working. Steps 1 to 4 need nothing from the other plans.
+Each step leaves Daichi working. Steps 1 to 4 need nothing from the other plans.
 
 1. **Done. The field.** `PromptInput` in the bottom bar of the board, in all five places (`game/DesignBoard.tsx`,
    `game/PartBoard.tsx`, `releases/Flow.tsx`, `dock/SessionBoard.tsx`, `releases/PlanCanvas.tsx`). Words and
@@ -206,20 +206,20 @@ Each step leaves Mosim working. Steps 1 to 4 need nothing from the other plans.
    the right session from each kind of board.
 2. **Done. The tool bar and copy/paste.** Tools down the left with + for the rest; drawing tools show only
    while drawing; the keys still work; the calmer look; ⌘C / ⌘V between boards in place of Copy board.
-3. **Clips.** The `clip` kind, `mp4` in `MEDIA`, the muted player, "Picture or clip" in +, `mosim board add`,
+3. **Clips.** The `clip` kind, `mp4` in `MEDIA`, the muted player, "Picture or clip" in +, `daichi board add`,
    and the line in what an agent reads. Tests play nothing out loud.
 4. **Cards.** The `card` kind and its fields, the two lists of kinds, sizes, the words and the box in
-   `mosim board status`, cards in +, pointing at a step. The first kind is `steps` for a feel moment, so the
+   `daichi board status`, cards in +, pointing at a step. The first kind is `steps` for a feel moment, so the
    whole thing can be seen working on a release's board before recipes exist.
 5. **The Show card.** It draws what the renderer's `show.render` returns (renderer plan, step 8): the strip,
    play, and the reference beside it.
 
-`sections/mosim-skill.md` and `sections/board-skill.md` are updated in each step that changes what the user or
+`sections/daichi-skill.md` and `sections/board-skill.md` are updated in each step that changes what the user or
 an agent sees.
 
 ## Order with the other plans
 
-1. Renderer steps 1 to 4 (one helper, `mosim show`, exact time).
+1. Renderer steps 1 to 4 (one helper, `daichi show`, exact time).
 2. Recipes steps 1 to 3 (agents get recipes; the proof on the test game).
 3. Board steps 1 to 4. They can also run earlier; they wait on nothing.
 4. Renderer steps 5 to 8 (moves, clips, numbers, in the app).

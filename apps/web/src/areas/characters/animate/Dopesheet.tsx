@@ -1,4 +1,4 @@
-import type { CurveChannel } from "@mosim/runtime/rig";
+import type { CurveChannel } from "@daichi/runtime/rig";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef, spotRef } from "@/data/attach";
 import {
@@ -65,7 +65,7 @@ export interface SheetKey {
 export interface SheetRow {
   id: string;
   label: string;
-  /** What its label drags into Ask Mosim as. */
+  /** What its label drags into Ask Daichi as. */
   drag?: string | undefined;
   /** Whole frames where a pose or a layer moves it (they move with their pose). */
   fixed: number[];

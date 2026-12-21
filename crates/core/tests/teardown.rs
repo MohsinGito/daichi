@@ -1,6 +1,6 @@
 //! Intake teardown (docs 15, 24) end to end on a throwaway daemon with a fake agent CLI: a web
 //! game build is unpacked and decoded into tables and digests for free, and Design's docs session
-//! writes a mapping from which Mosim generates the data file when it is done.
+//! writes a mapping from which Daichi generates the data file when it is done.
 #![cfg(unix)]
 
 use std::io::Write as _;
@@ -8,9 +8,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -81,7 +81,7 @@ async fn web_build_to_generated_economy() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -101,7 +101,7 @@ async fn web_build_to_generated_economy() {
     let project = summary["id"].as_str().unwrap().to_owned();
 
     // Bring: a zipped web build (an "app"), noted where it is. Decoding it (the agent's
-    // `mosim ref decode`; here the same call from Tools) unpacks and reads it for free.
+    // `daichi ref decode`; here the same call from Tools) unpacks and reads it for free.
     let zip = dir.path().join("frost-web.zip");
     zip_dir(&manifest.join("../intake/tests/fixtures/web"), &zip);
     let added = call(
@@ -148,7 +148,7 @@ async fn web_build_to_generated_economy() {
     .unwrap();
     assert_eq!(t["rows"].as_array().unwrap().len(), 3);
 
-    // Design's docs session maps the tables to our economy (the board said copy); Mosim
+    // Design's docs session maps the tables to our economy (the board said copy); Daichi
     // generates the data from them, cell for cell.
     call(
         &daemon,
@@ -178,7 +178,7 @@ async fn web_build_to_generated_economy() {
     };
     assert_eq!(docs["docsJob"]["status"], "done", "{:#}", docs["docsJob"]);
     let data: Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join(".mosim/content/economy/currencies.json")).unwrap(),
+        &std::fs::read_to_string(root.join(".daichi/content/economy/currencies.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(data["source"], id.as_str());

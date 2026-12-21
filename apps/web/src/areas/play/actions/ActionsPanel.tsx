@@ -28,7 +28,7 @@ export type Field = NonNullable<Action["inputs"]>[string];
 type Result = { ok: boolean; message: string };
 
 /**
- * Play › Actions: the buttons agents add for this game (`.mosim/actions/<group>/<id>.action.ts`),
+ * Play › Actions: the buttons agents add for this game (`.daichi/actions/<group>/<id>.action.ts`),
  * like "Give 1000 coins" or "Clear save". They always show; the ones that need the running game
  * can't be clicked until it runs, the others run any time.
  */
@@ -64,7 +64,7 @@ export function ActionsPanel({
   const run = (a: Action, inputs: Values) => {
     if (!projectId) return;
     setBusy(a.id);
-    // One way for every action (the agents' `mosim action run` too): Mosim runs it in the game
+    // One way for every action (the agents' `daichi action run` too): Daichi runs it in the game
     // or without it, and answers with what it said.
     const done = (r: Result) => {
       setResults((s) => ({ ...s, [a.id]: r }));

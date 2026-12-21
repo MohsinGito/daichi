@@ -9,7 +9,7 @@
 //! - Each sheet is a Phaser multi-atlas: `<name>.json` with one or more pages (`<name>.webp`,
 //!   `<name>-2.webp`, …; `"format": "png"` in the manifest for lossless pages), so the game loads it with one key whatever its size. A frame's name is
 //!   its path under the images folder without `.png` (`ui/gem`).
-//! - `.mosim/content/sheets.json` says which image is in which sheet, so Mosim's runtime draws
+//! - `.daichi/content/sheets.json` says which image is in which sheet, so Daichi's runtime draws
 //!   layouts and actors from the sheet, and keeps a hash of each sheet's sources so a stale sheet
 //!   is found without packing.
 
@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -118,7 +118,7 @@ pub struct Plan {
     pub loose: Vec<String>,
 }
 
-/// `.mosim/content/sheets.json`.
+/// `.daichi/content/sheets.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Index {
     /// The sheets folder, relative to the project root.
@@ -248,7 +248,7 @@ pub fn manifest(project: &Project) -> Result<Option<Manifest>> {
 pub fn plan(project: &Project) -> Result<Plan> {
     let images = images_dir(project).ok_or_else(|| {
         Error::Invalid(
-            "no images folder: set `assets.images` in .mosim/project.json (public/assets/PNG)"
+            "no images folder: set `assets.images` in .daichi/project.json (public/assets/PNG)"
                 .into(),
         )
     })?;
@@ -335,7 +335,7 @@ struct Known {
 }
 
 /// Sheet hashes already worked out, by project root and sheet name. Saved under
-/// `.mosim/local/cache/`, so opening a project whose PNGs did not change reads none of them.
+/// `.daichi/local/cache/`, so opening a project whose PNGs did not change reads none of them.
 static HASHES: LazyLock<Mutex<HashMap<PathBuf, BTreeMap<String, Known>>>> =
     LazyLock::new(Mutex::default);
 
@@ -412,7 +412,7 @@ fn hash_files(plan: &Plan, sheet: &SheetPlan) -> Result<String> {
     ));
     for f in &sheet.files {
         let path = plan.images.join(f);
-        let bytes = std::fs::read(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+        let bytes = std::fs::read(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
         h.update(f.as_bytes());
         h.update([0]);
         h.update((bytes.len() as u64).to_le_bytes());
@@ -484,7 +484,7 @@ pub fn findings(project: &Project) -> Vec<Issue> {
             severity: Severity::Warning,
             code: "sheet.stale".into(),
             message: format!(
-                "sprite sheet {name} is out of date with its PNGs: run `mosim art pack`"
+                "sprite sheet {name} is out of date with its PNGs: run `daichi art pack`"
             ),
             path: project.relative(&project.content_dir().join(INDEX)),
             r#ref: Some(format!("sheet:{name}")),
@@ -658,7 +658,7 @@ fn pack_sheet(plan: &Plan, sheet: &SheetPlan, hash: String) -> Result<(IndexShee
         rest = &rest[lo..];
     }
     std::fs::create_dir_all(&plan.sheets_dir)
-        .map_err(|e| mosim_project::Error::io(&plan.sheets_dir, e))?;
+        .map_err(|e| daichi_project::Error::io(&plan.sheets_dir, e))?;
     let mut textures = Vec::new();
     let mut files = Vec::new();
     let mut frames = Vec::new();
@@ -707,7 +707,7 @@ fn pack_sheet(plan: &Plan, sheet: &SheetPlan, hash: String) -> Result<(IndexShee
     }
     let atlas = json!({
         "textures": textures,
-        "meta": { "app": "mosim", "version": "1", "hash": hash },
+        "meta": { "app": "daichi", "version": "1", "hash": hash },
     });
     fsutil::write_atomic(
         &plan.sheets_dir.join(format!("{}.json", sheet.name)),
@@ -972,7 +972,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let mut project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let mut config = project.config.clone();
         config.assets.images = Some("public/assets/PNG".into());

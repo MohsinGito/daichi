@@ -1,8 +1,8 @@
 {
-  "name": "mosim",
+  "name": "daichi",
   "version": "0.1.0",
   "private": true,
-  "description": "Mosim: AI game engine editor",
+  "description": "Daichi: AI game engine editor",
   "workspaces": [
     "apps/*",
     "runtime"
@@ -12,10 +12,10 @@
   },
   "scripts": {
     "setup": "bash scripts/setup.sh",
-    "dev": "cargo build -p mosim-cli && concurrently -k -n web,desktop -c cyan,magenta \"npm run dev -w @mosim/web\" \"npm run dev -w @mosim/desktop\"",
-    "dev:web": "cargo build -p mosim-cli && node scripts/sign-dev.mjs && concurrently -k -n core,web -c yellow,cyan \"cargo run -p mosim-cli -- serve --no-web\" \"npm run dev -w @mosim/web\"",
-    "build": "npm run build -w @mosim/web && cargo build --release -p mosim-cli && npm run build -w @mosim/desktop",
-    "dist": "npm run build && npm run dist -w @mosim/desktop",
+    "dev": "cargo build -p daichi-cli && concurrently -k -n web,desktop -c cyan,magenta \"npm run dev -w @daichi/web\" \"npm run dev -w @daichi/desktop\"",
+    "dev:web": "cargo build -p daichi-cli && node scripts/sign-dev.mjs && concurrently -k -n core,web -c yellow,cyan \"cargo run -p daichi-cli -- serve --no-web\" \"npm run dev -w @daichi/web\"",
+    "build": "npm run build -w @daichi/web && cargo build --release -p daichi-cli && npm run build -w @daichi/desktop",
+    "dist": "npm run build && npm run dist -w @daichi/desktop",
     "test": "cargo nextest run --workspace && npm run test --workspaces --if-present",
     "lint": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && biome check .",
     "format": "cargo fmt --all && biome check --write .",

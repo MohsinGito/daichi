@@ -1,4 +1,4 @@
-//! `mosim ref phone`: the store phone for games that download their art and data only after
+//! `daichi ref phone`: the store phone for games that download their art and data only after
 //! they open. `open` installs an app source on it and opens the game for the user to sign in;
 //! `pull` copies what the game downloaded into the source's folder for the agent to study.
 
@@ -6,23 +6,23 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail};
 use clap::Subcommand;
-use mosim_build::platform::android::store_phone;
-use mosim_intake::sources;
-use mosim_project::Project;
+use daichi_build::platform::android::store_phone;
+use daichi_intake::sources;
+use daichi_project::Project;
 
 #[derive(Debug, Subcommand)]
 pub enum PhoneAction {
     /// Make the store phone (once), start it in a window, install the app source and open it.
     /// The user signs in there and lets the game download; then `pull`.
     Open {
-        /// An Android app source (`mosim ref status` lists them).
+        /// An Android app source (`daichi ref status` lists them).
         source: String,
-        /// The app's package id, when Mosim can't tell it from the source.
+        /// The app's package id, when Daichi can't tell it from the source.
         #[arg(long)]
         package: Option<String>,
     },
     /// Copy what the game downloaded (`Android/data`, `Android/obb`) from the store phone, or the
-    /// one phone plugged in, into `.mosim/reference/<source>/device/`.
+    /// one phone plugged in, into `.daichi/reference/<source>/device/`.
     Pull {
         source: String,
         #[arg(long)]
@@ -61,7 +61,7 @@ pub fn cmd_phone(project: &Project, action: PhoneAction) -> Result<()> {
             println!(
                 "{package} is open on the store phone (its window on this computer).\n\
                  Ask the user to sign in there and let the game download everything, then run:\n  \
-                 mosim ref phone pull {source}"
+                 daichi ref phone pull {source}"
             );
         }
         PhoneAction::Pull { source, package } => {
@@ -87,9 +87,9 @@ pub fn cmd_phone(project: &Project, action: PhoneAction) -> Result<()> {
                 "store phone: {}",
                 match (&running, made) {
                     (Some(serial), _) => format!("running ({serial})"),
-                    (None, true) => "made, off (`mosim ref phone open <source>` starts it)".into(),
+                    (None, true) => "made, off (`daichi ref phone open <source>` starts it)".into(),
                     (None, false) =>
-                        "not made yet (`mosim ref phone open <source>` makes it)".into(),
+                        "not made yet (`daichi ref phone open <source>` makes it)".into(),
                 }
             );
             if let (Some(source), Ok(serial)) = (source, phone_serial()) {
@@ -116,14 +116,16 @@ fn phone_serial() -> Result<String> {
     if let Some(serial) = store_phone::running() {
         return Ok(serial);
     }
-    let phones: Vec<String> = mosim_build::platform::android::adb::devices()
+    let phones: Vec<String> = daichi_build::platform::android::adb::devices()
         .into_iter()
-        .filter(|d| d.state == mosim_build::devices::DeviceState::Online)
+        .filter(|d| d.state == daichi_build::devices::DeviceState::Online)
         .map(|d| d.handle().to_owned())
         .collect();
     match phones.as_slice() {
         [one] => Ok(one.clone()),
-        [] => bail!("no phone is running (`mosim ref phone open <source>` starts the store phone)"),
+        [] => {
+            bail!("no phone is running (`daichi ref phone open <source>` starts the store phone)")
+        }
         _ => bail!("several phones are plugged in; start the store phone or unplug the others"),
     }
 }

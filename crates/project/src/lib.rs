@@ -1,8 +1,8 @@
-//! The Mosim project model (plan doc 03).
+//! The Daichi project model (plan doc 03).
 //!
-//! A game folder holds its design docs in `docs/` and one Mosim folder, `.mosim/`: what Mosim knows (direction, roadmap and releases;
-//! `local/` is git-ignored) and, in `.mosim/content/`, the content the game ships and loads through
-//! `@mosim/runtime` (older projects name another content folder in `project.json`). This crate reads and writes `project.json`, resolves those folders, classifies
+//! A game folder holds its design docs in `docs/` and one Daichi folder, `.daichi/`: what Daichi knows (direction, roadmap and releases;
+//! `local/` is git-ignored) and, in `.daichi/content/`, the content the game ships and loads through
+//! `@daichi/runtime` (older projects name another content folder in `project.json`). This crate reads and writes `project.json`, resolves those folders, classifies
 //! content files into kinds and ids, validates them against the JSON Schemas, and knows the
 //! device presets used by Game view and lint.
 

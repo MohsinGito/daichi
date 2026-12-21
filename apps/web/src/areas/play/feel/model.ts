@@ -2,7 +2,7 @@
  * A moment's feel (doc 08), as Play's Scenarios tab tunes it: layer types and their params, and
  * the JSON-patch ops edits send through the edit loop.
  */
-import type { JsonObject, PatchOp } from "@mosim/runtime";
+import type { JsonObject, PatchOp } from "@daichi/runtime";
 
 export const LAYER_TYPES = [
   "shake",

@@ -76,7 +76,7 @@ function Picture({
   const [failed, setFailed] = useState(false);
   const original = path && plan.projectId && near ? fileUrl(plan.projectId, path) : null;
   const small = useThumb(page ? null : original, box[0], !!big);
-  // A page shows as Mosim's picture of it (made once per change).
+  // A page shows as Daichi's picture of it (made once per change).
   const src = page && path && plan.projectId && near ? previewUrl(plan.projectId, path) : small;
   return (
     <div

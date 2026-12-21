@@ -1,9 +1,9 @@
 //! The Android platform (doc 16, B2): a web game in a Capacitor wrapper, built with Gradle into
 //! an `.aab` (Play) or `.apk` (devices, side-loading). Toolchains are found or installed
 //! ([`sdk`]), devices come from `adb` and the emulator ([`adb`]), and the wrapper project lives
-//! in `.mosim/local/build/wrapper/<target>/` ([`wrapper`]). A dev build loads the game from the
+//! in `.daichi/local/build/wrapper/<target>/` ([`wrapper`]). A dev build loads the game from the
 //! dev server through `adb reverse`, so edits hot-reload on the phone and the live link reaches
-//! Mosim over the cable or Wi-Fi.
+//! Daichi over the cable or Wi-Fi.
 
 pub mod adb;
 pub mod sdk;
@@ -17,7 +17,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::{Map, Value, json};
 
 use super::{LogFollow, Package, PackageCtx, Platform, PlatformInfo, Reach, StoreInfo};
@@ -40,7 +40,7 @@ const PLAY_MAX_MB: f64 = 200.0;
 /// Play's minimum target API for new apps and updates.
 const PLAY_MIN_TARGET_SDK: u32 = 35;
 
-/// `com.mosim.wrenhollow` from the game's name (Java package parts: letters and digits).
+/// `com.daichi.wrenhollow` from the game's name (Java package parts: letters and digits).
 fn default_app_id(name: &str) -> String {
     let part: String = name
         .chars()
@@ -48,7 +48,7 @@ fn default_app_id(name: &str) -> String {
         .map(|c| c.to_ascii_lowercase())
         .collect();
     let part = part.trim_start_matches(|c: char| c.is_ascii_digit());
-    format!("com.mosim.{}", if part.is_empty() { "game" } else { part })
+    format!("com.daichi.{}", if part.is_empty() { "game" } else { part })
 }
 
 /// The entries of an APK or AAB, as files for the report (`bytes` unpacked, `download` packed).
@@ -112,7 +112,7 @@ impl Platform for AndroidPlatform {
             needs: if ready {
                 "Everything is installed: JDK, Android SDK and Node".into()
             } else {
-                "JDK and the Android SDK (~600 MB; Mosim installs them), plus Node".into()
+                "JDK and the Android SDK (~600 MB; Daichi installs them), plus Node".into()
             },
             stores: vec![
                 StoreInfo {
@@ -562,7 +562,7 @@ impl Platform for AndroidPlatform {
             let ports = ctx.reverse.to_vec();
             steps.push(Step::func(
                 "Connect",
-                "adb reverse: the device reaches the dev server and Mosim",
+                "adb reverse: the device reaches the dev server and Daichi",
                 move |line| {
                     let s = get(&serial)?;
                     for (device, host) in &ports {

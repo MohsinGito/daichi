@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -16,7 +16,7 @@ const TAIL_LINES: usize = 40;
 
 /// Set by the runtime's live link (`LINK_MARKER` in `runtime/src/core/link.ts`). Production
 /// builds must not contain it (doc 04).
-pub const LINK_MARKER: &str = "__mosim_live_link__";
+pub const LINK_MARKER: &str = "__daichi_live_link__";
 
 /// One gate command's result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -157,7 +157,7 @@ pub fn run(project: &Project, timeout: Duration) -> CheckReport {
                 severity: Severity::Error,
                 code: "gate.dev-link".into(),
                 message: "the live link is in the production build; load it only in dev \
-                          (behind `import.meta.env.DEV`, as the Mosim plugins do)"
+                          (behind `import.meta.env.DEV`, as the Daichi plugins do)"
                     .into(),
                 path: Some(rel.to_string_lossy().replace('\\', "/")),
                 ..Issue::default()
@@ -273,16 +273,16 @@ mod tests {
     fn gate_fails_when_the_build_has_the_link() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".mosim")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi")).unwrap();
         std::fs::create_dir_all(root.join("dist")).unwrap();
         std::fs::write(
-            root.join(".mosim/project.json"),
+            root.join(".daichi/project.json"),
             r#"{ "name": "T", "gate": ["exit 0"] }"#,
         )
         .unwrap();
         let project = Project::open(root).unwrap();
         // Just before the gate starts is within the slack, as if its build step wrote it.
-        std::fs::write(root.join("dist/main.js"), "x.__mosim_live_link__=1").unwrap();
+        std::fs::write(root.join("dist/main.js"), "x.__daichi_live_link__=1").unwrap();
         let report = run(&project, Duration::from_secs(30));
         assert_eq!(report.status, CheckStatus::Fail);
         assert_eq!(report.issues.len(), 1, "{report:#?}");

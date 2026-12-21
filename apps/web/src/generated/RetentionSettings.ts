@@ -2,7 +2,7 @@
 import type { Calibrated } from "./Calibrated";
 
 /**
- * `.mosim/retention.json`: who drives fixes, shared with the team.
+ * `.daichi/retention.json`: who drives fixes, shared with the team.
  */
 export type RetentionSettings = { 
 /**

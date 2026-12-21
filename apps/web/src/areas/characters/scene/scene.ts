@@ -462,7 +462,7 @@ export function sceneJob(
     section: "animation",
     job: "scene",
     targets: [`character:${id}`],
-    attachments: [`.mosim/characters/${id}/scene.json`],
+    attachments: [`.daichi/characters/${id}/scene.json`],
   };
   if (!scene || scene.pieces.length === 0) {
     return {
@@ -487,7 +487,7 @@ export function sceneJob(
   const what =
     pieces.length > 0 && lines.length === 0
       ? `Redraw ${pieces.map((p) => `\`${p}\``).join(", ")} in \`${id}\`'s scene${outfit ? ` as the \`${outfit}\` outfit wears it (its look in \`outfits\`; the base stays)` : ""}.`
-      : `Fix what I marked in \`${id}\`'s scene (\`mosim anim scene ${id}\`), then mark each comment done with what changed:`;
+      : `Fix what I marked in \`${id}\`'s scene (\`daichi anim scene ${id}\`), then mark each comment done with what changed:`;
   return {
     ...base,
     title: pieces.length === 1 ? `Redraw ${pieces[0]}` : `Fix ${id}'s scene`,

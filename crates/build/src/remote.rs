@@ -1,7 +1,7 @@
 //! Build on a Mac (doc 16, Remote and CI builds): iOS and macOS builds need Xcode, so a
-//! Windows or Linux computer sends them to a Mac on the network running `mosim daemon` (with
-//! `MOSIM_HOST=0.0.0.0` and a token), paired once by its URL and token. Hosts are per machine
-//! (`~/.mosim/build-hosts.json`); tokens are secrets (`build-host-<id>`).
+//! Windows or Linux computer sends them to a Mac on the network running `daichi daemon` (with
+//! `DAICHI_HOST=0.0.0.0` and a token), paired once by its URL and token. Hosts are per machine
+//! (`~/.daichi/build-hosts.json`); tokens are secrets (`build-host-<id>`).
 //!
 //! A remote build packs the project's files (what git tracks plus new files it doesn't ignore),
 //! uploads them (`POST /remote/project`), starts the build there over `/rpc`, follows its log,
@@ -14,7 +14,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::Digest as _;
@@ -126,7 +126,7 @@ pub fn row(target: &Target) -> Option<ReadyRow> {
             "Builds on",
             ReadyStatus::Error,
             format!(
-                "{label} apps are built on a Mac: add a Mac on your network running Mosim, or build in CI"
+                "{label} apps are built on a Mac: add a Mac on your network running Daichi, or build in CI"
             ),
         )
         .fix("Build on a Mac", FixAction::Host, target.platform.as_str()),
@@ -211,7 +211,7 @@ fn rpc(remote: &Remote, method: &str, params: &Value) -> Result<Value> {
 }
 
 /// The files a remote build needs: what git tracks plus new files it doesn't ignore (or every
-/// file but `.mosim/local`, `node_modules` and `.git` when the project isn't a git repo).
+/// file but `.daichi/local`, `node_modules` and `.git` when the project isn't a git repo).
 fn pack_list(root: &Path) -> Vec<String> {
     let git = Command::new("git")
         .args(["ls-files", "-co", "--exclude-standard", "-z"])
@@ -227,13 +227,15 @@ fn pack_list(root: &Path) -> Vec<String> {
             .map(str::to_owned)
             .collect()
     } else {
-        mosim_project::fsutil::files_under(root, |n| matches!(n, ".git" | "node_modules" | "local"))
-            .iter()
-            .filter_map(|p| p.strip_prefix(root).ok())
-            .map(|rel| rel.to_string_lossy().replace('\\', "/"))
-            .collect()
+        daichi_project::fsutil::files_under(root, |n| {
+            matches!(n, ".git" | "node_modules" | "local")
+        })
+        .iter()
+        .filter_map(|p| p.strip_prefix(root).ok())
+        .map(|rel| rel.to_string_lossy().replace('\\', "/"))
+        .collect()
     };
-    files.retain(|f| !f.starts_with(".mosim/local/") && root.join(f).is_file());
+    files.retain(|f| !f.starts_with(".daichi/local/") && root.join(f).is_file());
     files.sort();
     files
 }
@@ -408,7 +410,7 @@ pub fn steps(
 }
 
 /// Unpacks a project sent by another computer into `dir` (on the host), replacing its files but
-/// keeping `.mosim/local` (wrappers, caches) and `node_modules` so the next build is quick.
+/// keeping `.daichi/local` (wrappers, caches) and `node_modules` so the next build is quick.
 pub fn unpack(archive: &Path, dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir).map_err(|e| Error::io(dir.display().to_string(), e))?;
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -417,7 +419,7 @@ pub fn unpack(archive: &Path, dir: &Path) -> Result<()> {
             continue;
         }
         let p = e.path();
-        if name == ".mosim" {
+        if name == ".daichi" {
             for inner in std::fs::read_dir(&p).into_iter().flatten().flatten() {
                 if inner.file_name() != "local" {
                     remove(&inner.path());
@@ -456,12 +458,12 @@ mod tests {
     fn unpack_keeps_local_and_replaces_the_rest() {
         let dir = tempfile::tempdir().unwrap();
         let src = dir.path().join("src");
-        std::fs::create_dir_all(src.join(".mosim")).unwrap();
+        std::fs::create_dir_all(src.join(".daichi")).unwrap();
         std::fs::write(src.join("game.js"), "new").unwrap();
-        std::fs::write(src.join(".mosim/project.json"), "{}").unwrap();
+        std::fs::write(src.join(".daichi/project.json"), "{}").unwrap();
         let archive = dir.path().join("p.tar.gz");
         let files = pack_list(&src);
-        assert_eq!(files, vec![".mosim/project.json", "game.js"]);
+        assert_eq!(files, vec![".daichi/project.json", "game.js"]);
         let list = dir.path().join("list");
         std::fs::write(&list, files.join("\n")).unwrap();
         assert!(
@@ -476,11 +478,11 @@ mod tests {
                 .success()
         );
         let host = dir.path().join("host");
-        std::fs::create_dir_all(host.join(".mosim/local/build")).unwrap();
+        std::fs::create_dir_all(host.join(".daichi/local/build")).unwrap();
         std::fs::write(host.join("old.js"), "gone").unwrap();
         unpack(&archive, &host).unwrap();
         assert!(host.join("game.js").is_file());
         assert!(!host.join("old.js").exists());
-        assert!(host.join(".mosim/local/build").is_dir());
+        assert!(host.join(".daichi/local/build").is_dir());
     }
 }

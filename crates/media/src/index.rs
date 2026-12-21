@@ -22,7 +22,7 @@ pub struct TrackIndex {
     pub id: u32,
     pub kind: Option<IndexKind>,
     /// `WebCodecs` codec string (`avc1.640033`, `mp4a.40.2`, `opus`), or the sample entry's name
-    /// when Mosim can't describe it (`hvc1`, …).
+    /// when Daichi can't describe it (`hvc1`, …).
     pub codec: String,
     /// The decoder's `description`: `avcC` for H.264, the `AudioSpecificConfig` for AAC,
     /// `OpusHead` for Opus.

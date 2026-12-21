@@ -205,7 +205,7 @@ pub fn patch(
         .identity
         .app_id
         .clone()
-        .unwrap_or_else(|| "com.mosim.game".into());
+        .unwrap_or_else(|| "com.daichi.game".into());
 
     // SDK location (Gradle also reads ANDROID_HOME; this keeps Android Studio happy).
     let local = android.join("local.properties");
@@ -310,7 +310,7 @@ fn set_gradle_value(text: &str, key: &str, value: &str) -> String {
 }
 
 const DEBUG_SIGNING: &str =
-    "            signingConfig signingConfigs.debug // mosim: no upload key yet";
+    "            signingConfig signingConfigs.debug // daichi: no upload key yet";
 
 fn set_release_signing(text: &str, debug: bool) -> String {
     let has = text.contains(DEBUG_SIGNING);

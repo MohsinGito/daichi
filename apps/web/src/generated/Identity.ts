@@ -5,6 +5,6 @@
  */
 export type Identity = { name: string, appId?: string, version: string, 
 /**
- * Written by Mosim only: +1 on every release build.
+ * Written by Daichi only: +1 on every release build.
  */
 build: number, icon?: string, orientation?: string, };

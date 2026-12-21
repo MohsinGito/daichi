@@ -1,9 +1,9 @@
-//! `mosim recipe list|show`: each direction's recipes, where the game uses them, and what is
+//! `daichi recipe list|show`: each direction's recipes, where the game uses them, and what is
 //! older or not built yet. Agents write recipe files directly; these only show them.
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::recipes::{self, RecipeState};
+use daichi_engine::recipes::{self, RecipeState};
 
 use crate::agent::{ProjectArgs, open_index, open_project, print_json};
 
@@ -33,7 +33,7 @@ pub fn cmd_recipe(args: &ProjectArgs, command: RecipeCommand) -> Result<bool> {
             }
             if states.is_empty() && unreadable.is_empty() {
                 println!(
-                    "No recipes yet. A recipe is `.mosim/direction/recipes/<direction>/<id>.recipe.json` (`recipes.md` in the mosim-game skill)."
+                    "No recipes yet. A recipe is `.daichi/direction/recipes/<direction>/<id>.recipe.json` (`recipes.md` in the daichi-game skill)."
                 );
             }
             for state in &states {
@@ -98,7 +98,7 @@ fn print_full(state: &RecipeState) {
     let r = &info.recipe;
     println!("{} ({})  {}", r.name.trim(), info.key, summary_facts(state));
     println!("file: {} · version {}", info.path, info.version);
-    println!("board: `mosim board status recipe:{}`", info.key);
+    println!("board: `daichi board status recipe:{}`", info.key);
     if !r.words.trim().is_empty() {
         println!("\n{}", r.words.trim());
     }

@@ -13,7 +13,7 @@ const SLOW = 4;
 
 /**
  * Show: the thing playing, as the renderer's pictures over time (`show.render`, the same files
- * `mosim show` gives an agent), with the reference clip above it at the same times. One button.
+ * `daichi show` gives an agent), with the reference clip above it at the same times. One button.
  */
 export function Show({ view }: { view: CardView }) {
   const project = useProjectId();

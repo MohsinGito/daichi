@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/flows.json",
-  "title": "Mosim UI flows",
-  "description": "mosim/ui/flows.json: ordered screens and states the player goes through (buy gems: shop, confirm, reward).",
+  "$id": "https://daichi.dev/schema/flows.json",
+  "title": "Daichi UI flows",
+  "description": "daichi/ui/flows.json: ordered screens and states the player goes through (buy gems: shop, confirm, reward).",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" }

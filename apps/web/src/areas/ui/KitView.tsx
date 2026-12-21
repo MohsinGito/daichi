@@ -1,4 +1,4 @@
-import { fontStack, type JsonObject } from "@mosim/runtime";
+import { fontStack, type JsonObject } from "@daichi/runtime";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { dragRef } from "@/data/attach";

@@ -1,27 +1,27 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
-import type { AppCommand, GoogleSignIn, MosimBridge, UpdateState } from "../shared/bridge";
+import type { AppCommand, DaichiBridge, GoogleSignIn, UpdateState } from "../shared/bridge";
 
 // Sandboxed preloads can only require "electron", so these mirror the constants in
 // ../shared/bridge.ts instead of importing them.
-const CORE_URL_ARG = "--mosim-core-url=";
-const CORE_TOKEN_ARG = "--mosim-core-token=";
-const PROJECT_ARG = "--mosim-project=";
+const CORE_URL_ARG = "--daichi-core-url=";
+const CORE_TOKEN_ARG = "--daichi-core-token=";
+const PROJECT_ARG = "--daichi-project=";
 const IPC = {
-  pickFolder: "mosim:pick-folder",
-  reveal: "mosim:reveal",
-  titleBar: "mosim:title-bar",
-  menus: "mosim:menus",
-  openMenu: "mosim:open-menu",
-  newWindow: "mosim:new-window",
-  showProject: "mosim:show-project",
-  command: "mosim:command",
-  fullScreen: "mosim:full-screen",
-  googleSignIn: "mosim:google-sign-in",
-  capture: "mosim:capture",
-  update: "mosim:update",
-  updateState: "mosim:update-state",
-  updateDownload: "mosim:update-download",
-  updateInstall: "mosim:update-install",
+  pickFolder: "daichi:pick-folder",
+  reveal: "daichi:reveal",
+  titleBar: "daichi:title-bar",
+  menus: "daichi:menus",
+  openMenu: "daichi:open-menu",
+  newWindow: "daichi:new-window",
+  showProject: "daichi:show-project",
+  command: "daichi:command",
+  fullScreen: "daichi:full-screen",
+  googleSignIn: "daichi:google-sign-in",
+  capture: "daichi:capture",
+  update: "daichi:update",
+  updateState: "daichi:update-state",
+  updateDownload: "daichi:update-download",
+  updateInstall: "daichi:update-install",
 } as const;
 
 function optionalArg(prefix: string): string | undefined {
@@ -35,7 +35,7 @@ function arg(prefix: string): string {
   return optionalArg(prefix) ?? "";
 }
 
-const bridge: MosimBridge = {
+const bridge: DaichiBridge = {
   coreUrl: arg(CORE_URL_ARG),
   coreToken: arg(CORE_TOKEN_ARG),
   platform: process.platform,
@@ -85,4 +85,4 @@ const bridge: MosimBridge = {
   installUpdate: () => ipcRenderer.invoke(IPC.updateInstall) as Promise<void>,
 };
 
-contextBridge.exposeInMainWorld("mosim", bridge);
+contextBridge.exposeInMainWorld("daichi", bridge);

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 import type { DrawCommand } from "./draw";
 import type { Blend, Rgba } from "./model";
 

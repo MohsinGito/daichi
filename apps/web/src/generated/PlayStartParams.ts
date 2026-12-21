@@ -17,7 +17,7 @@ device: string,
  */
 minutes?: number, 
 /**
- * The agent session that runs the command (`MOSIM_SESSION`): a player agent's session
+ * The agent session that runs the command (`DAICHI_SESSION`): a player agent's session
  * shows under it.
  */
 by?: string, };

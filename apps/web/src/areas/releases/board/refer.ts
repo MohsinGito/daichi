@@ -34,7 +34,7 @@ export function boardRef(board: Board, key: string, ids: readonly string[]): Boa
     resolved: {
       what,
       detail: [
-        `Board \`${board.dir}/\` (\`mosim board status ${key}\`):`,
+        `Board \`${board.dir}/\` (\`daichi board status ${key}\`):`,
         ...items.map((i) => `  - ${itemLine(i, board.dir)}`),
       ],
       refs: [],
@@ -58,7 +58,7 @@ export function referPicks(plan: PlanBoardState): void {
  * on any board of the same game, they come as copies; pasted in an agent's terminal, as a
  * reference (`ref`).
  */
-export const COPIED = "mosim-board-items:";
+export const COPIED = "daichi-board-items:";
 
 /** Items copied off a board. */
 export interface Copied {

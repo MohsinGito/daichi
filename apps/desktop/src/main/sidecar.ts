@@ -15,7 +15,7 @@ export interface CoreSidecar {
 
 const HOST = "127.0.0.1";
 
-/** Spawns the Rust core (`mosim serve`) on a free loopback port and waits until it is healthy. */
+/** Spawns the Rust core (`daichi serve`) on a free loopback port and waits until it is healthy. */
 export async function startCore(): Promise<CoreSidecar> {
   const port = await findFreePort();
   const binary = coreBinaryPath();
@@ -32,7 +32,7 @@ export async function startCore(): Promise<CoreSidecar> {
     {
       stdio: ["pipe", "inherit", "inherit"],
       windowsHide: true,
-      env: { ...process.env, PATH, MOSIM_TOKEN: token },
+      env: { ...process.env, PATH, DAICHI_TOKEN: token },
     },
   );
 
@@ -75,10 +75,10 @@ async function shellPath(): Promise<string | undefined> {
 }
 
 function coreBinaryPath(): string {
-  const exe = process.platform === "win32" ? "mosim.exe" : "mosim";
+  const exe = process.platform === "win32" ? "daichi.exe" : "daichi";
   if (app.isPackaged) return path.join(process.resourcesPath, "bin", exe);
-  // Dev: the debug build from `cargo build -p mosim-cli` (run by `npm run dev`).
-  return process.env.MOSIM_CORE_BIN ?? path.resolve(app.getAppPath(), "../../target/debug", exe);
+  // Dev: the debug build from `cargo build -p daichi-cli` (run by `npm run dev`).
+  return process.env.DAICHI_CORE_BIN ?? path.resolve(app.getAppPath(), "../../target/debug", exe);
 }
 
 function findFreePort(): Promise<number> {

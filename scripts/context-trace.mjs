@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Shows only what Mosim added to an agent session, as markdown in docs/insights/<session>.md.
+// Shows only what Daichi added to an agent session, as markdown in docs/insights/<session>.md.
 //
 //   node scripts/context-trace.mjs <session> [--project <game dir>] [--out <file>]
 //
-// <session> is a Mosim session id (s20261122-062800-ef47), a Claude session id, or a transcript .jsonl.
-// --project  the game folder, to find a Mosim session faster (otherwise all transcripts are searched)
+// <session> is a Daichi session id (s20261122-062800-ef47), a Claude session id, or a transcript .jsonl.
+// --project  the game folder, to find a Daichi session faster (otherwise all transcripts are searched)
 //
-// What counts as Mosim's:
+// What counts as Daichi's:
 //   - the brief it appends to the system prompt (`--append-system-prompt`), read from the
 //     `api-request-shape` line of the transcript, else from the session's brief.json
-//   - Mosim's skills (`--plugin-dir`), as they appear in the skills list
-//   - for each message, the text Mosim's hooks added (`hook_additional_context` lines)
+//   - Daichi's skills (`--plugin-dir`), as they appear in the skills list
+//   - for each message, the text Daichi's hooks added (`hook_additional_context` lines)
 
 import {
   closeSync,
@@ -46,7 +46,7 @@ if (!opt.session) usage(1);
 
 function usage(code) {
   console.log(
-    "usage: node scripts/context-trace.mjs <mosim-session-id | claude-session-id | transcript.jsonl> [--project <dir>] [--out <file>]",
+    "usage: node scripts/context-trace.mjs <daichi-session-id | claude-session-id | transcript.jsonl> [--project <dir>] [--out <file>]",
   );
   process.exit(code);
 }
@@ -86,34 +86,34 @@ function readJson(p) {
   }
 }
 
-function findMosimSession(project, id) {
-  const p = join(project, ".mosim", "local", "sessions", id);
+function findDaichiSession(project, id) {
+  const p = join(project, ".daichi", "local", "sessions", id);
   return existsSync(join(p, "session.json")) ? p : null;
 }
 
 const byCliId = (id) => allTranscripts().find((f) => basename(f, ".jsonl") === id) ?? null;
 
 let transcript = null;
-let mosimDir = null;
-let mosimId = null;
+let daichiDir = null;
+let daichiId = null;
 const s = opt.session;
 if (s.endsWith(".jsonl") && existsSync(s)) transcript = resolve(s);
 else if (UUID.test(s)) transcript = byCliId(s);
 else {
-  mosimId = s;
-  if (opt.project) mosimDir = findMosimSession(resolve(opt.project), s);
-  if (!mosimDir) {
-    // Transcripts that mention the id; the right one is whose project holds the Mosim session
+  daichiId = s;
+  if (opt.project) daichiDir = findDaichiSession(resolve(opt.project), s);
+  if (!daichiDir) {
+    // Transcripts that mention the id; the right one is whose project holds the Daichi session
     // (a chat that only talks about the id mentions it too).
     for (const f of allTranscripts()) {
       const text = head(f);
       if (!text.includes(s)) continue;
       const cwd = text.match(/"cwd":\s*"([^"]+)"/)?.[1];
-      mosimDir = cwd ? findMosimSession(cwd, s) : null;
-      if (mosimDir) break;
+      daichiDir = cwd ? findDaichiSession(cwd, s) : null;
+      if (daichiDir) break;
     }
   }
-  const cli = mosimDir && readJson(join(mosimDir, "session.json"))?.cliSession;
+  const cli = daichiDir && readJson(join(daichiDir, "session.json"))?.cliSession;
   if (cli) transcript = byCliId(cli);
 }
 if (!transcript) {
@@ -135,25 +135,25 @@ for (const raw of readFileSync(transcript, "utf8").split("\n")) {
 }
 const cwd = lines.find((l) => l.cwd)?.cwd ?? null;
 const cliId = lines.find((l) => l.sessionId)?.sessionId ?? basename(transcript, ".jsonl");
-if (!mosimDir && cwd) {
-  // A Mosim session names its scratch folder after itself.
-  mosimId ??=
-    JSON.stringify(lines.slice(0, 40)).match(/\/mosim\/(s\d{8}-\d{6}-[0-9a-f]{4})/)?.[1] ?? null;
-  if (mosimId) mosimDir = findMosimSession(cwd, mosimId);
+if (!daichiDir && cwd) {
+  // A Daichi session names its scratch folder after itself.
+  daichiId ??=
+    JSON.stringify(lines.slice(0, 40)).match(/\/daichi\/(s\d{8}-\d{6}-[0-9a-f]{4})/)?.[1] ?? null;
+  if (daichiId) daichiDir = findDaichiSession(cwd, daichiId);
 }
-const session = mosimDir ? readJson(join(mosimDir, "session.json")) : null;
-const brief = mosimDir ? readJson(join(mosimDir, "brief.json")) : null;
-const settings = mosimDir ? readJson(join(mosimDir, "claude-settings.json")) : null;
+const session = daichiDir ? readJson(join(daichiDir, "session.json")) : null;
+const brief = daichiDir ? readJson(join(daichiDir, "brief.json")) : null;
+const settings = daichiDir ? readJson(join(daichiDir, "claude-settings.json")) : null;
 
-// Hook events that run a mosim command; text from other hooks isn't Mosim's.
-const mosimHooks = new Set(
+// Hook events that run a daichi command; text from other hooks isn't Daichi's.
+const daichiHooks = new Set(
   Object.entries(settings?.hooks ?? {})
-    .filter(([, list]) => list.some((h) => h.hooks?.some((x) => /mosim/.test(x.command ?? ""))))
+    .filter(([, list]) => list.some((h) => h.hooks?.some((x) => /daichi/.test(x.command ?? ""))))
     .map(([event]) => event),
 );
-const isMosimHook = (a) => (mosimHooks.size ? mosimHooks.has(a.hookEvent ?? a.hookName) : true);
+const isDaichiHook = (a) => (daichiHooks.size ? daichiHooks.has(a.hookEvent ?? a.hookName) : true);
 
-// ---------- Mosim's part of the system prompt ----------
+// ---------- Daichi's part of the system prompt ----------
 function appendedBrief() {
   const shape = lines.find((l) => l.type === "api-request-shape")?.shape;
   const text = shape?.system?.map((b) => b.text).join("\n") ?? "";
@@ -161,7 +161,7 @@ function appendedBrief() {
     const at = text.indexOf(brief.system);
     if (at >= 0) return { text: text.slice(at).trim(), from: "the system prompt as sent" };
   }
-  const at = text.indexOf("# Working with Mosim");
+  const at = text.indexOf("# Working with Daichi");
   if (at >= 0) return { text: text.slice(at).trim(), from: "the system prompt as sent" };
   if (brief?.system)
     return { text: [brief.system, brief.message].filter(Boolean).join("\n\n"), from: "brief.json" };
@@ -171,10 +171,10 @@ function appendedBrief() {
 const skills = (() => {
   const listing =
     lines.find((l) => l.attachment?.type === "skill_listing")?.attachment?.content ?? "";
-  return listing.split("\n").filter((x) => /^- mosim:/.test(x));
+  return listing.split("\n").filter((x) => /^- daichi:/.test(x));
 })();
 
-// ---------- messages and what Mosim's hooks added ----------
+// ---------- messages and what Daichi's hooks added ----------
 const textOf = (c) =>
   typeof c === "string"
     ? c
@@ -196,7 +196,7 @@ const beforeFirst = [];
 for (const l of lines) {
   if (isPrompt(l)) turns.push({ at: l.timestamp, text: textOf(l.message.content), added: [] });
   const a = l.attachment;
-  if (a?.type === "hook_additional_context" && isMosimHook(a)) {
+  if (a?.type === "hook_additional_context" && isDaichiHook(a)) {
     const item = { hook: a.hookEvent ?? a.hookName, text: [].concat(a.content).join("\n") };
     (turns.at(-1)?.added ?? beforeFirst).push(item);
   }
@@ -217,7 +217,7 @@ const quote = (t) =>
 const when = (ts) =>
   ts ? new Date(ts).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
 
-w(`# What Mosim sent · ${mosimId ?? cliId}`);
+w(`# What Daichi sent · ${daichiId ?? cliId}`);
 w();
 if (session)
   w(`**${session.title}** · ${session.section}/${session.job} · Claude session \`${cliId}\``);
@@ -237,7 +237,7 @@ if (b) {
 w();
 
 if (skills.length) {
-  w("## Mosim skills the agent could load");
+  w("## Daichi skills the agent could load");
   w();
   for (const x of skills) w(x);
   w();
@@ -253,19 +253,19 @@ if (beforeFirst.length) {
 turns.forEach((t, i) => {
   w(`## Message ${i + 1} · ${when(t.at)}`);
   w();
-  w(i === 0 && session ? "**Sent by Mosim to start the session:**" : "**The user sent:**");
+  w(i === 0 && session ? "**Sent by Daichi to start the session:**" : "**The user sent:**");
   w();
   w(quote(t.text));
   w();
   if (t.added.length) {
-    w("**Mosim added with it:**");
+    w("**Daichi added with it:**");
     w();
     for (const a of t.added) w(quote(a.text));
-  } else w("**Mosim added with it:** nothing");
+  } else w("**Daichi added with it:** nothing");
   w();
 });
 
-const file = opt.out ? resolve(opt.out) : join(repo, "docs", "insights", `${mosimId ?? cliId}.md`);
+const file = opt.out ? resolve(opt.out) : join(repo, "docs", "insights", `${daichiId ?? cliId}.md`);
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, `${out.join("\n").trimEnd()}\n`);
 console.log(`wrote ${file}`);

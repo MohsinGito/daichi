@@ -8,15 +8,15 @@ use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail};
 use clap::{Args, Subcommand};
-use mosim_engine::checks::{self, CheckKind, CheckReport, CheckStatus, Severity, lint};
-use mosim_engine::direction::{self, LearnOutcome};
-use mosim_index::Index;
-use mosim_project::Project;
+use daichi_engine::checks::{self, CheckKind, CheckReport, CheckStatus, Severity, lint};
+use daichi_engine::direction::{self, LearnOutcome};
+use daichi_index::Index;
+use daichi_project::Project;
 
 /// Options every project command takes.
 #[derive(Debug, Args)]
 pub struct ProjectArgs {
-    /// Game folder (default: the nearest folder with .mosim/project.json above the current one).
+    /// Game folder (default: the nearest folder with .daichi/project.json above the current one).
     #[arg(long, short = 'C', global = true)]
     pub project: Option<PathBuf>,
 
@@ -27,7 +27,7 @@ pub struct ProjectArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum DirectionCommand {
-    /// Propose a learned line for a Direction card (the user accepts it in Mosim).
+    /// Propose a learned line for a Direction card (the user accepts it in Daichi).
     Learn {
         /// Card id: pitch, look, ui, feel, vfx, animation, audio, writing, code, responsive, done, or one the game added.
         card: String,
@@ -49,7 +49,7 @@ pub fn open_project(args: &ProjectArgs) -> Result<Project> {
         .with_context(|| format!("{} does not exist", start.display()))?;
     let root = Project::find_root(&start).with_context(|| {
         format!(
-            "no Mosim project at or above {} (run `mosim init` there)",
+            "no Daichi project at or above {} (run `daichi init` there)",
             start.display()
         )
     })?;
@@ -68,9 +68,9 @@ pub fn print_json(value: &impl serde::Serialize) -> Result<()> {
     Ok(())
 }
 
-/// Copies (or updates) the game player into `.mosim/runtime/` and says what the game still needs.
+/// Copies (or updates) the game player into `.daichi/runtime/` and says what the game still needs.
 pub fn cmd_runtime(args: &ProjectArgs) -> Result<()> {
-    use mosim_engine::runtime_pkg::{self, PACKAGE, SPEC};
+    use daichi_engine::runtime_pkg::{self, PACKAGE, SPEC};
     let project = open_project(args)?;
     let state = runtime_pkg::ensure(&project)?;
     if args.json {
@@ -135,7 +135,7 @@ fn print_report(report: &CheckReport) {
     }
 }
 
-/// `mosim check`: the free checks. Exits non-zero when any fails.
+/// `daichi check`: the free checks. Exits non-zero when any fails.
 pub fn cmd_check(args: &ProjectArgs, kinds: &[CheckKind], gate: bool) -> Result<bool> {
     let project = open_project(args)?;
     let index = open_index(&project)?;
@@ -157,7 +157,7 @@ pub fn cmd_check(args: &ProjectArgs, kinds: &[CheckKind], gate: bool) -> Result<
                 *kind,
                 &project,
                 &index,
-                Duration::from_secs(mosim_engine::settings::GATE_TIMEOUT_SECS),
+                Duration::from_secs(daichi_engine::settings::GATE_TIMEOUT_SECS),
             )?
             .0,
         );
@@ -173,14 +173,14 @@ pub fn cmd_check(args: &ProjectArgs, kinds: &[CheckKind], gate: bool) -> Result<
     Ok(!failed)
 }
 
-/// `mosim lint [screen]`.
+/// `daichi lint [screen]`.
 pub fn cmd_lint(args: &ProjectArgs, layout: Option<&str>) -> Result<bool> {
     let project = open_project(args)?;
     let layouts = match layout {
         Some(id) => {
             let id = id.trim_start_matches("ui:");
             if !lint::has_screen(&project, id) {
-                bail!("no screen {id:?} (`mosim content list` lists them)");
+                bail!("no screen {id:?} (`daichi content list` lists them)");
             }
             vec![lint::lint_layout(&project, id)]
         }

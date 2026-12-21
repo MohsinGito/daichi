@@ -1,11 +1,11 @@
-/** Types `this.mosim` on every Phaser scene. */
-import type { MosimScene } from "./plugin";
+/** Types `this.daichi` on every Phaser scene. */
+import type { DaichiScene } from "./plugin";
 
 declare global {
   namespace Phaser {
     interface Scene {
-      /** Mosim content in this scene (`@mosim/runtime/phaser`). */
-      mosim: MosimScene;
+      /** Daichi content in this scene (`@daichi/runtime/phaser`). */
+      daichi: DaichiScene;
     }
   }
 }

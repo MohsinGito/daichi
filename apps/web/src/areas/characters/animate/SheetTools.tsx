@@ -1,4 +1,4 @@
-import type { KeyKind } from "@mosim/runtime/rig";
+import type { KeyKind } from "@daichi/runtime/rig";
 import { useEffect, useState } from "react";
 import { Button, IconButton, Menu, Tooltip } from "@/kit";
 import {

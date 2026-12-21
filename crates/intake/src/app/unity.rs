@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 
 use super::{Ctx, Decoder, Detected, Listing, NotDecoded, Outcome, Report, Step, ext, python};
 
@@ -403,7 +403,7 @@ fn text(cx: &Ctx<'_>) -> Outcome {
     let code = cx.source.join("raw/code");
     let (Some(text), true, true) = (text_files.first(), code.is_dir(), luban_out.is_dir()) else {
         return Outcome::Skip(
-            "no English text file with readable code and tables (Mosim joins text from tables.db instead)".to_owned(),
+            "no English text file with readable code and tables (Daichi joins text from tables.db instead)".to_owned(),
             Report::default(),
         );
     };

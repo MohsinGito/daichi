@@ -98,7 +98,7 @@ export interface BodyPiece {
 
 /**
  * A shape key: how the piece's mesh changes at weight 1. Written as a description (canvas px);
- * the builder (`mosim anim shape`) works out `offsets`, one x,y per mesh vertex, canvas px.
+ * the builder (`daichi anim shape`) works out `offsets`, one x,y per mesh vertex, canvas px.
  */
 export interface BodyShape {
   /** Push vertices out from a point: [x, y, radius, amount]. */
@@ -153,7 +153,7 @@ export interface BodyPoint {
   rotate?: number;
 }
 
-/** A hit shape on a joint: polygon in canvas px, traced from pieces by `mosim anim hitbox`. */
+/** A hit shape on a joint: polygon in canvas px, traced from pieces by `daichi anim hitbox`. */
 export interface BodyHitbox {
   name: string;
   joint: string;

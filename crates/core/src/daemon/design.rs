@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::design::{self, DesignState};
-use mosim_engine::sessions::{SessionRecord, SessionStatus};
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::design::{self, DesignState};
+use daichi_engine::sessions::{SessionRecord, SessionStatus};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -59,7 +59,7 @@ impl Daemon {
     }
 
     fn art_ready(&self) -> bool {
-        mosim_engine::sessions::harness::art_ready(&self.settings())
+        daichi_engine::sessions::harness::art_ready(&self.settings())
     }
 
     async fn design_state_of(
@@ -70,7 +70,7 @@ impl Daemon {
         blocking(move || Ok(design::state(&project))).await
     }
 
-    /// Types Mosim's note into a design session (resuming its CLI if it was closed).
+    /// Types Daichi's note into a design session (resuming its CLI if it was closed).
     async fn tell_design(
         self: &Arc<Self>,
         handle: &Arc<ProjectHandle>,
@@ -78,7 +78,7 @@ impl Daemon {
         text: &str,
     ) -> RpcResult<()> {
         let live = self.live_or_load(&handle.id, handle, session)?;
-        self.send_input(handle, &live, text, "mosim").await
+        self.send_input(handle, &live, text, "daichi").await
     }
 
     async fn start_design_session(
@@ -126,7 +126,7 @@ impl Daemon {
         let mut task = blocking(move || {
             Ok(design::board_task(
                 &project,
-                &mosim_intake::jobs::design_words(&project),
+                &daichi_intake::jobs::design_words(&project),
                 art,
             ))
         })
@@ -203,7 +203,7 @@ impl Daemon {
                 design::approve(&project)?;
                 task
             } else {
-                design::board_task(&project, &mosim_intake::jobs::design_words(&project), art)
+                design::board_task(&project, &daichi_intake::jobs::design_words(&project), art)
             })
         })
         .await?;
@@ -231,8 +231,8 @@ impl Daemon {
         let (words, files) = (params.words, params.files);
         let said = words.clone();
         let task = blocking(move || {
-            let items = mosim_engine::direction::bring(&project, words.as_deref(), &files)?;
-            Ok(mosim_engine::direction::bring_task(&items))
+            let items = daichi_engine::direction::bring(&project, words.as_deref(), &files)?;
+            Ok(daichi_engine::direction::bring_task(&items))
         })
         .await?;
         self.publish_parts(&handle, &["direction"]).await;

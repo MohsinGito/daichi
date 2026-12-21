@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
-use mosim_media::{Chunk, Mp4Writer};
+use daichi_media::{Chunk, Mp4Writer};
 
 use super::analysis::{cache_dir, cache_root};
 use super::export::ExportTrack;
@@ -102,7 +102,7 @@ pub fn index(key: &str, kind: &str) -> Result<Option<super::MediaIndexView>> {
         return Ok(None);
     };
     let f = std::fs::File::open(&file).map_err(|e| bad(e.to_string()))?;
-    let ix = mosim_media::index(std::io::BufReader::new(f)).map_err(|e| bad(e.to_string()))?;
+    let ix = daichi_media::index(std::io::BufReader::new(f)).map_err(|e| bad(e.to_string()))?;
     let mut view = super::index_view(ix);
     view.cached = Some(format!("{key}/{kind}.mp4"));
     Ok(Some(view))

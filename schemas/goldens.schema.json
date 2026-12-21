@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/goldens.json",
-  "title": "Mosim goldens",
-  "description": ".mosim/direction/goldens.json: starred items that show what is right. Refs are kind:id with an optional @state.",
+  "$id": "https://daichi.dev/schema/goldens.json",
+  "title": "Daichi goldens",
+  "description": ".daichi/direction/goldens.json: starred items that show what is right. Refs are kind:id with an optional @state.",
   "type": "array",
   "items": {
     "type": "object",

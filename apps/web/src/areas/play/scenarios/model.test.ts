@@ -5,7 +5,7 @@ import { chaptersOf, groupScenarios, scenariosFor } from "./model";
 const scenario = (id: string, name: string, chapterOf?: string): Scenario => ({
   id,
   name,
-  path: `.mosim/scenarios/gameplay/${(chapterOf ?? id).split(".")[0]}.scenario.ts`,
+  path: `.daichi/scenarios/gameplay/${(chapterOf ?? id).split(".")[0]}.scenario.ts`,
   group: "gameplay",
   ...(chapterOf ? { chapterOf } : {}),
   link: "ok",

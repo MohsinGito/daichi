@@ -1,19 +1,19 @@
 //! Pictures (plan `studio-content`): the picture editor's document, its undo, saving and
-//! exporting. The editor draws; the engine keeps the document (`mosim_engine::picture`).
+//! exporting. The editor draws; the engine keeps the document (`daichi_engine::picture`).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use base64::Engine as _;
-use mosim_build::publish::http::Curl;
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::picture::ai::{self, AiAsk, AiFiles, AiJob, AiTool};
-use mosim_engine::picture::{self, PicOp, PicState};
-use mosim_engine::sessions::harness::Spend;
-use mosim_engine::sessions::{SessionRecord, SessionStatus};
-use mosim_engine::settings::{MediaPick, MediaWay};
-use mosim_engine::studio::formats::{self, PictureFormat};
+use daichi_build::publish::http::Curl;
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::picture::ai::{self, AiAsk, AiFiles, AiJob, AiTool};
+use daichi_engine::picture::{self, PicOp, PicState};
+use daichi_engine::sessions::harness::Spend;
+use daichi_engine::sessions::{SessionRecord, SessionStatus};
+use daichi_engine::settings::{MediaPick, MediaWay};
+use daichi_engine::studio::formats::{self, PictureFormat};
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 use ts_rs::TS;
@@ -24,7 +24,7 @@ use super::{Daemon, ProjectHandle, RpcResult, rpc_error};
 use crate::api::{Empty, RpcErrorCode};
 use crate::generate::{self, GenRequest};
 
-/// How long `mosim pic export` / `save` waits for Mosim's window to draw the picture.
+/// How long `daichi pic export` / `save` waits for Daichi's window to draw the picture.
 const RENDER_WAIT: Duration = Duration::from_secs(90);
 
 fn invalid(msg: impl Into<String>) -> crate::api::RpcError {
@@ -119,7 +119,7 @@ pub struct PictureCreateParams {
 #[ts(export, optional_fields)]
 pub struct PictureAddParams {
     pub project: String,
-    /// The work's Studio folder id (`.mosim/studio/<work>/`).
+    /// The work's Studio folder id (`.daichi/studio/<work>/`).
     pub work: String,
     /// A picture to copy (project-relative); else a fresh one from `format`.
     #[serde(default)]
@@ -188,7 +188,7 @@ pub struct PictureAiParams {
     /// Makes this job again with the same input (the rest is taken from it).
     #[serde(default)]
     pub again: Option<String>,
-    /// The agent session asking (`MOSIM_SESSION`), which a paid call is charged to.
+    /// The agent session asking (`DAICHI_SESSION`), which a paid call is charged to.
     #[serde(default)]
     pub session: Option<String>,
 }
@@ -213,7 +213,7 @@ pub struct AiMaker {
     pub paid: bool,
 }
 
-/// A picture Mosim's window is asked to draw (an agent's `mosim pic export` or `save`).
+/// A picture Daichi's window is asked to draw (an agent's `daichi pic export` or `save`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -243,13 +243,13 @@ pub struct RenderAsk {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct PicActivity {
-    /// The change number of each picture changed since Mosim started (see `PicState.rev`).
+    /// The change number of each picture changed since Daichi started (see `PicState.rev`).
     #[ts(type = "Record<string, number>")]
     pub revs: BTreeMap<String, u64>,
     pub renders: Vec<RenderAsk>,
 }
 
-/// `picture.render`: has Mosim's window draw a picture, then saves or exports it.
+/// `picture.render`: has Daichi's window draw a picture, then saves or exports it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export, optional_fields)]
 pub struct PictureRenderParams {
@@ -618,7 +618,7 @@ impl Daemon {
         {
             return Err(invalid(format!("{f}: export as png, jpg or webp")));
         }
-        let id = format!("r{}", mosim_engine::util::now_ms());
+        let id = format!("r{}", daichi_engine::util::now_ms());
         let (tx, rx) = oneshot::channel();
         handle.renders.asks.lock().expect("renders lock").insert(
             id.clone(),
@@ -648,7 +648,7 @@ impl Daemon {
             Ok(Ok(Ok(r))) => Ok(r),
             Ok(Ok(Err(e))) => Err(invalid(e)),
             Ok(Err(_)) | Err(_) => Err(invalid(
-                "Mosim's window didn't draw the picture: it must be open (the picture needn't be)",
+                "Daichi's window didn't draw the picture: it must be open (the picture needn't be)",
             )),
         }
     }
@@ -843,9 +843,9 @@ impl Daemon {
         })
         .await?;
         if let Ok(handle) = self.project(&project) {
-            let part = if out.image.starts_with(".mosim/art/") {
+            let part = if out.image.starts_with(".daichi/art/") {
                 "art".to_owned()
-            } else if let Some(rest) = out.image.strip_prefix(".mosim/characters/") {
+            } else if let Some(rest) = out.image.strip_prefix(".daichi/characters/") {
                 format!("anim/{}", rest.split('/').next().unwrap_or_default())
             } else {
                 "studio".to_owned()

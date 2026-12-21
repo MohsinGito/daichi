@@ -44,7 +44,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
-use mosim_engine::settings::Settings;
+use daichi_engine::settings::Settings;
 use serde_json::Value;
 
 use crate::Config;
@@ -65,9 +65,9 @@ pub(crate) fn internal(err: impl std::fmt::Display) -> RpcError {
     rpc_error(RpcErrorCode::Internal, err.to_string())
 }
 
-impl From<mosim_project::Error> for RpcError {
-    fn from(err: mosim_project::Error) -> Self {
-        use mosim_project::Error as E;
+impl From<daichi_project::Error> for RpcError {
+    fn from(err: daichi_project::Error) -> Self {
+        use daichi_project::Error as E;
         let code = match &err {
             E::NotAProject(_) => RpcErrorCode::NotFound,
             E::AlreadyInitialized(_) | E::OutsideProject(_) | E::Invalid(_) | E::Json { .. } => {
@@ -79,15 +79,15 @@ impl From<mosim_project::Error> for RpcError {
     }
 }
 
-impl From<mosim_index::Error> for RpcError {
-    fn from(err: mosim_index::Error) -> Self {
+impl From<daichi_index::Error> for RpcError {
+    fn from(err: daichi_index::Error) -> Self {
         internal(err)
     }
 }
 
-impl From<mosim_engine::Error> for RpcError {
-    fn from(err: mosim_engine::Error) -> Self {
-        use mosim_engine::Error as E;
+impl From<daichi_engine::Error> for RpcError {
+    fn from(err: daichi_engine::Error) -> Self {
+        use daichi_engine::Error as E;
         match err {
             E::Project(e) => e.into(),
             E::Index(e) => e.into(),
@@ -133,7 +133,7 @@ impl Daemon {
     pub fn new(config: Config) -> Arc<Self> {
         let settings = Settings::load(&config.data_dir.join("settings.json")).normalized();
         // Fetch (doc 21) reads the user's store accounts from the keychain.
-        mosim_intake::fetch::set_accounts(Box::new(crate::keys::Keys::new(&config.data_dir)));
+        daichi_intake::fetch::set_accounts(Box::new(crate::keys::Keys::new(&config.data_dir)));
         let daemon = Arc::new(Self {
             hub: Hub::default(),
             projects: RwLock::new(HashMap::new()),
@@ -212,17 +212,17 @@ impl Daemon {
 
     fn load_recent(&self) -> Vec<RecentProject> {
         let mut recent: Vec<RecentProject> =
-            mosim_project::fsutil::read_json(&self.recent_path()).unwrap_or_default();
+            daichi_project::fsutil::read_json(&self.recent_path()).unwrap_or_default();
         for r in &mut recent {
             r.exists = std::path::Path::new(&r.path)
-                .join(".mosim/project.json")
+                .join(".daichi/project.json")
                 .is_file();
         }
         recent
     }
 
     fn save_recent(&self, recent: &[RecentProject]) {
-        if let Err(err) = mosim_project::fsutil::write_json(&self.recent_path(), recent) {
+        if let Err(err) = daichi_project::fsutil::write_json(&self.recent_path(), recent) {
             tracing::warn!(%err, "could not save recent projects");
         }
     }

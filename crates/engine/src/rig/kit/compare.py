@@ -18,7 +18,7 @@ def main(args):
         else:
             files.append(a)
     if not files:
-        C.die('usage: mosim rig compare <char> <image…> [--on piece,piece]')
+        C.die('usage: daichi rig compare <char> <image…> [--on piece,piece]')
     plan = C.load_plan(required=False)
     M = C.load_master(plan).astype(np.float32)
     H, W = M.shape[:2]

@@ -1,4 +1,4 @@
-// Turns the Playroom SVGs into React components (run `npm run gen:icons -w @mosim/web`).
+// Turns the Playroom SVGs into React components (run `npm run gen:icons -w @daichi/web`).
 //   src/kit/icons/svg/*.svg        -> src/kit/icons/generated.tsx       (one `<Name>Icon` each)
 //   src/kit/illustrations/*.svg    -> src/kit/illustrations.generated.tsx (ART by name)
 //   src/kit/brand/logo-color.svg   -> LogoMark in src/kit/icons/generated.tsx
@@ -65,7 +65,7 @@ for (const i of icons) {
   out += `export const ${i.component} = createIcon("${i.name}", ${i.jsx});\n`;
 }
 out += `\n/** Every icon file name, in order (a test keeps this in step with svg/). */\nexport const ICON_FILES = [${icons.map((i) => `"${i.name}"`).join(", ")}] as const;\n`;
-out += `\n/** The two-colour Mosim mark (brand/logo-color.svg). */\nexport function LogoMark({ size = 24 }: { size?: number }) {\n  return (\n    <svg width={size} height={size} viewBox="${logo.viewBox}" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Mosim">${logo.raw}</svg>\n  );\n}\n`;
+out += `\n/** The two-colour Daichi mark (brand/logo-color.svg). */\nexport function LogoMark({ size = 24 }: { size?: number }) {\n  return (\n    <svg width={size} height={size} viewBox="${logo.viewBox}" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Daichi">${logo.raw}</svg>\n  );\n}\n`;
 writeFileSync(path.join(kit, "icons/generated.tsx"), out);
 
 // Illustrations.

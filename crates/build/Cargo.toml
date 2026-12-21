@@ -1,6 +1,6 @@
 [package]
-name = "mosim-build"
-description = "Mosim Build (doc 16): targets, engine builders, platforms, toolchains, build runs, size reports and checks"
+name = "daichi-build"
+description = "Daichi Build (doc 16): targets, engine builders, platforms, toolchains, build runs, size reports and checks"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,9 +9,9 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-mosim-project.workspace = true
-mosim-index.workspace = true
-mosim-engine.workspace = true
+daichi-project.workspace = true
+daichi-index.workspace = true
+daichi-engine.workspace = true
 thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true

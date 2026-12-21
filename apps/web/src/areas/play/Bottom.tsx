@@ -1,5 +1,5 @@
-import type { LintIssue, TreeNode } from "@mosim/runtime";
-import { fontStack } from "@mosim/runtime";
+import type { LintIssue, TreeNode } from "@daichi/runtime";
+import { fontStack } from "@daichi/runtime";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef, setRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
@@ -272,7 +272,7 @@ function ItemBrowser({
                 onDragStart={(e) => {
                   setRef(e.dataTransfer, i.ref, i.title ?? i.id);
                   if (!draggable) return;
-                  e.dataTransfer.setData("application/x-mosim-actor", i.id);
+                  e.dataTransfer.setData("application/x-daichi-actor", i.id);
                   setDragging(i.id);
                 }}
                 onDragEnd={() => {

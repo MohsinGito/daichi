@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Points and opaque bounds for the player and the editor. Outlines, triangulation and weights for
  * bendy pieces are built by the Rust builder (`crates/engine/src/rig/geom.rs`, `mesh.rs`).

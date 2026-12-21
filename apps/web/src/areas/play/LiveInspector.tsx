@@ -1,4 +1,4 @@
-import type { TreeNode } from "@mosim/runtime";
+import type { TreeNode } from "@daichi/runtime";
 import { dragRef, spotRef } from "@/data/attach";
 import { useDock } from "@/dock/store";
 import { Badge, Button, EmptyState, InspectorSection, PropGrid, PropLabel } from "@/kit";
@@ -58,7 +58,7 @@ export function LiveInspector({
   const file = node && "file" in node.source ? node.source : undefined;
   const fileRef = file ? refOfFile(file.file) : undefined;
   const site = node && "code" in node.source ? node.source.code : undefined;
-  // What dragging into Ask Mosim gives: the node, its spot in its file, or its line of code.
+  // What dragging into Ask Daichi gives: the node, its spot in its file, or its line of code.
   const toPath = useProjectPath();
   const nodeRef = node ? refOfNode(node.source) : "";
   const line = site ? /^(.+):(\d+)(?::\d+)?$/.exec(site) : null;

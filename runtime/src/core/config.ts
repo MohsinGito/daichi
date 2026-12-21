@@ -1,13 +1,13 @@
 /**
  * Configs (doc 18): the values a game is tuned by, in its own `<id>.tuning.json` files (read with
  * the content loader's `content.config("player")`) or, in a game on the runtime,
- * `.mosim/content/config/<id>.json`. The game reads them by id at the time of use:
+ * `.daichi/content/config/<id>.json`. The game reads them by id at the time of use:
  * `config.use("player").jump.height`. `use()` returns the same
- * object for the whole run and Mosim patches it in place when a value changes (a slider, a hot
+ * object for the whole run and Daichi patches it in place when a value changes (a slider, a hot
  * reload, a preset), so code that reads at the time of use never goes stale.
  *
- * Scenarios and watches are the dev-only side: the game registers named situations Mosim can jump
- * to ("Show me") and a few live numbers Mosim shows next to the knobs. Outside dev both are
+ * Scenarios and watches are the dev-only side: the game registers named situations Daichi can jump
+ * to ("Show me") and a few live numbers Daichi shows next to the knobs. Outside dev both are
  * no-ops, so the shipped game never runs them.
  */
 
@@ -19,18 +19,20 @@ import type { IssueDetail } from "./store";
 declare global {
   /**
    * Config id → the type of its `values`, written by the Vite plugin to
-   * `.mosim/types/mosim-config.d.ts` (doc 18). Until that file is included, every config is a
+   * `.daichi/types/daichi-config.d.ts` (doc 18). Until that file is included, every config is a
    * plain JSON object.
    */
-  interface MosimConfigs {}
+  interface DaichiConfigs {}
 }
 
-/** A config id: the game's own once `mosim-config.d.ts` is included, else any string. */
-export type ConfigId = [keyof MosimConfigs] extends [never] ? string : keyof MosimConfigs & string;
+/** A config id: the game's own once `daichi-config.d.ts` is included, else any string. */
+export type ConfigId = [keyof DaichiConfigs] extends [never]
+  ? string
+  : keyof DaichiConfigs & string;
 
 /** The values of one config. */
-export type ConfigValues<K extends string> = K extends keyof MosimConfigs
-  ? MosimConfigs[K]
+export type ConfigValues<K extends string> = K extends keyof DaichiConfigs
+  ? DaichiConfigs[K]
   : JsonObject;
 
 type Listener = { id: string | undefined; fn: (id: string) => void };
@@ -217,7 +219,7 @@ export interface ScenarioInfo {
 }
 
 export interface ScenarioOptions {
-  /** What Mosim's "Show me" calls it ("Jump over the pit"). */
+  /** What Daichi's "Show me" calls it ("Jump over the pit"). */
   name?: string;
 }
 
@@ -236,7 +238,7 @@ export type WatchValue = number | string | boolean | null;
 export const WATCH_HZ = 4;
 
 /**
- * The situations a game can jump to and the numbers it reports, for Mosim's Configs tab. Only
+ * The situations a game can jump to and the numbers it reports, for Daichi's Configs tab. Only
  * dev builds keep them; elsewhere `scenario` and `watch` do nothing.
  */
 export class Probes {
@@ -248,7 +250,7 @@ export class Probes {
 
   constructor(readonly enabled: boolean) {}
 
-  /** Registers a situation Mosim can jump to. Registering an id again replaces it. */
+  /** Registers a situation Daichi can jump to. Registering an id again replaces it. */
   scenario(id: string, options: ScenarioOptions, run: ScenarioRun): void {
     if (!this.enabled) return;
     this.scenarios.set(id, { name: options.name ?? id, run });
@@ -272,7 +274,7 @@ export class Probes {
       const out = await run(inputs);
       return { ok: true, ...(out === undefined || out === null ? {} : { message: String(out) }) };
     } catch (err) {
-      console.error(`[mosim] action "${id}" failed`, err);
+      console.error(`[daichi] action "${id}" failed`, err);
       return { ok: false, message: err instanceof Error ? err.message : String(err) };
     }
   }
@@ -294,7 +296,7 @@ export class Probes {
     try {
       this.restart();
     } catch (err) {
-      console.error("[mosim] scene restart failed", err);
+      console.error("[daichi] scene restart failed", err);
     }
     return true;
   }
@@ -313,7 +315,7 @@ export class Probes {
   jump(id: string, inputs?: Record<string, unknown>): boolean {
     const w = this.scenarios.get(id);
     if (!w) return false;
-    const failed = (err: unknown) => console.error(`[mosim] scenario "${id}" failed`, err);
+    const failed = (err: unknown) => console.error(`[daichi] scenario "${id}" failed`, err);
     try {
       void Promise.resolve(w.run(inputs)).catch(failed);
       return true;
@@ -331,7 +333,7 @@ export class Probes {
       await w.run(inputs);
       return true;
     } catch (err) {
-      console.error(`[mosim] scenario "${id}" failed`, err);
+      console.error(`[daichi] scenario "${id}" failed`, err);
       return false;
     }
   }
@@ -403,7 +405,7 @@ function rowType(rows: JsonObject[], indent: string): string {
 }
 
 /**
- * `.mosim/types/mosim-config.d.ts`: each config's values as a type, so
+ * `.daichi/types/daichi-config.d.ts`: each config's values as a type, so
  * `config.use("player").jump.hieght` is a type error an agent fixes for free.
  */
 export function configDeclaration(configs: Record<string, JsonObject>): string {
@@ -414,10 +416,10 @@ export function configDeclaration(configs: Record<string, JsonObject>): string {
       return `  ${JSON.stringify(id)}: ${objectType(values, "  ")};`;
     });
   return [
-    "// Generated by @mosim/runtime/vite from .mosim/content/config (doc 18). Do not edit.",
-    '// Add ".mosim/types" to tsconfig "include" so config values are typed.',
+    "// Generated by @daichi/runtime/vite from .daichi/content/config (doc 18). Do not edit.",
+    '// Add ".daichi/types" to tsconfig "include" so config values are typed.',
     "type Json = null | boolean | number | string | Json[] | { [key: string]: Json };",
-    "interface MosimConfigs {",
+    "interface DaichiConfigs {",
     ...entries,
     "}",
     "",

@@ -1,7 +1,7 @@
 //! Timing numbers for one of our moves (doc 19, Measure), read from how it was keyed: each joint
 //! is a timeline with a key on every pose that names it and on every curve key (fine curves and
-//! layers); colours and draw order count too. Printed by `mosim anim measure`, used by the move
-//! checks (`anim.coverage`) and `mosim anim target`. The browser's Reference panel keeps the
+//! layers); colours and draw order count too. Printed by `daichi anim measure`, used by the move
+//! checks (`anim.coverage`) and `daichi anim target`. The browser's Reference panel keeps the
 //! TypeScript copy (`runtime/src/core/rig/measure.ts`, it runs live); the parity test keeps both
 //! the same.
 

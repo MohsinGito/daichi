@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "ui",
   "name": "UI",
   "description": "Every screen, popup and HUD piece in every state on every device, plus the kit.",
@@ -12,12 +12,12 @@
     "**/theme.json",
     "**/kit/*.json",
     "**/kit/slices/**/*.slice.json",
-    ".mosim/content/ui/**/*.layout.json",
-    ".mosim/content/ui/**/*.states.json",
-    ".mosim/content/ui/flows.json",
-    ".mosim/content/kit/*.json",
-    ".mosim/content/kit/slices/**/*.slice.json",
-    ".mosim/content/kit/components/*.actor.json"
+    ".daichi/content/ui/**/*.layout.json",
+    ".daichi/content/ui/**/*.states.json",
+    ".daichi/content/ui/flows.json",
+    ".daichi/content/kit/*.json",
+    ".daichi/content/kit/slices/**/*.slice.json",
+    ".daichi/content/kit/components/*.actor.json"
   ],
   "direction": ["ui", "look", "responsive", "writing"],
   "jobs": {

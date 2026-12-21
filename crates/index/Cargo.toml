@@ -1,6 +1,6 @@
 [package]
-name = "mosim-index"
-description = "Mosim index: what exists in a game and where (SQLite, tree-sitter)"
+name = "daichi-index"
+description = "Daichi index: what exists in a game and where (SQLite, tree-sitter)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-mosim-project.workspace = true
+daichi-project.workspace = true
 thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true

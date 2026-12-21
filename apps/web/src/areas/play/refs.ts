@@ -17,9 +17,9 @@ export function refOfFile(file: string): string | undefined {
 }
 
 /**
- * The ref a node drags into Ask Mosim as: a whole scene, actor or screen file as that item
+ * The ref a node drags into Ask Daichi as: a whole scene, actor or screen file as that item
  * (`actor:hero`), else the node itself (`node:<file>#<pointer>`, or `node:<code line>` when code
- * made it), which Mosim describes to the agent by where it is set.
+ * made it), which Daichi describes to the agent by where it is set.
  */
 export function refOfNode(source: { file: string; pointer: string } | { code: string }): string {
   if ("code" in source) return `node:${source.code.replace(/^(.*:\d+):\d+$/, "$1")}`;

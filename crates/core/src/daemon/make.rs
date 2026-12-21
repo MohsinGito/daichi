@@ -3,14 +3,14 @@
 
 use std::sync::Arc;
 
-use mosim_engine::art::{self, ArtRequest};
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::characters::{self, CharacterEntry};
-use mosim_engine::sessions::SessionRecord;
-use mosim_engine::sheets::{self, SheetView};
-use mosim_engine::studio::edit::{self as studio_edit, EditSource, EditState, EditSummary};
-use mosim_engine::studio::{self, MediaIndexView, StudioProject};
-use mosim_engine::thumbs;
+use daichi_engine::art::{self, ArtRequest};
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::characters::{self, CharacterEntry};
+use daichi_engine::sessions::SessionRecord;
+use daichi_engine::sheets::{self, SheetView};
+use daichi_engine::studio::edit::{self as studio_edit, EditSource, EditState, EditSummary};
+use daichi_engine::studio::{self, MediaIndexView, StudioProject};
+use daichi_engine::thumbs;
 
 use super::handlers::blocking;
 use super::sessions::SessionSpec;
@@ -220,7 +220,7 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let project = params.project.clone();
         blocking(move || {
-            Ok(mosim_engine::picture::delete_work(
+            Ok(daichi_engine::picture::delete_work(
                 &handle.project(),
                 &params.id,
             )?)
@@ -299,10 +299,10 @@ impl Daemon {
     pub(crate) async fn studio_media_analysis(
         self: &Arc<Self>,
         params: FileParams,
-    ) -> RpcResult<mosim_engine::studio::analysis::MediaAnalysis> {
+    ) -> RpcResult<daichi_engine::studio::analysis::MediaAnalysis> {
         let handle = self.project(&params.project)?;
         blocking(move || {
-            Ok(mosim_engine::studio::analysis::analyze(
+            Ok(daichi_engine::studio::analysis::analyze(
                 &handle.project(),
                 &params.path,
             )?)
@@ -314,10 +314,10 @@ impl Daemon {
     pub(crate) async fn studio_derived(
         self: &Arc<Self>,
         params: crate::api::StudioDerivedParams,
-    ) -> RpcResult<mosim_engine::studio::analysis::DerivedView> {
+    ) -> RpcResult<daichi_engine::studio::analysis::DerivedView> {
         let handle = self.project(&params.project)?;
         blocking(move || {
-            Ok(mosim_engine::studio::analysis::derived(
+            Ok(daichi_engine::studio::analysis::derived(
                 &handle.project(),
                 &params.path,
                 &params.kind,

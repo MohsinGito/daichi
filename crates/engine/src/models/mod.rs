@@ -1,7 +1,7 @@
-//! 3D models (`mosim model`): each is a small source file in `.mosim/models/<id>/` that a maker
+//! 3D models (`daichi model`): each is a small source file in `.daichi/models/<id>/` that a maker
 //! turns into the `.glb` the game loads, plus a picture of it (`preview.png`) for the agent to
 //! look at. Sculta builds `model.sculta` (free, through npm), Blender runs `model.py` (free, when
-//! the user has it). Paid 3D services are `mosim gen model` providers, not makers.
+//! the user has it). Paid 3D services are `daichi gen model` providers, not makers.
 //!
 //! **Makers are plugins** like `Harness`: one file implementing [`Maker`] plus one line in
 //! [`all`].
@@ -12,7 +12,7 @@ mod sculta;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mosim_project::Project;
+use daichi_project::Project;
 
 use crate::error::{Error, Result};
 
@@ -48,9 +48,9 @@ pub struct Made {
     pub said: String,
 }
 
-/// `.mosim/models/<id>/`.
+/// `.daichi/models/<id>/`.
 pub fn dir(project: &Project, id: &str) -> Result<PathBuf> {
-    Ok(mosim_project::fsutil::join_inside(
+    Ok(daichi_project::fsutil::join_inside(
         &project.meta_dir().join("models"),
         id,
     )?)
@@ -64,7 +64,7 @@ pub fn glb_path(project: &Project, id: &str, to: Option<&str>) -> Result<PathBuf
         .filter(|f| !f.is_empty())
         .ok_or_else(|| {
             Error::Invalid(
-                "no models folder: set `assets.models` in .mosim/project.json (e.g. \
+                "no models folder: set `assets.models` in .daichi/project.json (e.g. \
                  public/assets/models) or pass --to <folder>"
                     .into(),
             )
@@ -81,7 +81,7 @@ pub fn make(project: &Project, id: &str, to: Option<&str>, view: &str) -> Result
         .find(|(_, s)| s.is_file())
         .ok_or_else(|| {
             let names: Vec<&str> = all().iter().map(|m| m.source()).collect();
-            Error::Invalid(format!("no {} in .mosim/models/{id}/", names.join(" or ")))
+            Error::Invalid(format!("no {} in .daichi/models/{id}/", names.join(" or ")))
         })?;
     let glb = glb_path(project, id, to)?;
     let preview = dir.join("preview.png");
@@ -146,7 +146,7 @@ mod tests {
     fn project(models: Option<&str>) -> (tempfile::TempDir, Project) {
         let tmp = tempfile::tempdir().unwrap();
         let mut p =
-            mosim_project::init::init(tmp.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(tmp.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let mut config = p.config.clone();
         config.assets.models = models.map(str::to_owned);

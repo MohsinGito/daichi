@@ -7,12 +7,12 @@
 //! - `out/`: what [`pack`] makes: `playable.html` for Studio's live view and one file per
 //!   network.
 //!
-//! The playable's code reads its settings from `window.mosimPlayable` (see `helper.js`), so the
+//! The playable's code reads its settings from `window.daichiPlayable` (see `helper.js`), so the
 //! user changes them in the editor without touching code.
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -189,7 +189,7 @@ pub struct PlayableState {
 }
 
 pub(crate) fn dir(project: &Project, id: &str) -> Result<PathBuf> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!("{id:?} is not a valid playable id")));
     }
     let d = crate::studio::studio_dir(project).join(id);

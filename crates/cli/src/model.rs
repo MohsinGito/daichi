@@ -1,17 +1,17 @@
-//! `mosim model`: 3D models made from a source file in `.mosim/models/<id>/` (Sculta or
+//! `daichi model`: 3D models made from a source file in `.daichi/models/<id>/` (Sculta or
 //! Blender), saved as the `.glb` the game loads, with a picture to look at.
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::models;
+use daichi_engine::models;
 use serde_json::json;
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 
 #[derive(Debug, Subcommand)]
 pub enum ModelCommand {
-    /// Make `<id>` from `.mosim/models/<id>/model.sculta` (Sculta) or `model.py` (Blender) into
-    /// `<models folder>/<id>.glb`, with its picture in `.mosim/models/<id>/preview.png`.
+    /// Make `<id>` from `.daichi/models/<id>/model.sculta` (Sculta) or `model.py` (Blender) into
+    /// `<models folder>/<id>.glb`, with its picture in `.daichi/models/<id>/preview.png`.
     Make {
         /// The model, with folders that say what it is (`props/crate`).
         id: String,
@@ -22,7 +22,7 @@ pub enum ModelCommand {
         #[arg(long, default_value = "quad")]
         view: String,
     },
-    /// Run any Sculta command at the version Mosim uses: `spec`, `spec --topic deform`, `lint`…
+    /// Run any Sculta command at the version Daichi uses: `spec`, `spec --topic deform`, `lint`…
     Sculta {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
@@ -49,7 +49,7 @@ pub fn cmd_model(args: &ProjectArgs, command: ModelCommand) -> Result<bool> {
             println!("wrote {} ({})", made.glb, made.maker);
             match made.preview {
                 Some(p) => println!("picture {p}"),
-                None => println!("no picture: model.py renders it to MOSIM_MODEL_PREVIEW"),
+                None => println!("no picture: model.py renders it to DAICHI_MODEL_PREVIEW"),
             }
             Ok(true)
         }

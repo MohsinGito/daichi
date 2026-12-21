@@ -1,8 +1,8 @@
 /**
- * The Phaser plugins. `mosim.plugin(content)` goes in the game config's global plugins; it
- * installs a scene plugin so every scene gets `this.mosim` (ui, actor, scene, moment, sound,
- * music, catalog, economy, config, retention, scenario, watch). With `?mosim=layout|actor|scene` it boots a stage scene instead of the game,
- * and in dev it connects the live link to Mosim.
+ * The Phaser plugins. `daichi.plugin(content)` goes in the game config's global plugins; it
+ * installs a scene plugin so every scene gets `this.daichi` (ui, actor, scene, moment, sound,
+ * music, catalog, economy, config, retention, scenario, watch). With `?daichi=layout|actor|scene` it boots a stage scene instead of the game,
+ * and in dev it connects the live link to Daichi.
  */
 import Phaser from "phaser";
 import type { ScenarioOptions, WatchOptions } from "../core/config";
@@ -11,7 +11,7 @@ import { affects } from "../core/content";
 import type { ContentId } from "../core/ids";
 import type { JsonObject } from "../core/json";
 import type { RuntimeOptions } from "../core/runtime";
-import { MosimRuntime } from "../core/runtime";
+import { DaichiRuntime } from "../core/runtime";
 import { Assets } from "./assets";
 import { traceBehaviors } from "./behavior";
 import { CLIP_EVENT, useCharacters } from "./characters";
@@ -33,22 +33,22 @@ export interface Applied {
   count: number;
 }
 
-export const GLOBAL_KEY = "mosim";
-export const SCENE_KEY = "mosimScene";
-export const STAGE_KEY = "__mosim_stage";
+export const GLOBAL_KEY = "daichi";
+export const SCENE_KEY = "daichiScene";
+export const STAGE_KEY = "__daichi_stage";
 
-const games = new WeakMap<Phaser.Game, MosimGame>();
+const games = new WeakMap<Phaser.Game, DaichiGame>();
 
 function sheetHashes(content: Content): Record<string, string> {
   return Object.fromEntries(Object.entries(content.sheets.sheets).map(([k, v]) => [k, v.hash]));
 }
 
 /** One per game: the runtime, shared assets and sound, and the scene plugins. */
-export class MosimGame extends Phaser.Plugins.BasePlugin {
-  runtime!: MosimRuntime;
+export class DaichiGame extends Phaser.Plugins.BasePlugin {
+  runtime!: DaichiRuntime;
   assets!: Assets;
   sound!: SoundPlayer;
-  readonly scenes = new Set<MosimScene>();
+  readonly scenes = new Set<DaichiScene>();
   /** Called once per batch of content changes, after every scene applied it (the dev link). */
   onApplied?: (applied: Applied) => void;
   private pending: Applied | undefined;
@@ -58,15 +58,15 @@ export class MosimGame extends Phaser.Plugins.BasePlugin {
     return this.game;
   }
 
-  static of(game: Phaser.Game): MosimGame | undefined {
+  static of(game: Phaser.Game): DaichiGame | undefined {
     return games.get(game);
   }
 
   override init(data?: { content: Content; options?: RuntimeOptions }): void {
     if (!data?.content)
-      throw new Error("mosim.plugin(content) needs the content from virtual:mosim");
+      throw new Error("daichi.plugin(content) needs the content from virtual:daichi");
     useCharacters();
-    this.runtime = new MosimRuntime(data.content, data.options);
+    this.runtime = new DaichiRuntime(data.content, data.options);
     this.assets = new Assets(
       () => this.runtime.content,
       (m, d) => this.runtime.warn(m, d),
@@ -89,7 +89,7 @@ export class MosimGame extends Phaser.Plugins.BasePlugin {
       });
     }
     games.set(this.game, this);
-    this.pluginManager.installScenePlugin(SCENE_KEY, MosimScene as never, "mosim");
+    this.pluginManager.installScenePlugin(SCENE_KEY, DaichiScene as never, "daichi");
   }
 
   override start(): void {
@@ -108,8 +108,8 @@ export class MosimGame extends Phaser.Plugins.BasePlugin {
       );
     }
     if (import.meta.env.DEV) {
-      // For the console and Mosim's own tooling: `__mosim.runtime`, `__mosim.scenes`.
-      (globalThis as { __mosim?: MosimGame }).__mosim = this;
+      // For the console and Daichi's own tooling: `__daichi.runtime`, `__daichi.scenes`.
+      (globalThis as { __daichi?: DaichiGame }).__daichi = this;
     }
     if (import.meta.env.DEV && this.runtime.mode.link) {
       void import("./devlink").then((m) => m.connect(this));
@@ -140,9 +140,9 @@ export class MosimGame extends Phaser.Plugins.BasePlugin {
   }
 }
 
-/** `this.mosim` in a scene. */
-export class MosimScene {
-  readonly game: MosimGame;
+/** `this.daichi` in a scene. */
+export class DaichiScene {
+  readonly game: DaichiGame;
   ui!: UiLayer;
   private feel!: FeelPlayer;
   private loaded: SceneHandle[] = [];
@@ -150,8 +150,8 @@ export class MosimScene {
   private actors = new Set<ActorObject>();
 
   constructor(readonly phaserScene: Phaser.Scene) {
-    const g = MosimGame.of(phaserScene.sys.game);
-    if (!g) throw new Error("add mosim.plugin(content) to the game config's global plugins");
+    const g = DaichiGame.of(phaserScene.sys.game);
+    if (!g) throw new Error("add daichi.plugin(content) to the game config's global plugins");
     this.game = g;
     if (import.meta.env.DEV && g.runtime.mode.link) {
       watchSites(phaserScene);
@@ -210,7 +210,7 @@ export class MosimScene {
     });
   }
 
-  get runtime(): MosimRuntime {
+  get runtime(): DaichiRuntime {
     return this.game.runtime;
   }
 
@@ -223,17 +223,17 @@ export class MosimScene {
     return this.game.runtime.economy;
   }
 
-  /** Tunable values by id (doc 18): `this.mosim.config.use("player").jump.height`. */
+  /** Tunable values by id (doc 18): `this.daichi.config.use("player").jump.height`. */
   get config() {
     return this.game.runtime.config;
   }
 
-  /** Steps and levels for Retention (doc 22): `this.mosim.retention.step("first-kill")`. */
+  /** Steps and levels for Retention (doc 22): `this.daichi.retention.step("first-kill")`. */
   get retention() {
     return this.game.runtime.retention;
   }
 
-  /** A situation Mosim's "Show me" can jump to (dev only): `scenario("boss", { name }, () => …)`. */
+  /** A situation Daichi's "Show me" can jump to (dev only): `scenario("boss", { name }, () => …)`. */
   scenario(id: string, options: ScenarioOptions, run: () => void): void {
     this.game.runtime.probes.scenario(id, options, run);
   }
@@ -243,16 +243,16 @@ export class MosimScene {
     this.game.runtime.probes.onSceneRestart(fn);
   }
 
-  /** A live number Mosim shows next to the knobs (dev only): `watch("air-time", () => t)`. */
+  /** A live number Daichi shows next to the knobs (dev only): `watch("air-time", () => t)`. */
   watch(id: string, read: () => unknown, options?: WatchOptions): void {
     this.game.runtime.probes.watch(id, read, options);
   }
 
-  /** Scene files: `this.mosim.scene.load('forest-1', this)`. */
+  /** Scene files: `this.daichi.scene.load('forest-1', this)`. */
   get scene() {
     return {
       load: (id: ContentId<"scene">, target: Phaser.Scene = this.phaserScene): SceneHandle => {
-        const plugin = target === this.phaserScene ? this : target.mosim;
+        const plugin = target === this.phaserScene ? this : target.daichi;
         const handle = loadScene(
           { scene: target, runtime: this.runtime, assets: this.game.assets },
           id,
@@ -265,8 +265,8 @@ export class MosimScene {
   }
 
   /**
-   * Builds `.mosim/content/actors/<id>.actor.json` in this scene at `x, y`:
-   * `this.mosim.actor("hero", 200, 300)`. Returns a real Phaser object of the root's type: the
+   * Builds `.daichi/content/actors/<id>.actor.json` in this scene at `x, y`:
+   * `this.daichi.actor("hero", 200, 300)`. Returns a real Phaser object of the root's type: the
    * Image or Text itself for a one-part actor, a Container when it has several parts. Everything
    * after this is plain Phaser; edits to the actor file update it in place.
    * `actor(id, props)` and `actor(id, x, y, props)` both work.
@@ -310,13 +310,13 @@ export class MosimScene {
     else this.game.sound.playMusic(id);
   }
 
-  /** Bus volume (settings sliders): `this.mosim.volume('music', 0.5)`. */
+  /** Bus volume (settings sliders): `this.daichi.volume('music', 0.5)`. */
   volume(bus: string, level: number): void {
     this.runtime.sounds.setBusVolume(bus, level);
   }
 }
 
-/** Shows one layout, actor or scene file for Mosim (UI tab, Scene view, lint). */
+/** Shows one layout, actor or scene file for Daichi (UI tab, Scene view, lint). */
 export class StageScene extends Phaser.Scene {
   handle?: LayoutHandle;
 
@@ -325,7 +325,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   create(): void {
-    const g = MosimGame.of(this.game);
+    const g = DaichiGame.of(this.game);
     if (!g) return;
     this.cameras.main.setBackgroundColor("#1b1d24");
     const boot = g.runtime.content.boot?.editorBoot;
@@ -333,19 +333,19 @@ export class StageScene extends Phaser.Scene {
       this.build(g);
       return;
     }
-    // The game's `mosim.boot.ts` loads fonts and atlases first (no login, no menus).
+    // The game's `daichi.boot.ts` loads fonts and atlases first (no login, no menus).
     void Promise.resolve(boot({ engine: "phaser", game: this.game, mode: g.runtime.mode.mode }))
       .catch((err: unknown) =>
         g.runtime.warn(
-          `mosim.boot.ts editorBoot failed: ${err instanceof Error ? err.message : String(err)}`,
+          `daichi.boot.ts editorBoot failed: ${err instanceof Error ? err.message : String(err)}`,
           { code: "boot.failed" },
         ),
       )
       .then(() => this.build(g));
   }
 
-  private build(g: MosimGame): void {
-    const m = this.mosim;
+  private build(g: DaichiGame): void {
+    const m = this.daichi;
     const { mode, id, scene, state, frame } = g.runtime.mode;
     if (mode === "layout" && id) {
       if (frame) this.stageScreen(frame, g.runtime.mode.safe);
@@ -355,7 +355,7 @@ export class StageScene extends Phaser.Scene {
     } else if (mode === "actor" && id) {
       // The actor sits at its own position inside a centred stage, so edits to its root
       // transform show as they will in a scene.
-      const stage = this.add.container(0, 0).setData("mosim:stage", true);
+      const stage = this.add.container(0, 0).setData("daichi:stage", true);
       stage.add(m.actor(id as ContentId<"actor">));
       // On the device's screen (Scene view), the middle of the game's view; else the canvas's.
       const { design } = g.runtime.content;
@@ -386,13 +386,13 @@ export class StageScene extends Phaser.Scene {
   }
 
   private built(): void {
-    if (MosimGame.of(this.game)?.runtime.mode.mode === "scene") {
+    if (DaichiGame.of(this.game)?.runtime.mode.mode === "scene") {
       // Scene view starts paused; the editor (doc 05) drives it from here.
       this.time.paused = true;
       this.tweens.pauseAll();
     }
     // Thumbnail captures shoot once the stage is built and its files have loaded.
-    (globalThis as { __mosimStage?: string }).__mosimStage = "built";
+    (globalThis as { __daichiStage?: string }).__daichiStage = "built";
   }
 
   /** The device screen `frame=w,h` asks for, on the stage at the world origin. */
@@ -405,7 +405,7 @@ export class StageScene extends Phaser.Scene {
   private stageScreen([w, h]: [number, number], safe?: [number, number, number, number]): void {
     this.screen = [w, h];
     // The editor outlines the screen, as it does in a scene; here only the safe area shows.
-    const gfx = this.add.graphics().setDepth(-1e8).setData("mosim:editor", true);
+    const gfx = this.add.graphics().setDepth(-1e8).setData("daichi:editor", true);
     if (safe) {
       const [t, r, b, l] = safe;
       gfx.fillStyle(0xff5050, 0.08);
@@ -423,6 +423,6 @@ export class StageScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const p = pointToCanvas(cam, 0, 0);
     const [w, h] = this.screen;
-    this.mosim.ui.stageView({ w, h, x: p.x, y: p.y, zoom: cam.zoom });
+    this.daichi.ui.stageView({ w, h, x: p.x, y: p.y, zoom: cam.zoom });
   }
 }

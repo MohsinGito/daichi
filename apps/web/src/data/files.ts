@@ -1,4 +1,4 @@
-import type { JsonObject } from "@mosim/runtime";
+import type { JsonObject } from "@daichi/runtime";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import type { FileVersions } from "@/generated/FileVersions";
@@ -60,7 +60,7 @@ export function useJsonFiles(paths: string[]): Record<string, JsonObject> {
 
 /**
  * Re-reads open files whenever the core pushes a change, so previews follow edits made in an
- * editor, by an agent, or by Mosim itself. Mounted once in the shell.
+ * editor, by an agent, or by Daichi itself. Mounted once in the shell.
  */
 export function useFileRefresh() {
   const client = useQueryClient();

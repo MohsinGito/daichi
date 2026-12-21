@@ -1,10 +1,10 @@
-//! Every skill Mosim gives a game's agents, built in one place. [`crate::install`] writes them at
+//! Every skill Daichi gives a game's agents, built in one place. [`crate::install`] writes them at
 //! the start of each session, so what an agent loads is never older than the files behind it.
 //!
 //! Three kinds:
 //!
-//! - **Mosim's guides** (`mosim`, `mosim-content`…): how Mosim works, the same in every game.
-//! - **Tab skills** (`mosim-<section>`): each tab's formats and tools. A tab with a direction of
+//! - **Daichi's guides** (`daichi`, `daichi-content`…): how Daichi works, the same in every game.
+//! - **Tab skills** (`daichi-<section>`): each tab's formats and tools. A tab with a direction of
 //!   its own id (Animation, UI, Feel, Sound) carries that direction inside, so an agent loads one
 //!   skill for the area and gets both how it works and what this game decided.
 //! - **Direction skills** (`direction-<card>`): the other directions (Look, VFX, Writing, and any
@@ -17,7 +17,7 @@
 
 use std::fmt::Write as _;
 
-use mosim_project::Project;
+use daichi_project::Project;
 
 use crate::direction::{self, DirectionCard};
 use crate::recipes::{self, RecipeInfo};
@@ -41,35 +41,35 @@ const LATEST: usize = 6;
 /// Skills for any work, not one tab's: `(name, SKILL.md)`.
 const GUIDES: &[(&str, &str)] = &[
     (
-        "mosim",
+        "daichi",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/mosim-skill.md"
+            "/../../sections/daichi-skill.md"
         )),
     ),
     (
-        "mosim-content",
+        "daichi-content",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../sections/content-skill.md"
         )),
     ),
     (
-        "mosim-board",
+        "daichi-board",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../sections/board-skill.md"
         )),
     ),
     (
-        "mosim-mockups",
+        "daichi-mockups",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../sections/mockup-skill.md"
         )),
     ),
     (
-        "mosim-test",
+        "daichi-test",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../sections/test-skill.md"
@@ -77,7 +77,7 @@ const GUIDES: &[(&str, &str)] = &[
     ),
 ];
 
-/// Every skill for this game: the tabs', Mosim's guides, then one per direction no tab carries.
+/// Every skill for this game: the tabs', Daichi's guides, then one per direction no tab carries.
 #[must_use]
 pub fn all(project: &Project, registry: &Registry) -> Vec<Skill> {
     let cards = cards(project);
@@ -140,7 +140,7 @@ pub fn home<'a>(registry: &'a Registry, card: &str) -> Option<&'a Section> {
     registry.get(card).filter(|s| !s.skill.trim().is_empty())
 }
 
-/// The skill an agent loads for a direction: its tab's (`feel` → `mosim-feel`), or its own
+/// The skill an agent loads for a direction: its tab's (`feel` → `daichi-feel`), or its own
 /// (`look` → `direction-look`).
 #[must_use]
 pub fn skill_name(registry: &Registry, card: &str) -> String {
@@ -230,8 +230,8 @@ fn notes(card: &DirectionCard, recipes: &[&RecipeInfo], inside: bool) -> String 
     let h = if inside { "###" } else { "##" };
     let lower = card.title.to_lowercase();
     let mut out = format!(
-        "What the user decided about this game's {lower}. Mosim writes this {} at the start of every session from \
-         `{}` and the recipes in `.mosim/direction/recipes/{id}/`; change those, never this file.\n",
+        "What the user decided about this game's {lower}. Daichi writes this {} at the start of every session from \
+         `{}` and the recipes in `.daichi/direction/recipes/{id}/`; change those, never this file.\n",
         if inside { "part" } else { "file" },
         card.path,
     );
@@ -270,15 +270,15 @@ fn notes(card: &DirectionCard, recipes: &[&RecipeInfo], inside: bool) -> String 
     let _ = write!(
         out,
         "\n{h} Using it\n\n\
-         - `mosim recipe list {id}` shows each recipe with where the game uses it and what is older or not built yet; \
-         `mosim recipe show {id}/<recipe>` prints one step by step.\n\
-         - A recipe's board, `mosim board status recipe:{id}/<recipe>`, holds what the user brought and said for it: \
+         - `daichi recipe list {id}` shows each recipe with where the game uses it and what is older or not built yet; \
+         `daichi recipe show {id}/<recipe>` prints one step by step.\n\
+         - A recipe's board, `daichi board status recipe:{id}/<recipe>`, holds what the user brought and said for it: \
          the place to start.\n\
-         - `mosim show clip:<file>` has a reference clip's frames to compare with the game.\n\
+         - `daichi show clip:<file>` has a reference clip's frames to compare with the game.\n\
          - A file built from a recipe names it (`\"recipe\": \"{id}/<recipe>\"`, a layer made for a step \
-         `\"step\": \"<step id>\"`, steps done in plain code in `\"steps\"`), so Mosim can tell what was made from what.\n\
+         `\"step\": \"<step id>\"`, steps done in plain code in `\"steps\"`), so Daichi can tell what was made from what.\n\
          - When the user decides something new about the {lower}, write it where it lives (the recipe and a line in \
-         its `log`, or this card), so the next agent starts from it. `recipes.md` in the `mosim-game` skill says how.\n\
+         its `log`, or this card), so the next agent starts from it. `recipes.md` in the `daichi-game` skill says how.\n\
          - The long background: `{full}`.\n",
         full = card.full_path,
     );
@@ -373,7 +373,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -418,11 +418,15 @@ mod tests {
             own,
             ["direction-look", "direction-vfx", "direction-writing"]
         );
-        assert!(!names.contains(&"mosim-characters"));
-        assert_eq!(skill_name(&registry, "feel"), "mosim-feel");
+        assert!(!names.contains(&"daichi-characters"));
+        assert_eq!(skill_name(&registry, "feel"), "daichi-feel");
         assert_eq!(skill_name(&registry, "look"), "direction-look");
 
-        let feel = &skills.iter().find(|s| s.name == "mosim-feel").unwrap().text;
+        let feel = &skills
+            .iter()
+            .find(|s| s.name == "daichi-feel")
+            .unwrap()
+            .text;
         let head = feel
             .lines()
             .find(|l| l.starts_with("description:"))
@@ -439,7 +443,7 @@ mod tests {
         assert!(!feel.contains("Measured the ring"));
         let animation = &skills
             .iter()
-            .find(|s| s.name == "mosim-animation")
+            .find(|s| s.name == "daichi-animation")
             .unwrap()
             .text;
         assert!(animation.contains("## This game's animation direction"));

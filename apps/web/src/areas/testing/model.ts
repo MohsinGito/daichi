@@ -16,7 +16,7 @@ export function parseRoute(path: readonly string[]): TestingRoute {
 export const runPath = (run: string) => ["run", run];
 
 /** A run's folder (`run.md`, `tests/`, `found/`, `fixes/`), project-relative. */
-export const runDir = (run: string) => `.mosim/tests/${run}`;
+export const runDir = (run: string) => `.daichi/tests/${run}`;
 
 /** The session is working now (it can still change on its own). */
 export const isActive = (s: Pick<TestSession, "status"> | undefined) =>
@@ -224,7 +224,7 @@ export function runDay(id: string, now = new Date()): string {
 /** The most agents that play (or fix) at a time. */
 export const MAX_PARALLEL = 10;
 
-const PARALLEL = { play: "mosim.testing.parallel", fix: "mosim.testing.fixParallel" };
+const PARALLEL = { play: "daichi.testing.parallel", fix: "daichi.testing.fixParallel" };
 
 /** How many play (or fix) at a time, as the user last set it (1 to 10; until they set it, 2 play and 1 fixes). */
 export function savedParallel(job: "play" | "fix"): number {

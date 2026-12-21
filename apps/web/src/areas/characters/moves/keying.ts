@@ -18,7 +18,7 @@ import {
   timeOfFrame,
   withKind,
   wrapDeg,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 
 /**
  * Keying a joint at a frame (doc 19, Animate): pick a part, turn, move, size or shear it, and the move

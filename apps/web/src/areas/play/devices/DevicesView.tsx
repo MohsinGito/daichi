@@ -1,4 +1,4 @@
-import type { LintIssue, TreeNode } from "@mosim/runtime";
+import type { LintIssue, TreeNode } from "@daichi/runtime";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
@@ -213,7 +213,7 @@ function DeviceCell({
   playing,
 }: {
   device: Device;
-  /** Its entry in the project's device list, dragged into Ask Mosim by its name. */
+  /** Its entry in the project's device list, dragged into Ask Daichi by its name. */
   drag: string | undefined;
   devUrl: string | null;
   projectId: string;

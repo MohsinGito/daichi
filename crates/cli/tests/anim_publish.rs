@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use mosim_engine::{anim, game_rig};
-use mosim_project::{Project, init};
+use daichi_engine::{anim, game_rig};
+use daichi_project::{Project, init};
 use serde_json::{Value, json};
 
 const WRAPPER: &str = r#"#!/bin/sh
@@ -32,7 +32,7 @@ fn setup(dir: &Path) -> Project {
     let project = init::init(dir, init::InitOptions::default()).unwrap();
     anim::create(&project, "wren", "blob", None, None).unwrap();
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wren");
-    let dest = dir.join(".mosim/characters/wren");
+    let dest = dir.join(".daichi/characters/wren");
     std::fs::create_dir_all(dest.join("parts")).unwrap();
     for file in ["body.json", "parts/body.png", "parts/face.png"] {
         std::fs::copy(src.join(file), dest.join(file)).unwrap();
@@ -53,7 +53,7 @@ fn set_length(project: &Project, length: u32) {
 fn start(root: &Path, node: &Path) -> Child {
     let mut paths = vec![root.to_owned()];
     paths.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap()));
-    Command::new(env!("CARGO_BIN_EXE_mosim"))
+    Command::new(env!("CARGO_BIN_EXE_daichi"))
         .args(["anim", "bake", "wren", "--json", "-C"])
         .arg(root)
         .env("REAL_NODE", node)
@@ -103,9 +103,9 @@ fn late_edit_cannot_stamp_a_stale_move_as_current() {
     std::fs::write(root.join("release"), "").unwrap();
     let report = finish(child);
     let file = root.join(report["path"].as_str().unwrap());
-    let rig: Value = mosim_project::fsutil::read_json(&file).unwrap();
+    let rig: Value = daichi_project::fsutil::read_json(&file).unwrap();
     assert_eq!(
-        rig["mosim"]["source"],
+        rig["daichi"]["source"],
         game_rig::source_fingerprint(&project, "wren")
     );
     assert_eq!(rig["moves"]["idle"]["length"], 3.3333);
@@ -120,14 +120,14 @@ fn an_edit_reverted_while_node_reads_cannot_mix_revisions() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let project = setup(root);
-    let idle = root.join(".mosim/characters/wren/moves/idle.move.json");
+    let idle = root.join(".daichi/characters/wren/moves/idle.move.json");
     std::fs::copy(&idle, root.join("original")).unwrap();
     set_length(&project, 100);
     std::fs::copy(&idle, root.join("transient")).unwrap();
     std::fs::copy(root.join("original"), idle).unwrap();
     let during = WRAPPER.replace(
         r#""$REAL_NODE" "$@""#,
-        r#"idle="$GATE/.mosim/characters/wren/moves/idle.move.json"
+        r#"idle="$GATE/.daichi/characters/wren/moves/idle.move.json"
 cp "$GATE/transient" "$idle"
 "$REAL_NODE" "$@"
 cp "$GATE/original" "$idle""#,
@@ -136,7 +136,7 @@ cp "$GATE/original" "$idle""#,
     std::fs::write(root.join("release"), "").unwrap();
     let result = finish(start(root, &node));
     let path = root.join(result["path"].as_str().unwrap());
-    let rig: Value = mosim_project::fsutil::read_json(&path).unwrap();
+    let rig: Value = daichi_project::fsutil::read_json(&path).unwrap();
     assert_eq!(rig["moves"]["idle"]["length"], 2.6667);
     assert_eq!(
         game_rig::compare(&project, "wren", &path),
@@ -187,8 +187,8 @@ fn worker_failure_keeps_last_game_copy_and_releases_writer() {
     let damaged = WRAPPER.replace(
         r#""$REAL_NODE" "$@""#,
         r#""$REAL_NODE" "$@"
-for draft in "$GATE"/src/characters/.rig-*.mosim-tmp; do
-  printf '%s' '{"atlas":"@mosim-atlas@",' > "$draft"
+for draft in "$GATE"/src/characters/.rig-*.daichi-tmp; do
+  printf '%s' '{"atlas":"@daichi-atlas@",' > "$draft"
 done"#,
     );
     std::fs::write(&worker, damaged).unwrap();
@@ -199,7 +199,7 @@ done"#,
         std::fs::read_dir(path.parent().unwrap())
             .unwrap()
             .flatten()
-            .all(|e| !e.file_name().to_string_lossy().ends_with(".mosim-tmp"))
+            .all(|e| !e.file_name().to_string_lossy().ends_with(".daichi-tmp"))
     );
     std::fs::write(worker, WRAPPER).unwrap();
     finish(start(root, &node));
@@ -225,17 +225,17 @@ fn unrelated_projects_do_not_wait_for_the_same_character() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn watcher_and_two_cli_bakes_converge_on_last_edit() {
-    use mosim_core::{Config, daemon::Daemon, rpc::Request};
+    use daichi_core::{Config, daemon::Daemon, rpc::Request};
     let Some(node) = node() else { return };
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("game");
     std::fs::create_dir(&root).unwrap();
     let project = setup(&root);
-    mosim_engine::characters::register(&project, "wren").unwrap();
+    daichi_engine::characters::register(&project, "wren").unwrap();
     let rig = game_rig::path(&project, "wren");
     let data = dir.path().join("data");
     let daemon = Daemon::new(
-        Config::from_lookup(|key| (key == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|key| (key == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap(),
     );
     let open: Request =
@@ -249,7 +249,7 @@ async fn watcher_and_two_cli_bakes_converge_on_last_edit() {
     }
     // Hold the writer past the watcher debounce. Readers still see the old complete rig.
     tokio::time::sleep(Duration::from_millis(2100)).await;
-    let read = || -> Value { mosim_project::fsutil::read_json(&rig).unwrap() };
+    let read = || -> Value { daichi_project::fsutil::read_json(&rig).unwrap() };
     assert_eq!(read()["moves"]["idle"]["length"], 2.6667);
     std::fs::write(root.join("release"), "").unwrap();
     let building = tokio::task::spawn_blocking(move || (finish(first), finish(second)));

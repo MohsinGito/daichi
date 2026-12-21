@@ -2,7 +2,7 @@
  * Genre profiles (doc 20, C7): what a game's characters need, as data. A profile names the
  * template, facings, the action set and feel targets ("strike 2–5 frames", "land squash ≥ 3");
  * the lint reads the targets. Built-in profiles live in `crates/engine/library/profiles/`; a
- * project's own is `.mosim/characters/profile.json` (Intake fills it from a reference game:
+ * project's own is `.daichi/characters/profile.json` (Intake fills it from a reference game:
  * structure and numbers only, never its art or keys). A new genre is a new file, not new code.
  */
 

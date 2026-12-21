@@ -1,4 +1,4 @@
-import { Rig } from "@mosim/runtime/rig";
+import { Rig } from "@daichi/runtime/rig";
 import { useEffect, useMemo, useRef } from "react";
 import { useProjectId } from "@/data/project";
 import { Button, Spinner } from "@/kit";
@@ -115,7 +115,7 @@ function StandingStill({ kit }: { kit: BodyKit }) {
     const master = anim?.scene?.reference ?? "master.png";
     return project ? (
       <img
-        src={fileUrl(project, `.mosim/characters/${kit.id}/${master}`)}
+        src={fileUrl(project, `.daichi/characters/${kit.id}/${master}`)}
         alt=""
         draggable={false}
         onError={(e) => {

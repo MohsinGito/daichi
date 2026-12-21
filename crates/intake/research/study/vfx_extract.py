@@ -1,6 +1,6 @@
 """VFX: ParticleSystem settings for every prefab that has particles (0 tokens).
 
-usage: ~/.mosim/research-venv/bin/python -I tools/vfx_extract.py <REF>
+usage: ~/.daichi/research-venv/bin/python -I tools/vfx_extract.py <REF>
 ParticleSystem / ParticleSystemRenderer / Material are Unity built-in types, read with UnityPy's type trees for 2022.3.
 Fields that fail to parse are recorded as {"error": ...}; nothing is guessed.
 writes vfx/<bundle-short>/<prefab>.json (per effect prefab: systems with timing, emission, look, renderer, textures)

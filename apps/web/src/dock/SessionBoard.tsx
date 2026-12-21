@@ -7,7 +7,7 @@ import { useDock } from "./store";
 const BOARD_W = 640;
 
 /**
- * A session's board (`.mosim/boards/<id>/`), shown in the dock in place of its terminal: the same
+ * A session's board (`.daichi/boards/<id>/`), shown in the dock in place of its terminal: the same
  * board as every other, shared with this session's agent (what's typed on it is a reply in the
  * session). In and out of full screen, what's on it comes back into view.
  */

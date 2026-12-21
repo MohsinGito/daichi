@@ -1,6 +1,6 @@
 /**
  * X-ray (doc 19, engine split): what a posed rig is made of, as plain lines in world space (rig space,
- * y up), for editors, contact sheets and `mosim show move:… --xray`: joints, picture boxes, mesh
+ * y up), for editors, contact sheets and `daichi show move:… --xray`: joints, picture boxes, mesh
  * outlines and triangles, hit boxes, paths, points and masks. Draw it with `drawXray` (software)
  * or any line renderer.
  */

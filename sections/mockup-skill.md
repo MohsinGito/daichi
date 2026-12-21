@@ -1,5 +1,5 @@
 ---
-name: mosim-mockups
+name: daichi-mockups
 description: Load to make a mockup or a storyboard: a screen or a moment of the game, made to look at and talk about before it's built (a release's plan board, a session's board, pre-production).
 ---
 
@@ -7,13 +7,13 @@ description: Load to make a mockup or a storyboard: a screen or a moment of the 
 
 A mockup shows the user one screen or one moment of their game, so they can see the idea and change it before
 anyone builds it. It's for looking at and talking about, never shipped. A **storyboard** is a moment told as panels
-in the order the player lives through them: a `storyboard` board item (the `mosim-board` skill), with a mockup,
+in the order the player lives through them: a `storyboard` board item (the `daichi-board` skill), with a mockup,
 picture or nothing yet as each panel's picture.
 
 ## Paint the whole screen
 
 Make most mockups as one finished picture of the whole screen or moment. Use the game's art and Look as
-references. Follow your brief and `mosim-art` to generate it here or have a separate art agent paint it.
+references. Follow your brief and `daichi-art` to generate it here or have a separate art agent paint it.
 Put the picture on the board and wrap it in an
 HTML mockup only when it needs to move or carry a choice (paint the picture, then lay the clickable parts over it).
 If image generation is unavailable or fails, use the ways below.
@@ -31,12 +31,12 @@ the right look. They suit a session's board, where an idea is still being though
 | Moving characters, platformers, arcade games | HTML Canvas + JavaScript |
 | A wireframe, a flow or loop diagram, a map of screens, a small chart | SVG, plain shapes and few words |
 
-## How Mosim shows it
+## How Daichi shows it
 
 - One file per mockup: `.html` (HTML, CSS, JavaScript, Canvas) or `.svg`. Everything is inside the file:
-  styles, scripts, drawings, pictures as `data:` URLs. Mosim shows it in a closed frame with no network,
+  styles, scripts, drawings, pictures as `data:` URLs. Daichi shows it in a closed frame with no network,
   so anything loaded from outside (fonts, CDNs, images by URL, `fetch`) doesn't appear.
-- Make it at the game's size (`.mosim/project.json` `devices`, else portrait 390×844) and give the board item that
+- Make it at the game's size (`.daichi/project.json` `devices`, else portrait 390×844) and give the board item that
   `size`. It should fill that size without scrollbars.
 - Moving mockups loop on their own; they get no game input. On a task's plan page the user can tap an HTML
   mockup, and its own buttons and scripts work there: a flow they can tap through (open the popup, claim the
@@ -49,14 +49,14 @@ A mockup should look like the user's game, so they react to the idea and not to 
 of these that works:
 
 1. **A generated picture** of the finished screen or moment, as above.
-2. **The game's real art** from its assets, the Art tab or the Look in `.mosim/direction/look/`.
+2. **The game's real art** from its assets, the Art tab or the Look in `.daichi/direction/look/`.
 3. **Drawn stand-ins**: shapes, colour and type in the game's palette and fonts when even those are open.
 
 When you hand the board over, say in a line which you used and why if you needed a fallback.
 
 ## Start from the game's Look and UI
 
-The game's look lives in its Look and UI directions: load the `direction-look` skill and the UI direction at the end of `mosim-ui` before
+The game's look lives in its Look and UI directions: load the `direction-look` skill and the UI direction at the end of `daichi-ui` before
 a mockup, so every mockup looks like the game and like each other (their recipes say how buttons, panels,
 monsters and places look, with pictures marked "this is it").
 
@@ -69,11 +69,11 @@ exactly that part. The note reaches you naming the element (its CSS path and wor
 and an `id` are easier for both of you to talk about.
 
 When a choice is easier to show than to ask, put it in the mockup: wrap the options in an element with
-`data-mosim-ask="<the question>"` and mark each option with `data-mosim-answer="<answer>"` (add
-`data-mosim-many` to allow more than one). Mosim keeps the user's pick: picked options get `data-picked`
-(style it so the pick shows), and `mosim board status` lists it on the item (`picked for "…": …`).
+`data-daichi-ask="<the question>"` and mark each option with `data-daichi-answer="<answer>"` (add
+`data-daichi-many` to allow more than one). Daichi keeps the user's pick: picked options get `data-picked`
+(style it so the pick shows), and `daichi board status` lists it on the item (`picked for "…": …`).
 
 ## See your work
 
-`mosim show board:<board>/<item>` draws a board's mockup to a PNG, so you can look at it the way the user
+`daichi show board:<board>/<item>` draws a board's mockup to a PNG, so you can look at it the way the user
 will.

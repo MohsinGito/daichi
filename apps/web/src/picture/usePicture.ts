@@ -81,7 +81,7 @@ export function usePicture(project: string | null, image: string | undefined): P
     return next;
   }, []);
 
-  // Someone else changed the picture (an agent's `mosim pic`, an AI job landing): open it again.
+  // Someone else changed the picture (an agent's `daichi pic`, an AI job landing): open it again.
   const activity = useTopic<PicActivity>(project ? topics.part(project, "pictures") : null);
   const theirs = state ? activity?.revs[state.image] : undefined;
   const mine = state?.rev;

@@ -5,7 +5,7 @@ import {
   labelText,
   pct,
   pickTraces,
-} from "@mosim/runtime/retention";
+} from "@daichi/runtime/retention";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";

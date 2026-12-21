@@ -5,7 +5,7 @@ import type { PlayWay } from "./PlayWay";
  * Who plays (Settings · Agent › Player). The model fields are Midscene's: any OpenAI-style
  * address, the model's name there, and its family (`qwen3.6`, `gemini`, `gpt-5`…). Its key is
  * the `play` key. Direct plays with that model; Agent uses it, when set, to aim taps described
- * in words (`mosim device tap <device> "the red X"`).
+ * in words (`daichi device tap <device> "the red X"`).
  */
 export type Play = { way: PlayWay, 
 /**

@@ -1,4 +1,4 @@
-//! Values the user set by hand (plan doc 25 Part D), remembered in `.mosim/hand-edits.json`. The
+//! Values the user set by hand (plan doc 25 Part D), remembered in `.daichi/hand-edits.json`. The
 //! file is committed: a hand-set value is a decision about the game.
 //!
 //! - A hand edit to code (a literal at a site) or content (a value at a JSON pointer) is noted
@@ -10,14 +10,14 @@
 
 use std::path::Path;
 
-use mosim_index::Lang;
-use mosim_index::sites::{self, CodeMap, EditSite, ValueKind};
-use mosim_project::fsutil;
+use daichi_index::Lang;
+use daichi_index::sites::{self, CodeMap, EditSite, ValueKind};
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-/// The file, under `.mosim/`.
+/// The file, under `.daichi/`.
 pub const FILE: &str = "hand-edits.json";
 
 /// What a running session wrote over a hand-set value.
@@ -50,7 +50,7 @@ pub struct HandEdit {
     /// `code` or `content`.
     #[ts(optional = false)]
     pub kind: String,
-    /// Relative to the project root (`src/scenes/Level.ts`, `.mosim/content/actors/hero.actor.json`).
+    /// Relative to the project root (`src/scenes/Level.ts`, `.daichi/content/actors/hero.actor.json`).
     #[ts(optional = false)]
     pub file: String,
     /// Code: the site as the game reports it (`src/scenes/Level.ts:2:14`), kept current as
@@ -81,7 +81,7 @@ pub struct HandEdit {
     pub agent: Option<AgentChange>,
 }
 
-/// `.mosim/hand-edits.json`, and topic `project/<id>/hand`.
+/// `.daichi/hand-edits.json`, and topic `project/<id>/hand`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct HandEdits {
@@ -116,7 +116,7 @@ pub struct Who {
 }
 
 fn path(root: &Path) -> std::path::PathBuf {
-    root.join(".mosim").join(FILE)
+    root.join(".daichi").join(FILE)
 }
 
 #[must_use]
@@ -204,7 +204,7 @@ impl HandEdit {
             Some(prop) => format!("{} {prop}", self.place()),
             None => self.what(),
         };
-        mosim_engine::prompts::hand_edit::notice(&what, &show(&self.was), &show(&self.value))
+        daichi_engine::prompts::hand_edit::notice(&what, &show(&self.was), &show(&self.value))
     }
 
     /// The Review line: `dino x 700→500`.
@@ -223,7 +223,7 @@ impl HandEdit {
 fn new_id(file: &str, key: &str) -> String {
     // FNV-1a over the place and the time: unique enough per project, stable once written.
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in format!("{file}#{key}#{}", mosim_engine::util::now_ms()).bytes() {
+    for byte in format!("{file}#{key}#{}", daichi_engine::util::now_ms()).bytes() {
         hash ^= u64::from(byte);
         hash = hash.wrapping_mul(0x0100_0000_01b3);
     }
@@ -238,7 +238,7 @@ fn upsert(
     make: impl FnOnce() -> HandEdit,
     value: Value,
 ) -> Option<HandEdit> {
-    let now = mosim_engine::util::now_ms();
+    let now = daichi_engine::util::now_ms();
     if let Some(i) = list.edits.iter().position(matches) {
         let e = &mut list.edits[i];
         if same(&e.was, &value) {
@@ -289,7 +289,7 @@ pub fn note_code(
                 pointer: None,
                 was: was.clone(),
                 value: value.clone(),
-                at: mosim_engine::util::now_ms(),
+                at: daichi_engine::util::now_ms(),
                 agent: None,
             },
             value.clone(),
@@ -330,7 +330,7 @@ pub fn note_content(root: &Path, file: &str, changes: &[(String, Value, Value)])
                 pointer: Some(pointer.clone()),
                 was: was.clone(),
                 value: value.clone(),
-                at: mosim_engine::util::now_ms(),
+                at: daichi_engine::util::now_ms(),
                 agent: None,
             },
             value.clone(),
@@ -423,7 +423,7 @@ pub fn brief_lines(root: &Path, files: &[String]) -> String {
             None => format!("- {} = {}", e.what(), show(&e.value)),
         })
         .collect();
-    mosim_engine::prompts::hand_edit::brief_lines(&lines)
+    daichi_engine::prompts::hand_edit::brief_lines(&lines)
 }
 
 /// Whether any hand-set value lives in `file` (relative to the root).
@@ -449,7 +449,7 @@ pub fn observe(
     }
     let mut changed = false;
     let mut conflicts = Vec::new();
-    let now_ms = mosim_engine::util::now_ms();
+    let now_ms = daichi_engine::util::now_ms();
     list.edits.retain_mut(|e| {
         if e.file != file {
             return true;
@@ -518,7 +518,7 @@ pub fn keep_agents(root: &Path, id: &str) -> Result<(), String> {
     match agent.value {
         Some(v) if !same(&v, &list.edits[i].was) => {
             list.edits[i].value = v;
-            list.edits[i].at = mosim_engine::util::now_ms();
+            list.edits[i].at = daichi_engine::util::now_ms();
         }
         _ => {
             list.edits.remove(i);
@@ -545,7 +545,7 @@ pub fn kept_mine(root: &Path, id: &str) {
     let mut list = load(root);
     if let Some(e) = list.edits.iter_mut().find(|e| e.id == id) {
         e.agent = None;
-        e.at = mosim_engine::util::now_ms();
+        e.at = daichi_engine::util::now_ms();
         save(root, &list);
     }
 }

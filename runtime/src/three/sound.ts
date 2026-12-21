@@ -1,11 +1,11 @@
 /**
- * Plays sound events (`.mosim/content/audio/events.json`) with Web Audio: no engine needed. Picks the clip
+ * Plays sound events (`.daichi/content/audio/events.json`) with Web Audio: no engine needed. Picks the clip
  * (pitch range, cooldown, bus volume) through the core's `SoundEvents`, loads and decodes it on
  * first use, ducks buses, and cross-fades music. The context starts on the first user gesture.
  */
 import type { SoundPlay } from "../core/audio";
 import { audioUrl } from "../core/content";
-import type { MosimRuntime } from "../core/runtime";
+import type { DaichiRuntime } from "../core/runtime";
 
 export class SoundPlayer {
   private ctx: AudioContext | undefined;
@@ -17,7 +17,7 @@ export class SoundPlayer {
     | undefined;
   private muted = false;
 
-  constructor(private readonly runtime: MosimRuntime) {
+  constructor(private readonly runtime: DaichiRuntime) {
     if (typeof window === "undefined") return;
     const unlock = () => {
       void this.context()?.resume();
@@ -63,7 +63,7 @@ export class SoundPlayer {
         .then((data) => (this.context() as AudioContext).decodeAudioData(data))
         .catch((err: unknown) => {
           console.warn(
-            `[mosim] could not load sound ${clip} (${url}): ${err instanceof Error ? err.message : String(err)}`,
+            `[daichi] could not load sound ${clip} (${url}): ${err instanceof Error ? err.message : String(err)}`,
           );
           return undefined;
         });
@@ -72,14 +72,14 @@ export class SoundPlayer {
     return p;
   }
 
-  /** Mutes everything (Mosim's mute button). */
+  /** Mutes everything (Daichi's mute button). */
   mute(muted: boolean): void {
     this.muted = muted;
     if (this.master && this.ctx)
       this.master.gain.setValueAtTime(muted ? 0 : 1, this.ctx.currentTime);
   }
 
-  /** Plays a one-shot sound event. Unknown events warn in dev (and show in Mosim's checks). */
+  /** Plays a one-shot sound event. Unknown events warn in dev (and show in Daichi's checks). */
   play(id: string): void {
     if (!this.runtime.sounds.has(id)) {
       this.runtime.warn(`no sound event "${id}" in audio/events.json`);

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/plan-board.json",
-  "title": "Mosim board item",
-  "description": "One item on a board: .mosim/releases/<id>/plan/items/<item>.json (a release's plan board) or .mosim/boards/<session>/items/<item>.json (a session's board). The file's name is the item's id. Where it sits is in positions.json, written by the UI only. The other board files are in $defs.",
+  "$id": "https://daichi.dev/schema/plan-board.json",
+  "title": "Daichi board item",
+  "description": "One item on a board: .daichi/releases/<id>/plan/items/<item>.json (a release's plan board) or .daichi/boards/<session>/items/<item>.json (a session's board). The file's name is the item's id. Where it sits is in positions.json, written by the UI only. The other board files are in $defs.",
   "$ref": "#/$defs/item",
   "$defs": {
     "id": {
@@ -52,12 +52,12 @@
         },
         "card": {
           "enum": ["show", "steps", "made"],
-          "description": "Cards: which kind. Mosim draws it from `of` each time."
+          "description": "Cards: which kind. Daichi draws it from `of` each time."
         },
         "of": {
           "type": "string",
           "pattern": "^[a-z]+:[^\\s]+$",
-          "description": "Cards: what it shows (moment:fight.hit, recipe:feel/run-attack, anything `mosim show` takes)."
+          "description": "Cards: what it shows (moment:fight.hit, recipe:feel/run-attack, anything `daichi show` takes)."
         },
         "beside": {
           "type": "string",
@@ -78,11 +78,11 @@
         },
         "answer": {
           "type": "string",
-          "description": "Questions: what the user answered. Compares: the title of the option they picked (written by Mosim)."
+          "description": "Questions: what the user answered. Compares: the title of the option they picked (written by Daichi)."
         },
         "panels": {
           "type": "array",
-          "description": "Storyboards: the moments in order, each a panel. Mosim lays them out and draws them.",
+          "description": "Storyboards: the moments in order, each a panel. Daichi lays them out and draws them.",
           "items": {
             "type": "object",
             "required": ["title"],
@@ -110,7 +110,7 @@
               },
               "mark": {
                 "enum": ["this", "not"],
-                "description": "The user's verdict on this panel (written by Mosim)."
+                "description": "The user's verdict on this panel (written by Daichi)."
               }
             },
             "additionalProperties": false
@@ -163,7 +163,7 @@
               "theirs": {
                 "type": "array",
                 "items": { "type": "string" },
-                "description": "The measures whose score the user set on the map (written by Mosim)."
+                "description": "The measures whose score the user set on the map (written by Daichi)."
               }
             },
             "additionalProperties": false
@@ -172,7 +172,7 @@
         "picked": {
           "type": "object",
           "additionalProperties": { "type": "array", "items": { "type": "string" } },
-          "description": "Mockups: what the user picked in its choices (data-mosim-ask -> picked answers). Written by Mosim."
+          "description": "Mockups: what the user picked in its choices (data-daichi-ask -> picked answers). Written by Daichi."
         },
         "from": { "$ref": "#/$defs/id", "description": "Arrows: where it starts." },
         "to": { "$ref": "#/$defs/id", "description": "Arrows: where it ends." },
@@ -230,7 +230,7 @@
     },
     "positions": {
       "type": "object",
-      "description": "positions.json: item id → [x, y] (written by the UI, and by `mosim board place`).",
+      "description": "positions.json: item id → [x, y] (written by the UI, and by `daichi board place`).",
       "propertyNames": { "$ref": "#/$defs/id" },
       "additionalProperties": {
         "type": "array",
@@ -241,7 +241,7 @@
     },
     "planned": {
       "type": "object",
-      "description": "planned.json: item id → hash of the item when tasks were last made from the board (written by Mosim).",
+      "description": "planned.json: item id → hash of the item when tasks were last made from the board (written by Daichi).",
       "propertyNames": { "$ref": "#/$defs/id" },
       "additionalProperties": { "type": "string", "minLength": 1 }
     },

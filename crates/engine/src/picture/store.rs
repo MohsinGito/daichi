@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
@@ -53,11 +53,11 @@ struct History {
     rev: u64,
     undo: Vec<Step>,
     redo: Vec<Step>,
-    /// Unused blobs were cleared since Mosim started.
+    /// Unused blobs were cleared since Daichi started.
     swept: bool,
 }
 
-/// Undo histories by document file, kept while Mosim runs. The lock also keeps one picture's
+/// Undo histories by document file, kept while Daichi runs. The lock also keeps one picture's
 /// changes in order.
 fn histories() -> &'static Mutex<HashMap<PathBuf, History>> {
     static H: OnceLock<Mutex<HashMap<PathBuf, History>>> = OnceLock::new();
@@ -120,7 +120,7 @@ pub(super) fn blob_dir(file: &Path) -> PathBuf {
 }
 
 pub(super) fn target(project: &Project, image: &str) -> Result<(Target, PathBuf)> {
-    if let Some(rest) = image.strip_prefix(".mosim/art/") {
+    if let Some(rest) = image.strip_prefix(".daichi/art/") {
         let id = art::id_of(project, rest)
             .ok_or_else(|| Error::NotFound(format!("art request for {image}")))?;
         let id = id.as_str();
@@ -143,7 +143,7 @@ pub(super) fn target(project: &Project, image: &str) -> Result<(Target, PathBuf)
             file,
         ));
     }
-    if let Some(rest) = image.strip_prefix(".mosim/characters/") {
+    if let Some(rest) = image.strip_prefix(".daichi/characters/") {
         let id = rest.split('/').next().unwrap_or_default();
         let file = project.resolve(image)?;
         if !crate::scene::path(project, id)
@@ -157,7 +157,7 @@ pub(super) fn target(project: &Project, image: &str) -> Result<(Target, PathBuf)
         }
         return Ok((Target::Piece { id: id.to_owned() }, file));
     }
-    if !image.starts_with(".mosim/") {
+    if !image.starts_with(".daichi/") {
         let file = project.resolve(image)?;
         if crate::studio::kind_of(&file) != Some("image") || !file.is_file() {
             return Err(bad(format!("{image} isn't a picture")));
@@ -230,7 +230,7 @@ fn state(
     .seen(project)
 }
 
-/// The last change number of every picture opened or changed since Mosim started, by
+/// The last change number of every picture opened or changed since Daichi started, by
 /// project root and picture, so an open editor knows when someone else (an agent, an AI job)
 /// changed its picture.
 fn seen_revs() -> &'static Mutex<HashMap<PathBuf, std::collections::BTreeMap<String, u64>>> {
@@ -251,7 +251,7 @@ impl PicState {
     }
 }
 
-/// Every picture's change number (see [`PicState::rev`]) since Mosim started.
+/// Every picture's change number (see [`PicState::rev`]) since Daichi started.
 #[must_use]
 pub fn revs(project: &Project) -> std::collections::BTreeMap<String, u64> {
     seen_revs()
@@ -452,7 +452,7 @@ fn keep_originals(
             String::clone(b)
         } else {
             let path = project.resolve(src)?;
-            let bytes = std::fs::read(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+            let bytes = std::fs::read(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
             let b = format!("blob:{}", put(&dir, &bytes)?);
             moved.insert(src.clone(), b.clone());
             b
@@ -531,7 +531,7 @@ pub fn save(
         (Target::Studio, n) => crate::studio::save_picture(project, image, png, n)?,
         (Target::Piece { id }, Some(piece)) => {
             let rel = crate::scene::save_piece_image(project, id, piece, png)?;
-            format!(".mosim/characters/{id}/{rel}")
+            format!(".daichi/characters/{id}/{rel}")
         }
         (Target::Piece { .. } | Target::View, _) => {
             return Err(bad(format!("{image} can't be saved here")));
@@ -556,7 +556,7 @@ pub fn save(
     let (from, into) = (blob_dir(&file), blob_dir(&to));
     for hash in doc.blobs() {
         let src = from.join(format!("{hash}.blob"));
-        let bytes = std::fs::read(&src).map_err(|e| mosim_project::Error::io(&src, e))?;
+        let bytes = std::fs::read(&src).map_err(|e| daichi_project::Error::io(&src, e))?;
         fsutil::write_atomic(&into.join(format!("{hash}.blob")), &bytes)?;
     }
     fsutil::write_json(&new_doc, &doc)?;
@@ -647,14 +647,14 @@ fn made_by(exports: &Path) -> std::collections::BTreeMap<String, String> {
     fsutil::read_json(&exports.join(MADE_BY)).unwrap_or_default()
 }
 
-/// Deletes a design's work (`.mosim/studio/<work>/`): every picture in it, their layered
+/// Deletes a design's work (`.daichi/studio/<work>/`): every picture in it, their layered
 /// documents, pixels and history, and the files they exported to Studio's exports. Exports made
-/// before Mosim recorded their picture go when their name starts with one of the work's
+/// before Daichi recorded their picture go when their name starts with one of the work's
 /// pictures' names and no other picture in Studio has that name.
 pub fn delete_work(project: &Project, work: &str) -> Result<()> {
     let studio = crate::studio::studio_dir(project);
     let dir = studio.join(work);
-    if !mosim_project::content::is_valid_id(work)
+    if !daichi_project::content::is_valid_id(work)
         || crate::studio::read(project, work).kind != "design"
         || !dir.join("studio.json").is_file()
     {
@@ -850,7 +850,7 @@ pub enum NewPage<'a> {
     Copy { image: &'a str },
 }
 
-/// Adds another picture to a design's work (`.mosim/studio/<work>/`), like a new tab in a
+/// Adds another picture to a design's work (`.daichi/studio/<work>/`), like a new tab in a
 /// picture editor: a set of store screenshots is one work with a picture per screen. Each has
 /// its own layers, undo and exports. Named `name` (default the work's first picture's name,
 /// numbered). Answers the new picture's state.
@@ -860,7 +860,7 @@ pub fn add(
     page: &NewPage<'_>,
     name: Option<&str>,
 ) -> Result<PicState> {
-    if !mosim_project::content::is_valid_id(work) || work == EXPORTS {
+    if !daichi_project::content::is_valid_id(work) || work == EXPORTS {
         return Err(bad(format!("{work:?} isn't a design's work")));
     }
     let dir = crate::studio::studio_dir(project).join(work);

@@ -1,5 +1,5 @@
-//! A rigged character's scene (doc 19, Parts): `.mosim/characters/<id>/scene.json`, its pieces
-//! placed over the master painting, shared by the agent (`mosim anim scene|plan|assemble|…`) and the
+//! A rigged character's scene (doc 19, Parts): `.daichi/characters/<id>/scene.json`, its pieces
+//! placed over the master painting, shared by the agent (`daichi anim scene|plan|assemble|…`) and the
 //! Animation tab's Scene editor. The agent plans the pieces (name, joint, outline, z order), gets
 //! each drawn whole and places it (`image`, `x`, `y`, `scale`, `rotate`); the user moves, sizes,
 //! orders and comments; open comments are the agent's next requests. Applying a scene
@@ -10,7 +10,7 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -311,7 +311,7 @@ pub fn read(project: &Project, id: &str) -> Result<Option<Scene>> {
 fn need(project: &Project, id: &str) -> Result<Scene> {
     read(project, id)?.ok_or_else(|| {
         Error::NotFound(format!(
-            "scene for {id} (write .mosim/characters/{id}/scene.json with the piece plan)"
+            "scene for {id} (write .daichi/characters/{id}/scene.json with the piece plan)"
         ))
     })
 }
@@ -579,7 +579,7 @@ fn fmt(v: f64) -> String {
     }
 }
 
-/// `mosim anim scene <char>`: the scene in short lines, back to front, then the open comments.
+/// `daichi anim scene <char>`: the scene in short lines, back to front, then the open comments.
 #[allow(clippy::too_many_lines)]
 pub fn text(project: &Project, id: &str) -> Result<String> {
     let scene = need(project, id)?;

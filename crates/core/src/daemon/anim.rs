@@ -8,13 +8,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
-use mosim_engine::anim::{self, AnimState, Library, ReferenceRig};
-use mosim_engine::anim_tool::{self};
-use mosim_engine::characters::{self, CharacterEntry};
-use mosim_engine::demos::{self, Demo};
-use mosim_engine::scene::{self, Scene};
-use mosim_index::Usage;
-use mosim_project::fsutil;
+use daichi_engine::anim::{self, AnimState, Library, ReferenceRig};
+use daichi_engine::anim_tool::{self};
+use daichi_engine::characters::{self, CharacterEntry};
+use daichi_engine::demos::{self, Demo};
+use daichi_engine::scene::{self, Scene};
+use daichi_index::Usage;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -45,7 +45,7 @@ pub struct AnimFromArtParams {
     pub project: String,
     /// The character to animate it as (made when new).
     pub id: String,
-    /// Project path of the picture (`.mosim/art/<id>/results/v2/hero.png`).
+    /// Project path of the picture (`.daichi/art/<id>/results/v2/hero.png`).
     pub image: String,
 }
 
@@ -163,19 +163,19 @@ const REBAKE_AFTER: Duration = Duration::from_millis(1500);
 /// nothing the Animation tab or the game reads, and an agent writes hundreds of them, so they
 /// don't refresh the character.
 pub(crate) fn rig_work(rel: &str) -> bool {
-    rel.strip_prefix(".mosim/characters/")
+    rel.strip_prefix(".daichi/characters/")
         .and_then(|r| r.split_once('/'))
         .is_some_and(|(_, rest)| rest.starts_with("rig/"))
 }
 
-/// Characters whose authoring folder (`.mosim/characters/<id>/`) these paths touch.
+/// Characters whose authoring folder (`.daichi/characters/<id>/`) these paths touch.
 pub(crate) fn authored_ids(rels: &[String]) -> Vec<String> {
     let mut ids: Vec<String> = rels
         .iter()
         .filter(|rel| !rig_work(rel))
-        .filter_map(|rel| rel.strip_prefix(".mosim/characters/")?.split_once('/'))
+        .filter_map(|rel| rel.strip_prefix(".daichi/characters/")?.split_once('/'))
         .map(|(id, _)| id.to_owned())
-        .filter(|id| mosim_project::content::is_valid_id(id))
+        .filter(|id| daichi_project::content::is_valid_id(id))
         .collect();
     ids.sort();
     ids.dedup();
@@ -187,7 +187,7 @@ pub(crate) fn authored_ids(rels: &[String]) -> Vec<String> {
 pub(crate) fn scene_ids(rels: &[String]) -> Vec<String> {
     let mut ids: Vec<String> = rels
         .iter()
-        .filter_map(|rel| rel.strip_prefix(".mosim/characters/")?.split_once('/'))
+        .filter_map(|rel| rel.strip_prefix(".daichi/characters/")?.split_once('/'))
         .filter(|(_, rest)| {
             *rest == "scene.json"
                 || rest.starts_with("scene/pieces/")
@@ -196,7 +196,7 @@ pub(crate) fn scene_ids(rels: &[String]) -> Vec<String> {
                     .is_some_and(|f| f.matches('/').count() <= 1)
         })
         .map(|(id, _)| id.to_owned())
-        .filter(|id| mosim_project::content::is_valid_id(id))
+        .filter(|id| daichi_project::content::is_valid_id(id))
         .collect();
     ids.sort();
     ids.dedup();
@@ -340,7 +340,7 @@ async fn run_jobs(handle: Arc<ProjectHandle>, id: String) {
             } else if let Some(b) = anim_tool::rebake_if_needed(&project, &character, current)? {
                 tracing::debug!(character, bytes = b.bytes, "re-baked rig");
             }
-            Ok::<_, mosim_engine::Error>(())
+            Ok::<_, daichi_engine::Error>(())
         })
         .await;
         match done {
@@ -366,18 +366,18 @@ pub(crate) fn anim_parts(rels: &[String], content: &str) -> Vec<String> {
         .iter()
         .filter(|rel| !rig_work(rel))
         .filter_map(|rel| {
-            if let Some(rest) = rel.strip_prefix(".mosim/characters/") {
+            if let Some(rest) = rel.strip_prefix(".daichi/characters/") {
                 rest.split_once('/').map(|(id, _)| id.to_owned())
             } else if let Some(f) = rel.strip_prefix(&shipped) {
                 f.strip_suffix(".character.json").map(str::to_owned)
             } else {
                 // A game's own copy of a rig (doc 29), wherever the game keeps it.
-                mosim_project::classify_owned(rel)
-                    .filter(|f| f.kind == mosim_project::ContentKind::Rig)
+                daichi_project::classify_owned(rel)
+                    .filter(|f| f.kind == daichi_project::ContentKind::Rig)
                     .and_then(|f| f.id)
             }
         })
-        .filter(|id| mosim_project::content::is_valid_id(id))
+        .filter(|id| daichi_project::content::is_valid_id(id))
         .collect();
     ids.sort();
     ids.dedup();
@@ -665,10 +665,10 @@ mod tests {
 
     #[test]
     fn rig_work_files_do_not_refresh_the_character() {
-        let rels = vec![".mosim/characters/seal/rig/film/idle/f0001.png".to_owned()];
+        let rels = vec![".daichi/characters/seal/rig/film/idle/f0001.png".to_owned()];
         assert_eq!(anim_parts(&rels, "src/content"), Vec::<String>::new());
         assert_eq!(authored_ids(&rels), Vec::<String>::new());
-        let rels = vec![".mosim/characters/seal/parts/body.png".to_owned()];
+        let rels = vec![".daichi/characters/seal/parts/body.png".to_owned()];
         assert_eq!(anim_parts(&rels, "src/content"), ["anim/seal"]);
     }
 

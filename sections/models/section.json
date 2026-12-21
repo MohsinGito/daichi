@@ -1,13 +1,13 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "models",
   "name": "Models",
-  "description": "3D models: each a small Sculta or Blender source file Mosim makes into the .glb the game loads, with a picture to check it by.",
+  "description": "3D models: each a small Sculta or Blender source file Daichi makes into the .glb the game loads, with a picture to check it by.",
   "makes": "3D models: props, weapons, vehicles, buildings, furniture, level pieces",
   "shows": "Assets tab",
   "icon": "box",
   "group": "make",
-  "owns": [".mosim/models/**"],
+  "owns": [".daichi/models/**"],
   "direction": ["look"],
   "jobs": {
     "make": {

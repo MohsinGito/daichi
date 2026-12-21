@@ -3,7 +3,7 @@
 //! main 1232×706, vertical 748×896; library (…/assets/libraryassets): capsule 600×900, hero
 //! 3840×1240. Google Play's feature graphic
 //! (support.google.com/googleplay/android-developer/answer/9866151): 1024×500, JPG or 24-bit PNG
-//! without see-through, up to 15 MB. The wallpapers are Mosim's own choice (common screen sizes).
+//! without see-through, up to 15 MB. The wallpapers are Daichi's own choice (common screen sizes).
 
 use super::{DesignTemplate, PictureFormat, at, backdrop, blank, mb, pin, size, text};
 use crate::picture::{PinScale, PinSide};

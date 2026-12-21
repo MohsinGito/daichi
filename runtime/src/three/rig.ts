@@ -3,7 +3,7 @@
  * mesh (positions, UVs and colours rebuilt each tick) on the XY plane, facing +z, feet at the
  * holder's origin. Art pixels become world units through the character's `scale` (default
  * 1 / the world's `unit`). Moments play at the character; every beat is also dispatched on the
- * holder (`mosim:beat`, and `mosim:signal` for `signal` beats) for game code.
+ * holder (`daichi:beat`, and `daichi:signal` for `signal` beats) for game code.
  */
 import {
   AdditiveBlending,
@@ -118,11 +118,11 @@ export function rigHolder(ctx: WorldCtx, node: JsonObject, id: string, ch: JsonO
   };
 
   live.onBeat((e: BeatEvent) => {
-    holder.dispatchEvent({ type: "mosim:beat", beat: e, character: id } as never);
+    holder.dispatchEvent({ type: "daichi:beat", beat: e, character: id } as never);
     if (e.kind === "moment") ctx.moment?.(e.value, holder);
     else if (e.kind === "signal")
       holder.dispatchEvent({
-        type: "mosim:signal",
+        type: "daichi:signal",
         signal: e.value,
         move: e.move,
         character: id,

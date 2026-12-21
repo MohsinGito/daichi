@@ -317,9 +317,9 @@ fn trak(
         .u16(0);
     let mdhd = full(b"mdhd", 0, 0, &mdhd.0);
     let (handler, name): (&[u8; 4], &[u8]) = if video {
-        (b"vide", b"Mosim video\0")
+        (b"vide", b"Daichi video\0")
     } else {
-        (b"soun", b"Mosim sound\0")
+        (b"soun", b"Daichi sound\0")
     };
     let mut hdlr = Body::default();
     hdlr.u32(0).bytes(handler).zeros(12).bytes(name);

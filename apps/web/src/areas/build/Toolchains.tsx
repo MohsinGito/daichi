@@ -115,7 +115,7 @@ export function LicenceDialog({ licences }: { licences: Licences }) {
       open={open}
       onOpenChange={(o) => !o && licences.close()}
       title="Licences to accept"
-      description="Mosim installs what these cover only after you accept each one."
+      description="Daichi installs what these cover only after you accept each one."
       className="w-[min(760px,94vw)]"
       footer={
         <>
@@ -200,8 +200,8 @@ export function Toolchains({
     }
   };
   const locate = async (t: ToolStatus) => {
-    if (window.mosim) {
-      const path = await window.mosim.pickFolder();
+    if (window.daichi) {
+      const path = await window.daichi.pickFolder();
       if (path) await locateAt(t.id, path);
     } else setLocating(t);
   };
@@ -209,7 +209,7 @@ export function Toolchains({
   return (
     <Section
       title="Toolchains"
-      description="Found on this machine or installed by Mosim into ~/.mosim/toolchains. The path is always shown."
+      description="Found on this machine or installed by Daichi into ~/.daichi/toolchains. The path is always shown."
       className="max-w-[860px]"
       actions={
         <span className="flex gap-1.5">
@@ -282,7 +282,7 @@ function ToolRow({
   const forget = async () => {
     const yes = await confirmDelete({
       title: `Forget the folder for ${t.label}?`,
-      description: "Mosim stops using it. The folder stays on your computer.",
+      description: "Daichi stops using it. The folder stays on your computer.",
       action: "Forget",
     });
     if (!yes) return;
@@ -417,7 +417,7 @@ function LocateDialog({ tool, onClose }: { tool: ToolStatus | null; onClose: () 
       open={tool !== null}
       onOpenChange={(o) => !o && onClose()}
       title={`Use another ${tool?.label ?? "tool"}`}
-      description="The folder Mosim should use instead of the one it found."
+      description="The folder Daichi should use instead of the one it found."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

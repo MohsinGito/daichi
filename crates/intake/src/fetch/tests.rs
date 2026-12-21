@@ -52,9 +52,9 @@ impl Accounts for OneAccount {
 #[allow(clippy::too_many_lines)]
 fn the_order_falls_back_until_a_way_works() {
     let tmp = tempfile::tempdir().unwrap();
-    let project = mosim_project::init::init(
+    let project = daichi_project::init::init(
         &tmp.path().join("game"),
-        mosim_project::init::InitOptions::default(),
+        daichi_project::init::InitOptions::default(),
     )
     .unwrap();
     let bin = tmp.path().join("bin");
@@ -137,7 +137,7 @@ echo "$GOOPDL_CONFIG_DIR" > "$out/../config-dir.txt""#,
         .unwrap();
     assert_eq!(step.status, StepStatus::Ok);
     assert_eq!(step.needs, vec!["ipatool".to_owned()]);
-    // The fetch folder is gone; goopdl used Mosim's own cache folder.
+    // The fetch folder is gone; goopdl used Daichi's own cache folder.
     let link_dir = sources::reference_dir(&project).join(&link.id);
     assert!(!link_dir.join("in/fetch/play-anon").exists());
     let config_dir = std::fs::read_to_string(link_dir.join("in/fetch/config-dir.txt")).unwrap();
@@ -166,9 +166,9 @@ echo "$GOOPDL_CONFIG_DIR" > "$out/../config-dir.txt""#,
 #[test]
 fn a_broken_way_is_skipped_and_accounts_stay_secret() {
     let tmp = tempfile::tempdir().unwrap();
-    let project = mosim_project::init::init(
+    let project = daichi_project::init::init(
         &tmp.path().join("game"),
-        mosim_project::init::InitOptions::default(),
+        daichi_project::init::InitOptions::default(),
     )
     .unwrap();
     let bin = tmp.path().join("bin");

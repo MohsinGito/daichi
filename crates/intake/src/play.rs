@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use mosim_engine::settings::PlayWay;
+use daichi_engine::settings::PlayWay;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

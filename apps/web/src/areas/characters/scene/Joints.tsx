@@ -9,7 +9,7 @@ import {
   type MoveFile,
   type Pt,
   Rig,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef, spotRef } from "@/data/attach";
 import {

@@ -100,7 +100,7 @@ impl PublishStep for SteamUpload {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         _t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {

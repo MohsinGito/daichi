@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use mosim_index::Index;
+use daichi_index::Index;
 
 fn write(root: &Path, rel: &str, text: &str) {
     let path = root.join(rel);
@@ -11,7 +11,7 @@ fn write(root: &Path, rel: &str, text: &str) {
     fs::write(path, text).unwrap();
 }
 
-fn sorted(mut set: mosim_index::ChangeSet) -> (Vec<String>, Vec<String>) {
+fn sorted(mut set: daichi_index::ChangeSet) -> (Vec<String>, Vec<String>) {
     set.changed.sort();
     set.removed.sort();
     (set.changed, set.removed)
@@ -28,16 +28,16 @@ fn path_refresh_matches_full_refresh() {
         ("src/old.ts", "export const old = 1;\n"),
         ("secret.ts", "export const s = 1;\n"),
         ("public/gem.png", "x"),
-        (".mosim/art/gem/results/1.png", "x"),
+        (".daichi/art/gem/results/1.png", "x"),
         (
-            ".mosim/releases/v0-1/release.md",
+            ".daichi/releases/v0-1/release.md",
             "---\nid: v0-1\nname: One\n---\n",
         ),
     ] {
         write(root, rel, text);
     }
-    let mut fast = Index::open_at(root, "mosim", &dbs.path().join("a.db")).unwrap();
-    let mut full = Index::open_at(root, "mosim", &dbs.path().join("b.db")).unwrap();
+    let mut fast = Index::open_at(root, "daichi", &dbs.path().join("a.db")).unwrap();
+    let mut full = Index::open_at(root, "daichi", &dbs.path().join("b.db")).unwrap();
     fast.refresh().unwrap();
     full.refresh().unwrap();
 
@@ -48,7 +48,7 @@ fn path_refresh_matches_full_refresh() {
     write(root, "node_modules/x/index.js", "x");
     write(root, "public/gem.png", "xyz");
     write(root, "notes.txt", "hello");
-    write(root, ".mosim/art/gem/results/2.png", "x");
+    write(root, ".daichi/art/gem/results/2.png", "x");
     fs::remove_file(root.join("src/old.ts")).unwrap();
     let paths: Vec<String> = [
         "src/main.ts",
@@ -59,7 +59,7 @@ fn path_refresh_matches_full_refresh() {
         "node_modules/x/index.js",
         "public/gem.png",
         "notes.txt",
-        ".mosim/art/gem/results/2.png",
+        ".daichi/art/gem/results/2.png",
         "src/never-existed.ts",
     ]
     .map(String::from)

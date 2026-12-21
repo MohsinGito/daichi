@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -20,10 +20,10 @@ async fn configs_topic_presets_and_knobs_for() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let root = dir.path().join("game");
-    std::fs::create_dir_all(root.join(".mosim/content/config")).unwrap();
+    std::fs::create_dir_all(root.join(".daichi/content/config")).unwrap();
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(
-        root.join(".mosim/content/config/player.json"),
+        root.join(".daichi/content/config/player.json"),
         r#"{ "id": "player", "name": "Player",
              "values": { "jump": { "height": 420 }, "maxHp": 5 },
              "knobs": { "jump.height": { "says": "How high.", "min": 200, "max": 800, "key": true } },
@@ -32,11 +32,11 @@ async fn configs_topic_presets_and_knobs_for() {
     .unwrap();
     std::fs::write(
         root.join("src/hero.ts"),
-        "const h = this.mosim.config.get('player.jump.height', 400);\n",
+        "const h = this.daichi.config.get('player.jump.height', 400);\n",
     )
     .unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(

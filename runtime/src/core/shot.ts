@@ -1,6 +1,6 @@
 /**
  * A Scenario's picture from the game already open in Scene view (doc 29): once it has settled on
- * the Scenario, its frame is shrunk to tile size and sent over the link, so Mosim never starts a
+ * the Scenario, its frame is shrunk to tile size and sent over the link, so Daichi never starts a
  * second copy of the game just for a picture.
  */
 

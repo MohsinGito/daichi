@@ -28,7 +28,7 @@ const PAGES = [
 ] as const;
 
 const MARK_TASK =
-  "Mark this game for Retention: add retention.step(id) where a new player should get to and retention.level(id).start()/.fail()/.done() on every level attempt, list the ids with player words in .mosim/content/retention/steps.json and levels.json, and add a driver to each level. Behaviour must not change.";
+  "Mark this game for Retention: add retention.step(id) where a new player should get to and retention.level(id).start()/.fail()/.done() on every level attempt, list the ids with player words in .daichi/content/retention/steps.json and levels.json, and add a driver to each level. Behaviour must not change.";
 
 /**
  * Retention (doc 22): one page that says where most players quit and what to do about it, with

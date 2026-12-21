@@ -5,11 +5,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
+use daichi_media::Chunk;
 use futures_util::SinkExt as _;
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
-use mosim_media::Chunk;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
 
@@ -73,7 +73,7 @@ async fn a_recording_is_ready_when_it_ends() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config_env =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config_env);
     let summary = call(
@@ -85,9 +85,9 @@ async fn a_recording_is_ready_when_it_ends() {
     .unwrap();
     let project = summary["id"].as_str().unwrap().to_owned();
 
-    let app = mosim_core::server::router(
+    let app = daichi_core::server::router(
         daemon.clone(),
-        &mosim_core::server::ServerOptions::default(),
+        &daichi_core::server::ServerOptions::default(),
     );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -126,13 +126,13 @@ async fn a_recording_is_ready_when_it_ends() {
         .await
         .unwrap();
 
-    let captures = root.join(".mosim/studio/captures");
+    let captures = root.join(".daichi/studio/captures");
     let marks = captures.join("boss-run.marks.json");
     wait_for(&marks).await;
     // Stop → clip ready (plan budget: under 300 ms).
     eprintln!("stop to ready: {:?}", stopped.elapsed());
     let clip = captures.join("boss-run.mp4");
-    let p = mosim_media::probe(std::fs::File::open(&clip).unwrap()).unwrap();
+    let p = daichi_media::probe(std::fs::File::open(&clip).unwrap()).unwrap();
     assert!(
         (p.duration_us - 3_000_000).abs() < 50_000,
         "{}",
@@ -151,8 +151,8 @@ async fn a_recording_is_ready_when_it_ends() {
     )
     .await
     .unwrap();
-    assert_eq!(saved, ".mosim/studio/captures/last-moment.mp4");
-    let p = mosim_media::probe(std::fs::File::open(root.join(saved.as_str().unwrap())).unwrap())
+    assert_eq!(saved, ".daichi/studio/captures/last-moment.mp4");
+    let p = daichi_media::probe(std::fs::File::open(root.join(saved.as_str().unwrap())).unwrap())
         .unwrap();
     assert!(p.duration_us >= 1_900_000, "{}", p.duration_us);
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/sheets.json",
-  "title": "Mosim sprite sheets",
-  "description": "sheets.json in the content folder: which image is in which sprite sheet. Written by `mosim art pack`; don't edit by hand.",
+  "$id": "https://daichi.dev/schema/sheets.json",
+  "title": "Daichi sprite sheets",
+  "description": "sheets.json in the content folder: which image is in which sprite sheet. Written by `daichi art pack`; don't edit by hand.",
   "type": "object",
   "required": ["folder", "sheets"],
   "properties": {

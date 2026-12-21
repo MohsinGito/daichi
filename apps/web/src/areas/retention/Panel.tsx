@@ -22,7 +22,7 @@ export function Panel({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** Makes the head draggable into Ask Mosim (`dragRef(...)`). */
+  /** Makes the head draggable into Ask Daichi (`dragRef(...)`). */
   drag?: ReturnType<typeof dragRef> | undefined;
 }) {
   return (

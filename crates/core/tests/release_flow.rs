@@ -8,9 +8,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -25,7 +25,7 @@ fn read_json(path: &Path) -> Value {
 
 /// Waits until `done` holds for the session record, failing with its events after 30 s.
 async fn wait_session(root: &Path, id: &str, done: impl Fn(&Value) -> bool) -> Value {
-    let path = root.join(format!(".mosim/local/sessions/{id}/session.json"));
+    let path = root.join(format!(".daichi/local/sessions/{id}/session.json"));
     let started = Instant::now();
     loop {
         let r = read_json(&path);
@@ -35,7 +35,7 @@ async fn wait_session(root: &Path, id: &str, done: impl Fn(&Value) -> bool) -> V
         assert!(
             started.elapsed() < Duration::from_secs(30),
             "session {id} never got there: {r:#}\n{}",
-            std::fs::read_to_string(root.join(format!(".mosim/local/sessions/{id}/events.jsonl")))
+            std::fs::read_to_string(root.join(format!(".daichi/local/sessions/{id}/events.jsonl")))
                 .unwrap_or_default()
         );
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -44,8 +44,8 @@ async fn wait_session(root: &Path, id: &str, done: impl Fn(&Value) -> bool) -> V
 
 /// The first release as the Releases view sees it.
 fn release(root: &Path) -> Value {
-    let project = mosim_project::Project::open(root.to_owned()).unwrap();
-    let state = mosim_engine::releases::load(&project).unwrap();
+    let project = daichi_project::Project::open(root.to_owned()).unwrap();
+    let state = daichi_engine::releases::load(&project).unwrap();
     serde_json::to_value(&state.releases[0]).unwrap()
 }
 
@@ -57,7 +57,7 @@ async fn a_release_goes_from_plan_to_ship() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
 
@@ -150,7 +150,7 @@ async fn a_release_goes_from_plan_to_ship() {
         "{log}"
     );
     assert!(lines[1].contains("Task notes: Notes module"), "{log}");
-    assert!(lines[1].contains("mosim task tick notes"), "{log}");
+    assert!(lines[1].contains("daichi task tick notes"), "{log}");
 
     // Accept: Done, a log line, and the release moves to Ship.
     call(
@@ -178,7 +178,7 @@ async fn a_task_gets_its_directions_and_recipes() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-release.sh");
@@ -195,7 +195,7 @@ async fn a_task_gets_its_directions_and_recipes() {
     .await
     .unwrap();
     let project = summary["id"].as_str().unwrap().to_owned();
-    let recipes = root.join(".mosim/direction/recipes/feel");
+    let recipes = root.join(".daichi/direction/recipes/feel");
     std::fs::create_dir_all(&recipes).unwrap();
     std::fs::write(
         recipes.join("run-attack.recipe.json"),
@@ -210,7 +210,7 @@ async fn a_task_gets_its_directions_and_recipes() {
     )
     .await
     .unwrap();
-    let tasks = root.join(".mosim/releases/v0-1/tasks");
+    let tasks = root.join(".daichi/releases/v0-1/tasks");
     std::fs::create_dir_all(&tasks).unwrap();
     std::fs::write(
         tasks.join("hit.md"),
@@ -243,30 +243,30 @@ async fn a_task_gets_its_directions_and_recipes() {
         .unwrap();
 
     let log = std::fs::read_to_string(root.join(".fake-log")).unwrap();
-    assert!(log.contains("skill `mosim-feel`"), "{log}");
+    assert!(log.contains("skill `daichi-feel`"), "{log}");
     assert!(
         log.contains("`recipe:feel/run-attack` is Run attack, showpiece, 2 steps"),
         "{log}"
     );
     assert!(
-        log.contains("mosim board status recipe:feel/run-attack"),
+        log.contains("daichi board status recipe:feel/run-attack"),
         "{log}"
     );
     // Every session has the directions in their skills, made from the cards and recipes; Feel's
     // is inside the Feel tab's skill.
     let skill =
-        std::fs::read_to_string(root.join(".mosim/local/agents/skills/mosim-feel/SKILL.md"))
+        std::fs::read_to_string(root.join(".daichi/local/agents/skills/daichi-feel/SKILL.md"))
             .unwrap();
     assert!(skill.contains("`recipe:feel/run-attack`"), "{skill}");
     assert!(
         !root
-            .join(".mosim/local/agents/skills/direction-done")
+            .join(".daichi/local/agents/skills/direction-done")
             .exists()
     );
-    // What the agent made names the recipe; Mosim noted the version it was made from.
+    // What the agent made names the recipe; Daichi noted the version it was made from.
     let started = Instant::now();
     loop {
-        let made = read_json(&root.join(".mosim/direction/made.json"));
+        let made = read_json(&root.join(".daichi/direction/made.json"));
         if made["src/fx/hit.feel.json"]["recipe"] == "feel/run-attack" {
             assert_eq!(made["src/fx/hit.feel.json"]["session"], session.as_str());
             break;
@@ -289,7 +289,7 @@ async fn the_queue_waits_for_review_before_picking_the_next_task() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-release.sh");
@@ -314,7 +314,7 @@ async fn the_queue_waits_for_review_before_picking_the_next_task() {
     )
     .await
     .unwrap();
-    let tasks = root.join(".mosim/releases/v0-1/tasks");
+    let tasks = root.join(".daichi/releases/v0-1/tasks");
     std::fs::create_dir_all(&tasks).unwrap();
     for (id, order, after, touches) in [
         ("engine", 1, "", ""),
@@ -378,7 +378,7 @@ async fn a_blocked_task_is_listed_and_the_queue_goes_on() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-release.sh");
@@ -402,7 +402,7 @@ async fn a_blocked_task_is_listed_and_the_queue_goes_on() {
     )
     .await
     .unwrap();
-    let tasks = root.join(".mosim/releases/v0-1/tasks");
+    let tasks = root.join(".daichi/releases/v0-1/tasks");
     std::fs::create_dir_all(&tasks).unwrap();
     for (id, order) in [("jam", 1), ("next", 2)] {
         std::fs::write(
@@ -488,7 +488,7 @@ async fn continue_resumes_a_stopped_task() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-release.sh");
@@ -513,7 +513,7 @@ async fn continue_resumes_a_stopped_task() {
     .await
     .unwrap();
     let id = "s20260101-000000-aaaa";
-    let session = root.join(".mosim/local/sessions").join(id);
+    let session = root.join(".daichi/local/sessions").join(id);
     std::fs::create_dir_all(&session).unwrap();
     std::fs::write(
         session.join("session.json"),
@@ -529,7 +529,7 @@ async fn continue_resumes_a_stopped_task() {
         .to_string(),
     )
     .unwrap();
-    let tasks = root.join(".mosim/releases/v0-1/tasks");
+    let tasks = root.join(".daichi/releases/v0-1/tasks");
     std::fs::create_dir_all(&tasks).unwrap();
     std::fs::write(
         tasks.join("map.md"),

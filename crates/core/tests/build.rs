@@ -4,21 +4,21 @@
 
 use std::sync::Arc;
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
-/// The Ready rows `mosim build doctor` prints, read the way the CLI reads them.
+/// The Ready rows `daichi build doctor` prints, read the way the CLI reads them.
 fn doctor(root: &std::path::Path, target: &str) -> Value {
-    let project = mosim_project::Project::open(root).unwrap();
-    let target = mosim_build::target::load(&project, target).unwrap();
-    let mut index = mosim_index::Index::open(&project).unwrap();
+    let project = daichi_project::Project::open(root).unwrap();
+    let target = daichi_build::target::load(&project, target).unwrap();
+    let mut index = daichi_index::Index::open(&project).unwrap();
     index.refresh().unwrap();
-    let facts = mosim_build::CodeFacts {
+    let facts = daichi_build::CodeFacts {
         capabilities: index.capabilities().unwrap_or_default(),
     };
-    serde_json::to_value(mosim_build::doctor::doctor(&project, &target, &facts)).unwrap()
+    serde_json::to_value(daichi_build::doctor::doctor(&project, &target, &facts)).unwrap()
 }
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -41,7 +41,7 @@ async fn setup() -> (tempfile::TempDir, Arc<Daemon>, String) {
     let game = dir.path().join("game");
     std::fs::create_dir_all(&game).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(

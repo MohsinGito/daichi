@@ -1,4 +1,4 @@
-import { type BodyFile, type BodyMesh, meshJoints } from "@mosim/runtime/rig";
+import { type BodyFile, type BodyMesh, meshJoints } from "@daichi/runtime/rig";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { boxIn, Commentable, placeWords, type Surface, whereOn } from "@/comments";
@@ -158,7 +158,7 @@ import { useJointKeys, useRigEdits } from "./useRigEdits";
 
 type Reference = "grey" | "colour" | "off";
 
-/** Brush settings and colours, kept while Mosim is open. */
+/** Brush settings and colours, kept while Daichi is open. */
 const paintKept: {
   brushes: Record<BrushTool, BrushSettings>;
   color: string;
@@ -188,7 +188,7 @@ const paintKept: {
 };
 type Pt = [number, number];
 
-/** Canvas settings kept while Mosim is open. */
+/** Canvas settings kept while Daichi is open. */
 const viewKept = { snap: true };
 /** The Bend tool's view, weight brush and outline settings, kept between layers and visits. */
 const bendKept: { view: BendView; brush: WeightBrush; outline: OutlineSettings } = {
@@ -284,7 +284,7 @@ function SceneEditor({
   onMode: (mode: CharacterMode) => void;
 }) {
   const project = useProjectId();
-  const dir = `.mosim/characters/${id}`;
+  const dir = `.daichi/characters/${id}`;
   const url = useCallback(
     (rel: string) => (project ? fileUrl(project, `${dir}/${rel}`) : ""),
     [project, dir],
@@ -524,7 +524,7 @@ function SceneEditor({
           ? `${pieces.slice(0, 2).join(", ")} in ${id}'s scene`
           : `${b ? placeWords(b, size) : "beside"} ${id}'s scene`,
         detail: [
-          `The rig scene of \`character:${id}\`: \`.mosim/characters/${id}/scene.json\` (\`mosim anim scene ${id}\` shows it).`,
+          `The rig scene of \`character:${id}\`: \`.daichi/characters/${id}/scene.json\` (\`daichi anim scene ${id}\` shows it).`,
           b ? `Where: ${whereOn(b, size)}.` : "Where: beside the canvas, not on it.",
           pieces.length ? `Pieces there, top first: ${pieces.join(", ")}.` : "No piece under it.",
         ],
@@ -2125,7 +2125,7 @@ function LayersPanel({
   onNewMask,
   cuts,
 }: {
-  /** The character id: a layer dragged into Ask Mosim is its part. */
+  /** The character id: a layer dragged into Ask Daichi is its part. */
   character: string;
   scene: Scene;
   selected: string[];
@@ -2393,7 +2393,7 @@ function LayersPanel({
         count={count}
         open={layersOpen}
         onToggle={() => setLayersOpen(!layersOpen)}
-        drag={dragRef(spotRef(`.mosim/characters/${character}/scene.json`, "/pieces"), "Layers")}
+        drag={dragRef(spotRef(`.daichi/characters/${character}/scene.json`, "/pieces"), "Layers")}
       >
         {count > 8 ? (
           <SearchInput

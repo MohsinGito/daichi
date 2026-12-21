@@ -8,8 +8,8 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mosim_build::target::{self, PlatformId};
-use mosim_project::init::{InitOptions, init};
+use daichi_build::target::{self, PlatformId};
+use daichi_project::init::{InitOptions, init};
 use serde_json::Value;
 
 fn script(path: &Path, body: &str) {
@@ -33,7 +33,7 @@ fn fake() -> Fake {
         &sdk.join("platform-tools/adb"),
         r#"case "$*" in
   "devices -l") printf 'List of devices attached\nemulator-5554          device product:sdk model:sdk_gphone64 device:emu64a transport_id:1\nR5CT1  unauthorized usb:1-1 transport_id:2\n\n' ;;
-  *"emu avd name"*) printf 'Mosim_Phone\r\nOK\r\n' ;;
+  *"emu avd name"*) printf 'Daichi_Phone\r\nOK\r\n' ;;
   *"getprop ro.build.version.release"*) echo 15 ;;
   *"exec-out screencap -p"*) printf '\211PNG\r\n\032\nfake' ;;
   *) echo "adb $*" >> "$ADB_LOG" ;;
@@ -41,7 +41,7 @@ esac"#,
     );
     script(
         &sdk.join("emulator/emulator"),
-        r#"[ "$1" = "-list-avds" ] && printf 'Mosim_Phone\nOld_Tablet\n'"#,
+        r#"[ "$1" = "-list-avds" ] && printf 'Daichi_Phone\nOld_Tablet\n'"#,
     );
     script(
         &sdk.join("cmdline-tools/latest/bin/sdkmanager"),
@@ -94,7 +94,7 @@ esac"#,
     target::save(&project, t).unwrap();
 
     // The wrapper as `cap add android` leaves it (npm and cap are faked here).
-    let wrapper = game.join(".mosim/local/build/wrapper/android-google-play");
+    let wrapper = game.join(".daichi/local/build/wrapper/android-google-play");
     let android = wrapper.join("android");
     std::fs::create_dir_all(wrapper.join("node_modules/@capacitor/android")).unwrap();
     std::fs::write(
@@ -131,20 +131,20 @@ cp "$FAKE_AAB" app/build/outputs/bundle/release/app-release.aab"#,
     }
 }
 
-fn mosim(f: &Fake, args: &[&str]) -> (bool, String) {
+fn daichi(f: &Fake, args: &[&str]) -> (bool, String) {
     let path = format!(
         "{}:{}",
         f.root.join("bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let out = Command::new(env!("CARGO_BIN_EXE_mosim"))
+    let out = Command::new(env!("CARGO_BIN_EXE_daichi"))
         .args(args)
         .arg("-C")
         .arg(&f.game)
         .env("ANDROID_HOME", f.root.join("sdk"))
         .env_remove("ANDROID_SDK_ROOT")
         .env("JAVA_HOME", f.root.join("jdk"))
-        .env("MOSIM_DATA_DIR", f.root.join("data"))
+        .env("DAICHI_DATA_DIR", f.root.join("data"))
         .env("ANDROID_AVD_HOME", f.root.join("avd"))
         .env("ADB_LOG", f.root.join("adb.log"))
         .env("FAKE_AAB", f.root.join("fixture.aab"))
@@ -161,7 +161,7 @@ fn mosim(f: &Fake, args: &[&str]) -> (bool, String) {
 #[test]
 fn finds_the_toolchain_and_devices() {
     let f = fake();
-    let (_, text) = mosim(&f, &["toolchain", "--json"]);
+    let (_, text) = daichi(&f, &["toolchain", "--json"]);
     let tools: Vec<Value> = serde_json::from_str(&text).unwrap();
     let state = |id: &str| {
         tools
@@ -175,26 +175,26 @@ fn finds_the_toolchain_and_devices() {
     // Emulator packages aren't there, but a virtual device and the binary are.
     assert_eq!(state("android-emulator").as_deref(), Some("ok"));
 
-    let (ok, text) = mosim(&f, &["device", "list", "--json"]);
+    let (ok, text) = daichi(&f, &["device", "list", "--json"]);
     assert!(ok);
     let devices: Vec<Value> = serde_json::from_str(&text).unwrap();
     let find = |id: &str| devices.iter().find(|d| d["id"] == id).cloned();
     let emu = find("android:emulator-5554").expect("the running emulator");
-    assert_eq!(emu["name"], "Mosim Phone");
+    assert_eq!(emu["name"], "Daichi Phone");
     assert_eq!(emu["os"], "Android 15");
     assert_eq!(emu["kind"], "emulator");
     assert_eq!(find("android:R5CT1").unwrap()["state"], "unauthorized");
     assert_eq!(find("avd:Old_Tablet").unwrap()["state"], "off");
     assert!(
-        find("avd:Mosim_Phone").is_none(),
+        find("avd:Daichi_Phone").is_none(),
         "a running AVD isn't listed as off"
     );
 
-    let (ok, text) = mosim(&f, &["show", "device:mosim-phone"]);
+    let (ok, text) = daichi(&f, &["show", "device:daichi-phone"]);
     assert!(ok, "{text}");
     assert_eq!(
         text.trim(),
-        ".mosim/local/show/device-mosim-phone/frame.png"
+        ".daichi/local/show/device-daichi-phone/frame.png"
     );
     let shot = f.game.join(text.trim());
     assert!(std::fs::read(shot).unwrap().starts_with(b"\x89PNG"));

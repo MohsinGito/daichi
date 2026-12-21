@@ -1,8 +1,8 @@
 //! Play (plan `study-play`): a game the user brought, played on a phone and filmed into its
 //! Study folder. One recording (scrcpy) runs for the whole play; each piece is cut out of it as
 //! `media/clips/play-<nn>.mp4`, with a strip of it in `play/strips/` for the agent to watch.
-//! Settings · Agent › Player says who plays: an agent (Agent: it looks and taps with `mosim
-//! device`, and each `mosim ref play --note` starts a piece), or Midscene with a model at an
+//! Settings · Agent › Player says who plays: an agent (Agent: it looks and taps with `daichi
+//! device`, and each `daichi ref play --note` starts a piece), or Midscene with a model at an
 //! address (Direct: `play-player.mjs`; when it is stuck the play waits for the agent). With
 //! another agent than the study agent picked as the player, each play is a round of
 //! [`ROUND_MINUTES`] (or the minutes asked for): the player agent's session plays it and the round
@@ -17,14 +17,14 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use mosim_build::devices::{self, Device, DeviceState};
-use mosim_build::{PlatformId, platform};
-use mosim_engine::prompts::brief::BriefRequest;
-use mosim_engine::sessions::harness;
-use mosim_engine::settings::{Play, PlayWay, Settings};
-use mosim_intake::play::{self, PlayStage, PlayState};
-use mosim_intake::{sources, study, tools};
-use mosim_project::Project;
+use daichi_build::devices::{self, Device, DeviceState};
+use daichi_build::{PlatformId, platform};
+use daichi_engine::prompts::brief::BriefRequest;
+use daichi_engine::sessions::harness;
+use daichi_engine::settings::{Play, PlayWay, Settings};
+use daichi_intake::play::{self, PlayStage, PlayState};
+use daichi_intake::{sources, study, tools};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -55,7 +55,7 @@ pub struct PlayStartParams {
     #[serde(default)]
     #[ts(optional)]
     pub minutes: Option<u32>,
-    /// The agent session that runs the command (`MOSIM_SESSION`): a player agent's session
+    /// The agent session that runs the command (`DAICHI_SESSION`): a player agent's session
     /// shows under it.
     #[serde(default)]
     #[ts(optional)]
@@ -72,7 +72,7 @@ pub struct PlayAimParams {
     pub what: String,
 }
 
-/// Its centre, in pixels of the screen (as `mosim device tap` takes them).
+/// Its centre, in pixels of the screen (as `daichi device tap` takes them).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct PlayAim {
@@ -129,7 +129,7 @@ fn invalid(message: impl Into<String>) -> super::RpcError {
     rpc_error(RpcErrorCode::Invalid, message)
 }
 
-/// `<project>/.mosim/reference/<game>`: where the game's pieces go.
+/// `<project>/.daichi/reference/<game>`: where the game's pieces go.
 fn game_dir(project: &Project, game: &str) -> RpcResult<PathBuf> {
     let all = sources::list(project);
     let found = study::game_of(&all, game).ok_or_else(|| {
@@ -364,7 +364,7 @@ impl Plays {
             .remove(&run.game_dir);
     }
 
-    /// Mosim is closing: every play stops where it is.
+    /// Daichi is closing: every play stops where it is.
     pub fn stop_all(&self) {
         let runs: Vec<Arc<Run>> = self
             .runs
@@ -374,7 +374,7 @@ impl Plays {
             .cloned()
             .collect();
         for run in runs {
-            self.finish(&run, PlayStage::Stopped, Some("Mosim closed".into()));
+            self.finish(&run, PlayStage::Stopped, Some("Daichi closed".into()));
         }
     }
 }
@@ -425,7 +425,7 @@ fn midscene(
     let node = tools::locate("node")
         .ok_or_else(|| invalid("Midscene runs on Node.js: install it from nodejs.org"))?;
     let midscene = tools::locate("midscene").ok_or_else(|| {
-        invalid("Midscene isn't installed (about 200 MB): `mosim doctor --install midscene`")
+        invalid("Midscene isn't installed (about 200 MB): `daichi doctor --install midscene`")
     })?;
     let path = midscene.join(name);
     std::fs::write(&path, script).map_err(super::internal)?;
@@ -441,7 +441,7 @@ fn midscene(
         )
         .env("MIDSCENE_MODEL_REASONING_ENABLED", "false")
         .env("MIDSCENE_RUN_DIR", run_dir);
-    if let Some(adb) = mosim_build::platform::android::sdk::adb() {
+    if let Some(adb) = daichi_build::platform::android::sdk::adb() {
         cmd.env("MIDSCENE_ADB_PATH", adb);
     }
     Ok(cmd)
@@ -460,13 +460,13 @@ fn round_task(game_dir: &Path, state: &PlayState) -> String {
     let notebook = play::notebook(game_dir);
     let fresh = std::fs::read_to_string(&notebook).map_or(true, |t| t.trim().is_empty());
     format!(
-        "Play the game `{game}` on the phone `{device}` for this round ({minutes} min; Mosim ends it).\n\n\
+        "Play the game `{game}` on the phone `{device}` for this round ({minutes} min; Daichi ends it).\n\n\
          - Your notebook: {notebook}{first}\n\
          - What was tried so far, a line each: {notes}\n\
          - The game's study (read only): {study}: its `notes.md` or `README.md` says what is where.\n\
-         - Look: `mosim device shot {device}`. Tap: `mosim device tap {device} \"<what it looks like>\"` \
-         or `mosim device tap {device} X Y`.\n\
-         - Before each new thing: `mosim ref play {game} --note \"what you try\"`.",
+         - Look: `daichi device shot {device}`. Tap: `daichi device tap {device} \"<what it looks like>\"` \
+         or `daichi device tap {device} X Y`.\n\
+         - Before each new thing: `daichi ref play {game} --note \"what you try\"`.",
         device = state.device,
         minutes = state.minutes,
         notebook = notebook.display(),
@@ -494,7 +494,7 @@ fn start(daemon: &Arc<Daemon>, game_dir: &Path, params: &PlayStartParams) -> Rpc
     let plugin = platform::get(device.platform)
         .ok_or_else(|| invalid("that device's platform is unknown"))?;
     let ffmpeg = tools::locate("ffmpeg").ok_or_else(|| {
-        invalid("Play cuts its pieces with ffmpeg: `mosim doctor --install ffmpeg`")
+        invalid("Play cuts its pieces with ffmpeg: `daichi doctor --install ffmpeg`")
     })?;
     let rounds = player_rounds(&settings);
     let minutes = params
@@ -502,8 +502,8 @@ fn start(daemon: &Arc<Daemon>, game_dir: &Path, params: &PlayStartParams) -> Rpc
         .unwrap_or(if rounds { ROUND_MINUTES } else { 60 })
         .clamp(1, 600);
     let tmp = std::env::temp_dir()
-        .join("mosim-play")
-        .join(mosim_engine::util::ascii_slug(
+        .join("daichi-play")
+        .join(daichi_engine::util::ascii_slug(
             &game_dir.display().to_string(),
         ));
     std::fs::create_dir_all(play::dir(game_dir)).map_err(super::internal)?;
@@ -541,7 +541,7 @@ fn start(daemon: &Arc<Daemon>, game_dir: &Path, params: &PlayStartParams) -> Rpc
             device: device.id.clone(),
             status: PlayStage::Playing,
             minutes,
-            started: mosim_engine::util::now_ms(),
+            started: daichi_engine::util::now_ms(),
             ..PlayState::default()
         }),
         stuck_since: Mutex::new(None),
@@ -726,7 +726,7 @@ impl Daemon {
     }
 
     /// Where a thing described in words is on a phone's screen (Midscene with the model in
-    /// Settings · Agent › Player), for `mosim device tap <device> "<what>"`.
+    /// Settings · Agent › Player), for `daichi device tap <device> "<what>"`.
     pub(crate) async fn play_aim(self: &Arc<Self>, params: PlayAimParams) -> RpcResult<PlayAim> {
         let daemon = Arc::clone(self);
         blocking(move || {
@@ -746,7 +746,7 @@ impl Daemon {
             if device.platform != PlatformId::Android {
                 return Err(invalid("tapping by words works on Android phones for now: tap at X Y"));
             }
-            let run_dir = std::env::temp_dir().join("mosim-aim");
+            let run_dir = std::env::temp_dir().join("daichi-aim");
             let out = midscene(&daemon, &pick, "aim.mjs", AIM, &run_dir)?
                 .arg(format!("--serial={}", device.handle()))
                 .arg(&params.what)
@@ -767,7 +767,7 @@ impl Daemon {
         .await
     }
 
-    /// The game's play: the running one, else the last one saved (a play Mosim was closed in
+    /// The game's play: the running one, else the last one saved (a play Daichi was closed in
     /// the middle of reads as stopped).
     pub(crate) async fn play_state(
         self: &Arc<Self>,
@@ -783,7 +783,7 @@ impl Daemon {
             Ok(play::read(&dir).map(|mut s| {
                 if s.live() {
                     s.status = PlayStage::Stopped;
-                    s.why = Some("Mosim closed during the play".into());
+                    s.why = Some("Daichi closed during the play".into());
                 }
                 s
             }))
@@ -802,7 +802,7 @@ impl Daemon {
             let run = daemon
                 .plays
                 .get(&dir)
-                .ok_or_else(|| invalid("no play running for that game: `mosim ref play` first"))?;
+                .ok_or_else(|| invalid("no play running for that game: `daichi ref play` first"))?;
             run.note(&params.text);
             Ok(run.state())
         })
@@ -821,11 +821,11 @@ impl Daemon {
                 daemon.plays.finish(&run, PlayStage::Stopped, None);
                 return Ok(Some(run.state()));
             }
-            // One Mosim was closed in the middle of: saved as stopped.
+            // One Daichi was closed in the middle of: saved as stopped.
             let state = play::read(&dir).map(|mut s| {
                 if s.live() {
                     s.status = PlayStage::Stopped;
-                    s.why = Some("Mosim closed during the play".into());
+                    s.why = Some("Daichi closed during the play".into());
                     let _ = play::write(&dir, &s);
                 }
                 s

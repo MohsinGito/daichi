@@ -1,6 +1,6 @@
 /**
- * This game's rigged characters: each `<id>.rig.json` is made by Mosim from the character's
- * sources (edit it in Mosim's Animation tab; Mosim keeps this file up to date). The file name is
+ * This game's rigged characters: each `<id>.rig.json` is made by Daichi from the character's
+ * sources (edit it in Daichi's Animation tab; Daichi keeps this file up to date). The file name is
  * the id, and the file can live in any folder of the game's source.
  *
  * ```ts
@@ -11,8 +11,8 @@
  * wren.queue("idle");
  * ```
  *
- * Beats in a move fire on the scene: `"mosim:signal"` for gameplay (`{ signal, character, move }`)
- * and `"mosim:beat"` for every beat. Needs only Phaser.
+ * Beats in a move fire on the scene: `"daichi:signal"` for gameplay (`{ signal, character, move }`)
+ * and `"daichi:beat"` for every beat. Needs only Phaser.
  */
 import { GameCharacters } from "./phaser/gameCharacters";
 
@@ -22,7 +22,7 @@ export { RIG_BEAT, RIG_SIGNAL } from "./phaser/rig";
 
 export const characters = new GameCharacters(
   import.meta.glob(
-    ["/**/*.rig.json", "!**/node_modules/**", "!**/dist/**", "!**/public/**", "!**/.mosim/**"],
+    ["/**/*.rig.json", "!**/node_modules/**", "!**/dist/**", "!**/public/**", "!**/.daichi/**"],
     {
       import: "default",
     },

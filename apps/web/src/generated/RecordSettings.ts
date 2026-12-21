@@ -2,7 +2,7 @@
 
 /**
  * How the game is recorded (Studio's recording settings), per project in
- * `.mosim/studio/settings.json`.
+ * `.daichi/studio/settings.json`.
  */
 export type RecordSettings = { 
 /**
@@ -26,7 +26,7 @@ shape: string,
  */
 hideGameUi: boolean, 
 /**
- * Hide Mosim's debug drawing while recording.
+ * Hide Daichi's debug drawing while recording.
  */
 hideDebug: boolean, 
 /**

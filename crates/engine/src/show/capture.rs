@@ -1,14 +1,14 @@
 //! The one browser helper (0 tokens): pages shot in headless Chrome, each in its own browser
-//! context. Every picture Mosim takes of a page goes through [`run`]: thumbnails, Reskin's Before,
-//! board mockups, the Scenario play check, bot runs and `mosim show`. A page can wait for its stage
+//! context. Every picture Daichi takes of a page goes through [`run`]: thumbnails, Reskin's Before,
+//! board mockups, the Scenario play check, bot runs and `daichi show`. A page can wait for its stage
 //! to settle, run a start and poll a result, or hold the page's clock and shoot at exact times.
 
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use mosim_project::devices::resolve_devices;
-use mosim_project::{Device, Project};
+use daichi_project::devices::resolve_devices;
+use daichi_project::{Device, Project};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -48,7 +48,7 @@ pub struct Page {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub poll: Option<String>,
     pub timeout_ms: u64,
-    /// State the game must expose (`globalThis.__mosimState`), dot paths allowed.
+    /// State the game must expose (`globalThis.__daichiState`), dot paths allowed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expect: Option<serde_json::Map<String, Value>>,
     /// The picture, once the page is done.
@@ -96,7 +96,7 @@ pub struct Got {
     /// Errors the page logged.
     #[serde(default)]
     pub console: Vec<String>,
-    /// What the game's Mosim runtime reported on the page (see [`crate::checks::game`]).
+    /// What the game's Daichi runtime reported on the page (see [`crate::checks::game`]).
     #[serde(default)]
     pub issues: Vec<GameIssue>,
     #[serde(default)]
@@ -119,7 +119,7 @@ pub fn run(pages: &[Page], concurrency: usize) -> Result<Vec<Got>> {
     }
     let chrome = find_chrome().ok_or_else(|| {
         Error::Invalid(
-            "Chrome or Chromium is needed for pictures; set MOSIM_CHROME to its path".to_owned(),
+            "Chrome or Chromium is needed for pictures; set DAICHI_CHROME to its path".to_owned(),
         )
     })?;
     for p in pages {
@@ -130,7 +130,7 @@ pub fn run(pages: &[Page], concurrency: usize) -> Result<Vec<Got>> {
         .into_iter()
         .flatten()
         {
-            std::fs::create_dir_all(dir).map_err(|e| mosim_project::Error::io(dir, e))?;
+            std::fs::create_dir_all(dir).map_err(|e| daichi_project::Error::io(dir, e))?;
         }
     }
     let concurrency = concurrency.max(1);
@@ -174,10 +174,10 @@ pub fn run(pages: &[Page], concurrency: usize) -> Result<Vec<Got>> {
     Ok(out.pages)
 }
 
-/// Finds Chrome or Chromium (`MOSIM_CHROME` first).
+/// Finds Chrome or Chromium (`DAICHI_CHROME` first).
 #[must_use]
 pub fn find_chrome() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("MOSIM_CHROME")
+    if let Ok(p) = std::env::var("DAICHI_CHROME")
         && !p.is_empty()
     {
         return Some(PathBuf::from(p));
@@ -224,7 +224,7 @@ pub fn dev_server_up(project: &Project) -> bool {
 pub fn game_base(project: &Project) -> Result<String> {
     let base = dev_url(project).ok_or_else(|| {
         Error::Invalid(
-            "add run.client with a port to .mosim/project.json to picture the game".to_owned(),
+            "add run.client with a port to .daichi/project.json to picture the game".to_owned(),
         )
     })?;
     if !reachable(&base) {
@@ -241,7 +241,7 @@ pub fn game_base(project: &Project) -> Result<String> {
     Ok(base)
 }
 
-/// `base` with `query` added (`mosim=game&scenario=boss`).
+/// `base` with `query` added (`daichi=game&scenario=boss`).
 #[must_use]
 pub fn game_url(base: &str, query: &str) -> String {
     let sep = if base.contains('?') { '&' } else { '?' };

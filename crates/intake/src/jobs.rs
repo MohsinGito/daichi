@@ -1,10 +1,10 @@
-//! What the study session is told (it learns other games into `.mosim/reference/`; doc 24), and
+//! What the study session is told (it learns other games into `.daichi/reference/`; doc 24), and
 //! the data checks Design's docs job gets when it says `STATUS: done`: only what the tabs parse
 //! (generated data and feel files).
 
 use std::fmt::Write as _;
 
-use mosim_project::Project;
+use daichi_project::Project;
 
 use crate::bank::{self, AREAS};
 use crate::sources::{self, SourceKind};
@@ -58,7 +58,7 @@ pub fn design_words(project: &Project) -> String {
         .to_owned()
 }
 
-/// One block per source: what it is, where it is in `.mosim/` and what it gave.
+/// One block per source: what it is, where it is in `.daichi/` and what it gave.
 fn list_sources(project: &Project, out: &mut String, all: &[sources::Source]) {
     use sources::SourceKind as K;
     for s in all.iter().filter(|s| s.kind != K::Idea) {
@@ -69,7 +69,7 @@ fn list_sources(project: &Project, out: &mut String, all: &[sources::Source]) {
             (None, K::Link) => what.push(format!("`{}`", s.origin)),
             (None, _) => match s.files.first() {
                 Some(f) => what.push(format!("in `{f}`")),
-                None => what.push(format!("in `.mosim/reference/{}/`", s.id)),
+                None => what.push(format!("in `.daichi/reference/{}/`", s.id)),
             },
         }
         if let Some(size) = sources::disk_size(project, s) {
@@ -81,13 +81,13 @@ fn list_sources(project: &Project, out: &mut String, all: &[sources::Source]) {
             ));
         }
         if !s.decoded() && !matches!(s.kind, K::Image | K::Folder) {
-            what.push("not decoded yet (`mosim ref decode`)".to_owned());
+            what.push("not decoded yet (`daichi ref decode`)".to_owned());
         }
         if !s.digests.is_empty() {
             what.push(format!("{} digests", s.digests.len()));
         }
         if crate::tables::db_path(&dir).is_file() {
-            what.push("tables (`mosim ref table`)".to_owned());
+            what.push("tables (`daichi ref table`)".to_owned());
         }
         if !s.media.is_empty() {
             what.push("contact sheets in `media/`".to_owned());
@@ -126,7 +126,7 @@ fn list_sources(project: &Project, out: &mut String, all: &[sources::Source]) {
 }
 
 /// The checklist: per area, the overview files the tabs read and how far each is, then the
-/// topics a finished study covers. What `mosim ref checklist` prints.
+/// topics a finished study covers. What `daichi ref checklist` prints.
 #[must_use]
 pub fn checklist_text(project: &Project) -> String {
     let mut out = String::new();
@@ -153,27 +153,27 @@ pub fn checklist_text(project: &Project) -> String {
 }
 
 /// The study's task: the user's words, what they brought and where it is now, and (`find`)
-/// whether to find games like their idea first. How to work is the skill's (`mosim-intake`) and
+/// whether to find games like their idea first. How to work is the skill's (`daichi-intake`) and
 /// the agent's.
 #[must_use]
 pub fn study_task(project: &Project, find: bool) -> String {
     let mut out = String::from(
-        "Study the other games the user brought into `.mosim/reference/`: what each is, system by system, with numbers. You decide nothing about our game and write nothing in `docs/`, `direction/` or `content/`: Design is the next step, after you. Load the `mosim-intake` skill first.\n",
+        "Study the other games the user brought into `.daichi/reference/`: what each is, system by system, with numbers. You decide nothing about our game and write nothing in `docs/`, `direction/` or `content/`: Design is the next step, after you. Load the `daichi-intake` skill first.\n",
     );
     let brought = said_and_brought(project, &mut out);
     if find || brought == 0 {
-        out.push_str("\n## Find games like it\n\nSearch the web for games like the user's idea and propose 3–5, each with a line on why and a store link. Ask which count, then fetch (`mosim ref fetch`) and study those. When nothing fits, say so: the user goes on to Design without references.\n");
+        out.push_str("\n## Find games like it\n\nSearch the web for games like the user's idea and propose 3–5, each with a line on why and a store link. Ask which count, then fetch (`daichi ref fetch`) and study those. When nothing fits, say so: the user goes on to Design without references.\n");
     }
     out
 }
 
 /// The copy's task: the game the user brought becomes this game, under this project's name, and
-/// Mosim is set up around it. How is the skill's (`mosim-intake`, Copy a game as ours).
+/// Daichi is set up around it. How is the skill's (`daichi-intake`, Copy a game as ours).
 #[must_use]
 pub fn copy_task(project: &Project) -> String {
     let name = &project.config.name;
     let mut out = format!(
-        "Copy the game the user brought into this project as our game, named {name}, and set Mosim up for it: it runs in Scene and Play, and its docs, Direction, roadmap, releases and content show in Mosim. This replaces the study and Design. Load the `mosim-intake` skill first (Copy a game as ours).\n",
+        "Copy the game the user brought into this project as our game, named {name}, and set Daichi up for it: it runs in Scene and Play, and its docs, Direction, roadmap, releases and content show in Daichi. This replaces the study and Design. Load the `daichi-intake` skill first (Copy a game as ours).\n",
     );
     said_and_brought(project, &mut out);
     out
@@ -210,7 +210,7 @@ fn said_and_brought(project: &Project, out: &mut String) -> usize {
 #[must_use]
 pub fn job_task(project: &Project, brought: &[sources::Source], ask: Option<&str>) -> String {
     let mut out = String::from(
-        "Do one job for the user in Study. The other games are in `.mosim/reference/`, one folder each. You decide nothing about our game and write nothing in `docs/`, `direction/` or `content/`: Design is the next step. Load the `mosim-intake` skill first.\n",
+        "Do one job for the user in Study. The other games are in `.daichi/reference/`, one folder each. You decide nothing about our game and write nothing in `docs/`, `direction/` or `content/`: Design is the next step. Load the `daichi-intake` skill first.\n",
     );
     if let Some(ask) = ask {
         out.push_str("\n## The job\n\n");

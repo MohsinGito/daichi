@@ -1,5 +1,5 @@
 //! Prettify: lays a board out neatly without changing what it says, saved to its files
-//! (`positions.json`, and each group's `size`). `mosim board place` runs it after placing, unless
+//! (`positions.json`, and each group's `size`). `daichi board place` runs it after placing, unless
 //! the agent asks for its spots as they are.
 //!
 //! Each item stays in its group. Items linked by arrows become a flow, left to right in the

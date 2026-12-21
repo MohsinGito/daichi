@@ -3,7 +3,7 @@ import type { Ask } from "./Ask";
 import type { StepSpec } from "./StepSpec";
 
 /**
- * `.mosim/build/publish/<target>.publish.json`.
+ * `.daichi/build/publish/<target>.publish.json`.
  */
 export type Pipeline = { target: string, ask: Array<Ask>, steps: Array<StepSpec>, 
 /**

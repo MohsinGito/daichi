@@ -8,8 +8,8 @@ import { ImportedRigPlayer } from "../imported/ImportedRigPlayer";
 import { type ImportedRigSource, useImportedRig } from "../imported/load";
 
 /**
- * A decoded reference rig, played by Mosim's own runtime (doc 19, Reference demo). Study only:
- * files are read from `.mosim/reference/` and never copied into the game.
+ * A decoded reference rig, played by Daichi's own runtime (doc 19, Reference demo). Study only:
+ * files are read from `.daichi/reference/` and never copied into the game.
  */
 export function ReferenceView({ reference }: { reference: ReferenceRig }) {
   const project = useProjectId();

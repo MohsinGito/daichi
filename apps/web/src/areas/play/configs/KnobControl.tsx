@@ -1,4 +1,4 @@
-import type { Json, JsonObject } from "@mosim/runtime";
+import type { Json, JsonObject } from "@daichi/runtime";
 import { useRef } from "react";
 import type { Knob } from "@/generated/Knob";
 import { Input, NumberField, Segmented, Select, Slider, Switch } from "@/kit";

@@ -1,12 +1,12 @@
 //! Studio's formats and playable ads (plan `studio-content`, Phases 5 and 6). The engine keeps
-//! the playable's document and packs it (`mosim_engine::studio::playable`); the editor shows the
+//! the playable's document and packs it (`daichi_engine::studio::playable`); the editor shows the
 //! packed live view and changes the document.
 
 use std::sync::Arc;
 
-use mosim_engine::studio::formats::{self, StudioFormat};
-use mosim_engine::studio::playable::networks::{self, Network};
-use mosim_engine::studio::playable::{self, PackOutcome, PlayableDoc, PlayableState};
+use daichi_engine::studio::formats::{self, StudioFormat};
+use daichi_engine::studio::playable::networks::{self, Network};
+use daichi_engine::studio::playable::{self, PackOutcome, PlayableDoc, PlayableState};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

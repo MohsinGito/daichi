@@ -1,4 +1,4 @@
-//! Runs adapter functions (doc 09): game code in `.mosim/adapters/*.ts` that Mosim calls with
+//! Runs adapter functions (doc 09): game code in `.daichi/adapters/*.ts` that Daichi calls with
 //! Node or Bun in a child process. No agent, no tokens.
 //!
 //! The sandbox: a separate process with a timeout, the project root as its folder, no daemon
@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -21,10 +21,10 @@ use ts_rs::TS;
 use crate::error::{Error, Result};
 
 const RUNNER: &str = include_str!("runner.mjs");
-const MARK: &str = "\u{1e}MOSIM ";
+const MARK: &str = "\u{1e}DAICHI ";
 /// Output kept from an adapter: results bigger than this are refused.
 const MAX_OUTPUT: usize = 8 * 1024 * 1024;
-/// Log lines kept for the UI and `mosim ops check`.
+/// Log lines kept for the UI and `daichi ops check`.
 const MAX_LOGS: usize = 20;
 
 /// Default time an adapter function may take.
@@ -144,7 +144,7 @@ fn bun_runtime(program: PathBuf) -> Option<Runtime> {
 }
 
 /// The runtime adapters run on: Node 22.15+ (sandboxed), else Bun, else an older Node 22.6+.
-/// `MOSIM_ADAPTER_RUNTIME=node|bun` picks one. Detected once per process.
+/// `DAICHI_ADAPTER_RUNTIME=node|bun` picks one. Detected once per process.
 #[must_use]
 pub fn runtime() -> Option<&'static Runtime> {
     static RUNTIME: OnceLock<Option<Runtime>> = OnceLock::new();
@@ -152,7 +152,7 @@ pub fn runtime() -> Option<&'static Runtime> {
         .get_or_init(|| {
             let node = || which::which("node").ok().and_then(node_runtime);
             let bun = || which::which("bun").ok().and_then(bun_runtime);
-            match std::env::var("MOSIM_ADAPTER_RUNTIME").as_deref() {
+            match std::env::var("DAICHI_ADAPTER_RUNTIME").as_deref() {
                 Ok("node") => return node(),
                 Ok("bun") => return bun(),
                 _ => {}
@@ -250,9 +250,12 @@ pub fn run(
         .arg(&file)
         .arg(func)
         .current_dir(project.root())
-        .env_remove("MOSIM_TOKEN")
-        .env("MOSIM_ADAPTER", "1")
-        .env("MOSIM_DRY_RUN", if mode == Mode::Apply { "0" } else { "1" })
+        .env_remove("DAICHI_TOKEN")
+        .env("DAICHI_ADAPTER", "1")
+        .env(
+            "DAICHI_DRY_RUN",
+            if mode == Mode::Apply { "0" } else { "1" },
+        )
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -288,7 +291,7 @@ pub fn run(
             .stack
             .lines()
             .map(str::trim)
-            .find(|l| l.contains(".mosim/") || l.contains(project.root().to_str().unwrap_or("")))
+            .find(|l| l.contains(".daichi/") || l.contains(project.root().to_str().unwrap_or("")))
             .map(|l| {
                 let root = format!("file://{}/", project.root().display());
                 let l = l.trim_start_matches("at ").replace(&root, "");
@@ -377,7 +380,7 @@ pub fn fnv(bytes: &[u8]) -> u64 {
     hash
 }
 
-/// Relative import specifiers in a JS/TS source (`./util`, `../../mosim/ops/events.json`).
+/// Relative import specifiers in a JS/TS source (`./util`, `../../daichi/ops/events.json`).
 fn relative_imports(source: &str) -> Vec<String> {
     let mut out = Vec::new();
     for keyword in ["from", "import"] {
@@ -519,7 +522,7 @@ mod tests {
     #[test]
     fn reads_imports_and_exports() {
         let src = r#"
-import events from "../../mosim/ops/events.json";
+import events from "../../daichi/ops/events.json";
 import { helper } from './util';
 import fs from "node:fs";
 const lazy = await import("./lazy.ts");
@@ -531,7 +534,7 @@ export default {};
 "#;
         assert_eq!(
             relative_imports(src),
-            ["../../mosim/ops/events.json", "./util", "./lazy.ts"]
+            ["../../daichi/ops/events.json", "./util", "./lazy.ts"]
         );
         assert_eq!(
             exports(src),

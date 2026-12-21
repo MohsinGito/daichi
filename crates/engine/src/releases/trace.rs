@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use mosim_index::Lang;
-use mosim_index::sites::{self, CodeMap, ValueKind};
-use mosim_project::{Project, fsutil};
+use daichi_index::Lang;
+use daichi_index::sites::{self, CodeMap, ValueKind};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -40,7 +40,7 @@ pub struct TraceReport {
     pub editable: u32,
     /// Made by code whose position is computed.
     pub computed: u32,
-    /// Made by code Mosim couldn't trace to a line.
+    /// Made by code Daichi couldn't trace to a line.
     pub untraced: u32,
     /// The computed sites, most objects first.
     pub computed_sites: Vec<TraceSite>,
@@ -96,7 +96,7 @@ fn short_site(site: &str) -> String {
 fn position_codes(kind: &str) -> Option<BTreeMap<String, CodeMap>> {
     static TABLE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     let table = TABLE.get_or_init(|| {
-        mosim_project::schema::SCHEMAS
+        daichi_project::schema::SCHEMAS
             .iter()
             .find(|(n, _)| *n == "phaser-props")
             .and_then(|(_, src)| serde_json::from_str(src).ok())
@@ -118,7 +118,7 @@ fn computed_why(
     resolve: &dyn Fn(&str) -> Option<(PathBuf, String)>,
 ) -> Option<String> {
     let Some(codes) = position_codes(kind) else {
-        return Some(format!("Mosim can't edit a {kind} by hand yet"));
+        return Some(format!("Daichi can't edit a {kind} by hand yet"));
     };
     let mut parts = site.rsplitn(3, ':');
     let col = parts.next().and_then(|c| c.parse().ok());
@@ -134,7 +134,7 @@ fn computed_why(
         return Some(format!("can't read {rel}"));
     };
     let Some(info) = sites::describe_site(lang, &text, line, col, &codes) else {
-        return Some(format!("line {line} isn't a call Mosim can edit"));
+        return Some(format!("line {line} isn't a call Daichi can edit"));
     };
     info.props
         .iter()

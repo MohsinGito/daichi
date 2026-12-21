@@ -43,7 +43,7 @@ export interface VisualSpec {
   image?: string;
 }
 
-export const DOT_TEXTURE = "__mosim_dot";
+export const DOT_TEXTURE = "__daichi_dot";
 
 export function ensureDot(scene: Phaser.Scene): void {
   if (scene.textures.exists(DOT_TEXTURE)) return;
@@ -162,7 +162,7 @@ export function createVisual(ctx: VisualCtx, spec: VisualSpec): Visual | undefin
         .setScale(k);
       const tint = color(content.tokens, node.tint);
       if (tint) box.setTint(tint.color);
-      return box.setData("mosim:slice", sliceKey(node));
+      return box.setData("daichi:slice", sliceKey(node));
     }
     case "sprite": {
       if (typeof node.character === "string") {
@@ -210,7 +210,7 @@ export type CharacterVisual = (ctx: VisualCtx, spec: VisualSpec) => Visual | und
 
 let characterVisual: CharacterVisual | undefined;
 
-const CHARACTER_SOURCE = "mosim:characterSource";
+const CHARACTER_SOURCE = "daichi:characterSource";
 
 /** What a character visual is drawn from: its node, its definition and its rig. */
 function characterSource(ctx: VisualCtx, spec: VisualSpec): unknown[] {
@@ -271,7 +271,7 @@ export function drawShape(
     paint("stroke");
   }
   // The editor's box takes in the outline's outer half.
-  g.setData("mosim:pad", stroke && sw > 0 ? sw / 2 : 0);
+  g.setData("daichi:pad", stroke && sw > 0 ? sw / 2 : 0);
   return g;
 }
 
@@ -294,7 +294,7 @@ export function updateVisual(ctx: VisualCtx, visual: Visual, spec: VisualSpec): 
   }
   if (visual instanceof Phaser.GameObjects.NineSlice && spec.type === "slice") {
     const k = sliceScale(ctx.content.slices[str(spec.node.slice) ?? ""]);
-    if (visual.scaleX !== k || visual.getData("mosim:slice") !== sliceKey(spec.node)) return false;
+    if (visual.scaleX !== k || visual.getData("daichi:slice") !== sliceKey(spec.node)) return false;
     if (visual.width !== (w || 1) / k || visual.height !== (h || 1) / k)
       visual.setSize((w || 1) / k, (h || 1) / k);
     return true;

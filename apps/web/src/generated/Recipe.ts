@@ -5,7 +5,7 @@ import type { RecipeMade } from "./RecipeMade";
 import type { RecipeStep } from "./RecipeStep";
 
 /**
- * One recipe, as its file says. Every text field is free: Mosim draws what is there.
+ * One recipe, as its file says. Every text field is free: Daichi draws what is there.
  */
 export type Recipe = { id: string, direction: string, name: string, words: string, 
 /**

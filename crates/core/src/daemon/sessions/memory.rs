@@ -8,7 +8,7 @@ use std::time::Duration;
 use super::Daemon;
 
 pub(super) fn start(daemon: &Arc<Daemon>) {
-    if std::env::var("MOSIM_SESSION_MEMORY").as_deref() == Ok("1") {
+    if std::env::var("DAICHI_SESSION_MEMORY").as_deref() == Ok("1") {
         tokio::spawn(sample(Arc::downgrade(daemon)));
     }
 }

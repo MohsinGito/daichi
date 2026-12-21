@@ -126,7 +126,7 @@ function DeviceCard({
   menu,
 }: {
   device: Device;
-  /** Its entry in the project's device list, dragged into Ask Mosim. */
+  /** Its entry in the project's device list, dragged into Ask Daichi. */
   drag: string | undefined;
   on: boolean;
   onShow: () => void;

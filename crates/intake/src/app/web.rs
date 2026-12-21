@@ -281,7 +281,7 @@ pub fn fetch_site(url: &str, page_html: &str, dest: &Path, shot: &Path) -> Resul
     }
     let _ = std::fs::write(&page, page_html);
     if let (Some(chrome), Ok(_)) = (
-        mosim_engine::show::capture::find_chrome(),
+        daichi_engine::show::capture::find_chrome(),
         crate::tools::locate("node").ok_or(()),
     ) {
         let payload = serde_json::to_vec(&serde_json::json!({
@@ -293,7 +293,7 @@ pub fn fetch_site(url: &str, page_html: &str, dest: &Path, shot: &Path) -> Resul
             "maxFiles": 300,
         }))
         .map_err(|e| e.to_string())?;
-        if let Ok(out) = mosim_engine::checks::runtime_lint::run_node(
+        if let Ok(out) = daichi_engine::checks::runtime_lint::run_node(
             "intake-har",
             HAR_JS,
             &payload,

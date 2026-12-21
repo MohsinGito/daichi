@@ -6,7 +6,7 @@ import {
   polygonContains,
   type ResolveRegion,
   type Rig,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { StageApi } from "../rig/RigStage";

@@ -14,6 +14,6 @@ file: string,
  */
 kind: string, label: string, 
 /**
- * `user` (a hand edit in Mosim), `agent` (a running session) or `disk` (another editor).
+ * `user` (a hand edit in Daichi), `agent` (a running session) or `disk` (another editor).
  */
 source: string, at: number, };

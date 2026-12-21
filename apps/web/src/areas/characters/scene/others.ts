@@ -1,4 +1,4 @@
-import type { BodyFile, BodyHitbox, BodyMask, BodyPoint, MoveFile, Pt } from "@mosim/runtime/rig";
+import type { BodyFile, BodyHitbox, BodyMask, BodyPoint, MoveFile, Pt } from "@daichi/runtime/rig";
 import { jointName, type Rigging } from "./jointEdits";
 
 /**

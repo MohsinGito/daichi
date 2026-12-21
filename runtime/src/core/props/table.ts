@@ -1,5 +1,5 @@
 /**
- * The property table (doc 25 C1): every editable property of every Phaser type Mosim supports.
+ * The property table (doc 25 C1): every editable property of every Phaser type Daichi supports.
  * One entry drives the inspector field, the JSON Schema (`schemas/phaser-props.schema.json`), the
  * live apply in the game, which code text a hand edit rewrites (`code`), and the property docs.
  *
@@ -528,12 +528,12 @@ export const TYPES: readonly TypeDef[] = [
 const byType = new Map(TYPES.map((t) => [t.type, t]));
 const byFactory = new Map(TYPES.map((t) => [t.factory, t]));
 
-/** The table entry for a Phaser `type` string (`Image`), if Mosim supports it. */
+/** The table entry for a Phaser `type` string (`Image`), if Daichi supports it. */
 export function typeDef(type: string): TypeDef | undefined {
   return byType.get(type);
 }
 
-/** The table entry for a factory method (`image`), if Mosim supports it. */
+/** The table entry for a factory method (`image`), if Daichi supports it. */
 export function factoryDef(factory: string): TypeDef | undefined {
   return byFactory.get(factory);
 }

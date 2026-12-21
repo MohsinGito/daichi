@@ -13,20 +13,20 @@ tasks:
 
   start:desktop:
     aliases: [desktop, d]
-    desc: Run the Mosim editor as the desktop app (core + Vite + Electron), same as `npm run dev`
+    desc: Run the Daichi editor as the desktop app (core + Vite + Electron), same as `npm run dev`
     cmds:
       - npm run dev
 
   start:web:
     aliases: [web, w]
-    desc: Run the Mosim editor in the browser at http://localhost:7421, same as `npm run dev:web`
+    desc: Run the Daichi editor in the browser at http://localhost:7421, same as `npm run dev:web`
     cmds:
       - npm run dev:web
 
   gen:lint:
     desc: Rebuild crates/engine/src/checks/layout-lint.js when the runtime's layout engine or lint changes
     cmds:
-      - npm run build:lint -w @mosim/runtime
+      - npm run build:lint -w @daichi/runtime
     sources:
       - runtime/src/**/*.ts
       - exclude: runtime/src/**/*.test.ts
@@ -52,7 +52,7 @@ tasks:
   build:web:
     desc: Build the web UI when its sources (or the runtime it imports) change
     cmds:
-      - npm run build -w @mosim/web
+      - npm run build -w @daichi/web
     sources:
       - apps/web/src/**/*
       - apps/web/public/**/*
@@ -68,12 +68,12 @@ tasks:
   build:core:
     desc: Build the release core (cargo already skips unchanged work, so this always calls it)
     cmds:
-      - cargo build --release -p mosim-cli
+      - cargo build --release -p daichi-cli
 
   build:desktop:
     desc: Compile the Electron main process when it changes
     cmds:
-      - npm run build -w @mosim/desktop
+      - npm run build -w @daichi/desktop
     sources:
       - apps/desktop/src/**/*.ts
       - apps/desktop/tsconfig.json

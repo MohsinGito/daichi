@@ -1,5 +1,5 @@
 /**
- * The bundled animation tool Mosim's core runs under node (doc 19, Agent): one JSON request on
+ * The bundled animation tool Daichi's core runs under node (doc 19, Agent): one JSON request on
  * stdin, one JSON answer on stdout. It reads the character folder itself and writes PNGs and the
  * shipped rig where the request says; nothing else on disk is touched.
  *
@@ -51,7 +51,7 @@ const zlib = {
 };
 
 interface Base {
-  /** The character folder (`.mosim/characters/<id>`), absolute. */
+  /** The character folder (`.daichi/characters/<id>`), absolute. */
   dir: string;
   id: string;
   template: Template;
@@ -460,7 +460,7 @@ function handle(req: Request): unknown {
       const rig = {
         ...r.rig,
         ...(req.mixes?.length ? { mixes: req.mixes } : {}),
-        atlas: "@mosim-atlas@",
+        atlas: "@daichi-atlas@",
       };
       const text = `${JSON.stringify(rig)}\n`;
       writeFileSync(req.out, text);

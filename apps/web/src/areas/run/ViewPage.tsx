@@ -61,7 +61,7 @@ interface Picked {
   ref?: string | undefined;
 }
 
-/** One view spec, rendered with Mosim's widgets (doc 09). */
+/** One view spec, rendered with Daichi's widgets (doc 09). */
 export function ViewPage({ section, view }: { section: RunSection; view: ViewSpec }) {
   const [nonce, setNonce] = useState(0);
   const [action, setAction] = useState<ActionRequest | null>(null);
@@ -257,7 +257,7 @@ interface WidgetProps {
 }
 
 /**
- * What a widget drags into Ask Mosim as: a form, the file it edits; else its spot in the view file
+ * What a widget drags into Ask Daichi as: a form, the file it edits; else its spot in the view file
  * (its spec: the function or file it shows).
  */
 function widgetRef({ widget, view, name }: WidgetProps): string | undefined {
@@ -336,7 +336,7 @@ function Problem({ message, fn }: { message: string; fn?: string | undefined }) 
         <span className="selectable text-fg">{message}</span>
         {fn ? (
           <span className="text-xs text-muted">
-            Run <code className="font-mono">mosim ops check</code> to see every function's result,
+            Run <code className="font-mono">daichi ops check</code> to see every function's result,
             or ask an agent to fix <code className="font-mono">{fn}</code>.
           </span>
         ) : null}
@@ -811,7 +811,7 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
   const [saving, setSaving] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new file value resets the draft
   useEffect(() => setDraft(undefined), [JSON.stringify(data.value)]);
-  const content = project?.config.content ?? "mosim";
+  const content = project?.config.content ?? "daichi";
   const inContent = widget.file?.startsWith(`${content}/`) ?? false;
   const value = (draft ?? data.value ?? {}) as Json;
   const dirty = draft !== undefined && JSON.stringify(draft) !== JSON.stringify(data.value);
@@ -821,7 +821,7 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
     return (
       <p className="text-sm text-muted">
         Add a schema ({schema.path ? <code className="font-mono">{schema.path}</code> : "`schema`"})
-        so Mosim can edit this as a form.
+        so Daichi can edit this as a form.
       </p>
     );
   }

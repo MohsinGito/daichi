@@ -1,24 +1,24 @@
 // Builds a demo character pack (Characters → Demos) from a decoded Spine 4.2 export: keeps the
 // chosen outfits (skins), drops the bones, constraints, keys and atlas pages only the others use,
-// and renders a thumbnail with Mosim's own software renderer.
+// and renders a thumbnail with Daichi's own software renderer.
 //
 //   node runtime/scripts/demo-pack.ts <export-dir> <out-dir> <spec.json>
 //   node runtime/scripts/demo-pack.ts --preview <export-dir> <out.png> <skin,skin,...> [move]
 //   node runtime/scripts/demo-pack.ts --auto <export-root> <out-root> [skeleton…]
 //   node runtime/scripts/demo-pack.ts --character <demos-root> [id…]
 //
-// `--character` (re)makes the Mosim character inside packs already made (see `character`).
+// `--character` (re)makes the Daichi character inside packs already made (see `character`).
 // `--auto` packs every export folder under `<export-root>` (or the named ones) with a spec read
-// from the rig (`autoSpec`), into `<out-root>/<id>/`: for local demos, `~/.mosim/demos/<game>`
-// (the game picker in Demos groups by that folder). Spine 3.8 binaries: `mosim ref spine` first.
+// from the rig (`autoSpec`), into `<out-root>/<id>/`: for local demos, `~/.daichi/demos/<game>`
+// (the game picker in Demos groups by that folder). Spine 3.8 binaries: `daichi ref spine` first.
 //
 // The spec: `{ "id", "name", "about", "keep": [skin…], "looks": [{ "name", "wear": [skin…],
 // "highlights": [move…] }] }`; worn skins are kept too, and so are the support skins every
 // dress wears underneath (expressions, props: see `supportSkins`).
 // Output: `demo.json`, `rig.json.gz` (skeleton + every move), `rig.atlas`, `images/*.png`,
 // `thumb.png`, and `character/` (`body.json`, `scene.json`, `master.png`, `scene/pieces/`,
-// `parts/`, `moves/`): the same rig as a Mosim
-// character, which "Add to project" copies so it opens like any other. The core serves packs from `~/.mosim/demos/<id>/` (or embeds ones put in
+// `parts/`, `moves/`): the same rig as a Daichi
+// character, which "Add to project" copies so it opens like any other. The core serves packs from `~/.daichi/demos/<id>/` (or embeds ones put in
 // `crates/engine/demos/`, see `build.rs`).
 import {
   copyFileSync,
@@ -308,7 +308,7 @@ function fullerPages(dir: string, pages: AtlasPageText[], parse: (t: string) => 
 type Runtime = typeof import("../src/core/rig/index");
 let loaded: Promise<{ rig: Runtime; close: () => Promise<void> }> | null = null;
 
-/** Mosim's rig runtime, loaded once per run. */
+/** Daichi's rig runtime, loaded once per run. */
 async function runtime(): Promise<Runtime> {
   loaded ??= (async () => {
     const server = await createServer({
@@ -440,7 +440,7 @@ async function pack(dir: string, outDir: string, spec: Spec, json: J): Promise<s
 }
 
 /**
- * Writes `<pack>/character/`: the pack's rig turned into a Mosim character by the runtime's
+ * Writes `<pack>/character/`: the pack's rig turned into a Daichi character by the runtime's
  * converter (`RigConverter`), wearing the first look. Returns a one-line summary.
  */
 async function character(packDir: string): Promise<string> {

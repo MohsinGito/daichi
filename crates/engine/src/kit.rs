@@ -1,8 +1,8 @@
 //! The game's theme (its own `theme.json`, or `kit/tokens.json` in a game on the runtime): direct
 //! edits (0 tokens) and what an edit affects (doc 02, sync-back).
 
-use mosim_index::Index;
-use mosim_project::{ContentRef, Project, fsutil};
+use daichi_index::Index;
+use daichi_project::{ContentRef, Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -129,7 +129,7 @@ pub fn set_token(project: &Project, path: &[String], value: Value) -> Result<Val
         .ok_or_else(|| Error::Invalid("token parent is not an object".into()))?
         .insert(last.clone(), value);
     if inner.len() == path.len() && !file.ends_with("/sizes.json") {
-        let issues = mosim_project::schema::validate("tokens", &doc);
+        let issues = daichi_project::schema::validate("tokens", &doc);
         if let Some(first) = issues.first() {
             return Err(Error::Invalid(format!(
                 "the theme would be invalid: {} {}",
@@ -156,7 +156,7 @@ pub struct Affects {
 pub fn affects(project: &Project, index: &Index, token: &str) -> Result<Affects> {
     let reference = normalize_token(token)?;
     let mut targets = vec![reference.key()];
-    if reference.kind == mosim_project::content::RefKind::Color {
+    if reference.kind == daichi_project::content::RefKind::Color {
         // Colours reach layouts through the text styles that use them.
         for usage in index.uses(&reference.key())? {
             if let Some(from) = usage.from_ref.filter(|f| f.starts_with("style:")) {
@@ -216,10 +216,10 @@ fn normalize_token(token: &str) -> Result<ContentRef> {
         .ok_or_else(|| Error::Invalid(format!("unknown token {token:?}")))?;
     let name = name.split('.').next().unwrap_or(name);
     let kind = match group {
-        "text" => mosim_project::content::RefKind::Style,
-        "color" => mosim_project::content::RefKind::Color,
-        "font" => mosim_project::content::RefKind::Font,
-        "slice" | "slices" => mosim_project::content::RefKind::Slice,
+        "text" => daichi_project::content::RefKind::Style,
+        "color" => daichi_project::content::RefKind::Color,
+        "font" => daichi_project::content::RefKind::Font,
+        "slice" | "slices" => daichi_project::content::RefKind::Slice,
         _ => return Err(Error::Invalid(format!("unknown token group {group:?}"))),
     };
     Ok(ContentRef::new(kind, name))
@@ -347,32 +347,32 @@ mod split_tests {
     fn splits_a_runtime_kit_into_files_and_folders() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".mosim/content/kit")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/content/kit")).unwrap();
         std::fs::write(
-            root.join(".mosim/project.json"),
-            r#"{"name":"t","engine":"phaser","content":".mosim/content"}"#,
+            root.join(".daichi/project.json"),
+            r#"{"name":"t","engine":"phaser","content":".daichi/content"}"#,
         )
         .unwrap();
         std::fs::write(
-            root.join(".mosim/content/kit/tokens.json"),
+            root.join(".daichi/content/kit/tokens.json"),
             r##"{"color":{"ink":"#000"},"text":{"title":{"size":40}},"font":{"body":"Arial"},"radius":{"s":8}}"##,
         )
         .unwrap();
         std::fs::write(
-            root.join(".mosim/content/kit/slices.json"),
+            root.join(".daichi/content/kit/slices.json"),
             r#"{"dialogue-box":{"image":"a.png"},"dialogue-reply":{"image":"b.png"},"panel":{"image":"c.png"}}"#,
         )
         .unwrap();
         let project = Project::open(root).unwrap();
         let report = split(&project).unwrap();
-        assert_eq!(report.folder, ".mosim/content/kit");
-        assert!(!root.join(".mosim/content/kit/tokens.json").exists());
+        assert_eq!(report.folder, ".daichi/content/kit");
+        assert!(!root.join(".daichi/content/kit/tokens.json").exists());
         assert!(
-            root.join(".mosim/content/kit/slices/dialogue/dialogue-box.slice.json")
+            root.join(".daichi/content/kit/slices/dialogue/dialogue-box.slice.json")
                 .is_file()
         );
         assert!(
-            root.join(".mosim/content/kit/slices/other/panel.slice.json")
+            root.join(".daichi/content/kit/slices/other/panel.slice.json")
                 .is_file()
         );
         let tokens = load_tokens(&project).unwrap();
@@ -382,7 +382,7 @@ mod split_tests {
         // Edits land in the kind's file.
         set_token(&project, &["color".into(), "ink".into()], "#111".into()).unwrap();
         let colors: Value =
-            fsutil::read_json(&root.join(".mosim/content/kit/colors.json")).unwrap();
+            fsutil::read_json(&root.join(".daichi/content/kit/colors.json")).unwrap();
         assert_eq!(colors["ink"], "#111");
         let kit = with_file(&project).unwrap();
         assert_eq!(kit["$parts"]["color"], "kit/colors.json");

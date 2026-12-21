@@ -1,8 +1,8 @@
 {
-  "name": "@mosim/runtime",
+  "name": "@daichi/runtime",
   "version": "0.1.0",
   "private": true,
-  "description": "Loads mosim/ content into a web game: layouts, actors, scenes, feel, sound and the live link to Mosim",
+  "description": "Loads daichi/ content into a web game: layouts, actors, scenes, feel, sound and the live link to Daichi",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -23,7 +23,7 @@
     "typecheck": "tsc -p . && tsc -p tsconfig.typed.json",
     "test": "vitest run",
     "sync:schemas": "node scripts/sync-schemas.ts",
-    "gen:props": "MOSIM_WRITE_SCHEMAS=1 vitest run src/core/props && biome format --write ../schemas/phaser-props.schema.json && node scripts/sync-schemas.ts",
+    "gen:props": "DAICHI_WRITE_SCHEMAS=1 vitest run src/core/props && biome format --write ../schemas/phaser-props.schema.json && node scripts/sync-schemas.ts",
     "build:lint": "node scripts/build-lint.ts"
   },
   "peerDependencies": {

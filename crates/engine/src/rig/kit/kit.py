@@ -1,4 +1,4 @@
-# The rig kit's entry: `python kit.py <command> <args…>`, run by `mosim rig …` in the character folder.
+# The rig kit's entry: `python kit.py <command> <args…>`, run by `daichi rig …` in the character folder.
 import importlib
 import importlib.util
 import os

@@ -12,7 +12,7 @@ pub(crate) mod web;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -41,7 +41,7 @@ pub struct StoreInfo {
 pub struct PlatformInfo {
     pub id: PlatformId,
     pub label: String,
-    /// Mosim can build it now.
+    /// Daichi can build it now.
     pub available: bool,
     /// What it needs on this machine, in one line, said before the user commits.
     pub needs: String,
@@ -75,7 +75,7 @@ pub struct PackageCtx<'a> {
     pub dev_url: Option<&'a str>,
 }
 
-/// How a device reaches this computer: the dev server and Mosim's live link.
+/// How a device reaches this computer: the dev server and Daichi's live link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reach {
     /// Ports are forwarded over the cable (`adb reverse`): the device's `localhost` is ours.
@@ -147,9 +147,9 @@ pub trait Platform: Send + Sync {
     fn tools(&self, _target: Option<&Target>) -> Vec<ToolStatus> {
         Vec::new()
     }
-    /// How Mosim installs one of [`Platform::tools`].
+    /// How Daichi installs one of [`Platform::tools`].
     fn install_plan(&self, tool: &str) -> Result<InstallPlan> {
-        Err(Error::Invalid(format!("Mosim can't install {tool}")))
+        Err(Error::Invalid(format!("Daichi can't install {tool}")))
     }
     /// Licences not accepted yet, in full (the user reads and accepts them).
     fn licences(&self) -> Result<Vec<Licence>> {
@@ -164,7 +164,7 @@ pub trait Platform: Send + Sync {
         Ok(Vec::new())
     }
 
-    /// Points Mosim at a tool the user has (a folder or binary they picked). `Ok(false)` when
+    /// Points Daichi at a tool the user has (a folder or binary they picked). `Ok(false)` when
     /// the tool isn't this platform's.
     fn locate(&self, _tool: &str, _path: &Path) -> Result<bool> {
         Ok(false)
@@ -209,7 +209,7 @@ pub trait Platform: Send + Sync {
     /// A tap, swipe or typing on the device's screen (an agent playing a game).
     fn input(&self, _device: &Device, _input: &Input) -> Result<()> {
         Err(Error::Invalid(format!(
-            "{} devices can't be tapped from Mosim yet",
+            "{} devices can't be tapped from Daichi yet",
             self.info().label
         )))
     }
@@ -217,7 +217,7 @@ pub trait Platform: Send + Sync {
     /// when the recording is cut short). It runs until [`crate::devices::interrupt`]ed.
     fn record(&self, _device: &Device, _file: &Path) -> Result<std::process::Child> {
         Err(Error::Invalid(format!(
-            "{} devices can't be filmed from Mosim yet",
+            "{} devices can't be filmed from Daichi yet",
             self.info().label
         )))
     }
@@ -236,7 +236,7 @@ pub trait Platform: Send + Sync {
     }
 }
 
-/// Every platform Mosim can build now.
+/// Every platform Daichi can build now.
 #[must_use]
 pub fn all() -> Vec<&'static dyn Platform> {
     vec![

@@ -26,7 +26,7 @@ export function frameTarget(src: string): {
   } catch {
     return {};
   }
-  const mode = q.get("mosim");
+  const mode = q.get("daichi");
   const id = q.get("id");
   const scene = q.get("scene");
   const scenario = q.get("scenario");
@@ -116,7 +116,7 @@ export function frameSurface({
         .filter(Boolean)
         .join(", ");
       const objects = !session?.connected
-        ? ["What's under it: not measured (the game isn't linked to Mosim right now)."]
+        ? ["What's under it: not measured (the game isn't linked to Daichi right now)."]
         : found.length
           ? ["Most likely on (and what made each):", ...likelyLines(found)]
           : Object.keys(rects).length

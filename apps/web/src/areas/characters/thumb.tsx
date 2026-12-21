@@ -7,7 +7,7 @@ import {
   opaqueBox,
   type Region,
   Rig,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAnim, useProjectId } from "@/data/project";
 import { Spinner } from "@/kit";

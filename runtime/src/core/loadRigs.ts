@@ -30,7 +30,7 @@ export function loadRigs(
     if (!p) {
       p = fetch(content.rigUrls[id] as string)
         .then((res) => {
-          if (!res.ok) throw new Error(`[mosim] rig "${id}": HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`[daichi] rig "${id}": HTTP ${res.status}`);
           return res.json() as Promise<JsonObject>;
         })
         .then((rig) => {

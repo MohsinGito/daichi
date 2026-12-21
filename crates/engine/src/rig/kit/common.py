@@ -1,5 +1,5 @@
-# Shared helpers of the rig kit (`mosim rig …`). Every command runs in the character folder
-# (`.mosim/characters/<id>/`); its work lives in `rig/` there: `rig/plan.json` (written by the agent), and what the
+# Shared helpers of the rig kit (`daichi rig …`). Every command runs in the character folder
+# (`.daichi/characters/<id>/`); its work lives in `rig/` there: `rig/plan.json` (written by the agent), and what the
 # tools make from it (`regions`, `cut/`, `layers/`, `drawn/`, `stack/`, `spine/`, `film/`, `audit/`).
 import json
 import os

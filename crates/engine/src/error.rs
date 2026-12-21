@@ -4,10 +4,10 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum Error {
     #[error(transparent)]
-    Project(#[from] mosim_project::Error),
+    Project(#[from] daichi_project::Error),
 
     #[error(transparent)]
-    Index(#[from] mosim_index::Error),
+    Index(#[from] daichi_index::Error),
 
     #[error("{0} not found")]
     NotFound(String),

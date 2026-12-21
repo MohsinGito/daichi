@@ -1,14 +1,14 @@
-//! Art requests (doc 08, Art): `.mosim/art/<id>/request.md` is one art agent request (frontmatter +
-//! prompt) and `results/v<n>/` beside it holds what came back for each version. Mosim lists them,
+//! Art requests (doc 08, Art): `.daichi/art/<id>/request.md` is one art agent request (frontmatter +
+//! prompt) and `results/v<n>/` beside it holds what came back for each version. Daichi lists them,
 //! writes new requests that know their slot, and bumps the version for a redraw. The drawing
-//! itself is an art agent session (doc 10) that the coding agent starts with `mosim art start`:
+//! itself is an art agent session (doc 10) that the coding agent starts with `daichi art start`:
 //! images in `reference/` beside the request go to the art agent as attached images, and the
 //! coding agent looks at what comes back before it uses it.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -302,7 +302,7 @@ pub fn list(project: &Project) -> Vec<ArtRequest> {
     out
 }
 
-/// The request a file under `.mosim/art/` belongs to (`rest` is the path after it): its nearest
+/// The request a file under `.daichi/art/` belongs to (`rest` is the path after it): its nearest
 /// folder holding a `request.md`, since requests can sit in sub-folders (`studio/shot-1`).
 #[must_use]
 pub fn id_of(project: &Project, rest: &str) -> Option<String> {
@@ -397,7 +397,7 @@ pub fn create(project: &Project, req: &NewArtRequest) -> Result<ArtRequest> {
     } else {
         req.id.trim().to_owned()
     };
-    if id.is_empty() || !id.split('/').all(mosim_project::content::is_valid_id) {
+    if id.is_empty() || !id.split('/').all(daichi_project::content::is_valid_id) {
         return Err(Error::Invalid(format!("{id:?} is not a valid art id")));
     }
     let dir = fsutil::join_inside(&art_dir(project), &id)?;
@@ -417,7 +417,7 @@ pub fn delete(project: &Project, id: &str) -> Result<()> {
     if !dir.join("request.md").is_file() {
         return Err(Error::NotFound(format!("art request {id}")));
     }
-    std::fs::remove_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::remove_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     // Drop folders the request leaves empty (`icons/` after its last icon).
     let mut parent = dir.parent();
     while let Some(p) = parent.filter(|p| *p != root && p.starts_with(&root)) {
@@ -499,11 +499,11 @@ pub fn save_over(project: &Project, id: &str, image: &str, png: &[u8]) -> Result
     }
     fsutil::write_atomic(&target, png)?;
     if target != old {
-        std::fs::remove_file(&old).map_err(|e| mosim_project::Error::io(&old, e))?;
+        std::fs::remove_file(&old).map_err(|e| daichi_project::Error::io(&old, e))?;
     }
     if version.edit.as_ref().is_some_and(|e| e.image == image) {
         let edits = target.with_file_name("edits.json");
-        std::fs::remove_file(&edits).map_err(|e| mosim_project::Error::io(&edits, e))?;
+        std::fs::remove_file(&edits).map_err(|e| daichi_project::Error::io(&edits, e))?;
     }
     Ok(rel)
 }
@@ -573,7 +573,7 @@ pub fn save_version(
             }
             continue;
         }
-        let bytes = std::fs::read(&src).map_err(|e| mosim_project::Error::io(&src, e))?;
+        let bytes = std::fs::read(&src).map_err(|e| daichi_project::Error::io(&src, e))?;
         fsutil::write_atomic(&out.join(file), &bytes)?;
     }
     fsutil::write_atomic(&out.join(&name), png)?;
@@ -588,7 +588,7 @@ pub fn save_version(
         target: current.target.clone(),
     };
     let body = format!(
-        "{}\n\n## v{next} · {} (edited in Mosim)\n\nFrom v{} {}: {}",
+        "{}\n\n## v{next} · {} (edited in Daichi)\n\nFrom v{} {}: {}",
         current.prompt.trim(),
         today(),
         source.version,
@@ -643,8 +643,8 @@ pub fn add_references(
 #[must_use]
 pub fn draw_task(req: &ArtRequest) -> (String, Vec<String>) {
     let mut task = format!(
-        "Draw art request `{id}` v{v}: {title}. Read `{path}`. Save the images to `.mosim/art/{id}/results/v{v}/` (PNG, transparent background unless it says otherwise; the file names it lists). \
-         That folder is what Mosim's Art tab shows: the user and the agent that wrote the request review it there, so put nothing anywhere else. \
+        "Draw art request `{id}` v{v}: {title}. Read `{path}`. Save the images to `.daichi/art/{id}/results/v{v}/` (PNG, transparent background unless it says otherwise; the file names it lists). \
+         That folder is what Daichi's Art tab shows: the user and the agent that wrote the request review it there, so put nothing anywhere else. \
          Use your image generation; don't draw with SVG or scripts, and don't resize or fix images with code. Make every file it lists before you finish, unless it says to stop after some first. If you can't make one, say which and why.",
         id = req.id,
         v = req.version,
@@ -654,7 +654,7 @@ pub fn draw_task(req: &ArtRequest) -> (String, Vec<String>) {
     if !req.references.is_empty() {
         let _ = write!(
             task,
-            " Its references are in `.mosim/art/{}/reference/` (also attached as images); the request says what each is for.",
+            " Its references are in `.daichi/art/{}/reference/` (also attached as images); the request says what each is for.",
             req.id
         );
     }
@@ -733,8 +733,8 @@ pub fn change(project: &Project, id: &str, image: Option<&str>, change: &str) ->
         "Change `{image}` (art request `{id}`, v{from}): {change}\n\n\
          Start from that image (it is attached; look at it again if you can't see it) and change only what is asked: \
          keep its subject, framing, size, style and background as they are. `{path}` says what it is for. \
-         Save the changed picture as `.mosim/art/{id}/results/v{next}/{stem}.png` (PNG, same size; real transparency where the original has it). \
-         That folder is what Mosim's Art tab shows, so put nothing anywhere else. \
+         Save the changed picture as `.daichi/art/{id}/results/v{next}/{stem}.png` (PNG, same size; real transparency where the original has it). \
+         That folder is what Daichi's Art tab shows, so put nothing anywhere else. \
          Use your image generation with the image as the base; don't draw with SVG or scripts. \
          Say in a line what you changed, or what you couldn't and why.",
         from = source.version,
@@ -778,7 +778,7 @@ pub fn use_results(project: &Project, id: &str, to: &str, only: &[String]) -> Re
         .unwrap_or_default();
     if images.is_empty() {
         return Err(Error::Invalid(format!(
-            "{id} v{} has no images yet (mosim art wait {id})",
+            "{id} v{} has no images yet (daichi art wait {id})",
             req.version
         )));
     }
@@ -792,7 +792,7 @@ pub fn use_results(project: &Project, id: &str, to: &str, only: &[String]) -> Re
         if !only.is_empty() && !only.iter().any(|o| o == &name) {
             continue;
         }
-        let bytes = std::fs::read(&src).map_err(|e| mosim_project::Error::io(&src, e))?;
+        let bytes = std::fs::read(&src).map_err(|e| daichi_project::Error::io(&src, e))?;
         let opaque = name.to_ascii_lowercase().ends_with(".png") && !png_has_alpha(&bytes);
         let dest = folder.join(&name);
         fsutil::write_atomic(&dest, &bytes)?;
@@ -857,7 +857,7 @@ pub fn delete_image(project: &Project, id: &str, image: &str) -> Result<ArtReque
         return Err(Error::NotFound(format!("{image} in art request {id}")));
     }
     let path = fsutil::join_inside(project.root(), image)?;
-    std::fs::remove_file(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+    std::fs::remove_file(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
     if let Some(v) = in_version {
         let folder = dir.join("results").join(format!("v{}", v.version));
         if v.edit.as_ref().is_some_and(|e| e.image == image) {
@@ -865,7 +865,7 @@ pub fn delete_image(project: &Project, id: &str, image: &str) -> Result<ArtReque
         }
         crate::picture::forget(&path);
         if v.images.len() == 1 && folder.is_dir() {
-            std::fs::remove_dir_all(&folder).map_err(|e| mosim_project::Error::io(&folder, e))?;
+            std::fs::remove_dir_all(&folder).map_err(|e| daichi_project::Error::io(&folder, e))?;
         }
         if v.images.len() == 1 && v.version == req.version {
             let newest = versions(project, &dir).first().map_or(1, |n| n.version);
@@ -882,7 +882,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -904,19 +904,19 @@ mod tests {
         std::fs::create_dir_all(&v1).unwrap();
         std::fs::write(v1.join("gem.jpg"), b"jpg").unwrap();
         assert!(change(&project, &req.id, None, " ").is_err());
-        assert!(change(&project, &req.id, Some(".mosim/art/gem/x.png"), "bluer").is_err());
+        assert!(change(&project, &req.id, Some(".daichi/art/gem/x.png"), "bluer").is_err());
         let out = change(&project, &req.id, None, "bluer").unwrap();
         assert_eq!(
             (out.request.version, out.request.status.as_str()),
             (2, "queued")
         );
         assert!(out.request.prompt.contains("From v1 gem.jpg: bluer"));
-        assert!(out.task.contains(".mosim/art/gem/results/v2/gem.png"));
+        assert!(out.task.contains(".daichi/art/gem/results/v2/gem.png"));
         assert_eq!(
             out.attachments,
             vec![
-                ".mosim/art/gem/results/v1/gem.jpg".to_owned(),
-                ".mosim/art/gem/request.md".to_owned()
+                ".daichi/art/gem/results/v1/gem.jpg".to_owned(),
+                ".daichi/art/gem/request.md".to_owned()
             ]
         );
     }
@@ -938,40 +938,42 @@ mod tests {
         std::fs::write(v1.join("a.jpg"), b"jpg").unwrap();
         std::fs::write(v1.join("b.png"), b"png").unwrap();
         let png = [137u8, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3];
-        let from = ".mosim/art/board/results/v1/a.jpg";
+        let from = ".daichi/art/board/results/v1/a.jpg";
         assert!(save_version(&project, &req.id, from, b"nope", "x", None).is_err());
         let made = save_version(&project, &req.id, from, &png, "flipped", None).unwrap();
-        assert_eq!(made, ".mosim/art/board/results/v2/a.png");
+        assert_eq!(made, ".daichi/art/board/results/v2/a.png");
         let out = get(&project, &req.id).unwrap();
         assert_eq!(out.version, 2);
         assert_eq!(out.status, "done");
         assert_eq!(
             out.versions[0].images,
             vec![
-                ".mosim/art/board/results/v2/a.png".to_owned(),
-                ".mosim/art/board/results/v2/b.png".to_owned()
+                ".daichi/art/board/results/v2/a.png".to_owned(),
+                ".daichi/art/board/results/v2/b.png".to_owned()
             ]
         );
         assert!(out.prompt.contains("## v2"));
         assert!(out.prompt.contains("flipped"));
-        assert!(save_version(&project, &req.id, ".mosim/art/board/x.png", &png, "", None).is_err());
+        assert!(
+            save_version(&project, &req.id, ".daichi/art/board/x.png", &png, "", None).is_err()
+        );
 
         // Save over an original: a PNG in place of the JPEG; an old edit's steps are dropped.
         std::fs::write(
             v1.join("edits.json"),
-            r#"{"from":"x","image":".mosim/art/board/results/v1/a.jpg","ops":{},"note":""}"#,
+            r#"{"from":"x","image":".daichi/art/board/results/v1/a.jpg","ops":{},"note":""}"#,
         )
         .unwrap();
         let over = save_over(&project, &req.id, from, &png).unwrap();
-        assert_eq!(over, ".mosim/art/board/results/v1/a.png");
+        assert_eq!(over, ".daichi/art/board/results/v1/a.png");
         assert!(!v1.join("a.jpg").exists());
         assert!(!v1.join("edits.json").exists());
-        let b = ".mosim/art/board/results/v1/b.png";
+        let b = ".daichi/art/board/results/v1/b.png";
         assert!(save_over(&project, &req.id, b, &png).is_ok());
 
         // Save as, named.
         let made = save_version(&project, &req.id, b, &png, "", Some("cart-2.png")).unwrap();
-        assert_eq!(made, ".mosim/art/board/results/v3/cart-2.png");
+        assert_eq!(made, ".daichi/art/board/results/v3/cart-2.png");
         assert!(save_version(&project, &req.id, b, &png, "", Some("../x")).is_err());
         assert!(save_version(&project, &req.id, b, &png, "", Some("a.png")).is_err());
     }

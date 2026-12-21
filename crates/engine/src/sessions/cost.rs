@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -218,7 +218,7 @@ mod tests {
     fn groups_spend() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         for (i, (section, cost)) in [("ui", 0.5), ("ui", 0.25), ("release", 1.0)]
             .into_iter()

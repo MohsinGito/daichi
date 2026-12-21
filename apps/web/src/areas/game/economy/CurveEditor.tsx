@@ -22,7 +22,7 @@ function useWidth<T extends HTMLElement>() {
 
 /**
  * One curve column as a line you can drag (doc 17): points move up and down, x stays. The
- * reference's values (the "ghost") show dashed behind ours, and the values before Mosim's last
+ * reference's values (the "ghost") show dashed behind ours, and the values before Daichi's last
  * change (`before`) faint. A crosshair reads out the level.
  */
 export function CurveEditor({

@@ -1,4 +1,4 @@
-//! A comment the user drew in Mosim (docs 32–33). Its tag (`[Comment 3]`) is typed at the prompt;
+//! A comment the user drew in Daichi (docs 32–33). Its tag (`[Comment 3]`) is typed at the prompt;
 //! what it is about goes out of sight with the message that still has the tag.
 
 use serde::{Deserialize, Serialize};

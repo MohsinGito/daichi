@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "config",
   "name": "Configs",
   "description": "The values the game is tuned by, in its own <id>.tuning.json files, with knob words, presets and Scenarios.",
@@ -7,7 +7,7 @@
   "shows": "Configs tab",
   "icon": "sliders",
   "group": "play",
-  "owns": ["**/*.tuning.json", ".mosim/content/config/**"],
+  "owns": ["**/*.tuning.json", ".daichi/content/config/**"],
   "direction": ["feel", "done"],
   "jobs": {
     "tune": {

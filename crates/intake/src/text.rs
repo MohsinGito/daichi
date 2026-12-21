@@ -1,7 +1,7 @@
 //! Text out of sources, for free: HTML to text, `.docx` XML to markdown, splitting by heading.
 //! Everything here treats its input as untrusted data: it only reads and copies text.
 
-use mosim_engine::util::estimate_tokens;
+use daichi_engine::util::estimate_tokens;
 
 /// The most a digest holds (doc 15: digests are capped; anything bigger is split).
 pub const DIGEST_TOKENS: u32 = 6_000;

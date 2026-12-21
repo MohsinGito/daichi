@@ -2,7 +2,7 @@
 //! tests, and Run plays them, a few at a time, until none are left. Then a sort agent checks what
 //! they found and writes the fix plan (it starts by itself when a round of play ends with problems
 //! not sorted yet), and Start fixing makes the fixes in order, a few at a time when they are in
-//! different lanes (one at a time within a lane). Mosim only starts agents and shows what they saved.
+//! different lanes (one at a time within a lane). Daichi only starts agents and shows what they saved.
 //!
 //! A round lives in memory: which run, which job and how many at a time. Each time a testing
 //! session ends its turn (however it ended), [`Daemon::tests_step`] starts the next tests.
@@ -10,9 +10,9 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::sessions::{SessionRecord, SessionStatus};
-use mosim_engine::testing::{self, Fix, Going, TestCase, TestRun, TestSession, TestsState};
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::sessions::{SessionRecord, SessionStatus};
+use daichi_engine::testing::{self, Fix, Going, TestCase, TestRun, TestSession, TestsState};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -203,7 +203,7 @@ impl TestRounds {
         }
     }
 
-    /// The runs with what Mosim is doing with them.
+    /// The runs with what Daichi is doing with them.
     fn mark(&self, project: &str, state: &mut TestsState) {
         let round = self.round(project);
         let stopped = self
@@ -229,7 +229,7 @@ fn mark_run(run: &mut TestRun, round: Option<&Round>, stopped: Option<&(String, 
         .map(|(_, why)| why.clone());
 }
 
-/// A fix's lane, as Mosim compares it; fixes without one share the empty lane.
+/// A fix's lane, as Daichi compares it; fixes without one share the empty lane.
 fn lane_of(fix: &Fix) -> String {
     fix.lane.as_deref().unwrap_or("").trim().to_lowercase()
 }
@@ -508,7 +508,7 @@ impl Daemon {
                     run: params.run.clone(),
                     job,
                     parallel: usize::from(parallel),
-                    since: mosim_engine::sessions::now(),
+                    since: daichi_engine::sessions::now(),
                     starting: BTreeSet::new(),
                     paused: false,
                 },
@@ -705,7 +705,7 @@ impl Daemon {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mosim_engine::testing::Found;
+    use daichi_engine::testing::Found;
 
     fn session(status: SessionStatus, started: f64) -> TestSession {
         TestSession {

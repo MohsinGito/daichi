@@ -1,4 +1,4 @@
-import type { BodyFile } from "@mosim/runtime/rig";
+import type { BodyFile } from "@daichi/runtime/rig";
 import { Fragment } from "react";
 import { Button, Tooltip } from "@/kit";
 import { ChevronRight, EyeIcon, EyeOffIcon, PointerIcon } from "@/kit/icons";

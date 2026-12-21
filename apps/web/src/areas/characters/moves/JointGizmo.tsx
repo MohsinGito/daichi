@@ -1,4 +1,4 @@
-import { drawList, type Pt, type ResolveRegion, type Rig, wrapDeg } from "@mosim/runtime/rig";
+import { drawList, type Pt, type ResolveRegion, type Rig, wrapDeg } from "@daichi/runtime/rig";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Bone, BoneTag } from "../rig/Bone";

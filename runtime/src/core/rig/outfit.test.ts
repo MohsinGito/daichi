@@ -230,7 +230,7 @@ describe("outfits from drawn parts (A7)", () => {
     expect(g.image.width).toBe(200);
     expect(g.text.join("\n")).toMatch(/body \(on hip/);
     expect(g.text.join("\n")).toMatch(/looks the moves use: face: shut/);
-    expect(g.text.join("\n")).toMatch(/mosim anim outfit <id> knight/);
+    expect(g.text.join("\n")).toMatch(/daichi anim outfit <id> knight/);
     // Pixels where the body piece is.
     expect(g.image.data[(120 * 200 + 100) * 4 + 3]).toBeGreaterThan(0);
     // A body with no parts yet: the template's stance as a stick figure.

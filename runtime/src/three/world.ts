@@ -1,9 +1,9 @@
 /**
- * World content in Three: `actor(id, props)` builds `.mosim/content/actors/<id>.actor.json` into an
+ * World content in Three: `actor(id, props)` builds `.daichi/content/actors/<id>.actor.json` into an
  * Object3D tree, and `scene.load(id)` builds a scene file (background, fog, camera, node tree)
  * into a `THREE.Scene`. Nodes are placed by `transform` (pos, rot in degrees, scale; 2 or 3
  * components). Every built node is a `Group` holder carrying its name, bind and origin in
- * `userData`; its visual (sprite, mesh, light…) is a child marked `mosimVisual`.
+ * `userData`; its visual (sprite, mesh, light…) is a child marked `daichiVisual`.
  */
 import type { Camera, Material, Object3D, Scene } from "three";
 import {
@@ -63,22 +63,22 @@ export interface NodeOrigin {
 }
 
 /** `userData` keys the adapter sets on holders. */
-export interface MosimUserData {
-  mosimName?: string;
-  mosimBind?: string;
-  mosimOrigin?: NodeOrigin;
-  mosimType?: string;
+export interface DaichiUserData {
+  daichiName?: string;
+  daichiBind?: string;
+  daichiOrigin?: NodeOrigin;
+  daichiType?: string;
   /** On the visual child of a holder (not a node of its own). */
-  mosimVisual?: boolean;
+  daichiVisual?: boolean;
   /** On an actor instance from `actor()`. */
-  mosimActor?: string;
-  mosimProps?: JsonObject;
+  daichiActor?: string;
+  daichiProps?: JsonObject;
   /** On a scene root. */
-  mosimScene?: string;
+  daichiScene?: string;
 }
 
-export function data(o: Object3D): MosimUserData {
-  return o.userData as MosimUserData;
+export function data(o: Object3D): DaichiUserData {
+  return o.userData as DaichiUserData;
 }
 
 function propsFor(decl: Json | undefined, given: JsonObject, outer: JsonObject): JsonObject {
@@ -135,15 +135,15 @@ export function buildNode(
   const name = str(node.name) ?? "node";
   holder.name = name;
   const ud = data(holder);
-  ud.mosimName = name;
+  ud.daichiName = name;
   const bind = str(node.bind);
-  if (bind) ud.mosimBind = bind;
-  if (origin) ud.mosimOrigin = origin;
+  if (bind) ud.daichiBind = bind;
+  if (origin) ud.daichiOrigin = origin;
   applyTransform(holder, node.transform);
   holder.visible = resolveVisible(node.visible, {}, props);
   const actorRef = str(node.actor);
   const type = str(node.type) ?? (actorRef ? "actor" : "group");
-  ud.mosimType = type;
+  ud.daichiType = type;
   if (depth > MAX_DEPTH) return holder;
 
   if (actorRef) {
@@ -170,7 +170,7 @@ export function buildNode(
   } else {
     const visual = createVisual(ctx, type, node, props);
     if (visual) {
-      data(visual).mosimVisual = true;
+      data(visual).daichiVisual = true;
       holder.add(visual);
     }
   }
@@ -393,8 +393,8 @@ export function findNode(root: Object3D, name: string): Object3D | undefined {
   while (queue.length > 0) {
     const o = queue.shift() as Object3D;
     const d = data(o);
-    if (d.mosimBind?.toLowerCase() === want) return o;
-    if (!byName && !d.mosimVisual && (d.mosimName ?? o.name).toLowerCase() === want) byName = o;
+    if (d.daichiBind?.toLowerCase() === want) return o;
+    if (!byName && !d.daichiVisual && (d.daichiName ?? o.name).toLowerCase() === want) byName = o;
     queue.push(...o.children);
   }
   return byName;
@@ -404,7 +404,7 @@ export function findNode(root: Object3D, name: string): Object3D | undefined {
 export function findByOrigin(root: Object3D, file: string, pointer: string): Object3D | undefined {
   let found: Object3D | undefined;
   root.traverse((o) => {
-    const origin = data(o).mosimOrigin;
+    const origin = data(o).daichiOrigin;
     if (!found && origin?.file === file && origin.pointer === pointer) found = o;
   });
   return found;
@@ -426,8 +426,8 @@ export function buildActor(ctx: WorldCtx, id: string, props: JsonObject = {}): G
   const instance = new Group();
   instance.name = id;
   const ud = data(instance);
-  ud.mosimActor = id;
-  ud.mosimProps = props;
+  ud.daichiActor = id;
+  ud.daichiProps = props;
   fillActor(ctx, instance);
   return instance;
 }
@@ -435,7 +435,7 @@ export function buildActor(ctx: WorldCtx, id: string, props: JsonObject = {}): G
 /** (Re)builds an actor instance's contents from the current content. */
 export function fillActor(ctx: WorldCtx, instance: Object3D): void {
   const ud = data(instance);
-  const id = ud.mosimActor ?? "";
+  const id = ud.daichiActor ?? "";
   clear(instance);
   const file = ctx.runtime.content.actors[id];
   const root = obj(file?.root);
@@ -444,7 +444,7 @@ export function fillActor(ctx: WorldCtx, instance: Object3D): void {
     return;
   }
   instance.add(
-    buildNode(ctx, root, propsFor(file.props, ud.mosimProps ?? {}, {}), {
+    buildNode(ctx, root, propsFor(file.props, ud.daichiProps ?? {}, {}), {
       file: fileOf(ctx.runtime.content, "actor", id),
       pointer: "/root",
     }),
@@ -475,7 +475,7 @@ export class SceneHandle {
     const file = this.ctx.runtime.content.scenes[this.id];
     const root = obj(file?.root);
     if (!file || !root) {
-      this.ctx.runtime.warn(`no scene "${this.id}" (.mosim/content/scenes/${this.id}.scene.json)`);
+      this.ctx.runtime.warn(`no scene "${this.id}" (.daichi/content/scenes/${this.id}.scene.json)`);
       return;
     }
     const tokens = this.ctx.runtime.content.tokens;
@@ -509,7 +509,7 @@ export class SceneHandle {
 export function loadScene(ctx: WorldCtx, id: string, target: Scene, camera?: Camera): SceneHandle {
   const group = new Group();
   group.name = `scene:${id}`;
-  data(group).mosimScene = id;
+  data(group).daichiScene = id;
   target.add(group);
   const handle = new SceneHandle(id, group, ctx, target);
   handle.rebuild();

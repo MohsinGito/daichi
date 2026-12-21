@@ -6,7 +6,7 @@ const BARE = 80;
 
 /**
  * Steps: every step in order with a thin bar for when it plays and how long. Yellow is a step not
- * in the game yet; "a guess" is a step Mosim guessed.
+ * in the game yet; "a guess" is a step Daichi guessed.
  */
 export function Steps({ view }: { view: CardView }) {
   if (view.steps.length === 0) return <p className="p-3 text-sm text-faint">No steps yet.</p>;

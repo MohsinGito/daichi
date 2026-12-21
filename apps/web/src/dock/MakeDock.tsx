@@ -53,9 +53,9 @@ const ptyOf = (chat: string) => {
 
 /**
  * The agent dock (doc 31): the one home for agent sessions. It shows the agent's own terminal
- * (Claude Code, Codex, OMP…), live, to watch and type into like any chat; Mosim adds where you are to
+ * (Claude Code, Codex, OMP…), live, to watch and type into like any chat; Daichi adds where you are to
  * what you type. The header has the list (sessions and plain terminals, each with a delete
- * button), New agent and Hide; nothing else. Buttons elsewhere in Mosim (a job, comments,
+ * button), New agent and Hide; nothing else. Buttons elsewhere in Daichi (a job, comments,
  * the command palette) send into the session shown here.
  */
 export function MakeDock() {
@@ -88,7 +88,7 @@ export function MakeDock() {
   const record = current?.record ?? view?.record;
   const [starting, setStarting] = useState(false);
 
-  // The art helpers this session started (`mosim art start`), the pictures they made, and the
+  // The art helpers this session started (`daichi art start`), the pictures they made, and the
   // one whose terminal is shown instead of the session's, if any.
   const arts = useArt();
   const recordId = record?.id;
@@ -581,7 +581,7 @@ function Welcome({ where, busy, onStart }: { where: string; busy: boolean; onSta
       <p className="text-sm font-medium text-fg">No agent here yet</p>
       <p className="max-w-[36ch] text-xs text-muted">
         Start one for <span className="text-fg">{where}</span>. It opens right here; type to it like
-        a chat. It always knows where you are in Mosim.
+        a chat. It always knows where you are in Daichi.
       </p>
       <Button size="sm" icon={Plus} loading={busy} onClick={onStart}>
         Start an agent

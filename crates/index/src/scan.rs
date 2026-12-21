@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use mosim_project::content::{classify_content, classify_owned};
+use daichi_project::content::{classify_content, classify_owned};
 
 use crate::code::{self, Lang};
 use crate::facts::{FileEntry, FileFacts};
@@ -30,7 +30,7 @@ const SKIP_DIRS: [&str; 13] = [
 /// What the walker needs to know about the project.
 #[derive(Debug, Clone)]
 pub struct ScanConfig {
-    /// Content folder relative to the root (`mosim`).
+    /// Content folder relative to the root (`daichi`).
     pub content: String,
 }
 
@@ -55,10 +55,10 @@ fn has_ext(path: &str, ext: &str) -> bool {
 #[must_use]
 pub fn classify(rel: &str, cfg: &ScanConfig) -> Option<FileClass> {
     // Intake sources are another game's files and the user's raw docs, not this game's.
-    if rel.starts_with(".mosim/local/") || rel.starts_with(".mosim/reference/") {
+    if rel.starts_with(".daichi/local/") || rel.starts_with(".daichi/reference/") {
         return None;
     }
-    // Scenarios and the shortcuts they share are the one code Mosim's folder holds (doc 29);
+    // Scenarios and the shortcuts they share are the one code Daichi's folder holds (doc 29);
     // their approved shots aren't the game's assets.
     if rel.starts_with(crate::code::SCENARIOS_DIR) {
         let code = Lang::from_path(rel).is_some() && !rel.to_ascii_lowercase().ends_with(".d.ts");
@@ -85,7 +85,7 @@ pub fn classify(rel: &str, cfg: &ScanConfig) -> Option<FileClass> {
         return Some(FileClass::Asset);
     }
     if Lang::from_path(rel).is_some()
-        && !rel.starts_with(".mosim/")
+        && !rel.starts_with(".daichi/")
         && !rel.to_ascii_lowercase().ends_with(".d.ts")
     {
         return Some(FileClass::Code);
@@ -115,39 +115,39 @@ pub fn scene_files(root: &Path, cfg: &ScanConfig) -> Vec<String> {
 }
 
 /// Lists every indexable file under `root` with its size and mtime. Honors `.gitignore`, except
-/// in `.mosim/`: what it keeps out of git (art requests, demo characters, rig work) is still
-/// Mosim's to show.
+/// in `.daichi/`: what it keeps out of git (art requests, demo characters, rig work) is still
+/// Daichi's to show.
 #[must_use]
 pub fn walk(root: &Path, cfg: &ScanConfig) -> Vec<FileEntry> {
     walk_with(root, cfg, true)
 }
 
-/// [`walk`] without `.mosim/`: the game's own files, which is all the content and scene lookups
-/// read (Mosim's folder is never the game's own content or scenes).
+/// [`walk`] without `.daichi/`: the game's own files, which is all the content and scene lookups
+/// read (Daichi's folder is never the game's own content or scenes).
 #[must_use]
 pub fn walk_game(root: &Path, cfg: &ScanConfig) -> Vec<FileEntry> {
     walk_with(root, cfg, false)
 }
 
-fn walk_with(root: &Path, cfg: &ScanConfig, with_mosim: bool) -> Vec<FileEntry> {
-    let meta_dir = root.join(".mosim");
+fn walk_with(root: &Path, cfg: &ScanConfig, with_daichi: bool) -> Vec<FileEntry> {
+    let meta_dir = root.join(".daichi");
     let game = walker(root, true)
         .filter_entry(move |entry| entry.path() != meta_dir && keep(entry))
         .build();
     // Intake sources (another game's dump, the user's raw docs) are never indexed (see
     // `classify`); don't walk them either: one can hold hundreds of thousands of files.
-    let sources = [root.join(".mosim/local"), root.join(".mosim/reference")];
-    let mosim = with_mosim.then(|| {
-        walker(&root.join(".mosim"), false)
+    let sources = [root.join(".daichi/local"), root.join(".daichi/reference")];
+    let daichi = with_daichi.then(|| {
+        walker(&root.join(".daichi"), false)
             .filter_entry(move |entry| keep(entry) && !sources.iter().any(|s| entry.path() == s))
             .build()
     });
     let mut entries = Vec::new();
-    for entry in game.chain(mosim.into_iter().flatten()).flatten() {
+    for entry in game.chain(daichi.into_iter().flatten()).flatten() {
         if !entry.file_type().is_some_and(|t| t.is_file()) {
             continue;
         }
-        let Some(rel) = mosim_project::fsutil::relative_slash(root, entry.path()) else {
+        let Some(rel) = daichi_project::fsutil::relative_slash(root, entry.path()) else {
             continue;
         };
         let Some(class) = classify(&rel, cfg) else {
@@ -204,21 +204,21 @@ pub fn stat_paths(
 }
 
 /// Whether the walk descends to this file: no skipped folder or symlink above it, and (outside
-/// `.mosim/`) no ignore rule against it or a folder above it.
+/// `.daichi/`) no ignore rule against it or a folder above it.
 fn walkable(root: &Path, rel: &str, path: &Path, ignores: &mut Ignores) -> bool {
     let parts: Vec<&str> = rel.split('/').collect();
     let mut dir = root.to_path_buf();
-    let in_mosim = parts.first() == Some(&".mosim");
+    let in_daichi = parts.first() == Some(&".daichi");
     for part in &parts[..parts.len() - 1] {
         dir.push(part);
         if SKIP_DIRS.contains(part)
             || std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_symlink())
-            || (!in_mosim && ignores.ignored(root, &dir, true))
+            || (!in_daichi && ignores.ignored(root, &dir, true))
         {
             return false;
         }
     }
-    in_mosim || !ignores.ignored(root, path, false)
+    in_daichi || !ignores.ignored(root, path, false)
 }
 
 /// The `.gitignore`/`.ignore` rules of each folder, read once per batch and applied like the
@@ -360,24 +360,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sees_what_mosim_keeps_out_of_git() {
+    fn sees_what_daichi_keeps_out_of_git() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         for (path, text) in [
             (".gitignore", "secret.png\n"),
             ("secret.png", "x"),
             ("public/a.png", "x"),
-            (".mosim/.gitignore", "art/\n"),
-            (".mosim/art/gem/results/1.png", "x"),
+            (".daichi/.gitignore", "art/\n"),
+            (".daichi/art/gem/results/1.png", "x"),
         ] {
             std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
             std::fs::write(root.join(path), text).unwrap();
         }
         let cfg = ScanConfig {
-            content: ".mosim/content".into(),
+            content: ".daichi/content".into(),
         };
         let mut paths: Vec<_> = walk(root, &cfg).into_iter().map(|e| e.path).collect();
         paths.sort();
-        assert_eq!(paths, [".mosim/art/gem/results/1.png", "public/a.png"]);
+        assert_eq!(paths, [".daichi/art/gem/results/1.png", "public/a.png"]);
     }
 }

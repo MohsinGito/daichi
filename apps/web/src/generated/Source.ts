@@ -7,7 +7,7 @@ import type { SourceKind } from "./SourceKind";
 import type { SourceStep } from "./SourceStep";
 
 /**
- * `.mosim/reference/<id>/source.json`.
+ * `.daichi/reference/<id>/source.json`.
  */
 export type Source = { id: string, kind: SourceKind, 
 /**
@@ -19,7 +19,7 @@ name: string,
  */
 origin: string, 
 /**
- * Where a dropped file or folder is on disk: noted, never copied by Mosim.
+ * Where a dropped file or folder is on disk: noted, never copied by Daichi.
  */
 path?: string, link?: LinkKind, added: number, bytes?: bigint, 
 /**

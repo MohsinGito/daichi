@@ -1,22 +1,22 @@
 /**
- * `@mosim/runtime/vite`: the Vite plugin (doc 04).
+ * `@daichi/runtime/vite`: the Vite plugin (doc 04).
  *
- * - `import content from "virtual:mosim"` gives the game everything under `.mosim/content/` as one object
+ * - `import content from "virtual:daichi"` gives the game everything under `.daichi/content/` as one object
  *   (bundled into the build). Baked rigs are the exception in a build: each ships as its own file
  *   and the game loads it with `loadRigs` (in dev they stay inline).
  * - Asset URLs start from Vite's `base`, so a build with `base: "./"` works from any folder.
- * - In dev, a change to a content file reaches the running game as a `mosim:reload` event and is
- *   applied in place (no page reload), so Mosim's edits show up live.
+ * - In dev, a change to a content file reaches the running game as a `daichi:reload` event and is
+ *   applied in place (no page reload), so Daichi's edits show up live.
  * - The live link and editor only load behind `import.meta.env.DEV`, so production builds never
- *   contain them. Under `vite serve` it also adds Mosim's dev link ([`mosimLink`]), so the game's
+ *   contain them. Under `vite serve` it also adds Daichi's dev link ([`daichiLink`]), so the game's
  *   Scenarios run however its dev server was started.
- * - A hand edit Mosim wrote into game code (doc 25) is already shown by the running game, so it
- *   doesn't reload the page: Mosim notes each such write in `.mosim/local/live-writes.json`.
+ * - A hand edit Daichi wrote into game code (doc 25) is already shown by the running game, so it
+ *   doesn't reload the page: Daichi notes each such write in `.daichi/local/live-writes.json`.
  *
  * ```ts
  * // vite.config.ts
- * import { mosim } from "@mosim/runtime/vite";
- * export default { plugins: [mosim()] };
+ * import { daichi } from "@daichi/runtime/vite";
+ * export default { plugins: [daichi()] };
  * ```
  */
 import { createHash } from "node:crypto";
@@ -29,17 +29,17 @@ import { contentFromFiles } from "../core/content";
 import { idsDeclaration } from "../core/economy";
 import { contentDeclaration } from "../core/ids";
 import type { Json } from "../core/json";
-import { mosimLink } from "./link";
+import { daichiLink } from "./link";
 import { mayHaveProbes, stripProbes } from "./strip";
 
-export interface MosimPluginOptions {
-  /** The game root (holds `.mosim/project.json`). Defaults to the nearest one above Vite's root. */
+export interface DaichiPluginOptions {
+  /** The game root (holds `.daichi/project.json`). Defaults to the nearest one above Vite's root. */
   root?: string;
 }
 
-const VIRTUAL_ID = "virtual:mosim";
+const VIRTUAL_ID = "virtual:daichi";
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
-const RELOAD_EVENT = "mosim:reload";
+const RELOAD_EVENT = "daichi:reload";
 
 interface ProjectInfo {
   root: string;
@@ -54,7 +54,7 @@ interface ProjectInfo {
 function findRoot(start: string): string | undefined {
   let dir = resolve(start);
   for (;;) {
-    if (existsSync(join(dir, ".mosim", "project.json"))) return dir;
+    if (existsSync(join(dir, ".daichi", "project.json"))) return dir;
     const up = dirname(dir);
     if (up === dir) return undefined;
     dir = up;
@@ -97,7 +97,7 @@ function servedAt(config: ResolvedConfig): string {
 const RIG_FILE = /^characters\/([^/]+)\.rig\.json$/;
 
 function projectInfo(root: string, config: ResolvedConfig): ProjectInfo {
-  const p = (readJson(join(root, ".mosim", "project.json")) ?? {}) as {
+  const p = (readJson(join(root, ".daichi", "project.json")) ?? {}) as {
     content?: string;
     engine?: string;
     design?: { width?: number; height?: number; match?: number };
@@ -107,7 +107,7 @@ function projectInfo(root: string, config: ResolvedConfig): ProjectInfo {
   const served = servedAt(config);
   return {
     root,
-    contentDir: join(root, p.content ?? "mosim"),
+    contentDir: join(root, p.content ?? "daichi"),
     design: {
       width: p.design?.width ?? 720,
       height: p.design?.height ?? 1280,
@@ -209,7 +209,7 @@ function readContent(dir: string): Record<string, unknown> {
 }
 
 /**
- * Writes `.mosim/types/mosim-ids.d.ts` (the economy, step and level ids as types, docs 17 and 22)
+ * Writes `.daichi/types/daichi-ids.d.ts` (the economy, step and level ids as types, docs 17 and 22)
  * when the game has an economy or retention files and the text changed.
  */
 function writeIds(info: ProjectInfo): void {
@@ -220,7 +220,7 @@ function writeIds(info: ProjectInfo): void {
     return;
   const content = contentFromFiles(readContent(info.contentDir) as Record<string, Json>);
   const text = idsDeclaration(content.economy, content.curves, content.retention);
-  const out = join(info.root, ".mosim", "types", "mosim-ids.d.ts");
+  const out = join(info.root, ".daichi", "types", "daichi-ids.d.ts");
   if (readText(out) === text) return;
   try {
     mkdirSync(dirname(out), { recursive: true });
@@ -231,14 +231,14 @@ function writeIds(info: ProjectInfo): void {
 }
 
 /**
- * Writes `.mosim/types/mosim-config.d.ts` (each config's values as a type, doc 18) when the game
+ * Writes `.daichi/types/daichi-config.d.ts` (each config's values as a type, doc 18) when the game
  * has configs and the text changed.
  */
 function writeConfigTypes(info: ProjectInfo): void {
   if (!existsSync(join(info.contentDir, "config"))) return;
   const content = contentFromFiles(readContent(info.contentDir) as Record<string, Json>);
   const text = configDeclaration(content.configs);
-  const out = join(info.root, ".mosim", "types", "mosim-config.d.ts");
+  const out = join(info.root, ".daichi", "types", "daichi-config.d.ts");
   if (readText(out) === text) return;
   try {
     mkdirSync(dirname(out), { recursive: true });
@@ -249,13 +249,13 @@ function writeConfigTypes(info: ProjectInfo): void {
 }
 
 /**
- * Writes `.mosim/types/content.d.ts` (actor, layout, scene and moment ids, doc 25) when the text
+ * Writes `.daichi/types/content.d.ts` (actor, layout, scene and moment ids, doc 25) when the text
  * changed.
  */
 function writeContentTypes(info: ProjectInfo): void {
   const content = contentFromFiles(readContent(info.contentDir) as Record<string, Json>);
   const text = contentDeclaration(content);
-  const out = join(info.root, ".mosim", "types", "content.d.ts");
+  const out = join(info.root, ".daichi", "types", "content.d.ts");
   if (readText(out) === text) return;
   try {
     mkdirSync(dirname(out), { recursive: true });
@@ -269,13 +269,13 @@ function writeContentTypes(info: ProjectInfo): void {
 const ID_FOLDERS = /^(actors|ui|scenes|feel|audio)\//;
 
 /**
- * Whether Mosim wrote this exact text as a hand edit the running game already applied
- * (`.mosim/local/live-writes.json`: root-relative path → sha256 of the text).
+ * Whether Daichi wrote this exact text as a hand edit the running game already applied
+ * (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text).
  */
 export function isLiveWrite(root: string, file: string, text: string): boolean {
   const rel = relative(root, file).split(sep).join("/");
   if (rel.startsWith("..")) return false;
-  const notes = readJson(join(root, ".mosim", "local", "live-writes.json")) as
+  const notes = readJson(join(root, ".daichi", "local", "live-writes.json")) as
     | Record<string, unknown>
     | undefined;
   const want = notes?.[rel];
@@ -291,21 +291,21 @@ function forBuild(files: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * A playtest build (doc 22): Mosim's web builder sets `MOSIM_PLAYTEST=1` (and `MOSIM_COLLECT` to
+ * A playtest build (doc 22): Daichi's web builder sets `DAICHI_PLAYTEST=1` (and `DAICHI_COLLECT` to
  * the target's collector) for a target with `playtest`, so retention records for real players.
  */
 function playtestBase(): { playtest?: { collect?: string } } {
-  if (process.env.MOSIM_PLAYTEST !== "1") return {};
-  const collect = process.env.MOSIM_COLLECT;
+  if (process.env.DAICHI_PLAYTEST !== "1") return {};
+  const collect = process.env.DAICHI_COLLECT;
   return { playtest: collect && /^https?:\/\//.test(collect) ? { collect } : {} };
 }
 
-/** The `.mosim-stamp` Mosim writes beside a game's runtime copy (`vite.js` sits at its root). */
+/** The `.daichi-stamp` Daichi writes beside a game's runtime copy (`vite.js` sits at its root). */
 function runtimeStamp(): string | undefined {
   try {
     const here = dirname(fileURLToPath(import.meta.url));
     for (const dir of [here, join(here, "..", "..")]) {
-      const file = join(dir, ".mosim-stamp");
+      const file = join(dir, ".daichi-stamp");
       if (existsSync(file)) return readFileSync(file, "utf8").trim();
     }
   } catch {
@@ -315,15 +315,15 @@ function runtimeStamp(): string | undefined {
 }
 
 /**
- * The game's Mosim plugin, plus Mosim's dev link under `vite serve` (Scenarios, takes, trace).
+ * The game's Daichi plugin, plus Daichi's dev link under `vite serve` (Scenarios, takes, trace).
  * The link comes from this same copy of the runtime, so the game and the link share one
- * Mosim plugin: a second copy would never find the game the first one runs.
+ * Daichi plugin: a second copy would never find the game the first one runs.
  */
-export function mosim(options: MosimPluginOptions = {}): Plugin[] {
-  return [gamePlugin(options), mosimLink(options)];
+export function daichi(options: DaichiPluginOptions = {}): Plugin[] {
+  return [gamePlugin(options), daichiLink(options)];
 }
 
-function gamePlugin(options: MosimPluginOptions): Plugin {
+function gamePlugin(options: DaichiPluginOptions): Plugin {
   let info: ProjectInfo | undefined;
   let resolved: ResolvedConfig | undefined;
   let server: ViteDevServer | undefined;
@@ -331,18 +331,18 @@ function gamePlugin(options: MosimPluginOptions): Plugin {
   let production = false;
 
   return {
-    name: "mosim",
+    name: "daichi",
     enforce: "pre",
 
     config() {
       // Keep the runtime out of dependency pre-bundling, so `import.meta.env` and
       // `import.meta.hot` work inside it and production builds can drop the dev-only link.
-      // The copy's stamp joins the list only to change Vite's `?v=` hash when Mosim updates the
+      // The copy's stamp joins the list only to change Vite's `?v=` hash when Daichi updates the
       // copy: browsers keep `?v=` modules for a year, so they would run the old runtime.
       const stamp = runtimeStamp();
       return {
         optimizeDeps: {
-          exclude: ["@mosim/runtime", ...(stamp ? [`@mosim/runtime#${stamp}`] : [])],
+          exclude: ["@daichi/runtime", ...(stamp ? [`@daichi/runtime#${stamp}`] : [])],
         },
       };
     },
@@ -352,7 +352,7 @@ function gamePlugin(options: MosimPluginOptions): Plugin {
       resolved = config;
       const root = options.root ? resolve(options.root) : findRoot(config.root);
       if (!root) {
-        config.logger.warn("[mosim] no .mosim/project.json found; virtual:mosim will be empty");
+        config.logger.warn("[daichi] no .daichi/project.json found; virtual:daichi will be empty");
         return;
       }
       info = projectInfo(root, config);
@@ -394,9 +394,9 @@ function gamePlugin(options: MosimPluginOptions): Plugin {
           rigUrls.push(`${JSON.stringify(rigId)}: import.meta.ROLLUP_FILE_URL_${ref}`);
         }
       const base = info ? { design: info.design, assets: info.assets, ...playtestBase() } : {};
-      // A game with a custom boot declares `mosim.boot.ts` next to its project.json folder.
+      // A game with a custom boot declares `daichi.boot.ts` next to its project.json folder.
       const bootFile = info
-        ? ["mosim.boot.ts", "mosim.boot.js", "src/mosim.boot.ts"]
+        ? ["daichi.boot.ts", "daichi.boot.js", "src/daichi.boot.ts"]
             .map((f) => join(info?.root ?? "", f))
             .find((f) => existsSync(f))
         : undefined;
@@ -411,7 +411,7 @@ if (import.meta.hot) {
   });
 }`
         : "";
-      return `import { contentFromFiles } from "@mosim/runtime";
+      return `import { contentFromFiles } from "@daichi/runtime";
 const content = contentFromFiles(${JSON.stringify(files)}, { ...${JSON.stringify(base)}, rigUrls: { ${rigUrls.join(", ")} } });
 ${boot}export default content;${hot}
 `;
@@ -419,11 +419,11 @@ ${boot}export default content;${hot}
 
     configureServer(s) {
       server = s;
-      // Vite marks `?v=` modules immutable for a year. The runtime copy changes when Mosim
+      // Vite marks `?v=` modules immutable for a year. The runtime copy changes when Daichi
       // updates it, and a stale stamp (a copy refreshed by hand or by npm) would leave the
       // browser on the old runtime: its modules are always asked for again (304 when unchanged).
       s.middlewares.use((req, res, next) => {
-        if (req.url?.includes("/@mosim/runtime/") || req.url?.includes("/.mosim/runtime/")) {
+        if (req.url?.includes("/@daichi/runtime/") || req.url?.includes("/.daichi/runtime/")) {
           const set = res.setHeader.bind(res);
           res.setHeader = (name, value) =>
             set(name, name.toLowerCase() === "cache-control" ? "no-cache" : value);
@@ -473,7 +473,7 @@ ${boot}export default content;${hot}
         isContentFile(relative(info.contentDir, ctx.file).split(sep).join("/"))
       )
         return [];
-      // A literal Mosim rewrote by hand edit: the game already shows it. The module stays
+      // A literal Daichi rewrote by hand edit: the game already shows it. The module stays
       // invalidated, so the next page load gets the new code.
       if (
         info &&
@@ -486,7 +486,7 @@ ${boot}export default content;${hot}
   };
 }
 
-export default mosim;
+export default daichi;
 
-export type { MosimLinkOptions } from "./link";
-export { mosimLink };
+export type { DaichiLinkOptions } from "./link";
+export { daichiLink };

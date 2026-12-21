@@ -1,5 +1,5 @@
 /*
- * Mosim design tokens (plan doc 13). Components never use raw hex: they use these variables,
+ * Daichi design tokens (plan doc 13). Components never use raw hex: they use these variables,
  * mapped into Tailwind in index.css. Theming swaps the variables.
  */
 /* "Playroom": deep plum chrome, lighter plum panels, mint for the user, blue-violet for AI. */

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "animation",
   "name": "Animation",
   "description": "Every game character and its motion. Sprite-sheet (2D) and glTF (3D) characters with their clips and clip events. Rigged 2D characters have paintings broken into pieces (cut along their lines, then drawn whole and clean), joints, weighted meshes, wave idles, moves as key poses with spacing, feel, curves and beats, outfits and looks.",
@@ -8,18 +8,18 @@
   "icon": "person-standing",
   "group": "make",
   "owns": [
-    ".mosim/characters/*/body.json",
-    ".mosim/characters/*/moves/**",
-    ".mosim/characters/*/parts/**",
-    ".mosim/characters/*/master.png",
-    ".mosim/characters/*/masters/**",
-    ".mosim/characters/*/scene.json",
-    ".mosim/characters/*/scene/**",
-    ".mosim/characters/*/style.json",
-    ".mosim/characters/*/takes/**",
-    ".mosim/characters/*/rig/**",
-    ".mosim/characters/profile.json",
-    ".mosim/characters/*/character.json"
+    ".daichi/characters/*/body.json",
+    ".daichi/characters/*/moves/**",
+    ".daichi/characters/*/parts/**",
+    ".daichi/characters/*/master.png",
+    ".daichi/characters/*/masters/**",
+    ".daichi/characters/*/scene.json",
+    ".daichi/characters/*/scene/**",
+    ".daichi/characters/*/style.json",
+    ".daichi/characters/*/takes/**",
+    ".daichi/characters/*/rig/**",
+    ".daichi/characters/profile.json",
+    ".daichi/characters/*/character.json"
   ],
   "direction": ["animation", "look", "feel"],
   "jobs": {

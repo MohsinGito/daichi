@@ -1,12 +1,12 @@
-//! What the running game itself reported: `[mosim]` problems the runtime only sees while it plays
+//! What the running game itself reported: `[daichi]` problems the runtime only sees while it plays
 //! (data code didn't pass, a tap handler on a node that doesn't exist, a feel target that isn't
 //! there, an image that didn't load). The daemon keeps the latest run of each link session (and
-//! each replay) in `.mosim/local/runtime/issues.json`; the refs check lists them, so they reach
-//! `mosim check` and the session nudge like any other free check.
+//! each replay) in `.daichi/local/runtime/issues.json`; the refs check lists them, so they reach
+//! `daichi check` and the session nudge like any other free check.
 
 use std::collections::BTreeMap;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 
 use super::{Issue, Severity};

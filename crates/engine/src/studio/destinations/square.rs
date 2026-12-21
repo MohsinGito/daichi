@@ -1,4 +1,4 @@
-//! A square post (1080×1080) for feeds. Mosim's own size choice; no rules to check.
+//! A square post (1080×1080) for feeds. Daichi's own size choice; no rules to check.
 
 use super::{Destination, EVEN_LOUDNESS, youtube_bitrates};
 

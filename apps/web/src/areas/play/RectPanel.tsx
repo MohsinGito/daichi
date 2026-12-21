@@ -1,5 +1,5 @@
-import type { JsonObject, Rect } from "@mosim/runtime";
-import { ANCHOR_PRESETS, anchorOf } from "@mosim/runtime";
+import type { JsonObject, Rect } from "@daichi/runtime";
+import { ANCHOR_PRESETS, anchorOf } from "@daichi/runtime";
 import { type ReactNode, useEffect, useState } from "react";
 import { InspectorSection, NumberField, Popover, Switch, Tooltip } from "@/kit";
 import { ChevronDown, ChevronRight } from "@/kit/icons";

@@ -1,5 +1,5 @@
 //! Drawings a page is made of (a loop, a curve, a ladder, bars, a strip of screens…), as an agent
-//! writes them in a small JSON file: a studied game's page (`mosim_intake::study`). Any page can
+//! writes them in a small JSON file: a studied game's page (`daichi_intake::study`). Any page can
 //! use any kind.
 
 use std::path::Path;

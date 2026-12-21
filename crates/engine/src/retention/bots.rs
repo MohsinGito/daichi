@@ -2,14 +2,14 @@
 //! type and seed, through the game's scenarios and drivers (`runtime/src/core/bot.ts`). They only
 //! measure: attempts and passes per level, minutes per attempt, dead ends, attempts that never end,
 //! time to each step and to the first reward. A run is cached by build hash + type + seed in
-//! `.mosim/local/retention/bots/<build>/<type>-<seed>.json`; only the current build's runs feed the
+//! `.daichi/local/retention/bots/<build>/<type>-<seed>.json`; only the current build's runs feed the
 //! model. Cost is CPU time, shown before a run.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -172,7 +172,7 @@ pub fn source_hash(project: &Project) -> String {
             let name = e.file_name().to_string_lossy().into_owned();
             let Ok(ft) = e.file_type() else { continue };
             if ft.is_dir() {
-                // Of `.mosim/` only the content the game bundles counts, and not the retention
+                // Of `.daichi/` only the content the game bundles counts, and not the retention
                 // files (the game only reads their ids); other dot folders aren't the game.
                 let in_meta = dir == project.meta_dir();
                 let keep = if in_meta {
@@ -181,14 +181,14 @@ pub fn source_hash(project: &Project) -> String {
                     name != "retention"
                 } else {
                     !SKIP_DIRS.contains(&name.as_str())
-                        && (!name.starts_with('.') || name == ".mosim")
+                        && (!name.starts_with('.') || name == ".daichi")
                 };
                 if keep {
                     stack.push(path);
                 }
                 continue;
             }
-            // Of the files in `.mosim/` itself only project.json reaches the game (its design).
+            // Of the files in `.daichi/` itself only project.json reaches the game (its design).
             if dir == project.meta_dir() && name != "project.json" {
                 continue;
             }
@@ -359,7 +359,7 @@ pub fn plan(project: &Project, seeds: u32) -> BotPlan {
     out
 }
 
-/// One page: the game with `?mosim=game&mosimBot=1`, the bot started with this type's numbers.
+/// One page: the game with `?daichi=game&daichiBot=1`, the bot started with this type's numbers.
 fn page(base: &str, t: &Value, seed: u32, levels: &[(String, f64)]) -> Page {
     let num = |k: &str, d: f64| t.get(k).and_then(Value::as_f64).unwrap_or(d);
     let plan = serde_json::json!({
@@ -374,13 +374,13 @@ fn page(base: &str, t: &Value, seed: u32, levels: &[(String, f64)]) -> Page {
     });
     let n = levels.len() as u64;
     Page {
-        url: capture::game_url(base, "mosim=game&mosimBot=1"),
+        url: capture::game_url(base, "daichi=game&daichiBot=1"),
         width: 720.0,
         height: 1280.0,
-        ready: Some("typeof globalThis.__mosimBot === 'object'".into()),
+        ready: Some("typeof globalThis.__daichiBot === 'object'".into()),
         ready_ms: 20_000,
-        start: Some(format!("globalThis.__mosimBot.start({plan})")),
-        poll: Some("globalThis.__mosimBot.result()".into()),
+        start: Some(format!("globalThis.__daichiBot.start({plan})")),
+        poll: Some("globalThis.__daichiBot.result()".into()),
         timeout_ms: n * u64::from(ATTEMPTS) * (ATTEMPT_MS + WAIT_MS) + n * WAIT_MS + 60_000,
         ..Page::default()
     }
@@ -483,7 +483,8 @@ mod tests {
     #[test]
     fn a_plan_says_what_is_missing_and_counts_cached_runs() {
         let dir = tempfile::tempdir().unwrap();
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
         let project = Project::open(dir.path()).unwrap();
         assert!(plan(&project, 2).missing.unwrap().starts_with("No levels"));
         let ret = project.content_dir().join("retention");
@@ -505,7 +506,7 @@ mod tests {
         let p = plan(&project, 2);
         assert_eq!((p.cached, p.todo, p.levels), (1, 1, 1));
         assert_eq!(p.estimate_s, 190);
-        // The run file itself lives under .mosim/local, so the build didn't change.
+        // The run file itself lives under .daichi/local, so the build didn't change.
         assert_eq!(state(&project).runs.len(), 1);
         let pg = page(
             "http://localhost:5173/",
@@ -514,6 +515,6 @@ mod tests {
             &[("l1".into(), 1.0)],
         );
         assert!(pg.start.unwrap().contains("\"mistakes\":0.2"));
-        assert_eq!(pg.url, "http://localhost:5173/?mosim=game&mosimBot=1");
+        assert_eq!(pg.url, "http://localhost:5173/?daichi=game&daichiBot=1");
     }
 }

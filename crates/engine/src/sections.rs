@@ -1,9 +1,9 @@
-//! Sections (plan doc 02, part 3): every area of Mosim, built-in or defined by the game, has
+//! Sections (plan doc 02, part 3): every area of Daichi, built-in or defined by the game, has
 //! the same shape: a manifest, an agent skill, schemas and views.
 
 use std::collections::BTreeMap;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -102,8 +102,8 @@ pub struct SectionManifest {
     /// View spec ids under `views/` (doc 09), in tab order. Empty: every view file, by name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub views: Vec<String>,
-    /// The adapter the views call (`.mosim/adapters/liveops.ts`). Default:
-    /// `.mosim/adapters/<id>.ts`.
+    /// The adapter the views call (`.daichi/adapters/liveops.ts`). Default:
+    /// `.daichi/adapters/<id>.ts`.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adapter: Option<String>,
@@ -119,7 +119,7 @@ impl SectionManifest {
     pub fn adapter_path(&self) -> String {
         self.adapter
             .clone()
-            .unwrap_or_else(|| format!(".mosim/adapters/{}.ts", self.id))
+            .unwrap_or_else(|| format!(".daichi/adapters/{}.ts", self.id))
     }
 }
 
@@ -139,10 +139,10 @@ pub struct Section {
 }
 
 impl Section {
-    /// The installed skill's name (`mosim-ui`).
+    /// The installed skill's name (`daichi-ui`).
     #[must_use]
     pub fn skill_name(&self) -> String {
-        format!("mosim-{}", self.manifest.id)
+        format!("daichi-{}", self.manifest.id)
     }
 }
 
@@ -278,7 +278,7 @@ fn builtin_extras(id: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Block 1 of every brief: how Mosim works.
+/// Block 1 of every brief: how Daichi works.
 pub const CORE_BRIEF: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../sections/core-brief.md"
@@ -290,14 +290,14 @@ pub const DRAW_BRIEF: &str = include_str!(concat!(
     "/../../sections/draw-brief.md"
 ));
 
-/// Block 1 of the player agent's brief (a round of `mosim ref play`): how to play and keep the
+/// Block 1 of the player agent's brief (a round of `daichi ref play`): how to play and keep the
 /// game's notebook.
 pub const PLAY_BRIEF: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../sections/play-brief.md"
 ));
 
-/// What Mosim shows and what it needs from the agent (scenes, actors, screens, feel, theme,
+/// What Daichi shows and what it needs from the agent (scenes, actors, screens, feel, theme,
 /// Scenarios): part of every content job's brief.
 pub const MAKE_BRIEF: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -344,7 +344,7 @@ fn overlay(base: &SectionManifest, game: serde_json::Value) -> serde_json::Value
     merged
 }
 
-/// The sections a project sees: built-ins plus `.mosim/sections/<id>/` (a game section with a
+/// The sections a project sees: built-ins plus `.daichi/sections/<id>/` (a game section with a
 /// built-in's id replaces it).
 #[derive(Debug, Clone)]
 pub struct Registry {
@@ -477,8 +477,8 @@ mod tests {
             }
         }
         assert!(registry.job("ui", "nope").is_err());
-        assert!(CORE_BRIEF.contains("mosim done"));
-        // The content guide names every part Mosim shows (doc 31).
+        assert!(CORE_BRIEF.contains("daichi done"));
+        // The content guide names every part Daichi shows (doc 31).
         for part in [
             "Scene",
             "Actor",
@@ -487,7 +487,7 @@ mod tests {
             "Config",
             "Kit",
             "Scenario",
-            "mosim-content",
+            "daichi-content",
         ] {
             assert!(MAKE_BRIEF.contains(part), "{part}");
         }

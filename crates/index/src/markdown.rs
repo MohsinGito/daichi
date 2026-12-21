@@ -1,4 +1,4 @@
-//! Markdown Mosim reads: releases (their features and tasks), art requests, docs, Direction cards,
+//! Markdown Daichi reads: releases (their features and tasks), art requests, docs, Direction cards,
 //! and folder READMEs (folder roles).
 
 use crate::facts::{FileFacts, ItemFact, RefFact, line_of};
@@ -20,7 +20,7 @@ pub enum MarkdownKind {
 #[must_use]
 pub fn classify(rel: &str) -> Option<MarkdownKind> {
     let stem = |s: &str| s.strip_suffix(".md").map(str::to_owned);
-    if let Some(rest) = rel.strip_prefix(".mosim/releases/") {
+    if let Some(rest) = rel.strip_prefix(".daichi/releases/") {
         // `<release>/release.md` and `<release>/tasks/<task>.md`; `log.md` isn't an item.
         let mut parts = rest.split('/');
         return match (parts.next(), parts.next(), parts.next(), parts.next()) {
@@ -31,7 +31,7 @@ pub fn classify(rel: &str) -> Option<MarkdownKind> {
             _ => None,
         };
     }
-    if let Some(rest) = rel.strip_prefix(".mosim/art/") {
+    if let Some(rest) = rel.strip_prefix(".daichi/art/") {
         // Requests can sit in folders (`characters/hero/master/request.md`).
         return rest
             .strip_suffix("/request.md")
@@ -41,12 +41,12 @@ pub fn classify(rel: &str) -> Option<MarkdownKind> {
     if let Some(rest) = rel.strip_prefix("docs/") {
         return stem(rest).map(MarkdownKind::Doc);
     }
-    if let Some(rest) = rel.strip_prefix(".mosim/direction/") {
+    if let Some(rest) = rel.strip_prefix(".daichi/direction/") {
         return stem(rest)
             .filter(|s| !s.contains('/'))
             .map(MarkdownKind::Direction);
     }
-    if rel.starts_with(".mosim/") {
+    if rel.starts_with(".daichi/") {
         return None;
     }
     let name = rel.rsplit('/').next()?;
@@ -195,7 +195,7 @@ pub fn analyze(kind: &MarkdownKind, text: &str) -> FileFacts {
     let get = |key: &str| fm.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
     let refs_from = |key: &str, from: &str, facts: &mut FileFacts| {
         for raw in get(key).map(inline_list).unwrap_or_default() {
-            let Ok(r) = raw.parse::<mosim_project::ContentRef>() else {
+            let Ok(r) = raw.parse::<daichi_project::ContentRef>() else {
                 continue;
             };
             facts.refs.push(RefFact {

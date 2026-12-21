@@ -1,17 +1,17 @@
 //! Animation checks (doc 19), part of Refs: nothing under the game's content folder may point
-//! into `.mosim/reference/` (decoded reference games are study only), and every rigged
+//! into `.daichi/reference/` (decoded reference games are study only), and every rigged
 //! character's body and moves pass the free move checks (fit, reach, foot slide, loop seam, pop,
 //! lockstep, even spacing, dangle keyed, beat, length). The rig core bakes under node and the
 //! builder judges (`anim_tool::lint`, `rig::lint`), only for characters whose files changed since
-//! the last run (`mosim check refs` runs [`refresh_moves`]); Refs reports the last run. They are
-//! advisory: warnings, never errors. `mosim anim lint` runs them directly.
+//! the last run (`daichi check refs` runs [`refresh_moves`]); Refs reports the last run. They are
+//! advisory: warnings, never errors. `daichi anim lint` runs them directly.
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 
 use super::{Issue, Severity};
@@ -19,7 +19,7 @@ use crate::anim_tool::{self, AnimIssue};
 
 /// Files larger than this are not read (art and audio never hold paths worth reporting).
 const MAX_TEXT_BYTES: u64 = 2 * 1024 * 1024;
-const NEEDLE: &str = ".mosim/reference/";
+const NEEDLE: &str = ".daichi/reference/";
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -52,7 +52,7 @@ struct Run {
     issues: Vec<Issue>,
 }
 
-/// Runs by character id, per project root. Saved under `.mosim/local/cache/`, so opening a
+/// Runs by character id, per project root. Saved under `.daichi/local/cache/`, so opening a
 /// project whose characters did not change runs nothing.
 type Cache = HashMap<PathBuf, BTreeMap<String, Run>>;
 
@@ -92,7 +92,7 @@ fn fingerprint(dir: &Path) -> u64 {
     h.finish()
 }
 
-/// Rigged characters: `.mosim/characters/<id>/` folders with a `body.json`.
+/// Rigged characters: `.daichi/characters/<id>/` folders with a `body.json`.
 fn rig_ids(project: &Project) -> Vec<String> {
     let mut ids: Vec<String> = std::fs::read_dir(project.meta_dir().join("characters"))
         .into_iter()
@@ -100,7 +100,7 @@ fn rig_ids(project: &Project) -> Vec<String> {
         .flatten()
         .filter(|e| e.path().join("body.json").is_file())
         .filter_map(|e| e.file_name().to_str().map(str::to_owned))
-        .filter(|id| mosim_project::content::is_valid_id(id))
+        .filter(|id| daichi_project::content::is_valid_id(id))
         .collect();
     ids.sort();
     ids
@@ -115,10 +115,10 @@ pub fn to_issue(id: &str, a: &AnimIssue) -> Issue {
     };
     let (path, r#ref) = match &a.r#move {
         Some(m) => (
-            format!(".mosim/characters/{id}/moves/{m}.move.json"),
+            format!(".daichi/characters/{id}/moves/{m}.move.json"),
             Some(format!("move:{id}/{m}")),
         ),
-        None => (format!(".mosim/characters/{id}/body.json"), None),
+        None => (format!(".daichi/characters/{id}/body.json"), None),
     };
     Issue {
         severity,
@@ -177,7 +177,7 @@ pub fn refresh_moves(project: &Project) -> bool {
     ran
 }
 
-/// `anim.reference` errors: content files that mention `.mosim/reference/`.
+/// `anim.reference` errors: content files that mention `.daichi/reference/`.
 #[must_use]
 pub fn reference_findings(project: &Project) -> Vec<Issue> {
     let mut files = Vec::new();
@@ -198,7 +198,8 @@ pub fn reference_findings(project: &Project) -> Vec<Issue> {
                 issues.push(Issue {
                     severity: Severity::Error,
                     code: "anim.reference".into(),
-                    message: "points into .mosim/reference/ (study only, never in the game)".into(),
+                    message: "points into .daichi/reference/ (study only, never in the game)"
+                        .into(),
                     path: Some(rel.clone()),
                     line: u32::try_from(i + 1).ok(),
                     ..Issue::default()

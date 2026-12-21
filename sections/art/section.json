@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "art",
   "name": "Art",
   "description": "Game images and their versions, including icons, panels, backgrounds, sprites, character paintings and parts.",
@@ -7,7 +7,7 @@
   "shows": "Assets tab",
   "icon": "image",
   "group": "make",
-  "owns": [".mosim/art/**/request.md", ".mosim/art/**/reference/**", ".mosim/art/**/results/**"],
+  "owns": [".daichi/art/**/request.md", ".daichi/art/**/reference/**", ".daichi/art/**/results/**"],
   "direction": ["look", "ui"],
   "jobs": {
     "draw": {
@@ -22,7 +22,7 @@
     },
     "generate": {
       "name": "Art agent draws",
-      "description": "The art agent draws one request's images into its results folder. Started by `mosim art start`, not picked by hand.",
+      "description": "The art agent draws one request's images into its results folder. Started by `daichi art start`, not picked by hand.",
       "agent": "art",
       "brief": [],
       "content": false,
@@ -38,7 +38,7 @@
     },
     "picture": {
       "name": "Art agent edits a picture",
-      "description": "The art agent runs an AI tool of the picture editor (remove background, fill, extend, upscale, restyle, variations, make) and saves what it makes where Mosim puts it into the picture. Started from the picture editor or `mosim pic ai`, not picked by hand.",
+      "description": "The art agent runs an AI tool of the picture editor (remove background, fill, extend, upscale, restyle, variations, make) and saves what it makes where Daichi puts it into the picture. Started from the picture editor or `daichi pic ai`, not picked by hand.",
       "agent": "art",
       "brief": [],
       "content": false,

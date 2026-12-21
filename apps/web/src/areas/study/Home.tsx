@@ -217,7 +217,7 @@ function Card({
 }
 
 const STEPS = [
-  ["Bring it", "A link, a file or a video. Mosim gets the app itself when it can."],
+  ["Bring it", "A link, a file or a video. Daichi gets the app itself when it can."],
   [
     "Watch it come apart",
     "The agent plays it, pulls its art and numbers, and the page fills in live.",

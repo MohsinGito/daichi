@@ -1,7 +1,7 @@
 /**
  * Outfits and parts (doc 19, A7): what the art agent needs to draw parts that fit (a guide picture
  * and its key), registering a folder of drawn parts as an outfit, and the checks that say whether an
- * outfit fits the body and the moves. 0 tokens; `mosim anim parts|outfit` print the results.
+ * outfit fits the body and the moves. 0 tokens; `daichi anim parts|outfit` print the results.
  */
 
 import {
@@ -421,7 +421,7 @@ export function partsGuide(
       "looks: hand_f--fist.png, hand_f--grip.png, head--shut.png beside the part they replace",
     );
     text.push(
-      "save to .mosim/characters/<id>/parts/, then run the body job (or Auto-fit in Scene → Joints)",
+      "save to .daichi/characters/<id>/parts/, then run the body job (or Auto-fit in Scene → Joints)",
     );
     return { image: img, text };
   }
@@ -456,7 +456,7 @@ export function partsGuide(
   if (outfit) {
     const dir = `parts/${outfit}/`;
     text.push(
-      `outfit ${outfit}: save to .mosim/characters/<id>/${dir}, named after the piece it redraws (${base
+      `outfit ${outfit}: save to .daichi/characters/<id>/${dir}, named after the piece it redraws (${base
         .slice(0, 3)
         .map((p) => `${p.name}.png`)
         .join(", ")}…); also <piece>--<look>.png for every look above on a piece you redraw`,
@@ -464,7 +464,7 @@ export function partsGuide(
     text.push(
       "new pieces (a cape, a plume) get their own name; a tint mask <piece>--tint.png is greyscale where the colour can change (white takes the full colour)",
     );
-    text.push(`then: mosim anim outfit <id> ${outfit} (registers it and prints its checks)`);
+    text.push(`then: daichi anim outfit <id> ${outfit} (registers it and prints its checks)`);
   }
   const masks = bodyImages(body).filter((i) => i.includes("--tint"));
   if (masks.length) text.push(`tint masks already: ${masks.join(", ")}`);

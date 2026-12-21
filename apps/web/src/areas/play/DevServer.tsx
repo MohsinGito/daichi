@@ -14,9 +14,9 @@ export function useDevProc(): ProcInfo | undefined {
 }
 
 /**
- * Start / restart / stop the game's run commands from Mosim (doc 11 processes): the dev server
- * and any backend together, with the dev server's last log lines. A copy started outside Mosim
- * shows as such; Start runs Mosim's own beside it on a free port.
+ * Start / restart / stop the game's run commands from Daichi (doc 11 processes): the dev server
+ * and any backend together, with the dev server's last log lines. A copy started outside Daichi
+ * shows as such; Start runs Daichi's own beside it on a free port.
  */
 export function DevServer({ compact }: { compact?: boolean }) {
   const project = useProjectId();
@@ -42,14 +42,14 @@ export function DevServer({ compact }: { compact?: boolean }) {
       ? `dev server :${proc.port ?? ""}`
       : "dev server starting…"
     : up
-      ? `dev server :${proc.port ?? ""} (outside Mosim)`
+      ? `dev server :${proc.port ?? ""} (outside Daichi)`
       : proc.status === "failed"
         ? `dev server exited ${proc.exitCode ?? ""}`
         : "dev server off";
   const act = async (method: "proc.restart" | "proc.stop") => {
     setBusy(true);
     try {
-      // Restart brings back every command; Stop stops the ones Mosim runs.
+      // Restart brings back every command; Stop stops the ones Daichi runs.
       const names = (procs ?? [proc])
         .filter((p) => method === "proc.restart" || p.status === "running")
         .map((p) => p.name);

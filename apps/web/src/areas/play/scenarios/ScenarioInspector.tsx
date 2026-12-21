@@ -1,5 +1,5 @@
-import type { FeelKnobs, Json, JsonObject, PatchOp } from "@mosim/runtime";
-import { pointerSegment, readKnobs } from "@mosim/runtime";
+import type { FeelKnobs, Json, JsonObject, PatchOp } from "@daichi/runtime";
+import { pointerSegment, readKnobs } from "@daichi/runtime";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -154,7 +154,7 @@ function Row({
   picked?: boolean;
   onClick?: () => void;
   end?: ReactNode;
-  /** What the row drags into Ask Mosim as (`dragRef`). */
+  /** What the row drags into Ask Daichi as (`dragRef`). */
   drag?: ReturnType<typeof dragRef>;
 }) {
   return (
@@ -193,7 +193,7 @@ function Section({
   title: string;
   icon: typeof Zap;
   actions?: ReactNode;
-  /** What the heading drags into Ask Mosim as (`dragRef`). */
+  /** What the heading drags into Ask Daichi as (`dragRef`). */
   drag?: ReturnType<typeof dragRef>;
   children: ReactNode;
 }) {
@@ -536,7 +536,7 @@ function EventTile({
         fields.length > 0 && "col-span-2",
       )}
     >
-      {/* aria-disabled, not disabled: a disabled button can't be dragged into Ask Mosim. */}
+      {/* aria-disabled, not disabled: a disabled button can't be dragged into Ask Daichi. */}
       <button
         type="button"
         {...dragRef(
@@ -927,7 +927,7 @@ function WholeGameKnobs() {
 }
 
 /**
- * The moment frame by frame: Mosim plays the moment's own Scenario with the game's clock held and
+ * The moment frame by frame: Daichi plays the moment's own Scenario with the game's clock held and
  * shoots it at exact times (`show.render`), with what
  * was read from the game.
  */

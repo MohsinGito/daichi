@@ -1,8 +1,8 @@
-//! `mosim pic` (plan `studio-content`, Phase 4): agents edit a picture's document, the same one
-//! the user has open in the picture editor. Every change goes through the running Mosim, so the
+//! `daichi pic` (plan `studio-content`, Phase 4): agents edit a picture's document, the same one
+//! the user has open in the picture editor. Every change goes through the running Daichi, so the
 //! editor shows it at once and it is one step in the picture's undo history; the user can take
 //! over at any step. AI tools run on the art agent (the user's Codex) or a paid provider whose
-//! cost Mosim measures and adds to the asking session.
+//! cost Daichi measures and adds to the asking session.
 
 #![allow(clippy::many_single_char_names)]
 
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::agent::{ProjectArgs, open_project, print_json};
 use crate::daemon_client;
 
-/// How long `mosim pic ai` waits for the art agent before it says to check again.
+/// How long `daichi pic ai` waits for the art agent before it says to check again.
 const AI_WAIT: Duration = Duration::from_secs(15 * 60);
 
 #[derive(Debug, Subcommand)]
@@ -33,7 +33,7 @@ pub enum PicCommand {
         template: Option<String>,
         #[arg(long)]
         name: Option<String>,
-        /// A design's work (`.mosim/studio/<work>/`) to add it to.
+        /// A design's work (`.daichi/studio/<work>/`) to add it to.
         #[arg(long)]
         into: Option<String>,
     },
@@ -173,7 +173,7 @@ pub enum PicCommand {
         wait: bool,
     },
     /// Exports the picture as a plain image into Studio's exports (a design: its main size, each
-    /// version). Mosim's window draws it, so it must be open.
+    /// version). Daichi's window draws it, so it must be open.
     Export {
         image: String,
         /// A design's sizes, comma-separated ids (`main`, `header`…) or `all`.
@@ -186,7 +186,7 @@ pub enum PicCommand {
         #[arg(long)]
         format: Option<String>,
     },
-    /// Saves the picture file from its document (Mosim's window draws it).
+    /// Saves the picture file from its document (Daichi's window draws it).
     Save {
         image: String,
         /// Save as a new picture with this name.
@@ -286,7 +286,7 @@ fn print_state(state: &Value) {
             .map(|f| format!(" · design for {f}"))
             .unwrap_or_default(),
         if d["unsaved"].as_bool() == Some(true) {
-            " · unsaved (mosim pic save)"
+            " · unsaved (daichi pic save)"
         } else {
             ""
         }
@@ -535,7 +535,7 @@ pub fn cmd_pic(args: &ProjectArgs, command: PicCommand) -> Result<bool> {
         )?,
         PicCommand::Copy { image, name } => {
             let work = image
-                .strip_prefix(".mosim/studio/")
+                .strip_prefix(".daichi/studio/")
                 .and_then(|rest| rest.split_once('/'))
                 .map(|(work, _)| work.to_owned())
                 .ok_or_else(|| anyhow::anyhow!("{image} isn't a picture in Studio"))?;
@@ -579,9 +579,9 @@ pub fn cmd_pic(args: &ProjectArgs, command: PicCommand) -> Result<bool> {
             width,
         } => {
             let p = Pic::open(&project, &image)?;
-            let path = mosim_engine::thumbs::dir(&root).join(format!("{shot}.png"));
+            let path = daichi_engine::thumbs::dir(&root).join(format!("{shot}.png"));
             let s = imagesize::size(&path).with_context(|| {
-                format!("no render of {shot} yet: render it in Mosim's UI gallery first")
+                format!("no render of {shot} yet: render it in Daichi's UI gallery first")
             })?;
             #[allow(clippy::cast_precision_loss)]
             let (w, h) = (s.width as f64, s.height as f64);
@@ -740,7 +740,7 @@ pub fn cmd_pic(args: &ProjectArgs, command: PicCommand) -> Result<bool> {
                 &json!({
                     "project": project, "image": image, "tool": tool, "prompt": prompt,
                     "layer": layer, "by": by, "count": count, "pad": pad, "area": area,
-                    "again": again, "session": std::env::var("MOSIM_SESSION").ok(),
+                    "again": again, "session": std::env::var("DAICHI_SESSION").ok(),
                 }),
             )?;
             let id = job["id"].as_str().unwrap_or_default().to_owned();
@@ -829,7 +829,7 @@ fn finish_job(args: &ProjectArgs, image: &str, job: &Value) -> Result<bool> {
         Some("running") => {
             if !args.json {
                 println!(
-                    "still making: `mosim pic job {image} {} --wait`",
+                    "still making: `daichi pic job {image} {} --wait`",
                     job["id"].as_str().unwrap_or("?")
                 );
             }

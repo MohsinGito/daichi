@@ -1,6 +1,6 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
-/** JSON values as they come from `.mosim/content/` files, and small readers that never throw. */
+// Part of this game's content loader (`daichi content update` brings a newer copy).
+/** JSON values as they come from `.daichi/content/` files, and small readers that never throw. */
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonObject = { [key: string]: Json };

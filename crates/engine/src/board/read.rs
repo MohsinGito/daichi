@@ -1,4 +1,4 @@
-//! A board as an agent takes it in (`mosim board status`): one picture of the whole board with a
+//! A board as an agent takes it in (`daichi board status`): one picture of the whole board with a
 //! number on each item, the items in reading order (top to bottom, then left to right) with
 //! where each sits from the board's top-left corner, the overlaps between them as plain facts,
 //! and what changed since this reader last looked.
@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 
 use super::{Board, Item, ItemType, describe, item_hash, local_key};
@@ -197,7 +197,7 @@ const BIG: usize = 40;
 /// agent reads. Records what the reader has now seen. With `frame` (a group's id or name), reads
 /// only what lies in that frame, with a picture of just it, and records nothing.
 pub fn read(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     dir: &Path,
     board: &Board,
     key: &str,
@@ -253,7 +253,7 @@ pub fn read(
     })
 }
 
-/// What Mosim adds to items' lines: each card's content, and each storyboard's panels or
+/// What Daichi adds to items' lines: each card's content, and each storyboard's panels or
 /// compare's options.
 struct Words<'a> {
     cards: &'a BTreeMap<String, String>,
@@ -274,7 +274,7 @@ fn find_frame<'a, 'b>(placed: &'a [Placed<'b>], f: &str) -> Option<&'a Placed<'b
 }
 
 /// Each card's content in words, by item id, read from what it shows just now.
-fn card_words(project: &mosim_project::Project, board: &Board) -> BTreeMap<String, String> {
+fn card_words(project: &daichi_project::Project, board: &Board) -> BTreeMap<String, String> {
     let cards: Vec<&Item> = board
         .items
         .iter()
@@ -283,7 +283,7 @@ fn card_words(project: &mosim_project::Project, board: &Board) -> BTreeMap<Strin
     if cards.is_empty() {
         return BTreeMap::new();
     }
-    let index = mosim_index::Index::open(project).ok();
+    let index = daichi_index::Index::open(project).ok();
     cards
         .into_iter()
         .map(|i| {
@@ -302,12 +302,12 @@ fn card_words(project: &mosim_project::Project, board: &Board) -> BTreeMap<Strin
 /// Most characters of a changed item's words the change note quotes.
 const CHANGE_WORDS: usize = 600;
 
-/// A short note of what changed on a board (folder `dir`, under project `root` whose Mosim-only
+/// A short note of what changed on a board (folder `dir`, under project `root` whose Daichi-only
 /// folder is `local_dir`) since `reader` last read it, for the agent's next
 /// message: the user's new items with their words, edits, new links by the names of their ends,
 /// then how many moved and which went.
 /// Records what the reader has now seen. None when it never read the board (its first
-/// `mosim board status` shows it all) or nothing changed. Its own new items (`by: agent`) aren't
+/// `daichi board status` shows it all) or nothing changed. Its own new items (`by: agent`) aren't
 /// named: it made them.
 pub fn changes(
     root: &Path,
@@ -403,7 +403,7 @@ pub fn changes(
         return Ok(None);
     }
     Ok(Some(format!(
-        "The board `{key}` changed since you last read it (`mosim board status {key}`): {}.",
+        "The board `{key}` changed since you last read it (`daichi board status {key}`): {}.",
         parts.join("; ")
     )))
 }
@@ -542,7 +542,7 @@ fn text(
     if !frames.is_empty() {
         let _ = writeln!(
             out,
-            "\nFrames (`mosim board status {key} --frame <id>` reads one in full, with a sharp picture of it):"
+            "\nFrames (`daichi board status {key} --frame <id>` reads one in full, with a sharp picture of it):"
         );
         for g in &frames {
             let inside: Vec<&&Placed<'_>> = placed.iter().filter(|p| g.groups(p)).collect();
@@ -614,7 +614,7 @@ fn text(
         .filter(|i| i.kind != ItemType::Arrow && i.at.is_none())
         .collect();
     if !loose.is_empty() {
-        out.push_str("\nNot placed yet (Mosim puts these along the top of the board):\n");
+        out.push_str("\nNot placed yet (Daichi puts these along the top of the board):\n");
         for item in loose {
             out.push_str(&describe(board, item));
             if let Some(w) = words.cards.get(&item.id) {
@@ -653,7 +653,7 @@ fn frame_text(
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "Frame {} on board `{}/`: {} items (the whole board: `mosim board status {key}`).",
+        "Frame {} on board `{}/`: {} items (the whole board: `daichi board status {key}`).",
         tag_of(board, &all, &g.item.id),
         board.dir,
         placed.len() - 1
@@ -1126,7 +1126,7 @@ mod tests {
     #[test]
     fn reads_in_order_with_overlaps_and_what_changed() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".mosim/boards/s1");
+        let dir = tmp.path().join(".daichi/boards/s1");
         let local = tmp.path().join("local");
         write_item(
             &dir,
@@ -1183,7 +1183,7 @@ mod tests {
     #[test]
     fn big_boards_read_a_frame_at_a_time() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".mosim/boards/s1");
+        let dir = tmp.path().join(".daichi/boards/s1");
         let local = tmp.path().join("local");
         let mut frame = item("fights", ItemType::Group, None, Some([2000.0, 2000.0]));
         frame.title = Some("Fights".into());

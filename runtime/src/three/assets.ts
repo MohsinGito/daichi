@@ -22,9 +22,9 @@ export class Assets {
 
   constructor(
     private readonly content: () => Content,
-    /** Reports a file that failed to load (the runtime's `warn`, so Mosim's checks see it). */
+    /** Reports a file that failed to load (the runtime's `warn`, so Daichi's checks see it). */
     private readonly report: (message: string, detail: IssueDetail) => void = (m) =>
-      console.warn(`[mosim] ${m}`),
+      console.warn(`[daichi] ${m}`),
   ) {}
 
   /**

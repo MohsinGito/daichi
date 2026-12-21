@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/store-listing.json",
-  "title": "Mosim store listing",
-  "description": ".mosim/build/store/<target>/<locale>.json: a target's store text in one language (doc 16). Each store's character limits are checked by Mosim.",
+  "$id": "https://daichi.dev/schema/store-listing.json",
+  "title": "Daichi store listing",
+  "description": ".daichi/build/store/<target>/<locale>.json: a target's store text in one language (doc 16). Each store's character limits are checked by Daichi.",
   "type": "object",
   "properties": {
     "$schema": {

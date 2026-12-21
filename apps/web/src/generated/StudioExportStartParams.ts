@@ -15,6 +15,6 @@ id: string, outputs: Array<ExportRequest>,
  */
 save?: string, saveAs?: string, 
 /**
- * An agent asks (`mosim video export`): Mosim's window picks the jobs up and renders them.
+ * An agent asks (`daichi video export`): Daichi's window picks the jobs up and renders them.
  */
 agent?: boolean, };

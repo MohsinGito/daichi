@@ -1,4 +1,4 @@
-//! `mosim build` (doc 16): targets, the Ready rows, builds, logs and size reports. A build goes
+//! `daichi build` (doc 16): targets, the Ready rows, builds, logs and size reports. A build goes
 //! through the running app when there is one (so the Build tab shows it live), else runs here.
 
 use std::fmt::Write as _;
@@ -6,11 +6,11 @@ use std::sync::atomic::AtomicBool;
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
-use mosim_build::doctor::{ReadyRow, ReadyStatus};
-use mosim_build::report::BuildReport;
-use mosim_build::run::Hooks;
-use mosim_build::{BuildRecord, BuildStatus, Profile, format_bytes};
-use mosim_project::Project;
+use daichi_build::doctor::{ReadyRow, ReadyStatus};
+use daichi_build::report::BuildReport;
+use daichi_build::run::Hooks;
+use daichi_build::{BuildRecord, BuildStatus, Profile, format_bytes};
+use daichi_project::Project;
 use serde_json::json;
 
 use crate::agent::{ProjectArgs, open_project};
@@ -28,7 +28,7 @@ pub enum BuildCommand {
         /// dev, release (default) or profile.
         #[arg(long, default_value = "release")]
         profile: String,
-        /// Then install and launch on this device (`mosim device list`; a name like pixel-8
+        /// Then install and launch on this device (`daichi device list`; a name like pixel-8
         /// works). Needs the app running.
         #[arg(long)]
         device: Option<String>,
@@ -51,8 +51,8 @@ pub enum BuildCommand {
         #[arg(long)]
         build: Option<String>,
     },
-    /// Mosim's CI workflow for every target (GitHub Actions), printed; `--write` saves it to
-    /// .github/workflows/mosim.yml.
+    /// Daichi's CI workflow for every target (GitHub Actions), printed; `--write` saves it to
+    /// .github/workflows/daichi.yml.
     Ci {
         #[arg(long)]
         write: bool,
@@ -69,11 +69,11 @@ pub enum BuildCommand {
 }
 
 /// What the index knows about the game's code that Build checks.
-fn facts(project: &Project) -> mosim_build::CodeFacts {
+fn facts(project: &Project) -> daichi_build::CodeFacts {
     let capabilities = crate::agent::open_index(project)
         .and_then(|index| Ok(index.capabilities()?))
         .unwrap_or_default();
-    mosim_build::CodeFacts { capabilities }
+    daichi_build::CodeFacts { capabilities }
 }
 
 pub fn cmd_build(args: &ProjectArgs, command: BuildCommand) -> Result<bool> {
@@ -81,14 +81,14 @@ pub fn cmd_build(args: &ProjectArgs, command: BuildCommand) -> Result<bool> {
     match command {
         BuildCommand::Targets => targets(&project, args.json),
         BuildCommand::Doctor { target } => {
-            let target = mosim_build::target::load(&project, &pick(&project, target)?)?;
-            let rows = mosim_build::doctor::doctor(&project, &target, &facts(&project));
+            let target = daichi_build::target::load(&project, &pick(&project, target)?)?;
+            let rows = daichi_build::doctor::doctor(&project, &target, &facts(&project));
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&rows)?);
             } else {
                 print!("{}", format_rows(&rows));
             }
-            Ok(mosim_build::doctor::ready(&rows))
+            Ok(daichi_build::doctor::ready(&rows))
         }
         BuildCommand::Run {
             target,
@@ -99,7 +99,9 @@ pub fn cmd_build(args: &ProjectArgs, command: BuildCommand) -> Result<bool> {
                 .with_context(|| format!("unknown profile {profile:?} (dev, release, profile)"))?;
             let target = pick(&project, target)?;
             if device.is_some() && daemon_client::running().is_none() {
-                bail!("running on a device needs Mosim running (start the app, or `mosim daemon`)");
+                bail!(
+                    "running on a device needs Daichi running (start the app, or `daichi daemon`)"
+                );
             }
             let device = device
                 .map(|d| crate::device::resolve(&d).map(|d| d.id))
@@ -130,13 +132,13 @@ pub fn cmd_build(args: &ProjectArgs, command: BuildCommand) -> Result<bool> {
             errors,
         } => {
             let target = pick(&project, target)?;
-            let lines = mosim_build::run::log(&project, &target, build.as_deref())?;
+            let lines = daichi_build::run::log(&project, &target, build.as_deref())?;
             if errors {
-                match mosim_build::report::first_error(&lines) {
+                match daichi_build::report::first_error(&lines) {
                     Some(e) => println!("{e}"),
                     None => println!("no error in the log"),
                 }
-                for w in mosim_build::report::warnings(&lines) {
+                for w in daichi_build::report::warnings(&lines) {
                     println!("{w}");
                 }
             } else {
@@ -148,7 +150,7 @@ pub fn cmd_build(args: &ProjectArgs, command: BuildCommand) -> Result<bool> {
         }
         BuildCommand::Report { target, build } => {
             let target = pick(&project, target)?;
-            let record = mosim_build::run::get(&project, &target, build.as_deref())?;
+            let record = daichi_build::run::get(&project, &target, build.as_deref())?;
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&record)?);
                 return Ok(true);
@@ -161,11 +163,11 @@ pub fn cmd_build(args: &ProjectArgs, command: BuildCommand) -> Result<bool> {
             Ok(record.status == BuildStatus::Ok)
         }
         BuildCommand::Ci { write } => {
-            let text = mosim_build::ci::workflow(&project);
+            let text = daichi_build::ci::workflow(&project);
             if write {
-                let path = project.root().join(mosim_build::ci::PATH);
-                mosim_project::fsutil::write_atomic(&path, text.as_bytes())?;
-                println!("wrote {}", mosim_build::ci::PATH);
+                let path = project.root().join(daichi_build::ci::PATH);
+                daichi_project::fsutil::write_atomic(&path, text.as_bytes())?;
+                println!("wrote {}", daichi_build::ci::PATH);
             } else {
                 print!("{text}");
             }
@@ -177,7 +179,7 @@ pub fn cmd_build(args: &ProjectArgs, command: BuildCommand) -> Result<bool> {
     }
 }
 
-/// `mosim build agent <job>`: starts a Build agent job in the running app.
+/// `daichi build agent <job>`: starts a Build agent job in the running app.
 fn agent(
     project: &Project,
     json_out: bool,
@@ -185,32 +187,32 @@ fn agent(
     target: Option<String>,
     build: Option<&str>,
 ) -> Result<bool> {
-    let job = mosim_build::agents::AgentJob::parse(job).with_context(|| {
+    let job = daichi_build::agents::AgentJob::parse(job).with_context(|| {
         format!("unknown job {job:?} (setup, fix, optimize, listing, pipeline, ci)")
     })?;
     // CI is about every target: any one names the session.
     let target = match (job, target) {
-        (mosim_build::agents::AgentJob::Ci, None) => mosim_build::target::list(project)
+        (daichi_build::agents::AgentJob::Ci, None) => daichi_build::target::list(project)
             .first()
             .map(|t| t.id.clone())
-            .context("no build targets yet: add one in Mosim's Build tab")?,
+            .context("no build targets yet: add one in Daichi's Build tab")?,
         (_, target) => pick(project, target)?,
     };
     if daemon_client::running().is_none() {
-        bail!("agent jobs run in the app: start Mosim (or `mosim daemon`) first");
+        bail!("agent jobs run in the app: start Daichi (or `daichi daemon`) first");
     }
     let id = daemon_client::open_project(project.root())?;
     let mut params = json!({ "project": id, "target": target, "job": job });
     if let Some(build) = build {
         params["build"] = json!(build);
     }
-    let record: mosim_engine::sessions::SessionRecord =
+    let record: daichi_engine::sessions::SessionRecord =
         serde_json::from_value(daemon_client::call("build.agent", &params)?)?;
     if json_out {
         println!("{}", serde_json::to_string_pretty(&record)?);
     } else {
         println!(
-            "started {} ({}): `mosim session show {}`",
+            "started {} ({}): `daichi session show {}`",
             record.title, record.harness, record.id
         );
     }
@@ -222,15 +224,15 @@ pub(crate) fn pick(project: &Project, target: Option<String>) -> Result<String> 
     if let Some(t) = target {
         return Ok(t);
     }
-    let all = mosim_build::target::list(project);
+    let all = daichi_build::target::list(project);
     if all.len() > 1 {
-        if let Some(active) = mosim_build::active::current(project) {
+        if let Some(active) = daichi_build::active::current(project) {
             return Ok(active);
         }
     }
     match all.as_slice() {
         [only] => Ok(only.id.clone()),
-        [] => bail!("no build targets yet: add one in Mosim's Build tab"),
+        [] => bail!("no build targets yet: add one in Daichi's Build tab"),
         many => bail!(
             "which target? {}",
             many.iter()
@@ -242,13 +244,13 @@ pub(crate) fn pick(project: &Project, target: Option<String>) -> Result<String> 
 }
 
 fn targets(project: &Project, json: bool) -> Result<bool> {
-    let state = mosim_build::state(project, &[], &facts(project));
+    let state = daichi_build::state(project, &[], &facts(project));
     if json {
         println!("{}", serde_json::to_string_pretty(&state.targets)?);
         return Ok(true);
     }
     if state.targets.is_empty() {
-        println!("no build targets yet: add one in Mosim's Build tab");
+        println!("no build targets yet: add one in Daichi's Build tab");
     }
     for t in &state.targets {
         let mark = if t.ready_ok { "ready" } else { "not ready" };
@@ -288,7 +290,7 @@ pub(crate) fn run_here(project: &Project, target: &str, profile: Profile) -> Res
         on_step: &mut on_step,
         cancelled: &cancelled,
     };
-    Ok(mosim_build::run::run(
+    Ok(daichi_build::run::run(
         project, target, profile, "cli", &mut hooks,
     )?)
 }
@@ -358,7 +360,7 @@ fn format_record(r: &BuildRecord) -> String {
             None => {
                 let _ = writeln!(
                     out,
-                    "running on {}: logs with `mosim device log {}`",
+                    "running on {}: logs with `daichi device log {}`",
                     d.name, d.device
                 );
             }
@@ -368,7 +370,7 @@ fn format_record(r: &BuildRecord) -> String {
         }
     }
     if r.status == BuildStatus::Failed && r.step.as_deref() != Some("checks") {
-        let _ = writeln!(out, "full log: mosim build log {} --tail 200", r.target);
+        let _ = writeln!(out, "full log: daichi build log {} --tail 200", r.target);
     }
     out
 }

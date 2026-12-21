@@ -2,6 +2,6 @@
 
 export type FsEntry = { name: string, path: string, isDir: boolean, 
 /**
- * Has `.mosim/project.json`.
+ * Has `.daichi/project.json`.
  */
 isProject: boolean, };

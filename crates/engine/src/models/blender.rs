@@ -1,6 +1,6 @@
 //! Blender (`model.py`): the user's own Blender runs the script without a window. The script
-//! saves the `.glb` to `MOSIM_MODEL_OUT` and renders its picture to `MOSIM_MODEL_PREVIEW`
-//! (`MOSIM_MODEL_VIEW` says which view was asked for).
+//! saves the `.glb` to `DAICHI_MODEL_OUT` and renders its picture to `DAICHI_MODEL_PREVIEW`
+//! (`DAICHI_MODEL_VIEW` says which view was asked for).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -65,9 +65,9 @@ impl Maker for Blender {
         ])
         .arg("--python")
         .arg(source)
-        .env("MOSIM_MODEL_OUT", glb)
-        .env("MOSIM_MODEL_PREVIEW", preview)
-        .env("MOSIM_MODEL_VIEW", view);
+        .env("DAICHI_MODEL_OUT", glb)
+        .env("DAICHI_MODEL_PREVIEW", preview)
+        .env("DAICHI_MODEL_VIEW", view);
         if let Some(dir) = source.parent() {
             cmd.current_dir(dir);
         }

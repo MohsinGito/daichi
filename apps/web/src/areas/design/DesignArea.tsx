@@ -11,7 +11,7 @@ import { MAIN, parseRoute } from "./model";
 import { Rules } from "./Rules";
 
 /** Design's open tabs, per project: a doc (`doc:<id>`, on its page or its board) or the rules. */
-const useDesignTabs = routeTabs("mosim.design.open");
+const useDesignTabs = routeTabs("daichi.design.open");
 
 /** Where the home was last left (a folder), to come back to it. */
 let lastHome: string[] = [];

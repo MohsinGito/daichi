@@ -1,5 +1,5 @@
 /**
- * `@mosim/runtime/rig`: the clean-room rig core (doc 19). Pose, reaches (IK), follows, dangles,
+ * `@daichi/runtime/rig`: the clean-room rig core (doc 19). Pose, reaches (IK), follows, dangles,
  * moves on tracks, outfits, draw lists, a WebGL renderer, atlases and the Spine JSON importer.
  */
 

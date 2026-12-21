@@ -7,9 +7,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -35,7 +35,7 @@ async fn open_with_log(saved: bool) -> (String, Value) {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-args.sh");
@@ -54,7 +54,7 @@ async fn open_with_log(saved: bool) -> (String, Value) {
     let project = summary["id"].as_str().unwrap().to_owned();
 
     let id = "s20260101-000000-abcd";
-    let session = root.join(".mosim/local/sessions").join(id);
+    let session = root.join(".daichi/local/sessions").join(id);
     std::fs::create_dir_all(&session).unwrap();
     std::fs::write(
         session.join("session.json"),

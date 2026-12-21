@@ -50,7 +50,7 @@ export function FetchWays() {
   return (
     <Group
       title="Getting an app"
-      description="The ways Mosim gets a game's app from a link, in the order it tries them. A way that broke is skipped for an hour."
+      description="The ways Daichi gets a game's app from a link, in the order it tries them. A way that broke is skipped for an hour."
       actions={
         <Button size="sm" icon={ShieldCheck} loading={busy} onClick={() => void check()}>
           Check

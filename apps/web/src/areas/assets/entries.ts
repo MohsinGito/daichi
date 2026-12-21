@@ -8,7 +8,7 @@ import { fileName } from "@/lib/utils";
 
 /*
  * What the Assets tab lists: every file the game shows or plays (the index's asset list, outside
- * Mosim's own folder), each with its folder and what uses it. Effects aren't here: each plays on
+ * Daichi's own folder), each with its folder and what uses it. Effects aren't here: each plays on
  * its own in Play › Scenarios (VFX).
  */
 
@@ -80,7 +80,7 @@ export function useEntries(): Entry[] | undefined {
     const labels = new Map((content ?? []).map((i) => [i.ref, i.title ?? i.id]));
     // A content file names a picture as the game loads it: the file whose path ends with it.
     const files = assets.data.filter(
-      (a) => !a.path.startsWith(".mosim/") || a.path.startsWith(".mosim/content/"),
+      (a) => !a.path.startsWith(".daichi/") || a.path.startsWith(".daichi/content/"),
     );
     const byFile = new Map<string, Usage[]>();
     for (const u of assetRefs.data ?? []) {

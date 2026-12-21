@@ -1,4 +1,4 @@
-import type { Rect } from "@mosim/runtime";
+import type { Rect } from "@daichi/runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Commentable } from "@/comments";
 import { useProjectId } from "@/data/project";
@@ -11,13 +11,13 @@ import { type Session, sendLink } from "./link";
 
 export type Zoom = "fit" | "50" | "100";
 
-/** Mosim's mute works where the game gets a browser tab of its own: the desktop app. */
+/** Daichi's mute works where the game gets a browser tab of its own: the desktop app. */
 /** A device screen's corner radius at any size: a phone's round corners, a monitor's slight ones. */
 export function screenRadius(kind: "phone" | "tablet" | "desktop") {
   return kind === "phone" ? 30 : kind === "tablet" ? 18 : 4;
 }
 
-export const CAN_MUTE = typeof window !== "undefined" && !!window.mosim;
+export const CAN_MUTE = typeof window !== "undefined" && !!window.daichi;
 
 /** Measures an element's content box. */
 export function useBox<T extends HTMLElement>(): [
@@ -78,7 +78,7 @@ interface FrameProps {
 }
 
 /**
- * The game in an iframe (a `<webview>` in the desktop app when it has sound) at its real CSS size, scaled to fit, with Mosim's overlays drawn on top
+ * The game in an iframe (a `<webview>` in the desktop app when it has sound) at its real CSS size, scaled to fit, with Daichi's overlays drawn on top
  * from the rects the runtime reports: the selection, lint markers (hover says why), layout
  * bounds and the safe area.
  */
@@ -177,7 +177,7 @@ export function GameFrame(props: FrameProps) {
         }}
         onDrop={(e) => {
           e.preventDefault();
-          const actor = e.dataTransfer.getData("application/x-mosim-actor") || dragging;
+          const actor = e.dataTransfer.getData("application/x-daichi-actor") || dragging;
           if (actor && props.onDrop) {
             const p = point(e);
             props.onDrop(actor, p.x, p.y);

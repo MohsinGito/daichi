@@ -1,5 +1,5 @@
 //! TikTok, Instagram Reels and YouTube Shorts: a tall 1080×1920 video. Their help pages change
-//! often and don't agree on lengths and file sizes, so Mosim checks none; the size is the one
+//! often and don't agree on lengths and file sizes, so Daichi checks none; the size is the one
 //! all three show full screen, and the bit rates are YouTube's.
 
 use super::{Destination, EVEN_LOUDNESS, youtube_bitrates};

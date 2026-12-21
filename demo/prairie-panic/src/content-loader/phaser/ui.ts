@@ -1,7 +1,7 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * The Phaser UI layer: `ui.open(id, state)` builds a layout from `.mosim/content/ui/<id>.layout.json`
+ * The Phaser UI layer: `ui.open(id, state)` builds a layout from `.daichi/content/ui/<id>.layout.json`
  * with the shared layout engine, fixed to the camera and scaled by the canvas scaler.
  * `set(state)` reconciles in place (objects are kept by node trail), so tweens and handlers
  * survive the HUD updating every second.
@@ -34,7 +34,7 @@ interface Built {
 const UI_DEPTH = 10_000;
 const BLOCKING = new Set(["slice", "shape", "sprite"]);
 
-/** Every open layout (the game's Mosim UI), so a recording can hide them. */
+/** Every open layout (the game's Daichi UI), so a recording can hide them. */
 export const openLayouts = new Set<LayoutHandle>();
 
 export class LayoutHandle {
@@ -229,9 +229,9 @@ export class LayoutHandle {
       }
       if (!b) {
         const holder = scene.add.container(cx, cy);
-        holder.setData("mosim:name", laid.name);
+        holder.setData("daichi:name", laid.name);
         const bind = str(laid.node.bind);
-        if (bind) holder.setData("mosim:bind", bind);
+        if (bind) holder.setData("daichi:bind", bind);
         b = { holder, visual: undefined, laid };
         this.built.set(laid.trail, b);
       }
@@ -291,7 +291,7 @@ export class LayoutHandle {
     const bind = str(b.laid.node.bind);
     const blocks = BLOCKING.has(b.laid.type) && b.visual !== undefined && b.laid.visible;
     const { w, h } = b.laid.rect;
-    b.holder.setData("mosim:trail", b.laid.trail);
+    b.holder.setData("daichi:trail", b.laid.trail);
     if (!bind && !blocks) {
       if (b.holder.input) b.holder.disableInteractive();
       return;
@@ -306,11 +306,11 @@ export class LayoutHandle {
       // A tap anywhere inside a bound node (its label, its slice) fires that node's bind.
       b.holder.on("pointerdown", (_p: unknown, _x: number, _y: number, e: Ev) => {
         e.stopPropagation();
-        this.pressed = this.boundFrom(b.holder.getData("mosim:trail") as string)?.trail ?? null;
+        this.pressed = this.boundFrom(b.holder.getData("daichi:trail") as string)?.trail ?? null;
       });
       b.holder.on("pointerup", (_p: unknown, _x: number, _y: number, e: Ev) => {
         e.stopPropagation();
-        const target = this.boundFrom(b.holder.getData("mosim:trail") as string);
+        const target = this.boundFrom(b.holder.getData("daichi:trail") as string);
         if (target && target.trail === this.pressed) this.emit(target.bind);
         this.pressed = null;
       });
@@ -337,7 +337,7 @@ export class UiLayer {
   private camera: Phaser.Cameras.Scene2D.Camera | undefined;
   private roots = new Set<Phaser.GameObjects.GameObject>();
   private buildDepth = 0;
-  /** Dev hooks (the live link listens to keep Mosim's hierarchy and overlays current). */
+  /** Dev hooks (the live link listens to keep Daichi's hierarchy and overlays current). */
   onLayout?: (handle: LayoutHandle) => void;
   onClose?: (handle: LayoutHandle) => void;
 
@@ -347,7 +347,7 @@ export class UiLayer {
     readonly assets: Assets,
   ) {
     this.safeCss = readSafeArea();
-    // Mosim's device emulation passes the safe area in the URL (`safe=t,r,b,l`).
+    // Daichi's device emulation passes the safe area in the URL (`safe=t,r,b,l`).
     this.safeOverride = runtime.mode.safe;
     const onResize = () => {
       this.safeCss = readSafeArea();
@@ -412,7 +412,7 @@ export class UiLayer {
   private uiCamera(): Phaser.Cameras.Scene2D.Camera {
     if (this.camera) return this.camera;
     const { scene } = this;
-    const cam = scene.cameras.add(0, 0, scene.scale.width, scene.scale.height, false, "mosim-ui");
+    const cam = scene.cameras.add(0, 0, scene.scale.width, scene.scale.height, false, "daichi-ui");
     cam.transparent = true;
     this.camera = cam;
     // Everything already in the scene, and everything added later, stays off the UI camera.
@@ -469,7 +469,7 @@ export class UiLayer {
     return [...this.open_.values(), ...this.adopted].filter((h) => !h.isClosed);
   }
 
-  /** Overrides the device safe area (CSS px), e.g. from Mosim's device emulation. */
+  /** Overrides the device safe area (CSS px), e.g. from Daichi's device emulation. */
   setSafeArea(insets: [number, number, number, number] | undefined): void {
     this.safeOverride = insets;
     this.relayoutAll();

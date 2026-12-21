@@ -1,17 +1,17 @@
 ---
-name: mosim-monetization
+name: daichi-monetization
 description: Load when adding or changing products, ad placements, offer triggers or purchase flows.
 ---
 
 # Monetization
 
-The catalog file and `this.mosim.catalog` are for a game on `@mosim/runtime`; other games keep products and ads
+The catalog file and `this.daichi.catalog` are for a game on `@daichi/runtime`; other games keep products and ads
 in their own files.
 
 ## Files
 
-`.mosim/content/catalog/monetization.json`: `products`, `placements`, `triggers`, `rules`, and `extra` for game-specific
-needs (battle pass, VIP) with a schema in `.mosim/sections/monetization/schema/`.
+`.daichi/content/catalog/monetization.json`: `products`, `placements`, `triggers`, `rules`, and `extra` for game-specific
+needs (battle pass, VIP) with a schema in `.daichi/sections/monetization/schema/`.
 
 ## Products
 
@@ -36,21 +36,21 @@ object of conditions. `rules` holds global caps and first-buy logic.
 
 ## Code
 
-The game reads the catalog through `this.mosim.catalog.product('gems_100')`, `catalog.placement(id)` and
+The game reads the catalog through `this.daichi.catalog.product('gems_100')`, `catalog.placement(id)` and
 `catalog.offerFor(context)`; prices and contents live in the catalog. A `catalog.product('x')` call with no `x`
 is a missing ref.
 
 ## Extra views
 
 Game-specific fields go under `extra`, with a schema per key in
-`.mosim/sections/monetization/schema/<key>.schema.json` (`extra.schema.json` for the whole object); Mosim edits
-them as forms. Revenue or A/B views go in `.mosim/sections/monetization/views/` (view specs: see the `mosim-liveops` skill).
+`.daichi/sections/monetization/schema/<key>.schema.json` (`extra.schema.json` for the whole object); Daichi edits
+them as forms. Revenue or A/B views go in `.daichi/sections/monetization/views/` (view specs: see the `daichi-liveops` skill).
 
 ## The tab
 
-The Overview shows the catalog at a glance and, when `.mosim/adapters/monetization.ts` exports `overview()`,
+The Overview shows the catalog at a glance and, when `.daichi/adapters/monetization.ts` exports `overview()`,
 the headline numbers it returns: `[{ label, value, format?: "int" | "money" | "percent", hint? }]` (measured
-values only). Views (`.mosim/sections/monetization/views/<id>.json`) show as tabs beside it in Mosim's look; for a game not
-on `@mosim/runtime` they are how this tab shows its purchases and ads. A page you design (`views/<id>.html`,
-see the `mosim-liveops` skill, Pages) is for when the user asks for one.
+values only). Views (`.daichi/sections/monetization/views/<id>.json`) show as tabs beside it in Daichi's look; for a game not
+on `@daichi/runtime` they are how this tab shows its purchases and ads. A page you design (`views/<id>.html`,
+see the `daichi-liveops` skill, Pages) is for when the user asks for one.
 

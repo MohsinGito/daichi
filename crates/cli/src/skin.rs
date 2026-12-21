@@ -1,19 +1,19 @@
-//! `mosim skin show|check|before` (doc 28): what's in the game's skin, a new skin's steps, and the
+//! `daichi skin show|check|before` (doc 28): what's in the game's skin, a new skin's steps, and the
 //! skin check every reskin task runs before it finishes.
 
 use std::fmt::Write as _;
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::skins::{self, CardState};
-use mosim_project::Project;
+use daichi_engine::skins::{self, CardState};
+use daichi_project::Project;
 
 use crate::agent::{ProjectArgs, open_index, open_project, print_json};
 
 #[derive(Debug, Subcommand)]
 pub enum SkinCommand {
     /// What's in the game (art, characters, kit, words, sounds, story, pace, screens), what the
-    /// player sees by section (sorted by `.mosim/skins/game.json`), what a reskin won't reach,
+    /// player sees by section (sorted by `.daichi/skins/game.json`), what a reskin won't reach,
     /// and with an id, that skin's steps (style, then each part) and what it does to each thing.
     Show { id: Option<String> },
     /// The skin check: Before images not redrawn or resized, images larger than their request,
@@ -126,7 +126,7 @@ fn show(args: &ProjectArgs, project: &Project, id: Option<&str>) -> Result<bool>
         if let Some(before) = &skin.before {
             let shots = before.shots.iter().filter(|s| s.file.is_some()).count();
             println!(
-                "Before ({}): {} images, {} words, {} shots in .mosim/skins/{}/before/",
+                "Before ({}): {} images, {} words, {} shots in .daichi/skins/{}/before/",
                 before.taken,
                 before.images.len(),
                 before.words.len(),
@@ -145,7 +145,7 @@ fn print_seen(seen: &skins::seen::GameSeen, skin: Option<&skins::Skin>) {
         if seen.sorted {
             ""
         } else {
-            " (not sorted yet: .mosim/skins/game.json is missing; see Unsorted)"
+            " (not sorted yet: .daichi/skins/game.json is missing; see Unsorted)"
         }
     );
     for section in &seen.sections {

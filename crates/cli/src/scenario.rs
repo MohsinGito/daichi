@@ -1,9 +1,9 @@
-//! `mosim scenario list` (doc 29): the game's Scenario files with the link check (instant, reading
+//! `daichi scenario list` (doc 29): the game's Scenario files with the link check (instant, reading
 //! only) and the last play check the app ran. Agents play the game their own way.
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::scenarios::{self, LinkStatus, PlayStatus, Scenario};
+use daichi_engine::scenarios::{self, LinkStatus, PlayStatus, Scenario};
 
 use crate::agent::{ProjectArgs, open_index, open_project, print_json};
 
@@ -72,7 +72,7 @@ pub fn cmd_scenario(args: &ProjectArgs, command: &ScenarioCommand) -> Result<boo
             }
             if state.scenarios.is_empty() {
                 println!(
-                    "no Scenarios yet (`.mosim/scenarios/<group>/<id>.scenario.ts` files exporting `run(game)`)"
+                    "no Scenarios yet (`.daichi/scenarios/<group>/<id>.scenario.ts` files exporting `run(game)`)"
                 );
             }
             state.scenarios.iter().for_each(print);

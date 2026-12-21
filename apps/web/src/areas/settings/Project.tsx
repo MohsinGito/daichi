@@ -15,14 +15,14 @@ export function ProjectSettings() {
   const [gate, setGate] = useState(project?.config.gate.join("\n") ?? "");
   const [cmd, setCmd] = useState(project?.config.run.client?.cmd ?? "");
   const [port, setPort] = useState(String(project?.config.run.client?.port ?? ""));
-  const [installing, setInstalling] = useState<"mosim" | "game" | null>(null);
+  const [installing, setInstalling] = useState<"daichi" | "game" | null>(null);
   if (!project || !projectId)
     return (
       <EmptyState art="compass" title="No project open">
         Open a game folder (⌘O).
       </EmptyState>
     );
-  const install = async (which: "mosim" | "game") => {
+  const install = async (which: "daichi" | "game") => {
     setInstalling(which);
     try {
       const report = await rpc("project.install", {
@@ -100,26 +100,26 @@ export function ProjectSettings() {
       </Group>
       <Group
         title="Agent files"
-        description="Mosim keeps its section skills in .mosim/ and hands them to its own agents. Your CLAUDE.md, AGENTS.md and .claude/ stay yours."
+        description="Daichi keeps its section skills in .daichi/ and hands them to its own agents. Your CLAUDE.md, AGENTS.md and .claude/ stay yours."
       >
         <Card className="flex flex-col gap-3 p-4">
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted">
-              Refresh the skills in .mosim/. Safe any time; it only changes what's out of date.
+              Refresh the skills in .daichi/. Safe any time; it only changes what's out of date.
             </span>
             <Button
               icon={Wand2}
               className="ml-auto"
-              loading={installing === "mosim"}
-              onClick={() => install("mosim")}
+              loading={installing === "daichi"}
+              onClick={() => install("daichi")}
             >
               Refresh skills
             </Button>
           </div>
           <div className="flex items-center gap-3 border-t border-line pt-3">
             <span className="text-sm text-muted">
-              Using Claude Code or Codex outside Mosim? Add a Mosim note to CLAUDE.md/AGENTS.md and
-              the skills and permission rules to .claude/ and .agents/.
+              Using Claude Code or Codex outside Daichi? Add a Daichi note to CLAUDE.md/AGENTS.md
+              and the skills and permission rules to .claude/ and .agents/.
             </span>
             <Button
               variant="outline"

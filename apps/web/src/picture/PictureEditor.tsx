@@ -272,7 +272,7 @@ export function PictureEditor({
   useEffect(() => {
     const e = new PictureEngine();
     setEngine(e);
-    (globalThis as { __mosimPicture?: unknown }).__mosimPicture = { engine: e };
+    (globalThis as { __daichiPicture?: unknown }).__daichiPicture = { engine: e };
     return () => e.destroy();
   }, []);
   useEffect(() => {
@@ -344,7 +344,7 @@ export function PictureEditor({
       onError: (m) => toast.error(m),
       // The measured numbers (open time, brush latency, memory), for checks from outside.
       onStats: (stats) => {
-        (globalThis as { __mosimPicture?: object }).__mosimPicture = { engine, stats };
+        (globalThis as { __daichiPicture?: object }).__daichiPicture = { engine, stats };
       },
     };
   }, [engine, keep]);

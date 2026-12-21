@@ -15,10 +15,10 @@ bytes: number,
  */
 added: Array<string>, 
 /**
- * From the local demos folder (`~/.mosim/demos/`), not built into the core.
+ * From the local demos folder (`~/.daichi/demos/`), not built into the core.
  */
 local: boolean, 
 /**
- * The game it came from: its folder in `~/.mosim/demos/<game>/`; empty when it has none.
+ * The game it came from: its folder in `~/.daichi/demos/<game>/`; empty when it has none.
  */
 game: string, };

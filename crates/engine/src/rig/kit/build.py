@@ -1,5 +1,5 @@
 # build: joints and weighted meshes from rig/plan.json, written as a Spine 4.2 rig (rig/spine/), which
-# `mosim rig build` then turns into the character (body.json, parts/, scene.json). Moves are move files, written after.
+# `daichi rig build` then turns into the character (body.json, parts/, scene.json). Moves are move files, written after.
 #
 # Pictures: the character's scene as it is now (rig/from-scene/, in the scene's order) once it has one, else
 # rig/stack/ (from `compose`, in its order) when there is one, else rig/layers/ in plan order.
@@ -12,7 +12,7 @@
 #   {"strokechain": "ribbon", "name": "rb", "parent": "chest", "n": 6}   along the piece's first cut stroke
 #   {"auto": "spike3", "name": "sp3", "parent": "head", "on": ["head"]}  one joint for a small piece, root to tip
 #   legs: {"name": "fla", …}, {"name": "flb", …}, {"name": "flp", …, "inherit": "noRotationOrReflection"},
-#         {"name": "flt", "at": ankle, "ik": ["fla", "flb"]}: `mosim rig build` makes `flt` a handle on the
+#         {"name": "flt", "at": ankle, "ik": ["fla", "flb"]}: `daichi rig build` makes `flt` a handle on the
 #         foot `flp` that bends `fla`, `flb`; it is free until a pose pins it (`"pin": true`)
 # Pieces bend with `"joints": [...]` (joint or chain names; a chain name means all its joints) and `"falloff"` (px:
 # smaller = stiffer between joints). A drawn piece split by `compose` (`<piece>_back`) uses its piece's joints.
@@ -34,7 +34,7 @@ import common as C
 def main(args):
     P = C.load_plan()
     order_file = C.path('stack', 'order.json')
-    scene_file = C.path('from-scene', 'order.json')   # the scene as it is now (written by `mosim rig build`)
+    scene_file = C.path('from-scene', 'order.json')   # the scene as it is now (written by `daichi rig build`)
     if os.path.exists(scene_file):
         order, pic_dir = json.load(open(scene_file))['order'], C.path('from-scene')
         names = {p['name'] for p in P['pieces']}

@@ -12,7 +12,7 @@ import type { Unreadable } from "./Unreadable";
  * Everything the Directions tab shows: the cards (directions and rules), each direction's
  * recipes with what the game made from them, the questions waiting on recipe boards, the
  * learned lines waiting, the goldens, and what the user brought. The direction skills and
- * `mosim recipe list` read the same files.
+ * `daichi recipe list` read the same files.
  */
 export type DirectionState = { cards: Array<DirectionCard>, proposals: Array<Proposal>, goldens: Array<Golden>, recipes: Array<RecipeState>, unreadable: Array<Unreadable>, questions: Array<OpenQuestion>, brought: Array<Brought>, 
 /**

@@ -1,4 +1,4 @@
-import { CH, CHANNELS, goalsOf, type PoseFile, wrapDeg } from "@mosim/runtime/rig";
+import { CH, CHANNELS, goalsOf, type PoseFile, wrapDeg } from "@daichi/runtime/rig";
 
 /**
  * Lean (Spine's Favor): an in-between pose set part way from the pose before (0) to the pose

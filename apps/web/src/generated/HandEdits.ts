@@ -2,6 +2,6 @@
 import type { HandEdit } from "./HandEdit";
 
 /**
- * `.mosim/hand-edits.json`, and topic `project/<id>/hand`.
+ * `.daichi/hand-edits.json`, and topic `project/<id>/hand`.
  */
 export type HandEdits = { version: number, edits: Array<HandEdit>, };

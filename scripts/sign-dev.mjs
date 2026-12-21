@@ -1,21 +1,21 @@
-// Signs the dev core (target/debug/mosim) with a stable identity on macOS, so the keychain
+// Signs the dev core (target/debug/daichi) with a stable identity on macOS, so the keychain
 // keeps trusting it across rebuilds. The keychain lets only the app that saved a key read it
 // without asking, and it knows an ad-hoc signed binary (cargo's default) by its exact contents:
 // every rebuild is a new app and asks again, and a denied or unanswered prompt reads as "no key".
 // Signed with a certificate, the app is "this identifier from this certificate", which a rebuild
 // still is, so "Always Allow" lasts.
 //
-//   node scripts/sign-dev.mjs [binary]   (default target/debug/mosim; a no-op off macOS)
+//   node scripts/sign-dev.mjs [binary]   (default target/debug/daichi; a no-op off macOS)
 //
-// The identity is MOSIM_SIGN_IDENTITY when set, else an "Apple Development" certificate, else the
-// self-signed "Mosim Dev" one `mosim setup` makes. Never fails the caller: without an identity it
+// The identity is DAICHI_SIGN_IDENTITY when set, else an "Apple Development" certificate, else the
+// self-signed "Daichi Dev" one `daichi setup` makes. Never fails the caller: without an identity it
 // says so and leaves the binary as it is.
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const IDENTIFIER = "dev.mosim.core";
+const IDENTIFIER = "dev.daichi.core";
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 function run(cmd, args) {
@@ -28,13 +28,13 @@ function signature(binary) {
 }
 
 function identity() {
-  if (process.env.MOSIM_SIGN_IDENTITY) return process.env.MOSIM_SIGN_IDENTITY;
-  // Without -v: "Mosim Dev" is self-signed, so macOS lists it as not trusted, which codesign and
+  if (process.env.DAICHI_SIGN_IDENTITY) return process.env.DAICHI_SIGN_IDENTITY;
+  // Without -v: "Daichi Dev" is self-signed, so macOS lists it as not trusted, which codesign and
   // the keychain's match don't need. An Apple certificate must be valid (not expired or revoked).
   const lines = run("security", ["find-identity", "-p", "codesigning"]).split("\n");
   const usable = (l, name) =>
-    l.includes(`"${name}`) && (name === "Mosim Dev" || !l.includes("CSSMERR"));
-  for (const name of ["Apple Development:", "Mosim Dev"]) {
+    l.includes(`"${name}`) && (name === "Daichi Dev" || !l.includes("CSSMERR"));
+  for (const name of ["Apple Development:", "Daichi Dev"]) {
     // `  1) <SHA-1> "Apple Development: …"`: the hash, since several can share a name.
     const hash = lines.find((l) => usable(l, name))?.match(/\b([0-9A-F]{40})\b/)?.[1];
     if (hash) return hash;
@@ -43,7 +43,7 @@ function identity() {
 }
 
 /** Signs `binary` unless it already is; returns what happened, for the caller to print. */
-export function signDev(binary = path.join(repo, "target/debug/mosim")) {
+export function signDev(binary = path.join(repo, "target/debug/daichi")) {
   if (process.platform !== "darwin" || !fs.existsSync(binary)) return "skipped";
   const current = signature(binary);
   if (current.includes(`Identifier=${IDENTIFIER}\n`) && current.includes("Authority=")) {
@@ -53,7 +53,7 @@ export function signDev(binary = path.join(repo, "target/debug/mosim")) {
     const id = identity();
     if (!id) {
       console.error(
-        "[sign-dev] no signing identity, so macOS asks for keychain access after every rebuild: run mosim setup",
+        "[sign-dev] no signing identity, so macOS asks for keychain access after every rebuild: run daichi setup",
       );
       return "unsigned";
     }

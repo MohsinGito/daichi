@@ -14,7 +14,7 @@ by: string,
  */
 usd?: number, 
 /**
- * Mosim priced it from the provider's count (see `genRates`).
+ * Daichi priced it from the provider's count (see `genRates`).
  */
 estimated: boolean, 
 /**

@@ -1,7 +1,7 @@
-//! Sources (doc 15, Bring): what the user brought, each with a record in `.mosim/reference/<id>/`.
-//! Mosim only notes it (dropped files and folders by path, links by URL): the study agent reads
-//! it, brings what the game needs into `.mosim/`, and decodes on demand (`mosim ref decode <id>`,
-//! [`scan`]). A folder the agent puts in `.mosim/reference/` is listed as a source too.
+//! Sources (doc 15, Bring): what the user brought, each with a record in `.daichi/reference/<id>/`.
+//! Daichi only notes it (dropped files and folders by path, links by URL): the study agent reads
+//! it, brings what the game needs into `.daichi/`, and decodes on demand (`daichi ref decode <id>`,
+//! [`scan`]). A folder the agent puts in `.daichi/reference/` is listed as a source too.
 //!
 //! Downloaded and uploaded files are untrusted: tools get paths as arguments, run with the
 //! source folder as their only input, and nothing from a source is ever executed.
@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use mosim_engine::util::{estimate_tokens, slug};
-use mosim_engine::{Error, Result};
-use mosim_project::{Project, fsutil};
+use daichi_engine::util::{estimate_tokens, slug};
+use daichi_engine::{Error, Result};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -121,7 +121,7 @@ impl Digest {
     }
 }
 
-/// `.mosim/reference/<id>/source.json`.
+/// `.daichi/reference/<id>/source.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Source {
@@ -131,7 +131,7 @@ pub struct Source {
     pub name: String,
     /// The URL or file name it came from.
     pub origin: String,
-    /// Where a dropped file or folder is on disk: noted, never copied by Mosim.
+    /// Where a dropped file or folder is on disk: noted, never copied by Daichi.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub path: Option<String>,
@@ -184,7 +184,7 @@ impl Source {
         }
     }
 
-    /// Whether a tool has read it (`mosim ref decode`): it has steps of its own.
+    /// Whether a tool has read it (`daichi ref decode`): it has steps of its own.
     #[must_use]
     pub fn decoded(&self) -> bool {
         !self.steps.is_empty()
@@ -201,7 +201,7 @@ impl Source {
     }
 }
 
-/// `.mosim/reference/`: every source, the cards and `intake.json`.
+/// `.daichi/reference/`: every source, the cards and `intake.json`.
 #[must_use]
 pub fn reference_dir(project: &Project) -> PathBuf {
     project.meta_dir().join("reference")
@@ -247,7 +247,7 @@ pub fn load(project: &Project, id: &str) -> Result<Source> {
     Ok(fsutil::read_json(&path)?)
 }
 
-/// A folder in `.mosim/reference/` with no `source.json` (the agent brought it in): listed as a
+/// A folder in `.daichi/reference/` with no `source.json` (the agent brought it in): listed as a
 /// folder source as it is.
 fn unrecorded(project: &Project, dir: &Path) -> Option<Source> {
     let name = dir.file_name()?.to_str()?.to_owned();
@@ -331,7 +331,7 @@ fn new_source(id: String, kind: SourceKind, name: &str, origin: &str) -> Source 
         origin: origin.to_owned(),
         path: None,
         link: None,
-        added: mosim_engine::sessions::now(),
+        added: daichi_engine::sessions::now(),
         bytes: None,
         files: Vec::new(),
         steps: Vec::new(),
@@ -543,7 +543,7 @@ pub fn finish_upload(project: &Project, mut source: Source, dest: &Path) -> Resu
     source.bytes = std::fs::metadata(dest).ok().map(|m| m.len());
     source.files = vec![rel(project, dest)];
     source.steps = Vec::new();
-    // Nothing to wait for: it is read when the agent asks (`mosim ref decode`).
+    // Nothing to wait for: it is read when the agent asks (`daichi ref decode`).
     source.scanned = true;
     save(project, &source)?;
     Ok(source)
@@ -603,7 +603,7 @@ pub fn add_fetched_dir(
     let dest = source_dir(project, &id).join("in").join("site");
     std::fs::create_dir_all(dest.parent().unwrap_or(project.root()))
         .map_err(|e| Error::Invalid(format!("{}: {e}", dest.display())))?;
-    // Both are under `.mosim/reference/`, so a rename always works.
+    // Both are under `.daichi/reference/`, so a rename always works.
     std::fs::rename(dir, &dest).map_err(|e| Error::Invalid(format!("{}: {e}", dir.display())))?;
     let mut source = new_source(id, SourceKind::App, name, origin);
     source.bytes = Some(
@@ -614,7 +614,7 @@ pub fn add_fetched_dir(
             .sum(),
     );
     source.files = vec![rel(project, &dest)];
-    // Nothing to wait for: it is read when the agent asks (`mosim ref decode`).
+    // Nothing to wait for: it is read when the agent asks (`daichi ref decode`).
     source.scanned = true;
     save(project, &source)?;
     Ok(source)
@@ -631,7 +631,7 @@ pub fn add_dropped(project: &Project, path: &Path) -> Result<Source> {
     if !path.exists() {
         return Err(Error::NotFound(path.display().to_string()));
     }
-    if path.is_dir() && !has_visible(&path) && !has_visible(&path.join(".mosim")) {
+    if path.is_dir() && !has_visible(&path) && !has_visible(&path.join(".daichi")) {
         return Err(Error::Invalid(format!("{} has no files", path.display())));
     }
     let shown = path.display().to_string();
@@ -674,7 +674,7 @@ pub fn add_dropped(project: &Project, path: &Path) -> Result<Source> {
 }
 
 /// Where a source's input is on disk: the path it was noted at, else its files in
-/// `.mosim/reference/<id>/`.
+/// `.daichi/reference/<id>/`.
 #[must_use]
 pub fn input_path(project: &Project, source: &Source) -> Option<PathBuf> {
     if let Some(path) = &source.path {
@@ -724,7 +724,7 @@ fn is_raw(rel: &Path) -> bool {
         .any(|c| matches!(c.as_os_str().to_str(), Some("raw" | "in")))
 }
 
-/// What a dropped file or folder holds on disk (`mosim ref status`).
+/// What a dropped file or folder holds on disk (`daichi ref status`).
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct DiskSize {
     pub files: usize,
@@ -771,7 +771,7 @@ pub fn is_plain_text(path: &Path) -> bool {
         .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "md" | "markdown" | "txt"))
 }
 
-/// What a folder is called as a source: its name, or for a hidden one (`.mosim`) its parent's.
+/// What a folder is called as a source: its name, or for a hidden one (`.daichi`) its parent's.
 fn folder_label(dir: &Path) -> String {
     let name = |p: &Path| p.file_name().and_then(|n| n.to_str()).map(str::to_owned);
     match name(dir) {
@@ -877,7 +877,7 @@ pub fn mark_running(project: &Project, id: &str) -> Result<Source> {
     Ok(source)
 }
 
-/// How a decode goes; the agent chooses (`mosim ref decode --wiki-pages`).
+/// How a decode goes; the agent chooses (`daichi ref decode --wiki-pages`).
 #[derive(Debug, Clone, Copy)]
 pub struct Decode {
     /// Same-site wiki pages to follow from a wiki link (its output says how many it left).
@@ -895,8 +895,8 @@ pub fn scan(project: &Project, id: &str) -> Result<Source> {
     decode(project, id, Decode::default())
 }
 
-/// Decodes a source on demand (`mosim ref decode`): its 0-token steps write digests, tables,
-/// media and findings into `.mosim/reference/<id>/`. Dropped files and folders are read in place.
+/// Decodes a source on demand (`daichi ref decode`): its 0-token steps write digests, tables,
+/// media and findings into `.daichi/reference/<id>/`. Dropped files and folders are read in place.
 pub fn decode(project: &Project, id: &str, opts: Decode) -> Result<Source> {
     let mut source = load(project, id)?;
     let previous = std::mem::take(&mut source.findings);
@@ -1158,7 +1158,7 @@ fn scan_image(project: &Project, source: &mut Source) {
         }
         Err(err) => {
             source.steps = vec![step("measure", StepStatus::Failed, err.to_string())];
-            not_read_finding(source, "Not an image Mosim can read");
+            not_read_finding(source, "Not an image Daichi can read");
         }
     }
 }
@@ -1484,7 +1484,7 @@ fn not_read(source: &mut Source) {
     let why = match source.kind {
         SourceKind::App => "The app file is missing. Upload it again.",
         SourceKind::Video => "The video file is missing. Upload it again.",
-        _ => "Mosim doesn't know this file type. Export it as .md, .txt, .pdf or an image.",
+        _ => "Daichi doesn't know this file type. Export it as .md, .txt, .pdf or an image.",
     };
     source.steps = vec![step("unpack", StepStatus::Skipped, why)];
     not_read_finding(source, why);
@@ -1745,12 +1745,12 @@ mod tests {
     #[test]
     fn a_dropped_study_is_noted_and_decoded_on_demand() {
         let tmp = tempfile::tempdir().unwrap();
-        let project = mosim_project::init::init(
+        let project = daichi_project::init::init(
             &tmp.path().join("game"),
-            mosim_project::init::InitOptions::default(),
+            daichi_project::init::InitOptions::default(),
         )
         .unwrap();
-        let dir = tmp.path().join("sword-study").join(".mosim");
+        let dir = tmp.path().join("sword-study").join(".daichi");
         let mut files = vec![
             (
                 "game/brief.md".to_owned(),
@@ -1779,22 +1779,22 @@ mod tests {
         }
 
         // Noted where it is: nothing is copied or read.
-        let s = add_dropped(&project, &tmp.path().join("sword-study/.mosim")).unwrap();
+        let s = add_dropped(&project, &tmp.path().join("sword-study/.daichi")).unwrap();
         assert_eq!(s.kind, SourceKind::Folder);
-        assert_eq!(s.name, "sword-study mosim");
+        assert_eq!(s.name, "sword-study daichi");
         assert_eq!(s.path.as_deref(), Some(dir.display().to_string().as_str()));
         assert!(s.scanned && !s.decoded() && s.files.is_empty());
         assert!(disk_size(&project, &s).is_some_and(|d| d.docs == 11));
         // The same path again is the same source.
         assert_eq!(add_dropped(&project, &dir).unwrap().id, s.id);
 
-        // A folder the agent brought into `.mosim/reference/` is listed as it is.
+        // A folder the agent brought into `.daichi/reference/` is listed as it is.
         let brought = reference_dir(&project).join("sword");
         std::fs::create_dir_all(brought.join("guides")).unwrap();
         assert!(
             list(&project)
                 .iter()
-                .any(|x| x.id == "sword" && x.files == [".mosim/reference/sword"])
+                .any(|x| x.id == "sword" && x.files == [".daichi/reference/sword"])
         );
         assert!(load(&project, "cards").is_err());
 

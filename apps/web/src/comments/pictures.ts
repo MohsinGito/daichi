@@ -59,7 +59,7 @@ export function visibleRect(el: HTMLElement): DOMRect | null {
  * `null` when none can be taken.
  */
 export async function takeShot(el: HTMLElement, hide?: HTMLElement): Promise<Shot | null> {
-  if (!window.mosim?.capture) return null;
+  if (!window.daichi?.capture) return null;
   const r = el.getBoundingClientRect();
   const v = visibleRect(el);
   if (!v) return null;
@@ -67,7 +67,7 @@ export async function takeShot(el: HTMLElement, hide?: HTMLElement): Promise<Sho
   if (hide) hide.style.opacity = "0";
   try {
     await nextPaint();
-    const url = await window.mosim.capture({ x: v.x, y: v.y, width: v.width, height: v.height });
+    const url = await window.daichi.capture({ x: v.x, y: v.y, width: v.width, height: v.height });
     if (!url) return null;
     return { url, seen: { x: v.x - r.left, y: v.y - r.top, w: v.width, h: v.height } };
   } catch {

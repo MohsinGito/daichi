@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/phaser-props.json",
+  "$id": "https://daichi.dev/schema/phaser-props.json",
   "title": "Phaser properties",
-  "description": "Generated from runtime/src/core/props/table.ts (doc 25 C1); don't edit by hand. The editable properties of each Phaser type Mosim supports, keyed by `type`.",
+  "description": "Generated from runtime/src/core/props/table.ts (doc 25 C1); don't edit by hand. The editable properties of each Phaser type Daichi supports, keyed by `type`.",
   "type": "object",
   "required": ["type"],
   "properties": {

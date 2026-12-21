@@ -5,12 +5,12 @@ import type { Engine } from "./Engine";
 import type { RunCommand } from "./RunCommand";
 
 /**
- * `.mosim/project.json`. Unknown keys are kept, so saving never drops a game's own settings.
+ * `.daichi/project.json`. Unknown keys are kept, so saving never drops a game's own settings.
  */
 export type ProjectConfig = { name: string, engine: Engine, 
 /**
  * Content folder, relative to the game root. New projects use [`CONTENT_DIR`]; a
- * `project.json` without the key is an older project, whose content is in `mosim/`.
+ * `project.json` without the key is an older project, whose content is in `daichi/`.
  */
 content: string, run: { [key in string]?: RunCommand }, 
 /**

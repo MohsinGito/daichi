@@ -1,4 +1,4 @@
-//! Small filesystem helpers shared by the Mosim crates.
+//! Small filesystem helpers shared by the Daichi crates.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -49,7 +49,10 @@ pub fn write_atomic(path: &Path, contents: &[u8]) -> Result<()> {
     }
     let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let tmp = path.with_file_name(format!(".{file_name}.{}-{n}.mosim-tmp", std::process::id()));
+    let tmp = path.with_file_name(format!(
+        ".{file_name}.{}-{n}.daichi-tmp",
+        std::process::id()
+    ));
     std::fs::write(&tmp, contents).map_err(|e| Error::io(&tmp, e))?;
     std::fs::rename(&tmp, path).map_err(|e| Error::io(path, e))
 }
@@ -95,7 +98,7 @@ const JSON_WIDTH: usize = 100;
 
 /// Formats JSON the way content files are written by hand and by Biome: 2-space indent, objects
 /// expanded, arrays of plain values on one line when they fit (`"size": [640, 960]`), and a
-/// trailing newline. Mosim's own edits use it so a drag doesn't reformat the whole file.
+/// trailing newline. Daichi's own edits use it so a drag doesn't reformat the whole file.
 #[must_use]
 pub fn format_json(value: &serde_json::Value) -> String {
     let mut out = String::new();
@@ -162,10 +165,10 @@ mod tests {
     #[test]
     fn join_inside_rejects_escapes() {
         let root = Path::new("/game");
-        assert!(join_inside(root, ".mosim/content/ui/shop.layout.json").is_ok());
+        assert!(join_inside(root, ".daichi/content/ui/shop.layout.json").is_ok());
         assert!(join_inside(root, "../etc/passwd").is_err());
         assert!(join_inside(root, "/etc/passwd").is_err());
-        assert!(join_inside(root, ".mosim/content/../../x").is_err());
+        assert!(join_inside(root, ".daichi/content/../../x").is_err());
         assert!(join_inside(root, "").is_err());
     }
 }

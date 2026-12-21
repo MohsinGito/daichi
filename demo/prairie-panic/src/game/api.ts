@@ -1,6 +1,6 @@
 /**
  * Starting the arena at any moment of a run (a wave, the boss at low health, the shop), used by
- * the game itself (retry) and by Mosim's Scenarios and Actions.
+ * the game itself (retry) and by Daichi's Scenarios and Actions.
  */
 import type Phaser from "phaser";
 import type { ArenaScene } from "./arena";

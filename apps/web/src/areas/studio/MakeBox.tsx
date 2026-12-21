@@ -55,13 +55,13 @@ function outName(prompt: string) {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-  return `.mosim/studio/made/${slug}-${stamp}`;
+  return `.daichi/studio/made/${slug}-${stamp}`;
 }
 
 /**
  * Studio's make box: words plus Image, Video or Sound. When Settings · Agent makes that kind
- * Direct and its key is there, Mosim calls the service now (`gen.run`, the same call as
- * `mosim gen`); otherwise an agent gets the job in the dock.
+ * Direct and its key is there, Daichi calls the service now (`gen.run`, the same call as
+ * `daichi gen`); otherwise an agent gets the job in the dock.
  */
 export function MakeBox() {
   const project = useProjectId();
@@ -105,7 +105,7 @@ export function MakeBox() {
       length ? `${length} s` : null,
       counts && count > 1 ? `${count} versions` : null,
     ].filter(Boolean);
-    return `Make ${what.toLowerCase()}: ${prompt.trim()}${bits.length ? ` (${bits.join(", ")})` : ""}. Save it in Studio under .mosim/studio/made/.`;
+    return `Make ${what.toLowerCase()}: ${prompt.trim()}${bits.length ? ` (${bits.join(", ")})` : ""}. Save it in Studio under .daichi/studio/made/.`;
   };
 
   const make = async ({ message: prompt }: Sent) => {

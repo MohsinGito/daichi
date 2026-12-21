@@ -11,7 +11,7 @@ export type CharacterEntry = { id: string,
 path: string, 
 /**
  * Whether the game loads it: its `<content>/characters/<id>.character.json` exists, or, in a
- * game not on `@mosim/runtime`, its `<id>.rig.json` among the game's files.
+ * game not on `@daichi/runtime`, its `<id>.rig.json` among the game's files.
  */
 registered: boolean, 
 /**

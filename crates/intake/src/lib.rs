@@ -1,8 +1,8 @@
-//! Intake (plan docs 15, 24): from "here's what I have" to the other games Mosim knows. The
-//! study learns references; Design (`mosim_engine::design`) decides our game.
+//! Intake (plan docs 15, 24): from "here's what I have" to the other games Daichi knows. The
+//! study learns references; Design (`daichi_engine::design`) decides our game.
 //!
 //! - [`sources`]: what the user brought (their words, paths and links, noted as they are) and
-//!   what is in `.mosim/reference/`; decoded on demand by 0-token steps into digests and findings.
+//!   what is in `.daichi/reference/`; decoded on demand by 0-token steps into digests and findings.
 //! - [`bank`]: the areas and the checklist of what a finished study covers.
 //! - [`state`]: the topic state: sources, the study session, coverage.
 //! - [`jobs`]: what the study session is told and what is checked when it is done.
@@ -11,7 +11,7 @@
 //!
 //! - [`app`]: app sources: unpack, engine detect, decoder plugins (`unity`, `cocos`, `web`,
 //!   `godot`, `unreal`, `generic`), stamped steps ([`stamp`]).
-//! - [`tables`]: `index/tables.db` and the `mosim ref` queries; [`systems`]: routes and digests.
+//! - [`tables`]: `index/tables.db` and the `daichi ref` queries; [`systems`]: routes and digests.
 //! - [`media`] and [`teardown`]: contact sheets, keyframes, store shots, the scans of references.
 //! - [`datalock`]: "copy exactly" done by tools (mapping → generated data); [`feelref`]: the
 //!   measured Feel reference.

@@ -1,8 +1,8 @@
 /**
- * The dev link for a plain Phaser game (doc 29), added to the page by `mosimLink()` and never
- * part of the game's code or build. As the game boots it puts Mosim's Phaser plugin in, so
+ * The dev link for a plain Phaser game (doc 29), added to the page by `daichiLink()` and never
+ * part of the game's code or build. As the game boots it puts Daichi's Phaser plugin in, so
  * trace, picking, hand edits, takes and the live link work on plain code; it notes what happened
- * (sounds, effects, scenes), loads the Scenario files in `.mosim/scenarios/` and hands the game's
+ * (sounds, effects, scenes), loads the Scenario files in `.daichi/scenarios/` and hands the game's
  * scene files (`<id>.scene.ts`) to Scene view.
  *
  * The game's own content files (doc 30: `<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`,
@@ -13,7 +13,7 @@
 import Phaser from "phaser";
 import { BUILT_EVENT } from "../core/store";
 import { installHappened } from "../phaser/happened";
-import { GLOBAL_KEY, MosimGame } from "../phaser/plugin";
+import { DaichiGame, GLOBAL_KEY } from "../phaser/plugin";
 import { type SceneModule, sceneFile, setSceneFiles } from "../phaser/sceneFiles";
 import type { LayoutHandle } from "../phaser/ui";
 import { registerActions } from "./actions";
@@ -37,20 +37,20 @@ setSceneFiles(
   import.meta.glob<SceneModule>([
     "/**/*.scene.{ts,tsx,js,mjs}",
     "!**/node_modules/**",
-    "!**/.mosim/**",
+    "!**/.daichi/**",
     "!**/dist/**",
   ]),
 );
 
 installHappened();
 
-// Scene view of one file (a scene file, a screen, an actor): Mosim's own stage game shows it over
+// Scene view of one file (a scene file, a screen, an actor): Daichi's own stage game shows it over
 // the page, and the game's own games (loading screens, menus) stay idle, so nothing the game
 // starts covers it.
 const sceneOnly = mode === "scene" ? Boolean(sceneFile(sceneId)) : alone;
 let stage: Phaser.Game | undefined;
 let making = false;
-const games = new Set<MosimGame>();
+const games = new Set<DaichiGame>();
 
 // `boot` is protected in Phaser's types; the game calls it once the page is ready.
 const proto = Phaser.Game.prototype as unknown as { boot: (this: Phaser.Game) => void };
@@ -61,9 +61,9 @@ proto.boot = function (this: Phaser.Game) {
   const own = (this.config.installGlobalPlugins as { key?: string }[] | undefined)?.some(
     (p) => p.key === GLOBAL_KEY,
   );
-  if (!own) this.plugins.install(GLOBAL_KEY, MosimGame as never, true, undefined, { content });
+  if (!own) this.plugins.install(GLOBAL_KEY, DaichiGame as never, true, undefined, { content });
   boot.call(this);
-  const g = MosimGame.of(this);
+  const g = DaichiGame.of(this);
   if (!g) return;
   games.add(g);
   forwardFiles(g.runtime);
@@ -85,7 +85,7 @@ function frameNumbers(game: Phaser.Game): FrameNumbers {
   let timeScale = 1;
   for (const s of game.scene.getScenes(true)) {
     const key = s.sys.settings.key;
-    if (key.startsWith("__mosim")) continue;
+    if (key.startsWith("__daichi")) continue;
     timeScale = Math.min(timeScale, s.time.timeScale);
     const c = s.cameras?.main;
     if (!c) continue;

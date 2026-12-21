@@ -14,7 +14,7 @@ export type ChecklistItem = { text: string,
  */
 section?: string, done: boolean, doneWhen?: string | null, 
 /**
- * What the tick was proved with (`mosim task tick … --evidence`).
+ * What the tick was proved with (`daichi task tick … --evidence`).
  */
 evidence?: string | null, 
 /**

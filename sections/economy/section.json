@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "economy",
   "name": "Economy",
   "description": "Currencies, sources, sinks, curves, unlocks and knobs the game reads by id.",
@@ -7,7 +7,7 @@
   "shows": "Game tab → Economy, Progression",
   "icon": "gem",
   "group": "game",
-  "owns": [".mosim/content/economy/**", ".mosim/reference/*/mapping.json"],
+  "owns": [".daichi/content/economy/**", ".daichi/reference/*/mapping.json"],
   "direction": ["pitch", "done"],
   "jobs": {
     "balance": {
@@ -27,7 +27,7 @@
     },
     "page": {
       "name": "Custom page",
-      "description": "The user asked for a page of their own on the Economy tab: design it (views/<id>.html) and the adapter functions it calls, in Mosim's look unless they ask for another.",
+      "description": "The user asked for a page of their own on the Economy tab: design it (views/<id>.html) and the adapter functions it calls, in Daichi's look unless they ask for another.",
       "brief": ["target", "usages", "docs"]
     },
     "edit": {

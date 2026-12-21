@@ -10,11 +10,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use mosim_engine::studio::export::{
+use daichi_engine::studio::export::{
     self, ExportJob, ExportPlan, ExportRequest, ExportState, ExportTrack,
 };
-use mosim_media::{Chunk, Mp4Writer};
-use mosim_project::Project;
+use daichi_media::{Chunk, Mp4Writer};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -41,7 +41,7 @@ pub struct StudioExportStartParams {
     pub save: Option<String>,
     #[serde(default, rename = "saveAs")]
     pub save_as: Option<String>,
-    /// An agent asks (`mosim video export`): Mosim's window picks the jobs up and renders them.
+    /// An agent asks (`daichi video export`): Daichi's window picks the jobs up and renders them.
     #[serde(default)]
     pub agent: Option<bool>,
 }
@@ -137,7 +137,7 @@ pub fn list(project: &Project) -> Vec<ExportJob> {
                 if running && now.duration_since(l.seen) > STALE {
                     l.writer = None;
                     l.job.state = ExportState::Failed;
-                    l.job.error = Some("The export stopped: Mosim was closed or reloaded.".into());
+                    l.job.error = Some("The export stopped: Daichi was closed or reloaded.".into());
                     if let Ok(file) = export::job_file(project, &l.job) {
                         let _ = std::fs::remove_file(spool(&file));
                     }
@@ -332,7 +332,7 @@ impl Daemon {
         self: &Arc<Self>,
         project: &str,
         job: &str,
-        l: mosim_media::Loudness,
+        l: daichi_media::Loudness,
     ) -> RpcResult<LoudnessView> {
         let handle = self.project(project)?;
         with_job(&handle.id, job, |live| {

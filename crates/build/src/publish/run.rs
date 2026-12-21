@@ -3,14 +3,14 @@
 //! fail fails here), **apply** (step by step, streamed, pausing at `confirm` steps), and
 //! **retry** from the step that failed: nothing that succeeded runs again.
 //!
-//! Runs live in `.mosim/local/build/publish/<run>/` (`run.json`, `log.txt`); every apply is
-//! appended to `.mosim/local/build/publish.jsonl` (who, when, inputs, step results, links).
+//! Runs live in `.daichi/local/build/publish/<run>/` (`run.json`, `log.txt`); every apply is
+//! appended to `.daichi/local/build/publish.jsonl` (who, when, inputs, step results, links).
 
 use std::io::Write as _;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -168,10 +168,10 @@ pub fn base_vars(project: &Project, target: &Target) -> Map<String, Value> {
         "date".into(),
         Value::String(crate::run::stamp()[..8].to_owned()),
     );
-    let (name, notes) = match steps::mosim::release(project, "current") {
+    let (name, notes) = match steps::daichi::release(project, "current") {
         Some(r) => (
             Value::String(r.name.clone()),
-            Value::String(steps::mosim::notes(&r)),
+            Value::String(steps::daichi::notes(&r)),
         ),
         None => (Value::Null, Value::String(String::new())),
     };
@@ -354,7 +354,7 @@ fn show(
 // ---------------------------------------------------------------------------------------------
 // Records
 
-/// `.mosim/local/build/publish/`.
+/// `.daichi/local/build/publish/`.
 #[must_use]
 pub fn runs_dir(project: &Project) -> PathBuf {
     project.local_dir().join("build/publish")
@@ -407,7 +407,7 @@ pub fn settle_interrupted(project: &Project, live: &[String]) {
         if matches!(r.status, RunStatus::Running | RunStatus::Confirm) && !live.contains(&r.id) {
             r.status = RunStatus::Stopped;
             r.error = Some(
-                "Interrupted: Mosim stopped while it ran (retry from the step it was on)".into(),
+                "Interrupted: Daichi stopped while it ran (retry from the step it was on)".into(),
             );
             for s in &mut r.steps {
                 if s.status == StepStatus::Running {
@@ -682,7 +682,7 @@ fn execute(
     Ok(run)
 }
 
-/// `.mosim/local/build/publish.jsonl`: one line per apply.
+/// `.daichi/local/build/publish.jsonl`: one line per apply.
 fn append_history(project: &Project, run: &PublishRun) {
     let path = project.local_dir().join("build/publish.jsonl");
     let line = serde_json::json!({

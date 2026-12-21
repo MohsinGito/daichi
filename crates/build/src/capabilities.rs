@@ -4,7 +4,7 @@
 //! string per feature (`settings.usage`, written to `Info.plist`). A used feature that isn't
 //! declared fails on the device or in review; a declared one nothing uses is flagged by stores.
 
-use mosim_index::CapabilityUse;
+use daichi_index::CapabilityUse;
 use serde_json::{Map, Value, json};
 
 use crate::checks::{BuildCheck, CheckLevel};

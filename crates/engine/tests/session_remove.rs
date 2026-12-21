@@ -1,12 +1,13 @@
 //! Agents › Remove: a session leaves the lists, its files go, its spend still counts. And a
-//! session Mosim was killed under is settled as stopped when the project opens.
+//! session Daichi was killed under is settled as stopped when the project opens.
 
-use mosim_engine::sessions::{self, SessionRecord, SessionStatus, cost};
+use daichi_engine::sessions::{self, SessionRecord, SessionStatus, cost};
 
-fn project() -> (tempfile::TempDir, mosim_project::Project) {
+fn project() -> (tempfile::TempDir, daichi_project::Project) {
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     (dir, project)
 }
 
@@ -83,7 +84,7 @@ fn removes_a_working_session_and_finds_what_it_started() {
 /// Only the CLI's files named for the conversation go.
 #[test]
 fn the_clis_own_files_are_the_conversations() {
-    use mosim_engine::sessions::harness;
+    use daichi_engine::sessions::harness;
     let claude = harness::get("claude-code").unwrap();
     let log = std::path::Path::new("/h/.claude/projects/p/abc-123.jsonl");
     assert_eq!(

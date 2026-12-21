@@ -21,7 +21,7 @@ the smart one.
 | run 2 | same, aim fixed | 16 min | 18 min | 8.6 | 9 jobs, 2 stuck |
 | free 1 | player picks what to try; Claude only when stuck and at the end | 56 min | 13 min | 11.1 | 26 pieces: boss fight, class, gacha, level-up, an island finished and the next reached; 38 entries new against runs 1–2 |
 | free 3 (stopped at 21 min) | free 1 + "nothing new" check + Call for help | 19 min | 3 min | 1.5 | 8 pieces; papa called 3 times (twice by the check, once by the player itself), about a minute each; his lessons were general ("name the screen by its fixed marks before acting") |
-| Mosim, Direct (10 min) | built into Mosim, Claude Code as papa through `mosim ref play` and `mosim device` | 11 min | 1 min | — | 6 clips with sound; the player called for help 3 times, each fixed with one or two taps and a lesson |
+| Daichi, Direct (10 min) | built into Daichi, Claude Code as papa through `daichi ref play` and `daichi device` | 11 min | 1 min | — | 6 clips with sound; the player called for help 3 times, each fixed with one or two taps and a lesson |
 
 The lesson: **don't direct the cheap player step by step.** Let it explore, and bring in the smart one only when
 it's stuck. In free 1 about 25 of the 56 minutes went into loops (a tutorial lock, one dialogue line tapped 43
@@ -38,14 +38,14 @@ One row on Settings · Agent, under Image, Video and Sound, with two ways:
 
 Direct asks for what Midscene asks for: the model's **address** (the OpenAI-style address every model server and
 cloud service speaks), its **name**, its **kind** (Midscene's families: Qwen, Gemini, GPT, Doubao, UI-TARS, GLM),
-and a **key** when the service needs one (the `play` key, kept with Mosim's other keys). On this PC: our vLLM
+and a **key** when the service needs one (the `play` key, kept with Daichi's other keys). On this PC: our vLLM
 address, `qwen3.8-27b`, kind `qwen3.6`. Claude can't be the Direct player: Midscene doesn't support it. Cloud
 services that sell such models (OpenRouter, Alibaba's Qwen, Google's Gemini) can come later as presets; "your own
 address" covers them today.
 
 ## What both ways share
 
-**Where the game runs.** The game open on a phone or emulator (`mosim ref phone open` installs and opens it);
+**Where the game runs.** The game open on a phone or emulator (`daichi ref phone open` installs and opens it);
 `--device` picks one when more than one is on.
 
 **Filming.** One recording runs for the whole play, so whatever happens, papa's taps included, is on film. It is
@@ -63,7 +63,7 @@ Android films with **scrcpy**, not `screenrecord`:
 | Size | full screen, large files | 720×1600 at 3 Mbit/s, a keyframe every 2 s: about 57 frames a second, about 22 MB a minute |
 | Window | none | none (`--no-window --no-control`) |
 
-Cutting a piece out takes about a tenth of a second (`ffmpeg -c copy`, no re-encoding). Mosim already installs
+Cutting a piece out takes about a tenth of a second (`ffmpeg -c copy`, no re-encoding). Daichi already installs
 scrcpy (Setup › Toolchains, for Mirror); Play asks for it the same way. Studio's Record stays on `screenrecord` for
 now; moving it to scrcpy is a separate change.
 
@@ -74,11 +74,11 @@ last screen and steps) and `player.log`.
 
 ## The Agent way
 
-The study agent runs `mosim ref play <game> --minutes 60`. Mosim starts filming and returns at once with how to
-play. The agent looks with `mosim device shot <device>` (a screenshot; it prints the file and its size in pixels)
-and acts with `mosim device tap|swipe|type`. Before each new thing it tries it runs `mosim ref play <game> --note
+The study agent runs `daichi ref play <game> --minutes 60`. Daichi starts filming and returns at once with how to
+play. The agent looks with `daichi device shot <device>` (a screenshot; it prints the file and its size in pixels)
+and acts with `daichi device tap|swipe|type`. Before each new thing it tries it runs `daichi ref play <game> --note
 "what I try"`: the note is a line in `notes.md` and starts a new clip. It ends with `--stop`, or the time runs out.
-There are no checks: it sees its own mistakes, as everywhere else in Mosim.
+There are no checks: it sees its own mistakes, as everywhere else in Daichi.
 
 ## A player agent, in rounds
 
@@ -88,9 +88,9 @@ Sword x Staff for 10 minutes with a screenshot, a tap by words (Midscene aiming,
 study to look things up in (it read the tutorial scripts to learn how fights start) and its own notebook: it
 never got stuck, and the notebook it wrote was true and tidy. It was slow (about 25 moves in 10 minutes).
 
-- **Same agent as the study agent**: it plays itself, as above; `mosim ref play` also tells it to let a helper
+- **Same agent as the study agent**: it plays itself, as above; `daichi ref play` also tells it to let a helper
   agent (a subagent) play in rounds when it can, so its own conversation stays light.
-- **Another agent**: the study agent watches. Each `mosim ref play <game>` is a round of 10 minutes
+- **Another agent**: the study agent watches. Each `daichi ref play <game>` is a round of 10 minutes
   (`ROUND_MINUTES`; `--minutes` for another length): the daemon starts filming and a session of the player agent (job `intake.play`, role
   `player`, a lean brief from `sections/play-brief.md`, shown under the study agent's session), and the
   command waits and prints the player's notes. The round ends when the player's session ends its turn, or when
@@ -105,21 +105,21 @@ never got stuck, and the notebook it wrote was true and tidy. It was slow (about
   finished, or rounds stop finding anything new. Nothing stops it automatically. A wall isn't "nothing
   new": getting past it is the game's progress, worth filming. The first overnight study (Clash of Critters,
   11 rounds) stopped at a boss it kept losing: the study agent had written "just press Battle" into the
-  notebook to save time, so the player never changed its team, and Mosim's words ("a light look", "nothing
+  notebook to save time, so the player never changed its team, and Daichi's words ("a light look", "nothing
   new") read as a reason to stop. The words now say the above, with no check added.
-- **Tap by words**: `mosim device tap <device> "the red X"` asks the Player model's address (the Direct
+- **Tap by words**: `daichi device tap <device> "the red X"` asks the Player model's address (the Direct
   fields, optional with Agent) where the thing is (`play.aim`, `play-aim.mjs`: Midscene's locate), then taps
-  there. `mosim device tap <device> X Y` works as before.
+  there. `daichi device tap <device> X Y` works as before.
 
-Not tested yet end to end inside Mosim (the test above ran by hand); the first overnight study is that test.
+Not tested yet end to end inside Daichi (the test above ran by hand); the first overnight study is that test.
 
 ## The Direct way
 
 1. **Playbook.** The study agent writes `play/playbook.md` from the study: how to get around, what never to tap
    (shop, prices, settings, accounts). It's short, because the player reads it before every piece.
-2. **Start.** `mosim ref play <game> --minutes 60`. The daemon starts filming and the player, and the command
+2. **Start.** `daichi ref play <game> --minutes 60`. The daemon starts filming and the player, and the command
    waits and prints the notes as they come ("- piece 06: …"). An agent's command can't run for an hour, so it
-   returns after 8 minutes and the agent runs it again to keep watching, as with `mosim pic ai`.
+   returns after 8 minutes and the agent runs it again to keep watching, as with `daichi pic ai`.
 3. **Pieces.** The player plays pieces of 150 seconds. Each piece is a fresh Midscene agent with the playbook,
    the lessons and the last 12 notes, and is asked to try something it hasn't tried yet. It can't use the phone's
    back or home buttons or a raw shell (back closed the game once).
@@ -128,8 +128,8 @@ Not tested yet end to end inside Mosim (the test above ran by hand); the first o
    the player is told so. After 6 in a row, when the player presses **Call for help**, or when two pieces end on
    the screen they started on, the player waits and the command returns: "NEEDS YOU: <why>", with its last screen
    and steps. When its time is already up it just ends.
-5. **Papa.** The study agent looks (`mosim device shot`), gets it going with a tap or two (`mosim device tap`), and
-   adds one line to `lessons.md`: the mistake and what to do instead. Running `mosim ref play <game>` again lets
+5. **Papa.** The study agent looks (`daichi device shot`), gets it going with a tap or two (`daichi device tap`), and
+   adds one line to `lessons.md`: the mistake and what to do instead. Running `daichi ref play <game>` again lets
    the player carry on.
 6. **End.** When the time is up the command says so with the clip count and the minutes. The agent watches the
    strips and clips and writes the Study page.
@@ -143,30 +143,30 @@ happened and calls the agent. The user chose it after free 1 lost 25 minutes in 
   with `PlayWay` Agent / Direct. `apps/web/src/areas/settings/Agent.tsx`: the `PlayRow`.
 - **Device tools.** `crates/build`: `devices::Input` (tap, swipe, text), `devices::interrupt` (stops a recording
   the way Ctrl+C does, so its file is whole), and two `Platform` methods, `input` and `record`, which Android
-  implements in `platform/android/adb.rs` (`adb shell input`, scrcpy). CLI: `mosim device shot|tap|swipe|type` in
+  implements in `platform/android/adb.rs` (`adb shell input`, scrcpy). CLI: `daichi device shot|tap|swipe|type` in
   `crates/cli/src/device.rs`.
 - **Play's state.** `crates/intake/src/play.rs`: `PlayState` in `play/state.json`, the clip and strip paths;
   `GamePage.play` carries it to the page; Study's catalog skips `play/`.
 - **The daemon.** `crates/core/src/daemon/play.rs`: `play.start` (start, or let a stuck player carry on),
   `play.state`, `play.note`, `play.stop` (one line each in `crates/core/src/rpc.rs`). It runs the recording, the
-  player or the Agent way's clock, cuts the pieces, and stops every play when Mosim closes.
+  player or the Agent way's clock, cuts the pieces, and stops every play when Daichi closes.
 - **The player** (Direct). `crates/core/src/daemon/play-player.mjs`: the prototype's `free.mts` trimmed to the
-  loop (papa is the study agent now), built into Mosim, written next to Midscene and run with node. It talks to
+  loop (papa is the study agent now), built into Daichi, written next to Midscene and run with node. It talks to
   the daemon in JSON lines. Midscene installs like Study's other tools, with a new `Install::Npm` in
-  `crates/intake/src/tools.rs` into `~/.mosim/tools/midscene` (about 190 MB; `mosim doctor --install midscene`).
+  `crates/intake/src/tools.rs` into `~/.daichi/tools/midscene` (about 190 MB; `daichi doctor --install midscene`).
   It can't be bundled into one file because its image library (sharp) is built per OS. Its reports are off.
-- **Command.** `mosim ref play <game> [--minutes N] [--device D] [--note TEXT] [--stop]` in
+- **Command.** `daichi ref play <game> [--minutes N] [--device D] [--note TEXT] [--stop]` in
   `crates/cli/src/ref_play.rs`.
 - **Study page.** Clips show in See all as they land. While a play runs, a bar on the game's page says who plays,
   how many clips so far, and why it is stuck, with Stop.
-- **Guides.** `sections/intake/skill.md` (the command, the two ways, papa's job) and `sections/mosim-skill.md`.
+- **Guides.** `sections/intake/skill.md` (the command, the two ways, papa's job) and `sections/daichi-skill.md`.
 
 ## Order of work
 
 1. ~~**Device tools on Android:** tap, swipe and type; filming with scrcpy; Shot into a chosen folder.~~
-2. ~~**The Agent way on Android:** `mosim ref play`, filming into Study, the Settings row.~~
+2. ~~**The Agent way on Android:** `daichi ref play`, filming into Study, the Settings row.~~
 3. ~~**The Direct way on Android:** the player, Midscene's install, the Direct settings, waiting for papa.~~
-4. **Web games:** the device is a browser Mosim opens; Midscene's web package for Direct; tap and shot for the
+4. **Web games:** the device is a browser Daichi opens; Midscene's web package for Direct; tap and shot for the
    browser; filming the browser.
 5. **iOS:** macOS only; Midscene's iOS package needs WebDriverAgent.
 

@@ -1,5 +1,5 @@
 //! `index/tables.db`: every decoded table of an app source in one SQLite file, the way agents
-//! query it (`mosim ref sql|table|find|uses`), never reading tables whole.
+//! query it (`daichi ref sql|table|find|uses`), never reading tables whole.
 //!
 //! - One SQL table per decoded table, named as the game names it (`"TbItem"`); scalar cells keep
 //!   their type, lists and objects are JSON text.
@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use rusqlite::{Connection, OpenFlags, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

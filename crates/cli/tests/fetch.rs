@@ -1,4 +1,4 @@
-//! `mosim ref fetch` end to end with fake tools (doc 21): `toolPaths` in the settings point
+//! `daichi ref fetch` end to end with fake tools (doc 21): `toolPaths` in the settings point
 //! apkeep and goopdl at scripts, the link's stores are already resolved, so no network and no
 //! real store. The mirror has nothing, anonymous Play has the game, iOS asks for its tool.
 #![cfg(unix)]
@@ -7,7 +7,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mosim_project::init::{InitOptions, init};
+use daichi_project::init::{InitOptions, init};
 
 fn script(path: &Path, body: &str) -> PathBuf {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -16,14 +16,14 @@ fn script(path: &Path, body: &str) -> PathBuf {
     path.to_owned()
 }
 
-fn mosim(home: &Path, game: &Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_mosim"))
+fn daichi(home: &Path, game: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_daichi"))
         .args(args)
         .arg("--project")
         .arg(game)
-        .env("MOSIM_HOME", home)
-        .env("MOSIM_DATA_DIR", home)
-        .env("MOSIM_KEYCHAIN", "off")
+        .env("DAICHI_HOME", home)
+        .env("DAICHI_DATA_DIR", home)
+        .env("DAICHI_KEYCHAIN", "off")
         .output()
         .unwrap();
     let text = format!(
@@ -61,7 +61,7 @@ printf 'PK\003\004split' > "$out/com.example.critters-10402-config.arm64_v8a.apk
     )
     .unwrap();
     // A link whose stores were resolved when it was added.
-    let link = game.join(".mosim/reference/critters/source.json");
+    let link = game.join(".daichi/reference/critters/source.json");
     std::fs::create_dir_all(link.parent().unwrap()).unwrap();
     std::fs::write(
         &link,
@@ -84,7 +84,7 @@ printf 'PK\003\004split' > "$out/com.example.critters-10402-config.arm64_v8a.apk
     )
     .unwrap();
 
-    let (ok, out) = mosim(&home, &game, &["ref", "fetch", "critters"]);
+    let (ok, out) = daichi(&home, &game, &["ref", "fetch", "critters"]);
     assert!(ok, "{out}");
     assert!(
         out.starts_with("Clash of Critters  android com.example.critters  ios 6741567125"),
@@ -104,11 +104,11 @@ printf 'PK\003\004split' > "$out/com.example.critters-10402-config.arm64_v8a.apk
         "{out}"
     );
     assert!(
-        out.contains("decode it: mosim ref decode clash-of-critters-android"),
+        out.contains("decode it: daichi ref decode clash-of-critters-android"),
         "{out}"
     );
 
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         &home,
         &game,
         &["ref", "status", "clash-of-critters-android"],
@@ -117,7 +117,7 @@ printf 'PK\003\004split' > "$out/com.example.critters-10402-config.arm64_v8a.apk
     assert!(out.contains("clash-of-critters-android  app"), "{out}");
 
     // The ways, with their tools and health.
-    let (ok, out) = mosim(&home, &game, &["ref", "fetch", "--ways"]);
+    let (ok, out) = daichi(&home, &game, &["ref", "fetch", "--ways"]);
     assert!(ok, "{out}");
     assert!(out.contains("play-anon"), "{out}");
     assert!(out.contains("goopdl ok"), "{out}");
@@ -126,7 +126,7 @@ printf 'PK\003\004split' > "$out/com.example.critters-10402-config.arm64_v8a.apk
     let health = std::fs::read_to_string(home.join("fetch/health.json")).unwrap();
     assert!(health.contains("play-anon"), "{health}");
 
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         &home,
         &game,
         &["ref", "fetch", "critters", "--platform", "mars"],

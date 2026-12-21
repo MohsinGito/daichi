@@ -54,11 +54,11 @@ jobs:
         env:
           NEXTEST_PROFILE: ci
           # Tests never touch the runner's OS keychain.
-          MOSIM_KEYCHAIN: "off"
+          DAICHI_KEYCHAIN: "off"
 
       - name: Check generated TS types are committed
         if: runner.os == 'Linux'
         run: git diff --exit-code -- apps/web/src/generated
 
       - name: Build (web UI, Electron main)
-        run: npm run build -w @mosim/web && npm run build -w @mosim/desktop
+        run: npm run build -w @daichi/web && npm run build -w @daichi/desktop

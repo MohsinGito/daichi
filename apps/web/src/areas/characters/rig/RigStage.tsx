@@ -9,7 +9,7 @@ import {
   type View,
   type XrayLine,
   xrayList,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 

@@ -1,6 +1,6 @@
 //! Finding demo characters by text. Each local demo pack may hold a `card.json` (what it looks
 //! like, its body, kind, skeleton parts and moves in plain words), written once by an agent that
-//! looked at its picture. Agents search one combined list, `~/.mosim/demos/cards.jsonl` (one line
+//! looked at its picture. Agents search one combined list, `~/.daichi/demos/cards.jsonl` (one line
 //! per character, so a matching line is the whole card), with their own text search, and confirm
 //! their picks on one picture sheet.
 
@@ -64,7 +64,7 @@ fn modified(path: &Path) -> Option<SystemTime> {
     std::fs::metadata(path).and_then(|m| m.modified()).ok()
 }
 
-/// `~/.mosim/demos/cards.jsonl`, rebuilt first when a card is newer than it (or it's missing).
+/// `~/.daichi/demos/cards.jsonl`, rebuilt first when a card is newer than it (or it's missing).
 pub fn catalog() -> Result<Catalog> {
     let root = demos::local_root().ok_or_else(|| Error::NotFound("home folder".into()))?;
     catalog_in(&root)
@@ -90,7 +90,7 @@ fn catalog_in(root: &Path) -> Result<Catalog> {
     };
     let count = if fresh {
         std::fs::read_to_string(&path)
-            .map_err(|e| mosim_project::Error::io(&path, e))?
+            .map_err(|e| daichi_project::Error::io(&path, e))?
             .lines()
             .count()
     } else {
@@ -137,8 +137,8 @@ fn write_catalog(
     let mut body = lines.join("\n");
     body.push('\n');
     let tmp = path.with_extension("jsonl.tmp");
-    std::fs::write(&tmp, body).map_err(|e| mosim_project::Error::io(&tmp, e))?;
-    std::fs::rename(&tmp, path).map_err(|e| mosim_project::Error::io(path, e))?;
+    std::fs::write(&tmp, body).map_err(|e| daichi_project::Error::io(&tmp, e))?;
+    std::fs::rename(&tmp, path).map_err(|e| daichi_project::Error::io(path, e))?;
     Ok(lines.len())
 }
 

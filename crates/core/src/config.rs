@@ -3,19 +3,19 @@ use std::path::PathBuf;
 
 use crate::error::{Error, Result};
 
-/// Port used when `MOSIM_PORT` is not set.
+/// Port used when `DAICHI_PORT` is not set.
 pub const DEFAULT_PORT: u16 = 7420;
 
 /// Runtime configuration for the core server.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
-    /// Interface to bind (`MOSIM_HOST`, default `127.0.0.1`).
+    /// Interface to bind (`DAICHI_HOST`, default `127.0.0.1`).
     pub host: IpAddr,
-    /// TCP port (`MOSIM_PORT`, default 7420; `0` picks a free port).
+    /// TCP port (`DAICHI_PORT`, default 7420; `0` picks a free port).
     pub port: u16,
-    /// Where Mosim keeps its data (`MOSIM_DATA_DIR`, default `~/.mosim`).
+    /// Where Daichi keeps its data (`DAICHI_DATA_DIR`, default `~/.daichi`).
     pub data_dir: PathBuf,
-    /// When set (`MOSIM_TOKEN`), `/ws` and `/f` require `?token=<this>`.
+    /// When set (`DAICHI_TOKEN`), `/ws` and `/f` require `?token=<this>`.
     pub token: Option<String>,
 }
 
@@ -27,13 +27,13 @@ impl Config {
 
     /// Reads configuration through `get`, so it can be tested without touching the real env.
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Self> {
-        let host = parse_var(&get, "MOSIM_HOST")?.unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
-        let port = parse_var(&get, "MOSIM_PORT")?.unwrap_or(DEFAULT_PORT);
-        let data_dir = match get("MOSIM_DATA_DIR").filter(|v| !v.is_empty()) {
+        let host = parse_var(&get, "DAICHI_HOST")?.unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
+        let port = parse_var(&get, "DAICHI_PORT")?.unwrap_or(DEFAULT_PORT);
+        let data_dir = match get("DAICHI_DATA_DIR").filter(|v| !v.is_empty()) {
             Some(dir) => PathBuf::from(dir),
             None => default_data_dir()?,
         };
-        let token = get("MOSIM_TOKEN").filter(|v| !v.is_empty());
+        let token = get("DAICHI_TOKEN").filter(|v| !v.is_empty());
         Ok(Self {
             host,
             port,
@@ -63,7 +63,7 @@ fn parse_var<T: std::str::FromStr>(
 
 fn default_data_dir() -> Result<PathBuf> {
     dirs::home_dir()
-        .map(|home| home.join(".mosim"))
+        .map(|home| home.join(".daichi"))
         .ok_or(Error::NoHomeDir)
 }
 
@@ -81,11 +81,11 @@ mod tests {
 
     #[test]
     fn rejects_invalid_port() {
-        let err = Config::from_lookup(lookup(&[("MOSIM_PORT", "nope")])).unwrap_err();
+        let err = Config::from_lookup(lookup(&[("DAICHI_PORT", "nope")])).unwrap_err();
         assert!(matches!(
             err,
             Error::InvalidEnv {
-                key: "MOSIM_PORT",
+                key: "DAICHI_PORT",
                 ..
             }
         ));

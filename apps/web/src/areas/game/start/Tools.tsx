@@ -10,7 +10,7 @@ import { installableSize, mb } from "./model";
 
 /**
  * Tools the sources' free steps are waiting for (doc 15, Scan), as a small chip in Study's
- * header that opens the list. Mosim never installs on its own: each row says what the tool is
+ * header that opens the list. Daichi never installs on its own: each row says what the tool is
  * for, which sources need it, about how big it is and the exact command, and the user presses
  * Install.
  */

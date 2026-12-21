@@ -86,7 +86,7 @@ const useReskinTabs = create<{
           open: { ...s.open, [project]: (s.open[project] ?? []).filter((k) => k !== key) },
         })),
     }),
-    { name: "mosim.reskin.tabs" },
+    { name: "daichi.reskin.tabs" },
   ),
 );
 
@@ -134,10 +134,10 @@ export default function ReskinArea() {
   };
 
   const reveal =
-    project && window.mosim
+    project && window.daichi
       ? () =>
-          void window.mosim?.reveal(
-            `${project.root}/.mosim/skins${current ? `/${current.id}` : ""}`,
+          void window.daichi?.reveal(
+            `${project.root}/.daichi/skins${current ? `/${current.id}` : ""}`,
           )
       : undefined;
   const hero = seen.data ? heroImage(seen.data.sections) : undefined;
@@ -534,8 +534,8 @@ function GameLook({
             <MissPill list={hardcoded} />
           </div>
           <p className="text-sm text-muted">
-            Everything the player sees, hears and reads. Mosim keeps this from the game's own files,
-            so it's always free and current.
+            Everything the player sees, hears and reads. Daichi keeps this from the game's own
+            files, so it's always free and current.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line @4xl:grid-cols-4">

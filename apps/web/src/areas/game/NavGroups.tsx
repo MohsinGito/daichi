@@ -12,7 +12,7 @@ const SMALL = 6;
  * default when it is small or holds the selection; a click overrides that until it is clicked again.
  */
 export function useOpenGroups(id: string) {
-  const key = `mosim.nav.${id}`;
+  const key = `daichi.nav.${id}`;
   const [overrides, setOverrides] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, boolean>;

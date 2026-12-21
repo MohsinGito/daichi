@@ -3,8 +3,8 @@
 
 use std::fmt::Write as _;
 
-use mosim_index::Index;
-use mosim_project::{ContentRef, Project};
+use daichi_index::Index;
+use daichi_project::{ContentRef, Project};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -21,12 +21,12 @@ use crate::settings::{AuthoringStyle, MediaWay, Settings};
 use crate::util::estimate_tokens;
 
 /// A coding job either draws in this session or delegates to a separate drawing job.
-const DRAW_IN_SESSION: &str = "\n\n## Making images\nYou are both the coding agent and the art agent. Generate and edit images directly in this session with your own built-in image tools. Wherever a skill says to ask the art agent, do that work yourself. Skip `mosim art start`, waiting for another agent and `mosim gen image`. Follow the game's Look and references, inspect the results and save them where the task needs them. Use `mosim-art` for file placement, versions and packing.";
-const ART_READY: &str = "\n\n## Art agent\nOne is set up: when you want a picture of the game (a mockup, a concept, a painted screen, art for a board), ask it for one through `mosim-art` instead of drawing it yourself with code or shapes.";
+const DRAW_IN_SESSION: &str = "\n\n## Making images\nYou are both the coding agent and the art agent. Generate and edit images directly in this session with your own built-in image tools. Wherever a skill says to ask the art agent, do that work yourself. Skip `daichi art start`, waiting for another agent and `daichi gen image`. Follow the game's Look and references, inspect the results and save them where the task needs them. Use `daichi-art` for file placement, versions and packing.";
+const ART_READY: &str = "\n\n## Art agent\nOne is set up: when you want a picture of the game (a mockup, a concept, a painted screen, art for a board), ask it for one through `daichi-art` instead of drawing it yourself with code or shapes.";
 
 /// How a drawing job makes its images, from Settings' Image pick.
 const DRAW_WITH_AGENT: &str = "\n\n## Making images\nUse your built-in image generation, one call per file unless the request asks for one sheet.";
-const DRAW_DIRECT: &str = "\n\n## Making images\nMake each file with `mosim gen image \"<prompt>\" --out <file> [--image <picture to change or match>]`: it calls the picture service picked in Settings with the user's key and adds the cost to your session. One call per file; the prompt carries what the request and its references say, since the service sees only the prompt and the one `--image`.";
+const DRAW_DIRECT: &str = "\n\n## Making images\nMake each file with `daichi gen image \"<prompt>\" --out <file> [--image <picture to change or match>]`: it calls the picture service picked in Settings with the user's key and adds the cost to your session. One call per file; the prompt carries what the request and its references say, since the service sees only the prompt and the one `--image`.";
 
 fn image_instructions(role: Role, settings: &Settings) -> &'static str {
     match role {
@@ -39,7 +39,7 @@ fn image_instructions(role: Role, settings: &Settings) -> &'static str {
 }
 
 const MAX_GOLDENS: usize = 2;
-/// How many Scenarios a brief names; `mosim scenario list` has the rest.
+/// How many Scenarios a brief names; `daichi scenario list` has the rest.
 const MAX_SCENARIOS: usize = 3;
 
 /// What to compile a brief for.
@@ -103,7 +103,7 @@ pub struct Brief {
     pub job: String,
     /// The role that runs it (Settings says which agent CLI fills it).
     pub agent: Role,
-    /// The skill the agent loads on demand (`mosim-ui`).
+    /// The skill the agent loads on demand (`daichi-ui`).
     pub skill: String,
     /// Blocks 1–4, for `--append-system-prompt`.
     pub system: String,
@@ -168,7 +168,7 @@ pub fn compile(cx: &BriefContext<'_>, request: &BriefRequest) -> Result<Brief> {
     let mut core = CORE_BRIEF.trim().to_owned();
     core.push_str(image_instructions(job.agent, cx.settings));
     let mut blocks = vec![
-        block(BlockKey::Core, "How Mosim works", core, true),
+        block(BlockKey::Core, "How Daichi works", core, true),
         block(BlockKey::Game, "Game", game_card(cx, job.content), true),
     ];
     if !cards.is_empty() {
@@ -180,7 +180,7 @@ pub fn compile(cx: &BriefContext<'_>, request: &BriefRequest) -> Result<Brief> {
         ));
     }
     let section_text = format!(
-        "# Where this started\nThe user started this from {name} ({about}). Mosim's guess at the job: {job}, {what} Their words below decide what to do. The `{skill}` skill (`{dir}/{skill}/SKILL.md`) has this tab's formats and tools.\n",
+        "# Where this started\nThe user started this from {name} ({about}). Daichi's guess at the job: {job}, {what} Their words below decide what to do. The `{skill}` skill (`{dir}/{skill}/SKILL.md`) has this tab's formats and tools.\n",
         name = section.manifest.name,
         about = section.manifest.description.trim().trim_end_matches('.'),
         job = job.name.to_lowercase(),
@@ -249,7 +249,7 @@ fn lean(cx: &BriefContext<'_>, request: &BriefRequest, agent: Role, skill: Strin
         }
     );
     let blocks = vec![
-        block(BlockKey::Core, "How Mosim works", system.clone(), true),
+        block(BlockKey::Core, "How Daichi works", system.clone(), true),
         block(BlockKey::Task, "Task", message.clone(), false),
     ];
     Brief {
@@ -264,12 +264,12 @@ fn lean(cx: &BriefContext<'_>, request: &BriefRequest, agent: Role, skill: Strin
     }
 }
 
-/// The game's name, and for jobs that make game content, what Mosim shows and needs (the
+/// The game's name, and for jobs that make game content, what Daichi shows and needs (the
 /// one guide: scenes, actors, screens, feel, theme, Scenarios).
 fn game_card(cx: &BriefContext<'_>, content: bool) -> String {
     let c = &cx.project.config;
     let mut out = format!(
-        "# This game: {} ({})\n`docs/` says what it is, `.mosim/releases/` what's planned.\n",
+        "# This game: {} ({})\n`docs/` says what it is, `.daichi/releases/` what's planned.\n",
         c.name,
         c.engine.label()
     );
@@ -298,7 +298,7 @@ fn lower_first(text: &str) -> String {
 /// read it.
 fn direction_block(cx: &BriefContext<'_>, cards: &[String]) -> Result<String> {
     let mut out = String::from(
-        "# The user's taste\nWhat the user has decided about the look and feel, a card each. A line here is only the headline: read the skill of each direction your work touches before you start, it holds the whole direction, its recipes and the user's latest decisions. A lasting ask (\"always\", \"every\") becomes a line they accept in Direction: `mosim direction learn <card> \"<one short line>\"`.\n",
+        "# The user's taste\nWhat the user has decided about the look and feel, a card each. A line here is only the headline: read the skill of each direction your work touches before you start, it holds the whole direction, its recipes and the user's latest decisions. A lasting ask (\"always\", \"every\") becomes a line they accept in Direction: `daichi direction learn <card> \"<one short line>\"`.\n",
     );
     let mut any = false;
     for id in cards {
@@ -335,7 +335,7 @@ fn direction_block(cx: &BriefContext<'_>, cards: &[String]) -> Result<String> {
 /// Where a rigged character's body and moves are read and checked (doc 19): the agent reads
 /// them when it needs them, so the brief stays short.
 fn anim_target(target: &ContentRef, out: &mut String) {
-    use mosim_project::content::RefKind;
+    use daichi_project::content::RefKind;
     let (id, name) = match target.kind {
         RefKind::Move => match target.id.split_once('/') {
             Some((c, m)) => (c, Some(m)),
@@ -347,7 +347,7 @@ fn anim_target(target: &ContentRef, out: &mut String) {
     let one = name.map(|m| format!(" {m}")).unwrap_or_default();
     let _ = writeln!(
         out,
-        "Read it with `mosim anim body {id}` and `mosim anim moves {id}{one}`; check it with `mosim anim lint {id}{one}`."
+        "Read it with `daichi anim body {id}` and `daichi anim moves {id}{one}`; check it with `daichi anim lint {id}{one}`."
     );
 }
 
@@ -377,7 +377,7 @@ fn target_block(
     cards: &[String],
     has: &dyn Fn(BriefPart) -> bool,
 ) -> Result<String> {
-    use mosim_project::content::RefKind;
+    use daichi_project::content::RefKind;
     let mut out = String::new();
     let targets: Vec<ContentRef> = request
         .targets
@@ -429,7 +429,7 @@ fn target_block(
             let file_id = target.id.split('.').next().unwrap_or(&target.id);
             let _ = writeln!(
                 out,
-                "Its knobs: `mosim config list {file_id}`; change one with `mosim config set <path> <value>`."
+                "Its knobs: `daichi config list {file_id}`; change one with `daichi config set <path> <value>`."
             );
         }
         if request.section == "animation" {
@@ -446,7 +446,7 @@ fn target_block(
             if n > 0 {
                 let _ = writeln!(
                     out,
-                    "It has {} right now: `mosim lint {}`.",
+                    "It has {} right now: `daichi lint {}`.",
                     plural(n, "lint issue"),
                     target.id
                 );
@@ -515,7 +515,7 @@ fn recipes_block(
         };
         let _ = writeln!(
             out,
-            "`recipe:{key}` is {}{facts}: `{}` (`mosim recipe show {key}`). Start from its board, `mosim board status recipe:{key}`: what the user brought and said for it. `mosim show clip:<file>` has a reference clip's frames.",
+            "`recipe:{key}` is {}{facts}: `{}` (`daichi recipe show {key}`). Start from its board, `daichi board status recipe:{key}`: what the user brought and said for it. `daichi show clip:<file>` has a reference clip's frames.",
             r.name.trim(),
             info.path,
         );
@@ -596,7 +596,7 @@ fn scenarios_block(
     if n <= MAX_SCENARIOS {
         let _ = writeln!(
             out,
-            "{} {} through this code: {} (`?mosim=game&scenario=<id>` starts the game at one).",
+            "{} {} through this code: {} (`?daichi=game&scenario=<id>` starts the game at one).",
             plural(n, "Scenario"),
             if n == 1 { "plays" } else { "play" },
             and_list(&few),
@@ -604,7 +604,7 @@ fn scenarios_block(
     } else {
         let _ = writeln!(
             out,
-            "{n} Scenarios play through this code, like {} (`mosim scenario list` has them all, `?mosim=game&scenario=<id>` starts the game at one).",
+            "{n} Scenarios play through this code, like {} (`daichi scenario list` has them all, `?daichi=game&scenario=<id>` starts the game at one).",
             and_list(&few)
         );
     }

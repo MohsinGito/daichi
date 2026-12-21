@@ -3,10 +3,10 @@ import { Group, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it } from "vitest";
 import { contentFromFiles } from "../core/content";
 import type { Json } from "../core/json";
-import { MosimRuntime } from "../core/runtime";
+import { DaichiRuntime } from "../core/runtime";
 import { transformOps } from "./editor";
 import { FeelPlayer } from "./feel";
-import { MosimThree } from "./game";
+import { DaichiThree } from "./game";
 import { Loop } from "./loop";
 import { data, findByOrigin } from "./world";
 
@@ -67,13 +67,13 @@ const files: Record<string, Json> = {
 };
 
 function setup() {
-  const runtime = new MosimRuntime(contentFromFiles(structuredClone(files)), {
+  const runtime = new DaichiRuntime(contentFromFiles(structuredClone(files)), {
     dev: false,
     mode: { mode: "off" },
   });
   const scene = new Scene();
   const camera = new PerspectiveCamera();
-  const m = new MosimThree(runtime, { scene, camera });
+  const m = new DaichiThree(runtime, { scene, camera });
   return { m, runtime, scene, camera };
 }
 
@@ -102,25 +102,25 @@ describe("three adapter: scenes", () => {
     const { m } = setup();
     const h = m.scene.load("arena");
     const chest = h.get("Chest") as Object3D;
-    expect(data(chest).mosimOrigin).toEqual({
+    expect(data(chest).daichiOrigin).toEqual({
       file: "scenes/arena.scene.json",
       pointer: "/root/children/2",
     });
-    const inner = chest.children.find((c) => data(c).mosimName === "Chest") as Object3D;
-    expect(data(inner).mosimOrigin).toEqual({
+    const inner = chest.children.find((c) => data(c).daichiName === "Chest") as Object3D;
+    expect(data(inner).daichiOrigin).toEqual({
       file: "actors/chest.actor.json",
       pointer: "/root",
     });
     const lid = h.get("lid") as Object3D;
-    expect(data(lid).mosimBind).toBe("lid");
-    expect(data(lid).mosimOrigin?.pointer).toBe("/root/children/1");
+    expect(data(lid).daichiBind).toBe("lid");
+    expect(data(lid).daichiOrigin?.pointer).toBe("/root/children/1");
     expect(lid.position.y).toBeCloseTo(0.6);
     const body = h.get("Body") as Object3D;
     const mesh = body.children[0] as Mesh;
-    expect(data(mesh).mosimVisual).toBe(true);
+    expect(data(mesh).daichiVisual).toBe(true);
     expect((mesh.material as MeshStandardMaterial).color.getHex()).toBe(0xff9a3c);
     const badge = h.get("Badge") as Object3D;
-    expect(data(badge.children[0] as Object3D).mosimOrigin?.file).toBe(
+    expect(data(badge.children[0] as Object3D).daichiOrigin?.file).toBe(
       "kit/components/badge.actor.json",
     );
     expect(findByOrigin(h.root, "scenes/arena.scene.json", "/root/children/0")).toBe(
@@ -152,7 +152,7 @@ describe("three adapter: scenes", () => {
   it("builds actors as instances and rebuilds them in place", () => {
     const { m, runtime } = setup();
     const chest = m.actor("chest", { tier: 3 });
-    expect(data(chest).mosimActor).toBe("chest");
+    expect(data(chest).daichiActor).toBe("chest");
     const holder = new Group();
     holder.add(chest);
     chest.position.set(5, 0, 0);

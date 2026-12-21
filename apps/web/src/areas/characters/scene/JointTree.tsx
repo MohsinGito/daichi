@@ -1,4 +1,4 @@
-import type { BodyFile } from "@mosim/runtime/rig";
+import type { BodyFile } from "@daichi/runtime/rig";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { setRef } from "@/data/attach";
@@ -1226,7 +1226,7 @@ export async function copyPicture(
   id: string,
   piece: string,
 ): Promise<string> {
-  const res = await fetch(fileUrl(project, `.mosim/characters/${from}/${image}`));
+  const res = await fetch(fileUrl(project, `.daichi/characters/${from}/${image}`));
   if (!res.ok) throw new Error(`${image} can't be read`);
   return rpc("anim.piece.image", {
     project,

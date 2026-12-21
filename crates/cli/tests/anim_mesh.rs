@@ -1,14 +1,14 @@
-//! `mosim anim mesh` (doc 19, engine split): a bendy piece meshed over three joints listens to all
+//! `daichi anim mesh` (doc 19, engine split): a bendy piece meshed over three joints listens to all
 //! three, the body keeps the list, and a denser mesh has more vertices.
 
 use std::path::Path;
 use std::process::Command;
 
-use mosim_project::init::{InitOptions, init};
+use daichi_project::init::{InitOptions, init};
 use serde_json::Value;
 
-fn mosim(root: &Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_mosim"))
+fn daichi(root: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_daichi"))
         .args(args)
         .arg("--project")
         .arg(root)
@@ -43,12 +43,12 @@ fn a_piece_meshed_over_three_joints_listens_to_all_of_them() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let project = init(root, InitOptions::default()).unwrap();
-    mosim_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
+    daichi_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let character = root.join(".mosim/characters/wren");
+    let character = root.join(".daichi/characters/wren");
     copy_dir(&fixtures.join("wren"), &character);
 
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &[
             "anim",
@@ -86,7 +86,7 @@ fn a_piece_meshed_over_three_joints_listens_to_all_of_them() {
     );
     let before = r["mesh"]["vertices"].as_u64().unwrap();
 
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &["anim", "mesh", "wren", "body", "--density", "2", "--json"],
     );
@@ -97,12 +97,12 @@ fn a_piece_meshed_over_three_joints_listens_to_all_of_them() {
         "{out}"
     );
 
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &["anim", "mesh", "wren", "body", "--bones", "hip,tail"],
     );
     assert!(!ok && out.contains("no joint tail"), "{out}");
-    let (ok, out) = mosim(root, &["anim", "mesh", "wren", "body"]);
+    let (ok, out) = daichi(root, &["anim", "mesh", "wren", "body"]);
     assert!(ok && out.contains("joints per vertex"), "{out}");
 }
 
@@ -117,9 +117,9 @@ fn scene_plan_assemble_and_lift() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let project = init(root, InitOptions::default()).unwrap();
-    mosim_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
+    daichi_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let character = root.join(".mosim/characters/wren");
+    let character = root.join(".daichi/characters/wren");
     copy_dir(&fixtures.join("wren"), &character);
     // The body picture stands in for the master painting.
     std::fs::copy(
@@ -148,7 +148,7 @@ fn scene_plan_assemble_and_lift() {
     std::fs::write(character.join("scene.json"), scene.to_string()).unwrap();
 
     // The plan's guide and key, one line per piece with its joint.
-    let (ok, out) = mosim(root, &["anim", "plan", "wren", "--json"]);
+    let (ok, out) = daichi(root, &["anim", "plan", "wren", "--json"]);
     assert!(ok, "{out}");
     let r: Value = serde_json::from_str(&out).unwrap();
     assert!(Path::new(r["out"].as_str().unwrap()).is_file(), "{r}");
@@ -162,11 +162,11 @@ fn scene_plan_assemble_and_lift() {
     );
     assert_eq!(r["issues"], serde_json::json!([]), "{r}");
 
-    let (ok, out) = mosim(root, &["anim", "assemble", "wren", "--json"]);
+    let (ok, out) = daichi(root, &["anim", "assemble", "wren", "--json"]);
     assert!(ok, "{out}");
     let r: Value = serde_json::from_str(&out).unwrap();
     assert!(r["holes"].as_f64().unwrap() < 0.2, "{r}");
-    let (ok, out) = mosim(
+    let (ok, out) = daichi(
         root,
         &["anim", "lift", "wren", "face", "--angle", "40", "--json"],
     );

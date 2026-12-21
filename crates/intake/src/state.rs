@@ -1,8 +1,8 @@
 //! The state the `project/<id>/intake` topic sends: the sources, the study session and what the
 //! docs cover so far.
 
-use mosim_engine::sessions::{self, SessionRecord, SessionStatus};
-use mosim_project::Project;
+use daichi_engine::sessions::{self, SessionRecord, SessionStatus};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -11,7 +11,7 @@ use crate::sources::{self, Source};
 
 /// The study's job in the intake section (`sections/intake/section.json`).
 pub const STUDY: &str = "study";
-/// The copy's job: a game the user brought becomes this game, set up in Mosim.
+/// The copy's job: a game the user brought becomes this game, set up in Daichi.
 pub const COPY: &str = "copy";
 
 /// How far a file the tabs read got.
@@ -118,7 +118,7 @@ pub fn area_files(project: &Project, area: &bank::AreaInfo) -> Vec<AreaFile> {
             let status = match std::fs::read_to_string(project.docs_dir().join(d)) {
                 Ok(t) if t.trim().is_empty() => FileStatus::Missing,
                 Err(_) => FileStatus::Missing,
-                Ok(t) if mosim_engine::docs::status_of(&t) == "decided" => FileStatus::Done,
+                Ok(t) if daichi_engine::docs::status_of(&t) == "decided" => FileStatus::Done,
                 Ok(_) => FileStatus::Draft,
             };
             AreaFile {
@@ -175,7 +175,7 @@ pub fn state(project: &Project) -> IntakeState {
     let docs = crate::stamp::walk(&project.docs_dir()).len();
     IntakeState {
         settled: areas.iter().all(|a| a.covered),
-        roadmap: mosim_engine::releases::load_roadmap(project)
+        roadmap: daichi_engine::releases::load_roadmap(project)
             .is_ok_and(|r| !r.releases.is_empty()),
         tools: crate::tools::needed(&sources),
         sources,

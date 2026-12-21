@@ -84,7 +84,7 @@ export function PlanActions({ state }: { state: ReleasesState }) {
   );
 }
 
-/** The open Plan the game session, started here or from Ask Mosim: working, or done and waiting. */
+/** The open Plan the game session, started here or from Ask Daichi: working, or done and waiting. */
 function planSession(sessions: readonly SessionRecord[]): SessionRecord | undefined {
   return sessions
     .filter(
@@ -96,12 +96,12 @@ function planSession(sessions: readonly SessionRecord[]): SessionRecord | undefi
     .sort((a, b) => b.started - a.started)[0];
 }
 
-/** Shows a plan session in the Roadmap chat of Ask Mosim. */
+/** Shows a plan session in the Roadmap chat of Ask Daichi. */
 function showPlan(project: string, record: SessionRecord) {
   showInDock(project, "area:game.roadmap", record);
 }
 
-/** Starts Plan the game (or Update the plan, given what changed) in Ask Mosim. */
+/** Starts Plan the game (or Update the plan, given what changed) in Ask Daichi. */
 function usePlanGame() {
   const projectId = useProjectId();
   const [busy, setBusy] = useState(false);

@@ -1,11 +1,11 @@
 //! Store and host accounts (doc 16, Accounts): connected once per user, kept in the OS keychain
 //! as one secret per account (`account-<kind>`, its fields as JSON), or in CI as
-//! `MOSIM_SECRET_ACCOUNT_<KIND>`. Mosim shows what each one is ("Play: service account
+//! `DAICHI_SECRET_ACCOUNT_<KIND>`. Daichi shows what each one is ("Play: service account
 //! publisher@…") and never shows the secret again. Agents never get them.
 
 use std::collections::BTreeMap;
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -278,7 +278,7 @@ pub fn secret_name(kind: &str) -> String {
     format!("account-{kind}")
 }
 
-/// What Mosim may show about a connected account (no secrets), per machine.
+/// What Daichi may show about a connected account (no secrets), per machine.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct AccountInfo {
@@ -298,7 +298,7 @@ pub fn connected() -> BTreeMap<String, AccountInfo> {
     fsutil::read_json(&info_path()).unwrap_or_default()
 }
 
-/// The account's fields from the keychain (or `MOSIM_SECRET_ACCOUNT_<KIND>` in CI).
+/// The account's fields from the keychain (or `DAICHI_SECRET_ACCOUNT_<KIND>` in CI).
 pub fn read(secrets: &dyn Secrets, kind_id: &str) -> Result<Map<String, Value>> {
     let label = kind(kind_id).map_or_else(|| kind_id.to_owned(), |k| k.label);
     let raw = secrets.get(&secret_name(kind_id)).ok_or_else(|| {

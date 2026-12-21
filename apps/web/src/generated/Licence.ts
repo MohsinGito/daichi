@@ -2,7 +2,7 @@
 import type { PlatformId } from "./PlatformId";
 
 /**
- * A licence the user must accept before Mosim installs what it covers. Shown in full, accepted
+ * A licence the user must accept before Daichi installs what it covers. Shown in full, accepted
  * by a click, never silently.
  */
 export type Licence = { id: string, platform: PlatformId, text: string, };

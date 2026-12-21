@@ -1,7 +1,7 @@
 /**
- * The play check's side in the page (doc 29): Mosim's headless runner opens the game, waits for
- * `__mosimCheck.ready()`, starts a Scenario (seeded, with its take's inputs when it has one), and
- * reads `__mosimCheck.result()`: what happened, to compare with the take's. Mosim's `show` reads
+ * The play check's side in the page (doc 29): Daichi's headless runner opens the game, waits for
+ * `__daichiCheck.ready()`, starts a Scenario (seeded, with its take's inputs when it has one), and
+ * reads `__daichiCheck.result()`: what happened, to compare with the take's. Daichi's `show` reads
  * `played()` and `frame()` too, while it steps the page's clock.
  */
 import type { Probes } from "../core/config";
@@ -20,7 +20,7 @@ export interface CheckResult {
   happened: string[];
   /** The Scenario never registered (no such file in the running game). */
   missing?: boolean;
-  /** What it read and played (Mosim links it to its knobs and moments from this). */
+  /** What it read and played (Daichi links it to its knobs and moments from this). */
   trace?: ScenarioTrace;
 }
 
@@ -85,7 +85,7 @@ export function installCheck(
         ran = Promise.resolve();
       }
       void ran
-        .catch((err) => console.error(`[mosim] scenario "${input.scenario}" failed`, err))
+        .catch((err) => console.error(`[daichi] scenario "${input.scenario}" failed`, err))
         .then(() => {
           if (input.take) replay(input.take);
           const ms = (input.take?.ms ?? input.ms ?? SCENARIO_MS) + SETTLE_MS;
@@ -106,5 +106,5 @@ export function installCheck(
     played: () => played.list.slice(),
     frame,
   };
-  (globalThis as { __mosimCheck?: CheckApi }).__mosimCheck = api;
+  (globalThis as { __daichiCheck?: CheckApi }).__daichiCheck = api;
 }

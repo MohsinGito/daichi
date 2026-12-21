@@ -4,15 +4,15 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mosim_engine::checks::CheckKind;
-use mosim_engine::direction::{self, DirectionCard, Golden, Proposal};
-use mosim_engine::install::{self, InstallReport};
-use mosim_engine::kit::{self, Affects};
-use mosim_engine::sessions;
-use mosim_engine::settings::Settings;
-use mosim_index::{Asset, IndexStats, Usage, WhereResult};
-use mosim_project::Project;
-use mosim_project::init::{InitOptions, init};
+use daichi_engine::checks::CheckKind;
+use daichi_engine::direction::{self, DirectionCard, Golden, Proposal};
+use daichi_engine::install::{self, InstallReport};
+use daichi_engine::kit::{self, Affects};
+use daichi_engine::sessions;
+use daichi_engine::settings::Settings;
+use daichi_index::{Asset, IndexStats, Usage, WhereResult};
+use daichi_project::Project;
+use daichi_project::init::{InitOptions, init};
 use serde_json::Value;
 
 use super::project::ProjectHandle;
@@ -30,7 +30,7 @@ use crate::api::{
 
 /// The link session actions run in: the game Play shows.
 const ACTION_SESSION: &str = "game";
-/// Longest Mosim waits for a game action's answer.
+/// Longest Daichi waits for a game action's answer.
 const ACTION_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 /// Edits are written this long after the last change (doc 04, edit loop).
 const SAVE_DELAY: std::time::Duration = std::time::Duration::from_millis(150);
@@ -49,7 +49,7 @@ pub(super) async fn blocking<T: Send + 'static>(
 
 pub(super) fn unix_ms() -> f64 {
     #[allow(clippy::cast_precision_loss)]
-    let ms = mosim_engine::util::now_ms() as f64;
+    let ms = daichi_engine::util::now_ms() as f64;
     ms
 }
 
@@ -66,7 +66,7 @@ impl Daemon {
     pub(crate) async fn app_info(self: &Arc<Self>, _: Empty) -> RpcResult<AppInfo> {
         let tools = blocking(|| {
             // Agents are looked up where they install, not only on `PATH`.
-            let agents = mosim_engine::sessions::harness::all()
+            let agents = daichi_engine::sessions::harness::all()
                 .into_iter()
                 .map(|h| (h.binary(), h.program()));
             let others = ["node", "bun", "git", "ffmpeg"].map(|name| (name, name.to_owned()));
@@ -112,7 +112,7 @@ impl Daemon {
                     }
                     let full = e.path();
                     Some(FsEntry {
-                        is_project: full.join(".mosim/project.json").is_file(),
+                        is_project: full.join(".daichi/project.json").is_file(),
                         path: full.display().to_string(),
                         name,
                         is_dir,
@@ -121,7 +121,7 @@ impl Daemon {
                 .collect();
             entries.sort_by_key(|e| (!e.is_project, e.name.to_lowercase()));
             Ok(FsListing {
-                is_project: path.join(".mosim/project.json").is_file(),
+                is_project: path.join(".daichi/project.json").is_file(),
                 parent: path.parent().map(|p| p.display().to_string()),
                 path: path.display().to_string(),
                 entries,
@@ -181,7 +181,7 @@ impl Daemon {
             Project::find_root(&path.canonicalize().unwrap_or(path.clone())).ok_or_else(|| {
                 rpc_error(
                     RpcErrorCode::NotFound,
-                    format!("{} is not a Mosim project", path.display()),
+                    format!("{} is not a Daichi project", path.display()),
                 )
             })?;
         self.open_root(root).await
@@ -199,10 +199,10 @@ impl Daemon {
             let handle = ProjectHandle::open(Project::open(&root)?)?;
             let settled = sessions::settle_interrupted(&handle.project(), &live);
             if !settled.is_empty() {
-                tracing::info!(?settled, "sessions left running when Mosim stopped");
+                tracing::info!(?settled, "sessions left running when Daichi stopped");
             }
-            // Previews of pictures deleted while Mosim was closed.
-            let swept = mosim_engine::previews::sweep(&handle.project());
+            // Previews of pictures deleted while Daichi was closed.
+            let swept = daichi_engine::previews::sweep(&handle.project());
             if swept > 0 {
                 tracing::info!(swept, "removed previews of deleted pictures");
             }
@@ -258,7 +258,7 @@ impl Daemon {
         Ok(summary)
     }
 
-    /// Turns a folder into a Mosim project (starter kit, Direction cards, agent files) and opens it.
+    /// Turns a folder into a Daichi project (starter kit, Direction cards, agent files) and opens it.
     pub(crate) async fn project_init(
         self: &Arc<Self>,
         params: ProjectInitParams,
@@ -281,7 +281,7 @@ impl Daemon {
             direction::ensure_default_cards(&project)?;
             install::install(
                 &project,
-                &mosim_engine::sections::Registry::load(&project),
+                &daichi_engine::sections::Registry::load(&project),
                 install::InstallOptions::default(),
             )?;
             Ok(project.root().to_owned())
@@ -317,7 +317,7 @@ impl Daemon {
         params: ProjectConfigParams,
     ) -> RpcResult<ProjectSummary> {
         let handle = self.project(&params.project)?;
-        let issues = mosim_project::schema::validate(
+        let issues = daichi_project::schema::validate(
             "project",
             &serde_json::to_value(&params.config).map_err(internal)?,
         );
@@ -557,7 +557,8 @@ impl Daemon {
                     format!("{} doesn't exist", params.path),
                 ));
             }
-            mosim_project::fsutil::write_atomic(&path, params.text.as_bytes()).map_err(internal)?;
+            daichi_project::fsutil::write_atomic(&path, params.text.as_bytes())
+                .map_err(internal)?;
             tracing::info!(path = params.path, "code saved by hand");
             Ok(FileText {
                 path: params.path,
@@ -634,10 +635,10 @@ impl Daemon {
     pub(crate) async fn stage_content(
         self: &Arc<Self>,
         params: ProjectRef,
-    ) -> RpcResult<mosim_engine::stage::StageContent> {
+    ) -> RpcResult<daichi_engine::stage::StageContent> {
         let handle = self.project(&params.project)?;
         blocking(move || {
-            let mut content = mosim_engine::stage::content(&handle.project());
+            let mut content = daichi_engine::stage::content(&handle.project());
             // Hand edits not yet written show as the user left them.
             for (file, value) in handle.edits.unsaved() {
                 content.files.insert(file, value);
@@ -726,7 +727,7 @@ impl Daemon {
         Ok(Ack { ok: true })
     }
 
-    /// Keeps the sentence saying where the user is in Mosim (`.mosim/local/here.json`, worded by
+    /// Keeps the sentence saying where the user is in Daichi (`.daichi/local/here.json`, worded by
     /// `prompts::here`); the agent's prompt hook reads it.
     pub(crate) async fn here_set(self: &Arc<Self>, params: HereSetParams) -> RpcResult<Ack> {
         let handle = self.project(&params.project)?;
@@ -739,13 +740,13 @@ impl Daemon {
             // What they point at on a board goes beside the line with the board's key: a
             // session's board is only its own session's to hear about.
             let board = here.board.as_ref().and_then(|b| {
-                let line = mosim_engine::prompts::here::board_line(b)?;
+                let line = daichi_engine::prompts::here::board_line(b)?;
                 Some(serde_json::json!({ "key": b.key, "line": line }))
             });
-            mosim_project::fsutil::write_json(
+            daichi_project::fsutil::write_json(
                 &path,
                 &serde_json::json!({
-                    "line": mosim_engine::prompts::here::line(here),
+                    "line": daichi_engine::prompts::here::line(here),
                     "board": board,
                     "at": at,
                 }),
@@ -782,7 +783,7 @@ impl Daemon {
         blocking(move || {
             let index = handle.index.lock().expect("index lock poisoned");
             let scenarios =
-                mosim_engine::scenarios::showing(&handle.project(), &index, &params.file)
+                daichi_engine::scenarios::showing(&handle.project(), &index, &params.file)
                     .map_err(internal)?;
             Ok(ContentSee { scenarios })
         })
@@ -905,7 +906,7 @@ impl Daemon {
         let h = Arc::clone(&handle);
         let id = params.id.clone();
         let needs_game = blocking(move || {
-            Ok(mosim_engine::actions::list(&h.project())
+            Ok(daichi_engine::actions::list(&h.project())
                 .actions
                 .into_iter()
                 .find(|a| a.id == id)
@@ -914,18 +915,18 @@ impl Daemon {
         .await?;
         if !needs_game {
             let message = blocking(move || {
-                mosim_engine::actions::run(&handle.project(), &params.id, &params.inputs)
+                daichi_engine::actions::run(&handle.project(), &params.id, &params.inputs)
                     .map_err(internal)
             })
             .await?;
             return Ok(ActionRan { message });
         }
-        let since = mosim_engine::util::now_ms();
+        let since = daichi_engine::util::now_ms();
         let msg = serde_json::json!({ "type": "action", "id": params.id, "inputs": params.inputs });
         if handle.links.send(Some(ACTION_SESSION), &msg) == 0 {
             return Err(rpc_error(
                 RpcErrorCode::Invalid,
-                "the game isn't running in Mosim's Play tab, and this action needs it",
+                "the game isn't running in Daichi's Play tab, and this action needs it",
             ));
         }
         let deadline = std::time::Instant::now() + ACTION_WAIT;
@@ -976,17 +977,17 @@ impl Daemon {
         let content_dir = handle.project().content_dir();
         let paths = handle.project().content_paths();
         // Nested actors may not loop (doc 25 C2): refuse the save and name the loop.
-        if mosim_engine::checks::nesting::actor_key(file).is_some()
+        if daichi_engine::checks::nesting::actor_key(file).is_some()
             && let Ok(current) = handle.edits.current(&paths, file)
             && let Ok(candidate) = super::edits::apply_patch(&current, &ops)
             && let Some(path) =
-                mosim_engine::checks::nesting::would_loop(&content_dir, file, &candidate)
+                daichi_engine::checks::nesting::would_loop(&content_dir, file, &candidate)
         {
             return Err(rpc_error(
                 RpcErrorCode::Invalid,
                 format!(
                     "Saving would nest {}",
-                    mosim_engine::checks::nesting::describe(&path)
+                    daichi_engine::checks::nesting::describe(&path)
                 ),
             ));
         }
@@ -1090,7 +1091,7 @@ impl Daemon {
                         continue;
                     }
                 };
-                if let Err(e) = mosim_project::fsutil::write_atomic(&path, pending.text.as_bytes())
+                if let Err(e) = daichi_project::fsutil::write_atomic(&path, pending.text.as_bytes())
                 {
                     errors.push(e.to_string());
                 }

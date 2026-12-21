@@ -1,4 +1,4 @@
-import type { MosimMessage } from "@mosim/runtime";
+import type { DaichiMessage } from "@daichi/runtime";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
@@ -16,14 +16,14 @@ import { sendLink, useSession } from "./link";
 /*
  * Screenshots and clips of the running game for Studio (doc 08, plan `studio-video`). The Game
  * view's buttons ask the game (`capture`, `record`); the game encodes the clip with the computer's
- * video chip and streams it back, and Mosim saves it in Studio's "Play captures" as it records.
+ * video chip and streams it back, and Daichi saves it in Studio's "Play captures" as it records.
  */
 
 /** The settings as the game reads them (the same fields; the game's types name each choice). */
 function forGame(s: RecordSettings | undefined): { settings?: GameSettings } {
   return s ? { settings: s as GameSettings } : {};
 }
-type GameSettings = NonNullable<Extract<MosimMessage, { type: "record" }>["settings"]>;
+type GameSettings = NonNullable<Extract<DaichiMessage, { type: "record" }>["settings"]>;
 
 /** "30 s", "2 min". */
 function span(seconds: number): string {
@@ -203,7 +203,7 @@ export function useCaptureNotes(session: GameSession) {
   const game = useSession(session);
   const navigate = useApp((s) => s.navigate);
   const note = game?.capture;
-  // Notes from before Mosim opened this view are old: say nothing about them.
+  // Notes from before Daichi opened this view are old: say nothing about them.
   const seen = useRef(Date.now());
   useEffect(() => {
     if (!note || note.at <= seen.current) return;
@@ -225,7 +225,7 @@ export function useCaptureNotes(session: GameSession) {
   useEffect(() => {
     if (!connected) useCapture.getState().end(session);
   }, [connected, session]);
-  // "Always keep the last…": the game keeps encoding while it's open, and Mosim keeps the
+  // "Always keep the last…": the game keeps encoding while it's open, and Daichi keeps the
   // seconds. Said again whenever the game (re)connects or the setting changes.
   const projectId = useProjectId();
   const settings = useRecordSettings();

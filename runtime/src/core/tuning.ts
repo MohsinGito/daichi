@@ -1,6 +1,6 @@
 /**
  * The numbers a game is tuned by, in its own `<id>.tuning.json` files (doc 18, doc 30): the
- * content loader's `config(id)`. Built on `Config`, so a value Mosim changes (a slider, a preset,
+ * content loader's `config(id)`. Built on `Config`, so a value Daichi changes (a slider, a preset,
  * a save) reaches the same live object the game holds.
  */
 

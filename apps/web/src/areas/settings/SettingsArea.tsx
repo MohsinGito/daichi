@@ -56,7 +56,7 @@ const GROUPS: { label: string; pages: Page[] }[] = [
         id: "appearance",
         label: "Appearance",
         icon: Palette,
-        says: "How Mosim looks on this computer.",
+        says: "How Daichi looks on this computer.",
         finds: "theme dark light accent colour color font size density motion",
         Body: Appearance,
       },
@@ -136,7 +136,7 @@ const GROUPS: { label: string; pages: Page[] }[] = [
         id: "tools",
         label: "Tools",
         icon: Hammer,
-        says: "The programs Mosim uses, and their updates.",
+        says: "The programs Daichi uses, and their updates.",
         finds: "install update decoder builder",
         Body: Tools,
         wide: true,
@@ -246,7 +246,7 @@ export default function SettingsArea() {
           ) : null}
         </div>
         <div className="border-t border-line px-3 py-2.5 text-xs text-faint tabular-nums">
-          {info ? `Mosim ${info.version}` : "Mosim"}
+          {info ? `Daichi ${info.version}` : "Daichi"}
         </div>
       </Resizable>
       <section className="min-h-0 flex-1 overflow-auto">

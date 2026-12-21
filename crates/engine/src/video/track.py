@@ -1,6 +1,6 @@
 """Pose tracking for motion takes (doc 20, C5): one video in, COCO-17 keypoints per frame out.
 
-Runs in Mosim's research venv with `-I` (rtmlib + onnxruntime + opencv, Apache-2.0 models).
+Runs in Daichi's research venv with `-I` (rtmlib + onnxruntime + opencv, Apache-2.0 models).
 Usage: python -I track.py <video> <out.json> [mode]
 """
 

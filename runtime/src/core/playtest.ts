@@ -11,7 +11,7 @@ export const RETENTION_TICK_MS = 15_000;
 /** Events are sent at most this often (a burst of marks is one message). */
 export const RETENTION_FLUSH_MS = 1000;
 
-/** One split test (`.mosim/content/ops/split-tests.json`, doc 22). */
+/** One split test (`.daichi/content/ops/split-tests.json`, doc 22). */
 export interface SplitTest {
   id: string;
   /** The config file whose presets are the variants. */
@@ -138,7 +138,7 @@ function post(url: string, body: unknown, leaving: boolean): void {
 /**
  * Playtest builds with a `collect` URL: events go there as `{ player, events }` and strips as
  * `{ player, strip }`, batched once a second and on hide. The game's backend keeps them; its
- * `retention.events` adapter hands them back to Mosim. Mosim hosts nothing.
+ * `retention.events` adapter hands them back to Daichi. Daichi hosts nothing.
  */
 export function forwardPlaytest(retention: Retention, collect: string): () => void {
   let pending: RetentionEvent[] = [];

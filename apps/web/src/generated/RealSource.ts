@@ -5,7 +5,7 @@
  */
 export type RealSource = { 
 /**
- * Whether the game has `.mosim/adapters/retention.ts` with an `events` export.
+ * Whether the game has `.daichi/adapters/retention.ts` with an `events` export.
  */
 adapter: boolean, 
 /**

@@ -614,6 +614,188 @@ dependencies = [
 ]
 
 [[package]]
+name = "daichi-build"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "daichi-engine",
+ "daichi-index",
+ "daichi-project",
+ "dirs",
+ "flate2",
+ "getrandom 0.4.3",
+ "qrcode",
+ "regex",
+ "ring",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sha1",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "ts-rs",
+ "which",
+ "zip",
+]
+
+[[package]]
+name = "daichi-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "daichi-build",
+ "daichi-core",
+ "daichi-engine",
+ "daichi-index",
+ "daichi-intake",
+ "daichi-project",
+ "imagesize",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "which",
+ "zip",
+]
+
+[[package]]
+name = "daichi-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "daichi-build",
+ "daichi-engine",
+ "daichi-index",
+ "daichi-intake",
+ "daichi-media",
+ "daichi-project",
+ "dirs",
+ "futures-util",
+ "http-body-util",
+ "ignore",
+ "keyring",
+ "notify",
+ "notify-debouncer-full",
+ "portable-pty",
+ "rmp-serde",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-tungstenite",
+ "tower",
+ "tower-http",
+ "tracing",
+ "ts-rs",
+ "vt100",
+ "which",
+ "zip",
+]
+
+[[package]]
+name = "daichi-engine"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "daichi-index",
+ "daichi-media",
+ "daichi-project",
+ "dirs",
+ "flate2",
+ "getrandom 0.4.3",
+ "imagesize",
+ "png",
+ "rayon",
+ "regex",
+ "resvg",
+ "rustix",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "ts-rs",
+ "webp",
+ "which",
+ "zip",
+]
+
+[[package]]
+name = "daichi-index"
+version = "0.1.0"
+dependencies = [
+ "daichi-project",
+ "ignore",
+ "imagesize",
+ "rayon",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "tree-sitter",
+ "tree-sitter-javascript",
+ "tree-sitter-typescript",
+ "ts-rs",
+]
+
+[[package]]
+name = "daichi-intake"
+version = "0.1.0"
+dependencies = [
+ "daichi-engine",
+ "daichi-project",
+ "dirs",
+ "flate2",
+ "imagesize",
+ "regex",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tracing",
+ "ts-rs",
+ "which",
+ "zip",
+]
+
+[[package]]
+name = "daichi-media"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "symphonia",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "daichi-project"
+version = "0.1.0"
+dependencies = [
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ts-rs",
+]
+
+[[package]]
 name = "data-encoding"
 version = "2.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1592,188 +1774,6 @@ dependencies = [
  "log",
  "wasi",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "mosim-build"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "dirs",
- "flate2",
- "getrandom 0.4.3",
- "mosim-engine",
- "mosim-index",
- "mosim-project",
- "qrcode",
- "regex",
- "ring",
- "serde",
- "serde_json",
- "serde_norway",
- "sha1",
- "sha2",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "ts-rs",
- "which",
- "zip",
-]
-
-[[package]]
-name = "mosim-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "imagesize",
- "mosim-build",
- "mosim-core",
- "mosim-engine",
- "mosim-index",
- "mosim-intake",
- "mosim-project",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "which",
- "zip",
-]
-
-[[package]]
-name = "mosim-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "base64 0.22.1",
- "dirs",
- "futures-util",
- "http-body-util",
- "ignore",
- "keyring",
- "mosim-build",
- "mosim-engine",
- "mosim-index",
- "mosim-intake",
- "mosim-media",
- "mosim-project",
- "notify",
- "notify-debouncer-full",
- "portable-pty",
- "rmp-serde",
- "serde",
- "serde_bytes",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-tungstenite",
- "tower",
- "tower-http",
- "tracing",
- "ts-rs",
- "vt100",
- "which",
- "zip",
-]
-
-[[package]]
-name = "mosim-engine"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "dirs",
- "flate2",
- "getrandom 0.4.3",
- "imagesize",
- "mosim-index",
- "mosim-media",
- "mosim-project",
- "png",
- "rayon",
- "regex",
- "resvg",
- "rustix",
- "serde",
- "serde_json",
- "serde_norway",
- "sha2",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "ts-rs",
- "webp",
- "which",
- "zip",
-]
-
-[[package]]
-name = "mosim-index"
-version = "0.1.0"
-dependencies = [
- "ignore",
- "imagesize",
- "mosim-project",
- "rayon",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "tree-sitter",
- "tree-sitter-javascript",
- "tree-sitter-typescript",
- "ts-rs",
-]
-
-[[package]]
-name = "mosim-intake"
-version = "0.1.0"
-dependencies = [
- "dirs",
- "flate2",
- "imagesize",
- "mosim-engine",
- "mosim-project",
- "regex",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "tracing",
- "ts-rs",
- "which",
- "zip",
-]
-
-[[package]]
-name = "mosim-media"
-version = "0.1.0"
-dependencies = [
- "serde",
- "symphonia",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "mosim-project"
-version = "0.1.0"
-dependencies = [
- "jsonschema",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "ts-rs",
 ]
 
 [[package]]

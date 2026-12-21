@@ -2,7 +2,7 @@
 //! it opens in. Each format is a plugin: one file plus one line in [`all`].
 //!
 //! - Picture formats list the sizes they need (where each rule comes from in `source`; sizes that
-//!   are Mosim's own choice have none and say so) and the layouts a new design starts from.
+//!   are Daichi's own choice have none and say so) and the layouts a new design starts from.
 //! - Video formats list the shapes they're cut in and the export destinations
 //!   (`studio::destinations`) they go to.
 //! - The playable ad lists the ad networks (`studio::playable::networks`) it's packed for.
@@ -135,7 +135,7 @@ pub(crate) fn video(
     }
 }
 
-/// A new edit's size for a shape (`9:16` → 1080×1920). Mosim's own choice: 1080 on the short
+/// A new edit's size for a shape (`9:16` → 1080×1920). Daichi's own choice: 1080 on the short
 /// side, the size every destination here takes.
 #[must_use]
 pub fn shape_size(shape: &str) -> Option<(u32, u32)> {
@@ -179,7 +179,7 @@ pub struct FormatSize {
     pub max_bytes: Option<u64>,
     /// It can't be see-through (exports get the design's background, else white).
     pub opaque: bool,
-    /// Where the rule comes from; none = Mosim's own choice.
+    /// Where the rule comes from; none = Daichi's own choice.
     pub source: Option<String>,
 }
 

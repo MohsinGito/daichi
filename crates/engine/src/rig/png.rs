@@ -114,17 +114,17 @@ pub fn encode(img: &Bitmap) -> Result<Vec<u8>> {
 
 /// Reads a PNG file.
 pub fn read(path: &Path) -> Result<Bitmap> {
-    let bytes = std::fs::read(path).map_err(|e| mosim_project::Error::io(path, e))?;
+    let bytes = std::fs::read(path).map_err(|e| daichi_project::Error::io(path, e))?;
     decode(&bytes).map_err(|e| Error::Invalid(format!("{}: {e}", path.display())))
 }
 
 /// Writes a PNG file (folders are made); returns its size in bytes.
 pub fn write(path: &Path, img: &Bitmap) -> Result<u64> {
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| mosim_project::Error::io(dir, e))?;
+        std::fs::create_dir_all(dir).map_err(|e| daichi_project::Error::io(dir, e))?;
     }
     let bytes = encode(img)?;
-    std::fs::write(path, &bytes).map_err(|e| mosim_project::Error::io(path, e))?;
+    std::fs::write(path, &bytes).map_err(|e| daichi_project::Error::io(path, e))?;
     Ok(bytes.len() as u64)
 }
 

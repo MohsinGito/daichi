@@ -43,7 +43,7 @@ const FIND_FROM = 8;
 /** The game's height: the default, the smallest, and where it's kept between visits. */
 const GAME_H = 520;
 const MIN_H = 380;
-const SIZE_KEY = "mosim.liveGame.height";
+const SIZE_KEY = "daichi.liveGame.height";
 /** The device's frame around the screen: just its rim, the screen fills the rest. */
 const RIM = 6;
 
@@ -180,9 +180,9 @@ export function LiveGame({
         'webview[title="Game view"], iframe[title="Game view"]',
       );
       const r = frame ? visibleRect(frame) : null;
-      if (!window.mosim?.capture) throw new Error("Pictures of the game need the desktop app.");
+      if (!window.daichi?.capture) throw new Error("Pictures of the game need the desktop app.");
       if (!r) throw new Error("The game isn't showing yet.");
-      const url = await window.mosim.capture({ x: r.x, y: r.y, width: r.width, height: r.height });
+      const url = await window.daichi.capture({ x: r.x, y: r.y, width: r.width, height: r.height });
       if (!url) throw new Error("Couldn't take the picture. Try again.");
       const blob = await fetch(url).then((res) => res.blob());
       await plan.addFile({ type: "image", blob, ext: "png", size, title });
@@ -442,7 +442,7 @@ function ScenarioRow({
   /** Its picture URL; "" when it has none yet; null for Play from start. */
   picture: string | null;
   on: boolean;
-  /** The ref it drags into Ask Mosim as (`scenario:<id>`); none for Play from start. */
+  /** The ref it drags into Ask Daichi as (`scenario:<id>`); none for Play from start. */
   drag?: string;
   onClick: () => void;
 }) {

@@ -9,6 +9,6 @@ export type StudioEditCreateParams = { project: string, name: string, media: Arr
  */
 format?: string, 
 /**
- * It is work from the start (an agent's `mosim video new`), listed even before a change.
+ * It is work from the start (an agent's `daichi video new`), listed even before a change.
  */
 keep?: boolean, };

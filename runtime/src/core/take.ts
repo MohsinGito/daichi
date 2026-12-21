@@ -1,5 +1,5 @@
 /**
- * Takes (doc 18, side by side): what the player pressed since a scenario started, so Mosim can
+ * Takes (doc 18, side by side): what the player pressed since a scenario started, so Daichi can
  * play the same moment twice, once with the old values and once with the new, in two copies of
  * the game. A take is the scenario it starts from, a random seed and the input events with their
  * time from the start. Dev only: the live link records and replays; production never loads this.
@@ -77,7 +77,7 @@ export interface Played {
 }
 
 /**
- * When each thing played (dev only), for Mosim's `show`: it reads the list while it steps the
+ * When each thing played (dev only), for Daichi's `show`: it reads the list while it steps the
  * page's clock frame by frame, so the times are the game's own.
  */
 export const played = {

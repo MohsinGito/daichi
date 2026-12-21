@@ -3,4 +3,4 @@
 /**
  * Where a step sits in the library.
  */
-export type StepGroup = "build" | "stores" | "web-hosts" | "game-services" | "mosim" | "flow";
+export type StepGroup = "build" | "stores" | "web-hosts" | "game-services" | "daichi" | "flow";

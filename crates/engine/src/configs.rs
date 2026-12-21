@@ -1,14 +1,14 @@
 //! Configs (plan doc 18): the values a game is tuned by, in the game's own `<id>.tuning.json`
 //! files (read with `content.config("<id>")` from its loader, doc 30) or, in a game on the
-//! runtime, `.mosim/content/config/<id>.json`. Each file has
+//! runtime, `.daichi/content/config/<id>.json`. Each file has
 //! free-shaped `values`, optional `knobs` metadata by path and named `presets`. This module turns
 //! a file into knobs (the metadata merged with what the value itself implies), searches them by
-//! words, sets one value with its range checked. The tab, the CLI (`mosim config list|find|set`) and the checks all
+//! words, sets one value with its range checked. The tab, the CLI (`daichi config list|find|set`) and the checks all
 //! read knobs from here.
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -510,7 +510,7 @@ fn config_dir(project: &Project) -> PathBuf {
 /// Every config file, by id: the game's own `<id>.tuning.json` files, then the content folder's.
 #[must_use]
 pub fn load_all(project: &Project) -> Vec<ConfigFile> {
-    let owned = crate::content_files::list(project, mosim_project::content::ContentKind::Config);
+    let owned = crate::content_files::list(project, daichi_project::content::ContentKind::Config);
     let mut out: Vec<ConfigFile> = owned
         .iter()
         .map(|(id, rel)| {
@@ -704,7 +704,7 @@ pub fn prepare_set(project: &Project, full: &str, value: Value) -> Result<(Value
     ))
 }
 
-/// `mosim config set player.jump.height 480`: checks the range and writes the file. The watcher
+/// `daichi config set player.jump.height 480`: checks the range and writes the file. The watcher
 /// carries it to the tab and the running game.
 pub fn set(project: &Project, full: &str, value: Value) -> Result<SetOutcome> {
     let (json, outcome) = prepare_set(project, full, value)?;
@@ -825,7 +825,7 @@ pub fn score(knob: &Knob, file_name: &str, query: &str) -> u32 {
     total
 }
 
-/// `mosim config find <words>`: matching knobs, best first (row cells left out).
+/// `daichi config find <words>`: matching knobs, best first (row cells left out).
 #[must_use]
 pub fn find<'a>(files: &'a [ConfigFile], query: &str) -> Vec<(&'a ConfigFile, &'a Knob)> {
     let mut hits: Vec<(u32, &ConfigFile, &Knob)> = files
@@ -847,7 +847,7 @@ pub fn is_cell(knob: &Knob) -> bool {
         .any(|s| s.chars().all(|c| c.is_ascii_digit()))
 }
 
-/// One line for `mosim config list|find`: path, value, range, says.
+/// One line for `daichi config list|find`: path, value, range, says.
 #[must_use]
 pub fn line(knob: &Knob) -> String {
     let value = match &knob.value {
@@ -890,7 +890,7 @@ pub fn line(knob: &Knob) -> String {
 #[must_use]
 pub fn file_of(project: &Project, id: &str) -> String {
     use crate::content_files as files;
-    if let Some(rel) = files::find(project, mosim_project::content::ContentKind::Config, id) {
+    if let Some(rel) = files::find(project, daichi_project::content::ContentKind::Config, id) {
         return files::name(project, &rel);
     }
     let legacy = format!("config/{id}.json");
@@ -939,15 +939,15 @@ mod tests {
     fn set_checks_range_and_writes() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".mosim")).unwrap();
-        std::fs::create_dir_all(root.join(".mosim/content/config")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/content/config")).unwrap();
         std::fs::write(
-            root.join(".mosim/project.json"),
-            r#"{ "name": "T", "content": ".mosim/content" }"#,
+            root.join(".daichi/project.json"),
+            r#"{ "name": "T", "content": ".daichi/content" }"#,
         )
         .unwrap();
         std::fs::write(
-            root.join(".mosim/content/config/player.json"),
+            root.join(".daichi/content/config/player.json"),
             serde_json::to_string(&player()).unwrap(),
         )
         .unwrap();
@@ -969,7 +969,7 @@ mod tests {
 
         let file = &load_all(&project)[0];
         let json: Value =
-            fsutil::read_json(&root.join(".mosim/content/config/player.json")).unwrap();
+            fsutil::read_json(&root.join(".daichi/content/config/player.json")).unwrap();
         assert_eq!(
             preset_changes(file, &json, "Easy").unwrap(),
             [("/values/maxHp".to_owned(), json!(8))]

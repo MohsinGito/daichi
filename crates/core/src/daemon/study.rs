@@ -7,10 +7,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mosim_intake::sources::{self, Source};
-use mosim_intake::study::catalog::{Catalog, GamePage, ItemPage, ItemQuery};
-use mosim_intake::study::{self, StudyState};
-use mosim_project::Project;
+use daichi_intake::sources::{self, Source};
+use daichi_intake::study::catalog::{Catalog, GamePage, ItemPage, ItemQuery};
+use daichi_intake::study::{self, StudyState};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -104,7 +104,7 @@ fn catalog_of(handle: &ProjectHandle, project: &Project, id: &str) -> RpcResult<
 }
 
 impl Daemon {
-    /// Folders under `.mosim/reference/` changed: their games are found again, and Study shows
+    /// Folders under `.daichi/reference/` changed: their games are found again, and Study shows
     /// it once the changes settle.
     pub(crate) fn study_changed(self: &Arc<Self>, handle: &Arc<ProjectHandle>, ids: &[String]) {
         if ids.is_empty() {

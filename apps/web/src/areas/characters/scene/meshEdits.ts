@@ -1,4 +1,4 @@
-import type { BodyFile, BodyMesh, BodyPiece, Pt } from "@mosim/runtime/rig";
+import type { BodyFile, BodyMesh, BodyPiece, Pt } from "@daichi/runtime/rig";
 
 /**
  * Bendy pictures in Build (doc 19, meshes): the joints a piece bends with (`bones`), and its mesh

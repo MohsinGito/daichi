@@ -1,4 +1,4 @@
-import { type BodyFile, buildBody, CH, CHANNELS, Rig } from "@mosim/runtime/rig";
+import { type BodyFile, buildBody, CH, CHANNELS, Rig } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import { fromWorld, keepChildren, worldValues } from "./jointSpace";
 import type { KeyedChannel } from "./keying";

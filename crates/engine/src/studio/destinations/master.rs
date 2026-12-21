@@ -1,5 +1,5 @@
 //! The master file: the edit's own size and frame rate at twice YouTube's bit rates, sound left as
-//! mixed. For keeping, or for editing elsewhere. (H.264, not ProRes: Mosim only uses the video
+//! mixed. For keeping, or for editing elsewhere. (H.264, not ProRes: Daichi only uses the video
 //! chip's own encoders.)
 
 use super::{Bitrate, Destination, youtube_bitrates};

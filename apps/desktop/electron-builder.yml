@@ -1,7 +1,7 @@
 # https://www.electron.build/configuration
-appId: dev.mosim.app
-productName: Mosim
-copyright: Copyright © 2026 Mosim
+appId: dev.daichi.app
+productName: Daichi
+copyright: Copyright © 2026 Daichi
 directories:
   output: release
   buildResources: build
@@ -11,7 +11,7 @@ files:
   - package.json
 asar: true
 npmRebuild: false
-# Built web UI (apps/web/dist), served to the window from app://mosim/.
+# Built web UI (apps/web/dist), served to the window from app://daichi/.
 extraResources:
   - from: ../web/dist
     to: web
@@ -23,33 +23,33 @@ artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 publish:
   provider: github
   owner: MohsinGito
-  repo: mosim
+  repo: daichi
 
-# The Rust core is bundled per platform from `cargo build --release -p mosim-cli`.
+# The Rust core is bundled per platform from `cargo build --release -p daichi-cli`.
 mac:
   # The updater installs from the zip. The dmg is for first-time downloads.
   target: [dmg, zip]
   category: public.app-category.developer-tools
   extraResources:
-    - from: ../../target/release/mosim
-      to: bin/mosim
+    - from: ../../target/release/daichi
+      to: bin/daichi
 win:
   target: [nsis]
   extraResources:
-    - from: ../../target/release/mosim.exe
-      to: bin/mosim.exe
+    - from: ../../target/release/daichi.exe
+      to: bin/daichi.exe
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
 linux:
-  # Distinct from the `mosim` CLI binary (and from the scoped npm package name).
-  executableName: mosim-desktop
+  # Distinct from the `daichi` CLI binary (and from the scoped npm package name).
+  executableName: daichi-desktop
   # The .desktop file is named after desktopName (package.json), the id Electron gives its windows,
-  # so the dock matches the running window to it and shows the Mosim icon.
+  # so the dock matches the running window to it and shows the Daichi icon.
   syncDesktopName: true
   target: [AppImage, deb, rpm]
   category: Development
-  maintainer: Mosim <maintainers@mosim.dev>
+  maintainer: Daichi <maintainers@daichi.dev>
   extraResources:
-    - from: ../../target/release/mosim
-      to: bin/mosim
+    - from: ../../target/release/daichi
+      to: bin/daichi

@@ -15,7 +15,7 @@ import { allPath, parseRoute } from "./model";
 import { Lightbox } from "./parts";
 
 /** Study's open tabs, per project: each game opened from the home keeps a tab (key: its id). */
-const useStudyTabs = routeTabs("mosim.study.tabs");
+const useStudyTabs = routeTabs("daichi.study.tabs");
 
 /**
  * The Study area (route `study`, `docs/plans/study.md`): taking other games apart. Your games

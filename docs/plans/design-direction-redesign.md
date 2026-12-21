@@ -4,20 +4,20 @@ Status: steps 1–2 built · 2026-12-02 (approval is the board's `planned.json`,
 
 ## Why
 
-The user never opens Design or Directions: both feel too complex. Design is a fixed, Mosim-drawn "journey"
+The user never opens Design or Directions: both feel too complex. Design is a fixed, Daichi-drawn "journey"
 with about 100 clickable things on a normal board: hover tools on every item, approval per item and per panel,
 locks, re-approval states, two modes, and a pan/zoom bar with 9 controls. Directions puts one card behind three
 layers (poster tile, popup, doc page), keeps two texts per card, and has a raw token panel with 20 to 60
 inputs. The same look, feel, sound and words show in both tabs.
 
-There's also a deeper problem. The agent can't really show anything: it fills in data, and Mosim draws grey
+There's also a deeper problem. The agent can't really show anything: it fills in data, and Daichi draws grey
 wireframes and fixed cards from it. The plan and session boards already work the better way. The agent makes
 real mockups in the game's look, and the user points at any part of one to comment or taps a choice inside it.
 This plan moves Design and Directions onto that.
 
 Rules it follows: minimal UI (one row: name, plain tabs, one button); the agent does the work; no checks or
-gates on the agent's work (it has `mosim board status` and `board shot` to look at what it made); everything
-stays in `.mosim/`.
+gates on the agent's work (it has `daichi board status` and `board shot` to look at what it made); everything
+stays in `.daichi/`.
 
 ## What the user sees
 
@@ -60,7 +60,7 @@ press anything to pay for it.
 The header is one row: **Directions**, tabs **Look · Rules**, and one button, **Ask for a change** (opens the
 dock with the agent).
 
-- **Look** is one page, the game's look sheet (`.mosim/direction/mockup-kit.html`, the same kit every mockup
+- **Look** is one page, the game's look sheet (`.daichi/direction/mockup-kit.html`, the same kit every mockup
   starts from). It shows the colours, type, buttons and panels from the game's real art, a sample screen,
   sounds to play, a feel demo, and sample lines. It's an agent-made HTML page shown full size. The user clicks
   any part to comment, or taps choices inside it. The agent keeps it up to date.
@@ -78,20 +78,20 @@ Gone from the tab:
 ## Files
 
 ```
-.mosim/design/board/            the design board, same format as a plan board
+.daichi/design/board/            the design board, same format as a plan board
   items/<id>.json  mockups/  media/  sketches/  positions.json
   approved.json                 item id → hash when the user pressed "This is my game"
-.mosim/direction/<card>.md      unchanged (the cards every brief reads)
-.mosim/direction/full/<card>.md unchanged (agents read it; no longer shown)
-.mosim/direction/mockup-kit.html  the look sheet (already in the mockups skill)
+.daichi/direction/<card>.md      unchanged (the cards every brief reads)
+.daichi/direction/full/<card>.md unchanged (agents read it; no longer shown)
+.daichi/direction/mockup-kit.html  the look sheet (already in the mockups skill)
 ```
 
-`board::dir_of` gains the design board key (`design`). `mosim board status design`, `board shot design <item>`
+`board::dir_of` gains the design board key (`design`). `daichi board status design`, `board shot design <item>`
 and `board place` work as on any board.
 
 ## What must keep working
 
-- **Briefs** read `.mosim/direction/<card>.md` and goldens: unchanged.
+- **Briefs** read `.daichi/direction/<card>.md` and goldens: unchanged.
 - **Docs job**: `docs_task` reads the board's items (all of them, or what changed since `approved.json`)
   instead of approved sections. The skill says to name board items in the docs, as now.
 - **Retention's playtime mark** (`design/mark.rs`) reads it from the Pitch item now. It moves to the docs
@@ -105,7 +105,7 @@ and `board place` work as on any board.
 
 ## Old boards
 
-A game that already has a design board keeps its docs and Directions untouched. On first open, Mosim converts
+A game that already has a design board keeps its docs and Directions untouched. On first open, Daichi converts
 the old board once:
 
 - notes become notes
@@ -117,8 +117,8 @@ the old board once:
 
 - `sections/design/skill.md` is rewritten short: what the design board is for (the user sees the game before
   it's written), the core of a good one, then guides beside it: `board.md` (drawing the game) and `docs.md`
-  (writing the docs and Directions from the board). Board mechanics stay in `mosim-board`, and mockups in
-  `mosim-mockups`.
+  (writing the docs and Directions from the board). Board mechanics stay in `daichi-board`, and mockups in
+  `daichi-mockups`.
 - The per-turn design checks (`design/check.rs` feeding errors back) are removed.
 - The docs job also makes or updates the look sheet from the board's look, feel, sound and words.
 

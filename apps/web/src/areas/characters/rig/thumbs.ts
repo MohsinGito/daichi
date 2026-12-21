@@ -1,4 +1,4 @@
-import { type DrawCommand, drawBounds, RigRenderer } from "@mosim/runtime/rig";
+import { type DrawCommand, drawBounds, RigRenderer } from "@daichi/runtime/rig";
 
 /**
  * Still thumbnails for list tiles. One hidden WebGL canvas draws every tile in turn and hands
@@ -127,7 +127,7 @@ export function pictureOf(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-const DB = "mosim-thumbs";
+const DB = "daichi-thumbs";
 const STORE = "png";
 let db: Promise<IDBDatabase> | null = null;
 

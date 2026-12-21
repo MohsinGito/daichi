@@ -25,7 +25,7 @@ export const busyWord = (r: SessionRecord) =>
   r.section === "intake" && r.job === "play" ? "Playing" : "Drawing";
 
 /**
- * The agents a session started (`mosim art start` sets `spawnedBy`), and the ones those
+ * The agents a session started (`daichi art start` sets `spawnedBy`), and the ones those
  * started, oldest first. Removed ones are left out.
  */
 export function helpersOf(sessions: SessionRecord[], id: string): SessionRecord[] {
@@ -50,7 +50,7 @@ export interface HelperPicture {
 
 /**
  * The pictures each art helper made, in the order the helpers started: the images of the version
- * it draws (the newest for helpers started before Mosim kept that), as they land in the folder.
+ * it draws (the newest for helpers started before Daichi kept that), as they land in the folder.
  */
 export function helperPictures(helpers: SessionRecord[], arts: ArtRequest[]): HelperPicture[] {
   const out: HelperPicture[] = [];

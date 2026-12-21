@@ -1,6 +1,6 @@
 //! The game's docs (`docs/**/*.md`).
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -181,7 +181,7 @@ pub fn with_skins(project: &Project) -> Result<Vec<DocEntry>> {
 }
 
 fn walk(project: &Project, root: &std::path::Path, out: &mut Vec<DocEntry>) {
-    for path in mosim_project::fsutil::files_under(root, |_| false) {
+    for path in daichi_project::fsutil::files_under(root, |_| false) {
         if path.extension().is_none_or(|e| e != "md") {
             continue;
         }
@@ -191,7 +191,7 @@ fn walk(project: &Project, root: &std::path::Path, out: &mut Vec<DocEntry>) {
         let Some(rel) = project.relative(&path) else {
             continue;
         };
-        let id = mosim_project::fsutil::relative_slash(root, &path)
+        let id = daichi_project::fsutil::relative_slash(root, &path)
             .unwrap_or_default()
             .trim_end_matches(".md")
             .to_owned();
@@ -253,7 +253,7 @@ pub fn save_picture(project: &Project, doc: &str, name: &str, bytes: &[u8]) -> R
         n += 1;
         free = format!("{stem}-{n}.{ext}");
     }
-    mosim_project::fsutil::write_atomic(&dir.join(&free), bytes)?;
+    daichi_project::fsutil::write_atomic(&dir.join(&free), bytes)?;
     Ok(format!("{folder}/{free}"))
 }
 
@@ -389,7 +389,7 @@ pub fn decisions(project: &Project) -> Result<Vec<Decision>> {
     if !path.is_file() {
         return Ok(Vec::new());
     }
-    Ok(parse_decisions(&mosim_project::fsutil::read_to_string(
+    Ok(parse_decisions(&daichi_project::fsutil::read_to_string(
         &path,
     )?))
 }
@@ -456,7 +456,7 @@ mod tests {
     fn pictures_go_beside_their_doc_under_free_names() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let save = |doc: &str, name: &str| save_picture(&project, doc, name, b"png");
         assert_eq!(
@@ -477,6 +477,6 @@ mod tests {
                 .is_file()
         );
         assert!(save("docs/brief.md", "notes.txt").is_err());
-        assert!(save(".mosim/x.md", "a.png").is_err());
+        assert!(save(".daichi/x.md", "a.png").is_err());
     }
 }

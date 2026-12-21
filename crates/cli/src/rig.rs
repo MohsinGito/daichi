@@ -1,4 +1,4 @@
-//! `mosim rig …` (doc 27): the rig kit. Image tools that turn one painting into pieces, joints and
+//! `daichi rig …` (doc 27): the rig kit. Image tools that turn one painting into pieces, joints and
 //! moves: cut along the art's lines, stack the pieces, build the rig, film a move at 1:1 and look
 //! at close-ups that follow each part. The kit runs in the research venv; its work lives in the
 //! character's `rig/` folder.
@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::anim_tool;
-use mosim_engine::rig::kit;
+use daichi_engine::anim_tool;
+use daichi_engine::rig::kit;
 use serde_json::{Value, json};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
@@ -45,7 +45,7 @@ pub enum RigCommand {
     /// scene as it is now (and it stays), unless `cut`/`compose` made pieces after it (then the
     /// scene is made again from those). `rig/spine/xray.png` shows the joints.
     Build { character: String },
-    /// Every frame of a move at 1:1 with Mosim's renderer (`rig/film/<move>/`), plus an mp4 and a
+    /// Every frame of a move at 1:1 with Daichi's renderer (`rig/film/<move>/`), plus an mp4 and a
     /// small gif when ffmpeg is installed.
     Film { character: String, r#move: String },
     /// 1:1 close-ups of a filmed move that follow each part: rest | frame a | frame b
@@ -95,7 +95,7 @@ fn say(args: &ProjectArgs, text: &str, extra: Value) -> Result<()> {
 }
 
 /// Builds the rig from the plan, then turns it into the character's files.
-fn build(args: &ProjectArgs, project: &mosim_project::Project, character: &str) -> Result<()> {
+fn build(args: &ProjectArgs, project: &daichi_project::Project, character: &str) -> Result<()> {
     let dir = kit::character_dir(project, character)?;
     // The newest pictures win: the scene as it is now, unless the kit's pieces were made after it.
     let rig = dir.join("rig");
@@ -164,7 +164,7 @@ fn build(args: &ProjectArgs, project: &mosim_project::Project, character: &str) 
     }
     writeln!(
         out,
-        "next: mosim anim lint {character}, then mosim rig film {character} <move>"
+        "next: daichi anim lint {character}, then daichi rig film {character} <move>"
     )?;
     say(args, &out, json!({ "import": made }))
 }
@@ -184,7 +184,11 @@ fn newest(path: &Path) -> Option<std::time::SystemTime> {
 /// Each plan leg (`{"name": "flt", "ik": ["fla", "flb"]}`) becomes a handle on its foot (the joint under
 /// `flb` that keeps its own turn, else `flb`'s first child). Not pinned: keyed legs play as keyed, and a
 /// pose that wants the foot planted says `"pin": true`.
-fn plan_feet(project: &mosim_project::Project, character: &str, dir: &Path) -> Result<Vec<String>> {
+fn plan_feet(
+    project: &daichi_project::Project,
+    character: &str,
+    dir: &Path,
+) -> Result<Vec<String>> {
     let Ok(text) = std::fs::read_to_string(dir.join("rig").join("plan.json")) else {
         return Ok(Vec::new());
     };
@@ -219,12 +223,12 @@ fn plan_feet(project: &mosim_project::Project, character: &str, dir: &Path) -> R
             ));
             continue;
         };
-        let spec = mosim_engine::anim_build::HandleSpec {
+        let spec = daichi_engine::anim_build::HandleSpec {
             joint: foot.clone(),
             chain: vec![thigh.to_owned(), shin.to_owned()],
             ..Default::default()
         };
-        mosim_engine::anim_build::add_handle(project, character, &handle, &spec)?;
+        daichi_engine::anim_build::add_handle(project, character, &handle, &spec)?;
         out.push(format!(
             "  foot handle {handle} on {foot} (bends {thigh}, {shin}), free until a pose pins it"
         ));
@@ -245,7 +249,7 @@ fn ffmpeg(input: &Path, filters: &[&str], out: &Path) -> bool {
 /// Films a move at 1:1, plus an mp4 and a small gif when ffmpeg is here.
 fn film(
     args: &ProjectArgs,
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     character: &str,
     name: &str,
 ) -> Result<()> {
@@ -277,7 +281,7 @@ fn film(
             writeln!(out, "rig/film/{name}.gif (small)")?;
         }
     }
-    writeln!(out, "next: mosim rig audit {character} {name}")?;
+    writeln!(out, "next: daichi rig audit {character} {name}")?;
     say(args, &out, json!({ "film": r }))
 }
 

@@ -4,11 +4,11 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mosim_build::run::{self, Hooks};
-use mosim_build::target::{self, PlatformId};
-use mosim_build::{BuildStatus, Profile};
-use mosim_project::Project;
-use mosim_project::init::{InitOptions, init};
+use daichi_build::run::{self, Hooks};
+use daichi_build::target::{self, PlatformId};
+use daichi_build::{BuildStatus, Profile};
+use daichi_project::Project;
+use daichi_project::init::{InitOptions, init};
 
 fn project() -> (tempfile::TempDir, Project) {
     let dir = tempfile::tempdir().unwrap();
@@ -23,7 +23,11 @@ fn project() -> (tempfile::TempDir, Project) {
     (dir, project)
 }
 
-fn build(project: &Project, id: &str, profile: Profile) -> (mosim_build::BuildRecord, Vec<String>) {
+fn build(
+    project: &Project,
+    id: &str,
+    profile: Profile,
+) -> (daichi_build::BuildRecord, Vec<String>) {
     let mut lines = Vec::new();
     let cancelled = AtomicBool::new(false);
     let record = {

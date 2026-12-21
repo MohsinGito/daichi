@@ -45,7 +45,7 @@ describe("dragOf", () => {
 
 describe("searchOf", () => {
   it("finds words in an id", () => {
-    expect(searchOf(".mosim/reference/p/shots/01 intro.png")).toBe("01 intro.png");
+    expect(searchOf(".daichi/reference/p/shots/01 intro.png")).toBe("01 intro.png");
     expect(searchOf("character:Bob the Great#2")).toBe("Bob the Great");
     expect(searchOf("table:p/TbHat")).toBe("TbHat");
     expect(searchOf("timing:p/video:jump")).toBe("video:jump");

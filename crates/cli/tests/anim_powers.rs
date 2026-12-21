@@ -5,11 +5,11 @@
 use std::path::Path;
 use std::process::Command;
 
-use mosim_project::init::{InitOptions, init};
+use daichi_project::init::{InitOptions, init};
 use serde_json::{Value, json};
 
-fn mosim(root: &Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_mosim"))
+fn daichi(root: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_daichi"))
         .args(args)
         .arg("--project")
         .arg(root)
@@ -58,9 +58,9 @@ fn every_building_power_reaches_the_shipped_rig() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let project = init(root, InitOptions::default()).unwrap();
-    mosim_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
+    daichi_engine::anim::create(&project, "wren", "blob", Some("Wren"), None).unwrap();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let character = root.join(".mosim/characters/wren");
+    let character = root.join(".daichi/characters/wren");
     copy_dir(&fixtures.join("wren"), &character);
     std::fs::create_dir_all(character.join("moves")).unwrap();
 
@@ -70,11 +70,11 @@ fn every_building_power_reaches_the_shipped_rig() {
         serde_json::from_str(&std::fs::read_to_string(&body_path).unwrap()).unwrap();
     body["pieces"][0].as_object_mut().unwrap().remove("mesh");
     std::fs::write(&body_path, serde_json::to_string_pretty(&body).unwrap()).unwrap();
-    let (_, out) = mosim(root, &["anim", "lint", "wren"]);
+    let (_, out) = daichi(root, &["anim", "lint", "wren"]);
     assert!(out.contains("bendy piece without mesh: body"), "{out}");
 
     let ok = |args: &[&str]| {
-        let (ok, out) = mosim(root, args);
+        let (ok, out) = daichi(root, args);
         assert!(ok, "{args:?}: {out}");
         out
     };
@@ -128,7 +128,7 @@ fn every_building_power_reaches_the_shipped_rig() {
     ]);
     assert!(out.contains("spine.1, spine.2, spine.3"), "{out}");
     // A handle whose chain isn't the joint's parents is reported.
-    let (ok_bad, out) = mosim(
+    let (ok_bad, out) = daichi(
         root,
         &[
             "anim", "handle", "wren", "add", "bad", "--joint", "head", "--chain", "hip",
@@ -138,7 +138,7 @@ fn every_building_power_reaches_the_shipped_rig() {
         !ok_bad && out.contains("hip is not the parent of head"),
         "{out}"
     );
-    mosim(root, &["anim", "handle", "wren", "remove", "bad"]);
+    daichi(root, &["anim", "handle", "wren", "remove", "bad"]);
 
     // The body gets its mesh (the bake remeshes bendy pieces), then a shape key on it.
     write_move(
@@ -186,7 +186,7 @@ fn every_building_power_reaches_the_shipped_rig() {
         &json!({ "name": "broken", "kind": "sideways" }),
     );
 
-    let (_, out) = mosim(root, &["anim", "bake", "wren"]);
+    let (_, out) = daichi(root, &["anim", "bake", "wren"]);
     assert!(
         out.contains("failed broken: not baked, the file doesn't match the move schema"),
         "{out}"
@@ -235,12 +235,12 @@ fn every_building_power_reaches_the_shipped_rig() {
     // The x-ray draws over the render.
     let out = ok(&["show", "move:wren/hop", "--sheet", "--xray"]);
     assert!(
-        out.starts_with(".mosim/local/show/move-wren-hop/strip.png"),
+        out.starts_with(".daichi/local/show/move-wren-hop/strip.png"),
         "{out}"
     );
-    let sheet = root.join(".mosim/local/show/move-wren-hop/strip.png");
+    let sheet = root.join(".daichi/local/show/move-wren-hop/strip.png");
     assert!(std::fs::read(&sheet).unwrap().starts_with(b"\x89PNG"));
-    if let Ok(keep) = std::env::var("MOSIM_KEEP_RENDER") {
+    if let Ok(keep) = std::env::var("DAICHI_KEEP_RENDER") {
         std::fs::copy(sheet, keep).unwrap();
     }
 }

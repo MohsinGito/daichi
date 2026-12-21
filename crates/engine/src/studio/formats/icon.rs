@@ -4,7 +4,7 @@
 //! 512×512 32-bit PNG up to 1024 KB. Web app icons 192×192 and 512×512
 //! (web.dev/articles/add-manifest), Apple touch icon 180×180 (Safari web content guide). Steam
 //! (partner.steamgames.com/doc/store/assets/libraryassets): library logo 1280×720, see-through
-//! PNG. The favicon size is Mosim's own choice (a common one).
+//! PNG. The favicon size is Daichi's own choice (a common one).
 
 use serde_json::json;
 

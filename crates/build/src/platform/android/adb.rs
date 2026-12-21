@@ -109,7 +109,7 @@ fn info(dev: &AdbDevice) -> Info {
     found
 }
 
-/// Emulators being booted by Mosim: AVD name → when.
+/// Emulators being booted by Daichi: AVD name → when.
 static BOOTING: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
 
 fn kind_of(serial: &str) -> DeviceKind {
@@ -210,7 +210,7 @@ fn avd_os(avd: &str) -> Option<String> {
         .map(|v| format!("Android {v}"))
 }
 
-/// Starts an emulator in the background (it outlives Mosim, like one started by hand).
+/// Starts an emulator in the background (it outlives Daichi, like one started by hand).
 pub fn boot(sdk: &Sdk, avd: &str) -> Result<()> {
     let emulator = sdk.emulator();
     if !emulator.is_file() {
@@ -575,7 +575,7 @@ pub fn action(ctx: &ActionCtx<'_>, action: DeviceAction) -> Result<ActionOutcome
     }
 }
 
-const RECORDING: &str = "/sdcard/mosim-recording.mp4";
+const RECORDING: &str = "/sdcard/daichi-recording.mp4";
 
 /// A tap, swipe or typing on the phone (`adb shell input`), in screen pixels.
 pub fn input(device: &Device, input: &Input) -> Result<()> {

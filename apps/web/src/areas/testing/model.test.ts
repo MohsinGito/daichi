@@ -24,7 +24,7 @@ import {
 
 const test = (id: string, over: Partial<TestCase> = {}): TestCase => ({
   id,
-  file: `.mosim/tests/r/tests/${id}.md`,
+  file: `.daichi/tests/r/tests/${id}.md`,
   title: id,
   goal: "",
   text: "",
@@ -44,7 +44,7 @@ const found = (id: string, testId: string, over: Partial<Found> = {}): Found => 
 
 const fix = (id: string, over: Partial<Fix> = {}): Fix => ({
   id,
-  file: `.mosim/tests/r/fixes/${id}.md`,
+  file: `.daichi/tests/r/fixes/${id}.md`,
   title: id,
   text: "",
   ...over,

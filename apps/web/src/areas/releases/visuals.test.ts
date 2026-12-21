@@ -4,7 +4,7 @@ import type { Task } from "@/generated/Task";
 import { planStory, subPlan, taskVisuals, writtenParts } from "./visuals";
 
 const board = {
-  dir: ".mosim/releases/v0-2/plan",
+  dir: ".daichi/releases/v0-2/plan",
   items: [
     { id: "dialogue", type: "mockup", src: "mockups/dialogue.html", shows: "ui:dialogue" },
     { id: "idea", type: "note", text: "later" },
@@ -15,7 +15,7 @@ const task = (patch: Partial<Task>): Task =>
   ({ from: [], touches: [], checklist: [], status: "todo", ...patch }) as unknown as Task;
 const items = [
   { text: "Dialogue screen", doneWhen: "`ui:dialogue` renders `default`", done: false },
-  { text: "Lint clean", doneWhen: "`mosim check --gate` passes", done: false },
+  { text: "Lint clean", doneWhen: "`daichi check --gate` passes", done: false },
 ];
 
 describe("task pictures", () => {

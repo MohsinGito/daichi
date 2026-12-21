@@ -7,7 +7,7 @@ import type { StoreInfo } from "./StoreInfo";
  */
 export type PlatformInfo = { id: PlatformId, label: string, 
 /**
- * Mosim can build it now.
+ * Daichi can build it now.
  */
 available: boolean, 
 /**

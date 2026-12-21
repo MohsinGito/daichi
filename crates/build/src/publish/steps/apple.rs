@@ -181,7 +181,7 @@ impl PublishStep for AppStoreUpload {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         t: &Target,
         _args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -224,7 +224,7 @@ impl PublishStep for AppStoreUpload {
         };
         let s = session(ctx)?;
         // altool reads the key from a folder; it lives there only while altool runs.
-        let keys = std::env::temp_dir().join(format!("mosim-asc-{}", crate::run::stamp_nanos()));
+        let keys = std::env::temp_dir().join(format!("daichi-asc-{}", crate::run::stamp_nanos()));
         std::fs::create_dir_all(&keys).map_err(|e| Error::io(keys.display().to_string(), e))?;
         let key_file = keys.join(format!("AuthKey_{}.p8", s.key_id));
         let written = std::fs::write(&key_file, &s.key);
@@ -294,7 +294,7 @@ impl PublishStep for TestFlightGroups {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         _t: &Target,
         args: &Map<String, Value>,
     ) -> Vec<String> {
@@ -515,7 +515,7 @@ impl PublishStep for SubmitReview {
     }
 }
 
-/// `macos.notarize`: the build notarized and stapled (Mosim's macOS builds already do this when
+/// `macos.notarize`: the build notarized and stapled (Daichi's macOS builds already do this when
 /// a notary profile is set; this checks it, and does it for a build that wasn't).
 pub struct Notarize;
 
@@ -531,7 +531,7 @@ impl PublishStep for Notarize {
     }
     fn check(
         &self,
-        _p: &mosim_project::Project,
+        _p: &daichi_project::Project,
         t: &Target,
         _args: &Map<String, Value>,
     ) -> Vec<String> {

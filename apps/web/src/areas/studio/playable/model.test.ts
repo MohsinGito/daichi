@@ -83,7 +83,7 @@ describe("playable document", () => {
   it("reads a network's file checks and asks to shrink with the measured parts", () => {
     const file = {
       network: "meta",
-      path: ".mosim/studio/coin-run/out/coin-run-meta.html",
+      path: ".daichi/studio/coin-run/out/coin-run-meta.html",
       bytes: 2.2 * 1024 * 1024,
       files: 1,
       parts: { pictures: 1024 * 1024, sound: 512 * 1024, video: 0, fonts: 0, code: 300 * 1024 },

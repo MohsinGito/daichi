@@ -1,6 +1,6 @@
 //! The v0.1 mark (doc 24): one or two numbers the first release should hit, set in the brief doc,
 //! each with its source. After v0.1 ships, Retention (doc 22) shows what was measured next to it.
-//! Mosim only shows a miss; what to do about it is the user's call.
+//! Daichi only shows a miss; what to do about it is the user's call.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -292,7 +292,7 @@ pub fn parse_mark(text: &str) -> Vec<MarkLine> {
 /// and whether it shipped. `None` when the brief sets no mark.
 #[must_use]
 pub fn project_report(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     traces: &[PlayerTrace],
 ) -> Option<MarkReport> {
     let text = std::fs::read_to_string(project.docs_dir().join("brief.md")).ok()?;

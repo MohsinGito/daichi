@@ -1,15 +1,15 @@
-//! The schema check: content files and Mosim's own JSON against their schemas. A file that cannot
+//! The schema check: content files and Daichi's own JSON against their schemas. A file that cannot
 //! be read is an error; everything else about its shape is a note.
 
-use mosim_project::content::{
+use daichi_project::content::{
     ContentFile, ContentKind, classify_content, classify_owned, is_valid_id,
 };
-use mosim_project::{Project, fsutil, schema};
+use daichi_project::{Project, fsutil, schema};
 use serde_json::Value;
 
 use super::{Issue, Severity};
 
-/// A note about the file's shape: Mosim reads what it can, so it never blocks.
+/// A note about the file's shape: Daichi reads what it can, so it never blocks.
 fn issue(code: &str, message: String, path: &str) -> Issue {
     Issue {
         severity: Severity::Warning,
@@ -20,7 +20,7 @@ fn issue(code: &str, message: String, path: &str) -> Issue {
     }
 }
 
-/// A file Mosim cannot read at all: the one real error here.
+/// A file Daichi cannot read at all: the one real error here.
 fn broken(code: &str, message: String, path: &str) -> Issue {
     Issue {
         severity: Severity::Error,
@@ -28,7 +28,7 @@ fn broken(code: &str, message: String, path: &str) -> Issue {
     }
 }
 
-/// Validates one project-relative file. Files Mosim has no schema for yield nothing.
+/// Validates one project-relative file. Files Daichi has no schema for yield nothing.
 #[must_use]
 pub fn check_file(project: &Project, rel: &str) -> Vec<Issue> {
     let content_prefix = format!("{}/", project.config.content);
@@ -55,9 +55,9 @@ pub fn check_file(project: &Project, rel: &str) -> Vec<Issue> {
         return check_owned(project, rel, &file);
     } else {
         match rel {
-            ".mosim/project.json" => ("project", None),
-            ".mosim/direction/goldens.json" => ("goldens", None),
-            ".mosim/roadmap.json" => ("roadmap", None),
+            ".daichi/project.json" => ("project", None),
+            ".daichi/direction/goldens.json" => ("goldens", None),
+            ".daichi/roadmap.json" => ("roadmap", None),
             _ if is_target_file(rel) => {
                 let id = rel
                     .rsplit('/')
@@ -78,7 +78,7 @@ pub fn check_file(project: &Project, rel: &str) -> Vec<Issue> {
                 return check_move(project, rel, name.as_deref().unwrap_or(""));
             }
             _ if is_publish_file(rel) => ("build-publish", None),
-            _ if rel.starts_with(".mosim/sections/") && rel.ends_with("/section.json") => {
+            _ if rel.starts_with(".daichi/sections/") && rel.ends_with("/section.json") => {
                 return check_section(project, rel);
             }
             _ if is_view_file(rel) => return check_view(project, rel),
@@ -211,9 +211,9 @@ fn check_csv(project: &Project, rel: &str, curve: bool) -> Vec<Issue> {
     issues
 }
 
-/// `.mosim/sections/<section>/views/<id>.json`.
+/// `.daichi/sections/<section>/views/<id>.json`.
 fn is_view_file(rel: &str) -> bool {
-    rel.strip_prefix(".mosim/sections/")
+    rel.strip_prefix(".daichi/sections/")
         .and_then(|r| r.split_once("/views/"))
         .is_some_and(|(section, file)| {
             !section.contains('/')
@@ -244,7 +244,7 @@ fn check_section(project: &Project, rel: &str) -> Vec<Issue> {
         }
     }
     let folder = rel
-        .trim_start_matches(".mosim/sections/")
+        .trim_start_matches(".daichi/sections/")
         .trim_end_matches("/section.json");
     if !id.is_empty() && id != folder {
         issues.push(issue(
@@ -268,7 +268,7 @@ fn check_view(project: &Project, rel: &str) -> Vec<Issue> {
         return schema_issues(errors, rel);
     }
     let section_id = rel
-        .trim_start_matches(".mosim/sections/")
+        .trim_start_matches(".daichi/sections/")
         .split('/')
         .next()
         .unwrap_or_default();
@@ -328,7 +328,7 @@ fn check_ops(project: &Project, rel: &str, id: &str) -> Vec<Issue> {
             ..issue(
                 "ops.no-schema",
                 format!(
-                    "add {id}.schema.json beside it so Mosim can check it and edit it as a form"
+                    "add {id}.schema.json beside it so Daichi can check it and edit it as a form"
                 ),
                 rel,
             )
@@ -368,18 +368,18 @@ fn id_issues(id: &str, value: &Value, rel: &str) -> Vec<Issue> {
     issues
 }
 
-/// Validates every file Mosim has a schema for.
+/// Validates every file Daichi has a schema for.
 #[must_use]
 pub fn check_project(project: &Project) -> Vec<Issue> {
     let mut files = vec![
-        ".mosim/project.json".to_owned(),
-        ".mosim/direction/goldens.json".to_owned(),
-        ".mosim/roadmap.json".to_owned(),
+        ".daichi/project.json".to_owned(),
+        ".daichi/direction/goldens.json".to_owned(),
+        ".daichi/roadmap.json".to_owned(),
     ];
     collect_json(project, &project.content_dir(), &mut files);
-    files.extend(mosim_index::owned_content(
+    files.extend(daichi_index::owned_content(
         project.root(),
-        &mosim_index::ScanConfig {
+        &daichi_index::ScanConfig {
             content: project.config.content.clone(),
         },
     ));
@@ -403,10 +403,10 @@ pub fn check_project(project: &Project) -> Vec<Issue> {
         .collect()
 }
 
-/// Which character file a path is (doc 19): `.mosim/characters/<id>/character.json`,
+/// Which character file a path is (doc 19): `.daichi/characters/<id>/character.json`,
 /// `body.json` or `moves/<name>.move.json`.
 fn character_file(rel: &str) -> Option<&'static str> {
-    let rest = rel.strip_prefix(".mosim/characters/")?;
+    let rest = rel.strip_prefix(".daichi/characters/")?;
     let (id, file) = rest.split_once('/')?;
     if id.is_empty() {
         return None;
@@ -443,9 +443,9 @@ fn check_move(project: &Project, rel: &str, name: &str) -> Vec<Issue> {
     issues
 }
 
-/// `.mosim/build/store/<target>/<locale>.json` (doc 16, store listings).
+/// `.daichi/build/store/<target>/<locale>.json` (doc 16, store listings).
 fn is_listing_file(rel: &str) -> bool {
-    rel.strip_prefix(".mosim/build/store/")
+    rel.strip_prefix(".daichi/build/store/")
         .and_then(|r| r.split_once('/'))
         .is_some_and(|(_, f)| {
             !f.contains('/')
@@ -455,15 +455,15 @@ fn is_listing_file(rel: &str) -> bool {
         })
 }
 
-/// `.mosim/build/publish/<target>.publish.json` (doc 16, Publish).
+/// `.daichi/build/publish/<target>.publish.json` (doc 16, Publish).
 fn is_publish_file(rel: &str) -> bool {
-    rel.strip_prefix(".mosim/build/publish/")
+    rel.strip_prefix(".daichi/build/publish/")
         .is_some_and(|f| !f.contains('/') && f.ends_with(".publish.json"))
 }
 
-/// `.mosim/build/targets/<id>.target.json` (doc 16).
+/// `.daichi/build/targets/<id>.target.json` (doc 16).
 fn is_target_file(rel: &str) -> bool {
-    rel.strip_prefix(".mosim/build/targets/")
+    rel.strip_prefix(".daichi/build/targets/")
         .is_some_and(|f| !f.contains('/') && f.ends_with(".target.json"))
 }
 
@@ -492,17 +492,17 @@ mod tests {
     fn curves_go_up_and_hold_numbers() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".mosim")).unwrap();
-        std::fs::create_dir_all(root.join(".mosim/content/economy/curves")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/content/economy/curves")).unwrap();
         std::fs::write(
-            root.join(".mosim/project.json"),
-            r#"{ "name": "T", "content": ".mosim/content" }"#,
+            root.join(".daichi/project.json"),
+            r#"{ "name": "T", "content": ".daichi/content" }"#,
         )
         .unwrap();
         let project = Project::open(root).unwrap();
         let curve = |text: &str| {
-            std::fs::write(root.join(".mosim/content/economy/curves/xp.csv"), text).unwrap();
-            check_file(&project, ".mosim/content/economy/curves/xp.csv")
+            std::fs::write(root.join(".daichi/content/economy/curves/xp.csv"), text).unwrap();
+            check_file(&project, ".daichi/content/economy/curves/xp.csv")
                 .into_iter()
                 .map(|i| i.message)
                 .collect::<Vec<_>>()

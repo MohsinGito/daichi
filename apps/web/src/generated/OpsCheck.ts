@@ -2,7 +2,7 @@
 import type { FnCheck } from "./FnCheck";
 
 /**
- * `mosim ops check` for one section.
+ * `daichi ops check` for one section.
  */
 export type OpsCheck = { section: string, adapter: string, 
 /**

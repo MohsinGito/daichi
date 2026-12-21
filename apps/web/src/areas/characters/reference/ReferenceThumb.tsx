@@ -1,4 +1,4 @@
-import { applyClip, drawList, fromSpineJson, parseAtlas, Rig } from "@mosim/runtime/rig";
+import { applyClip, drawList, fromSpineJson, parseAtlas, Rig } from "@daichi/runtime/rig";
 import { useProjectId } from "@/data/project";
 import type { ReferenceRig } from "@/generated/ReferenceRig";
 import { fileUrl } from "@/lib/core";

@@ -10,7 +10,7 @@ import { type Open, useComments } from "./store";
 /** A session's terminal (`s-<id>`). */
 const ptyOf = (session: string) => `s-${session}`;
 
-/** What a comment is about, for Mosim to word for the agent. */
+/** What a comment is about, for Daichi to word for the agent. */
 function about(c: Pick<Comment, "text" | "surface" | "resolved" | "ref">): CommentAbout {
   return {
     words: c.text,
@@ -113,7 +113,7 @@ export async function removeComment(id: string): Promise<void> {
 }
 
 /**
- * Keeps Mosim's comments and the prompts the same (doc 32): a comment whose message went
+ * Keeps Daichi's comments and the prompts the same (doc 32): a comment whose message went
  * (the session's prompt count grew; its turns, for a CLI with no prompt hook) is done; one whose tag was deleted at a waiting prompt is
  * dropped. Run each time the sessions change, and every so often for the screens.
  */

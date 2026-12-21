@@ -1,5 +1,5 @@
 /**
- * What `mosim show move:…` and `mosim anim pose|lint|bake` need from the player (doc 19, Agent), on a character
+ * What `daichi show move:…` and `daichi anim pose|lint|bake` need from the player (doc 19, Agent), on a character
  * already read into memory: pictures, poses, bakes, and the baked facts the Rust move checks
  * judge. The node entry (`src/anim/main.ts`) reads the files; the core runs it.
  */

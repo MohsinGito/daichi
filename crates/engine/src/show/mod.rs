@@ -2,7 +2,7 @@
 //! `scenario:fight.win`, `moment:fight.hit`, `move:hero/slash`, `board:v0-3/pic-1`,
 //! `clip:<file>`) and, when wanted, times; it always gives back a picture (one frame, or a strip of
 //! frames with their times), the single frames, and the numbers read from the running game. The
-//! files land in `.mosim/local/show/<what>/`. Agents (`mosim show`) and Mosim's own screens
+//! files land in `.daichi/local/show/<what>/`. Agents (`daichi show`) and Daichi's own screens
 //! (`show.render`) get the same files. Devices are shown by the caller (their platform plugin lives
 //! above the engine) and handed to [`single`].
 
@@ -13,8 +13,8 @@ mod strip;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::content::{ContentKind, ContentRef, RefKind};
-use mosim_project::{Device, Project, fsutil};
+use daichi_project::content::{ContentKind, ContentRef, RefKind};
+use daichi_project::{Device, Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -30,13 +30,13 @@ const SCENARIO_AT: f64 = 1.5;
 const MOMENT_WAIT_MS: u64 = 10_000;
 
 /// What to show and when.
-#[allow(clippy::struct_excessive_bools)] // one per `mosim show` flag
+#[allow(clippy::struct_excessive_bools)] // one per `daichi show` flag
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(export)]
 pub struct ShowRequest {
     /// `ui:shop`, `actor:chest`, `scene:frost-1`, `scenario:fight.win`, `moment:fight.hit`,
-    /// `move:hero/slash`, `board:v0-3/pic-1`, `clip:.mosim/reference/video/run.mp4`.
+    /// `move:hero/slash`, `board:v0-3/pic-1`, `clip:.daichi/reference/video/run.mp4`.
     pub what: String,
     /// A screen's sample state.
     #[ts(optional)]
@@ -126,7 +126,7 @@ pub fn render(project: &Project, req: &ShowRequest) -> Result<Shown> {
         "clip" => clip_only(project, req, &dir, rest)?,
         "device" => {
             return Err(Error::Invalid(
-                "devices are shown with `mosim show device:<id>`".to_owned(),
+                "devices are shown with `daichi show device:<id>`".to_owned(),
             ));
         }
         other => {
@@ -144,7 +144,7 @@ pub fn render(project: &Project, req: &ShowRequest) -> Result<Shown> {
 pub fn single(project: &Project, what: &str, file: &Path) -> Result<Shown> {
     let dir = out_dir(project, what)?;
     let out = dir.join("frame.png");
-    std::fs::copy(file, &out).map_err(|e| mosim_project::Error::io(&out, e))?;
+    std::fs::copy(file, &out).map_err(|e| daichi_project::Error::io(&out, e))?;
     let mut shown = Shown {
         what: what.to_owned(),
         frames: vec![ShownFrame {
@@ -157,7 +157,7 @@ pub fn single(project: &Project, what: &str, file: &Path) -> Result<Shown> {
     Ok(shown)
 }
 
-/// `.mosim/local/show/`: one folder per thing shown.
+/// `.daichi/local/show/`: one folder per thing shown.
 fn shown_dir(project: &Project) -> PathBuf {
     project.local_dir().join("show")
 }
@@ -186,7 +186,7 @@ fn out_dir(project: &Project, what: &str) -> Result<PathBuf> {
         .collect::<String>();
     let dir = shown_dir(project).join(name);
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     Ok(dir)
 }
 
@@ -284,14 +284,14 @@ pub fn stage_page(base: &str, r: &str, device: &Device, out: &Path) -> Result<Pa
 pub fn stage_query(r: &ContentRef, device: &Device) -> Result<String> {
     let q = match r.kind {
         RefKind::Ui => {
-            let mut q = format!("mosim=layout&id={}", encode(&r.id));
+            let mut q = format!("daichi=layout&id={}", encode(&r.id));
             if let Some(s) = &r.state {
                 let _ = write!(q, "&state={}", encode(s));
             }
             q
         }
-        RefKind::Actor | RefKind::Component => format!("mosim=actor&id={}", encode(&r.id)),
-        RefKind::Scene => format!("mosim=scene&scene={}", encode(&r.id)),
+        RefKind::Actor | RefKind::Component => format!("daichi=actor&id={}", encode(&r.id)),
+        RefKind::Scene => format!("daichi=scene&scene={}", encode(&r.id)),
         other => return Err(Error::Invalid(format!("{other} refs can't be staged"))),
     };
     let safe = if device.safe.iter().any(|v| *v > 0.0) {
@@ -327,12 +327,12 @@ fn game(
     let mut page = page_for(&device);
     page.url = capture::game_url(
         &base,
-        &format!("mosimCheck=1&device={}", encode(&device.id)),
+        &format!("daichiCheck=1&device={}", encode(&device.id)),
     );
-    page.ready = Some("globalThis.__mosimCheck?.ready() === true".to_owned());
+    page.ready = Some("globalThis.__daichiCheck?.ready() === true".to_owned());
     page.ready_ms = 30_000;
     let input = serde_json::json!({ "scenario": scenario, "ms": 600_000 });
-    page.start = Some(format!("globalThis.__mosimCheck.start({input})"));
+    page.start = Some(format!("globalThis.__daichiCheck.start({input})"));
     let times = match moment {
         Some((_, ms)) => times(req, Some(ms / 1000.0))?,
         None => times(req, None)?,
@@ -347,7 +347,7 @@ fn game(
     let mut shown = shoot(project, page, Some(device.id)).map_err(|e| match moment {
         Some((id, _)) if e.to_string().contains("didn't report") => Error::Invalid(format!(
             "{e}. A game that plays its moments with its own code doesn't report them: \
-             show scenario:{scenario} --from <s> --to <s> instead, or play it with mosim.moment(\"{id}\")"
+             show scenario:{scenario} --from <s> --to <s> instead, or play it with daichi.moment(\"{id}\")"
         )),
         _ => e,
     })?;
@@ -391,7 +391,7 @@ fn shoot(project: &Project, page: Page, device: Option<String>) -> Result<Shown>
             .collect(),
     };
     let timed = !got.frames.is_empty();
-    let unit = if project.config.engine == mosim_project::Engine::Three {
+    let unit = if project.config.engine == daichi_project::Engine::Three {
         "units"
     } else {
         "px"
@@ -522,7 +522,7 @@ fn graph(
     let vs = match req.vs.as_deref() {
         Some(v) => Some(v.split_once('/').ok_or_else(|| {
             Error::Invalid(format!(
-                "--vs {v}: say <character>/<move> (`mosim anim demos <id> --add` brings a demo in)"
+                "--vs {v}: say <character>/<move> (`daichi anim demos <id> --add` brings a demo in)"
             ))
         })?),
         None => None,
@@ -567,7 +567,7 @@ fn board_item(project: &Project, dir: &Path, rest: &str) -> Result<Shown> {
     let (file, size) = crate::board::item_file(project, &board_dir, id)?;
     let out = dir.join("frame.png");
     if !file.extension().is_some_and(|e| e == "html" || e == "svg") {
-        std::fs::copy(&file, &out).map_err(|e| mosim_project::Error::io(&out, e))?;
+        std::fs::copy(&file, &out).map_err(|e| daichi_project::Error::io(&out, e))?;
         return Ok(Shown {
             frames: vec![ShownFrame {
                 file: out.display().to_string(),
@@ -704,9 +704,9 @@ fn clip_frames(
 
 fn ffmpeg() -> Option<PathBuf> {
     which::which("ffmpeg").ok().or_else(|| {
-        let home = std::env::var_os("MOSIM_HOME")
+        let home = std::env::var_os("DAICHI_HOME")
             .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".mosim")));
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".daichi")));
         home.map(|h| h.join("tools/bin"))
             .into_iter()
             .chain(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from))

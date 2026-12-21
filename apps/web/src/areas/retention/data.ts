@@ -5,32 +5,32 @@ import {
   type Overrides,
   type RetentionInput,
   type Row,
-} from "@mosim/runtime/retention";
+} from "@daichi/runtime/retention";
 import { useDeferredValue, useMemo } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
-import { askMosim } from "@/dock/ask";
+import { askDaichi } from "@/dock/ask";
 import type { RetentionFiles } from "@/generated/RetentionFiles";
 import type { RetentionState } from "@/generated/RetentionState";
 import type { TestAction } from "@/generated/TestAction";
 import type { Job } from "../shared/JobDialog";
 
-export const SCHEMA = "https://mosim.dev/schema/retention.json";
-export const PLAYER_SCHEMA = "https://mosim.dev/schema/retention-player.json";
+export const SCHEMA = "https://daichi.dev/schema/retention.json";
+export const PLAYER_SCHEMA = "https://daichi.dev/schema/retention-player.json";
 
-/** The content folder (`.mosim/content`): the retention files are in its `retention/`. */
+/** The content folder (`.daichi/content`): the retention files are in its `retention/`. */
 export function useContentDir(): string {
-  return useProject()?.config.content ?? "mosim";
+  return useProject()?.config.content ?? "daichi";
 }
 
 /** Where the plays the numbers come from are kept: real players' or your own. */
 export const playsDir = (origin: string) =>
-  `.mosim/local/retention/${origin === "real" ? "real" : "plays"}`;
+  `.daichi/local/retention/${origin === "real" ? "real" : "plays"}`;
 
 /** A replay's folder: its frames and `strip.json` (inputs, marks). */
-export const stripDir = (id: string) => `.mosim/local/retention/strips/${id}`;
+export const stripDir = (id: string) => `.daichi/local/retention/strips/${id}`;
 
 /** The tab's state as the retention core reads it. */
 export function inputOf(
@@ -304,7 +304,7 @@ export const useBaseline = create<{
   clear: () => set({ baseline: null }),
 }));
 
-/** Opens a retention agent job in Ask Mosim, remembering the files for the before/after card. */
+/** Opens a retention agent job in Ask Daichi, remembering the files for the before/after card. */
 export function useRetentionJob(state: RetentionState | undefined) {
   const projectId = useProjectId();
   const take = useBaseline((s) => s.take);
@@ -312,6 +312,6 @@ export function useRetentionJob(state: RetentionState | undefined) {
     if (state && projectId) {
       take({ project: projectId, since: Date.now(), title: job.title, files: state.files });
     }
-    askMosim({ section: "retention", ...job });
+    askDaichi({ section: "retention", ...job });
   };
 }

@@ -6,7 +6,7 @@ Status: findings and the first tool done (2026-12-08); experiments 06–08 next,
 ## Why
 
 Agents rig and animate monsters at about 6/10 (experiments 01–03) and humanoids at 2/10 (experiment 04, "The
-Drifter"). Opus 5.5 in Claude Code, Codex as the art agent, Mosim's full toolset. The question this session
+Drifter"). Opus 5.5 in Claude Code, Codex as the art agent, Daichi's full toolset. The question this session
 answered: is the problem the rig, the art, or the motion the agent writes?
 
 ## What we found (all measured; pictures and clips listed under "Where things are")
@@ -48,15 +48,15 @@ For humanoids and complex creatures, start from the closest demo instead of a bl
 2. Take only the bones that move its body (about 20–25 for a humanoid, with any helper that balances a stretch).
 3. Have the art agent paint the new character over the demo's rest pose.
 4. Break that painting into parts, assemble them on those bones.
-5. Use the demo's moves as the base (a straight copy for now: these are for testing and making Mosim better).
+5. Use the demo's moves as the base (a straight copy for now: these are for testing and making Daichi better).
 6. Add the character's own bones for hair, cloth and accessories, then tweak the rig and the moves.
 7. A move the demo doesn't have comes from another demo with the same kind of body, copied limb by limb.
 
 ## What was built
 
-- `mosim anim bones <demo>`: the bone tree, with how far each bone turns, moves and stretches over the demo's
+- `daichi anim bones <demo>`: the bone tree, with how far each bone turns, moves and stretches over the demo's
   moves, and how many pieces hang on it.
-- `mosim anim bones <demo> --keep a,b,… --to <char>`: a new character on just those bones (a dropped bone's
+- `daichi anim bones <demo> --keep a,b,… --to <char>`: a new character on just those bones (a dropped bone's
   children and pieces go to the nearest kept bone above; mesh weights merge the same way), scaled so the canvas is
   1536 px tall (at least 1024 wide), the demo's moves with only the kept bones' curves (x/y scaled),
   `pose.png` (the demo's rest pose at that size, to paint over) and the demo's pictures in `parts/` as
@@ -65,7 +65,7 @@ For humanoids and complex creatures, start from the closest demo instead of a bl
 - Code: `crates/engine/src/anim_bones.rs` (new), `crates/engine/src/lib.rs` (module),
   `crates/cli/src/anim.rs` (`Bones` command and `bones_cmd`).
 - Guide: `sections/animation/skill.md`, new section "Starting from a demo's bones" (the steps above, short).
-- Checked: `npm run lint` passes; `cargo nextest run -p mosim-engine -p mosim-cli` passes (484). Not run: the
+- Checked: `npm run lint` passes; `cargo nextest run -p daichi-engine -p daichi-cli` passes (484). Not run: the
   full `npm test` and typecheck (no TypeScript changed). No unit test for the tool yet. Tried on the demo hero with the
   23 bones above: the made character ran straight away.
 - Known rough edges: `pose.png` includes the demo's ground shadow; turn ranges over 360° are shown raw; moves'
@@ -77,8 +77,8 @@ versions exist as scripts (below).
 
 ## Next: experiments 06–08
 
-One run each in a fresh project (`mosim init` + `mosim install`) under `.experiments/<nn>-<name>/run-1`; repeat a
-run only if the result is unclear. Opus 5.5 coding agent, Codex art agent through `mosim art`, Mosim's background
+One run each in a fresh project (`daichi init` + `daichi install`) under `.experiments/<nn>-<name>/run-1`; repeat a
+run only if the result is unclear. Opus 5.5 coding agent, Codex art agent through `daichi art`, Daichi's background
 app running for the project. Same rules as experiments 01–04 (no questions, work only in the game folder, write
 `REPORT.md`). The agent gets the guide as it is now, no extra steps in the brief.
 
@@ -102,10 +102,10 @@ the next tools); the films next to the bar; how long it took. The user rates the
   - `scale.py`: a demo's rig scaled 3× onto a 1024×1536 canvas.
   - `cut.py`: the new painting cut into the demo's pieces, hidden parts from its drawings recoloured.
   - `sheet.py`, `paste.py`: the repaint sheets for the art agent, and putting the results back.
-  - `lean.py`, `lean23.py`: keep only some bones (what `mosim anim bones --keep` now does).
+  - `lean.py`, `lean23.py`: keep only some bones (what `daichi anim bones --keep` now does).
   - `punch.ts`, `probe.ts`: Claude's own punch, written as poses plus a small foot solver.
   - `build.mjs`: bundles a script with the runtime's rig code (`runtime/src/core/rig`) for node.
-- `.experiments/04-humanoid/run-1/.mosim/characters/`:
+- `.experiments/04-humanoid/run-1/.daichi/characters/`:
   - `drifter`: experiment 04's agent result (2/10), untouched.
   - `drifter-e`: Drifter on all of the demo hero's bones, with the repainted pieces; its `punch` move is Claude's
     (canvas widened to 1400).
@@ -114,11 +114,11 @@ the next tools); the films next to the bar; how long it took. The user rates the
 - `.experiments/04-humanoid/run-1/bones/`: `hero-bones.png`, `hero2-bones.png`, `drifter-bones.png` (main
   skeleton orange, helpers blue, the rest grey), their `*-run-bones.gif`, `run-compare.gif`/`.png` (the demo hero, old
   Drifter, 21, 23 and 220 bones), `punch-by-claude.gif`/`.png`.
-- `.experiments/04-humanoid/run-1/.mosim/art/characters/drifter-e/`: the three art requests (master over
+- `.experiments/04-humanoid/run-1/.daichi/art/characters/drifter-e/`: the three art requests (master over
   the demo hero's pose, arms sheet, boots sheet) and what came back.
 
 ## Loose ends
 
-- A Mosim background app (`mosim daemon --no-web`) was started for `04-humanoid/run-1` for the art agent and is
-  still running (pid in `~/.mosim/daemon.json`). Stop it when done, or reuse it for experiment 06.
+- A Daichi background app (`daichi daemon --no-web`) was started for `04-humanoid/run-1` for the art agent and is
+  still running (pid in `~/.daichi/daemon.json`). Stop it when done, or reuse it for experiment 06.
 - Nothing from this session is committed.

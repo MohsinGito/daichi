@@ -1,4 +1,4 @@
-import type { CurveKey, MoveFile } from "@mosim/runtime/rig";
+import type { CurveKey, MoveFile } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import {
   adjustKeys,

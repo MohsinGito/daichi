@@ -6,10 +6,10 @@ import type { PointedItem } from "./PointedItem";
  */
 export type Pointing = { 
 /**
- * The board folder, from the project root (`.mosim/boards/<session>`).
+ * The board folder, from the project root (`.daichi/boards/<session>`).
  */
 dir: string, 
 /**
- * The board's key for `mosim board` (a release id or a session id).
+ * The board's key for `daichi board` (a release id or a session id).
  */
 key: string, items: Array<PointedItem>, };

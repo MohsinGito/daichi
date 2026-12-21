@@ -30,7 +30,7 @@ function feed(el: HTMLMediaElement): void {
     node.connect(tap.into);
     fed.add(el);
   } catch (err) {
-    console.debug("[mosim] couldn't record a page sound", err);
+    console.debug("[daichi] couldn't record a page sound", err);
   }
 }
 

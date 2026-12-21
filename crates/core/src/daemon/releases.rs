@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use mosim_engine::docs::{self, DocHit};
-use mosim_engine::releases::edit::{self, TickOutcome};
-use mosim_engine::releases::{self, Release, ReleaseStatus, Task, TaskStatus};
+use daichi_engine::docs::{self, DocHit};
+use daichi_engine::releases::edit::{self, TickOutcome};
+use daichi_engine::releases::{self, Release, ReleaseStatus, Task, TaskStatus};
 
 use super::handlers::blocking;
 use super::{Daemon, RpcResult, rpc_error};
@@ -346,7 +346,7 @@ impl Daemon {
         }
         blocking(move || {
             let path = handle.project().resolve(&params.path)?;
-            mosim_project::fsutil::write_atomic(&path, params.text.as_bytes())?;
+            daichi_project::fsutil::write_atomic(&path, params.text.as_bytes())?;
             Ok(Ack { ok: true })
         })
         .await

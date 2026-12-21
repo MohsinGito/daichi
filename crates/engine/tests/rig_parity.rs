@@ -6,8 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
-use mosim_engine::anim_tool;
-use mosim_engine::rig::{geom, png};
+use daichi_engine::anim_tool;
+use daichi_engine::rig::{geom, png};
 use serde_json::{Value, json};
 
 fn root() -> PathBuf {

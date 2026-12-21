@@ -1,16 +1,16 @@
-//! Demo characters (Characters → Demos): finished rigs that show what Mosim's animation runtime
+//! Demo characters (Characters → Demos): finished rigs that show what Daichi's animation runtime
 //! plays. Each is a folder (made by `runtime/scripts/demo-pack.ts`): `demo.json`, `rig.json.gz`
 //! (a Spine 4.2 skeleton with every move), `rig.atlas`, `images/*.png` and `thumb.png`.
-//! Local demos live in `~/.mosim/demos/<game>/<id>/`, grouped by the game they came from (never in
+//! Local demos live in `~/.daichi/demos/<game>/<id>/`, grouped by the game they came from (never in
 //! git or the app: packs made from reference rigs, like Heroine); a pack straight in
-//! `~/.mosim/demos/<id>/` has no game. A pack put in `crates/engine/demos/<id>/` is built into the core instead
+//! `~/.daichi/demos/<id>/` has no game. A pack put in `crates/engine/demos/<id>/` is built into the core instead
 //! (embedded by `build.rs`) and wins over a local one with the same id; none ship today.
 //!
 //! A pack also holds `character/` (`body.json`, `parts/`, `moves/`): the same rig turned into a
-//! Mosim character by the runtime's converter (`runtime/src/core/rig/convert.ts`).
+//! Daichi character by the runtime's converter (`runtime/src/core/rig/convert.ts`).
 //!
 //! Watching a demo reads it from the core (`/demo/<id>/<path>`). "Add to project" copies the
-//! pack's character into `.mosim/characters/<id>/` as a `dim: "rig"` character that opens like any
+//! pack's character into `.daichi/characters/<id>/` as a `dim: "rig"` character that opens like any
 //! other (scene, animate, outfits); an older pack without one is copied as a `dim: "rig-import"`
 //! character instead. Demo characters never go in a game: `characters::register` refuses them.
 
@@ -21,7 +21,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::SystemTime;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -34,7 +34,7 @@ use crate::error::{Error, Result};
 /// The skeleton, gzipped in the pack and plain in a project.
 const PACKED_RIG: &str = "rig.json.gz";
 pub const RIG: &str = "rig.json";
-/// The pack's rig as a Mosim character (`body.json`, `parts/`, `moves/`).
+/// The pack's rig as a Daichi character (`body.json`, `parts/`, `moves/`).
 const CHARACTER: &str = "character/";
 /// Written beside the character by the converter (names it chose, what it left out); not copied.
 const IMPORT_NOTES: &str = "import.json";
@@ -79,10 +79,10 @@ pub struct Demo {
     /// Characters in the open project made from it.
     #[serde(default)]
     pub added: Vec<String>,
-    /// From the local demos folder (`~/.mosim/demos/`), not built into the core.
+    /// From the local demos folder (`~/.daichi/demos/`), not built into the core.
     #[serde(default)]
     pub local: bool,
-    /// The game it came from: its folder in `~/.mosim/demos/<game>/`; empty when it has none.
+    /// The game it came from: its folder in `~/.daichi/demos/<game>/`; empty when it has none.
     #[serde(default)]
     pub game: String,
 }
@@ -95,10 +95,10 @@ enum Pack {
     Local(PathBuf),
 }
 
-/// `~/.mosim/demos`: demo packs kept on this machine only.
+/// `~/.daichi/demos`: demo packs kept on this machine only.
 #[must_use]
 pub fn local_root() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".mosim").join("demos"))
+    dirs::home_dir().map(|h| h.join(".daichi").join("demos"))
 }
 
 /// A relative path with plain parts only (no `..`, root or drive).
@@ -343,11 +343,11 @@ fn file_in(local: Option<&Path>, id: &str, path: &str) -> Option<(Cow<'static, [
 }
 
 fn io(path: &Path, e: std::io::Error) -> Error {
-    mosim_project::Error::io(path, e).into()
+    daichi_project::Error::io(path, e).into()
 }
 
-/// Copies a demo into `.mosim/characters/<id>/` (`demo-<demo>`, then `-2`, `-3`… when taken):
-/// its Mosim character when the pack has one, else the imported rig wearing its first look.
+/// Copies a demo into `.daichi/characters/<id>/` (`demo-<demo>`, then `-2`, `-3`… when taken):
+/// its Daichi character when the pack has one, else the imported rig wearing its first look.
 pub fn add(project: &Project, demo_id: &str) -> Result<CharacterEntry> {
     let entry = add_in(project, local_root().as_deref(), demo_id)?;
     // Demo characters stay out of git.
@@ -497,7 +497,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -526,7 +526,7 @@ mod tests {
         assert_eq!(first.id, "demo-ant");
         assert!(first.error.is_none(), "{:?}", first.error);
         let folder = project.meta_dir().join("characters").join(&first.id);
-        let rig: Value = mosim_project::fsutil::read_json(&folder.join(RIG)).unwrap();
+        let rig: Value = daichi_project::fsutil::read_json(&folder.join(RIG)).unwrap();
         assert!(rig.get("animations").is_some());
         assert!(folder.join("rig.atlas").is_file());
         assert!(folder.join("images/page.png").is_file());

@@ -27,7 +27,7 @@ use crate::api::HealthResponse;
 use crate::daemon::Daemon;
 
 /// Origin of the packaged desktop renderer (served from the `app://` protocol).
-pub const DESKTOP_ORIGIN: &str = "app://mosim";
+pub const DESKTOP_ORIGIN: &str = "app://daichi";
 
 #[derive(Debug, Clone, Default)]
 pub struct ServerOptions {
@@ -108,12 +108,12 @@ pub async fn serve(
         .await
         .with_context(|| format!("failed to bind {}", config.addr()))?;
     let addr = listener.local_addr()?;
-    info!(%addr, data_dir = %config.data_dir.display(), "mosim core listening");
+    info!(%addr, data_dir = %config.data_dir.display(), "daichi core listening");
     if let Some(dir) = &options.static_dir {
         info!(dir = %dir.display(), "serving web UI");
     }
 
-    // The port actually bound (`MOSIM_PORT=0` picks one): device builds reach it by `adb reverse`.
+    // The port actually bound (`DAICHI_PORT=0` picks one): device builds reach it by `adb reverse`.
     let mut bound = config.clone();
     bound.port = addr.port();
     let daemon = Daemon::new(bound);
@@ -200,7 +200,7 @@ async fn rpc_http(
     if crate::rpc::UI_ONLY.contains(&method) {
         return Json(serde_json::json!({ "err": crate::api::RpcError {
             code: crate::api::RpcErrorCode::Invalid,
-            message: format!("{method} is the user's: only Mosim's window can call it"),
+            message: format!("{method} is the user's: only Daichi's window can call it"),
         } }))
         .into_response();
     }
@@ -223,7 +223,7 @@ async fn rpc_http(
     }
 }
 
-/// `~/.mosim/daemon.json`: how the CLI finds the running daemon (doc 11).
+/// `~/.daichi/daemon.json`: how the CLI finds the running daemon (doc 11).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, Deserialize)]
 pub struct DaemonFile {
     pub pid: u32,
@@ -243,7 +243,7 @@ impl DaemonFile {
     /// The running daemon's file, if its process is alive.
     #[must_use]
     pub fn read(data_dir: &std::path::Path) -> Option<Self> {
-        let file: Self = mosim_project::fsutil::read_json(&Self::path(data_dir)).ok()?;
+        let file: Self = daichi_project::fsutil::read_json(&Self::path(data_dir)).ok()?;
         pid_alive(file.pid).then_some(file)
     }
 }
@@ -286,7 +286,7 @@ fn claim_daemon_file(config: &Config, addr: std::net::SocketAddr, web: bool) -> 
         web,
     };
     let path = DaemonFile::path(&config.data_dir);
-    if mosim_project::fsutil::write_json(&path, &file).is_err() {
+    if daichi_project::fsutil::write_json(&path, &file).is_err() {
         return false;
     }
     #[cfg(unix)]
@@ -323,7 +323,7 @@ async fn link_upgrade(
     // A device build's link carries the project's device token: it opens this socket for this
     // project and nothing else (doc 16).
     let device_token = || {
-        let expected = mosim_build::devices::link_token(&handle.project());
+        let expected = daichi_build::devices::link_token(&handle.project());
         query
             .token
             .as_deref()
@@ -353,7 +353,7 @@ async fn project_file(
 }
 
 /// `GET /fp/<project>/<path>`: a small preview of a project picture, for tiles that show many
-/// (made once and kept in `.mosim/local/cache/previews/`); the picture itself when it's small
+/// (made once and kept in `.daichi/local/cache/previews/`); the picture itself when it's small
 /// or not a PNG or WebP.
 async fn project_preview(
     State(daemon): State<Arc<Daemon>>,
@@ -381,7 +381,7 @@ async fn serve_project_file(
     let Ok(file) = handle.project().resolve(&path) else {
         return StatusCode::FORBIDDEN.into_response();
     };
-    // `.mosim/local` is private, except capture shots, Scenario play check shots, `show`
+    // `.daichi/local` is private, except capture shots, Scenario play check shots, `show`
     // pictures, UI thumbnails (PNGs), effect thumbnails (WebPs) and the frames of retention quit
     // strips.
     let ext = std::path::Path::new(&path)
@@ -390,23 +390,23 @@ async fn serve_project_file(
         .map(str::to_ascii_lowercase);
     let shot = match ext.as_deref() {
         Some("png") => {
-            path.starts_with(".mosim/local/shots/")
-                || path.starts_with(".mosim/local/scenarios/")
-                || path.starts_with(".mosim/local/show/")
-                || path.starts_with(".mosim/local/cache/thumbs/")
+            path.starts_with(".daichi/local/shots/")
+                || path.starts_with(".daichi/local/scenarios/")
+                || path.starts_with(".daichi/local/show/")
+                || path.starts_with(".daichi/local/cache/thumbs/")
         }
-        Some("jpg") => path.starts_with(".mosim/local/retention/strips/"),
-        Some("webp") => path.starts_with(".mosim/local/cache/thumbs/effects/"),
+        Some("jpg") => path.starts_with(".daichi/local/retention/strips/"),
+        Some("webp") => path.starts_with(".daichi/local/cache/thumbs/effects/"),
         _ => false,
     };
-    if (path.starts_with(".mosim/local") && !shot) || !file.is_file() {
+    if (path.starts_with(".daichi/local") && !shot) || !file.is_file() {
         return StatusCode::NOT_FOUND.into_response();
     }
     let file = if preview {
         let project = handle.project();
         let source = file.clone();
         let made = tokio::task::spawn_blocking(move || {
-            mosim_engine::previews::ensure(&project, &path, &source)
+            daichi_engine::previews::ensure(&project, &path, &source)
         })
         .await;
         match made {
@@ -448,7 +448,7 @@ async fn serve_project_file(
 }
 
 /// `GET /ft/<token>/<project>/<path>`: [`project_file`] with the token in the path, for pages
-/// that join relative URLs onto a folder (Mosim's own stage loads sprite sheets this way).
+/// that join relative URLs onto a folder (Daichi's own stage loads sprite sheets this way).
 async fn project_file_at(
     State(daemon): State<Arc<Daemon>>,
     UrlPath((token, project, path)): UrlPath<(String, String, String)>,
@@ -461,7 +461,7 @@ async fn project_file_at(
 }
 
 /// `GET /demo/<demo>/<path>`: a file of a demo character (Characters → Demos), built into the core
-/// or in `~/.mosim/demos/`. `rig.json` is sent gzipped.
+/// or in `~/.daichi/demos/`. `rig.json` is sent gzipped.
 async fn demo_file(
     State(daemon): State<Arc<Daemon>>,
     UrlPath((demo, path)): UrlPath<(String, String)>,
@@ -470,7 +470,7 @@ async fn demo_file(
     if !authorized(&daemon, &query) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let Some((bytes, gzipped)) = mosim_engine::demos::file(&demo, &path) else {
+    let Some((bytes, gzipped)) = daichi_engine::demos::file(&demo, &path) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let kind = match std::path::Path::new(&path)
@@ -541,7 +541,7 @@ async fn upload(
     let name = query.name.clone();
     if query.target.as_deref() == Some("directions") {
         let dest = match tokio::task::spawn_blocking(move || {
-            mosim_engine::direction::brought_file(&p, &name)
+            daichi_engine::direction::brought_file(&p, &name)
         })
         .await
         {
@@ -557,7 +557,7 @@ async fn upload(
         return Json(handle.project().relative(&dest).unwrap_or_default()).into_response();
     }
     let created =
-        tokio::task::spawn_blocking(move || mosim_intake::sources::create_upload(&p, &name)).await;
+        tokio::task::spawn_blocking(move || daichi_intake::sources::create_upload(&p, &name)).await;
     let (source, dest) = match created {
         Ok(Ok(v)) => v,
         Ok(Err(err)) => return (StatusCode::BAD_REQUEST, err.to_string()).into_response(),
@@ -602,7 +602,7 @@ async fn upload(
     drop(file);
     let p = handle.project();
     let finished = tokio::task::spawn_blocking(move || {
-        mosim_intake::sources::finish_upload(&p, source, &dest)
+        daichi_intake::sources::finish_upload(&p, source, &dest)
     })
     .await;
     match finished {
@@ -616,7 +616,7 @@ async fn upload(
 }
 
 /// `PUT /studio-import/<project>?name=<file>`: streams a picture, video or sound into Studio's
-/// imports (`.mosim/studio/imports/`). Same origin and token rules as `/rpc`. Answers the saved
+/// imports (`.daichi/studio/imports/`). Same origin and token rules as `/rpc`. Answers the saved
 /// project-relative path.
 async fn studio_import(
     State(daemon): State<Arc<Daemon>>,
@@ -635,7 +635,7 @@ async fn studio_import(
     let p = handle.project();
     let name = query.name.clone();
     let dest =
-        match tokio::task::spawn_blocking(move || mosim_engine::studio::import_path(&p, &name))
+        match tokio::task::spawn_blocking(move || daichi_engine::studio::import_path(&p, &name))
             .await
         {
             Ok(Ok(d)) => d,
@@ -647,7 +647,7 @@ async fn studio_import(
     if let Err(failed) = save_body(body, &dest).await {
         return failed.into_response();
     }
-    mosim_engine::studio::analysis::prepare(dest.clone());
+    daichi_engine::studio::analysis::prepare(dest.clone());
     daemon.publish_studio(&project).await;
     Json(handle.project().relative(&dest).unwrap_or_default()).into_response()
 }
@@ -704,7 +704,7 @@ async fn studio_cache_get(
     if !authorized(&daemon, &query) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let Some(file) = mosim_engine::studio::analysis::cache_file(&key, &name) else {
+    let Some(file) = daichi_engine::studio::analysis::cache_file(&key, &name) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     if !file.is_file() {
@@ -728,7 +728,7 @@ async fn studio_cache_put(
         return StatusCode::FORBIDDEN.into_response();
     }
     let writable = matches!(name.as_str(), "thumbs.jpg" | "thumbs.json");
-    let Some(file) = mosim_engine::studio::analysis::cache_file(&key, &name).filter(|_| writable)
+    let Some(file) = daichi_engine::studio::analysis::cache_file(&key, &name).filter(|_| writable)
     else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -736,7 +736,7 @@ async fn studio_cache_put(
         if let Some(dir) = file.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        mosim_project::fsutil::write_atomic(&file, &body)
+        daichi_project::fsutil::write_atomic(&file, &body)
             .map_err(|e| std::io::Error::other(e.to_string()))
     })
     .await;
@@ -762,13 +762,13 @@ async fn studio_derive(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
-    use mosim_engine::studio::derive;
+    use daichi_engine::studio::derive;
     let token = bearer(query.token.clone(), &headers);
     if !ws_origin_allowed(&headers) || !authorized(&daemon, &token) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let done = tokio::task::spawn_blocking(move || match query.step.as_str() {
-        "start" => serde_json::from_slice::<Vec<mosim_engine::studio::export::ExportTrack>>(&body)
+        "start" => serde_json::from_slice::<Vec<daichi_engine::studio::export::ExportTrack>>(&body)
             .map_err(|e| e.to_string())
             .and_then(|tracks| derive::start(&key, &kind, &tracks).map_err(|e| e.to_string())),
         "chunks" => derive::push(&key, &kind, &body).map_err(|e| e.to_string()),
@@ -799,7 +799,7 @@ struct ExportChunksQuery {
 }
 
 /// `POST /studio-export/<project>/<job>?done=<0..1>`: a batch of an export's encoded chunks,
-/// each `[u32 LE length][chunk frame]` (see `mosim_media::chunk`). Same origin and token rules
+/// each `[u32 LE length][chunk frame]` (see `daichi_media::chunk`). Same origin and token rules
 /// as `/rpc`.
 async fn studio_export_chunks(
     State(daemon): State<Arc<Daemon>>,
@@ -841,7 +841,7 @@ async fn studio_export_loudness(
     if !ws_origin_allowed(&headers) || !authorized(&daemon, &token) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let mut meter = mosim_media::LoudnessMeter::new(usize::from(query.channels), query.rate);
+    let mut meter = daichi_media::LoudnessMeter::new(usize::from(query.channels), query.rate);
     let mut stream = body.into_data_stream();
     // Bytes of a sample split across pieces.
     let mut carry: Vec<u8> = Vec::with_capacity(4);
@@ -901,7 +901,7 @@ fn remote_allowed(
     if daemon.config.token.is_none() {
         return Err((
             StatusCode::FORBIDDEN,
-            "this Mosim has no token: start it with MOSIM_TOKEN (or --token) to accept remote builds",
+            "this Daichi has no token: start it with DAICHI_TOKEN (or --token) to accept remote builds",
         )
             .into_response());
     }
@@ -918,7 +918,7 @@ struct RemoteQuery {
 }
 
 /// `POST /remote/project?key=<key>` with a `.tar.gz` of a project (doc 16, "Build on a Mac"):
-/// unpacks it into `<data>/remote/<key>/` (keeping its `.mosim/local` caches), opens it and
+/// unpacks it into `<data>/remote/<key>/` (keeping its `.daichi/local` caches), opens it and
 /// answers `{ "project": <id> }`. The caller then builds over `/rpc`.
 async fn remote_project(
     State(daemon): State<Arc<Daemon>>,
@@ -930,7 +930,7 @@ async fn remote_project(
     if let Err(denied) = remote_allowed(&daemon, &headers, &token) {
         return denied;
     }
-    if !mosim_build::target::is_valid_id(&query.key) {
+    if !daichi_build::target::is_valid_id(&query.key) {
         return (StatusCode::BAD_REQUEST, "bad project key").into_response();
     }
     let base = daemon.config.data_dir.join("remote");
@@ -961,7 +961,7 @@ async fn remote_project(
     drop(file);
     let (a, d) = (archive.clone(), dir.clone());
     let unpacked = tokio::task::spawn_blocking(move || {
-        let r = mosim_build::remote::unpack(&a, &d);
+        let r = daichi_build::remote::unpack(&a, &d);
         let _ = std::fs::remove_file(&a);
         r
     })
@@ -999,12 +999,12 @@ async fn remote_artifact(
         return StatusCode::NOT_FOUND.into_response();
     };
     let p = handle.project();
-    let Ok(record) = mosim_build::run::get(&p, &target, Some(&build)) else {
+    let Ok(record) = daichi_build::run::get(&p, &target, Some(&build)) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let Some(file) = record
         .artifact
-        .filter(|a| a.starts_with(".mosim/local/build/"))
+        .filter(|a| a.starts_with(".daichi/local/build/"))
         .and_then(|a| p.resolve(&a).ok())
         .filter(|f| f.is_file())
     else {
@@ -1024,7 +1024,7 @@ async fn remote_artifact(
 const MAX_ATTACH: usize = 50 * 1024 * 1024;
 
 /// `PUT /attach/<project>?name=<file>`: saves a file dropped or pasted into the Make dock to
-/// `.mosim/local/attachments/` and answers `{ "path": <project-relative path> }`, which the
+/// `.daichi/local/attachments/` and answers `{ "path": <project-relative path> }`, which the
 /// session gets as an attachment. Same origin and token rules as `/upload`.
 async fn attach(
     State(daemon): State<Arc<Daemon>>,
@@ -1058,7 +1058,7 @@ async fn attach(
             .map_or(0, |d| d.as_millis());
         let file = format!("{stamp}-{name}");
         std::fs::write(dir.join(&file), &body)?;
-        std::io::Result::Ok(format!(".mosim/local/attachments/{file}"))
+        std::io::Result::Ok(format!(".daichi/local/attachments/{file}"))
     })
     .await;
     match saved {
@@ -1129,7 +1129,7 @@ pub fn is_trusted_origin(origin: &HeaderValue) -> bool {
 }
 
 /// `WebSocket` upgrades skip CORS, so check `Origin` by hand: allow non-browser clients (no origin),
-/// trusted origins, and same-origin pages (e.g. the UI served by `mosim serve`).
+/// trusted origins, and same-origin pages (e.g. the UI served by `daichi serve`).
 fn ws_origin_allowed(headers: &HeaderMap) -> bool {
     let Some(origin) = headers.get(header::ORIGIN) else {
         return true;

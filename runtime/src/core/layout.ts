@@ -1,9 +1,9 @@
 /**
  * The layout engine (doc 04): anchors, pivots, insets, the safe area, min/max sizes, aspect,
  * stacks, `repeat` and text fit, in design pixels. Pure: every renderer (Phaser, DOM), the
- * editor and Mosim's previews call `computeLayout`, so they always agree.
+ * editor and Daichi's previews call `computeLayout`, so they always agree.
  *
- * Text defaults mirror Mosim's linter (`crates/engine/src/checks/lint.rs`): glyphs are 0.55 em
+ * Text defaults mirror Daichi's linter (`crates/engine/src/checks/lint.rs`): glyphs are 0.55 em
  * wide, lines 1.2 em tall, and text only wraps with `overflow: "wrap"`. Renderers pass a real
  * `measure` for exact widths.
  */
@@ -177,7 +177,7 @@ const OWN_BINDING = new Set(["children", "props", "image", "text", "visible", "r
 
 /**
  * A node with its look values that read data or props (`"fill": "@edge"`, `"flipX": "@flip"`,
- * `"alpha": "@dim"`) filled in, so screens and actors draw them the same in the game and in Mosim.
+ * `"alpha": "@dim"`) filled in, so screens and actors draw them the same in the game and in Daichi.
  */
 export function bindNode(node: JsonObject, state: JsonObject, props: JsonObject): JsonObject {
   let out: JsonObject | undefined;

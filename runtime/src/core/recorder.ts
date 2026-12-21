@@ -1,17 +1,17 @@
 /**
  * Records the game for Studio with the machine's video chip (WebCodecs): each drawn frame is
  * encoded as H.264, the game's sound as AAC (Opus where AAC can't be made), and every encoded
- * chunk goes to Mosim as a binary link frame. Mosim writes them straight into an MP4, so a clip
+ * chunk goes to Daichi as a binary link frame. Daichi writes them straight into an MP4, so a clip
  * is ready the moment it stops. Nothing is base64-encoded and nothing waits for the end.
  *
  * One encoder runs while a clip records, or all the time when "Always keep the last…" is on
- * (Mosim keeps the replay). A clip starts on a key frame; key frames come every second.
+ * (Daichi keeps the replay). A clip starts on a key frame; key frames come every second.
  */
 
 import type { Link } from "./link";
 import type { Retention, RetentionEvent } from "./retention";
 
-/** Recording settings Mosim sends with `record` (Studio's recording settings). */
+/** Recording settings Daichi sends with `record` (Studio's recording settings). */
 export interface RecordSettings {
   size: "game" | "720p" | "1080p" | "1440p" | "4k";
   fps: number;
@@ -219,7 +219,7 @@ export class VideoRecorder {
     return (t - this.startedAt - this.pausedMs) * 1000;
   }
 
-  /** Starts a clip (named by Mosim) on the next frame, a key frame. */
+  /** Starts a clip (named by Daichi) on the next frame, a key frame. */
   beginClip(name: string): void {
     this.clip = name;
     this.needKey = true;
@@ -489,7 +489,7 @@ export class VideoRecorder {
       return;
     }
     this.early.push(frame);
-    // Every track has told its config: Mosim can start the file.
+    // Every track has told its config: Daichi can start the file.
     if (this.tracks.every((t) => t.description !== undefined)) {
       this.configured = true;
       this.link.send({

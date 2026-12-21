@@ -169,7 +169,7 @@ pub struct Curl;
 
 impl Http for Curl {
     fn send(&self, request: &Request) -> Result<Response> {
-        let tmp = std::env::temp_dir().join(format!("mosim-http-{}", crate::run::stamp_nanos()));
+        let tmp = std::env::temp_dir().join(format!("daichi-http-{}", crate::run::stamp_nanos()));
         std::fs::create_dir_all(&tmp).map_err(|e| Error::io(tmp.display().to_string(), e))?;
         let out_body = tmp.join("body");
         let out_head = tmp.join("head");

@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use mosim_intake::datalock::{self, Generated, Transform};
-use mosim_project::{ContentKind, classify_content, fsutil};
+use daichi_intake::datalock::{self, Generated, Transform};
+use daichi_project::{ContentKind, classify_content, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;

@@ -1,6 +1,6 @@
-//! `mosim video`: agents make and change Studio's video edits the way the user does in the video
+//! `daichi video`: agents make and change Studio's video edits the way the user does in the video
 //! editor. Every change is one step the user can undo and shows in their editor at once. `look`
-//! has Mosim's window draw stills of the edit, and `export` makes the MP4 (both need the window
+//! has Daichi's window draw stills of the edit, and `export` makes the MP4 (both need the window
 //! open); the files land in the project.
 
 use std::fmt::Write as _;
@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
-use mosim_engine::studio::destinations;
-use mosim_engine::studio::edit::{ClipSource, EditClip, EditDoc, EditTrackKind};
+use daichi_engine::studio::destinations;
+use daichi_engine::studio::edit::{ClipSource, EditClip, EditDoc, EditTrackKind};
 use serde_json::{Value, json};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
@@ -30,7 +30,7 @@ pub enum VideoCommand {
         files: Vec<String>,
         #[arg(long)]
         name: Option<String>,
-        /// A video format id (`mosim studio formats`).
+        /// A video format id (`daichi studio formats`).
         #[arg(long)]
         format: Option<String>,
         /// Its picture size, `WxH` (`1080x1920`); default from the format or first video.
@@ -43,7 +43,7 @@ pub enum VideoCommand {
     /// Adds a Studio file (video, picture, sound) or words to the edit. Times are seconds.
     Add {
         edit: String,
-        /// A Studio file (`.mosim/studio/…`). Leave out with `--text`.
+        /// A Studio file (`.daichi/studio/…`). Leave out with `--text`.
         file: Option<String>,
         /// Words to show (a text clip) instead of a file.
         #[arg(long)]
@@ -76,7 +76,7 @@ pub enum VideoCommand {
         #[arg(long)]
         redo: bool,
     },
-    /// Has Mosim's window draw the edit as it looks at these seconds (`--at 0.5,3,7.2`), or at
+    /// Has Daichi's window draw the edit as it looks at these seconds (`--at 0.5,3,7.2`), or at
     /// `--count` moments spread over it (default 6). Prints the picture files to look at.
     Look {
         edit: String,
@@ -90,7 +90,7 @@ pub enum VideoCommand {
     /// can land on the music.
     Sound { file: String },
     /// Exports a video edit as an MP4 (its own size; or one per place with `--to`) and waits for
-    /// the files. Mosim's window renders it, so it must be open.
+    /// the files. Daichi's window renders it, so it must be open.
     Export {
         /// The edit's id (`edits/<id>` from an `@work:` works too).
         edit: String,
@@ -100,10 +100,10 @@ pub enum VideoCommand {
     },
 }
 
-/// The edit id from `<id>`, `edits/<id>` or `.mosim/studio/edits/<id>/`.
+/// The edit id from `<id>`, `edits/<id>` or `.daichi/studio/edits/<id>/`.
 fn edit_id(s: &str) -> &str {
     let s = s.trim().trim_end_matches('/');
-    let s = s.strip_prefix(".mosim/studio/").unwrap_or(s);
+    let s = s.strip_prefix(".daichi/studio/").unwrap_or(s);
     s.strip_prefix("edits/").unwrap_or(s)
 }
 
@@ -164,7 +164,7 @@ pub fn cmd_video(args: &ProjectArgs, command: VideoCommand) -> Result<bool> {
             done(args, &st)?;
             if !args.json {
                 println!(
-                    "its folder: .mosim/studio/edits/{}/ (keep what you make for it there)",
+                    "its folder: .daichi/studio/edits/{}/ (keep what you make for it there)",
                     st["id"].as_str().unwrap_or("?")
                 );
             }
@@ -413,7 +413,7 @@ fn add_ops(project: &str, doc: &EditDoc, a: &Add) -> Result<AddOps> {
                 .tracks
                 .iter()
                 .find(|t| t.id == id)
-                .with_context(|| format!("no track {id}: `mosim video show` lists them"))?;
+                .with_context(|| format!("no track {id}: `daichi video show` lists them"))?;
             if t.kind != kind {
                 bail!("track {id} holds {:?} clips, not {kind:?}", t.kind);
             }
@@ -709,7 +709,7 @@ fn wait(project: &str, ids: &[String]) -> Result<Vec<Value>> {
             return Ok(jobs);
         }
         if start.elapsed() > WAIT {
-            bail!("still exporting after 30 minutes; it keeps going in Mosim");
+            bail!("still exporting after 30 minutes; it keeps going in Daichi");
         }
         std::thread::sleep(Duration::from_secs(1));
     }
@@ -717,7 +717,7 @@ fn wait(project: &str, ids: &[String]) -> Result<Vec<Value>> {
 
 #[cfg(test)]
 mod tests {
-    use mosim_engine::studio::edit::{EditDoc, EditOp, apply_all};
+    use daichi_engine::studio::edit::{EditDoc, EditOp, apply_all};
     use serde_json::json;
 
     use super::{Add, add_ops, black, describe, edit_id};
@@ -728,9 +728,9 @@ mod tests {
             "settings": { "width": 1080, "height": 1920, "fps": 30.0, "sampleRate": 48000 },
             "tracks": [
                 { "id": "v1", "kind": "video", "clips": [
-                    { "id": "c1", "source": { "kind": "media", "path": ".mosim/studio/a.mp4", "duration": 10_000_000 },
+                    { "id": "c1", "source": { "kind": "media", "path": ".daichi/studio/a.mp4", "duration": 10_000_000 },
                       "start": 0, "in": 1_000_000, "out": 3_000_000 },
-                    { "id": "c2", "source": { "kind": "media", "path": ".mosim/studio/b.png", "duration": null },
+                    { "id": "c2", "source": { "kind": "media", "path": ".daichi/studio/b.png", "duration": null },
                       "start": 3_000_000, "in": 0, "out": 2_000_000,
                       "transition": { "kind": "dissolve", "duration": 500_000 } }
                 ] },
@@ -751,7 +751,7 @@ mod tests {
     fn takes_an_edit_by_id_or_path() {
         assert_eq!(edit_id("boss"), "boss");
         assert_eq!(edit_id("edits/boss"), "boss");
-        assert_eq!(edit_id(".mosim/studio/edits/boss/"), "boss");
+        assert_eq!(edit_id(".daichi/studio/edits/boss/"), "boss");
     }
 
     #[test]
@@ -759,7 +759,7 @@ mod tests {
         let text = describe("ad", &doc());
         assert!(text.contains("ad  \"Ad\"  6.00s  1080×1920"), "{text}");
         assert!(
-            text.contains("c1  0.00–2.00s  .mosim/studio/a.mp4 [1.00–3.00s of 10.00s]"),
+            text.contains("c1  0.00–2.00s  .daichi/studio/a.mp4 [1.00–3.00s of 10.00s]"),
             "{text}"
         );
         assert!(text.contains("dissolve in 0.50s"), "{text}");

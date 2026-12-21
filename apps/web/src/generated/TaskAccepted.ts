@@ -6,6 +6,6 @@ import type { Task } from "./Task";
  */
 export type TaskAccepted = { task: Task, 
 /**
- * The short hash when Mosim committed (setting `commitOnAccept`).
+ * The short hash when Daichi committed (setting `commitOnAccept`).
  */
 commit: string | null, };

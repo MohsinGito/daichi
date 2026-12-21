@@ -33,7 +33,7 @@ export function Welcome() {
         <div className="flex items-center gap-3">
           <Logo size={32} />
           <div className="grid">
-            <span className="text-lg font-semibold text-fg">Mosim</span>
+            <span className="text-lg font-semibold text-fg">Daichi</span>
             {info.data ? (
               <span className="font-mono text-2xs text-faint">v{info.data.version}</span>
             ) : null}
@@ -142,7 +142,7 @@ function RecentRow({ project: r }: { project: RecentProject }) {
   );
 }
 
-/** One quiet line: Mosim core and the two agents picked in Settings (coding, art). */
+/** One quiet line: Daichi core and the two agents picked in Settings (coding, art). */
 function AgentsLine() {
   const status = useSocketStatus();
   const harnesses = useRpc("harness.list", {}).data ?? [];
@@ -158,7 +158,7 @@ function AgentsLine() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint">
       <span className="inline-flex items-center gap-1.5">
         <Dot tone={status === "open" ? "ok" : "warn"} />
-        {status === "open" ? "Mosim core" : "Mosim core connecting…"}
+        {status === "open" ? "Daichi core" : "Daichi core connecting…"}
       </span>
       {picked.map(({ role, h }) => (
         <span

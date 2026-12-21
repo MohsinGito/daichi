@@ -1,4 +1,4 @@
-import type { BodyFile, BodyMesh } from "@mosim/runtime/rig";
+import type { BodyFile, BodyMesh } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import {
   addPoint,

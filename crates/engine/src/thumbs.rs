@@ -1,6 +1,6 @@
 //! UI gallery thumbnails (doc 08): real renders of every layout state on a device, captured from
-//! the game's own `?mosim=layout` stage mode in headless Chrome, so a tile shows what the player
-//! sees. Saved under `.mosim/local/cache/thumbs/<id>@<state>.<device>.png`; the daemon re-renders
+//! the game's own `?daichi=layout` stage mode in headless Chrome, so a tile shows what the player
+//! sees. Saved under `.daichi/local/cache/thumbs/<id>@<state>.<device>.png`; the daemon re-renders
 //! the affected ones when a layout, states file, actor, scene or the kit changes. Actor tiles are
 //! cropped to the actor and scene tiles to what the scene draws, so they fill the tile instead of
 //! sitting small (or cut off) in a whole screen.
@@ -8,9 +8,9 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use mosim_index::Index;
-use mosim_project::Project;
-use mosim_project::devices::resolve_devices;
+use daichi_index::Index;
+use daichi_project::Project;
+use daichi_project::devices::resolve_devices;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -64,15 +64,15 @@ pub const STAGE_STATE: &str = "cut";
 fn stage_files(project: &Project) -> BTreeMap<String, PathBuf> {
     let mut out = BTreeMap::new();
     for (id, path) in
-        crate::content_files::list(project, mosim_project::content::ContentKind::Actor)
+        crate::content_files::list(project, daichi_project::content::ContentKind::Actor)
     {
         out.insert(format!("actor~{id}"), project.root().join(path));
     }
-    let cfg = mosim_index::ScanConfig {
+    let cfg = daichi_index::ScanConfig {
         content: project.config.content.clone(),
     };
-    for path in mosim_index::scene_files(project.root(), &cfg) {
-        if let Some(id) = mosim_index::scene_file_id(&path) {
+    for path in daichi_index::scene_files(project.root(), &cfg) {
+        if let Some(id) = daichi_index::scene_file_id(&path) {
             out.entry(format!("scene~{id}"))
                 .or_insert_with(|| project.root().join(path));
         }

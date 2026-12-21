@@ -1,5 +1,5 @@
-//! Creating `.mosim/` in a game folder. The game keeps its own files (doc 29); only a game that
-//! already uses `@mosim/runtime` gets the content folder it reads.
+//! Creating `.daichi/` in a game folder. The game keeps its own files (doc 29); only a game that
+//! already uses `@daichi/runtime` gets the content folder it reads.
 
 use std::path::Path;
 
@@ -56,8 +56,8 @@ pub fn name_from_folder(root: &Path) -> String {
         .join(" ")
 }
 
-/// Turns `root` into a Mosim project: writes `project.json` and `.mosim/.gitignore`. A game that
-/// already depends on `@mosim/runtime` also gets the content folder it reads (a starter kit and
+/// Turns `root` into a Daichi project: writes `project.json` and `.daichi/.gitignore`. A game that
+/// already depends on `@daichi/runtime` also gets the content folder it reads (a starter kit and
 /// its folders). Never overwrites existing files.
 pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
     let meta = root.join(META_DIR);
@@ -85,7 +85,7 @@ pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
     )?;
     write_if_missing(
         &content.join("kit").join("slices.json"),
-        "{\n  \"$schema\": \"https://mosim.dev/schema/slices.json\"\n}\n",
+        "{\n  \"$schema\": \"https://daichi.dev/schema/slices.json\"\n}\n",
     )?;
     for dir in ["ui", "actors", "scenes", "feel", "audio"] {
         let path = content.join(dir);
@@ -94,11 +94,11 @@ pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
     Project::open(root)
 }
 
-/// Whether the game's `package.json` depends on `@mosim/runtime` (a game made before doc 29).
+/// Whether the game's `package.json` depends on `@daichi/runtime` (a game made before doc 29).
 #[must_use]
 pub fn uses_runtime(root: &Path) -> bool {
     std::fs::read_to_string(root.join("package.json"))
-        .is_ok_and(|t| t.contains("\"@mosim/runtime\""))
+        .is_ok_and(|t| t.contains("\"@daichi/runtime\""))
 }
 
 fn write_if_missing(path: &Path, text: &str) -> Result<()> {
@@ -185,7 +185,7 @@ fn detect_gate(root: &Path) -> Vec<String> {
 /// A neutral starter kit: readable sizes at a 720×1280 portrait design, with minimums.
 fn starter_tokens() -> serde_json::Value {
     json!({
-        "$schema": "https://mosim.dev/schema/tokens.json",
+        "$schema": "https://daichi.dev/schema/tokens.json",
         "color": { "text": "#1F1B16", "textOnDark": "#FFF8EE", "primary": "#FF7A59", "surface": "#FFF8EE", "outline": "#1F1B16" },
         "font": { "display": "system-ui", "body": "system-ui" },
         "text": {
@@ -222,17 +222,17 @@ mod tests {
         assert_eq!(project.config.gate, vec!["npm run test".to_owned()]);
         assert_eq!(project.config.run["client"].cmd, "npm run dev");
         assert_eq!(project.config.run["client"].port, Some(5173));
-        assert!(root.join(".mosim/.gitignore").is_file());
+        assert!(root.join(".daichi/.gitignore").is_file());
         // A plain game keeps its own files: no content folder.
-        assert!(!root.join(".mosim/content").exists());
+        assert!(!root.join(".daichi/content").exists());
         assert!(matches!(
             init(&root, InitOptions::default()),
             Err(Error::AlreadyInitialized(_))
         ));
         // Ancestors of the path given, not canonicalized (macOS temp dirs sit under a symlink).
-        std::fs::create_dir_all(root.join(".mosim/local/x")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/local/x")).unwrap();
         assert_eq!(
-            Project::find_root(&root.join(".mosim/local/x")).unwrap(),
+            Project::find_root(&root.join(".daichi/local/x")).unwrap(),
             root
         );
     }
