@@ -2,14 +2,13 @@
   "$schema": "https://mosim.dev/schema/section.json",
   "id": "design",
   "name": "Design",
-  "description": "Design: the agent draws the game on the design board (a board like the release and session boards) for the user to see, point at and pick from; when the user says \"This is my game\", the docs, the Direction and its recipes are written from it. Design's home is the game's page: the game from start to end, what is built, and what the user should play and look for.",
-  "makes": "the design board, then the game's docs, Direction and recipes from it, and the game's page",
+  "description": "Design: the agent draws the game on the design board (a board like the release and session boards) for the user to see, point at and pick from; when the user says \"This is my game\", the docs, the Direction and its recipes are written from it. Design's home shows every doc as a card, the main design (docs/brief.md) and the Rules first; each doc opens as a page or on its part of the one design board.",
+  "makes": "the design board, then the game's docs, Direction and recipes from it",
   "shows": "Design",
   "icon": "layout-template",
   "group": "game",
   "owns": [
     ".mosim/design/board/**",
-    ".mosim/design/page/**",
     ".mosim/direction/**/*.md",
     ".mosim/direction/recipes/**/*.recipe.json",
     "docs/**",
@@ -26,12 +25,6 @@
     "docs": {
       "name": "Write the docs",
       "description": "Write the game's docs (brief, decisions, GDD, features, economy, world) from the design board, each linking the board items it comes from; then the Direction cards and their recipes. After a change to the board, update only what changed.",
-      "brief": [],
-      "content": false
-    },
-    "page": {
-      "name": "Write the game's page",
-      "description": "Write Design's home: the whole game in the order a player lives it, as small files in .mosim/design/page/ (one per stop). Read the docs, the releases and the Scenarios; say which things are built, being built or only designed, and give the user checks to play, each with what to look for.",
       "brief": [],
       "content": false
     }

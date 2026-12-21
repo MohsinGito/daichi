@@ -33,8 +33,9 @@ const ECONOMY_VIEWS: Record<string, string> = {
 export function gameRoute(area: string, path: string[]): string[] | undefined {
   if (area === "economy" || area === "progression") return [area, ...path];
   const [first, ...rest] = path;
-  // Design: a doc, else the docs.
-  if (area === "design") return first === "doc" ? ["docs", ...rest] : ["docs"];
+  // Design: a doc (its page or its board), else the docs.
+  if (area === "design")
+    return first === "doc" || (first === "board" && rest.length) ? ["docs", ...rest] : ["docs"];
   // Directions: a direction and its recipe.
   if (area !== "directions") return undefined;
   if (first === undefined) return ["docs"];

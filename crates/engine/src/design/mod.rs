@@ -10,7 +10,6 @@
 //!
 //! [`mark`] holds the v0.1 mark (in the brief doc) against what Retention measured.
 
-pub mod journey;
 pub mod mark;
 
 use std::fmt::Write as _;

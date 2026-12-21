@@ -315,10 +315,6 @@ impl ProjectHandle {
             "intake" => serde_json::to_value(mosim_intake::state(&project)),
             "study" => serde_json::to_value(self.studies.state(&project)),
             "design" => serde_json::to_value(mosim_engine::design::state(&project)),
-            "journey" => {
-                let index = self.index.lock().expect("index lock poisoned");
-                serde_json::to_value(mosim_engine::design::journey::read(&project, &index)?)
-            }
             "files" => serde_json::to_value(&*self.files.lock().expect("files lock poisoned")),
             "thumbs" => {
                 let mut state = mosim_engine::thumbs::state(&project);
@@ -753,22 +749,21 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
         parts.extend(["direction", "", "releases", "intake"]);
     }
     if any(".mosim/releases/") || rels.iter().any(|r| r == ".mosim/roadmap.json") {
-        // Start knows when the game is planned; Design's page marks the newest release's things.
-        parts.extend(["releases", "intake", "journey"]);
+        // Start knows when the game is planned; Design's doc cards show what a release built.
+        parts.extend(["releases", "intake"]);
     }
     if any("docs/") {
         // Decided docs settle intake areas; a changed one shows "Docs changed since the plan";
-        // Design checks that decided docs link the approved board, and its page names docs.
-        parts.extend(["docs", "intake", "releases", "design", "journey"]);
+        // the brief carries the v0.1 mark Retention shows.
+        parts.extend(["docs", "intake", "releases", "retention"]);
     }
     if any(".mosim/reference/") {
         // Design's board task and options name the references.
         parts.extend(["intake", "design"]);
     }
     if any(".mosim/design/") {
-        // The approved Pitch carries the v0.1 mark Retention shows; the game's page and the
-        // user's marks on it are here.
-        parts.extend(["design", "retention", "journey"]);
+        // The design board, and what the docs were written from.
+        parts.insert("design");
     }
     if any(".mosim/art/") {
         parts.insert("art");
@@ -781,10 +776,6 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
     }
     if any(".mosim/takes/") || any(".mosim/scenarios/") {
         parts.insert("scenarios");
-    }
-    if any(".mosim/scenarios/") {
-        // Design's page shows the Scenarios it names.
-        parts.insert("journey");
     }
     // package.json names the build script the Ready card shows.
     if any(".mosim/build/") || rels.iter().any(|r| r == "package.json") {

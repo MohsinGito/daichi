@@ -54,7 +54,7 @@ impl Daemon {
         };
         match saved {
             // Design's page shows a Scenario's picture too.
-            Ok(()) => self.publish_parts(handle, &["scenarios", "journey"]).await,
+            Ok(()) => self.publish_parts(handle, &["scenarios"]).await,
             Err(e) => tracing::debug!(id, err = %e, "scenario shot not saved"),
         }
     }

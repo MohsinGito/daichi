@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Board as BoardFiles } from "@/generated/Board";
 import { BoardCanvas, useCanvasFit, useCanvasView } from "./Canvas";
-import { contentBounds } from "./geometry";
+import { boundsOf, contentBounds } from "./geometry";
 import { usePlanBoard } from "./state";
 
 /**
@@ -9,7 +9,8 @@ import { usePlanBoard } from "./state";
  * part's, a session's. It opens showing everything and keeps it in view until the user pans or
  * zooms.
  * `width` is where its items start out (it grows with what's put on it); `refitOn` brings
- * everything back into view each time it changes (the dock going full screen).
+ * everything back into view each time it changes (the dock going full screen); `focus` (item ids)
+ * keeps those in view instead of everything (a doc's part of the Design board).
  */
 export function Board({
   boardKey,
@@ -18,6 +19,7 @@ export function Board({
   label,
   liveOwner,
   refitOn,
+  focus,
 }: {
   boardKey: string;
   board: BoardFiles;
@@ -26,10 +28,13 @@ export function Board({
   /** The shared game's slot name for this board's live game. */
   liveOwner: string;
   refitOn?: unknown;
+  focus?: readonly string[] | undefined;
 }) {
   const canvas = useCanvasView(boardKey);
   const plan = usePlanBoard({ key: boardKey, board }, width, canvas.viewCenter);
-  const { x, y, w, h } = contentBounds(plan.layout);
+  const { x, y, w, h } =
+    (focus && boundsOf(plan.layout.items.filter((p) => focus.includes(p.item.id)))) ??
+    contentBounds(plan.layout);
   const bounds = useMemo(() => ({ x, y, w, h }), [x, y, w, h]);
   const refit = useCanvasFit(canvas, bounds);
   const refitRef = useRef(refit);

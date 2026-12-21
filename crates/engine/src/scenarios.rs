@@ -423,36 +423,6 @@ fn picture_file(project: &Project, path: &str, id: &str) -> Option<PathBuf> {
     .find(|p| p.is_file())
 }
 
-/// A Scenario as a page that links to it shows it: its name and its current picture.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Face {
-    pub id: String,
-    pub name: Option<String>,
-    /// A chapter (`<file id>.<chapter>`): the Scenario its file is.
-    pub chapter_of: Option<String>,
-    /// Project-relative, as [`Scenario::picture`].
-    pub picture: Option<String>,
-    /// When the picture was saved (Unix ms).
-    pub picture_at: Option<f64>,
-}
-
-/// Every Scenario's face, by id. Reads no code, so it is cheap to ask for often.
-pub fn faces(project: &Project, index: &Index) -> Result<Vec<Face>> {
-    Ok(files(index)?
-        .into_iter()
-        .map(|(id, name, path)| {
-            let picture = picture_file(project, &path, &id);
-            Face {
-                chapter_of: mosim_index::scenario_id(&path).filter(|file| *file != id),
-                picture_at: picture.as_deref().and_then(modified_ms),
-                picture: picture.as_ref().map(|p| rel(project, p)),
-                name,
-                id,
-            }
-        })
-        .collect())
-}
-
 /// The link check of one Scenario file; `reach` is what its code reaches.
 pub fn link_check(
     index: &Index,

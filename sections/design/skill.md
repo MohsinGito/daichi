@@ -1,6 +1,6 @@
 ---
 name: mosim-design
-description: Load when drawing this game on its design board (.mosim/design/board/), when putting pictures in a doc, when the user changes something about the game's design, when writing the game's docs and Direction from the board, or when writing or updating the game's page (.mosim/design/page/).
+description: Load when drawing this game on its design board (.mosim/design/board/), when putting pictures in a doc, when the user changes something about the game's design, or when writing the game's docs and Direction from the board.
 ---
 
 # Design: the user sees the game before anyone writes it down
@@ -14,16 +14,13 @@ The design board is a board like the release and session boards: the `mosim-boar
 (its key is `design`, its folder `.mosim/design/board/`), and the `mosim-mockups` skill how to make mockups. You
 see it as the user does with `mosim board status design` and `mosim show board:design/<item>`.
 
-## The page: the game from start to end
+## Where it shows
 
-Design opens on **the game's page**: the whole game in the order a player lives it, one chapter per stop
-(the first minutes, the first session, each world, what comes later). Each chapter says what happens, what
-is in it and how much of that is built, and gives the user **checks**: one thing to play, with what to look
-for, and two buttons (**Looks right**, **Something's off**). The user reads this instead of the docs, so it
-has to be true. You write it in `.mosim/design/page/` (`page.md` beside this skill has the format);
-`mosim design page` shows it as Mosim draws it, with the user's marks and their words.
-
-Beside Home, Design has **Docs** (every doc, with search), **Rules** and **The game board**.
+Design's **Home** is every doc as a card: **Main design** (`docs/brief.md`, the one page with the pitch, the
+pillars and the v0.1 mark, linking out to the rest) and **Rules** first, then every doc by folder, with
+search. Each card says Draft, Decided or In the game (a finished release feature lists it under `docs:`). A doc opens
+as a **Page** or on the **Board**: the one design board, zoomed in on the items its `**Board:**` line names
+(Main design shows the whole board).
 
 ## Docs are pages, with their pictures in them
 
@@ -50,7 +47,6 @@ doc. **The doc is the truth**: everything that builds the game reads the docs.
 
 ## Guides beside this skill
 
-- `page.md`: writing the game's page (the `page` job), and keeping it true as the game is built.
 - `board.md`: drawing the game on the board (a starting shape for the map).
 - `docs.md`: writing the docs, the Direction and its recipes from the board (the `docs` job).
 - `data.md`: when the board copies or twists a reference's numbers, feel or animation.

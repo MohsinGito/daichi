@@ -80,15 +80,15 @@ spot when it helps). `test` is the test's file name without `.md`. Write what a 
 `sure` honest: a taste call is not a bug. Don't save a problem another test already saved; its task lists
 them.
 
-Before saving one, check the game doesn't mean it: its game plan (`mosim design page`, `docs/`,
+Before saving one, check the game doesn't mean it: its game plan (`docs/brief.md` and the docs it links,
 `.mosim/direction/`), the user's answers (`docs/your-calls.md`) and what earlier runs sorted `meant to be`
 (`.mosim/tests/*/found/`). What they show is on purpose is not a problem.
 
 ## Planning the fixes
 
 Play agents sometimes flag what is not a problem, or what the game means to do. So before anything is fixed,
-a sort agent checks each problem: it reads it, looks at the game plan (the game's page, `mosim design page`;
-its docs in `docs/`; its rules in `.mosim/direction/`) and at the code, and plays its steps when unsure.
+a sort agent checks each problem: it reads it, looks at the game plan (its docs in `docs/`, starting at
+`docs/brief.md`; its rules in `.mosim/direction/`) and at the code, and plays its steps when unsure.
 Then it adds to the problem's frontmatter:
 
 ```md
