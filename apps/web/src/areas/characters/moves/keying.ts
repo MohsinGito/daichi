@@ -64,6 +64,19 @@ function withCurves(move: MoveFile, curves: CurveSet): MoveFile {
   return Object.keys(tidy).length ? { ...rest, curves: tidy } : rest;
 }
 
+/** The last written frame anything in the move is keyed at: poses, joint and layer keys, beats. */
+export function lastKeyFrame(move: MoveFile): number {
+  const at: number[] = [0, ...move.poses.map((p) => p.at), ...(move.beats ?? []).map((b) => b.at)];
+  at.push(...(move.order ?? []).map((k) => k.at));
+  const sets = [move.curves, ...(move.layers ?? []).map((l) => l.curves)];
+  for (const set of sets)
+    for (const chans of Object.values(set ?? {}))
+      for (const keys of Object.values(chans)) for (const k of keys ?? []) at.push(k[0]);
+  for (const map of [move.colors, move.looks, move.shapes, move.paths, move.follows, move.deforms])
+    for (const keys of Object.values(map ?? {})) for (const k of keys) at.push(k[0]);
+  return Math.max(...at);
+}
+
 /** The written frame (before feel retiming) for a frame on screen. */
 export function writtenFrame(move: MoveFile, t: number): number {
   const timing = feelTiming(move);
@@ -120,7 +133,13 @@ export type KeyId = string;
 
 export const keyId = (joint: string, ch: CurveChannel, at: number): KeyId => `${joint}|${ch}|${at}`;
 
-function parseKey(id: KeyId): { joint: string; ch: CurveChannel; at: number } {
+/** Whether a picked id is a joint key (the timeline also picks poses and layer keys). */
+export const isJointKey = (id: string) => !id.startsWith("pose:") && !id.startsWith("layer:");
+
+/** The joint keys among picked ids. */
+const jointIds = (ids: Iterable<string>): KeyId[] => [...ids].filter(isJointKey);
+
+export function parseKey(id: KeyId): { joint: string; ch: CurveChannel; at: number } {
   const b = id.lastIndexOf("|");
   const a = id.lastIndexOf("|", b - 1);
   return {
@@ -185,7 +204,7 @@ function editKeys(
   edit: (joint: string, ch: CurveChannel, keys: CurveKey[], at: Set<number>) => CurveKey[],
 ): MoveFile {
   const by = new Map<string, Set<number>>();
-  for (const id of ids) {
+  for (const id of jointIds(ids)) {
     const { joint, ch, at } = parseKey(id);
     const k = `${joint}|${ch}`;
     by.set(k, (by.get(k) ?? new Set()).add(at));
@@ -229,7 +248,7 @@ export type KeyClip = { joint: string; ch: CurveChannel; offset: number; key: Cu
 export function copyKeys(move: MoveFile, ids: Iterable<KeyId>): KeyClip {
   const timing = feelTiming(move);
   const out: (KeyClip[number] & { frame: number })[] = [];
-  for (const id of ids) {
+  for (const id of jointIds(ids)) {
     const { joint, ch, at } = parseKey(id);
     const key = move.curves?.[joint]?.[ch]?.find((k) => k[0] === at);
     if (key) out.push({ joint, ch, offset: 0, key, frame: timeOfFrame(at, move, timing) });
@@ -240,19 +259,25 @@ export function copyKeys(move: MoveFile, ids: Iterable<KeyId>): KeyClip {
 
 /**
  * Copied keys put back with the first at the frame on screen; their new ids. Keys copied from one
- * joint land `onto` other joints when given (each gets them).
+ * joint land `onto` other joints when given (each gets them); keys from several land on the joint
+ * `onto` maps each to (Spine 4.3.90: first to first, in body order).
  */
 export function pasteKeys(
   move: MoveFile,
   clip: KeyClip,
   frame: number,
-  onto?: readonly string[],
+  onto?: readonly string[] | ReadonlyMap<string, string>,
 ): { move: MoveFile; ids: KeyId[] } {
   const curves: CurveSet = { ...move.curves };
   const ids: KeyId[] = [];
   const one = new Set(clip.map((k) => k.joint)).size === 1;
-  const placed =
-    one && onto?.length ? onto.flatMap((joint) => clip.map((k) => ({ ...k, joint }))) : clip;
+  const placed = !onto
+    ? clip
+    : "get" in onto
+      ? clip.map((k) => ({ ...k, joint: onto.get(k.joint) ?? k.joint }))
+      : one && onto.length
+        ? onto.flatMap((joint) => clip.map((k) => ({ ...k, joint })))
+        : clip;
   for (const { joint, ch, offset, key } of placed) {
     const written = writtenFrame(move, Math.round(frame) + offset);
     const chans = { ...curves[joint] };
@@ -413,7 +438,7 @@ export function slideKeys(
   opts: { later?: boolean; wrap?: number; copy?: boolean } = {},
 ): { move: MoveFile; ids: KeyId[] } {
   const timing = feelTiming(move);
-  const picked = [...ids];
+  const picked = jointIds(ids);
   const going = new Set(picked);
   if (opts.later) {
     const from = new Map<string, number>();
@@ -553,7 +578,7 @@ export type EasePreset = "easeIn" | "easeOut" | "flat" | "bounce";
 export function easeKeys(move: MoveFile, ids: Iterable<KeyId>, preset: EasePreset): MoveFile {
   const timing = feelTiming(move);
   let out = move;
-  for (const id of ids) {
+  for (const id of jointIds(ids)) {
     const { joint, ch, at } = parseKey(id);
     const f = timeOfFrame(at, move, timing);
     const { keys } = channelCurve(out, joint, ch);
@@ -621,4 +646,193 @@ export function easeKeys(move: MoveFile, ids: Iterable<KeyId>, preset: EasePrese
     out = setKeySlopes(out, joint, ch, b.frame, { in: last ? -last[3] : fall });
   }
   return out;
+}
+
+/**
+ * Which key each picked key's curve button sets: its own, or for the last key on its row the key
+ * before it (the gap after a last key never plays), as Spine does. Joint → channel → written frames.
+ */
+function kindTargets(move: MoveFile, ids: Iterable<KeyId>): KeyId[] {
+  const timing = feelTiming(move);
+  const out = new Set<KeyId>();
+  for (const id of jointIds(ids)) {
+    const { joint, ch, at } = parseKey(id);
+    const written = sortKeys(move.curves?.[joint]?.[ch] ?? []);
+    const played = playedKeys(move, written);
+    const last = played[played.length - 1];
+    const i = written.findIndex((k) => k[0] === at);
+    const before = written[i - 1];
+    out.add(
+      last && Math.abs(last[0] - timeOfFrame(at, move, timing)) < 1e-6 && before
+        ? keyId(joint, ch, before[0])
+        : id,
+    );
+  }
+  return [...out];
+}
+
+/** Stepped, Linear or Bezier (smooth, its handles reset) on the picked keys (the toolbar). */
+export function setCurveKind(move: MoveFile, ids: Iterable<KeyId>, kind: KeyKind): MoveFile {
+  return setKeyKind(move, kindTargets(move, ids), kind);
+}
+
+/** The curve every picked key's button acts on already has (Bezier counts handles), if one. */
+export function curveKindOf(move: MoveFile, ids: Iterable<KeyId>): KeyKind | null {
+  const kinds = new Set(
+    kindTargets(move, ids).map((id) => {
+      const { joint, ch, at } = parseKey(id);
+      const k = move.curves?.[joint]?.[ch]?.find((key) => key[0] === at);
+      const kind = k ? kindOf(k) : "linear";
+      return kind === "tangent" ? "smooth" : kind;
+    }),
+  );
+  return kinds.size === 1 ? ([...kinds][0] ?? null) : null;
+}
+
+/**
+ * Adjust (Spine's toolbar toggle): the picked keys of each joint moved by the same change, per
+ * channel (a drag on the stage gives each joint's change). Keys on other joints stay.
+ */
+export function adjustKeys(
+  move: MoveFile,
+  ids: Iterable<KeyId>,
+  by: ReadonlyMap<string, Partial<Record<CurveChannel, number>>>,
+): MoveFile {
+  const mine = jointIds(ids).filter((id) => {
+    const { joint, ch } = parseKey(id);
+    return Boolean(by.get(joint)?.[ch]);
+  });
+  return editKeys(move, mine, (joint, ch, keys, at) =>
+    keys.map((k) => {
+      if (!at.has(k[0])) return k;
+      const out = [...k] as CurveKey;
+      out[1] = round(k[1] + (by.get(joint)?.[ch] ?? 0), ch);
+      return out;
+    }),
+  );
+}
+
+/** A segment's value and slope (per frame) at f, from key a to b with these slopes. */
+function segmentAt(a: CurveKey, b: CurveKey, m0: number, m1: number, f: number): [number, number] {
+  const span = b[0] - a[0];
+  const kind = kindOf(a);
+  if (span <= 0 || kind === "step") return [a[1], 0];
+  if (kind === "linear") return [a[1] + ((b[1] - a[1]) * (f - a[0])) / span, (b[1] - a[1]) / span];
+  const u = (f - a[0]) / span;
+  const M0 = m0 * span;
+  const M1 = m1 * span;
+  const u2 = u * u;
+  const u3 = u2 * u;
+  const v =
+    (2 * u3 - 3 * u2 + 1) * a[1] +
+    (u3 - 2 * u2 + u) * M0 +
+    (-2 * u3 + 3 * u2) * b[1] +
+    (u3 - u2) * M1;
+  const dv =
+    ((6 * u2 - 6 * u) * a[1] +
+      (3 * u2 - 4 * u + 1) * M0 +
+      (-6 * u2 + 6 * u) * b[1] +
+      (3 * u2 - 2 * u) * M1) /
+    span;
+  return [v, dv];
+}
+
+/** The slope arriving at key b from a (a tangent key keeps its own; else as the curve reads it). */
+const slopeInto = (a: CurveKey, b: CurveKey) =>
+  b.length === 4 ? b[2] : b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+const slopeOut = (a: CurveKey) => (a.length === 4 ? a[3] : 0);
+
+/**
+ * Offset (Spine's toolbar toggle, or Mod+Alt-drag): the picked keys slid `by` frames on screen and
+ * wrapped round `range` (frame `to` plays as `from`). Each row they are on gets a key at both ends
+ * where it now loops, so the motion runs on round the seam. Smooth keys keep their handles and the
+ * seam splits the curve exactly. A row whose ends differ can't loop and stays (`uneven`). Worked
+ * out from the move before the first offset each time, so a second drag adds no second seam key.
+ */
+export function offsetKeys(
+  move: MoveFile,
+  ids: Iterable<KeyId>,
+  by: number,
+  range: { from: number; to: number },
+): { move: MoveFile; ids: KeyId[]; uneven: string[] } {
+  const S = range.from;
+  const E = range.to;
+  const P = E - S;
+  const picked = jointIds(ids);
+  if (!by || P <= 0) return { move, ids: picked, uneven: [] };
+  const timing = feelTiming(move);
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+  const rows = new Map<string, { f: number; id: KeyId }[]>();
+  for (const id of picked) {
+    const { joint, ch, at } = parseKey(id);
+    const k = `${joint}|${ch}`;
+    rows.set(k, [...(rows.get(k) ?? []), { f: timeOfFrame(at, move, timing), id }]);
+  }
+  const s4 = (v: number) => Math.round(v * 1e4) / 1e4;
+  const curves: CurveSet = { ...move.curves };
+  const moved: KeyId[] = [];
+  const uneven: string[] = [];
+  for (const [row, keys] of rows) {
+    const { joint, ch } = parseKey(`${row}|0`);
+    // Picked keys outside the range stay where they are, still picked.
+    const frames = keys.map((k) => k.f).filter((f) => f >= S - 1e-6 && f <= E + 1e-6);
+    moved.push(...keys.filter((k) => !frames.includes(k.f)).map((k) => k.id));
+    const written = sortKeys(move.curves?.[joint]?.[ch] ?? []);
+    const played = playedKeys(move, written);
+    // Handles fixed where they are, so keys keep their shape wherever they go.
+    const frozen = played.map(
+      (k, i): CurveKey =>
+        kindOf(k) === "smooth" ? [k[0], k[1], inSlope(played, i), outSlope(played, i)] : k,
+    );
+    if (Math.abs(fineValue(frozen, S) - fineValue(frozen, E)) > SAME[ch]) {
+      if (!uneven.includes(joint)) uneven.push(joint);
+      moved.push(...keys.filter((k) => frames.includes(k.f)).map((k) => k.id));
+      continue;
+    }
+    const isPicked = (f: number) => frames.some((p) => near(p, f) || (near(f, S) && near(p, E)));
+    // One period: S up to E (the key at E is the one at S again; it arrives as the curve does at E).
+    const into = (() => {
+      const i = frozen.findIndex((k) => k[0] >= E - 1e-6);
+      const a = frozen[i - 1];
+      const b = frozen[i];
+      if (!a || !b) return 0;
+      return near(b[0], E) ? slopeInto(a, b) : segmentAt(a, b, slopeOut(a), slopeInto(a, b), E)[1];
+    })();
+    const cycle = frozen
+      .filter((k) => k[0] >= S - 1e-6 && k[0] < E - 1e-6)
+      .map((k): CurveKey => (near(k[0], S) && k.length === 4 ? [S, k[1], into, k[3]] : k));
+    if (!cycle.length) continue;
+    const going = cycle
+      .filter((k) => isPicked(k[0]))
+      .map((k) => atScreen(k, S + ((((k[0] - S + by) % P) + P) % P)));
+    let next = sortKeys([
+      ...cycle.filter((k) => !isPicked(k[0]) && !going.some((g) => near(g[0], k[0]))),
+      ...going,
+    ]);
+    // The seam: where the cycle now loops, read off the curve running from its last key round
+    // into its first.
+    let seam = next.find((k) => near(k[0], S));
+    if (!seam) {
+      const L = next[next.length - 1] as CurveKey;
+      const F = next[0] as CurveKey;
+      const b = atScreen(F, F[0] + P);
+      const [v, s] = segmentAt(L, b, slopeOut(L), slopeInto(L, b), E);
+      const kind = kindOf(L);
+      seam =
+        kind === "step"
+          ? [S, L[1], "step"]
+          : kind === "linear"
+            ? [S, s4(v)]
+            : [S, s4(v), s4(s), s4(s)];
+      next = [seam, ...next];
+    }
+    const outside = frozen.filter((k) => k[0] < S - 1e-6 || k[0] > E + 1e-6);
+    const all = sortKeys([...outside, ...next, atScreen(seam, E)]);
+    const writtenOf = new Map(written.map((k) => [s4(timeOfFrame(k[0], move, timing)), k[0]]));
+    const back = all.map((k) => atScreen(k, writtenOf.get(s4(k[0])) ?? writtenFrame(move, k[0])));
+    for (const g of going)
+      moved.push(keyId(joint, ch, writtenOf.get(s4(g[0])) ?? writtenFrame(move, g[0])));
+    curves[joint] = { ...curves[joint], [ch]: back.some((k) => k[1] !== 0) ? sortKeys(back) : [] };
+  }
+  return { move: withCurves(move, curves), ids: moved, uneven };
 }

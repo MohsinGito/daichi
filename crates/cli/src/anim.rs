@@ -367,7 +367,7 @@ pub enum AnimCommand {
 pub enum JointCommand {
     /// `joint wren rename arm.r sleeve.r`.
     Rename { from: String, to: String },
-    /// Its children and pieces go to its parent; moves drop its keys.
+    /// Like Spine: the joints below it and the pieces on them go too; moves drop their keys.
     Delete { name: String },
 }
 
@@ -547,7 +547,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
                         &file,
                         note.as_deref(),
                     )?;
-                    println!("{rel} added: it shows in Build's canvases");
+                    println!("{rel} added: it shows in the character's Layers pose dropdown");
                 }
                 MasterCommand::Remove { name } => {
                     mosim_engine::scene::remove_master(&project, &character, &name)?;

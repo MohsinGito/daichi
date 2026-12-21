@@ -2095,13 +2095,14 @@ function buildBody(body) {
 			x,
 			y,
 			rotate,
-			scaleX: 1,
-			scaleY: 1,
-			shearX: 0,
-			shearY: 0,
+			scaleX: s?.scaleX ?? 1,
+			scaleY: s?.scaleY ?? 1,
+			shearX: s?.shearX ?? 0,
+			shearY: s?.shearY ?? 0,
 			length: d.length,
 			inherit: j.inherit ?? "normal",
-			outfit: false
+			outfit: false,
+			...j.color ? { color: j.color } : {}
 		};
 	});
 	const toJoint = (ji, p) => {
@@ -2128,9 +2129,11 @@ function buildBody(body) {
 	const outfits = [base, ...(body.outfits ?? []).map((o) => outfitData(o.name))];
 	const outfitOf = (name) => (name ? outfits.find((o, i) => i > 0 && o.name === name) : void 0) ?? base;
 	const images = /* @__PURE__ */ new Set();
+	/** A piece's mesh: its own, else the one it shares (`meshOf`). */
+	const meshFor = (piece) => piece.mesh ?? (piece.meshOf ? body.pieces.find((p) => p.name === piece.meshOf)?.mesh : void 0);
 	const lookFor = (piece, ji, image) => {
 		images.add(image);
-		const mesh = piece.meshes?.[image] ?? piece.mesh;
+		const mesh = piece.meshes?.[image] ?? meshFor(piece);
 		if (mesh && mesh.vertices.length >= 6) {
 			const count = mesh.vertices.length / 2;
 			const weights = [];
@@ -2468,7 +2471,8 @@ function buildBody(body) {
 		...h.chain?.length ? { chain: h.chain } : {},
 		...h.in ? { in: h.in } : {},
 		...h.pin ? { pin: true } : {},
-		...h.aim ? { tip: true } : {}
+		...h.aim ? { tip: true } : {},
+		...h.flip ? { flip: true } : {}
 	}));
 	const reaches = [];
 	for (const h of body.handles ?? []) {
@@ -2491,11 +2495,12 @@ function buildBody(body) {
 			joints: chain.slice(0, 2),
 			target,
 			mix: 0,
-			bend,
-			softness: 0,
-			compress: false,
-			stretch: false,
-			outfit: false
+			bend: h.flip ? -bend : bend,
+			softness: h.softness ?? 0,
+			compress: h.compress ?? false,
+			stretch: h.stretch ?? false,
+			outfit: false,
+			...h.mix !== void 0 ? { strength: h.mix } : {}
 		});
 	}
 	const follows = [];
@@ -2539,8 +2544,24 @@ function buildBody(body) {
 	}
 	const bend = (name, off) => {
 		const piece = body.pieces.find((p) => p.name === name);
-		const mesh = piece?.mesh;
+		const mesh = piece && meshFor(piece);
 		const pi = pieceIndex.get(name);
+		const box = piece ? void 0 : body.hitboxes?.find((h) => h.name === name);
+		if (box && pi !== void 0) {
+			const r = -(drawn[Math.max(0, joint(box.joint))]?.angle ?? 0) * RAD$1;
+			const out = [];
+			for (let v = 0; v < box.polygon.length; v++) {
+				const dx = off[v * 2] ?? 0;
+				const dy = -(off[v * 2 + 1] ?? 0);
+				out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
+			}
+			return {
+				piece: pi,
+				outfit: base.name,
+				look: box.name,
+				offsets: out
+			};
+		}
 		if (!piece || !mesh || pi === void 0) return null;
 		const out = [];
 		const count = mesh.vertices.length / 2;
@@ -3045,6 +3066,7 @@ var Poser = class {
 				const pe = this.rig.origin(joint);
 				bend = (pl[0] - pu[0]) * (pe[1] - pl[1]) - (pl[1] - pu[1]) * (pe[0] - pl[0]) >= 0 ? 1 : -1;
 			}
+			if (h.flip) bend = -bend;
 			return {
 				name: h.name,
 				joint,
@@ -4498,7 +4520,8 @@ var RigConverter = class {
 				name: this.jointNames[i] ?? `joint_${i}`,
 				...j.parent >= 0 ? { parent: this.jointNames[j.parent] ?? "" } : {},
 				at,
-				tip
+				tip,
+				...j.color ? { color: `#${j.color.replace("#", "").slice(0, 6)}` } : {}
 			};
 		});
 		const pieces = new Names("piece");

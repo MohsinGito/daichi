@@ -327,6 +327,9 @@ pub fn place_template(template: &Value, origin: Pt, height: f64) -> Vec<Value> {
             if let Some(l) = j.get("limit") {
                 m.insert("limit".into(), l.clone());
             }
+            if let Some(c) = j.get("color") {
+                m.insert("color".into(), c.clone());
+            }
             Value::Object(m)
         })
         .collect()
@@ -842,6 +845,21 @@ mod tests {
             .iter()
             .find(|p| text(p, "name") == Some(name))
             .unwrap()
+    }
+
+    /// A new body's joints take the template's bone colours, so limbs stand apart on screen.
+    #[test]
+    fn placed_joints_keep_template_colours() {
+        let joints = place_template(&template("humanoid"), [200.0, 380.0], 200.0);
+        let colour = |name: &str| {
+            joints
+                .iter()
+                .find(|j| text(j, "name") == Some(name))
+                .and_then(|j| text(j, "color"))
+        };
+        assert!(colour("hand.l").is_some());
+        assert_ne!(colour("hand.l"), colour("hand.r"));
+        assert_ne!(colour("hand.l"), colour("hip"));
     }
 
     /// The bodies the TypeScript player's tests stand on (`runtime/src/core/rig/fixtures/`), made

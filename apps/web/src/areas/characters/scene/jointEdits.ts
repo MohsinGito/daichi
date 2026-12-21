@@ -40,6 +40,32 @@ export function jointName(typed: string, taken: Iterable<string>): string {
   for (let n = 2; ; n++) if (!names.has(`${base}_${n}`)) return `${base}_${n}`;
 }
 
+/**
+ * Every joint whose name has `find` in it, renamed with `replace` in its place (`arm_l_` to
+ * `arm_left_`), everywhere each name appears; and the renames made, old to new. A new name that
+ * is taken gets a number.
+ */
+export function renameMatches(
+  r: Rigging,
+  find: string,
+  replace: string,
+  template?: Parameters<typeof renameJoint>[3],
+): { rigging: Rigging; renamed: [string, string][] } {
+  const word = find.trim().toLowerCase();
+  if (!word) return { rigging: r, renamed: [] };
+  const renamed: [string, string][] = [];
+  let out = r;
+  for (const from of r.body.joints.map((j) => j.name)) {
+    if (!from.includes(word)) continue;
+    const taken = out.body.joints.map((j) => j.name).filter((n) => n !== from);
+    const to = jointName(from.split(word).join(replace.trim().toLowerCase()), taken);
+    if (to === from) continue;
+    out = renameJoint(out, from, to, template);
+    renamed.push([from, to]);
+  }
+  return { rigging: out, renamed };
+}
+
 /** The joint and every joint below it, in list order. */
 export function subtree(joints: Joint[], name: string): string[] {
   const out = new Set([name]);
@@ -55,9 +81,10 @@ export function boneEnd(joints: Joint[], name: string): Pt | null {
   return joints.find((c) => c.parent === name)?.at ?? null;
 }
 
-/** A new joint at the end of the list (its parent is already above it). */
+/** A new joint at the end of the list (its parent is already above it), in its parent's colour. */
 export function addJoint(body: BodyFile, joint: Joint): BodyFile {
-  return { ...body, joints: [...body.joints, joint] };
+  const color = joint.color ?? body.joints.find((j) => j.name === joint.parent)?.color;
+  return { ...body, joints: [...body.joints, color ? { ...joint, color } : joint] };
 }
 
 /** Makes pieces move with `joint`, in the scene and the body. */
@@ -253,6 +280,7 @@ export function splitJoint(
       parent: added[k - 2]?.name ?? name,
       at: points[k] ?? j.at,
       tip: points[k + 1] ?? end,
+      ...(j.color ? { color: j.color } : {}),
     });
   }
   const last = added[added.length - 1]?.name ?? name;

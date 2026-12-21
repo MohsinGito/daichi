@@ -159,31 +159,56 @@ The rail on the left, top to bottom:
   in and already knows where the user is.
 - **Animation**: characters, props and UI pieces that move; joints and posing are here. Each move has a
   frame-by-frame plan (`moves/<name>.plan.md`) written before it is animated. A rigged character has one screen
-  with a **Build | Animate** switch at the top. Build is its scene (the pieces as layers over the master painting,
-  `scene.json`) and its joints, with the tools on the canvas: the layer and picture tools, then **Joints** (drag
-  where each part bends: `joints[].at`, `tip`; drag on empty canvas to add a joint) and **Turn** / **Shift** (how
-  the character stands before any move: `stance` in `body.json`, shown on the character standing), and **Bend**
-  (the picked layer's mesh: move, add and remove points, or paint how much each joint pulls on them; the layer's
-  **Bend** section on the right picks the joints it bends with: a piece's `bones`, `mesh` with `painted`). A
-  picked joint's **Rig** section adds and sets its handles, follows and dangles (`handles`, `follows`,
-  `dangles` in `body.json`). Its list shows
-  each joint with the pieces that move with it inside (a piece's `joint`; drag a piece onto a joint to change it),
-  or the layers front to back. There the user also makes, renames, copies, splits, deletes and re-hangs joints (a
-  rename or delete reaches the body, the scene and every move), and hides or locks joints on screen only; under
-  it, **Pictures** holds image files the user dropped in that aren't on the canvas yet (pieces with an `image` but
-  no `x`/`y`). A pose dropdown picks Main or another pose to arrange the pieces in (`masters` in `scene.json`);
-  **New pose…** makes one over the main painting, named by the user. Outfits live in Build: an Outfit switch shows one, and the user edits its layers there like the
-  base look (`outfits` and a piece's `outfit` in `scene.json`); Animate has the same switch to watch moves in it.
-  Animate picks the move from a dropdown at the top left, with the same joint tree and Pictures on the left (drag to attach there too).
-  In Animate the user also keys parts by hand (click the art, drag, arrow keys; copy a pose onto other parts; slide,
+  with **Build | Animate** at the top left of its list. **Build** is the **rest pose**, how the character stands
+  before any move: the joints and pieces themselves are edited there, and its list folds into **Layers**, then
+  **Joints** (each with its pieces inside), each as tall as what it holds. **Animate** lists the moves (new, describe to the agent, right-click to
+  duplicate or delete) over the same joints; picking a move opens it with its timeline. Layers shows the scene
+  (the pieces as layers over the master painting, `scene.json`). In Build the canvas bar holds only the drawing
+  tools: Move, the picture tools, **Joints** (drag where each part bends: `joints[].at`, `tip`; drag on empty canvas
+  to add a joint) and **Bend** (the picked layer's mesh: move, add and remove points, **Outline from picture**
+  (traced from its edge, with Detail and Padding), **Add points where it bends**, or paint how much each joint pulls
+  on them; the layer's **Bend** section on the right picks the joints it bends with, or **Use the mesh of** another
+  layer: a piece's `bones`, `mesh` with `painted`, `meshOf`). A picked layer's right panel has everything it can do,
+  like Spine's: Redraw and Delete in its head, **Moves with**, **Transform** (Rotate with quarter turns, Translate,
+  Scale, Shear, Flip: Mirror, Upside down), **Order** (forward, back), **Bend** and **Blend**. In Animate a picked
+  layer shows the same (rest pose, every move) under its keyed picture, colour, fade and order; a picked joint or
+  layer fills the right panel, the pose at the playhead shows when nothing is picked, and Delay, Lean and Travel
+  sit under **More**. Delete in the list deletes every picked joint and layer. A picked joint's panel's **Rest
+  pose** head has **Turn** / **Shift** (drag joints on the character standing: `stance` in `body.json`). A picked joint's **Rig** section adds and sets its handles, follows and dangles
+  (`handles`, `follows`, `dangles` in `body.json`). The Joints list shows each joint with the pieces that move with
+  it inside (a piece's `joint`; drag a piece onto a joint to change it), the same in Build and Animate. There the
+  user also renames, copies, splits, deletes and re-hangs joints (a delete takes the joints and pieces under it, like Spine; a rename or delete reaches the body,
+  the scene and every move; the search box's filter menu shows only joints, pieces or what the move keys, and
+  has **Find and rename…** to swap a word in every joint name at once), and hides or locks joints on screen only; right-click › **Colour…** sets a bone's
+  colour (`joints[].color`), **New hit box** / **New point** add one on the joint, and a layer's **New mask** starts a
+  mask there (`hitboxes`, `points`, `masks` in `body.json`; listed under their joint, edited on the canvas with the
+  Joints tool, set on the right; a move's **Bend** tool keys a hit box's corners). On the canvas, in both modes,
+  bones are drawn in their joint's colour; the block bottom right shows or hides bones, pictures and **Others** (hit
+  boxes, masks, points), lets them be picked or not, and shows every bone's **Names** (click a
+  name to pick it); the row along the bottom shows the picked joint's chain from the root (click one to pick it);
+  hovering a piece in a list shows its picture large and lights it on the canvas. Under the list, **Pictures** holds image files the
+  user dropped in that aren't on the canvas yet (pieces with an `image` but no `x`/`y`). A pose dropdown picks Main
+  or another pose to arrange the pieces in (`masters` in `scene.json`); **New pose…** makes one over the main
+  painting, named by the user. Outfits are edited in Build: the Outfit menu ticks one or several to wear
+  together (a lower one covers a higher one where both set a piece; edits go to the lowest worn), and the
+  user edits its layers there like the base look (`outfits` and a piece's `outfit` in `scene.json`); a move has the
+  same menu to watch them in.
+  A picked joint's panel, in both modes, has its numbers (**Turn**, **Move**, **Size**, **Slant**, measured from
+  its Parent or the World; in Build they set `stance`, in a move they key the frame), **Follows** (`inherit`) and
+  its colour. **Children stay put** (and in Build's Turn/Shift, **Pictures stay put**: only the bone moves, `at`
+  and `tip`) changes how turning and moving work; Alt+1–9 keeps a pick, Shift+1–9 brings it back.
+  In a move the user keys parts by hand (click the art, drag, arrow keys; copy a pose onto other parts; slide,
   copy, stretch and ease keys on the timeline, or bend them in its **Curves** view): those keys are the move's
-  `curves`, on top of its poses. Picking a picture in the list keys its picture swap, colour, fade and draw order
+  `curves`, on top of its poses. The timeline's toolbar works like Spine's: Filter, Select, Key shown; Copy, Cut,
+  Delete, Paste; Stepped, Linear, Bezier; **Shift** (later keys come along), **Offset** (keys wrap round the loop
+  with a key where it loops), **Adjust** (moving a part moves all its picked keys); loop Start and End. Picking a picture in the list keys its picture swap, colour, fade and draw order
   at the frame (`looks`, `colors`, `order`); a picked joint's **Rig** section keys its follows' and paths'
-  amounts (`follows`, `paths` in the move). Animate's **Bend** tool drags a meshed picture's points at the frame
+  amounts (`follows`, `paths` in the move). A move's **Bend** tool drags a meshed picture's points at the frame
   (bend keys, `deforms` in the move). A sound beat picks one of the game's sounds (its wave shows on the
   Beats row), and any beat can carry a Value the game reads (`data`). Playback (beside Play) has speed, poses only, and playing into
-  another move to see the blend; Ghosts has options on right-click; Shift-drag the ruler to loop a part. One Save writes both
-  tabs' edits, and every save rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
+  another move to see the blend; Ghosts has options on right-click; Shift-drag the ruler to loop a part; on a loop move, right-click the
+  timeline › **Shift loop by…** slides every key N frames, wrapping round (a second walker out of step). One Save writes every
+  edit, and every save rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
   edit replaces it. Size goes in `atlasScale` (`character.json`).
 - **Studio**: videos, ads and screenshots. **Reskin**: a new look, story or pace for the game.
 - **The game's tabs** (below Mosim's fixed ones): **Economy** and **Progression** (currencies, prices, curves,
@@ -192,7 +217,7 @@ The rail on the left, top to bottom:
   Mosim's look unless the user wants another. Retention opens on where most players quit; its **More** menu
   holds Try a change, Player types, Replays, A/B tests, Steps and levels, Agent help and custom pages.
 - **Settings** (top right): agents, budgets, project, appearance, and **Tabs**: which tabs show on the left
-  (Code, Build, Reskin, Economy, Progression, Live ops, Monetization and Retention start off; Play is always there),
+  (only Play, Assets, Releases and Animation start on; Play is always there; **Add tab** at the bottom of the left opens it),
   and **New tab**, where the user names a tab and says what it should show, and an agent builds it (a game
   section, below). Most screens have the agent chat dock; the user can drag almost anything on screen into it, and
   you get each `@kind:id` with what it is and where it lives. When a new Mosim version is out, an **Update**

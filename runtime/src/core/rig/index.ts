@@ -9,10 +9,13 @@ export { imageRegion, originalUV, parseAtlas, regionUV } from "./atlas";
 export type {
   BodyDangle,
   BodyFile,
+  BodyHitbox,
   BodyJoint,
+  BodyMask,
   BodyMesh,
   BodyOutfit,
   BodyPiece,
+  BodyPoint,
   BuiltBody,
   DanglePreset,
   DangleSettings,
@@ -112,6 +115,7 @@ export {
   retimePose,
   SPACING_CURVES,
   scaleMove,
+  shiftLoop,
   spaced,
   timeOfFrame,
 } from "./move";

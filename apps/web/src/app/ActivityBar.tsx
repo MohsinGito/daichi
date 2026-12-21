@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDock } from "@/dock/store";
 import { Resizable, Tooltip } from "@/kit";
-import { ChevronDown, ChevronRight, type IconType } from "@/kit/icons";
+import { ChevronDown, ChevronRight, type IconType, Plus } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useNewAreas } from "@/news";
 import { type AreaId, useApp } from "@/stores/app";
@@ -213,6 +213,18 @@ export function ActivityBar({
     })),
   ].filter((g) => g.entries.length > 0);
 
+  // Last on the rail: opens Settings · Tabs, where the user turns tabs on or makes a new one.
+  const addTab = (
+    <RailItem
+      icon={Plus}
+      label="Add tab"
+      active={false}
+      iconOnly={iconsOnly}
+      onClick={() => navigate("settings", ["tabs"])}
+      onPreload={() => preloadArea("settings")}
+    />
+  );
+
   // Folded to icons (the logo toggles it): every entry, a thin line between sections.
   if (iconsOnly) {
     return (
@@ -226,6 +238,8 @@ export function ActivityBar({
             {g.entries}
           </section>
         ))}
+        <span className="mx-2 my-2 h-px bg-line" />
+        {addTab}
       </nav>
     );
   }
@@ -259,6 +273,7 @@ export function ActivityBar({
           </section>
         );
       })}
+      <div className="mt-3 grid">{addTab}</div>
     </Resizable>
   );
 }

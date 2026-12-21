@@ -35,6 +35,7 @@
   --color-axis-z: var(--axis-z);
   --color-bone: var(--bone);
   --color-bone-picked: var(--bone-picked);
+  --color-bone-line: var(--bone-line);
   --color-scrim: var(--scrim);
   --color-stage: var(--stage);
   --color-stage-frame: var(--stage-frame);

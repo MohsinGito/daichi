@@ -23,8 +23,8 @@ export function trimShift(
   natural: Pt,
   box: { x: number; y: number; w: number; h: number },
 ): Pt {
-  const s = p.scale ?? 1;
-  const lx = (box.x + box.w / 2 - natural[0] / 2) * s;
-  const ly = (box.y + box.h / 2 - natural[1] / 2) * s;
-  return boxOffset({ rotate: p.rotate ?? 0, flip: p.flip === true }, lx, ly);
+  const r = pieceRect(p, natural);
+  const lx = (box.x + box.w / 2 - natural[0] / 2) * (r.w / natural[0]);
+  const ly = (box.y + box.h / 2 - natural[1] / 2) * (r.h / natural[1]);
+  return boxOffset(r, lx, ly);
 }

@@ -30,9 +30,17 @@ previous?: string,
  */
 x?: number, y?: number, 
 /**
- * Canvas pixels per image pixel.
+ * Canvas pixels per image pixel (across, when `scale_y` is set).
  */
 scale?: number, 
+/**
+ * Canvas pixels per image pixel, up and down (`scale` when absent: then `scale` is both).
+ */
+scaleY?: number, 
+/**
+ * Lean in degrees: the picture slants sideways (its bottom to the right for a positive lean).
+ */
+shear?: number, 
 /**
  * Degrees, clockwise on screen.
  */

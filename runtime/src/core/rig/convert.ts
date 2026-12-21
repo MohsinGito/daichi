@@ -326,6 +326,7 @@ export class RigConverter {
         ...(j.parent >= 0 ? { parent: this.jointNames[j.parent] ?? "" } : {}),
         at,
         tip,
+        ...(j.color ? { color: `#${j.color.replace("#", "").slice(0, 6)}` } : {}),
       };
     });
 

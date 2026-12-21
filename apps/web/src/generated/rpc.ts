@@ -19,6 +19,7 @@ import type { AnimFromArtParams } from "./AnimFromArtParams";
 import type { AnimIdParams } from "./AnimIdParams";
 import type { AnimMoveParams } from "./AnimMoveParams";
 import type { AnimMoveSaveParams } from "./AnimMoveSaveParams";
+import type { AnimOutlineParams } from "./AnimOutlineParams";
 import type { AnimPartsAddParams } from "./AnimPartsAddParams";
 import type { AnimPieceImageParams } from "./AnimPieceImageParams";
 import type { AnimSceneSaveParams } from "./AnimSceneSaveParams";
@@ -426,6 +427,7 @@ export interface RpcMethods {
   "anim.fromArt": { params: AnimFromArtParams; result: CharacterEntry };
   "anim.body.save": { params: AnimBodySaveParams; result: AnimState };
   "anim.body.remesh": { params: AnimBodySaveParams; result: JsonValue };
+  "anim.outline": { params: AnimOutlineParams; result: Array<[number, number]> };
   "anim.move.save": { params: AnimMoveSaveParams; result: AnimState };
   "anim.move.delete": { params: AnimMoveParams; result: AnimState };
   "anim.parts.add": { params: AnimPartsAddParams; result: AnimState };

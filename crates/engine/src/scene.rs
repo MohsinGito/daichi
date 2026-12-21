@@ -50,10 +50,18 @@ pub struct ScenePiece {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub y: Option<f64>,
-    /// Canvas pixels per image pixel.
+    /// Canvas pixels per image pixel (across, when `scale_y` is set).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub scale: Option<f64>,
+    /// Canvas pixels per image pixel, up and down (`scale` when absent: then `scale` is both).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scale_y: Option<f64>,
+    /// Lean in degrees: the picture slants sideways (its bottom to the right for a positive lean).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub shear: Option<f64>,
     /// Degrees, clockwise on screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -160,6 +168,14 @@ pub struct ScenePlacement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub scale: Option<f64>,
+    /// Up and down, when it differs from `scale`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scale_y: Option<f64>,
+    /// Lean in degrees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub shear: Option<f64>,
     /// Degrees, clockwise on screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -203,6 +219,14 @@ pub struct SceneLook {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub scale: Option<f64>,
+    /// Up and down, when it differs from `scale`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scale_y: Option<f64>,
+    /// Lean in degrees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub shear: Option<f64>,
     /// Degrees, clockwise on screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -316,7 +340,9 @@ pub fn problems(scene: &Scene) -> Vec<String> {
         if !names.insert(p.name.as_str()) {
             out.push(format!("piece {} is listed twice", p.name));
         }
-        if p.scale.is_some_and(|s| !(s.is_finite() && s > 0.0)) {
+        if p.scale.is_some_and(|s| !(s.is_finite() && s > 0.0))
+            || p.scale_y.is_some_and(|s| !(s.is_finite() && s > 0.0))
+        {
             out.push(format!("piece {}: scale must be above 0", p.name));
         }
     }
@@ -335,7 +361,9 @@ pub fn problems(scene: &Scene) -> Vec<String> {
             ));
         }
         for (piece, at) in &m.pieces {
-            if at.scale.is_some_and(|s| !(s.is_finite() && s > 0.0)) {
+            if at.scale.is_some_and(|s| !(s.is_finite() && s > 0.0))
+                || at.scale_y.is_some_and(|s| !(s.is_finite() && s > 0.0))
+            {
                 out.push(format!("master {}: {piece} scale must be above 0", m.name));
             }
         }
@@ -349,7 +377,9 @@ pub fn problems(scene: &Scene) -> Vec<String> {
             out.push(format!("outfit {} is listed twice", o.name));
         }
         for (piece, look) in &o.looks {
-            if look.scale.is_some_and(|s| !(s.is_finite() && s > 0.0)) {
+            if look.scale.is_some_and(|s| !(s.is_finite() && s > 0.0))
+                || look.scale_y.is_some_and(|s| !(s.is_finite() && s > 0.0))
+            {
                 out.push(format!("outfit {}: {piece} scale must be above 0", o.name));
             }
             if look.image.is_empty() || look.image.contains("..") || look.image.starts_with('/') {
@@ -624,6 +654,12 @@ pub fn text(project: &Project, id: &str) -> Result<String> {
                 fmt(p.y.unwrap_or(0.0)),
                 fmt(p.scale.unwrap_or(1.0))
             );
+            if let Some(h) = p.scale_y {
+                let _ = write!(line, ",{}", fmt(h));
+            }
+            if let Some(k) = p.shear.filter(|k| *k != 0.0) {
+                let _ = write!(line, " lean {}", fmt(k));
+            }
             if let Some(r) = p.rotate.filter(|r| *r != 0.0) {
                 let _ = write!(line, " turn {}", fmt(r));
             }

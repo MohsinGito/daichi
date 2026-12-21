@@ -6,7 +6,7 @@ import {
   paintWeights,
 } from "@mosim/runtime/rig";
 import { useMemo, useRef, useState } from "react";
-import { Button, NumberField, Segmented } from "@/kit";
+import { Button, NumberField, Popover, Segmented, SliderField } from "@/kit";
 import { cn } from "@/lib/utils";
 import {
   addPoint,
@@ -28,6 +28,12 @@ export interface WeightBrush {
   size: number;
   /** 1–100 per dab. */
   strength: number;
+}
+
+/** Outline from picture: 1–10 fewer or more points, and pixels grown around the picture. */
+export interface OutlineSettings {
+  detail: number;
+  padding: number;
 }
 
 /** How near (screen pixels) a press must be to a point to hold it. */
@@ -310,8 +316,9 @@ function findAdded(before: BodyMesh, after: BodyMesh, at: Pt): number {
 }
 
 /**
- * The bar over the canvas while the Bend tool is on: Points or Weights, and the weight brush (the
- * joint to paint is picked in the layer's Bend section, right).
+ * The bar over the canvas while the Bend tool is on: Points (with Outline from picture and Add
+ * points where it bends) or Weights and the weight brush (the joint to paint is picked in the
+ * layer's Bend section, right).
  */
 export function BendBar({
   view,
@@ -320,6 +327,10 @@ export function BendBar({
   onBrush,
   picked,
   onRemove,
+  outline,
+  onOutline,
+  onOutlineEnd,
+  onFill,
 }: {
   view: BendView;
   onView: (v: BendView) => void;
@@ -328,6 +339,13 @@ export function BendBar({
   /** How many points are picked. */
   picked: number;
   onRemove: () => void;
+  outline: OutlineSettings;
+  /** Traces the picture with these settings and shows the new outline (not kept yet). */
+  onOutline: (settings: OutlineSettings) => void;
+  /** The outline box closed: keeps what it shows, as one undo step. */
+  onOutlineEnd: () => void;
+  /** Adds inside points along the bones it bends with. */
+  onFill: () => void;
 }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-1">
@@ -354,6 +372,47 @@ export function BendBar({
               Remove
             </Button>
           ) : null}
+          <span className="ml-auto" />
+          <Popover
+            align="end"
+            className="grid w-60 gap-2"
+            onOpenChange={(open) => (open ? onOutline(outline) : onOutlineEnd())}
+            trigger={
+              <Button
+                size="sm"
+                variant="ghost"
+                className="shrink-0"
+                title="Trace the outline from the picture's edge (inside points stay)"
+              >
+                Outline from picture
+              </Button>
+            }
+          >
+            <SliderField
+              label="Detail"
+              min={1}
+              max={10}
+              value={outline.detail}
+              onCommit={(detail) => onOutline({ ...outline, detail })}
+            />
+            <SliderField
+              label="Padding"
+              suffix="px"
+              min={0}
+              max={40}
+              value={outline.padding}
+              onCommit={(padding) => onOutline({ ...outline, padding })}
+            />
+          </Popover>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="shrink-0"
+            title="Add inside points along the joints it bends with, so it bends smoothly (painted pull stays)"
+            onClick={onFill}
+          >
+            Add points where it bends
+          </Button>
         </>
       ) : (
         <>

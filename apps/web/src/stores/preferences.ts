@@ -59,10 +59,15 @@ export const usePreferences = create<Preferences>()((set, get) => ({
   },
 }));
 
-/** Tabs that start off (Settings · Tabs turns them on): Code, Build, Reskin and the Grow tabs. */
+/** Tabs that start off (Settings · Tabs turns them on): all but Play, Assets, Releases and Animation. */
 const OFF_AT_FIRST = new Set([
   "code",
   "build",
+  "study",
+  "design",
+  "directions",
+  "testing",
+  "studio",
   "reskin",
   "economy",
   "progression",

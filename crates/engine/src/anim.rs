@@ -569,6 +569,29 @@ pub fn remesh_body(project: &Project, id: &str, body: &Value) -> Result<Value> {
     Ok(crate::rig::mesh::remesh_dir(&dir, body))
 }
 
+/// A piece picture's edge for the Bend tool's Outline from picture (canvas px), traced from its
+/// alpha: `image` as the piece names it, `bounds` its opaque box (else measured), `detail` 1–10
+/// and `padding` px as [`crate::rig::mesh::trace_outline`] takes them. Not saved.
+pub fn outline_piece(
+    project: &Project,
+    id: &str,
+    image: &str,
+    bounds: Option<[f64; 4]>,
+    detail: f64,
+    padding: u32,
+) -> Result<Vec<[f64; 2]>> {
+    check_id(id)?;
+    let dir = character_dir(project, id);
+    let bitmap = crate::rig::mesh::piece_bitmap(&dir, image)
+        .ok_or_else(|| Error::NotFound(format!("picture {image} of character {id}")))?;
+    let bx = bounds
+        .or_else(|| crate::rig::geom::opaque_box(&bitmap, 8).map(|b| b.map(f64::from)))
+        .ok_or_else(|| Error::Invalid(format!("{image} has no opaque pixels")))?;
+    Ok(crate::rig::mesh::trace_outline(
+        &bitmap, bx, detail, padding,
+    ))
+}
+
 /// A body estimated from the character's base parts (`parts/*.png`) on its template: joints
 /// placed where the parts overlap, pieces, dangles and meshes (`rig::fit`). Not saved; the Body
 /// tab keeps outfits and tints and saves it.

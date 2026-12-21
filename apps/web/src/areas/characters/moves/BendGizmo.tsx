@@ -1,7 +1,9 @@
 import {
   type BuiltBody,
   drawList,
+  hitBoxes,
   type Pt,
+  polygonContains,
   type ResolveRegion,
   type Rig,
 } from "@mosim/runtime/rig";
@@ -12,9 +14,9 @@ import { grabbed, grabWeights, meshNow } from "./bendBrush";
 import { inTriangles } from "./JointGizmo";
 
 /**
- * Animate's Bend tool on the stage: the picked layer's mesh as posed on this frame, and a soft
- * grab brush. A drag bends the picture at this frame (a bend key); a click on another picture
- * with a mesh picks it.
+ * Animate's Bend tool on the stage: the picked layer's mesh (or hit box) as posed on this frame,
+ * and a soft grab brush. A drag bends the picture or the hit box at this frame (a bend key); a
+ * click on another picture with a mesh, or a hit box, picks it.
  */
 export function BendGizmo({
   api,
@@ -34,7 +36,7 @@ export function BendGizmo({
   /** The picked layer (null: none yet). */
   piece: string | null;
   /** Its bend at this frame (canvas offsets per point), before this drag. */
-  offsets: readonly number[];
+  offsets: () => readonly number[];
   /** Brush reach, screen px. */
   radius: number;
   onPick: (piece: string) => void;
@@ -50,21 +52,28 @@ export function BendGizmo({
     start: readonly number[];
     last: number[] | null;
   } | null>(null);
+  /** The mesh's points on screen. */
+  const onScreen = (m: { count: number; points: ArrayLike<number> } | null) => {
+    const out = new Float64Array((m?.count ?? 0) * 2);
+    for (let v = 0; v < (m?.count ?? 0); v++) {
+      const [x, y] = api.toScreen([m?.points[v * 2] ?? 0, m?.points[v * 2 + 1] ?? 0]);
+      out[v * 2] = x;
+      out[v * 2 + 1] = y;
+    }
+    return out;
+  };
   const mesh = piece ? meshNow(rig, built, piece) : null;
-  const shown = new Float64Array((mesh?.count ?? 0) * 2);
-  for (let v = 0; v < (mesh?.count ?? 0); v++) {
-    const [x, y] = api.toScreen([mesh?.points[v * 2] ?? 0, mesh?.points[v * 2 + 1] ?? 0]);
-    shown[v * 2] = x;
-    shown[v * 2 + 1] = y;
-  }
+  const shown = onScreen(mesh);
   const near = mesh && at ? grabWeights(shown, at, radius) : null;
   const screen = (e: React.PointerEvent): Pt => {
     const r = svg.current?.getBoundingClientRect();
     return [e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0)];
   };
-  /** The topmost picture with a mesh under a point. */
+  /** The hit box under a point, else the topmost picture with a mesh there. */
   const meshAt = (p: Pt): string | null => {
     const [x, y] = api.toRig(p[0], p[1]);
+    const box = hitBoxes(rig).find((h) => polygonContains(h.polygon, x, y));
+    if (box) return box.name;
     const list = drawList(rig, resolve);
     for (let i = list.length - 1; i >= 0; i--) {
       const c = list[i];
@@ -95,13 +104,15 @@ export function BendGizmo({
       onPointerDown={(e) => {
         if (e.button !== 0 || e.altKey) return;
         const here = screen(e);
-        const weights = mesh ? grabWeights(shown, here, radius) : null;
-        if (mesh && weights?.some((w) => w > 0)) {
+        // As posed now (while playing the drawn mesh lags behind the motion).
+        const now = piece ? meshNow(rig, built, piece) : null;
+        const weights = now ? grabWeights(onScreen(now), here, radius) : null;
+        if (now && weights?.some((w) => w > 0)) {
           grab.current = {
             from: api.toRig(here[0], here[1]),
             weights,
-            turn: mesh.turn,
-            start: offsets,
+            turn: now.turn,
+            start: offsets(),
             last: null,
           };
         } else {

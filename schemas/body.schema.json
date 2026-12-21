@@ -275,6 +275,10 @@
         "mesh": {
           "$ref": "#/$defs/mesh"
         },
+        "meshOf": {
+          "type": "string",
+          "description": "Uses the mesh of this other piece (points, triangles and weights; only the picture differs), in place of its own `mesh`: the same arm in another outfit. Editing that piece's mesh changes both."
+        },
         "meshes": {
           "type": "object",
           "description": "Meshes by image, for pieces whose looks each have their own (imported rigs): a look whose image is listed uses that mesh instead of `mesh`. Never remeshed.",

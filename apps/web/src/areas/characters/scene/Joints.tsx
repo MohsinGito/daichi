@@ -5,6 +5,7 @@ import {
   type BuiltBody,
   bakeMove,
   buildBody,
+  type Inherit,
   type MoveFile,
   type Pt,
   Rig,
@@ -16,25 +17,28 @@ import {
   Button,
   IconButton,
   InspectorSection,
-  NumberField,
   PanelHead,
   PropGrid,
   PropLabel,
   Select,
-  Switch,
 } from "@/kit";
-import { Pause, Play } from "@/kit/icons";
+import { MoveIcon, Pause, Play, RotateCw } from "@/kit/icons";
 import { cn } from "@/lib/utils";
-import { clearStance, setupValues, withStance } from "../animate/stance";
+import { clearStance, moveBones, posed, setupValues, withStance } from "../animate/stance";
 import { partName, title } from "../animate/words";
 import { CharacterBar } from "../bar";
 import { type JointEdit, JointGizmo } from "../moves/JointGizmo";
-import { useWornOutfit } from "../outfits/worn";
+import { useWornOutfits } from "../outfits/worn";
 import { characterPath } from "../rig/assets";
+import { Bone, BoneTag } from "../rig/Bone";
+import { PickPath, StayPut, ViewSwitches } from "../rig/CanvasView";
 import { boneShape } from "../rig/gizmo";
 import { RigStage } from "../rig/RigStage";
 import { useBody } from "../rig/useBody";
+import { JointColor } from "./JointColor";
+import { InheritField, JointNumbers } from "./JointNumbers";
 import { subtree } from "./jointEdits";
+import { useJointView } from "./jointView";
 import { RigSection } from "./RigSection";
 
 /**
@@ -67,7 +71,9 @@ const GRAB = 12;
  *   picked one (it becomes the picked one; Shift keeps the parent picked, for siblings);
  * - Alt-drag with a joint picked to draw it again (the joints below and the pictures stay);
  * - with `parenting`, a click on a joint picks the one the picked joint should hang from.
- * Hidden joints aren't drawn; locked ones can't be picked.
+ * Hidden joints aren't drawn; locked ones can't be picked. The canvas switches (`view`) hide the
+ * bones (the picked one still shows), stop them being picked, and show every name; a click on a
+ * name picks its joint.
  */
 export function JointsOverlay({
   body,
@@ -76,6 +82,8 @@ export function JointsOverlay({
   world,
   hidden,
   locked,
+  view,
+  onTag,
   edit,
 }: {
   body: BodyFile;
@@ -85,6 +93,10 @@ export function JointsOverlay({
   world: (e: { clientX: number; clientY: number }) => Pt;
   hidden?: ReadonlySet<string>;
   locked?: ReadonlySet<string>;
+  /** The canvas switches: bones shown, bones picked, every name shown. */
+  view?: { bones: boolean; pick: boolean; names: boolean };
+  /** A name tag clicked (without `edit`). */
+  onTag?: (name: string) => void;
   /** The Joints tool's edits; without it the joints are only shown. */
   edit?: {
     onPick: (name: string | null) => void;
@@ -125,15 +137,23 @@ export function JointsOverlay({
       const i = built.joint(j.name);
       return i < 0 || hidden?.has(j.name)
         ? []
-        : [{ name: j.name, at: built.toCanvas(rig.origin(i)), tip: built.toCanvas(rig.tip(i)) }];
+        : [
+            {
+              name: j.name,
+              at: built.toCanvas(rig.origin(i)),
+              tip: built.toCanvas(rig.tip(i)),
+              color: j.color,
+            },
+          ];
     });
   }, [body, hidden]);
+  const canPick = (name: string) => view?.pick !== false && !locked?.has(name);
   const pickedBone = bones.find((b) => b.name === picked);
   const z = zoom || 1;
   const screen = (p: Pt): Pt => [p[0] * z, p[1] * z];
   // The tip square shows on a picked bone long enough to grab apart from its dot.
   const tipShown =
-    edit && pickedBone && !locked?.has(pickedBone.name)
+    edit && pickedBone && canPick(pickedBone.name)
       ? Math.hypot(pickedBone.tip[0] - pickedBone.at[0], pickedBone.tip[1] - pickedBone.at[1]) * z >
         GRAB
       : false;
@@ -142,7 +162,7 @@ export function JointsOverlay({
     let best: string | null = null;
     let dist = GRAB / z;
     for (const b of bones) {
-      if (locked?.has(b.name)) continue;
+      if (!canPick(b.name)) continue;
       const d = Math.hypot(b.at[0] - p[0], b.at[1] - p[1]);
       if (d < dist) {
         dist = d;
@@ -158,8 +178,16 @@ export function JointsOverlay({
 
   if (!edit)
     return (
-      <svg className="absolute inset-0 size-full overflow-visible" aria-hidden>
-        <Bones bones={bones} picked={picked} hover={null} z={z} />
+      <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
+        <Bones
+          bones={bones}
+          picked={picked}
+          hover={null}
+          z={z}
+          all={view?.bones !== false}
+          names={view?.names ?? false}
+          {...(onTag ? { onTag } : {})}
+        />
       </svg>
     );
 
@@ -188,7 +216,7 @@ export function JointsOverlay({
           Math.hypot(pickedBone.tip[0] - p[0], pickedBone.tip[1] - p[1]) < GRAB / z &&
           (e.altKey || !nearest(p) || nearest(p) === picked);
         if (onTip && picked) drag.current = { kind: "tip", name: picked, last: null };
-        else if (e.altKey && picked && !locked?.has(picked))
+        else if (e.altKey && picked && canPick(picked))
           drag.current = { kind: "redraw", from: at, to: null, name: picked };
         else {
           const name = nearest(p);
@@ -234,7 +262,18 @@ export function JointsOverlay({
       }}
       onPointerLeave={() => setHover(null)}
     >
-      <Bones bones={bones} picked={picked} hover={hover} z={z} />
+      <Bones
+        bones={bones}
+        picked={picked}
+        hover={hover}
+        z={z}
+        all={view?.bones !== false}
+        names={view?.names ?? false}
+        onTag={(name) => {
+          if (edit.parenting) edit.onParent(name);
+          else edit.onPick(name);
+        }}
+      />
       <g className="pointer-events-none" transform={`scale(${1 / z})`}>
         {tipShown && pickedBone ? (
           <rect
@@ -266,16 +305,6 @@ export function JointsOverlay({
             />
           </>
         ) : null}
-        {pickedBone ? (
-          <text
-            x={screen(pickedBone.at)[0] + 12}
-            y={screen(pickedBone.at)[1] - 12}
-            className="fill-fg text-xs"
-            style={{ paintOrder: "stroke", stroke: "var(--bg)", strokeWidth: 3 }}
-          >
-            {partName(pickedBone.name)}
-          </text>
-        ) : null}
         {edit.parenting && hover && hover !== picked ? (
           <text
             x={screen(bones.find((b) => b.name === hover)?.at ?? [0, 0])[0] + 12}
@@ -294,47 +323,57 @@ export function JointsOverlay({
 /** How far (screen pixels) a press on empty canvas travels before it draws a joint. */
 const DRAW = 4;
 
-/** The bones and dots, the same size at any zoom. */
+/**
+ * The bones, the same size at any zoom, with name tags for the picked and hovered one (`names`:
+ * every one). Off (`all`), only the picked and hovered bones are drawn.
+ */
 function Bones({
   bones,
   picked,
   hover,
   z,
+  all,
+  names,
+  onTag,
 }: {
-  bones: { name: string; at: Pt; tip: Pt }[];
+  bones: { name: string; at: Pt; tip: Pt; color?: string | undefined }[];
   picked: string | null;
   hover: string | null;
   z: number;
+  all: boolean;
+  names: boolean;
+  onTag?: (name: string) => void;
 }) {
   const screen = (p: Pt): Pt => [p[0] * z, p[1] * z];
+  const shown = bones.filter((b) => all || b.name === picked || b.name === hover);
+  // The picked bone draws last, on top.
+  const order = [
+    ...shown.filter((b) => b.name !== picked),
+    ...shown.filter((b) => b.name === picked),
+  ];
   return (
     <g className="pointer-events-none" transform={`scale(${1 / z})`}>
-      {bones.map((b) => {
-        const a = screen(b.at);
-        const t = screen(b.tip);
-        const on = b.name === picked;
-        return (
-          <g key={b.name}>
-            {Math.hypot(t[0] - a[0], t[1] - a[1]) > 3 ? (
-              <path
-                d={boneShape(a, t)}
-                className={
-                  on ? "fill-bone-picked/40 stroke-bone-picked" : "fill-bone/20 stroke-bone/70"
-                }
-                strokeWidth={1}
-                strokeLinejoin="round"
-              />
-            ) : null}
-            <circle
-              cx={a[0]}
-              cy={a[1]}
-              r={on || b.name === hover ? 7 : 5.5}
-              className={on ? "fill-bone-picked stroke-fg" : "fill-bg stroke-bone"}
-              strokeWidth={2}
-            />
-          </g>
-        );
-      })}
+      {order.map((b) => (
+        <Bone
+          key={b.name}
+          at={screen(b.at)}
+          tip={screen(b.tip)}
+          color={b.color}
+          state={b.name === picked ? "picked" : b.name === hover ? "hover" : "idle"}
+        />
+      ))}
+      {order
+        .filter((b) => names || b.name === picked || b.name === hover)
+        .map((b) => (
+          <BoneTag
+            key={`t:${b.name}`}
+            at={screen(b.at)}
+            tip={screen(b.tip)}
+            name={b.name}
+            picked={b.name === picked}
+            onPick={onTag}
+          />
+        ))}
     </g>
   );
 }
@@ -350,8 +389,6 @@ export function Standing({
   size,
   picked,
   onPick,
-  keepKids,
-  onKeepKids,
   palette,
   outfitSwitch,
   layersUnsaved,
@@ -362,8 +399,6 @@ export function Standing({
   size: Pt;
   picked: string | null;
   onPick: (name: string | null) => void;
-  keepKids: boolean;
-  onKeepKids: (on: boolean) => void;
   palette: ReactNode;
   outfitSwitch: ReactNode;
   /** The layers have unsaved changes: the character standing shows them once saved. */
@@ -371,11 +406,12 @@ export function Standing({
 }) {
   const kit = useBody(id);
   const { body, built, poser } = kit;
-  const [outfit] = useWornOutfit(id);
+  const view = useJointView(id);
+  const [worn] = useWornOutfits(id);
   const rig = useMemo(() => (built ? new Rig(built.rig) : null), [built]);
   useEffect(() => {
-    rig?.wear(outfit ? [outfit] : []);
-  }, [rig, outfit]);
+    rig?.wear(worn);
+  }, [rig, worn]);
 
   // Play a move here to check the pose in it.
   const playable = (kit.anim?.moves ?? []).filter((m) => !m.error && m.data);
@@ -393,8 +429,12 @@ export function Standing({
     }
   }, [playing, poser, data]);
 
+  const { keepKids, keepArt } = view.edits;
   const onStance = (edits: JointEdit[], local: boolean) => {
-    if (body && built) kit.commit(withStance(body, built, edits, keepKids), { local });
+    if (!body || !built) return;
+    if (!keepArt) kit.commit(withStance(body, built, edits, keepKids), { local });
+    else if (local) kit.commit(moveBones(body, built, edits), { local });
+    else kit.commitRemeshed(moveBones(body, built, edits));
   };
   const about = ABOUT.find((t) => t.tool === tool)?.about ?? "";
   // The canvas in rig space (y up), so the character stands where it is drawn.
@@ -409,12 +449,7 @@ export function Standing({
             : "Every move starts from this pose, so changes here show in all of them."}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
-          <span className="flex items-center gap-2 text-xs whitespace-nowrap text-fg">
-            <Switch checked={keepKids} onChange={onKeepKids} label="Children stay put" />
-            <button type="button" className="text-xs" onClick={() => onKeepKids(!keepKids)}>
-              Children stay put
-            </button>
-          </span>
+          <StayPut character={id} art />
           {playable.length ? (
             <>
               <span className="mx-1 h-4 w-px bg-line" />
@@ -451,6 +486,7 @@ export function Standing({
           resolve={kit.resolve}
           pageSource={kit.pageSource}
           live={playing}
+          art={view.shows("pictures")}
           fitKey={id}
           bounds={{ x: corner[0], y: corner[1], width: size[0], height: size[1] }}
           tick={(dt) => {
@@ -475,6 +511,12 @@ export function Standing({
                 valuesOf={(n) => setupValues(built, n)}
                 onPick={(names) => onPick(names[0] ?? null)}
                 onEdit={onStance}
+                bones={view.shows("bones")}
+                hidden={view.hidden}
+                locked={view.locked}
+                pickBones={view.picks("bones")}
+                pickPictures={view.picks("pictures")}
+                names={view.names}
               />
             )
           }
@@ -486,10 +528,20 @@ export function Standing({
           {palette}
         </div>
         {playing ? null : (
-          <p className="pointer-events-none absolute bottom-3 left-3 max-w-[360px] rounded-[var(--radius-card)] border border-line bg-surface/85 px-3 py-2 text-xs leading-relaxed text-muted">
-            {about}
-            {keepKids ? " Children stay where they are." : ""}
-          </p>
+          <>
+            <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[60%] flex-col items-start gap-2 *:pointer-events-auto">
+              {body ? <PickPath joints={body.joints} joint={picked} onPick={onPick} /> : null}
+              <p className="max-w-[360px] rounded-[var(--radius-card)] border border-line bg-surface/85 px-3 py-2 text-xs leading-relaxed text-muted">
+                {about}
+                {keepArt
+                  ? " Only the bone moves: the pictures stay where they are drawn."
+                  : keepKids
+                    ? " Children stay where they are."
+                    : ""}
+              </p>
+            </div>
+            <ViewSwitches character={id} className="absolute right-3 bottom-3 z-20" />
+          </>
         )}
       </section>
     </>
@@ -498,31 +550,42 @@ export function Standing({
 
 /**
  * The right panel while a joint tool is on (so the canvas doesn't shift on a pick): the picked
- * joint's parent, spot, tip and turn.
+ * joint's parent, spot, tip and turn. Its Rest pose head has Turn and Shift: drag joints on the
+ * character standing.
  */
 export function JointInspector({
   id,
   name,
   body,
-  keepKids,
   layers,
   onBody,
   onJoint,
+  onColor,
+  onInherit,
   onParent,
+  tool,
+  onTool,
 }: {
   /** The character id. */
   id: string;
   name: string | null;
   body: BodyFile;
-  keepKids: boolean;
   /** Layers picked before the Joints tool: the next joint drawn takes them. */
   layers: string[];
   /** A new body (its stance changed). */
   onBody: (next: BodyFile) => void;
   /** The joint's own fields changed (bendy pieces get fresh meshes). */
-  onJoint: (change: Partial<BodyFile["joints"][number]>) => void;
+  /** `live` while a number is scrubbed (saved when it ends). */
+  onJoint: (change: Partial<BodyFile["joints"][number]>, live?: boolean) => void;
+  /** The bone's colour changed. */
+  onColor: (color: string) => void;
+  /** What it takes from its parent changed (none: everything). */
+  onInherit: (inherit: Inherit | undefined) => void;
   /** Hangs the joint from another. */
   onParent: (parent: string) => void;
+  /** The joint tool on now. */
+  tool: RigTool;
+  onTool: (tool: RigTool) => void;
 }) {
   const built = useMemo(() => {
     try {
@@ -531,9 +594,11 @@ export function JointInspector({
       return null;
     }
   }, [body]);
+  const rig = useMemo(() => (built ? posed(built) : null), [built]);
+  const { edits } = useJointView(id);
   if (!name)
     return (
-      <aside className="flex w-64 shrink-0 flex-col border-l border-line">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PanelHead
           className="h-10"
           title={
@@ -556,7 +621,7 @@ export function JointInspector({
             another to hang it there.
           </p>
         </div>
-      </aside>
+      </div>
     );
   const index = body.joints.findIndex((j) => j.name === name);
   const j = body.joints[index];
@@ -567,7 +632,7 @@ export function JointInspector({
   const parents = body.joints.filter((p) => !under.has(p.name));
   const hasChild = body.joints.some((c) => c.parent === name);
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-l border-line">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PanelHead
         className="h-10"
         title={
@@ -581,17 +646,8 @@ export function JointInspector({
           </span>
         }
       />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <InspectorSection
-          title="Joint"
-          actions={
-            stance ? (
-              <Button size="sm" variant="ghost" onClick={() => onBody(clearStance(body, name))}>
-                Reset turn
-              </Button>
-            ) : null
-          }
-        >
+      <div className="@container min-h-0 flex-1 overflow-y-auto">
+        <InspectorSection title="Joint">
           <p className="mb-2 truncate font-mono text-2xs text-faint">{name}</p>
           {layers.length ? (
             <p className="mb-2 text-xs text-fg">
@@ -614,17 +670,28 @@ export function JointInspector({
             ) : null}
             {j ? (
               <>
+                <InheritField value={j.inherit} onChange={onInherit} />
+                <PropLabel title="The bone's colour on the canvas (Build and Animate)">
+                  Colour
+                </PropLabel>
+                <JointColor value={j.color} onChange={onColor} />
+              </>
+            ) : null}
+            {j ? (
+              <>
                 <PropLabel title="Where it bends, in pixels on the drawing">Spot</PropLabel>
-                <div className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-1 gap-1 @[18rem]:grid-cols-2">
                   <AxisField
                     axis="x"
                     value={r(j.at[0])}
                     onCommit={(x) => onJoint({ at: [x, j.at[1]] })}
+                    onLive={(x) => onJoint({ at: [x, j.at[1]] }, true)}
                   />
                   <AxisField
                     axis="y"
                     value={r(j.at[1])}
                     onCommit={(y) => onJoint({ at: [j.at[0], y] })}
+                    onLive={(y) => onJoint({ at: [j.at[0], y] }, true)}
                   />
                 </div>
               </>
@@ -632,55 +699,67 @@ export function JointInspector({
             {j && (j.tip || !hasChild) ? (
               <>
                 <PropLabel title="Where the bone ends, in pixels on the drawing">Tip</PropLabel>
-                <div className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-1 gap-1 @[18rem]:grid-cols-2">
                   <AxisField
                     axis="x"
                     value={r(j.tip?.[0] ?? j.at[0])}
                     onCommit={(x) => onJoint({ tip: [x, j.tip?.[1] ?? j.at[1]] })}
+                    onLive={(x) => onJoint({ tip: [x, j.tip?.[1] ?? j.at[1]] }, true)}
                   />
                   <AxisField
                     axis="y"
                     value={r(j.tip?.[1] ?? j.at[1])}
                     onCommit={(y) => onJoint({ tip: [j.tip?.[0] ?? j.at[0], y] })}
+                    onLive={(y) => onJoint({ tip: [j.tip?.[0] ?? j.at[0], y] }, true)}
                   />
                 </div>
               </>
             ) : null}
-            {built && values ? (
-              <>
-                <PropLabel
-                  own={Boolean(stance?.rotate)}
-                  title="How far it is turned in the pose every move starts from"
-                >
-                  Turn
-                </PropLabel>
-                <NumberField
-                  label=""
-                  value={stance?.rotate ?? 0}
-                  step={1}
-                  suffix="°"
-                  onCommit={(v) =>
-                    onBody(
-                      withStance(
-                        body,
-                        built,
-                        [
-                          {
-                            joint: name,
-                            want: { rotate: values.rotate + v - (stance?.rotate ?? 0) },
-                          },
-                        ],
-                        keepKids,
-                      ),
-                    )
-                  }
-                />
-              </>
-            ) : null}
           </PropGrid>
         </InspectorSection>
+        {built && values ? (
+          <InspectorSection
+            title="Rest pose"
+            actions={
+              <>
+                {stance ? (
+                  <Button size="sm" variant="ghost" onClick={() => onBody(clearStance(body, name))}>
+                    As drawn
+                  </Button>
+                ) : null}
+                {(["turn", "shift"] as const).map((t) => (
+                  <IconButton
+                    key={t}
+                    size="sm"
+                    icon={t === "turn" ? RotateCw : MoveIcon}
+                    label={
+                      tool === t
+                        ? "Back to the drawing"
+                        : (ABOUT.find((a) => a.tool === t)?.about ?? "")
+                    }
+                    active={tool === t}
+                    onClick={() => onTool(tool === t ? "joints" : t)}
+                  />
+                ))}
+              </>
+            }
+          >
+            <PropGrid>
+              <JointNumbers
+                character={id}
+                rig={rig}
+                joint={name}
+                values={values}
+                own={(ch) => stance?.[ch] !== undefined}
+                onEdit={(want) =>
+                  onBody(withStance(body, built, [{ joint: name, want }], edits.keepKids))
+                }
+              />
+            </PropGrid>
+          </InspectorSection>
+        ) : null}
         <RigSection id={id} body={body} joint={name} onBody={onBody} />
       </div>
-    </aside>
+    </div>
   );
 }

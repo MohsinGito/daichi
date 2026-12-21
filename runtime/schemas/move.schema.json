@@ -417,10 +417,6 @@
         },
         "label": {
           "type": "string"
-        },
-        "note": {
-          "type": "string",
-          "description": "Free text about the pose, for people and agents."
         }
       },
       "propertyNames": {

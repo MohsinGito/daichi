@@ -1,19 +1,23 @@
 import type { MoveFile } from "@mosim/runtime/rig";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { typing } from "@/areas/shared/canvas/CanvasViewport";
 import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { MoveEntry } from "@/generated/MoveEntry";
-import { Button, Input, Menu, PanelHead, Resizable } from "@/kit";
+import { Button, ContextMenu, Input, Resizable, Row, Segmented } from "@/kit";
 import {
   ChevronDown,
+  ChevronRight,
+  Copy,
   type IconType,
   PlayIcon,
   Plus,
   RefreshIcon,
   SparklesIcon,
+  Trash2,
   ZapIcon,
 } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
@@ -24,14 +28,15 @@ import { draftNow, dropDraft, useDraft } from "../drafts";
 import { createMove, moveName } from "../moves/MovesTab";
 import { characterPath } from "../rig/assets";
 import type { BodyKit } from "../rig/useBody";
-import { attachTo, JointTree, PicturesTray, uploadPictures } from "../scene/JointTree";
+import { attachTo, JointTree } from "../scene/JointTree";
 import { isPlaced, type Scene, type ScenePiece } from "../scene/scene";
+import { useJointKeys, useRigEdits } from "../scene/useRigEdits";
 import { title } from "./words";
 
 /** Stands in until the scene is read; never edited. */
 const NO_SCENE: Scene = { pieces: [], comments: [] };
 
-/** Each kind of move's icon in the moves dropdown. */
+/** Each kind of move's icon in the moves list. */
 const KIND_ICONS: Record<string, IconType> = {
   loop: RefreshIcon,
   action: PlayIcon,
@@ -100,11 +105,234 @@ export function NewMoveField({
   );
 }
 
+/** Build makes the character (its joints and layers); Animate makes its moves. */
+export type CharacterMode = "build" | "animate";
+
+/** The one switch, top left of the list: Build | Animate. */
+export function ModeSwitch({
+  value,
+  onChange,
+}: {
+  value: CharacterMode;
+  onChange: (mode: CharacterMode) => void;
+}) {
+  return (
+    <Segmented
+      size="sm"
+      label="Build or animate"
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: "build", label: "Build" },
+        { value: "animate", label: "Animate" },
+      ]}
+    />
+  );
+}
+
 /**
- * Animate's moves as one dropdown, top left: the open move, then every move (its kind's
- * icon; delete on hover), with New move and Describe a new move on top.
+ * One foldable part of the list on the left (Joints, Layers, Moves): a small heading with its count;
+ * open, it takes its share of the height and scrolls on its own.
  */
-export function MovePicker({
+export function ListSection({
+  label,
+  count,
+  open,
+  onToggle,
+  grow = true,
+  drag,
+  children,
+}: {
+  label: string;
+  /** Lets the heading be dragged into the agent box (from `dragRef`). */
+  drag?: ReturnType<typeof dragRef>;
+  count?: number;
+  open: boolean;
+  onToggle: () => void;
+  /** Takes the free height when open (off for a short list that sizes to fit). */
+  grow?: boolean;
+  children: ReactNode;
+}) {
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <div className={cn("flex min-h-0 flex-col", open && grow && "flex-1")}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        {...drag}
+        className="flex h-7 shrink-0 items-center gap-1.5 px-3 text-2xs font-semibold tracking-wide text-faint uppercase hover:text-muted"
+      >
+        <Chevron className="size-3" />
+        {label}
+        {count !== undefined ? (
+          <span className="ml-auto font-mono font-normal tracking-normal">{count}</span>
+        ) : null}
+      </button>
+      {open ? children : null}
+    </div>
+  );
+}
+
+/** Which sections of the list are open, kept while the app runs. */
+const openSections = new Map<string, boolean>();
+export function useSection(key: string, start = true): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(openSections.get(key) ?? start);
+  const set = useCallback(
+    (to: boolean) => {
+      openSections.set(key, to);
+      setOpen(to);
+    },
+    [key],
+  );
+  return [open, set];
+}
+
+/**
+ * The list on the left in Animate: the moves (picking one opens it; right-click to duplicate or
+ * delete; New move; Describe a new move), then the same joint tree as Build's, each joint with its
+ * pieces inside. Picking a joint selects it in the timeline and the inspector; picking pieces
+ * (Mod- or Shift-click for several) picks just them, to key their picture, colour and order; a dot marks the joints the open move keys. Joints are renamed, copied, split, deleted
+ * and re-hung here as in Build, and a piece dragged onto a joint moves with it (the same drafts;
+ * Save writes them).
+ */
+export function CharacterPanel({
+  kit,
+  move,
+  onMove,
+  onMode,
+  picked = [],
+  onPick,
+  keyed,
+  pieces: picks = [],
+  onPickPieces,
+}: {
+  kit: BodyKit;
+  /** The open move. */
+  move: string | null;
+  onMove: (name: string) => void;
+  onMode: (mode: CharacterMode) => void;
+  /** The picked joints; the first leads. */
+  picked?: string[];
+  onPick?: (names: string[]) => void;
+  /** Joints the open move keys. */
+  keyed?: Set<string>;
+  /** The picked layers (their picture, colour and order are keyed in the move). */
+  pieces?: string[];
+  onPickPieces?: (names: string[]) => void;
+}) {
+  const project = useProjectId();
+  const body = kit.body;
+  const id = kit.id;
+  const [movesOpen, setMovesOpen] = useSection("animate.moves");
+  const [jointsOpen, setJointsOpen] = useSection("animate.joints");
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const rig = useRigEdits(id, picked[0] ?? null, (n) => onPick?.(n ? [n] : []));
+  useJointKeys(picked[0] ?? null, rig.duplicate, setRenaming);
+  const write = useCallback(
+    async (next: Scene) => {
+      if (project) await rpc("anim.scene.save", { project, id, scene: next });
+    },
+    [project, id],
+  );
+  const draft = useDraft<Scene>(`${project}/${id}/scene`, kit.anim?.scene ?? NO_SCENE, write);
+  const scene = kit.anim?.scene ? draft.present : null;
+  const dir = `.mosim/characters/${kit.id}`;
+  const url = useCallback(
+    (rel: string) => (project ? fileUrl(project, `${dir}/${rel}`) : ""),
+    [project, dir],
+  );
+  const jointOf = useCallback(
+    (p: ScenePiece) => p.joint ?? body?.pieces.find((b) => b.name === p.name)?.joint,
+    [body?.pieces],
+  );
+  const pieces = useMemo(
+    () => (scene?.pieces ?? []).filter((p) => !p.outfit && (isPlaced(p) || !p.image)),
+    [scene?.pieces],
+  );
+  const attach = (name: string, to: string) => {
+    const at = body?.joints.find((j) => j.name === to)?.at;
+    draft.record((s) => attachTo(s, name, to, at));
+  };
+  return (
+    <Resizable
+      as="aside"
+      id="animate.left"
+      edge="right"
+      size={248}
+      min={180}
+      max={480}
+      className="flex flex-col border-r border-line bg-bg"
+    >
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line pr-2 pl-2">
+        <ModeSwitch value="animate" onChange={onMode} />
+      </div>
+      <ListSection
+        label="Moves"
+        count={kit.anim?.moves?.length ?? 0}
+        open={movesOpen}
+        onToggle={() => setMovesOpen(!movesOpen)}
+        grow={false}
+      >
+        <MovesList id={id} moves={kit.anim?.moves ?? []} move={move} onMove={onMove} />
+      </ListSection>
+      <ListSection
+        label="Joints"
+        open={jointsOpen}
+        onToggle={() => setJointsOpen(!jointsOpen)}
+        drag={dragRef(spotRef(characterPath(kit.id, "body.json"), "/joints"), "Joints")}
+      >
+        {/* Delete in the list deletes every picked joint and layer (on the stage it unkeys). */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: keys for the tree inside */}
+        <div
+          className="min-h-0 flex-1 overflow-auto px-2 pb-1.5"
+          onKeyDown={(e) => {
+            if ((e.key !== "Delete" && e.key !== "Backspace") || typing(e.target)) return;
+            if (!picked.length && !picks.length) return;
+            e.preventDefault();
+            e.stopPropagation();
+            rig.remove(picked, picks);
+            onPickPieces?.([]);
+          }}
+        >
+          {body?.joints.length ? (
+            <JointTree
+              character={kit.id}
+              joints={body.joints}
+              pieces={pieces}
+              jointOf={jointOf}
+              selected={picks}
+              {...(onPickPieces ? { onSelect: onPickPieces } : {})}
+              url={url}
+              picked={picked}
+              onPick={(names) => onPick?.(names)}
+              multi
+              keyed={keyed}
+              {...(scene ? { onAttach: attach } : {})}
+              edit={{
+                onRename: rig.rename,
+                onRenameAll: rig.renameAll,
+                onDuplicate: rig.duplicate,
+                onDelete: rig.remove,
+                onSplit: rig.split,
+                onParent: rig.parent,
+                onColor: rig.recolor,
+              }}
+              renaming={renaming}
+              onRenaming={setRenaming}
+            />
+          ) : null}
+        </div>
+      </ListSection>
+    </Resizable>
+  );
+}
+
+/**
+ * The moves: each with its kind's icon (right-click to duplicate or delete), then New move and
+ * Describe a new move. Picking one opens it.
+ */
+function MovesList({
   id,
   moves,
   move,
@@ -112,7 +340,7 @@ export function MovePicker({
 }: {
   id: string;
   moves: MoveEntry[];
-  /** The open move, if any. */
+  /** The open move. */
   move: string | null;
   onMove: (name: string) => void;
 }) {
@@ -152,36 +380,31 @@ export function MovePicker({
     requestAnimationFrame(() => document.getElementById("dock-input")?.focus());
   };
   return (
-    <div className="relative min-w-0">
-      <Menu
-        align="start"
-        trigger={
-          <button
-            type="button"
-            {...(move ? dragRef(`move:${id}/${move}`, title(move)) : {})}
-            className="flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-bg-2 pr-1.5 pl-2.5 text-sm hover:bg-surface-2"
+    <div className="max-h-72 shrink-0 overflow-auto px-2 pb-1.5">
+      {moves.map((m) => {
+        const Icon = KIND_ICONS[kindOf(m) ?? ""] ?? PlayIcon;
+        return (
+          <ContextMenu
+            key={m.name}
+            items={[
+              { label: "Duplicate move", icon: Copy, onSelect: () => void duplicate(m) },
+              {
+                label: "Delete move",
+                icon: Trash2,
+                danger: true,
+                onSelect: () => setDeleting(m.name),
+              },
+            ]}
           >
-            <span className={cn("truncate", move ? "text-fg" : "text-faint")}>
-              {move ? title(move) : "No moves yet"}
-            </span>
-            <ChevronDown className="size-3.5 shrink-0 text-faint" />
-          </button>
-        }
-        items={[
-          { label: "New move…", icon: Plus, onSelect: () => setNaming(true) },
-          { label: "Describe a new move…", icon: SparklesIcon, onSelect: describe },
-        ]}
-        list={moves.map((m) => ({
-          id: m.name,
-          label: title(m.name),
-          icon: KIND_ICONS[kindOf(m) ?? ""] ?? PlayIcon,
-          onSelect: () => onMove(m.name),
-          onRemove: () => setDeleting(m.name),
-          removeLabel: "Delete move",
-          onCopy: () => void duplicate(m),
-          copyLabel: "Duplicate move",
-        }))}
-      />
+            <div {...dragRef(`move:${id}/${m.name}`, title(m.name))}>
+              <Row selected={m.name === move} onClick={() => onMove(m.name)}>
+                <Icon className="size-3.5 shrink-0 text-faint" />
+                <span className="truncate">{title(m.name)}</span>
+              </Row>
+            </div>
+          </ContextMenu>
+        );
+      })}
       {naming ? (
         <NewMoveField
           id={id}
@@ -191,9 +414,18 @@ export function MovePicker({
             onMove(n);
           }}
           onCancel={() => setNaming(false)}
-          className="absolute top-full left-0 z-30 mt-1.5 w-72 rounded-[var(--radius-card)] border border-line-2 bg-surface p-1 shadow-float"
+          className="py-1"
         />
-      ) : null}
+      ) : (
+        <Row onClick={() => setNaming(true)} className="text-faint">
+          <Plus className="size-3.5 shrink-0" />
+          New move
+        </Row>
+      )}
+      <Row onClick={describe} className="text-iris">
+        <SparklesIcon className="size-3.5 shrink-0" />
+        Describe a new move…
+      </Row>
       {deleting ? (
         <DeleteDialog
           id={id}
@@ -209,124 +441,5 @@ export function MovePicker({
         />
       ) : null}
     </div>
-  );
-}
-
-/**
- * The left column of Animate: the same tree as Build's, each joint with its pieces inside, and the
- * same Pictures under it. Picking a joint (or one of its pieces) selects it in the timeline and the
- * inspector; a dot marks the joints the open move keys. Dragging a piece or picture onto a joint
- * edits the scene's draft, the same one Build edits (Save writes it).
- */
-export function CharacterPanel({
-  kit,
-  picked = [],
-  onPick,
-  keyed,
-  piece = null,
-  onPickPiece,
-}: {
-  kit: BodyKit;
-  /** The picked joints; the first leads. */
-  picked?: string[];
-  onPick?: (names: string[]) => void;
-  /** Joints the open move keys. */
-  keyed?: Set<string>;
-  /** The picked layer (its picture, colour and order are keyed in the move). */
-  piece?: string | null;
-  onPickPiece?: (name: string | null) => void;
-}) {
-  const project = useProjectId();
-  const body = kit.body;
-  const id = kit.id;
-  const write = useCallback(
-    async (next: Scene) => {
-      if (project) await rpc("anim.scene.save", { project, id, scene: next });
-    },
-    [project, id],
-  );
-  const draft = useDraft<Scene>(`${project}/${id}/scene`, kit.anim?.scene ?? NO_SCENE, write);
-  const scene = kit.anim?.scene ? draft.present : null;
-  const dir = `.mosim/characters/${kit.id}`;
-  const url = useCallback(
-    (rel: string) => (project ? fileUrl(project, `${dir}/${rel}`) : ""),
-    [project, dir],
-  );
-  const jointOf = useCallback(
-    (p: ScenePiece) => p.joint ?? body?.pieces.find((b) => b.name === p.name)?.joint,
-    [body?.pieces],
-  );
-  const pieces = useMemo(
-    () => (scene?.pieces ?? []).filter((p) => !p.outfit && (isPlaced(p) || !p.image)),
-    [scene?.pieces],
-  );
-  const pictures = useMemo(
-    () => (scene?.pieces ?? []).filter((p) => !p.outfit && p.image && !isPlaced(p)),
-    [scene?.pieces],
-  );
-  const attach = (name: string, to: string) => {
-    const at = body?.joints.find((j) => j.name === to)?.at;
-    draft.record((s) => attachTo(s, name, to, at));
-  };
-  const addPictures = async (files: File[]) => {
-    if (!project || !scene) return;
-    const added = await uploadPictures(
-      project,
-      id,
-      files,
-      draft.present.pieces.map((p) => p.name),
-    );
-    if (added.length) draft.record((s) => ({ ...s, pieces: [...s.pieces, ...added] }));
-  };
-  return (
-    <Resizable
-      as="aside"
-      id="animate.left"
-      edge="right"
-      size={232}
-      min={180}
-      max={480}
-      className="flex flex-col border-r border-line bg-bg"
-    >
-      <PanelHead
-        className="h-10"
-        title={
-          <span {...dragRef(spotRef(characterPath(kit.id, "body.json"), "/joints"), "Joints")}>
-            Joints
-          </span>
-        }
-      >
-        <span className="font-mono text-2xs text-faint">{body?.joints.length ?? 0}</span>
-      </PanelHead>
-      <div className="min-h-0 flex-1 overflow-auto px-2 py-1.5">
-        {body?.joints.length ? (
-          <JointTree
-            character={kit.id}
-            joints={body.joints}
-            pieces={pieces}
-            jointOf={jointOf}
-            selected={piece ? [piece] : []}
-            {...(onPickPiece
-              ? { onSelect: (names: string[]) => onPickPiece(names[names.length - 1] ?? null) }
-              : {})}
-            url={url}
-            picked={picked}
-            onPick={(names) => onPick?.(names)}
-            multi
-            keyed={keyed}
-            {...(scene ? { onAttach: attach } : {})}
-          />
-        ) : null}
-      </div>
-      {scene ? (
-        <PicturesTray
-          pictures={pictures}
-          selected={[]}
-          url={url}
-          onSelect={() => {}}
-          onFiles={(files) => void addPictures(files)}
-        />
-      ) : null}
-    </Resizable>
   );
 }

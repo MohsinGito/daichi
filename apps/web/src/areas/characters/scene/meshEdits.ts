@@ -68,6 +68,34 @@ export function withMesh(body: BodyFile, name: string, mesh: BodyMesh): BodyFile
   return { ...body, pieces: body.pieces.map((p) => (p.name === name ? { ...p, mesh } : p)) };
 }
 
+// ── shared meshes ─────────────────────────────────────────────────────────
+
+/** The piece whose mesh this one uses: the one it shares (`meshOf`, when that has a mesh), else itself. */
+export function meshSource(body: BodyFile, piece: BodyPiece): BodyPiece {
+  const from = piece.meshOf ? body.pieces.find((p) => p.name === piece.meshOf) : undefined;
+  return from?.mesh ? from : piece;
+}
+
+/** Pieces whose mesh `name` could share: other pieces with a mesh of their own. */
+export function meshSources(body: BodyFile, name: string): string[] {
+  return body.pieces.filter((p) => p.name !== name && p.mesh && !p.meshOf).map((p) => p.name);
+}
+
+/**
+ * The piece uses the mesh of `from` in place of its own (its own goes), or with null its own
+ * again (the engine makes one when it bends).
+ */
+export function setMeshOf(body: BodyFile, name: string, from: string | null): BodyFile {
+  return {
+    ...body,
+    pieces: body.pieces.map((p) => {
+      if (p.name !== name) return p;
+      const { mesh: _m, meshOf: _o, ...rest } = p;
+      return from ? { ...rest, meshOf: from } : rest;
+    }),
+  };
+}
+
 // ── points ────────────────────────────────────────────────────────────────
 
 const round4 = (v: number) => Math.round(v * 10000) / 10000;
@@ -253,6 +281,155 @@ function retriangulated(mesh: BodyMesh): BodyMesh {
   const pts: Pt[] = [];
   for (let i = 0; i < pointCount(mesh); i++) pts.push(pointOf(mesh, i));
   return { ...mesh, triangles: triangulate(pts, mesh.hull) };
+}
+
+// ── outline from the picture, points where it bends ───────────────────────
+
+/** Whether `p` is inside polygon `poly`. */
+function inPoly(p: Pt, poly: readonly Pt[]): boolean {
+  let on = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i] as Pt;
+    const b = poly[j] as Pt;
+    if (
+      a[1] > p[1] !== b[1] > p[1] &&
+      p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+    )
+      on = !on;
+  }
+  return on;
+}
+
+/** Distance from `p` to the polygon's edge. */
+function polyDist(p: Pt, poly: readonly Pt[]): number {
+  let d = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < poly.length; i++)
+    d = Math.min(d, toSegment(p, poly[i] as Pt, poly[(i + 1) % poly.length] as Pt).d);
+  return d;
+}
+
+/** The pull at `p` from the mesh around it: blended over its triangle, else its nearest outline edge. */
+function weightsAt(mesh: BodyMesh, p: Pt): Weights {
+  const t = mesh.triangles;
+  for (let i = 0; i + 2 < t.length; i += 3) {
+    const [a, b, c] = [t[i] ?? 0, t[i + 1] ?? 0, t[i + 2] ?? 0];
+    const s = inside(pointOf(mesh, a), pointOf(mesh, b), pointOf(mesh, c), p);
+    if (s)
+      return mix([
+        { w: mesh.weights[a] ?? [], k: s[0] },
+        { w: mesh.weights[b] ?? [], k: s[1] },
+        { w: mesh.weights[c] ?? [], k: s[2] },
+      ]);
+  }
+  let best = { d: Number.POSITIVE_INFINITY, t: 0, i: -1 };
+  for (let i = 0; i < mesh.hull; i++) {
+    const s = toSegment(p, pointOf(mesh, i), pointOf(mesh, (i + 1) % mesh.hull));
+    if (s.d < best.d) best = { ...s, i };
+  }
+  if (best.i < 0) return [];
+  return mix([
+    { w: mesh.weights[best.i] ?? [], k: 1 - best.t },
+    { w: mesh.weights[(best.i + 1) % mesh.hull] ?? [], k: best.t },
+  ]);
+}
+
+/** The usual spacing of points in a mesh this size (the engine's grid). */
+function spacing(mesh: BodyMesh): number {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i < mesh.hull; i++) {
+    const [x, y] = pointOf(mesh, i);
+    xs.push(x);
+    ys.push(y);
+  }
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  return Math.max(10, Math.min(40, Math.min(w, h) / 3.5, Math.max(w, h) / 6));
+}
+
+/**
+ * The mesh with a new outline (traced from the picture): inside points still inside it stay, with
+ * their pull; outline points take the pull of the mesh where they land. Null when it has fewer
+ * than three points.
+ */
+export function withOutline(mesh: BodyMesh, outline: readonly Pt[]): BodyMesh | null {
+  if (outline.length < 3) return null;
+  const edge = spacing(mesh) * 0.2;
+  const points: Pt[] = outline.map((p) => [tenth(p[0]), tenth(p[1])]);
+  const weights: Weights[] = points.map((p) => weightsAt(mesh, p));
+  for (let i = mesh.hull; i < pointCount(mesh); i++) {
+    const p = pointOf(mesh, i);
+    if (!inPoly(p, outline) || polyDist(p, outline) < edge) continue;
+    points.push(p);
+    weights.push(mesh.weights[i] ?? []);
+  }
+  return retriangulated({
+    ...mesh,
+    vertices: points.flat(),
+    weights,
+    hull: outline.length,
+    painted: true,
+  });
+}
+
+/** Where a joint's bone runs on the canvas: its dot to its tip, else to its first child's dot. */
+export function boneSegments(body: BodyFile, joints: readonly string[]): [Pt, Pt][] {
+  return joints.flatMap((name): [Pt, Pt][] => {
+    const j = body.joints.find((x) => x.name === name);
+    if (!j) return [];
+    const child = body.joints.find((c) => c.parent === name);
+    return [[j.at, j.tip ?? child?.at ?? j.at]];
+  });
+}
+
+/**
+ * Inside points where the piece bends: along each bone, and in a row across where one bone meets
+ * the next, so a bend has points to fold on. Points too near the edge or another point are left
+ * out; each new one takes the pull already painted where it lands. Null when none fit.
+ */
+export function fillBends(mesh: BodyMesh, bones: readonly [Pt, Pt][]): BodyMesh | null {
+  const grid = spacing(mesh);
+  const step = grid * 0.7;
+  const hull = Array.from({ length: mesh.hull }, (_, i) => pointOf(mesh, i));
+  const all: Pt[] = Array.from({ length: pointCount(mesh) }, (_, i) => pointOf(mesh, i));
+  const added: { p: Pt; w: Weights }[] = [];
+  const add = (p: Pt) => {
+    if (!inPoly(p, hull) || polyDist(p, hull) < grid * 0.35) return;
+    if (all.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < grid * 0.45)) return;
+    const at: Pt = [tenth(p[0]), tenth(p[1])];
+    all.push(at);
+    added.push({ p: at, w: weightsAt(mesh, at) });
+  };
+  const dir = ([a, b]: [Pt, Pt]): Pt => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return len > 0 ? [(b[0] - a[0]) / len, (b[1] - a[1]) / len] : [0, 0];
+  };
+  bones.forEach((bone, i) => {
+    const [a, b] = bone;
+    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let k = 0; k <= n; k++)
+      add([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+    const before = bones[i - 1];
+    if (!before) return;
+    // Across the bend: square to the two bones' mean direction, out to the outline both ways.
+    const [u, v] = [dir(before), dir(bone)];
+    const len = Math.hypot(u[0] + v[0], u[1] + v[1]);
+    const d: Pt = len > 1e-6 ? [(u[0] + v[0]) / len, (u[1] + v[1]) / len] : u;
+    const across: Pt = [-d[1], d[0]];
+    for (const side of [1, -1])
+      for (let k = 1; k < 200; k++) {
+        const p: Pt = [a[0] + across[0] * step * k * side, a[1] + across[1] * step * k * side];
+        if (!inPoly(p, hull)) break;
+        add(p);
+      }
+  });
+  if (!added.length) return null;
+  return retriangulated({
+    ...mesh,
+    vertices: [...mesh.vertices, ...added.flatMap((a) => a.p)],
+    weights: [...mesh.weights, ...added.map((a) => a.w)],
+    painted: true,
+  });
 }
 
 // ── triangles (the engine's way: `crates/engine/src/rig/geom.rs`) ─────────

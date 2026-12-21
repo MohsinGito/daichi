@@ -5,98 +5,116 @@
   "joints": [
     {
       "name": "root",
-      "at": [200, 380]
+      "at": [200, 380],
+      "color": "#c4bccf"
     },
     {
       "name": "hip",
       "parent": "root",
-      "at": [200, 286]
+      "at": [200, 286],
+      "color": "#c4bccf"
     },
     {
       "name": "chest",
       "parent": "hip",
-      "at": [200, 260]
+      "at": [200, 260],
+      "color": "#c4bccf"
     },
     {
       "name": "neck",
       "parent": "chest",
-      "at": [200, 228]
+      "at": [200, 228],
+      "color": "#c4bccf"
     },
     {
       "name": "head",
       "parent": "neck",
       "at": [202, 220],
-      "tip": [202, 180]
+      "tip": [202, 180],
+      "color": "#f2c94c"
     },
     {
       "name": "shoulder.l",
       "parent": "chest",
-      "at": [186, 234]
+      "at": [186, 234],
+      "color": "#5aa2ff"
     },
     {
       "name": "elbow.l",
       "parent": "shoulder.l",
-      "at": [180, 262]
+      "at": [180, 262],
+      "color": "#5aa2ff"
     },
     {
       "name": "hand.l",
       "parent": "elbow.l",
       "at": [176, 288],
-      "tip": [175, 298]
+      "tip": [175, 298],
+      "color": "#5aa2ff"
     },
     {
       "name": "shoulder.r",
       "parent": "chest",
-      "at": [214, 234]
+      "at": [214, 234],
+      "color": "#ff8a4c"
     },
     {
       "name": "elbow.r",
       "parent": "shoulder.r",
-      "at": [220, 262]
+      "at": [220, 262],
+      "color": "#ff8a4c"
     },
     {
       "name": "hand.r",
       "parent": "elbow.r",
       "at": [224, 288],
-      "tip": [225, 298]
+      "tip": [225, 298],
+      "color": "#ff8a4c"
     },
     {
       "name": "weapon.r",
       "parent": "hand.r",
       "at": [225, 292],
-      "tip": [226, 216]
+      "tip": [226, 216],
+      "color": "#ff8a4c"
     },
     {
       "name": "thigh.l",
       "parent": "hip",
-      "at": [190, 290]
+      "at": [190, 290],
+      "color": "#5aa2ff"
     },
     {
       "name": "knee.l",
       "parent": "thigh.l",
-      "at": [189, 328]
+      "at": [189, 328],
+      "color": "#5aa2ff"
     },
     {
       "name": "foot.l",
       "parent": "knee.l",
       "at": [188, 370],
-      "tip": [200, 378]
+      "tip": [200, 378],
+      "color": "#5aa2ff"
     },
     {
       "name": "thigh.r",
       "parent": "hip",
-      "at": [210, 290]
+      "at": [210, 290],
+      "color": "#ff8a4c"
     },
     {
       "name": "knee.r",
       "parent": "thigh.r",
-      "at": [211, 328]
+      "at": [211, 328],
+      "color": "#ff8a4c"
     },
     {
       "name": "foot.r",
       "parent": "knee.r",
       "at": [212, 370],
-      "tip": [224, 378]
+      "tip": [224, 378],
+      "color": "#ff8a4c"
     }
   ],
   "stance": {

@@ -6,19 +6,18 @@ import { fileUrl } from "@/lib/core";
 import { useApp } from "@/stores/app";
 import { CharacterBar, WithBar } from "../bar";
 import { MoveWorkspace } from "../moves/MovesTab";
-import { useWornOutfit } from "../outfits/worn";
+import { useWornOutfits } from "../outfits/worn";
 import { RigStage } from "../rig/RigStage";
 import { type BodyKit, useBody } from "../rig/useBody";
-import { CharacterPanel, MovePicker, NewMoveField } from "./Studio";
+import { type CharacterMode, CharacterPanel, NewMoveField } from "./Studio";
 
 /**
- * Animate (doc 19): one workspace for a rigged character's moves, in docked panels. The
- * moves (and joints) on the left, then the stage, the inspector and, under both, the timeline.
- * The rig comes from Build's pieces and joints. With no move open, the character stands on the
- * stage and the bottom offers a first move (or, until the rig is ready, points to Build).
- * Route: `[id, "moves", name?]`.
+ * A rigged character's moves (doc 19), its Animate side: one workspace in docked panels. The moves
+ * and joints on the left, then the stage, the inspector and, under both, the timeline. The rig comes from the rest pose's
+ * pieces and joints. With no move yet, the character stands on the stage and the bottom offers a
+ * first move (or, until the rig is ready, points to the rest pose). Route: `[id, "moves", name?]`.
  */
-export function AnimateTab({ id }: { id: string }) {
+export function AnimateTab({ id, onMode }: { id: string; onMode: (mode: CharacterMode) => void }) {
   const kit = useBody(id);
   const path = useApp((s) => s.route.path);
   const navigate = useApp((s) => s.navigate);
@@ -46,33 +45,27 @@ export function AnimateTab({ id }: { id: string }) {
     picked?: string[];
     onPick?: (names: string[]) => void;
     keyed?: Set<string>;
-    piece?: string | null;
-    onPickPiece?: (name: string | null) => void;
-  }) => <CharacterPanel kit={kit} {...extra} />;
-  const picker = (
-    <MovePicker
-      id={id}
-      moves={moves}
+    pieces?: string[];
+    onPickPieces?: (names: string[]) => void;
+  }) => (
+    <CharacterPanel
+      kit={kit}
       move={entry ? name : null}
       onMove={(n) => navigate("characters", [id, "moves", n])}
+      onMode={onMode}
+      {...extra}
     />
   );
 
   return (
     <div className="relative flex min-h-0 flex-1 bg-bg">
       {entry && ready ? (
-        <MoveWorkspace
-          key={`${id}/${entry.name}`}
-          kit={kit}
-          entry={entry}
-          side={side}
-          picker={picker}
-        />
+        <MoveWorkspace key={`${id}/${entry.name}`} kit={kit} entry={entry} side={side} />
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1">
           {side({})}
           <section className="flex min-w-0 flex-1 flex-col">
-            <CharacterBar>{picker}</CharacterBar>
+            <CharacterBar />
             <div className="relative min-h-0 flex-1 bg-bg-2">
               <StandingStill kit={kit} />
             </div>
@@ -90,11 +83,11 @@ export function AnimateTab({ id }: { id: string }) {
               ) : (
                 <>
                   <p className="max-w-md text-sm text-muted">
-                    Once the character's pieces and joints are in place in Build, its moves are made
-                    here.
+                    Once the character's pieces and joints are in place in the rest pose, its moves
+                    are made here.
                   </p>
                   <Button variant="primary" onClick={() => navigate("characters", [id, "pose"])}>
-                    Open Build
+                    Open the rest pose
                   </Button>
                 </>
               )}
@@ -107,17 +100,17 @@ export function AnimateTab({ id }: { id: string }) {
 }
 
 /**
- * The character standing as Build made it, with no move open: the rig when it is ready, else the
+ * The character standing in its rest pose, with no move open: the rig when it is ready, else the
  * main painting.
  */
 function StandingStill({ kit }: { kit: BodyKit }) {
   const project = useProjectId();
   const { built, body, anim } = kit;
-  const [outfit] = useWornOutfit(kit.id);
+  const [worn] = useWornOutfits(kit.id);
   const rig = useMemo(() => (built ? new Rig(built.rig) : null), [built]);
   useEffect(() => {
-    rig?.wear(outfit ? [outfit] : []);
-  }, [rig, outfit]);
+    rig?.wear(worn);
+  }, [rig, worn]);
   if (!rig || !built || !body?.pieces.length) {
     const master = anim?.scene?.reference ?? "master.png";
     return project ? (

@@ -251,12 +251,66 @@ function HandleFields({
         checked={handle.pin === true}
         onChange={(on) => onChange({ pin: on || undefined })}
       />
+      {handle.chain?.length === 2 ? (
+        <Toggle
+          label="Bends the other way"
+          title="Bends the opposite way from the drawing (an elbow in instead of out)"
+          checked={handle.flip === true}
+          onChange={(on) => onChange({ flip: on || undefined })}
+        />
+      ) : null}
       <Toggle
         label="Game aims"
         title="The game can point it at a spot while playing"
         checked={handle.live === true}
         onChange={(on) => onChange({ live: on || undefined })}
       />
+      {handle.live ? (
+        <>
+          <PropLabel
+            own={handle.mix !== undefined}
+            title="How strongly it reaches when the game aims it"
+          >
+            Strength
+          </PropLabel>
+          <SliderField
+            label="Strength"
+            value={Math.round((handle.mix ?? 1) * 100)}
+            min={0}
+            max={100}
+            step={5}
+            suffix="%"
+            onCommit={(v) => onChange({ mix: v === 100 ? undefined : r2(v / 100) })}
+          />
+          <PropLabel
+            own={Boolean(handle.softness)}
+            title="How many pixels before the end of its reach it starts to slow, so it doesn't snap straight"
+          >
+            Soft end
+          </PropLabel>
+          <SliderField
+            label="Soft end"
+            value={handle.softness ?? 0}
+            min={0}
+            max={60}
+            step={1}
+            suffix=" px"
+            onCommit={(v) => onChange({ softness: v || undefined })}
+          />
+          <Toggle
+            label="Stretch"
+            title="Stretches longer to reach a spot too far away"
+            checked={handle.stretch === true}
+            onChange={(on) => onChange({ stretch: on || undefined })}
+          />
+          <Toggle
+            label="Squash"
+            title="Squashes shorter for a spot too close"
+            checked={handle.compress === true}
+            onChange={(on) => onChange({ compress: on || undefined })}
+          />
+        </>
+      ) : null}
     </>
   );
 }
