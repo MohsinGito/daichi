@@ -35,7 +35,7 @@ export interface StripMark {
   outcome?: "start" | "fail" | "done";
 }
 
-/** What a session's last seconds looked like (`.mosim/local/retention/strips/`). */
+/** What a session's last seconds looked like (`.daichi/local/retention/strips/`). */
 export interface QuitStrip {
   session: string;
   /** When the session ended, Unix ms. */

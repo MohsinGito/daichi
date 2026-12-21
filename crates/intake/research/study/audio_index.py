@@ -1,6 +1,6 @@
 """Audio index: Wwise packages, banks, events and their names (0 tokens).
 
-usage: ~/.mosim/research-venv/bin/python -I tools/audio_index.py <REF>
+usage: ~/.daichi/research-venv/bin/python -I tools/audio_index.py <REF>
 Sources (parsed, never played):
   raw/extracted/assets/yoo/WwiseBnk/PackageManifest_WwiseBnk_*.bytes   YooAsset manifest: .pck name -> file hash
   .../EventBankMapping.bytes (wwisebnk_assets_wwisedata_android_eventbankmapping_bytes)  bank names + event id -> banks

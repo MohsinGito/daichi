@@ -2,19 +2,19 @@
 //! app". Opt-in (they need Xcode, a simulator, Node and the network once), skipped by CI:
 //!
 //! ```sh
-//! cargo nextest run -p mosim-build --test apple --run-ignored only
+//! cargo nextest run -p daichi-build --test apple --run-ignored only
 //! ```
 #![cfg(target_os = "macos")]
 
 use std::sync::atomic::AtomicBool;
 
-use mosim_build::devices::{DeviceKind, RunCtx};
-use mosim_build::platform::{self, ios};
-use mosim_build::run::{self, Hooks, RunOptions};
-use mosim_build::target::{self, PlatformId};
-use mosim_build::{BuildRecord, BuildStatus, Profile};
-use mosim_project::Project;
-use mosim_project::init::{InitOptions, init};
+use daichi_build::devices::{DeviceKind, RunCtx};
+use daichi_build::platform::{self, ios};
+use daichi_build::run::{self, Hooks, RunOptions};
+use daichi_build::target::{self, PlatformId};
+use daichi_build::{BuildRecord, BuildStatus, Profile};
+use daichi_project::Project;
+use daichi_project::init::{InitOptions, init};
 
 fn project() -> (tempfile::TempDir, Project) {
     let dir = tempfile::tempdir().unwrap();
@@ -118,7 +118,7 @@ fn runs_in_the_ios_simulator() {
     // The console file the Device page follows exists for this launch.
     assert!(ios::devices::console_path(sim.handle(), &app_id).is_file());
     let _ =
-        mosim_build::platform::ios::xcode::xcrun(&["simctl", "terminate", sim.handle(), &app_id]);
+        daichi_build::platform::ios::xcode::xcrun(&["simctl", "terminate", sim.handle(), &app_id]);
 }
 
 #[test]

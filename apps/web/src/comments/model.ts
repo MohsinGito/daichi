@@ -1,5 +1,5 @@
 /**
- * Comments drawn anywhere in Mosim (doc 32). A view that takes comments (a `Commentable`) says
+ * Comments drawn anywhere in Daichi (doc 32). A view that takes comments (a `Commentable`) says
  * what a box drawn on it covers, in the project's own terms: the scene and the objects under it
  * with their files, the frame and joints of a move, the pixels of a picture. The comment then
  * goes to the agent in the dock: a short line at its prompt, and the rest out of sight, so the

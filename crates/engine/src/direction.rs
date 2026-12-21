@@ -1,17 +1,17 @@
 //! Direction (plan doc 02, part 2): taste cards, goldens and learned-line proposals.
 //!
-//! Each card has two parts. The short card, `.mosim/direction/<card>.md`, goes whole into every
+//! Each card has two parts. The short card, `.daichi/direction/<card>.md`, goes whole into every
 //! brief that lists it, so it stays under [`CARD_WORDS`]. The full direction,
-//! `.mosim/direction/full/<card>.md`, holds the detail; the brief points at it and the agent reads
+//! `.daichi/direction/full/<card>.md`, holds the detail; the brief points at it and the agent reads
 //! it when its task is about that area. Agents propose lines with
-//! `mosim direction learn <card> "<line>"`; a proposal lands in `proposals.json` until the user
+//! `daichi direction learn <card> "<line>"`; a proposal lands in `proposals.json` until the user
 //! accepts it, which appends it under the full direction's `## Learned`.
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -141,7 +141,7 @@ pub struct OpenQuestion {
     pub item: board::Item,
 }
 
-/// One thing the user brought (`brought.json`): a clip, a picture, a link, a note. Mosim adds it;
+/// One thing the user brought (`brought.json`): a clip, a picture, a link, a note. Daichi adds it;
 /// the sorter session fills in where it went and what it did with it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
@@ -151,7 +151,7 @@ pub struct Brought {
     /// `clip`, `picture`, `link`, `note` or `file`.
     pub kind: String,
     pub title: String,
-    /// Its file, from the game folder (`.mosim/direction/brought/<id>.mp4`), or where it stays
+    /// Its file, from the game folder (`.daichi/direction/brought/<id>.mp4`), or where it stays
     /// on this machine.
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -168,7 +168,7 @@ pub struct Brought {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recipe: Option<String>,
-    /// What Mosim did with it, in a line.
+    /// What Daichi did with it, in a line.
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
@@ -178,7 +178,7 @@ pub struct Brought {
 /// Everything the Directions tab shows: the cards (directions and rules), each direction's
 /// recipes with what the game made from them, the questions waiting on recipe boards, the
 /// learned lines waiting, the goldens, and what the user brought. The direction skills and
-/// `mosim recipe list` read the same files.
+/// `daichi recipe list` read the same files.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct DirectionState {
@@ -194,7 +194,7 @@ pub struct DirectionState {
 }
 
 /// One direction's skill (`direction-<card>`, or its part of its tab's skill), written the way
-/// Mosim writes it each session.
+/// Daichi writes it each session.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct DirectionSkill {
@@ -236,7 +236,7 @@ fn brought_path(project: &Project) -> PathBuf {
     project.direction_dir().join("brought.json")
 }
 
-/// Where what the user brought is kept (`.mosim/direction/brought/`).
+/// Where what the user brought is kept (`.daichi/direction/brought/`).
 #[must_use]
 pub fn brought_dir(project: &Project) -> PathBuf {
     project.direction_dir().join("brought")
@@ -249,7 +249,7 @@ pub fn load_brought(project: &Project) -> Vec<Brought> {
     fsutil::read_json(&brought_path(project)).unwrap_or_default()
 }
 
-/// Kinds of file that are clips: they stay on this machine (`.mosim/local/brought/`), and the
+/// Kinds of file that are clips: they stay on this machine (`.daichi/local/brought/`), and the
 /// recipes keep the few frames they were measured from.
 const CLIPS: [&str; 4] = ["mp4", "mov", "webm", "m4v"];
 const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
@@ -271,8 +271,8 @@ fn new_brought_id() -> String {
     )
 }
 
-/// Where a file the user drops on Bring anything is saved: a clip under `.mosim/local/brought/`
-/// (big, it stays on this machine), anything else under `.mosim/direction/brought/`. Named by a
+/// Where a file the user drops on Bring anything is saved: a clip under `.daichi/local/brought/`
+/// (big, it stays on this machine), anything else under `.daichi/direction/brought/`. Named by a
 /// fresh id and the file's own name.
 pub fn brought_file(project: &Project, name: &str) -> Result<PathBuf> {
     let base = std::path::Path::new(name)
@@ -298,7 +298,7 @@ pub fn brought_file(project: &Project, name: &str) -> Result<PathBuf> {
     } else {
         brought_dir(project)
     };
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     Ok(dir.join(format!("{}-{safe}", new_brought_id())))
 }
 
@@ -359,17 +359,17 @@ pub fn bring_task(items: &[Brought]) -> String {
     let mut out = String::from(
         "The user brought these in the ask box on Directions or Design. Look at each one, decide \
          which direction it belongs to (or Design's docs, when it's about what the game is), and work \
-         it into that direction's recipes (`recipes.md` in the `mosim-game` skill). Put it on the \
+         it into that direction's recipes (`recipes.md` in the `daichi-game` skill). Put it on the \
          board of the recipe it belongs to, with a line on what you did with it. When you can't \
          tell where it goes, or it goes against an earlier decision, ask with a question on that \
-         board. Then fill in its `direction`, `recipe` and `note` in `.mosim/direction/brought.json`.\n",
+         board. Then fill in its `direction`, `recipe` and `note` in `.daichi/direction/brought.json`.\n",
     );
     for b in items {
         let _ = write!(out, "\n- `{}` {}: {}", b.id, b.kind, b.title);
         if let Some(f) = &b.file {
             let _ = write!(out, " · `{f}`");
             if b.kind == "clip" {
-                let _ = write!(out, " (look inside with `mosim show clip:{f}`)");
+                let _ = write!(out, " (look inside with `daichi show clip:{f}`)");
             }
         }
         if let Some(t) = b.text.as_deref().filter(|t| *t != b.title) {
@@ -380,7 +380,7 @@ pub fn bring_task(items: &[Brought]) -> String {
 }
 
 fn validate_card_id(id: &str) -> Result<()> {
-    if mosim_project::content::is_valid_id(id) && !id.contains('.') {
+    if daichi_project::content::is_valid_id(id) && !id.contains('.') {
         Ok(())
     } else {
         Err(Error::Invalid(format!("invalid card id {id:?}")))
@@ -617,7 +617,7 @@ fn new_proposal_id() -> String {
     )
 }
 
-/// `mosim direction learn <card> "<line>"`: proposes a learned line, or writes it straight in
+/// `daichi direction learn <card> "<line>"`: proposes a learned line, or writes it straight in
 /// when `auto_accept` (the user's own words asked for a general change).
 pub fn learn(
     project: &Project,
@@ -698,7 +698,7 @@ pub fn remove_golden(project: &Project, reference: &str) -> Result<Vec<Golden>> 
 }
 
 /// The Directions tab's data. `index` says where each recipe is used.
-pub fn state(project: &Project, index: &mosim_index::Index) -> Result<DirectionState> {
+pub fn state(project: &Project, index: &daichi_index::Index) -> Result<DirectionState> {
     let (recipes, unreadable) = crate::recipes::states(project, index, None)?;
     let questions = recipes
         .iter()
@@ -832,7 +832,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -900,7 +900,7 @@ mod tests {
         assert_eq!(items[1].kind, "note");
         assert_eq!(load_brought(&project).len(), 2);
         let task = bring_task(&items);
-        assert!(task.contains(&format!("mosim show clip:{rel}")));
+        assert!(task.contains(&format!("daichi show clip:{rel}")));
         assert!(bring(&project, Some("  "), &[]).is_err());
     }
 }

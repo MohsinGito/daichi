@@ -1,4 +1,4 @@
-//! `.mosim/project.json`.
+//! `.daichi/project.json`.
 
 use std::collections::BTreeMap;
 
@@ -27,7 +27,7 @@ impl Engine {
     }
 }
 
-/// A command Mosim can run for the game (a dev server, a backend).
+/// A command Daichi can run for the game (a dev server, a backend).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct RunCommand {
@@ -88,14 +88,14 @@ pub struct AssetFolders {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub models: Option<String>,
-    /// Packed sprite sheets made from the images folder (`mosim art pack`). Unset: a
+    /// Packed sprite sheets made from the images folder (`daichi art pack`). Unset: a
     /// `SpriteSheets` folder beside the images folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub sheets: Option<String>,
 }
 
-/// `.mosim/project.json`. Unknown keys are kept, so saving never drops a game's own settings.
+/// `.daichi/project.json`. Unknown keys are kept, so saving never drops a game's own settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -104,7 +104,7 @@ pub struct ProjectConfig {
     #[serde(default)]
     pub engine: Engine,
     /// Content folder, relative to the game root. New projects use [`CONTENT_DIR`]; a
-    /// `project.json` without the key is an older project, whose content is in `mosim/`.
+    /// `project.json` without the key is an older project, whose content is in `daichi/`.
     #[serde(default = "legacy_content")]
     pub content: String,
     #[serde(default)]
@@ -126,11 +126,11 @@ pub struct ProjectConfig {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// Where a new project's shipped content goes: inside `.mosim/`, so Mosim adds one folder.
-pub const CONTENT_DIR: &str = ".mosim/content";
+/// Where a new project's shipped content goes: inside `.daichi/`, so Daichi adds one folder.
+pub const CONTENT_DIR: &str = ".daichi/content";
 
 fn legacy_content() -> String {
-    "mosim".to_owned()
+    "daichi".to_owned()
 }
 
 /// The default device list: two phones, a tall Android, a tablet and a desktop.
@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn parses_doc_example_and_keeps_unknown_keys() {
         let json = r#"{
-          "name": "Wren Hollow", "engine": "phaser", "content": "mosim",
+          "name": "Wren Hollow", "engine": "phaser", "content": "daichi",
           "run": { "client": { "cmd": "bun run dev", "port": 5202 } },
           "gate": ["bun run typecheck"],
           "design": { "width": 720, "height": 1280, "match": 0.5 },

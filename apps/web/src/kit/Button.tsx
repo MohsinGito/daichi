@@ -11,14 +11,14 @@ const button = cva(
     variants: {
       variant: {
         primary:
-          "border-transparent bg-accent text-accent-fg shadow-raised hover:bg-[color-mix(in_srgb,var(--accent)_88%,white)]",
+          "border-transparent border-b-accent-deep bg-accent font-semibold text-accent-fg shadow-[inset_0_-1px_0_var(--accent-deep)] hover:bg-[color-mix(in_srgb,var(--accent)_88%,white)]",
         default:
           "border-line bg-surface-2 text-fg shadow-raised hover:border-line-2 hover:bg-surface-3",
         outline: "border-line-2 bg-transparent text-fg hover:bg-surface-2",
         ghost: "border-transparent bg-transparent text-muted hover:bg-surface-3 hover:text-fg",
         danger:
           "border-transparent bg-[color-mix(in_srgb,var(--bad)_16%,transparent)] text-bad hover:bg-[color-mix(in_srgb,var(--bad)_24%,transparent)]",
-        iris: "border-transparent bg-iris text-white shadow-raised hover:bg-[color-mix(in_srgb,var(--iris)_88%,white)]",
+        iris: "border-transparent border-b-iris-deep bg-iris font-semibold text-iris-fg shadow-[inset_0_-1px_0_var(--iris-deep)] hover:bg-[color-mix(in_srgb,var(--iris)_88%,white)]",
       },
       size: {
         sm: "h-6 px-2 text-xs [&_svg]:size-3.5",

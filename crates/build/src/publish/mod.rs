@@ -1,11 +1,11 @@
 //! Publish (doc 16, Publish): what "Publish…" does for one target is a pipeline file the agent
-//! writes for this game (`.mosim/build/publish/<target>.publish.json`), made of typed steps Mosim
+//! writes for this game (`.daichi/build/publish/<target>.publish.json`), made of typed steps Daichi
 //! knows ([`steps`]) plus the game's own functions (`game.fn`). Every run is planned (plain
 //! lines), previewed (every step's dry run: store calls validate without committing) and then
 //! applied step by step with a resume point ([`run`]).
 //!
 //! Store and host credentials are accounts ([`accounts`]): secrets in the keychain (or
-//! `MOSIM_SECRET_*` in CI), never in files, never shown again.
+//! `DAICHI_SECRET_*` in CI), never in files, never shown again.
 
 pub mod accounts;
 pub mod auth;
@@ -16,7 +16,7 @@ pub mod steps;
 
 use std::path::PathBuf;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -83,7 +83,7 @@ pub struct StepSpec {
     pub args: Map<String, Value>,
 }
 
-/// `.mosim/build/publish/<target>.publish.json`.
+/// `.daichi/build/publish/<target>.publish.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Pipeline {
@@ -96,7 +96,7 @@ pub struct Pipeline {
     pub show: Vec<String>,
 }
 
-/// `.mosim/build/publish/`.
+/// `.daichi/build/publish/`.
 #[must_use]
 pub fn dir(project: &Project) -> PathBuf {
     build_dir(project).join("publish")
@@ -130,7 +130,7 @@ pub fn save(project: &Project, pipeline: &Pipeline) -> Result<()> {
         let mut ordered = Map::new();
         ordered.insert(
             "$schema".into(),
-            Value::String(mosim_project::schema::schema_url("build-publish")),
+            Value::String(daichi_project::schema::schema_url("build-publish")),
         );
         ordered.extend(std::mem::take(map));
         *map = ordered;
@@ -140,7 +140,7 @@ pub fn save(project: &Project, pipeline: &Pipeline) -> Result<()> {
 }
 
 /// The smallest pipeline that ships a target: checks, a release build, the store's upload when
-/// Mosim knows the store, a git tag. The pipeline job replaces it with the game's own.
+/// Daichi knows the store, a git tag. The pipeline job replaces it with the game's own.
 #[must_use]
 pub fn starter(target: &Target) -> Pipeline {
     let spec = |uses: &str, args: Value| StepSpec {
@@ -252,7 +252,7 @@ pub fn check(project: &Project, pipeline: &Pipeline) -> Vec<BuildCheck> {
                 BuildCheck::new(
                     CheckLevel::Error,
                     "publish.unknown-step",
-                    format!("{at}: Mosim has no step {:?}", s.uses),
+                    format!("{at}: Daichi has no step {:?}", s.uses),
                 )
                 .at(rel.clone()),
             );
@@ -414,7 +414,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -437,7 +437,7 @@ mod tests {
         let found: Vec<String> = check(&project, &p).into_iter().map(|c| c.message).collect();
         let has = |s: &str| found.iter().any(|m| m.contains(s));
         assert!(has("no step \"teleport\""), "{found:#?}");
-        assert!(has(".mosim/adapters/publish.ts"), "{found:#?}");
+        assert!(has(".daichi/adapters/publish.ts"), "{found:#?}");
         assert!(has("{versoin}"), "{found:#?}");
         assert!(has("\"trak\""), "{found:#?}");
 

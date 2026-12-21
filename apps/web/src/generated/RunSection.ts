@@ -8,7 +8,7 @@ import type { ViewEntry } from "./ViewEntry";
  */
 export type RunSection = { id: string, name: string, description: string, icon: string, group: SectionGroup, builtin: boolean, 
 /**
- * Project-relative folder (`.mosim/sections/liveops`).
+ * Project-relative folder (`.daichi/sections/liveops`).
  */
 dir: string, adapter: AdapterInfo, views: Array<ViewEntry>, 
 /**

@@ -1,10 +1,10 @@
-//! Short text views of a rigged character for agents (doc 19, A4): `mosim anim body` and
-//! `mosim anim moves`, and the animation brief's target block. Read from the files alone (no
+//! Short text views of a rigged character for agents (doc 19, A4): `daichi anim body` and
+//! `daichi anim moves`, and the animation brief's target block. Read from the files alone (no
 //! node), a few lines each, so an agent pulls what it needs instead of reading the JSON.
 
 use std::fmt::Write as _;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
@@ -29,7 +29,7 @@ fn num(v: f64) -> String {
 }
 
 fn read(project: &Project, id: &str, rel: &str) -> Result<Value> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!(
             "{id:?} is not a valid character id"
         )));
@@ -329,6 +329,15 @@ fn beat_text(b: &Value) -> String {
     if let Some(on) = s(b, "on") {
         let _ = write!(t, " on {on}");
     }
+    match b.get("data") {
+        Some(Value::String(d)) => {
+            let _ = write!(t, " data {d:?}");
+        }
+        Some(Value::Number(d)) => {
+            let _ = write!(t, " data {d}");
+        }
+        _ => {}
+    }
     if let Some(f) = b.get("for").and_then(Value::as_f64) {
         let _ = write!(t, " for {}", num(f));
     }
@@ -516,7 +525,7 @@ pub fn moves(project: &Project, id: &str, only: Option<&str>) -> Result<String> 
         out = match only {
             Some(name) => return Err(Error::NotFound(format!("move {id}/{name}"))),
             None => format!(
-                "no moves yet: write .mosim/characters/{id}/moves/<name>.move.json (start from `mosim anim library`)\n"
+                "no moves yet: write .daichi/characters/{id}/moves/<name>.move.json (start from `daichi anim library`)\n"
             ),
         };
     }
@@ -556,7 +565,7 @@ pub fn library(template: Option<&str>) -> String {
         }
         let _ = writeln!(
             out,
-            "  `mosim anim library {id} --show <name>` prints one as JSON to copy into moves/"
+            "  `daichi anim library {id} --show <name>` prints one as JSON to copy into moves/"
         );
     }
     out

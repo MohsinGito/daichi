@@ -5,17 +5,17 @@ import type { ResolveFile } from "@/kit";
 import { coreUrls } from "@/lib/core";
 
 /** A drag carrying a project file's path (an art image): the dock puts it in the text as `@name`. */
-export const MOSIM_FILE = "application/x-mosim-file";
+export const DAICHI_FILE = "application/x-daichi-file";
 
 /** A drag carrying a ref (`character:hero`, `part:hero/head`, `file:<path>`): the dock attaches it
  * like an `@` pick, and the agent is told what it is and where its files are. */
-export const MOSIM_REF = "application/x-mosim-ref";
+export const DAICHI_REF = "application/x-daichi-ref";
 
 /** The name a dragged ref shows by in the dock. */
-export const MOSIM_LABEL = "application/x-mosim-label";
+export const DAICHI_LABEL = "application/x-daichi-label";
 
 /**
- * Props that make a card draggable into Ask Mosim as `ref`, shown as `label`. Spread them on the
+ * Props that make a card draggable into Ask Daichi as `ref`, shown as `label`. Spread them on the
  * card's element; a card that already drags (reordering) calls `setRef` in its own handler.
  */
 export function dragRef(ref: string, label?: string) {
@@ -26,7 +26,7 @@ export function dragRef(ref: string, label?: string) {
 }
 
 /**
- * A Mosim item dropped on a terminal or a field (`actor:spiky`, `task:t3`, one spot in a file:
+ * A Daichi item dropped on a terminal or a field (`actor:spiky`, `task:t3`, one spot in a file:
  * `file:<path>#L12` or `file:<path>#/json/pointer`), named to the agent by its ref; null for a
  * whole file (`file:<path>`, which goes in by its path) or anything else.
  */
@@ -45,9 +45,9 @@ export function spotRef(path: string, spot: number | string): string {
  * the picture, not as the card around it.
  */
 export function setRef(data: DataTransfer, ref: string, label?: string) {
-  if (data.types.includes(MOSIM_REF)) return;
-  data.setData(MOSIM_REF, ref);
-  if (label) data.setData(MOSIM_LABEL, label);
+  if (data.types.includes(DAICHI_REF)) return;
+  data.setData(DAICHI_REF, ref);
+  if (label) data.setData(DAICHI_LABEL, label);
   data.effectAllowed = "copyMove";
 }
 
@@ -78,7 +78,7 @@ export function fileLabel(path: string): string {
 /** Where a dropped file is on disk, from the desktop app (`""` in a browser or for pasted data). */
 export function diskPath(file: File): string {
   try {
-    return window.mosim?.pathForFile(file) ?? "";
+    return window.daichi?.pathForFile(file) ?? "";
   } catch {
     return "";
   }
@@ -86,7 +86,7 @@ export function diskPath(file: File): string {
 
 /**
  * Finds a dropped file's full path: where it already is on disk (desktop), else a copy saved to
- * `.mosim/local/attachments/` (pasted images, the browser). A browser can't send folders.
+ * `.daichi/local/attachments/` (pasted images, the browser). A browser can't send folders.
  */
 export function useResolveFile(): ResolveFile {
   const projectId = useProjectId();

@@ -16,20 +16,20 @@ as a starting point and not a rule:
   `sessions` per player, `d1`/`d7` % back, `levelPass` % won), each with its source; a note near the idea. No
   number with a source? Say so instead.
 
-Group names are what other parts of Mosim read (a release's `board:` line names the groups it builds; Reskin
+Group names are what other parts of Daichi read (a release's `board:` line names the groups it builds; Reskin
 counts what's in "Who you meet" and "Where it happens"), so name each branch plainly.
 
 ## Choices and questions
 
 When there's a real choice, show the options and let the user tap one: inside a mockup with
-`data-mosim-ask` (the `mosim-mockups` skill), or as a `question` item with `answers`. Say which you'd pick and
-why. Their picks show in `mosim board status design`.
+`data-daichi-ask` (the `daichi-mockups` skill), or as a `question` item with `answers`. Say which you'd pick and
+why. Their picks show in `daichi board status design`.
 
 ## Pictures
 
-When an art agent is set up (your task says), it paints most mockups and characters (the `mosim-mockups` and
-`mosim-art` skills). A user who studied a game usually wants theirs to look like it: start the look from the study's
-shots and art in `.mosim/reference/<id>/`, unless they asked for something else.
+Follow the image instructions in your brief for mockups and characters (the `daichi-mockups` and
+`daichi-art` skills). A user who studied a game usually wants theirs to look like it. Start the look from the study's
+shots and art in `.daichi/reference/<id>/`, unless they asked for something else.
 
 ## Rounds
 

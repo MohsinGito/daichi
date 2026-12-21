@@ -2,7 +2,7 @@
 import type { Phase } from "./Phase";
 
 /**
- * `.mosim/roadmap.json`.
+ * `.daichi/roadmap.json`.
  */
 export type Roadmap = { phases: Array<Phase>, 
 /**

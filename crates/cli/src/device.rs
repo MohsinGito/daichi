@@ -1,10 +1,10 @@
-//! `mosim device` and `mosim toolchain` (doc 16): devices, a game's log on one, screenshots, and
+//! `daichi device` and `daichi toolchain` (doc 16): devices, a game's log on one, screenshots, and
 //! the tools each platform needs. Short output: agents read it.
 
 use anyhow::{Result, bail};
 use clap::Subcommand;
-use mosim_build::devices::{self, Device, LogLevel, LogLine};
-use mosim_build::toolchain::{self, ToolState};
+use daichi_build::devices::{self, Device, LogLevel, LogLine};
+use daichi_build::toolchain::{self, ToolState};
 use serde_json::json;
 
 use crate::agent::{ProjectArgs, open_project};
@@ -27,9 +27,37 @@ pub enum DeviceCommand {
         #[arg(long)]
         level: Option<String>,
     },
+    /// A screenshot of the device; prints its file and size (the pixels tap and swipe use).
+    Shot {
+        device: String,
+        /// The folder it goes in (default: your scratch folder).
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+    },
+    /// Taps the screen at x, y (pixels of a shot), or a thing described in words ("the gold
+    /// chest at the bottom right"), found by the model in Settings · Agent › Player.
+    Tap {
+        device: String,
+        /// `X Y`, or the words.
+        #[arg(required = true, num_args = 1..)]
+        at: Vec<String>,
+    },
+    /// Drags from x1, y1 to x2, y2 (pixels of a shot): scrolls, swipes, drags.
+    Swipe {
+        device: String,
+        x1: u32,
+        y1: u32,
+        x2: u32,
+        y2: u32,
+        /// How long the drag takes.
+        #[arg(long, default_value_t = 300)]
+        ms: u32,
+    },
+    /// Types text into the field that has focus.
+    Type { device: String, text: String },
 }
 
-use mosim_engine::util::ascii_slug as slug;
+use daichi_engine::util::ascii_slug as slug;
 
 /// A device by id (`android:emulator-5554`), serial, or name (`pixel-8`).
 pub fn resolve(name: &str) -> Result<Device> {
@@ -97,7 +125,7 @@ pub fn cmd_device(args: &ProjectArgs, command: DeviceCommand) -> Result<bool> {
             let target = if let Some(t) = target {
                 t
             } else {
-                let fits: Vec<_> = mosim_build::target::list(&project)
+                let fits: Vec<_> = daichi_build::target::list(&project)
                     .into_iter()
                     .filter(|t| t.platform == device.platform)
                     .collect();
@@ -139,7 +167,87 @@ pub fn cmd_device(args: &ProjectArgs, command: DeviceCommand) -> Result<bool> {
             }
             Ok(true)
         }
+        DeviceCommand::Shot { device, out } => {
+            let device = resolve(&device)?;
+            let dir = out
+                .or_else(|| std::env::var_os("DAICHI_SCRATCH").map(std::path::PathBuf::from))
+                .unwrap_or_else(|| std::env::temp_dir().join("daichi-shots"));
+            let plugin = daichi_build::platform::get(device.platform)
+                .ok_or_else(|| anyhow::anyhow!("no platform for {}", device.id))?;
+            let ctx = devices::ActionCtx {
+                device: &device,
+                target: None,
+                artifact: None,
+                media_dir: &dir,
+                dev_url: None,
+            };
+            let done = plugin.action(&ctx, devices::DeviceAction::Shot)?;
+            let file = done
+                .file
+                .ok_or_else(|| anyhow::anyhow!("{}", done.message))?;
+            match png_size(&file) {
+                Some((w, h)) => println!("{} ({w}x{h})", file.display()),
+                None => println!("{}", file.display()),
+            }
+            Ok(true)
+        }
+        DeviceCommand::Tap { device, at } => {
+            if let [x, y] = at.as_slice()
+                && let (Ok(x), Ok(y)) = (x.parse(), y.parse())
+            {
+                return touch(&device, &devices::Input::Tap { x, y });
+            }
+            let what = at.join(" ");
+            let id = resolve(&device)?.id;
+            let found = daemon_client::call("play.aim", &json!({ "device": id, "what": what }))?;
+            let (x, y) = (
+                found["x"].as_u64().unwrap_or(0),
+                found["y"].as_u64().unwrap_or(0),
+            );
+            println!("found {what:?} at {x}, {y}");
+            touch(
+                &device,
+                &devices::Input::Tap {
+                    x: u32::try_from(x)?,
+                    y: u32::try_from(y)?,
+                },
+            )
+        }
+        DeviceCommand::Swipe {
+            device,
+            x1,
+            y1,
+            x2,
+            y2,
+            ms,
+        } => touch(
+            &device,
+            &devices::Input::Swipe {
+                from: (x1, y1),
+                to: (x2, y2),
+                ms,
+            },
+        ),
+        DeviceCommand::Type { device, text } => touch(&device, &devices::Input::Text(text)),
     }
+}
+
+fn touch(device: &str, input: &devices::Input) -> Result<bool> {
+    let device = resolve(device)?;
+    let plugin = daichi_build::platform::get(device.platform)
+        .ok_or_else(|| anyhow::anyhow!("no platform for {}", device.id))?;
+    plugin.input(&device, input)?;
+    println!("ok");
+    Ok(true)
+}
+
+/// A PNG's width and height, from its header.
+fn png_size(file: &std::path::Path) -> Option<(u32, u32)> {
+    let head = std::fs::read(file).ok()?;
+    let word = |at: usize| Some(u32::from_be_bytes(head.get(at..at + 4)?.try_into().ok()?));
+    head.starts_with(b"\x89PNG")
+        .then_some(())
+        .and(Some((word(16)?, word(20)?)))
 }
 
 /// `E game  TypeError: reward is undefined  at src/shop.ts:118`.

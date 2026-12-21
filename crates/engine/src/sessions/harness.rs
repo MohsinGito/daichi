@@ -1,8 +1,8 @@
-//! Harnesses: the agent CLIs Mosim drives (Claude Code, Codex, OMP, Pi, `OpenCode`, Antigravity, and any added later).
+//! Harnesses: the agent CLIs Daichi drives (Claude Code, Codex, OMP, Pi, `OpenCode`, Antigravity, and any added later).
 //!
 //! Every session runs the CLI's own interactive screen in a terminal (a PTY the UI shows), so
-//! Mosim never reads its screen. It learns what happens from two side channels instead: the
-//! CLI's hooks (`mosim session hook <kind>`, appended to the session's `hooks.jsonl`) and the
+//! Daichi never reads its screen. It learns what happens from two side channels instead: the
+//! CLI's hooks (`daichi session hook <kind>`, appended to the session's `hooks.jsonl`) and the
 //! CLI's own session log (a transcript file it writes anyway), which the runner tails.
 //!
 //! Everything CLI-specific lives behind [`Harness`]: how to launch or resume the screen, how to
@@ -10,7 +10,7 @@
 //! runner, the session record, the transcript and the UI only ever see the normalized
 //! [`AgentEvent`]s. Adding a CLI is one file implementing the trait plus one line in [`all`].
 //!
-//! Mosim never picks a model: a job runs as a [`Role`] and Settings says which harness fills
+//! Daichi never picks a model: a job runs as a [`Role`] and Settings says which harness fills
 //! each role. The user sets models, thinking level and accounts inside each CLI.
 
 use std::collections::BTreeMap;
@@ -30,9 +30,12 @@ pub enum Role {
     /// Plans, code, designs, docs: every job but drawing.
     #[default]
     Coding,
-    /// Drawing pictures (`mosim art start`): Settings' Image agent, or the coding agent when
+    /// Drawing pictures (`daichi art start`): Settings' Image agent, or the coding agent when
     /// Image is direct.
     Art,
+    /// Playing a studied game in rounds (`daichi ref play`): Settings' Player agent, or the
+    /// coding agent when none is picked.
+    Player,
 }
 
 impl Role {
@@ -41,6 +44,7 @@ impl Role {
         match self {
             Self::Coding => "coding",
             Self::Art => "art",
+            Self::Player => "player",
         }
     }
 
@@ -50,6 +54,7 @@ impl Role {
         match self {
             Self::Coding => "coding agent",
             Self::Art => "art agent",
+            Self::Player => "player agent",
         }
     }
 }
@@ -69,7 +74,7 @@ pub enum AgentEvent {
     Prompt,
     /// Tokens so far under `key` (a message id, or `total` for a running count): a later
     /// event with the same key replaces the earlier one, so repeats never double count. Counted
-    /// for the context size (handoff), never priced by Mosim. `cost` is what the CLI itself says
+    /// for the context size (handoff), never priced by Daichi. `cost` is what the CLI itself says
     /// this request cost (OMP's log), when it says.
     Usage {
         key: String,
@@ -77,10 +82,10 @@ pub enum AgentEvent {
         cost: Option<f64>,
     },
     /// What the CLI itself says its conversation has cost so far (Claude Code's status line,
-    /// OMP's log). The only model cost Mosim shows: the runner adds what it grew by since the
+    /// OMP's log). The only model cost Daichi shows: the runner adds what it grew by since the
     /// last one.
     CliCost { total_usd: f64 },
-    /// Money spent outside the model's tokens (a paid API Mosim called for the session, see
+    /// Money spent outside the model's tokens (a paid API Daichi called for the session, see
     /// [`Spend`]). Not from a harness: anything metered appends a `spend` hook line.
     Spend(Spend),
     /// Assistant text.
@@ -116,11 +121,11 @@ pub struct Spend {
     /// Who charged (`elevenlabs`, `seedance`).
     pub source: String,
     pub usd: f64,
-    /// True when the price is Mosim's estimate (a credit or token rate), not a bill.
+    /// True when the price is Daichi's estimate (a credit or token rate), not a bill.
     pub estimated: bool,
     /// What it was, for the transcript (`sfx 2s · 40 credits`).
     pub detail: String,
-    /// The project-relative file it made, when it made one (`mosim gen`): the session wrote it.
+    /// The project-relative file it made, when it made one (`daichi gen`): the session wrote it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
 }
@@ -177,24 +182,24 @@ pub struct Launch {
     pub images: Vec<PathBuf>,
     /// Continue this CLI conversation instead of starting one.
     pub resume: Option<String>,
-    /// The id to give a new CLI conversation, when the harness lets Mosim choose it.
+    /// The id to give a new CLI conversation, when the harness lets Daichi choose it.
     pub new_session: Option<String>,
-    /// Files Mosim writes for the harness (permission settings), inside the session folder.
+    /// Files Daichi writes for the harness (permission settings), inside the session folder.
     pub session_dir: PathBuf,
-    /// Mosim's agent folder in the project (`.mosim/local/agents/`): section skills as
+    /// Daichi's agent folder in the project (`.daichi/local/agents/`): section skills as
     /// `skills/<name>/SKILL.md`. Harnesses that can load skills from a folder point the CLI at
     /// it; the brief names each skill's path for the rest. Nothing goes in the game's own
     /// `.claude/` or `.agents/`.
     pub agent_dir: Option<PathBuf>,
-    /// Commands the agent may run without asking (Mosim's own CLI, the game's scripts).
+    /// Commands the agent may run without asking (Daichi's own CLI, the game's scripts).
     pub allow: Vec<String>,
-    /// Tool calls it skips (reads of build output and Mosim's own state).
+    /// Tool calls it skips (reads of build output and Daichi's own state).
     pub deny: Vec<String>,
     /// A command that snapshots a file before a write tool runs (it reads the tool call as
     /// JSON on stdin). Harnesses with pre-tool hooks install it; the runner also snapshots
     /// from the event stream for those without.
     pub snapshot_hook: Option<String>,
-    /// `mosim session hook` as argv: harnesses append the hook kind and register it for their
+    /// `daichi session hook` as argv: harnesses append the hook kind and register it for their
     /// session start, prompt and turn end events. `None` in tests (the fake CLI writes
     /// `hooks.jsonl` itself).
     pub hook: Option<Vec<String>>,
@@ -219,7 +224,7 @@ pub trait Harness: Send + Sync {
     fn id(&self) -> &'static str;
     /// Shown in Settings and the Agents tab.
     fn label(&self) -> &'static str;
-    /// Whether its prompt hook adds Mosim's hidden note to a typed message (doc 31). Without it
+    /// Whether its prompt hook adds Daichi's hidden note to a typed message (doc 31). Without it
     /// the note is typed in with the message.
     fn hidden_context(&self) -> bool {
         false
@@ -277,7 +282,7 @@ pub trait Harness: Send + Sync {
         Vec::new()
     }
     /// The account the CLI is already signed in with (a Claude or ChatGPT plan), so it needs
-    /// no API key. `None` when it isn't, or Mosim can't tell.
+    /// no API key. `None` when it isn't, or Daichi can't tell.
     fn login(&self) -> Option<String> {
         None
     }
@@ -310,11 +315,11 @@ pub trait Harness: Send + Sync {
         found
     }
 
-    /// The executable to run: `MOSIM_<ID>_BIN` (tests use a fake CLI), else the first of
+    /// The executable to run: `DAICHI_<ID>_BIN` (tests use a fake CLI), else the first of
     /// [`Harness::installs`], else the bare name.
     fn program(&self) -> String {
         let var = format!(
-            "MOSIM_{}_BIN",
+            "DAICHI_{}_BIN",
             self.id().to_ascii_uppercase().replace('-', "_")
         );
         std::env::var(var).unwrap_or_else(|_| {
@@ -568,18 +573,37 @@ pub fn get(id: &str) -> Option<&'static dyn Harness> {
 }
 
 /// The harness that fills `role`: the user's pick from Settings when it can, else the first
-/// harness that does. With Image set to direct, the coding agent draws (with `mosim gen image`).
+/// harness that does. With Image set to direct, the coding agent draws (with `daichi gen image`);
+/// any harness that codes can play.
 #[must_use]
 pub fn for_role(role: Role, settings: &Settings) -> &'static dyn Harness {
     let image = &settings.media.image;
     let (role, id) = match role {
         Role::Art if image.way == MediaWay::Agent => (Role::Art, image.agent.as_str()),
+        Role::Player if !settings.play.agent.is_empty() => {
+            (Role::Coding, settings.play.agent.as_str())
+        }
         _ => (Role::Coding, settings.agents.coding.as_str()),
     };
     get(id)
         .filter(|h| h.roles().contains(&role))
         .or_else(|| all().into_iter().find(|h| h.roles().contains(&role)))
         .unwrap_or(&CLAUDE)
+}
+
+/// The coding session can generate images itself. Direct providers also run through the
+/// coding harness, but must still use the service the user picked.
+#[must_use]
+pub fn same_art_agent(settings: &Settings) -> bool {
+    settings.media.image.way == MediaWay::Agent
+        && for_role(Role::Coding, settings).id() == for_role(Role::Art, settings).id()
+}
+
+/// The coding agent is also the player: it plays a game itself (through its own helpers)
+/// instead of watching a player agent's rounds.
+#[must_use]
+pub fn same_player_agent(settings: &Settings) -> bool {
+    for_role(Role::Coding, settings).id() == for_role(Role::Player, settings).id()
 }
 
 /// Art can be drawn: the harness that draws (see [`for_role`]) is installed (or at its path).
@@ -597,11 +621,11 @@ pub struct HarnessInfo {
     pub label: String,
     pub binary: String,
     pub available: bool,
-    /// The copy Mosim runs: the saved choice, else the first found.
+    /// The copy Daichi runs: the saved choice, else the first found.
     pub path: Option<String>,
     /// Every copy found on this machine, to pick from.
     pub installs: Vec<String>,
-    /// The plan the CLI is signed in with (no API key needed), when Mosim can tell.
+    /// The plan the CLI is signed in with (no API key needed), when Daichi can tell.
     pub login: Option<String>,
     /// The roles it can fill.
     pub roles: Vec<Role>,
@@ -633,7 +657,7 @@ pub fn infos(custom: &BTreeMap<String, String>) -> Vec<HarnessInfo> {
         .collect()
 }
 
-/// A POSIX shell command line from argv (`'/path/to/mosim' session hook stop`).
+/// A POSIX shell command line from argv (`'/path/to/daichi' session hook stop`).
 #[must_use]
 pub fn shell_line(argv: &[String]) -> String {
     argv.iter()
@@ -659,7 +683,7 @@ struct SkillMeta {
     description: String,
 }
 
-/// The guide with Mosim's skills listed after it, for CLIs that can't load skills from a folder
+/// The guide with Daichi's skills listed after it, for CLIs that can't load skills from a folder
 /// (Codex, Antigravity): each skill's name, when to load it and its `SKILL.md`, the list the
 /// other CLIs build themselves from the same files.
 #[must_use]
@@ -693,7 +717,7 @@ pub fn with_skills(launch: &Launch) -> String {
         out.push_str("\n\n");
     }
     out.push_str(
-        "# Skills\nMosim's skills for this game. Read a skill's whole `SKILL.md` before working on what it covers.\n",
+        "# Skills\nDaichi's skills for this game. Read a skill's whole `SKILL.md` before working on what it covers.\n",
     );
     out.push_str(&lines.join("\n"));
     out

@@ -51,6 +51,7 @@ export function CanvasViewport({
   bar,
   overlay,
   onBackground,
+  onPress,
   handle,
   tall,
   children,
@@ -72,6 +73,8 @@ export function CanvasViewport({
   overlay?: ReactNode;
   /** A pointer down on empty canvas (before it pans): deselect. */
   onBackground?: () => void;
+  /** A press on empty space: return true to take it (a box select) instead of panning. */
+  onPress?: (e: React.PointerEvent) => boolean;
   handle?: React.Ref<CanvasHandle>;
   children: (view: View) => ReactNode;
 }) {
@@ -246,6 +249,7 @@ export function CanvasViewport({
       }}
       onPointerDown={(e) => {
         if (floating(e.target) || e.button !== 0) return;
+        if (onPress?.(e)) return;
         onBackground?.();
         pan(e);
       }}

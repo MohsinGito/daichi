@@ -6,7 +6,7 @@ import {
   type Overrides,
   pct,
   type Row,
-} from "@mosim/runtime/retention";
+} from "@daichi/runtime/retention";
 import { useMemo, useState } from "react";
 import { dragRef } from "@/data/attach";
 import type { RetentionState } from "@/generated/RetentionState";
@@ -47,7 +47,6 @@ export function SimulateView({
   if (!sim) {
     return (
       <EmptyState
-        art="compass"
         title="Nothing to simulate yet"
         action={
           <div className="flex flex-wrap justify-center gap-2">

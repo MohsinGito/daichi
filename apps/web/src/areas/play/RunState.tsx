@@ -22,7 +22,7 @@ import { type Session, sendLink, useDevUrl } from "./link";
 export type RunPhase =
   /** No run command, or nothing asked for yet. */
   | "idle"
-  /** The game's server is starting (Mosim launched it, its port doesn't answer yet). */
+  /** The game's server is starting (Daichi launched it, its port doesn't answer yet). */
   | "server"
   /** The server answers; the game page is loading and hasn't connected back yet. */
   | "loading"
@@ -30,18 +30,18 @@ export type RunPhase =
   | "running"
   /** The server exited or failed to start. */
   | "failed"
-  /** Mosim's server is off and nothing is starting it (stopped by hand, or not started yet
-   * while something Mosim didn't start holds the port). */
+  /** Daichi's server is off and nothing is starting it (stopped by hand, or not started yet
+   * while something Daichi didn't start holds the port). */
   | "off";
 
 export interface RunState {
   phase: RunPhase;
   proc: ProcInfo | undefined;
-  /** Mosim's own server answers on its port. */
+  /** Daichi's own server answers on its port. */
   up: boolean;
 }
 
-/** A start Mosim asked for and the core hasn't reported yet (so "off" doesn't flash meanwhile). */
+/** A start Daichi asked for and the core hasn't reported yet (so "off" doesn't flash meanwhile). */
 const useStarting = create<{ starting: boolean; set: (starting: boolean) => void }>()((set) => ({
   starting: false,
   set: (starting) => set({ starting }),
@@ -54,7 +54,7 @@ const useStarting = create<{ starting: boolean; set: (starting: boolean) => void
 export function useRunState(session: Session | undefined, asked: boolean): RunState {
   const proc = useDevProc();
   const devUrl = useDevUrl();
-  // Only a server Mosim started counts: a copy started elsewhere has no link back to Mosim.
+  // Only a server Daichi started counts: a copy started elsewhere has no link back to Daichi.
   // Without a known process (a URL-only run command) the server counts as up.
   const mine = proc?.status === "running";
   const up = proc ? mine && proc.portOpen : !!devUrl;
@@ -77,9 +77,9 @@ export function useRunState(session: Session | undefined, asked: boolean): RunSt
 }
 
 /**
- * Starts every run command Mosim isn't running yet (the game and its backend), each on a free
- * port; errors show as a toast. `free` stops what Mosim didn't start on a command's port and
- * starts Mosim's own there.
+ * Starts every run command Daichi isn't running yet (the game and its backend), each on a free
+ * port; errors show as a toast. `free` stops what Daichi didn't start on a command's port and
+ * starts Daichi's own there.
  */
 export function useStartServer() {
   const project = useProjectId();
@@ -122,10 +122,10 @@ export function useStartServer() {
 
 /**
  * The one way the game's server starts on its own, for the shared game and the Scene view alike:
- * each time a view that needs it is on screen, if Mosim's server isn't
+ * each time a view that needs it is on screen, if Daichi's server isn't
  * running (never started, stopped, exited or failed), start it; one try each time, so a failing server
- * doesn't loop (the view's progress card offers Try again). A copy Mosim didn't start that holds
- * its port is stopped first, so Mosim's own takes the port.
+ * doesn't loop (the view's progress card offers Try again). A copy Daichi didn't start that holds
+ * its port is stopped first, so Daichi's own takes the port.
  */
 export function useAutoServer(shown: boolean) {
   const project = useProjectId();
@@ -232,7 +232,7 @@ export function RunProgress({
         Starting the {what}…
       </span>
     );
-  // Something Mosim didn't start holds the port Mosim's server would use.
+  // Something Daichi didn't start holds the port Daichi's server would use.
   const taken = phase === "off" && !!proc?.portOpen;
   return (
     <div
@@ -252,7 +252,7 @@ export function RunProgress({
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button size="sm" variant="primary" icon={RotateCw} onClick={onRetry}>
-          {taken ? "Start Mosim's" : phase === "off" ? "Start it" : "Try again"}
+          {taken ? "Start Daichi's" : phase === "off" ? "Start it" : "Try again"}
         </Button>
         {taken ? (
           <Button size="sm" variant="ghost" onClick={() => free()}>

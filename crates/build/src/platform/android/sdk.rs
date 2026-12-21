@@ -1,6 +1,6 @@
 //! The Android toolchain: a JDK, the SDK's command-line tools, the SDK packages a build needs,
 //! and (optionally) an emulator and scrcpy. Found where Android Studio, Homebrew or the env put
-//! them, else installed by Mosim into `~/.mosim/toolchains/`. Licences are read from
+//! them, else installed by Daichi into `~/.daichi/toolchains/`. Licences are read from
 //! `sdkmanager --licenses` and answered one by one, as the user clicked.
 
 use std::io::{Read as _, Write as _};
@@ -131,7 +131,7 @@ pub fn emulator_packages() -> Vec<String> {
     vec!["emulator".into(), system_image()]
 }
 
-/// Where Mosim installs the SDK when there is none.
+/// Where Daichi installs the SDK when there is none.
 #[must_use]
 pub fn managed_sdk_root() -> PathBuf {
     toolchain::managed_dir().join("android-sdk")
@@ -141,7 +141,7 @@ fn managed_jdk_dir() -> PathBuf {
     toolchain::managed_dir().join(format!("jdk-{JDK_MAJOR}"))
 }
 
-/// The SDK: remembered → `ANDROID_HOME`/`ANDROID_SDK_ROOT` → Android Studio's folder → Mosim's
+/// The SDK: remembered → `ANDROID_HOME`/`ANDROID_SDK_ROOT` → Android Studio's folder → Daichi's
 /// → next to `adb` on `PATH`.
 #[must_use]
 pub fn sdk() -> Option<Sdk> {
@@ -190,7 +190,7 @@ pub fn sdk() -> Option<Sdk> {
     root.join("platform-tools").is_dir().then(|| system(root))
 }
 
-/// The SDK root installs go into: the one found, else Mosim's.
+/// The SDK root installs go into: the one found, else Daichi's.
 #[must_use]
 pub fn sdk_or_managed() -> Sdk {
     sdk().unwrap_or_else(|| Sdk {
@@ -199,7 +199,7 @@ pub fn sdk_or_managed() -> Sdk {
     })
 }
 
-/// A JDK `JDK_MAJOR`+ (or the newest found): remembered → `JAVA_HOME` → Mosim's → the OS's
+/// A JDK `JDK_MAJOR`+ (or the newest found): remembered → `JAVA_HOME` → Daichi's → the OS's
 /// (`/usr/libexec/java_home`) → Android Studio's bundled one → `java` on `PATH`.
 pub fn jdk() -> Option<Jdk> {
     toolchain::cached("android.jdk", find_jdk)
@@ -376,7 +376,7 @@ pub fn tools() -> Vec<ToolStatus> {
             jdk_row.path = Some(j.home.display().to_string());
             jdk_row.source = Some(j.source);
         }
-        None => jdk_row.detail = format!("No JDK found: Mosim installs Temurin {JDK_MAJOR}"),
+        None => jdk_row.detail = format!("No JDK found: Daichi installs Temurin {JDK_MAJOR}"),
     }
     let jdk_ok = jdk_row.ok();
     out.push(jdk_row);
@@ -401,10 +401,10 @@ pub fn tools() -> Vec<ToolStatus> {
     } else {
         tools_row.detail = match &sdk {
             Some(s) => format!(
-                "{} has no command-line tools: Mosim adds them",
+                "{} has no command-line tools: Daichi adds them",
                 s.root.display()
             ),
-            None => "No Android SDK found: Mosim installs one in ~/.mosim/toolchains".into(),
+            None => "No Android SDK found: Daichi installs one in ~/.daichi/toolchains".into(),
         };
         if let Some(s) = &sdk {
             tools_row.path = Some(s.root.display().to_string());
@@ -432,7 +432,7 @@ pub fn tools() -> Vec<ToolStatus> {
         } else if !s.licence_accepted(SDK_LICENCE) {
             packages.state = ToolState::Licence;
             packages.detail = format!(
-                "Accept the SDK licence, then Mosim installs {}",
+                "Accept the SDK licence, then Daichi installs {}",
                 missing.join(", ")
             );
         } else {
@@ -599,7 +599,7 @@ pub fn install_plan(tool: &str) -> Result<InstallPlan> {
         "android-emulator" => emulator_plan(),
         "scrcpy" => scrcpy_plan(),
         "node" => Err(Error::Invalid(
-            "Install Node.js from nodejs.org: Mosim can't install it".into(),
+            "Install Node.js from nodejs.org: Daichi can't install it".into(),
         )),
         other => Err(Error::NotFound(format!("tool {other}"))),
     }
@@ -801,8 +801,8 @@ fn packages_plan() -> Result<InstallPlan> {
     })
 }
 
-/// The virtual phone Mosim makes.
-pub const AVD_NAME: &str = "Mosim_Phone";
+/// The virtual phone Daichi makes.
+pub const AVD_NAME: &str = "Daichi_Phone";
 
 fn emulator_plan() -> Result<InstallPlan> {
     let sdk = sdk().ok_or_else(|| Error::Invalid("install the SDK tools first".into()))?;
@@ -927,7 +927,7 @@ fn scrcpy_plan() -> Result<InstallPlan> {
     })
 }
 
-/// Points Mosim at a tool the user has: a JDK home, an SDK root, a scrcpy binary or folder.
+/// Points Daichi at a tool the user has: a JDK home, an SDK root, a scrcpy binary or folder.
 pub fn locate(tool: &str, path: &Path) -> Result<()> {
     let ok = match tool {
         "jdk" => {

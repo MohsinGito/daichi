@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/retention.json",
-  "title": "Mosim retention data",
-  "description": "retention/steps.json, levels.json and sets.json (doc 22). Each file holds one list named for the file. The game marks steps and levels through `mosim.retention`; Mosim computes the funnel and runs the fast model from these files and measured plays.",
+  "$id": "https://daichi.dev/schema/retention.json",
+  "title": "Daichi retention data",
+  "description": "retention/steps.json, levels.json and sets.json (doc 22). Each file holds one list named for the file. The game marks steps and levels through `daichi.retention`; Daichi computes the funnel and runs the fast model from these files and measured plays.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },

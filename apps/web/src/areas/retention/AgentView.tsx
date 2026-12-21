@@ -31,7 +31,7 @@ export function AgentView({ state }: { state: RetentionState }) {
     <div className="mx-auto grid w-full max-w-4xl gap-4">
       <Card className="overflow-hidden p-0">
         <div
-          {...dragRef(spotRef(".mosim/retention.json", "/mode"), `Retention agent mode: ${mode}`)}
+          {...dragRef(spotRef(".daichi/retention.json", "/mode"), `Retention agent mode: ${mode}`)}
         >
           <CardHead title="How much should the agent do?" />
         </div>

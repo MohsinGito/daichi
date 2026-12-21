@@ -16,7 +16,7 @@ export function parseRoute(path: readonly string[]): TestingRoute {
 export const runPath = (run: string) => ["run", run];
 
 /** A run's folder (`run.md`, `tests/`, `found/`, `fixes/`), project-relative. */
-export const runDir = (run: string) => `.mosim/tests/${run}`;
+export const runDir = (run: string) => `.daichi/tests/${run}`;
 
 /** The session is working now (it can still change on its own). */
 export const isActive = (s: Pick<TestSession, "status"> | undefined) =>
@@ -221,24 +221,25 @@ export function runDay(id: string, now = new Date()): string {
   return day.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-/** The most agents that play at a time. */
+/** The most agents that play (or fix) at a time. */
 export const MAX_PARALLEL = 10;
 
-const PARALLEL = "mosim.testing.parallel";
+const PARALLEL = { play: "daichi.testing.parallel", fix: "daichi.testing.fixParallel" };
 
-/** How many play at a time, as the user last set it (1 to 10; 2 until they set it). */
-export function savedParallel(): number {
+/** How many play (or fix) at a time, as the user last set it (1 to 10; until they set it, 2 play and 1 fixes). */
+export function savedParallel(job: "play" | "fix"): number {
+  const start = job === "play" ? 2 : 1;
   try {
-    const n = Number(localStorage.getItem(PARALLEL));
-    return n >= 1 && n <= MAX_PARALLEL ? n : 2;
+    const n = Number(localStorage.getItem(PARALLEL[job]));
+    return n >= 1 && n <= MAX_PARALLEL ? n : start;
   } catch {
-    return 2;
+    return start;
   }
 }
 
-export function saveParallel(n: number) {
+export function saveParallel(job: "play" | "fix", n: number) {
   try {
-    localStorage.setItem(PARALLEL, String(n));
+    localStorage.setItem(PARALLEL[job], String(n));
   } catch {
     // storage unavailable
   }

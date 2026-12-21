@@ -27,7 +27,7 @@ type Step = "input" | "previewing" | "preview" | "applying";
 
 /**
  * An action runs twice (doc 09): a preview (dry run, shows what would change), then the user
- * confirms and it applies. Every apply is logged in `.mosim/local/ops/actions.jsonl`.
+ * confirms and it applies. Every apply is logged in `.daichi/local/ops/actions.jsonl`.
  */
 export function ActionDialog({
   request,

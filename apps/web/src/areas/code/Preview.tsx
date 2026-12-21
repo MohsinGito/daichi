@@ -98,7 +98,7 @@ function seconds(total: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** Each picture's zoom and pan, kept while Mosim runs, so switching tabs or areas doesn't reset it. */
+/** Each picture's zoom and pan, kept while Daichi runs, so switching tabs or areas doesn't reset it. */
 const views = new Map<string, PanZoomView>();
 
 /**
@@ -233,7 +233,7 @@ function FontView({ url, onInfo }: { url: string; onInfo: (info: string | null) 
     let cancelled = false;
     setFamily(null);
     setError(null);
-    const name = `mosim-preview-${Math.random().toString(36).slice(2)}`;
+    const name = `daichi-preview-${Math.random().toString(36).slice(2)}`;
     fetch(url)
       .then((r) => {
         if (!r.ok) throw new Error(`The file couldn't be read (${r.status}).`);

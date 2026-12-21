@@ -2,7 +2,9 @@
 @import "tw-animate-css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/rubik";
 @import "./kit/tokens.css";
+@import "./kit/mascot.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -21,11 +23,16 @@
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-fg: var(--accent-fg);
-  /* A selected row, tab or item: the whole thing in a very light accent tint (never a side bar). */
-  --color-selected: color-mix(in srgb, var(--accent) 10%, transparent);
-  --color-selected-2: color-mix(in srgb, var(--accent) 15%, transparent);
+  --color-accent-deep: var(--accent-deep);
+  /* The accent is for main buttons and switches: words and icons marked with it stay neutral. */
+  --text-color-accent: var(--fg);
+  /* A selected row, tab or item: the whole thing in a light neutral tint (never a side bar). */
+  --color-selected: color-mix(in srgb, var(--fg) 9%, transparent);
+  --color-selected-2: color-mix(in srgb, var(--fg) 14%, transparent);
   --color-iris: var(--iris);
   --color-iris-2: var(--iris-2);
+  --color-iris-fg: var(--iris-fg);
+  --color-iris-deep: var(--iris-deep);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
@@ -35,6 +42,7 @@
   --color-axis-z: var(--axis-z);
   --color-bone: var(--bone);
   --color-bone-picked: var(--bone-picked);
+  --color-bone-line: var(--bone-line);
   --color-scrim: var(--scrim);
   --color-stage: var(--stage);
   --color-stage-frame: var(--stage-frame);
@@ -138,10 +146,16 @@
     overflow: hidden;
     user-select: none;
   }
-  /* Display text: the UI face, heavy and tight (headings, empty states, the welcome hero). */
+  /* Titles use the rounded display face; everything small stays in the UI face. */
+  h1,
+  h2,
+  h3,
   .font-display {
-    font-weight: 750;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .font-display {
+    font-weight: 600;
   }
   input,
   textarea,

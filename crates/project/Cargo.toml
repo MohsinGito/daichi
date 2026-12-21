@@ -1,6 +1,6 @@
 [package]
-name = "mosim-project"
-description = "Mosim project model: project.json, folders, content kinds, schemas, devices"
+name = "daichi-project"
+description = "Daichi project model: project.json, folders, content kinds, schemas, devices"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

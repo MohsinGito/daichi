@@ -30,7 +30,7 @@ import {
 } from "@/kit";
 import { ExternalLink, KeyRound, RotateCw, Send, Square } from "@/kit/icons";
 import { ago, cn } from "@/lib/utils";
-import { AskMosimLink } from "./Agents";
+import { AskDaichiLink } from "./Agents";
 
 /** A run step's dot. */
 function stepTone(s: StepRun["status"]): Tone {
@@ -59,7 +59,7 @@ function argsText(step: StepSpec): string {
 }
 
 /** A publish run's folder (`run.json`, `log.txt`), project-relative. */
-const runDir = (id: string) => `.mosim/local/build/publish/${id}`;
+const runDir = (id: string) => `.daichi/local/build/publish/${id}`;
 
 /**
  * Publish (doc 16): the target's pipeline (agent-written), its accounts, Publish… (plan,
@@ -98,12 +98,11 @@ export function PublishPage({
     return (
       <div className="min-h-0 flex-1 overflow-auto">
         <EmptyState
-          art="spark"
           title="No publish pipeline yet"
           action={
             <div className="flex items-center gap-3">
               <Button onClick={() => void starter()}>Start from the smallest</Button>
-              <AskMosimLink label="Write publish pipeline" />
+              <AskDaichiLink label="Write publish pipeline" />
             </div>
           }
         >
@@ -115,7 +114,7 @@ export function PublishPage({
     );
   }
   const pipeline = entry.pipeline;
-  const file = `.mosim/build/publish/${target.id}.publish.json`;
+  const file = `.daichi/build/publish/${target.id}.publish.json`;
   const errors = entry.problems.filter((p) => p.level === "error");
   const kinds = new Map(state.accounts.map((k) => [k.id, k]));
 
@@ -127,7 +126,7 @@ export function PublishPage({
           description={`${file} · written by an agent, yours to edit`}
           actions={
             <div className="flex items-center gap-3">
-              <AskMosimLink label="Write publish pipeline" />
+              <AskDaichiLink label="Write publish pipeline" />
               <Button
                 size="sm"
                 variant="primary"
@@ -415,7 +414,7 @@ function RunView({ run, log }: { run: PublishRun; log: string[] | undefined }) {
           >
             Retry from this step
           </Button>
-          <AskMosimLink label="Write publish pipeline" />
+          <AskDaichiLink label="Write publish pipeline" />
           <span className="text-xs text-muted">Steps that succeeded don't run again.</span>
         </div>
       ) : null}
@@ -723,9 +722,10 @@ export function AccountDialog({
           </Field>
         ))}
         <p className="text-xs text-muted">
-          Kept in your OS keychain. Mosim shows what it is, never the secret again. In CI, set it as{" "}
+          Kept in your OS keychain. Daichi shows what it is, never the secret again. In CI, set it
+          as{" "}
           <span className="font-mono">
-            MOSIM_SECRET_ACCOUNT_{kind.id.toUpperCase().replaceAll("-", "_")}
+            DAICHI_SECRET_ACCOUNT_{kind.id.toUpperCase().replaceAll("-", "_")}
           </span>
           .
         </p>
@@ -765,7 +765,7 @@ export function HostDialog({ open, onClose }: { open: boolean; onClose: () => vo
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title="Build on a Mac"
-      description="iOS and macOS apps need Xcode. A Mac on your network running Mosim builds them for this computer; its devices and logs stay on that Mac."
+      description="iOS and macOS apps need Xcode. A Mac on your network running Daichi builds them for this computer; its devices and logs stay on that Mac."
       className="w-[min(520px,92vw)]"
       footer={
         <div className="flex gap-2">
@@ -782,7 +782,7 @@ export function HostDialog({ open, onClose }: { open: boolean; onClose: () => vo
         <p className="text-xs text-muted">
           On the Mac:{" "}
           <span className="font-mono">
-            MOSIM_HOST=0.0.0.0 MOSIM_TOKEN=&lt;a long secret&gt; mosim daemon
+            DAICHI_HOST=0.0.0.0 DAICHI_TOKEN=&lt;a long secret&gt; daichi daemon
           </span>
           , then enter its address and that token here.
         </p>
@@ -816,11 +816,11 @@ export function CiSection() {
   return (
     <Section
       title="CI"
-      description="Every target built by `mosim build run` in your own GitHub Actions; Publish on demand with accounts from repository secrets."
+      description="Every target built by `daichi build run` in your own GitHub Actions; Publish on demand with accounts from repository secrets."
       className="max-w-[860px]"
       actions={
         <div className="flex items-center gap-3">
-          <AskMosimLink label="Write CI workflow" />
+          <AskDaichiLink label="Write CI workflow" />
           <Button size="sm" onClick={() => void write()}>
             {state?.ci ? "Rewrite from targets" : "Write workflow"}
           </Button>
@@ -829,16 +829,16 @@ export function CiSection() {
     >
       <Card
         className="px-3 py-2 text-sm text-muted"
-        {...(state?.ci ? dragRef("file:.github/workflows/mosim.yml", "mosim.yml") : {})}
+        {...(state?.ci ? dragRef("file:.github/workflows/daichi.yml", "daichi.yml") : {})}
       >
         {state?.ci ? (
           <>
-            <span className="font-mono">.github/workflows/mosim.yml</span> exists. Repository
-            secrets named <span className="font-mono">MOSIM_SECRET_ACCOUNT_…</span> carry each
+            <span className="font-mono">.github/workflows/daichi.yml</span> exists. Repository
+            secrets named <span className="font-mono">DAICHI_SECRET_ACCOUNT_…</span> carry each
             account.
           </>
         ) : (
-          "No workflow yet: write Mosim's from the targets, or let an agent fit it to the game."
+          "No workflow yet: write Daichi's from the targets, or let an agent fit it to the game."
         )}
       </Card>
     </Section>

@@ -18,7 +18,7 @@ name?: string,
  */
 path: string, 
 /**
- * The folder it sits in under `.mosim/scenarios/`, when not at the top.
+ * The folder it sits in under `.daichi/scenarios/`, when not at the top.
  */
 group?: string, 
 /**

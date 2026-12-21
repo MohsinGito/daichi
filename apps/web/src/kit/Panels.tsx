@@ -250,6 +250,7 @@ export function AxisField({
   axis,
   value,
   onCommit,
+  onLive,
   step,
   min,
   max,
@@ -258,6 +259,7 @@ export function AxisField({
   axis: keyof typeof AXIS;
   value: number;
   onCommit: (value: number) => void;
+  onLive?: (value: number) => void;
   step?: number;
   min?: number;
   max?: number;
@@ -269,6 +271,7 @@ export function AxisField({
       labelClassName={AXIS[axis]}
       value={value}
       onCommit={onCommit}
+      {...(onLive ? { onLive } : {})}
       {...(step !== undefined ? { step } : {})}
       {...(min !== undefined ? { min } : {})}
       {...(max !== undefined ? { max } : {})}

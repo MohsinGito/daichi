@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * This game's content: the screens, actors and effects kept as files so a person can open and
  * tweak each one by hand. The files live anywhere in the game's source; the file name is the id.
@@ -37,7 +37,7 @@ export const content = new ContentLoader(
       "!**/node_modules/**",
       "!**/dist/**",
       "!**/public/**",
-      "!**/.mosim/**",
+      "!**/.daichi/**",
     ],
     { eager: true, import: "default" },
   ),

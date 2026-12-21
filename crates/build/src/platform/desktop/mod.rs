@@ -1,6 +1,6 @@
 //! Desktop platforms (doc 16, B4): macOS, Windows and Linux, a web game in an Electron shell
 //! (default: the same Chromium everywhere, Steam-friendly) or Tauri (small, the OS's webview).
-//! The wrapper is generated into `.mosim/local/build/wrapper/<target>/`. Builds run on "this
+//! The wrapper is generated into `.daichi/local/build/wrapper/<target>/`. Builds run on "this
 //! computer" (a device); dev builds load the dev server with the live link. macOS apps are
 //! signed (Developer ID, or Apple Development for this Mac) and notarized with `notarytool`.
 
@@ -11,7 +11,7 @@ pub mod tauri;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::{Map, Value, json};
 
 use super::{LogFollow, Package, PackageCtx, Platform, PlatformInfo, Reach, StoreInfo};
@@ -71,13 +71,13 @@ pub fn host() -> PlatformId {
     }
 }
 
-/// `.mosim/local/build/wrapper/<target>/`.
+/// `.daichi/local/build/wrapper/<target>/`.
 #[must_use]
 pub fn wrapper_dir(project: &Project, target: &str) -> PathBuf {
     super::capacitor::dir(project, target)
 }
 
-/// The target's source icon (relative to `.mosim/build/`), when it exists.
+/// The target's source icon (relative to `.daichi/build/`), when it exists.
 #[must_use]
 pub fn icon(project: &Project, target: &Target) -> Option<PathBuf> {
     target
@@ -88,7 +88,7 @@ pub fn icon(project: &Project, target: &Target) -> Option<PathBuf> {
         .filter(|p| p.is_file())
 }
 
-/// A plain 1024 px PNG (Mosim's dark surface colour) for a target with no icon yet: Tauri
+/// A plain 1024 px PNG (Daichi's dark surface colour) for a target with no icon yet: Tauri
 /// won't build without one.
 pub fn write_default_icon(path: &Path) -> Result<()> {
     use std::io::Write as _;
@@ -213,10 +213,10 @@ fn dir_bytes(dir: &Path) -> u64 {
 // ---------------------------------------------------------------------------------------------
 // Running on this computer
 
-/// `<tmp>/mosim-desktop/<app>.{log,pid,path}`: the app's console, its process and where it is.
+/// `<tmp>/daichi-desktop/<app>.{log,pid,path}`: the app's console, its process and where it is.
 fn state_path(app: &str, ext: &str) -> PathBuf {
     std::env::temp_dir()
-        .join("mosim-desktop")
+        .join("daichi-desktop")
         .join(format!("{app}.{ext}"))
 }
 
@@ -317,7 +317,7 @@ fn launch(target: &Target) -> Result<()> {
     cmd.stdin(Stdio::null())
         .stdout(out)
         .stderr(err)
-        .env_remove("MOSIM_TOKEN")
+        .env_remove("DAICHI_TOKEN")
         .env_remove("ELECTRON_RUN_AS_NODE");
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
@@ -383,7 +383,7 @@ impl Platform for Desktop {
         let needs = if self.0 == PlatformId::Macos && host() != PlatformId::Macos {
             "A Mac: macOS apps are built and signed on macOS".to_owned()
         } else if self.0 == host() {
-            "Node: Mosim makes an Electron shell (~100 MB download once)".to_owned()
+            "Node: Daichi makes an Electron shell (~100 MB download once)".to_owned()
         } else {
             format!("Node: an Electron shell, built here; test it on {label}")
         };
@@ -433,7 +433,7 @@ impl Platform for Desktop {
             identity: Identity {
                 name: project.config.name.clone(),
                 app_id: Some(format!(
-                    "com.mosim.{}",
+                    "com.daichi.{}",
                     super::web::slug(&project.config.name).replace('-', "")
                 )),
                 version: super::web::package_version(project).unwrap_or_else(|| "0.1.0".into()),
@@ -648,7 +648,7 @@ impl Platform for Desktop {
         }
         if ctx.profile == Profile::Dev && ctx.built.is_none() && ctx.dev_url.is_none() {
             return Err(Error::Invalid(
-                "dev builds load the game from its dev server with the live link: run them from Mosim's Build tab (Run), or build release".into(),
+                "dev builds load the game from its dev server with the live link: run them from Daichi's Build tab (Run), or build release".into(),
             ));
         }
         let format = format_of(self.0, ctx.target, ctx.profile);

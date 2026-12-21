@@ -1,9 +1,9 @@
 //! OMP (Oh My Pi), interactive: the real `omp` screen in the session's terminal, as a coding
-//! agent. Mosim gives it three files in the session folder: the brief (`system.md`, appended to
-//! its system prompt), a settings overlay (`omp.yml`: Mosim's skills folder, the deny rules) and
-//! one extension (`mosim.ts`) that calls Mosim's hooks: session start, prompt, the pre-write
+//! agent. Daichi gives it three files in the session folder: the brief (`system.md`, appended to
+//! its system prompt), a settings overlay (`omp.yml`: Daichi's skills folder, the deny rules) and
+//! one extension (`daichi.ts`) that calls Daichi's hooks: session start, prompt, the pre-write
 //! snapshot and the turn end. Its session log (`<session>/omp/*.jsonl`)
-//! carries the tools, the tokens and the CLI's own cost per request, so Mosim prices nothing.
+//! carries the tools, the tokens and the CLI's own cost per request, so Daichi prices nothing.
 
 use std::path::{Path, PathBuf};
 
@@ -64,7 +64,7 @@ fn bash_pattern(rule: &str) -> Option<String> {
     (!inner.trim().is_empty()).then_some(inner)
 }
 
-/// The settings overlay (`--config`): Mosim's skills folder and the commands it never allows.
+/// The settings overlay (`--config`): Daichi's skills folder and the commands it never allows.
 /// JSON is YAML, so it's written as JSON. `eval` runs code that could get around the deny rules,
 /// so it is denied too.
 fn overlay(launch: &Launch) -> Value {
@@ -90,15 +90,15 @@ fn overlay(launch: &Launch) -> Value {
     config
 }
 
-/// The extension that calls Mosim's hooks. Each hook gets JSON on stdin the way Claude Code's do
-/// (`session_id`, `transcript_path`, `tool_name`/`tool_input`), so `mosim session hook`,
+/// The extension that calls Daichi's hooks. Each hook gets JSON on stdin the way Claude Code's do
+/// (`session_id`, `transcript_path`, `tool_name`/`tool_input`), so `daichi session hook`,
 /// and `snapshot` read it unchanged.
 fn extension(launch: &Launch) -> String {
     let js = |v: &Value| serde_json::to_string(v).unwrap_or_else(|_| "null".into());
     let hook = js(&json!(launch.hook));
     let snapshot = js(&json!(launch.snapshot_hook));
     format!(
-        r#"// Written by Mosim for one session: calls Mosim's hooks. Don't edit.
+        r#"// Written by Daichi for one session: calls Daichi's hooks. Don't edit.
 import {{ spawnSync }} from "node:child_process";
 
 const HOOK: string[] | null = {hook};
@@ -117,7 +117,7 @@ function hook(kind: string, payload: Record<string, unknown>) {{
   return HOOK ? run([...HOOK, kind], payload) : undefined;
 }}
 
-/** What Mosim's prompt hook adds out of sight (where the user is, what changed on a board). */
+/** What Daichi's prompt hook adds out of sight (where the user is, what changed on a board). */
 function added(out: string | undefined): string | undefined {{
   try {{
     return JSON.parse(out ?? "").hookSpecificOutput?.additionalContext || undefined;
@@ -143,7 +143,7 @@ export default function (pi: any) {{
     if (event.reason !== "prompt") return undefined;
     const note = added(hook("prompt", {{ ...where(ctx), prompt: event.prompt }})?.stdout);
     // A message only the agent sees, sent with the user's.
-    return note ? {{ message: {{ customType: "mosim", content: note, display: false }} }} : undefined;
+    return note ? {{ message: {{ customType: "daichi", content: note, display: false }} }} : undefined;
   }});
   pi.on("tool_call", async (event: any) => {{
     const call = {{ tool_name: event.toolName, tool_input: event.input }};
@@ -217,7 +217,7 @@ impl Harness for Omp {
         let dir = &launch.session_dir;
         let mut files = Vec::new();
         let mut args: Vec<String> = vec![
-            // Only Mosim's extension loads, so nothing the user installed changes a session.
+            // Only Daichi's extension loads, so nothing the user installed changes a session.
             "--no-extensions".into(),
             "--no-title".into(),
             // It decides tool calls itself; the deny rules still apply.
@@ -234,7 +234,7 @@ impl Harness for Omp {
         args.push("--config".into());
         args.push(config.display().to_string());
         if launch.hook.is_some() || launch.snapshot_hook.is_some() {
-            let ext = dir.join("mosim.ts");
+            let ext = dir.join("daichi.ts");
             files.push((ext.clone(), extension(launch)));
             args.push("-e".into());
             args.push(ext.display().to_string());
@@ -381,14 +381,14 @@ mod tests {
 
     fn launch() -> Launch {
         Launch {
-            session_dir: "/p/.mosim/local/sessions/s1".into(),
-            system: "# How Mosim works".into(),
+            session_dir: "/p/.daichi/local/sessions/s1".into(),
+            system: "# How Daichi works".into(),
             message: "# Task\nBuild it".into(),
             images: vec!["/p/ref.png".into()],
             deny: vec!["Bash(git push:*)".into(), "Read(./node_modules/**)".into()],
-            hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
-            snapshot_hook: Some("mosim session snapshot".into()),
-            read_dirs: vec!["/study/.mosim".into()],
+            hook: Some(vec!["/bin/daichi".into(), "session".into(), "hook".into()]),
+            snapshot_hook: Some("daichi session snapshot".into()),
+            read_dirs: vec!["/study/.daichi".into()],
             ..Launch::default()
         }
     }
@@ -397,17 +397,17 @@ mod tests {
     fn builds_a_command() {
         let spec = Omp.command(&launch());
         let args = spec.args.join(" ");
-        let dir = Path::new("/p/.mosim/local/sessions/s1");
+        let dir = Path::new("/p/.daichi/local/sessions/s1");
         let at = |name: &str| dir.join(name).display().to_string();
         assert!(
             args.contains(&format!("--session-dir {}", at("omp"))),
             "{args}"
         );
         assert!(args.contains(&format!("--config {}", at("omp.yml"))));
-        assert!(args.contains(&format!("-e {}", at("mosim.ts"))));
+        assert!(args.contains(&format!("-e {}", at("daichi.ts"))));
         assert!(args.contains(&format!("--append-system-prompt {}", at("system.md"))));
         assert!(args.contains("--no-extensions") && args.contains("--approval-mode yolo"));
-        assert!(args.contains("--add-dir /study/.mosim"));
+        assert!(args.contains("--add-dir /study/.daichi"));
         assert!(!args.contains("--model") && !args.contains("--thinking"));
         // The picture rides before the message, the message goes last.
         let n = spec.args.len();
@@ -419,15 +419,15 @@ mod tests {
                 .map(|(_, c)| c.clone())
                 .unwrap()
         };
-        assert_eq!(file("system.md"), "# How Mosim works");
+        assert_eq!(file("system.md"), "# How Daichi works");
         let config: Value = serde_json::from_str(&file("omp.yml")).unwrap();
         assert_eq!(
             config["bash"]["patterns"],
             json!([{ "match": "git push*", "approval": "deny" }])
         );
         assert_eq!(config["tools"]["approval"]["eval"], "deny");
-        let ext = file("mosim.ts");
-        assert!(ext.contains(r#"const HOOK: string[] | null = ["/bin/mosim","session","hook"];"#));
+        let ext = file("daichi.ts");
+        assert!(ext.contains(r#"const HOOK: string[] | null = ["/bin/daichi","session","hook"];"#));
         for event in [
             "session_start",
             "before_agent_start",

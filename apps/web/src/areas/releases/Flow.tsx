@@ -396,7 +396,7 @@ function Frame({
   className?: string;
   style?: CSSProperties | undefined;
   ports: PortSide[];
-  /** Set (with `onDragStart`) to drag the node into Ask Mosim. */
+  /** Set (with `onDragStart`) to drag the node into Ask Daichi. */
   draggable?: boolean | undefined;
   onDragStart?: ((e: DragEvent) => void) | undefined;
   children: ReactNode;
@@ -480,7 +480,7 @@ function ReleaseNode({
             {versionLabel(release)}
           </span>
           {current ? (
-            <span className="rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] px-2 py-px text-2xs font-medium text-accent">
+            <span className="rounded-full bg-selected-2 px-2 py-px text-2xs font-medium text-accent">
               now
             </span>
           ) : null}

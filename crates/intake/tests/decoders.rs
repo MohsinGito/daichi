@@ -6,8 +6,8 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_intake::sources::{self, SourceKind, StepStatus};
-use mosim_intake::{datalock, tables};
+use daichi_intake::sources::{self, SourceKind, StepStatus};
+use daichi_intake::{datalock, tables};
 use serde_json::json;
 
 fn fixtures() -> PathBuf {
@@ -54,11 +54,11 @@ fn serve_web_fixture(py: &std::path::Path) -> (Server, u16) {
     (server, port)
 }
 
-fn project() -> (tempfile::TempDir, mosim_project::Project) {
+fn project() -> (tempfile::TempDir, daichi_project::Project) {
     let dir = tempfile::tempdir().unwrap();
-    let project = mosim_project::init::init(
+    let project = daichi_project::init::init(
         &dir.path().join("game"),
-        mosim_project::init::InitOptions::default(),
+        daichi_project::init::InitOptions::default(),
     )
     .unwrap();
     (dir, project)
@@ -68,7 +68,7 @@ fn project() -> (tempfile::TempDir, mosim_project::Project) {
 fn zip_dir(dir: &Path, out: &Path) {
     let f = std::fs::File::create(out).unwrap();
     let mut z = zip::ZipWriter::new(f);
-    for p in mosim_intake::stamp::walk(dir) {
+    for p in daichi_intake::stamp::walk(dir) {
         let rel = p
             .strip_prefix(dir)
             .unwrap()
@@ -82,7 +82,7 @@ fn zip_dir(dir: &Path, out: &Path) {
 }
 
 fn scan_zip(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     tmp: &Path,
     fixture: &str,
     name: &str,
@@ -167,7 +167,7 @@ fn web_game_tables_digest_and_data_lock_copy_cell_for_cell() {
         s.findings
     );
 
-    // A mapping, and Mosim writes the data.
+    // A mapping, and Daichi writes the data.
     write_frost_mapping(&dir);
     let (written, problems) = datalock::apply(&project, None);
     assert!(problems.is_empty(), "{problems:?}");
@@ -200,7 +200,7 @@ fn web_game_tables_digest_and_data_lock_copy_cell_for_cell() {
     for f in ["economy/currencies.json", "economy/skus.csv"] {
         let rel = format!("{}/{f}", project.config.content);
         assert!(
-            mosim_engine::checks::schema::check_file(&project, &rel).is_empty(),
+            daichi_engine::checks::schema::check_file(&project, &rel).is_empty(),
             "{rel}"
         );
     }
@@ -229,7 +229,7 @@ fn luban_tables_decode_through_the_games_readers() {
     let Ok(py) = which::which("python3") else {
         return;
     };
-    let dir = mosim_intake::app::python::scripts_dir().unwrap();
+    let dir = daichi_intake::app::python::scripts_dir().unwrap();
     let out = tempfile::tempdir().unwrap();
     let status = std::process::Command::new(py)
         .arg("-I")
@@ -331,7 +331,7 @@ fn feel_reference_from_measured_clips() {
         .to_string(),
     )
     .unwrap();
-    let (written, problems) = mosim_intake::feelref::apply(&project, false);
+    let (written, problems) = daichi_intake::feelref::apply(&project, false);
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(written.len(), 2, "{written:?}");
     // A mapping to a clip nobody measured is a problem the lock session is told about.
@@ -340,14 +340,14 @@ fn feel_reference_from_measured_clips() {
         json!({ "moments": [ { "ref": "nope", "id": "x" } ] }).to_string(),
     )
     .unwrap();
-    assert_eq!(mosim_intake::feelref::apply(&project, false).1.len(), 1);
+    assert_eq!(daichi_intake::feelref::apply(&project, false).1.len(), 1);
 }
 
 /// A PDF with no pdftotext here: the step names the tool, Start lists it with the source
 /// waiting for it and what Install would run; nothing is installed by the scan.
 #[test]
 fn a_missing_tool_is_offered_not_installed() {
-    if mosim_intake::tools::locate("pdftotext").is_some() {
+    if daichi_intake::tools::locate("pdftotext").is_some() {
         return;
     }
     let (tmp, project) = project();
@@ -359,16 +359,16 @@ fn a_missing_tool_is_offered_not_installed() {
     assert_eq!(s.steps[0].needs, ["pdftotext"]);
     assert_eq!(s.findings[0].group, "Not read");
 
-    let state = mosim_intake::state(&project);
+    let state = daichi_intake::state(&project);
     let tool = state.tools.iter().find(|t| t.id == "pdftotext").unwrap();
     assert_eq!(tool.sources, std::slice::from_ref(&s.id));
     assert_eq!(tool.source_names, ["pitch.pdf"]);
     assert!(tool.command.contains("poppler"), "{}", tool.command);
     assert!(tool.size_mb > 0 && !tool.installing && tool.error.is_none());
-    assert_eq!(tool.auto, mosim_intake::tools::find_bin("brew").is_some());
-    assert!(mosim_intake::tools::locate("pdftotext").is_none());
+    assert_eq!(tool.auto, daichi_intake::tools::find_bin("brew").is_some());
+    assert!(daichi_intake::tools::locate("pdftotext").is_none());
     assert_eq!(
-        mosim_intake::tools::waiting_for(&state.sources, "pdftotext"),
+        daichi_intake::tools::waiting_for(&state.sources, "pdftotext"),
         [s.id]
     );
 }

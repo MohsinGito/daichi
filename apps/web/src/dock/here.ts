@@ -4,7 +4,7 @@ import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { usePlace } from "./context";
 
-/** How long the place must hold before Mosim tells the agent's hook about it. */
+/** How long the place must hold before Daichi tells the agent's hook about it. */
 const SETTLE_MS = 300;
 
 /**
@@ -18,7 +18,7 @@ export function HereSync(): null {
 }
 
 /**
- * Keeps Mosim's "where you are" line (doc 31) up to date for the agent's terminal: each time the
+ * Keeps Daichi's "where you are" line (doc 31) up to date for the agent's terminal: each time the
  * place changes, the one sentence is saved for the CLI's prompt hook, which adds it to the next
  * message typed there when it changed. Mounted once, whether the dock is open or not.
  */

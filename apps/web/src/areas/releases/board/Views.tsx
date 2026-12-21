@@ -76,7 +76,7 @@ function Picture({
   const [failed, setFailed] = useState(false);
   const original = path && plan.projectId && near ? fileUrl(plan.projectId, path) : null;
   const small = useThumb(page ? null : original, box[0], !!big);
-  // A page shows as Mosim's picture of it (made once per change).
+  // A page shows as Daichi's picture of it (made once per change).
   const src = page && path && plan.projectId && near ? previewUrl(plan.projectId, path) : small;
   return (
     <div
@@ -314,7 +314,7 @@ export function Storyboard({ item, plan }: { item: BoardItem; plan: PlanBoardSta
           type="button"
           data-ui
           onClick={() => plan.ui.setState({ playing: item.id })}
-          className=" flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-iris px-3 text-xs font-medium text-white transition-opacity duration-[var(--dur-fast)] hover:opacity-90"
+          className=" flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-iris px-3 text-xs font-medium text-iris-fg transition-opacity duration-[var(--dur-fast)] hover:opacity-90"
         >
           <Play aria-hidden className="size-3.5" />
           Play
@@ -603,7 +603,7 @@ export function Compare({ item, plan }: { item: BoardItem; plan: PlanBoardState 
                   className={cn(
                     "mt-auto h-7 rounded-full border text-xs font-medium transition-colors duration-[var(--dur-fast)]",
                     picked
-                      ? "border-iris bg-iris text-white"
+                      ? "border-iris bg-iris text-iris-fg"
                       : "border-line-2 bg-surface-2 text-fg hover:border-iris",
                   )}
                 >
@@ -731,7 +731,7 @@ function Playing({ item, plan }: { item: BoardItem; plan: PlanBoardState }) {
           type="button"
           aria-label={paused ? "Play" : "Pause"}
           onClick={restart}
-          className="grid size-9 place-items-center rounded-full bg-iris text-white"
+          className="grid size-9 place-items-center rounded-full bg-iris text-iris-fg"
         >
           {paused ? <Play className="size-4" /> : <PauseIcon className="size-4" />}
         </button>

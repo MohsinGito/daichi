@@ -10,6 +10,7 @@ import { useApp } from "@/stores/app";
 import { AskBox, type Sent } from "../shared/AskBox";
 import { PictureCard } from "../shared/PictureCard";
 import { counts, runDay, runDir, runName, runPath, runStand, type Stand, testStand } from "./model";
+import { RunMenu } from "./RunMenu";
 import { Naming } from "./RunPage";
 import { STARTER_GROUPS, starterArt } from "./starters";
 
@@ -85,7 +86,6 @@ export function Home({ tests }: { tests: TestsState }) {
               <h2 className="font-semibold text-fg text-lg tracking-tight">Test runs</h2>
               {tests.runs.length === 0 ? (
                 <EmptyState
-                  art="compass"
                   title="No test runs yet"
                   action={<Button onClick={() => setPage("start")}>Start a test</Button>}
                 >
@@ -113,23 +113,28 @@ function RunCard({ run }: { run: TestRun }) {
   const day = runDay(run.id);
   const name = runName(run);
   return (
-    <button
-      type="button"
-      onClick={() => navigate("testing", runPath(run.id))}
-      {...dragRef(`file:${runDir(run.id)}`, (name ?? run.id).slice(0, 48))}
-      className="grid grid-cols-[minmax(0,1fr)] content-start gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 text-left transition-colors hover:border-line-2"
-    >
-      <span className="flex items-center gap-2">
-        <Status word={stand.word} tone={stand.tone} live={stand.live} />
-        {day ? <span className="ml-auto text-2xs text-faint">{day}</span> : null}
-      </span>
-      <b className="truncate text-md">{name ?? <Naming className="font-medium" />}</b>
-      {run.ask !== name ? <p className="line-clamp-2 text-sm text-muted">{run.ask}</p> : null}
-      <Progress run={run} />
-      <span className="text-2xs text-faint tabular-nums">
-        {plural(c.tests, "test")} · {c.played} played · {c.found} found · {c.fixed} fixed
-      </span>
-    </button>
+    <div className="relative grid">
+      <button
+        type="button"
+        onClick={() => navigate("testing", runPath(run.id))}
+        {...dragRef(`file:${runDir(run.id)}`, (name ?? run.id).slice(0, 48))}
+        className="grid grid-cols-[minmax(0,1fr)] content-start gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 text-left transition-colors hover:border-line-2"
+      >
+        <span className="flex items-center gap-2 pr-7">
+          <Status word={stand.word} tone={stand.tone} live={stand.live} />
+          {day ? <span className="ml-auto text-2xs text-faint">{day}</span> : null}
+        </span>
+        <b className="truncate text-md">{name ?? <Naming className="font-medium" />}</b>
+        {run.ask !== name ? <p className="line-clamp-2 text-sm text-muted">{run.ask}</p> : null}
+        <Progress run={run} />
+        <span className="text-2xs text-faint tabular-nums">
+          {plural(c.tests, "test")} · {c.played} played · {c.found} found · {c.fixed} fixed
+        </span>
+      </button>
+      <div className="absolute top-3 right-3">
+        <RunMenu run={run} withOpen />
+      </div>
+    </div>
   );
 }
 

@@ -6,7 +6,7 @@ import type { Role } from "./Role";
  */
 export type HarnessInfo = { id: string, label: string, binary: string, available: boolean, 
 /**
- * The copy Mosim runs: the saved choice, else the first found.
+ * The copy Daichi runs: the saved choice, else the first found.
  */
 path: string | null, 
 /**
@@ -14,7 +14,7 @@ path: string | null,
  */
 installs: Array<string>, 
 /**
- * The plan the CLI is signed in with (no API key needed), when Mosim can tell.
+ * The plan the CLI is signed in with (no API key needed), when Daichi can tell.
  */
 login: string | null, 
 /**

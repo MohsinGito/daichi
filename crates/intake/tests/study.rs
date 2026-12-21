@@ -1,10 +1,10 @@
 //! The study learns other games (doc 24): its task names what was brought, never asks for our
 //! docs, and asks to find games first when there is only an idea.
 
-use mosim_intake::study::catalog::{Catalog, ItemKind, ItemQuery};
-use mosim_intake::study::files::{AreaLight, Block};
-use mosim_intake::{jobs, sources, study};
-use mosim_project::init::{InitOptions, init};
+use daichi_intake::study::catalog::{Catalog, ItemKind, ItemQuery};
+use daichi_intake::study::files::{AreaLight, Block};
+use daichi_intake::{jobs, sources, study};
+use daichi_project::init::{InitOptions, init};
 
 #[test]
 fn the_study_only_learns_references_and_finds_games_for_an_idea() {
@@ -34,12 +34,12 @@ fn the_study_only_learns_references_and_finds_games_for_an_idea() {
 
     // Every area is on the checklist; nothing is left out any more.
     assert!(jobs::checklist_text(&project).contains("## Audio"));
-    let state = mosim_intake::state(&project);
+    let state = daichi_intake::state(&project);
     assert!(!state.settled && !state.roadmap);
 }
 
 /// A store page and the app it fetched, with a study saved under the page and a skeleton.
-fn studied_game() -> (tempfile::TempDir, mosim_project::Project, sources::Source) {
+fn studied_game() -> (tempfile::TempDir, daichi_project::Project, sources::Source) {
     let dir = tempfile::tempdir().unwrap();
     let project = init(dir.path(), InitOptions::default()).unwrap();
     let mut page = sources::add_url(
@@ -143,7 +143,7 @@ fn a_studied_game_is_one_page_with_everything_it_has() {
     assert_eq!(games, vec![page.id.as_str()]);
     let game = all.iter().find(|s| s.id == page.id).unwrap();
     let cat = Catalog::build(&project, &all, game);
-    let dir = format!(".mosim/reference/{}", page.id);
+    let dir = format!(".daichi/reference/{}", page.id);
 
     // The card: its first screens, the pitch, what the study is doing, two parts.
     let shot = format!("{dir}/shots/01-home.jpg");

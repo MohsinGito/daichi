@@ -1,14 +1,21 @@
-import type { MoveFile } from "@mosim/runtime/rig";
+import type { MoveFile } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
 import {
+  changedChannels,
+  channelCurve,
+  cleanKeys,
   copyKeys,
   deleteKeys,
+  easeKeys,
   keyId,
   keyState,
+  lastKeyFrame,
   ownKeys,
   pasteKeys,
+  scaleKeys,
   setKeyKind,
   shiftKeys,
+  slideKeys,
 } from "./keying";
 
 const move = (): MoveFile => ({
@@ -78,5 +85,88 @@ describe("key edits", () => {
       [6, 4],
       [22, 4],
     ]);
+  });
+});
+
+describe("more key edits", () => {
+  it("cleans up keys that change nothing", () => {
+    const m = move();
+    m.curves = {
+      arm: {
+        // 10 sits on the straight line from 5 to 15: it changes nothing.
+        x: [
+          [5, 10],
+          [10, 15],
+          [15, 20],
+        ],
+        y: [[8, 0]],
+      },
+    };
+    const { move: next, removed } = cleanKeys(m);
+    expect(next.curves?.arm?.x?.map((k) => k[0])).toEqual([5, 15]);
+    expect(next.curves?.arm?.y).toBeUndefined();
+    expect(removed).toBe(2);
+    expect(cleanKeys(move()).removed).toBe(0);
+  });
+
+  it("pastes one joint's keys onto another", () => {
+    const clip = copyKeys(move(), [keyId("arm", "x", 6)]);
+    const { ids } = pasteKeys(move(), clip, 12, ["leg"]);
+    expect(ids).toEqual([keyId("leg", "x", 12)]);
+  });
+
+  it("slides later keys along, wraps round a loop and copies", () => {
+    const later = slideKeys(move(), [keyId("arm", "x", 6)], 2, { later: true });
+    // The anchors at poses stay: only the joint's own keys slide.
+    expect(later.move.curves?.arm?.rotate?.map((k) => k[0])).toEqual([0, 12, 20]);
+    expect(later.move.curves?.arm?.x?.map((k) => k[0])).toEqual([8]);
+    const wrapped = slideKeys(move(), [keyId("arm", "rotate", 10)], 25, { wrap: 30 });
+    expect(wrapped.ids).toEqual([keyId("arm", "rotate", 5)]);
+    const copied = slideKeys(move(), [keyId("arm", "x", 6)], 4, { copy: true });
+    expect(copied.move.curves?.arm?.x?.map((k) => k[0])).toEqual([6, 10]);
+  });
+
+  it("stretches timing about a frame", () => {
+    const m = move();
+    m.curves = {
+      arm: {
+        x: [
+          [4, 1],
+          [8, 2],
+        ],
+      },
+    };
+    const { ids } = scaleKeys(m, [keyId("arm", "x", 4), keyId("arm", "x", 8)], 4, 2);
+    expect(ids.sort()).toEqual([keyId("arm", "x", 12), keyId("arm", "x", 4)].sort());
+  });
+
+  it("bends a key with slopes and shapes a gap with presets", () => {
+    const flat = easeKeys(move(), [keyId("arm", "rotate", 10)], "flat");
+    expect(flat.curves?.arm?.rotate?.[1]).toEqual([10, 30, 0, 0]);
+    const eased = easeKeys(move(), [keyId("arm", "rotate", 10)], "easeOut");
+    expect(eased.curves?.arm?.rotate?.find((k) => k[0] === 20)?.[2]).toBe(0);
+    const bounce = easeKeys(move(), [keyId("arm", "rotate", 10)], "bounce");
+    expect(bounce.curves?.arm?.rotate?.length).toBeGreaterThan(3);
+    const { keys, line } = channelCurve(move(), "arm", "rotate");
+    expect(keys.map((k) => k.frame)).toEqual([0, 10, 20]);
+    expect(line.find(([f]) => f === 10)?.[1]).toBe(30);
+  });
+
+  it("finds the channels that differ from rest", () => {
+    const rest = { rotate: 0, x: 0, y: 0, scaleX: 1, scaleY: 1, shearX: 0, shearY: 0 };
+    expect(changedChannels({ ...rest, rotate: 360, y: 3 }, rest)).toEqual(["y"]);
+  });
+});
+
+describe("lastKeyFrame", () => {
+  it("finds the latest key of any kind", () => {
+    const m: MoveFile = {
+      ...move(),
+      poses: [{ at: 0 }, { at: 12 }],
+      curves: { arm: { rotate: [[20, 5]] } },
+      looks: { hand: [[44, null]] },
+      beats: [{ at: 30 }],
+    };
+    expect(lastKeyFrame(m)).toBe(44);
   });
 });

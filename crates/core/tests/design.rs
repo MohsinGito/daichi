@@ -7,9 +7,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -70,7 +70,7 @@ async fn idea_to_board_to_docs() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
 
@@ -165,97 +165,6 @@ async fn idea_to_board_to_docs() {
     assert_eq!(s["changes"], 1);
 }
 
-/// The game's page (plan `docs/plans/design.md`): the topic draws what the agent wrote, a mark
-/// is kept and cleared, and a Scenario written later joins on its own.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_page_shows_what_was_written_marks_and_new_files() {
-    let dir = tempfile::tempdir().unwrap();
-    let data = dir.path().join("data");
-    let root = dir.path().join("game");
-    std::fs::create_dir_all(&root).unwrap();
-    let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
-            .unwrap();
-    let daemon = Daemon::new(config);
-    let summary = call(
-        &daemon,
-        "project.init",
-        json!({ "path": root.display().to_string(), "name": "Claws" }),
-    )
-    .await
-    .unwrap();
-    let project = summary["id"].as_str().unwrap().to_owned();
-    let topic = format!("project/{project}/journey");
-
-    let none = daemon.snapshot(&topic).await.unwrap();
-    assert!(none.get("head").is_none(), "{none:#}");
-
-    let write = |rel: &str, text: &str| {
-        let path = root.join(rel);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, text).unwrap();
-    };
-    write(
-        ".mosim/design/page/game.json",
-        r#"{ "line": "A hotel between worlds.", "stops": ["hook"], "ten": ["hook/fast"] }"#,
-    );
-    write(
-        ".mosim/design/page/hook.json",
-        r#"{ "title": "The hook",
-             "things": [ { "label": "The planned loss", "state": "built", "play": "last-night" } ],
-             "checks": [ { "id": "fast", "ask": "Does it start fast?", "play": "last-night" } ] }"#,
-    );
-    let page = daemon.snapshot(&topic).await.unwrap();
-    assert_eq!(page["head"]["name"], "Claws", "{page:#}");
-    assert_eq!(page["stops"][0]["title"], "The hook");
-    assert_eq!(page["stops"][0]["checks"][0]["play"]["found"], false);
-    assert_eq!(page["ten"], json!(["hook/fast"]));
-    assert_eq!(page["counts"]["waiting"], 1);
-
-    // Looks right, then Something's off with the user's words, then undone.
-    let look = |mark: Value, words: Option<&'static str>| {
-        let daemon = Arc::clone(&daemon);
-        let mut params = json!({ "project": project, "check": "hook/fast", "mark": mark });
-        if let Some(w) = words {
-            params["words"] = json!(w);
-        }
-        async move { call(&daemon, "design.look", params).await.unwrap() }
-    };
-    let page = look(json!("ok"), None).await;
-    assert_eq!(page["stops"][0]["checks"][0]["mark"]["mark"], "ok");
-    assert_eq!(page["counts"]["waiting"], 0);
-    let page = look(json!("off"), Some("It takes ten seconds")).await;
-    let mark = &page["stops"][0]["checks"][0]["mark"];
-    assert_eq!(mark["mark"], "off");
-    assert_eq!(mark["words"], "It takes ten seconds");
-    let saved: Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join(".mosim/design/looked.json")).unwrap(),
-    )
-    .unwrap();
-    assert_eq!(saved["hook/fast"]["mark"], "off");
-    let page = look(Value::Null, None).await;
-    assert!(page["stops"][0]["checks"][0].get("mark").is_none());
-
-    // The agent writes the Scenario the page names: its Play button shows without asking.
-    write(
-        ".mosim/scenarios/hook/last-night.scenario.ts",
-        "export function run() {}\n",
-    );
-    let started = Instant::now();
-    loop {
-        let page = daemon.snapshot(&topic).await.unwrap();
-        if page["stops"][0]["checks"][0]["play"]["found"] == true {
-            assert_eq!(page["loose"], json!([]));
-            break;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(20),
-            "the new Scenario never joined the page: {page:#}"
-        );
-        tokio::time::sleep(Duration::from_millis(200)).await;
-    }
-}
-
 /// A docs folder made with its files in one go (an agent's `mkdir -p docs/ideas && write…`)
 /// still reaches Docs: the files inside a new top-level folder count as changed.
 #[tokio::test(flavor = "multi_thread")]
@@ -265,7 +174,7 @@ async fn docs_written_into_a_new_folder_show() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(

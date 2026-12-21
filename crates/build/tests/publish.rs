@@ -6,15 +6,15 @@
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 
-use mosim_build::publish::http::{Http, Recorded};
-use mosim_build::publish::run::{self, Hooks, RunStatus, StepStatus};
-use mosim_build::publish::steps::Host;
-use mosim_build::run::BuildRecord;
-use mosim_build::secrets::{MapSecrets, Secrets};
-use mosim_build::target::{self, PlatformId};
-use mosim_build::{BuildStatus, Profile};
-use mosim_project::Project;
-use mosim_project::init::{InitOptions, init};
+use daichi_build::publish::http::{Http, Recorded};
+use daichi_build::publish::run::{self, Hooks, RunStatus, StepStatus};
+use daichi_build::publish::steps::Host;
+use daichi_build::run::BuildRecord;
+use daichi_build::secrets::{MapSecrets, Secrets};
+use daichi_build::target::{self, PlatformId};
+use daichi_build::{BuildStatus, Profile};
+use daichi_project::Project;
+use daichi_project::init::{InitOptions, init};
 use serde_json::{Map, Value, json};
 
 const PLAY: &str =
@@ -58,7 +58,7 @@ impl Host for TestHost {
         id: &str,
         profile: Profile,
         line: &mut dyn FnMut(&str),
-    ) -> mosim_build::Result<BuildRecord> {
+    ) -> daichi_build::Result<BuildRecord> {
         *self.builds.lock().unwrap() += 1;
         let mut t = target::load(&self.project, id)?;
         t.identity.build += 1;
@@ -68,7 +68,7 @@ impl Host for TestHost {
         )
         .unwrap();
         let rel = format!(
-            ".mosim/local/build/{id}/b{}/wren-hollow.aab",
+            ".daichi/local/build/{id}/b{}/wren-hollow.aab",
             t.identity.build
         );
         let path = self.project.root().join(&rel);
@@ -101,7 +101,7 @@ impl Host for TestHost {
 
 fn go(
     host: &TestHost,
-    f: impl FnOnce(&TestHost, &mut Hooks<'_>) -> mosim_build::Result<run::PublishRun>,
+    f: impl FnOnce(&TestHost, &mut Hooks<'_>) -> daichi_build::Result<run::PublishRun>,
 ) -> (run::PublishRun, Vec<String>) {
     let mut lines = Vec::new();
     let cancelled = AtomicBool::new(false);
@@ -146,7 +146,7 @@ fn publish_to_play_internal_with_a_game_function() {
     target::save(&project, t).unwrap();
 
     // The game's own step: sets the server's minimum version (a file here), dry-runs first.
-    let functions = mosim_engine::run::adapter::runtime().is_some();
+    let functions = daichi_engine::run::adapter::runtime().is_some();
     if functions {
         std::fs::create_dir_all(project.meta_dir().join("adapters")).unwrap();
         std::fs::write(
@@ -173,7 +173,7 @@ export async function bumpMinVersion(args) {
             json!({ "use": "game.fn", "fn": "publish.bumpMinVersion", "label": "Set server min version" }),
         );
     }
-    let pipeline: mosim_build::publish::Pipeline = serde_json::from_value(json!({
+    let pipeline: daichi_build::publish::Pipeline = serde_json::from_value(json!({
         "target": "android-play",
         "ask": [
             { "id": "track", "type": "select", "options": ["internal", "closed", "production"], "default": "internal" },
@@ -184,8 +184,8 @@ export async function bumpMinVersion(args) {
         "show": ["track", "version", "what's new"]
     }))
     .unwrap();
-    mosim_build::publish::save(&project, &pipeline).unwrap();
-    let pipeline = mosim_build::publish::load(&project, "android-play")
+    daichi_build::publish::save(&project, &pipeline).unwrap();
+    let pipeline = daichi_build::publish::load(&project, "android-play")
         .unwrap()
         .unwrap();
 
@@ -350,7 +350,7 @@ export async function bumpMinVersion(args) {
         .find(|r| r.method == "PUT" && r.url.ends_with("/tracks/internal"))
         .unwrap();
     let body: Value = match &track.body {
-        mosim_build::publish::http::Body::Bytes(b) => serde_json::from_slice(b).unwrap(),
+        daichi_build::publish::http::Body::Bytes(b) => serde_json::from_slice(b).unwrap(),
         other => panic!("{other:?}"),
     };
     assert_eq!(body["releases"][0]["versionCodes"][0], "1");

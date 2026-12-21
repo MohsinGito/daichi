@@ -37,7 +37,7 @@ export function OpenProjectDialog() {
   };
 
   const pickNative = async () => {
-    const picked = await window.mosim?.pickFolder();
+    const picked = await window.daichi?.pickFolder();
     if (picked) setPath(picked);
   };
 
@@ -57,7 +57,7 @@ export function OpenProjectDialog() {
       open={open}
       onOpenChange={setOpen}
       title="Open a game"
-      description="Pick a game folder. Mosim keeps everything it adds in one .mosim/ folder and never touches the rest."
+      description="Pick a game folder. Daichi keeps everything it adds in one .daichi/ folder and never touches the rest."
       className="w-[min(640px,94vw)]"
       footer={
         current?.isProject ? (
@@ -72,7 +72,7 @@ export function OpenProjectDialog() {
         ) : (
           <>
             <span className="mr-auto text-xs text-faint">
-              This folder isn't a Mosim project yet.
+              This folder isn't a Daichi project yet.
             </span>
             <Button
               variant="primary"
@@ -81,7 +81,7 @@ export function OpenProjectDialog() {
               disabled={!current}
               onClick={() => current && run(() => initProject(current.path))}
             >
-              Set up Mosim here
+              Set up Daichi here
             </Button>
           </>
         )
@@ -128,7 +128,7 @@ export function OpenProjectDialog() {
         >
           New folder
         </Button>
-        {window.mosim ? (
+        {window.daichi ? (
           <Button size="sm" icon={FolderOpen} onClick={pickNative}>
             Browse…
           </Button>
@@ -182,7 +182,7 @@ export function OpenProjectDialog() {
             <span className="truncate text-fg">{entry.name}</span>
             {entry.isProject ? (
               <Badge tone="accent" className="ml-auto">
-                Mosim project
+                Daichi project
               </Badge>
             ) : null}
           </Row>

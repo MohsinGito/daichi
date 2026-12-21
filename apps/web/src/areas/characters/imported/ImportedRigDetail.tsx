@@ -1,4 +1,4 @@
-import type { JsonObject } from "@mosim/runtime";
+import type { JsonObject } from "@daichi/runtime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { dragRef } from "@/data/attach";
@@ -82,7 +82,7 @@ export function ImportedRigDetail({ entry }: { entry: CharacterEntry }) {
 
   if (error) {
     return (
-      <EmptyState art="figure" title="Couldn't read this character" compact>
+      <EmptyState title="Couldn't read this character" compact>
         {error}. Its rig.json, rig.atlas or images/ may have moved; add the demo again from Demos.
       </EmptyState>
     );
@@ -109,7 +109,7 @@ export function ImportedRigDetail({ entry }: { entry: CharacterEntry }) {
         ? { moveRef: (move: string) => ({ ref: `demo:${demoId}/${move}`, label: move }) }
         : {})}
       badge={
-        <Tooltip content="Demo characters show what Mosim's animation can do and stay out of games. Make your own character to use in game.">
+        <Tooltip content="Demo characters show what Daichi's animation can do and stay out of games. Make your own character to use in game.">
           <span {...dragRef(`character:${entry.id}`, String(data.name ?? entry.id))}>
             <Badge tone="iris">{demo ? `Demo · ${demo.name}` : "Demo"} · not for games</Badge>
           </span>

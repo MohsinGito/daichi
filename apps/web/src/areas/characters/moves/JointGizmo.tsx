@@ -1,9 +1,10 @@
-import { drawList, type Pt, type ResolveRegion, type Rig, wrapDeg } from "@mosim/runtime/rig";
+import { drawList, type Pt, type ResolveRegion, type Rig, wrapDeg } from "@daichi/runtime/rig";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { partName } from "../animate/words";
-import { arrowHead, boneShape, toSegment, unit } from "../rig/gizmo";
+import { Bone, BoneTag } from "../rig/Bone";
+import { arrowHead, toSegment, unit } from "../rig/gizmo";
 import type { StageApi } from "../rig/RigStage";
+import { useLitPiece } from "../scene/jointView";
 import type { KeyedChannel } from "./keying";
 
 export type JointTool = "rotate" | "move" | "scale" | "shear";
@@ -56,7 +57,7 @@ function intoSpace(rig: Rig, j: number, v: Pt): Pt {
 }
 
 /** Whether (x, y) is inside any of a draw item's triangles. */
-function inTriangles(pos: ArrayLike<number>, tris: ArrayLike<number>, x: number, y: number) {
+export function inTriangles(pos: ArrayLike<number>, tris: ArrayLike<number>, x: number, y: number) {
   const at = (n: number): Pt => [pos[n * 2] ?? 0, pos[n * 2 + 1] ?? 0];
   const side = (a: Pt, b: Pt) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
   for (let t = 0; t + 2 < tris.length; t += 3) {
@@ -85,6 +86,38 @@ function artOutlines(rig: Rig, resolve: ResolveRegion, joints: Set<number>): Flo
 }
 
 /**
+ * What an arrow key asks of the picked parts (`dx`, `dy`: -1, 0 or 1; up is +1): Turn turns by a
+ * degree, Size grows by a hundredth, Shear leans by a degree, anything else moves a pixel along
+ * the screen. `big` (Shift) is ten times as much.
+ */
+export function nudgeEdits(
+  rig: Rig,
+  names: string[],
+  valuesOf: (joint: string) => Values | null,
+  tool: string,
+  dx: number,
+  dy: number,
+  big: boolean,
+): JointEdit[] {
+  const k = big ? 10 : 1;
+  const by = (dx || dy) * k;
+  return names.flatMap((name): JointEdit[] => {
+    const v = valuesOf(name);
+    const i = rig.data.joints.findIndex((j) => j.name === name);
+    if (!v || i < 0) return [];
+    if (tool === "rotate")
+      return [{ joint: name, want: { rotate: r1(v.rotate - dx * k + dy * k) } }];
+    if (tool === "scale")
+      return [
+        { joint: name, want: { scaleX: r3(v.scaleX + by / 100), scaleY: r3(v.scaleY + by / 100) } },
+      ];
+    if (tool === "shear") return [{ joint: name, want: { shearX: r1(v.shearX + by) } }];
+    const [lx, ly] = intoSpace(rig, rig.data.joints[i]?.parent ?? -1, [dx * k, dy * k]);
+    return [{ joint: name, want: { x: r1(v.x + lx), y: r1(v.y + ly) } }];
+  });
+}
+
+/**
  * Pick parts on the stage and turn, move, size or shear them (doc 19, Animate), the way a skeletal
  * editor does. Click a part's picture or bone to pick it; with nothing picked, press and drag
  * changes it in one go. Shift-click adds parts. With parts picked, a drag anywhere changes them
@@ -92,7 +125,9 @@ function artOutlines(rig: Rig, resolve: ResolveRegion, joints: Set<number>): Flo
  * go on empty stage. Turn follows the pointer around the joint (Shift: 15° steps); Move slides
  * along the chosen axes (an arrow holds one; Shift holds the main one); Size grows with drag
  * distance; Shear leans one axis. A number by the pointer says how much. Each drag reports the
- * parts' wanted local values; the workspace keys them at the frame on screen.
+ * parts' wanted local values; the workspace keys them at the frame on screen. Mod-drag on empty
+ * stage draws a box that picks the joints in it (Shift too: adds them). Hidden joints aren't
+ * drawn and locked ones can't be picked.
  */
 export function JointGizmo({
   api,
@@ -105,6 +140,11 @@ export function JointGizmo({
   valuesOf,
   onPick,
   onEdit,
+  hidden,
+  locked,
+  pickBones = true,
+  pickPictures = true,
+  names = false,
 }: {
   api: StageApi;
   rig: Rig;
@@ -120,7 +160,16 @@ export function JointGizmo({
   onPick: (names: string[]) => void;
   /** Wanted values; `local` while dragging (the drag's end is the undo step). */
   onEdit: (edits: JointEdit[], local: boolean) => void;
+  hidden?: ReadonlySet<string>;
+  locked?: ReadonlySet<string>;
+  /** Bones, and pictures, can be picked on the stage (the canvas switches). */
+  pickBones?: boolean;
+  pickPictures?: boolean;
+  /** Every bone's name shows (else the picked and hovered one's). */
+  names?: boolean;
 }) {
+  /** The piece hovered in the list, lit on the stage. */
+  const lit = useLitPiece((s) => s.piece);
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{
     start: Pt;
@@ -135,8 +184,15 @@ export function JointGizmo({
     last: JointEdit[];
   } | null>(null);
   const [hover, setHover] = useState(-1);
+  /** A box being dragged to pick joints (stage pixels), and the picks it adds to. */
+  const [box, setBox] = useState<{ from: Pt; to: Pt; base: string[] } | null>(null);
   const [live, setLive] = useState<{ p: Pt; text: string; turned: number } | null>(null);
   const joints = rig.data.joints;
+  /** A joint that shows and can be picked. */
+  const pickable = (i: number) =>
+    Boolean(rig.active[i]) &&
+    !locked?.has(joints[i]?.name ?? "") &&
+    !hidden?.has(joints[i]?.name ?? "");
   const index = (name: string) => joints.findIndex((j) => j.name === name);
   const picked = selected.map(index).filter((i) => i >= 0 && rig.active[i]);
   const lead = picked[0] ?? null;
@@ -150,7 +206,7 @@ export function JointGizmo({
     let best = -1;
     let dist = PICK;
     joints.forEach((_, i) => {
-      if (!rig.active[i]) return;
+      if (!pickBones || !pickable(i)) return;
       const d = toSegment(p, api.toScreen(rig.origin(i)), api.toScreen(rig.tip(i)));
       if (d < dist) {
         dist = d;
@@ -158,13 +214,14 @@ export function JointGizmo({
       }
     });
     if (best >= 0) return { joint: best, bone: true };
+    if (!pickPictures) return { joint: -1, bone: false };
     const [x, y] = api.toRig(p[0], p[1]);
     const list = drawList(rig, resolve);
     for (let i = list.length - 1; i >= 0; i--) {
       const c = list[i];
       if (c?.kind !== "draw" || !inTriangles(c.positions, c.triangles, x, y)) continue;
       const j = rig.data.pieces[c.piece]?.joint ?? -1;
-      if (j >= 0) return { joint: j, bone: false };
+      if (j >= 0 && pickable(j)) return { joint: j, bone: false };
     }
     return { joint: -1, bone: false };
   };
@@ -304,6 +361,17 @@ export function JointGizmo({
   };
 
   const outlines = (set: number[]) => artOutlines(rig, resolve, new Set(set));
+  const litOutlines = (piece: string) => {
+    const at = rig.data.pieces.findIndex((p) => p.name === piece);
+    if (at < 0) return [];
+    const out: Float32Array[] = [];
+    for (const c of drawList(rig, resolve, { skip: (p) => p !== at })) {
+      if (c.kind !== "draw") continue;
+      const look = rig.lookOf(c.piece);
+      out.push(look?.type === "mesh" ? c.positions.subarray(0, look.hull * 2) : c.positions);
+    }
+    return out;
+  };
   const shapePoints = (poly: ArrayLike<number>) => {
     const pts: string[] = [];
     for (let k = 0; k + 1 < poly.length; k += 2) {
@@ -351,6 +419,12 @@ export function JointGizmo({
         if (axis === "both") {
           const hit = pickAt(p).joint;
           const name = hit >= 0 ? (joints[hit]?.name ?? null) : null;
+          if (!name && (e.metaKey || e.ctrlKey)) {
+            setBox({ from: p, to: p, base: e.shiftKey ? selected : [] });
+            e.stopPropagation();
+            (e.target as Element).setPointerCapture(e.pointerId);
+            return;
+          }
           if (name && (e.shiftKey || e.metaKey || e.ctrlKey)) {
             onPick(
               selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name],
@@ -374,6 +448,10 @@ export function JointGizmo({
       onPointerMove={(e) => {
         const d = drag.current;
         const p = screen(e);
+        if (box) {
+          setBox({ ...box, to: p });
+          return;
+        }
         if (!d) {
           const h = pickAt(p).joint;
           if (h !== hover) setHover(h);
@@ -390,6 +468,20 @@ export function JointGizmo({
       }}
       onPointerLeave={() => setHover(-1)}
       onPointerUp={() => {
+        if (box) {
+          const x0 = Math.min(box.from[0], box.to[0]);
+          const x1 = Math.max(box.from[0], box.to[0]);
+          const y0 = Math.min(box.from[1], box.to[1]);
+          const y1 = Math.max(box.from[1], box.to[1]);
+          const inside = joints.flatMap((j, i) => {
+            if (!pickable(i)) return [];
+            const [x, y] = api.toScreen(rig.origin(i));
+            return x >= x0 && x <= x1 && y >= y0 && y <= y1 ? [j.name] : [];
+          });
+          setBox(null);
+          onPick([...new Set([...box.base, ...inside])]);
+          return;
+        }
         const d = drag.current;
         drag.current = null;
         setLive(null);
@@ -423,64 +515,46 @@ export function JointGizmo({
               />
             ))
           : null}
-        {/* Every bone (unless hidden): faint until hovered, so parts can be found without guessing. */}
-        {joints.map((j, i) => {
-          if (!rig.active[i] || picked.includes(i) || (!bones && i !== hover)) return null;
-          const a = api.toScreen(rig.origin(i));
-          const b = api.toScreen(rig.tip(i));
-          const on = i === hover;
-          const tint = on ? "fill-bone/70 stroke-bone" : "fill-bone/50 stroke-bone/90";
-          return (
-            <g key={j.name}>
-              {Math.hypot(b[0] - a[0], b[1] - a[1]) > 3 ? (
-                <path d={boneShape(a, b)} className={tint} strokeWidth={1} strokeLinejoin="round" />
-              ) : null}
-              <circle
-                cx={a[0]}
-                cy={a[1]}
-                r={on ? 7 : 6}
-                className={on ? "fill-none stroke-bone" : "fill-none stroke-bone/80"}
+        {lit
+          ? litOutlines(lit).map((poly, i) => (
+              <polygon
+                // biome-ignore lint/suspicious/noArrayIndexKey: outlines are rebuilt every pose
+                key={`l${i}`}
+                points={shapePoints(poly)}
+                className="fill-bone-picked/15 stroke-bone-picked"
                 strokeWidth={1.5}
+                strokeLinejoin="round"
               />
-            </g>
-          );
-        })}
-        {picked.map((i) => {
-          const a = api.toScreen(rig.origin(i));
-          const b = api.toScreen(rig.tip(i));
+            ))
+          : null}
+        {/* Every bone (unless hidden), in its joint's colour; the picked ones on top. */}
+        {joints.map((j, i) => {
+          if (
+            !rig.active[i] ||
+            hidden?.has(j.name) ||
+            picked.includes(i) ||
+            (!bones && i !== hover)
+          )
+            return null;
           return (
-            <g key={`s${i}`}>
-              {Math.hypot(b[0] - a[0], b[1] - a[1]) > 3 ? (
-                <path
-                  d={boneShape(a, b)}
-                  className="fill-none stroke-bg/80"
-                  strokeWidth={4}
-                  strokeLinejoin="round"
-                />
-              ) : null}
-              {Math.hypot(b[0] - a[0], b[1] - a[1]) > 3 ? (
-                <path
-                  d={boneShape(a, b)}
-                  className="fill-bone-picked stroke-fg/90"
-                  strokeWidth={1.5}
-                  strokeLinejoin="round"
-                />
-              ) : null}
-              <circle
-                cx={a[0]}
-                cy={a[1]}
-                r={i === lead ? 8 : 6}
-                className="fill-none stroke-bone-picked"
-                strokeWidth={2}
-              />
-            </g>
+            <Bone
+              key={j.name}
+              at={api.toScreen(rig.origin(i))}
+              tip={api.toScreen(rig.tip(i))}
+              color={j.color}
+              state={i === hover ? "hover" : "idle"}
+            />
           );
         })}
-        {hovering ? (
-          <Label at={api.toScreen(rig.origin(hover))} muted>
-            {partName(joints[hover]?.name ?? "")}
-          </Label>
-        ) : null}
+        {picked.map((i) => (
+          <Bone
+            key={`s${i}`}
+            at={api.toScreen(rig.origin(i))}
+            tip={api.toScreen(rig.tip(i))}
+            color={joints[i]?.color}
+            state="picked"
+          />
+        ))}
       </g>
       {o && lead !== null ? (
         <g className="pointer-events-none">
@@ -570,14 +644,38 @@ export function JointGizmo({
               strokeWidth={1.5}
             />
           ) : null}
-          {live ? null : (
-            <Label at={o}>
-              {selected.length > 1
-                ? `${partName(joints[lead]?.name ?? "")} +${selected.length - 1}`
-                : partName(joints[lead]?.name ?? "")}
-            </Label>
-          )}
         </g>
+      ) : null}
+      {live
+        ? null
+        : joints.map((j, i) => {
+            const on = picked.includes(i);
+            if (
+              !rig.active[i] ||
+              hidden?.has(j.name) ||
+              !(on || (hovering && i === hover) || (names && bones))
+            )
+              return null;
+            return (
+              <BoneTag
+                key={`t:${j.name}`}
+                at={api.toScreen(rig.origin(i))}
+                tip={api.toScreen(rig.tip(i))}
+                name={j.name}
+                picked={on}
+                onPick={(name) => onPick([name])}
+              />
+            );
+          })}
+      {box ? (
+        <rect
+          x={Math.min(box.from[0], box.to[0])}
+          y={Math.min(box.from[1], box.to[1])}
+          width={Math.abs(box.to[0] - box.from[0])}
+          height={Math.abs(box.to[1] - box.from[1])}
+          className="pointer-events-none fill-accent/10 stroke-accent"
+          strokeWidth={1}
+        />
       ) : null}
       {live ? (
         <text
@@ -590,18 +688,5 @@ export function JointGizmo({
         </text>
       ) : null}
     </svg>
-  );
-}
-
-function Label({ at, muted, children }: { at: Pt; muted?: boolean; children: string }) {
-  return (
-    <text
-      x={at[0] + 10}
-      y={at[1] - 10}
-      className={cn("text-xs", muted ? "fill-fg/80" : "fill-fg")}
-      style={{ paintOrder: "stroke", stroke: "var(--bg)", strokeWidth: 3 }}
-    >
-      {children}
-    </text>
   );
 }

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::Value;
 
 use super::{Issue, Severity};

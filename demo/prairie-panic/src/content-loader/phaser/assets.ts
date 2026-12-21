@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Asset helpers for the Phaser adapter: token colours, and textures/sounds loaded on demand.
  * Texture keys are the content path (`ui/gem.png`), so a game that preloads with the same keys
@@ -84,7 +84,7 @@ export class Assets {
 
   constructor(
     private readonly content: () => Content,
-    /** Reports a file that failed to load (the runtime's `warn`, so Mosim's checks see it). */
+    /** Reports a file that failed to load (the runtime's `warn`, so Daichi's checks see it). */
     private readonly report: (message: string, detail: IssueDetail) => void = (m) =>
       console.warn(`[content] ${m}`),
   ) {}

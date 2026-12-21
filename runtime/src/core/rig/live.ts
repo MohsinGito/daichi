@@ -23,6 +23,8 @@ export interface BeatEvent {
   /** Sound beats: loudness 0..1 and left/right -1..1, when the beat sets them. */
   volume?: number;
   balance?: number;
+  /** The beat's own number or text, when it has one (a hit's damage). */
+  data?: number | string;
 }
 
 /** A rig carried by another (a rider, a weapon in a hand). */
@@ -87,6 +89,7 @@ export class LiveRig {
         t: e.t,
         ...(e.volume !== undefined ? { volume: e.volume } : {}),
         ...(e.balance !== undefined ? { balance: e.balance } : {}),
+        ...(e.data !== undefined ? { data: e.data } : {}),
       };
       // `fx` beats can start a draw effect: `jitter 3 3 0.4` (x, y, seconds), `swirl 180 120`, `none`.
       if (beat.kind === "fx") {
@@ -166,12 +169,13 @@ export class LiveRig {
   /**
    * Points a handle (a reach, by name) at a world point (rig space: pixels, y up, feet at 0, 0)
    * every frame until released: a gun at the mouse, a head at a target. `mix` 0..1 is how far
-   * the handle wins over the move. False when the rig has no such handle.
+   * the handle wins over the move (default: the handle's strength). False when the rig has no
+   * such handle.
    */
-  aim(handle: string, x: number, y: number, mix = 1): boolean {
+  aim(handle: string, x: number, y: number, mix?: number): boolean {
     const r = this.rig.reachIndex(handle);
     if (r < 0) return false;
-    this.aims.set(r, { x, y, mix });
+    this.aims.set(r, { x, y, mix: mix ?? this.rig.data.reaches[r]?.strength ?? 1 });
     return true;
   }
 

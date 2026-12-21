@@ -1,12 +1,14 @@
 //! The session runner (docs 10, 11): runs an agent CLI's own interactive screen in the
 //! session's terminal (`s-<id>`, see `pty.rs`) through its [`Harness`], reads the CLI's hooks
 //! (`hooks.jsonl`) and tails its session log into `events.jsonl`, snapshots files before they
-//! change, builds the game once when the agent says `mosim done` after changing its code (a
+//! change, builds the game once when the agent says `daichi done` after changing its code (a
 //! failed build goes back to the agent once), closes the CLI of a session that ended (or sat idle
 //! for a while: a reply resumes the conversation), and enforces budgets. It never picks a model:
 //! a job runs as a role, and Settings says which agent CLI fills it.
 //!
 //! Nothing here knows a CLI's flags, hooks or log format: that is the harness's job.
+
+mod memory;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read as _, Seek as _, SeekFrom};
@@ -16,14 +18,14 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use base64::Engine as _;
-use mosim_engine::brief::{self, Brief, BriefContext, BriefRequest};
-use mosim_engine::checks::{CheckKind, CheckStatus};
-use mosim_engine::prompts;
-use mosim_engine::releases::edit;
-use mosim_engine::sessions::harness::{self, AgentEvent, Harness, Launch, Spend, TurnEnd, Usage};
-use mosim_engine::sessions::{self, Ending, SessionRecord, SessionStatus, cost, transcript};
-use mosim_engine::settings::{BudgetAction, Settings};
-use mosim_project::Project;
+use daichi_engine::brief::{self, Brief, BriefContext, BriefRequest};
+use daichi_engine::checks::{CheckKind, CheckStatus};
+use daichi_engine::prompts;
+use daichi_engine::releases::edit;
+use daichi_engine::sessions::harness::{self, AgentEvent, Harness, Launch, Spend, TurnEnd, Usage};
+use daichi_engine::sessions::{self, Ending, SessionRecord, SessionStatus, cost, transcript};
+use daichi_engine::settings::{BudgetAction, Settings};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -112,7 +114,7 @@ pub(super) struct Live {
     last_context: AtomicU64,
     /// The turn's last text, for turn ends that carry none.
     last_text: Mutex<String>,
-    /// Messages the user sent while Mosim checked the turn: they go in when the checks end.
+    /// Messages the user sent while Daichi checked the turn: they go in when the checks end.
     queued: Mutex<Vec<String>>,
     /// Values the user set by hand in files this session touched (doc 25 Part D), by hand-edit
     /// id: one line each, typed with the session's next input.
@@ -240,7 +242,7 @@ fn load_tail(dir: &Path) -> Tail {
 }
 
 fn save_tail(dir: &Path, tail: &Tail) {
-    let _ = mosim_project::fsutil::write_json(&dir.join("tail.json"), tail);
+    let _ = daichi_project::fsutil::write_json(&dir.join("tail.json"), tail);
 }
 
 /// What the session runner's worker processes, in order. Readers, timers and blocking work post
@@ -254,7 +256,7 @@ pub enum RunnerEvent {
         generation: u64,
         code: Option<u32>,
     },
-    /// The game's build after a `mosim done` turn finished (`problems`: what broke).
+    /// The game's build after a `daichi done` turn finished (`problems`: what broke).
     Checked {
         id: String,
         problems: Vec<String>,
@@ -309,6 +311,11 @@ impl Sessions {
                     .flatten()
             })
             .collect()
+    }
+
+    /// The session is still working (running or being checked).
+    pub fn is_active(&self, id: &str) -> bool {
+        self.get(id).is_some_and(|l| l.record().status.is_active())
     }
 
     fn get(&self, id: &str) -> Option<Arc<Live>> {
@@ -398,6 +405,17 @@ impl Sessions {
     }
 
     /// Ids of a project's sessions that are running or checking.
+    /// The project's sessions whose CLI is open, working or not.
+    pub fn open(&self, project: &str) -> Vec<String> {
+        self.live
+            .lock()
+            .expect("sessions lock poisoned")
+            .iter()
+            .filter(|(_, l)| l.project == project)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
     pub fn active(&self, project: &str) -> Vec<String> {
         self.live
             .lock()
@@ -413,23 +431,23 @@ fn invalid(msg: impl Into<String>) -> crate::api::RpcError {
     rpc_error(RpcErrorCode::Invalid, msg)
 }
 
-/// One line for a Mosim note: the note itself when short, else its first line and where the
+/// One line for a Daichi note: the note itself when short, else its first line and where the
 /// The longest message the terminal shows whole (doc 31); a longer one shows its first line.
 const SHORT_LINE: usize = 120;
 
-/// rest is (`.mosim/local/notes/<session>-<n>.md`).
-fn mosim_line(project: &Project, id: &str, text: &str) -> String {
+/// rest is (`.daichi/local/notes/<session>-<n>.md`).
+fn daichi_line(project: &Project, id: &str, text: &str) -> String {
     let text = text.trim();
     if !text.contains('\n') && text.len() <= prompts::note::LINE_MAX {
         return text.to_owned();
     }
-    let dir = project.root().join(".mosim/local/notes");
+    let dir = project.root().join(".daichi/local/notes");
     let n = std::fs::read_dir(&dir).map_or(0, |d| {
         d.filter_map(Result::ok)
             .filter(|e| e.file_name().to_string_lossy().starts_with(id))
             .count()
     }) + 1;
-    let rel = format!(".mosim/local/notes/{id}-{n}.md");
+    let rel = format!(".daichi/local/notes/{id}-{n}.md");
     if let Err(err) = std::fs::create_dir_all(&dir)
         .and_then(|()| std::fs::write(project.root().join(&rel), format!("{text}\n")))
     {
@@ -453,16 +471,16 @@ fn is_build_task(record: &SessionRecord) -> bool {
 
 /// The open blockers of a build session's task.
 fn task_blockers(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     record: &SessionRecord,
-) -> Vec<mosim_engine::releases::Blocker> {
+) -> Vec<daichi_engine::releases::Blocker> {
     if !is_build_task(record) {
         return Vec::new();
     }
     record
         .task
         .as_deref()
-        .and_then(|t| mosim_engine::releases::load_task(project, t).ok())
+        .and_then(|t| daichi_engine::releases::load_task(project, t).ok())
         .map(|t| t.blocked)
         .unwrap_or_default()
 }
@@ -470,14 +488,14 @@ fn task_blockers(
 /// Handoffs in a row before the session waits for the user instead of starting another.
 const MAX_HANDOFFS: usize = 3;
 
-fn handoff_note(project: &mosim_project::Project, id: &str) -> Option<String> {
+fn handoff_note(project: &daichi_project::Project, id: &str) -> Option<String> {
     sessions::session_dir(project, id)
         .ok()
         .and_then(|d| std::fs::read_to_string(d.join("handoff.md")).ok())
 }
 
 /// How many handoffs led to this session: parents that wrote a note.
-fn handoff_depth(project: &mosim_project::Project, record: &SessionRecord) -> usize {
+fn handoff_depth(project: &daichi_project::Project, record: &SessionRecord) -> usize {
     let mut depth = 0;
     let mut parent = record.parent.clone();
     while let Some(id) = parent {
@@ -494,20 +512,20 @@ fn handoff_depth(project: &mosim_project::Project, record: &SessionRecord) -> us
     depth
 }
 
-/// The pre-write snapshot hook: the running `mosim` binary's `session snapshot` (none when
-/// the daemon isn't the `mosim` binary, as in tests; stream snapshots cover that).
+/// The pre-write snapshot hook: the running `daichi` binary's `session snapshot` (none when
+/// the daemon isn't the `daichi` binary, as in tests; stream snapshots cover that).
 fn snapshot_hook() -> Option<String> {
-    mosim_hook("snapshot")
+    daichi_hook("snapshot")
 }
 
-fn mosim_hook(command: &str) -> Option<String> {
-    let exe = mosim_exe()?;
+fn daichi_hook(command: &str) -> Option<String> {
+    let exe = daichi_exe()?;
     Some(format!("\"{}\" session {command}", exe.display()))
 }
 
-/// `mosim session hook` as argv, which the harness registers for its CLI's events.
+/// `daichi session hook` as argv, which the harness registers for its CLI's events.
 fn hook_argv() -> Option<Vec<String>> {
-    let exe = mosim_exe()?;
+    let exe = daichi_exe()?;
     Some(vec![
         exe.display().to_string(),
         "session".into(),
@@ -515,15 +533,15 @@ fn hook_argv() -> Option<Vec<String>> {
     ])
 }
 
-/// The running binary when it is `mosim` (not in tests). Linux names a binary replaced while it
-/// runs (rebuilt, updated) `mosim (deleted)`: the new one is at the same path.
-fn mosim_exe() -> Option<PathBuf> {
+/// The running binary when it is `daichi` (not in tests). Linux names a binary replaced while it
+/// runs (rebuilt, updated) `daichi (deleted)`: the new one is at the same path.
+fn daichi_exe() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let exe = match exe.to_str().and_then(|p| p.strip_suffix(" (deleted)")) {
         Some(p) => PathBuf::from(p),
         None => exe,
     };
-    (exe.file_stem()?.to_str()? == "mosim").then_some(exe)
+    (exe.file_stem()?.to_str()? == "daichi").then_some(exe)
 }
 
 /// A session's terminal.
@@ -541,6 +559,12 @@ const POLL_IDLE: Duration = Duration::from_secs(2);
 /// running and no input before it is closed. A reply resumes the conversation.
 const IDLE_CLOSE: Duration = Duration::from_secs(600);
 
+/// How often an open project's sessions are tidied.
+const TIDY_EVERY: Duration = Duration::from_secs(60 * 60);
+
+/// How often a project's session lists are re-published while its agents work.
+const LISTS_EVERY: Duration = Duration::from_secs(1);
+
 /// A session that ended keeps its CLI this long, so the last hook calls (the turn's final cost)
 /// are read before it closes.
 const CLOSE_GRACE: Duration = Duration::from_secs(3);
@@ -550,7 +574,7 @@ const CLOSE_GRACE: Duration = Duration::from_secs(3);
 const FIND_LOG_FAST: Duration = Duration::from_secs(120);
 const FIND_LOG_SLOW: Duration = Duration::from_secs(15);
 
-/// `PATH` with the running `mosim` binary's folder first, so agents can call `mosim …`, then
+/// `PATH` with the running `daichi` binary's folder first, so agents can call `daichi …`, then
 /// the agent CLI's own folder and the usual bin folders (a Node-based CLI needs `node`, and an
 /// app opened from the Finder gets a short `PATH`).
 fn agent_path(program: &str) -> Option<String> {
@@ -597,6 +621,7 @@ impl Daemon {
         }
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         *events = Some(tx);
+        memory::start(self);
         let weak = Arc::downgrade(self);
         tokio::spawn(async move {
             while let Some(event) = rx.recv().await {
@@ -725,8 +750,11 @@ impl Daemon {
     // -----------------------------------------------------------------------------------------
     // Publishing
 
-    /// Re-publishes a session's transcript and the session list, at most every 100 ms.
+    /// Re-publishes a session's transcript at most every 100 ms, and the lists that show it at
+    /// most every [`LISTS_EVERY`] per project: the lists hold every session, and redrawing them
+    /// on each line a running agent writes kept the window too busy to type in.
     pub(crate) fn publish_session(self: &Arc<Self>, project: &str, id: &str) {
+        self.publish_lists(project, id);
         let key = format!("{project}\n{id}");
         if !self
             .sessions
@@ -747,32 +775,80 @@ impl Daemon {
                 .lock()
                 .expect("pending lock poisoned")
                 .remove(&key);
-            daemon.publish_session_now(&project, &id).await;
+            if let Ok(handle) = daemon.project(&project) {
+                daemon
+                    .publish_parts(&handle, &[format!("session/{id}").as_str()])
+                    .await;
+            }
         });
+    }
+
+    /// Publishes the list parts session `id` changes (see [`Daemon::publish_soon`]).
+    fn publish_lists(self: &Arc<Self>, project: &str, id: &str) {
+        if let Ok(handle) = self.project(project) {
+            let parts = self.list_parts(&handle, id);
+            self.publish_soon(&handle, &parts, LISTS_EVERY);
+        }
+    }
+
+    /// The parts that show session `id` in a list: the session list and cost, and Intake and
+    /// Design, which only show their own sessions (status and cost).
+    fn list_parts(&self, handle: &ProjectHandle, id: &str) -> Vec<&'static str> {
+        let section = match self.sessions.get(id) {
+            Some(live) => Some(live.record().section),
+            None => sessions::load(&handle.project(), id)
+                .ok()
+                .map(|r| r.section),
+        };
+        let mut parts = vec!["sessions", "cost"];
+        if section.as_deref().is_none_or(|s| s == "intake") {
+            parts.push("intake");
+        }
+        if section
+            .as_deref()
+            .is_none_or(|s| s == daichi_engine::design::SECTION)
+        {
+            parts.push("design");
+        }
+        parts
     }
 
     pub(crate) async fn publish_session_now(self: &Arc<Self>, project: &str, id: &str) {
         if let Ok(handle) = self.project(project) {
             let part = format!("session/{id}");
-            // Intake and Design only show their own sessions (status and cost).
-            let section = match self.sessions.get(id) {
-                Some(live) => Some(live.record().section),
-                None => sessions::load(&handle.project(), id)
-                    .ok()
-                    .map(|r| r.section),
-            };
-            let mut parts = vec!["sessions", "cost", part.as_str()];
-            if section.as_deref().is_none_or(|s| s == "intake") {
-                parts.push("intake");
-            }
-            if section
-                .as_deref()
-                .is_none_or(|s| s == mosim_engine::design::SECTION)
-            {
-                parts.push("design");
-            }
+            let mut parts = self.list_parts(&handle, id);
+            parts.push(part.as_str());
             self.publish_parts(&handle, &parts).await;
         }
+    }
+
+    /// Tidies the project's sessions (see [`sessions::tidy`]) now and every [`TIDY_EVERY`] while
+    /// it stays open, off its opening: the first one in a big project deletes thousands of files.
+    pub(crate) fn keep_tidy(self: &Arc<Self>, handle: &Arc<ProjectHandle>) {
+        let daemon = Arc::clone(self);
+        let handle = Arc::clone(handle);
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(TIDY_EVERY);
+            loop {
+                tick.tick().await;
+                // Closed, or opened again (with a loop of its own).
+                if !daemon
+                    .project(&handle.id)
+                    .is_ok_and(|open| Arc::ptr_eq(&open, &handle))
+                {
+                    break;
+                }
+                let live = daemon.sessions.open(&handle.id);
+                let project = handle.project();
+                let gone = blocking(move || Ok(sessions::tidy(&project, &live)))
+                    .await
+                    .unwrap_or_default();
+                if !gone.is_empty() {
+                    tracing::info!(removed = gone.len(), "tidied sessions");
+                    daemon.publish_parts(&handle, &["sessions", "cost"]).await;
+                }
+            }
+        });
     }
 
     fn persist(handle: &ProjectHandle, live: &Live) {
@@ -783,7 +859,7 @@ impl Daemon {
     }
 
     fn note(handle: &ProjectHandle, id: &str, tone: &str, text: &str) {
-        let _ = sessions::append_mosim(&handle.project(), id, tone, text);
+        let _ = sessions::append_daichi(&handle.project(), id, tone, text);
     }
 
     // -----------------------------------------------------------------------------------------
@@ -855,7 +931,7 @@ impl Daemon {
             blocking(move || {
                 sessions::save(&project, &record)?;
                 let dir = sessions::session_dir(&project, &record.id)?;
-                mosim_project::fsutil::write_json(&dir.join("brief.json"), &saved)?;
+                daichi_project::fsutil::write_json(&dir.join("brief.json"), &saved)?;
                 sessions::append(
                     &project,
                     &record.id,
@@ -907,7 +983,7 @@ impl Daemon {
         Ok(live.record())
     }
 
-    /// Installs Mosim's skills (in `.mosim/`; the game's files untouched) and compiles a brief.
+    /// Installs Daichi's skills (in `.daichi/`; the game's files untouched) and compiles a brief.
     async fn compile_brief(
         handle: &Arc<ProjectHandle>,
         settings: &Settings,
@@ -919,8 +995,8 @@ impl Daemon {
             let project = handle.project();
             let index = handle.index.lock().expect("index lock poisoned");
             let registry = handle.registry.read().expect("registry lock poisoned");
-            let options = mosim_engine::install::InstallOptions::default();
-            if let Err(err) = mosim_engine::install::install(&project, &registry, options) {
+            let options = daichi_engine::install::InstallOptions::default();
+            if let Err(err) = daichi_engine::install::install(&project, &registry, options) {
                 tracing::warn!(%err, "could not install agent files");
             }
             let cx = BriefContext {
@@ -941,16 +1017,16 @@ impl Daemon {
         Launch {
             cwd: project.root().to_owned(),
             session_dir: sessions::session_dir(&project, id).unwrap_or_default(),
-            agent_dir: Some(project.root().join(mosim_engine::install::AGENT_DIR)),
+            agent_dir: Some(project.root().join(daichi_engine::install::AGENT_DIR)),
             allow,
             deny,
             snapshot_hook: snapshot_hook(),
             hook: hook_argv(),
             read_dirs: {
                 // The session's scratch folder is inside the project, so it needs no extra folder.
-                let mut dirs = mosim_intake::sources::read_dirs(&project);
-                // The demo characters: their card list and picture sheets (`mosim anim demos`).
-                dirs.extend(mosim_engine::demos::local_root().filter(|d| d.is_dir()));
+                let mut dirs = daichi_intake::sources::read_dirs(&project);
+                // The demo characters: their card list and picture sheets (`daichi anim demos`).
+                dirs.extend(daichi_engine::demos::local_root().filter(|d| d.is_dir()));
                 dirs
             },
             ..Launch::default()
@@ -1005,12 +1081,12 @@ impl Daemon {
             spec.program.clone_from(custom);
         }
         for (path, contents) in &spec.files {
-            mosim_project::fsutil::write_atomic(path, contents.as_bytes())?;
+            daichi_project::fsutil::write_atomic(path, contents.as_bytes())?;
         }
         // A fresh hook file per process: a late call from an old one can't end this turn.
         let dir = sessions::session_dir(&project, &record.id)?;
         let hooks = dir.join("hooks.jsonl");
-        mosim_project::fsutil::write_atomic(&hooks, b"")?;
+        daichi_project::fsutil::write_atomic(&hooks, b"")?;
         *live.hooks_offset.lock().expect("hooks lock poisoned") = 0;
         *live.turn_usage.lock().expect("usage lock poisoned") = Usage::default();
         *live.turn_cost.lock().expect("cost lock poisoned") = 0.0;
@@ -1024,9 +1100,9 @@ impl Daemon {
             tracing::warn!(%err, "could not make the session's temp folder");
         }
         let mut env = vec![
-            ("MOSIM_SESSION".to_owned(), record.id.clone()),
-            ("MOSIM_HOOKS".to_owned(), hooks.display().to_string()),
-            ("MOSIM_SCRATCH".to_owned(), scratch.display().to_string()),
+            ("DAICHI_SESSION".to_owned(), record.id.clone()),
+            ("DAICHI_HOOKS".to_owned(), hooks.display().to_string()),
+            ("DAICHI_SCRATCH".to_owned(), scratch.display().to_string()),
         ];
         if let Some(path) = agent_path(&spec.program) {
             env.push(("PATH".to_owned(), path));
@@ -1197,7 +1273,7 @@ impl Daemon {
         if let Some(pty) = self.ptys.get(&pty_id(id))
             && let Ok(dir) = sessions::session_dir(&handle.project(), id)
         {
-            let _ = mosim_project::fsutil::write_atomic(&dir.join("terminal.log"), &pty.screen());
+            let _ = daichi_project::fsutil::write_atomic(&dir.join("terminal.log"), &pty.screen());
         }
     }
 
@@ -1222,7 +1298,7 @@ impl Daemon {
             };
             let kind = call.get("kind").and_then(Value::as_str).unwrap_or("");
             let payload = call.get("payload").cloned().unwrap_or(Value::Null);
-            // Spend is Mosim's own hook (paid calls made for the session), not a harness's.
+            // Spend is Daichi's own hook (paid calls made for the session), not a harness's.
             let events = if kind == "spend" {
                 serde_json::from_value::<Spend>(payload)
                     .map(|s| vec![AgentEvent::Spend(s)])
@@ -1613,7 +1689,7 @@ impl Daemon {
         let project = handle.project();
         // Tokens and cost. What streamed in the log is in the record already; the turn end's
         // own usage (a stream-json `result`) repeats it, so it only counts when nothing
-        // streamed. Cost is only what the CLI reports: Mosim prices nothing.
+        // streamed. Cost is only what the CLI reports: Daichi prices nothing.
         let (added_usage, added_cost) = if streamed == Usage::default() {
             (end.usage, end.cost_usd.unwrap_or(0.0))
         } else {
@@ -1727,7 +1803,7 @@ impl Daemon {
         self.finish(handle, live).await;
     }
 
-    /// `mosim done`: builds the game once when the session changed its code (off the worker;
+    /// `daichi done`: builds the game once when the session changed its code (off the worker;
     /// the result comes back as [`RunnerEvent::Checked`]).
     fn check_build(self: &Arc<Self>, handle: &Arc<ProjectHandle>, live: &Arc<Live>) {
         live.update(|r| r.status = SessionStatus::Checking);
@@ -1742,17 +1818,17 @@ impl Daemon {
             problems.extend(game_build_problem(&handle, &settings, &record));
             problems.extend(daemon.build_problems(&handle, &record));
             // Design's docs job (or a build that mapped a reference's tables) leaves data for
-            // Mosim to make from the mappings; what couldn't be made is a note, not a nudge.
+            // Daichi to make from the mappings; what couldn't be made is a note, not a nudge.
             let project = handle.project();
-            if (record.section == mosim_engine::design::SECTION
-                && record.job == mosim_engine::design::DOCS_JOB)
-                || (record.section != mosim_engine::design::SECTION
+            if (record.section == daichi_engine::design::SECTION
+                && record.job == daichi_engine::design::DOCS_JOB)
+                || (record.section != daichi_engine::design::SECTION
                     && record.touched.iter().any(|f| {
-                        f.starts_with(".mosim/reference/") && f.ends_with("/mapping.json")
+                        f.starts_with(".daichi/reference/") && f.ends_with("/mapping.json")
                     }))
             {
-                for p in mosim_intake::jobs::data_problems(&project).iter().take(8) {
-                    let _ = sessions::append_mosim(&project, &record.id, "warn", p);
+                for p in daichi_intake::jobs::data_problems(&project).iter().take(8) {
+                    let _ = sessions::append_daichi(&project, &record.id, "warn", p);
                 }
             }
             let who = super::hand::Who {
@@ -1815,7 +1891,7 @@ impl Daemon {
                 prompts::checks::fix(&problems, task)
             };
             live.nudged.store(true, Ordering::SeqCst);
-            if let Err(err) = self.send_input(handle, live, &text, "mosim").await {
+            if let Err(err) = self.send_input(handle, live, &text, "daichi").await {
                 Self::note(handle, &id, "bad", &err.message);
             }
             return;
@@ -1830,7 +1906,7 @@ impl Daemon {
             let project = handle.project();
             let task = task.clone();
             let _ = blocking(move || {
-                Ok(mosim_engine::releases::edit::set_needs_you(
+                Ok(daichi_engine::releases::edit::set_needs_you(
                     &project, &task, true,
                 )?)
             })
@@ -1857,7 +1933,7 @@ impl Daemon {
             let problems: Vec<String> = problems.iter().take(8).cloned().collect();
             let _ = blocking(move || {
                 for p in &problems {
-                    mosim_engine::releases::edit::block(&project, &task, p, None, None)?;
+                    daichi_engine::releases::edit::block(&project, &task, p, None, None)?;
                 }
                 Ok(())
             })
@@ -1872,7 +1948,7 @@ impl Daemon {
         self.finish(handle, live).await;
     }
 
-    /// `mosim handoff`: a fresh session goes on from the note. It is a new session, so only
+    /// `daichi handoff`: a fresh session goes on from the note. It is a new session, so only
     /// with Auto-run on and at most [`MAX_HANDOFFS`] in a row; else this one waits for the user.
     async fn handoff(
         self: &Arc<Self>,
@@ -1965,7 +2041,7 @@ impl Daemon {
             Some(notices) => {
                 with_notices = if matches!(from, "user" | "queued") {
                     // The user's words are in the transcript as they wrote them.
-                    sessions::append_mosim(&project, &record.id, "info", &notices)?;
+                    sessions::append_daichi(&project, &record.id, "info", &notices)?;
                     if live.harness.hidden_context() {
                         sessions::add_pending_context(&project, &record.id, &notices)?;
                         text.to_owned()
@@ -1983,7 +2059,7 @@ impl Daemon {
             "user" => sessions::append_user(&project, &record.id, text)?,
             // Already in the transcript from when it was sent.
             "queued" => {}
-            _ => sessions::append_mosim(&project, &record.id, "nudge", text)?,
+            _ => sessions::append_daichi(&project, &record.id, "nudge", text)?,
         }
         let _waking = live.waking.lock().await;
         if live.running()
@@ -1998,13 +2074,13 @@ impl Daemon {
                 })
                 .await?;
             }
-            // The user's words go in as they wrote them (a paste, so newlines stay); Mosim's
+            // The user's words go in as they wrote them (a paste, so newlines stay); Daichi's
             // own notes are one typed line (a longer note waits in a file), so the CLI doesn't
             // take them as pasted text. Typed on its own task: it waits on the CLI's editor.
             let keys = if matches!(from, "user" | "queued") {
                 Keys::Paste(text.to_owned())
             } else {
-                Keys::Line(mosim_line(&project, &record.id, text))
+                Keys::Line(daichi_line(&project, &record.id, text))
             };
             tokio::spawn(async move { pty.type_keys(keys, true).await });
             live.update(|r| {
@@ -2041,6 +2117,9 @@ impl Daemon {
             system: saved.system,
             message: text.to_owned(),
             resume: Some(cli),
+            // A resume just reopens the conversation: no extra folders (Codex refuses
+            // `--add-dir` on a resume).
+            read_dirs: Vec::new(),
             ..Self::launch_base(handle, &record.id)
         };
         self.spawn_turn(handle, live, launch, text.trim().is_empty())
@@ -2216,7 +2295,7 @@ impl Daemon {
             let mentions = params.mentions.clone();
             let mentioned = blocking(move || {
                 let index = h.index.lock().expect("index lock poisoned");
-                Ok(mosim_engine::mention::describe_under(
+                Ok(daichi_engine::mention::describe_under(
                     &h.project(),
                     &index,
                     &mentions,
@@ -2324,7 +2403,7 @@ impl Daemon {
             let mentions = params.mentions;
             let mentioned = blocking(move || {
                 let index = h.index.lock().expect("index lock poisoned");
-                Ok(mosim_engine::mention::describe_under(
+                Ok(daichi_engine::mention::describe_under(
                     &h.project(),
                     &index,
                     &mentions,
@@ -2438,7 +2517,7 @@ impl Daemon {
         let project = handle.project();
         let id = params.id.clone();
         let restored = blocking(move || Ok(sessions::undo(&project, &id, params.turn)?)).await?;
-        let _ = sessions::append_mosim(
+        let _ = sessions::append_daichi(
             &handle.project(),
             &params.id,
             "info",
@@ -2477,7 +2556,7 @@ impl Daemon {
         if !live.running() || !self.ptys.get(&id).is_some_and(|p| p.alive()) {
             if live.record().status == SessionStatus::Checking {
                 return Err(invalid(
-                    "Mosim is checking this session's work; open it when it's done",
+                    "Daichi is checking this session's work; open it when it's done",
                 ));
             }
             {
@@ -2496,7 +2575,7 @@ impl Daemon {
 
     /// Removes a session and every session started in it (the art agents a coding agent
     /// started, and theirs in turn). Each one's CLI stops, it leaves the lists (its spend still
-    /// counts), and its files go: Mosim's and the CLI's own conversation. Returns the ids
+    /// counts), and its files go: Daichi's and the CLI's own conversation. Returns the ids
     /// removed.
     pub(crate) async fn session_remove(
         self: &Arc<Self>,
@@ -2615,7 +2694,7 @@ fn conversation_unsaved(handle: &ProjectHandle, live: &Live) -> bool {
 fn load_brief(handle: &ProjectHandle, id: &str) -> SavedBrief {
     sessions::session_dir(&handle.project(), id)
         .ok()
-        .and_then(|d| mosim_project::fsutil::read_json(&d.join("brief.json")).ok())
+        .and_then(|d| daichi_project::fsutil::read_json(&d.join("brief.json")).ok())
         .unwrap_or_default()
 }
 
@@ -2631,7 +2710,7 @@ fn game_build_problem(
     let code = record
         .touched
         .iter()
-        .any(|t| !t.starts_with(&content) && !t.starts_with(".mosim/"));
+        .any(|t| !t.starts_with(&content) && !t.starts_with(".daichi/"));
     if !code || project.config.gate.is_empty() {
         return None;
     }
@@ -2672,7 +2751,7 @@ fn attached_images(root: &std::path::Path, attachments: &[String]) -> Vec<std::p
                 .and_then(|e| e.to_str())
                 .is_some_and(|e| IMAGES.contains(&e.to_ascii_lowercase().as_str()))
         })
-        .filter_map(|a| mosim_project::fsutil::join_inside(root, a).ok())
+        .filter_map(|a| daichi_project::fsutil::join_inside(root, a).ok())
         .filter(|p| p.is_file())
         .collect()
 }

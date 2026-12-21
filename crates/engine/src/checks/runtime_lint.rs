@@ -1,8 +1,8 @@
 //! The runtime's own layout engine and geometry lint, run headless under `node` (doc 04), so
-//! Mosim's lint sees what the game sees: stacks, `repeat`, text fit and off-screen nodes.
+//! Daichi's lint sees what the game sees: stacks, `repeat`, text fit and off-screen nodes.
 //!
 //! `layout-lint.js` is the runtime's `src/lint` bundled into one file by
-//! `npm run build:lint -w @mosim/runtime` (a runtime test fails when it is stale). Without `node`,
+//! `npm run build:lint -w @daichi/runtime` (a runtime test fails when it is stale). Without `node`,
 //! or when it fails, the lint stays Rust-only and says so once in the log.
 
 use std::io::{Read, Write};
@@ -151,7 +151,7 @@ pub fn run_node(
 
 /// Writes a script to the temp dir once per content (named by its hash) and returns its path.
 fn script_file(name: &str, source: &str) -> std::io::Result<PathBuf> {
-    let path = std::env::temp_dir().join(format!("mosim-{name}-{:016x}.cjs", fnv1a(source)));
+    let path = std::env::temp_dir().join(format!("daichi-{name}-{:016x}.cjs", fnv1a(source)));
     if std::fs::read_to_string(&path).is_ok_and(|s| s == source) {
         return Ok(path);
     }

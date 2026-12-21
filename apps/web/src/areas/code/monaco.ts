@@ -1,6 +1,6 @@
 /**
  * Monaco, the editor inside VS Code and Cursor, set up for the Code area: bundled workers (no
- * CDN, so it works offline and under the desktop app's CSP) and a theme read from Mosim's tokens.
+ * CDN, so it works offline and under the desktop app's CSP) and a theme read from Daichi's tokens.
  */
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
@@ -28,9 +28,9 @@ for (const defaults of [
   defaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
 }
 
-export const THEME = "mosim";
+export const THEME = "daichi";
 
-/** (Re)defines the `mosim` theme from the current token values (dark or light). */
+/** (Re)defines the `daichi` theme from the current token values (dark or light). */
 export function defineTheme() {
   const css = getComputedStyle(document.documentElement);
   const color = (token: string) => css.getPropertyValue(`--${token}`).trim();
@@ -41,7 +41,7 @@ export function defineTheme() {
     inherit: true,
     rules: [
       { token: "comment", foreground: rule("faint"), fontStyle: "italic" },
-      { token: "keyword", foreground: rule("iris") },
+      { token: "keyword", foreground: rule("chart-6") },
       { token: "string", foreground: rule("ok") },
       { token: "number", foreground: rule("warn") },
       { token: "type", foreground: rule("info") },

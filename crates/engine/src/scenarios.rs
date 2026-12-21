@@ -1,6 +1,6 @@
 //! Scenarios and their checks (doc 29). A Scenario is a test-only shortcut into a situation: a
-//! `.mosim/scenarios/<group>/<id>.scenario.ts` file exporting `run(game)`, kept in Mosim's folder
-//! beside the shortcuts Scenarios share. Only Mosim's dev link imports it, so the game's code and
+//! `.daichi/scenarios/<group>/<id>.scenario.ts` file exporting `run(game)`, kept in Daichi's folder
+//! beside the shortcuts Scenarios share. Only Daichi's dev link imports it, so the game's code and
 //! builds never contain it.
 //!
 //! - **Link check** (reading only, instant, every change): the file still exports `run`, the
@@ -12,15 +12,15 @@
 //!   broken (an error, or something the take had didn't happen), or looks different (measured %
 //!   of pixels against the approved shot). A Scenario whose code changed since says not checked.
 //!
-//! Files: takes `.mosim/takes/<id>.json`, approved shots beside their Scenario
-//! (`.mosim/scenarios/<group>/<id>.png`), the last play check `.mosim/local/scenarios/<id>.{json,png}`.
+//! Files: takes `.daichi/takes/<id>.json`, approved shots beside their Scenario
+//! (`.daichi/scenarios/<group>/<id>.png`), the last play check `.daichi/local/scenarios/<id>.{json,png}`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
-use mosim_index::{CodeGraph, Index};
-use mosim_project::{Project, fsutil};
+use daichi_index::{CodeGraph, Index};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -80,7 +80,7 @@ pub struct Scenario {
     pub name: Option<String>,
     /// Project-relative file.
     pub path: String,
-    /// The folder it sits in under `.mosim/scenarios/`, when not at the top.
+    /// The folder it sits in under `.daichi/scenarios/`, when not at the top.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
@@ -166,7 +166,7 @@ pub struct ScenarioEvent {
     pub inputs: Option<Value>,
 }
 
-/// A step a Scenario names as it runs (`mosim.step("do", "Walk right")`).
+/// A step a Scenario names as it runs (`daichi.step("do", "Walk right")`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
@@ -311,9 +311,9 @@ pub fn save_live_shot(project: &Project, index: &Index, id: &str, png: &[u8]) ->
     }
     let to = live_path(project, id);
     if let Some(dir) = to.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| mosim_project::Error::io(dir, e))?;
+        std::fs::create_dir_all(dir).map_err(|e| daichi_project::Error::io(dir, e))?;
     }
-    std::fs::write(&to, png).map_err(|e| mosim_project::Error::io(&to, e))?;
+    std::fs::write(&to, png).map_err(|e| daichi_project::Error::io(&to, e))?;
     Ok(())
 }
 
@@ -381,7 +381,7 @@ fn files(index: &Index) -> Result<Vec<(String, Option<String>, String)>> {
     Ok(index
         .items(&["scenario"])?
         .into_iter()
-        .filter(|s| mosim_index::scenario_id(&s.item.path).is_some())
+        .filter(|s| daichi_index::scenario_id(&s.item.path).is_some())
         .map(|s| (s.item.id, s.item.title, s.item.path))
         .collect())
 }
@@ -421,36 +421,6 @@ fn picture_file(project: &Project, path: &str, id: &str) -> Option<PathBuf> {
     ]
     .into_iter()
     .find(|p| p.is_file())
-}
-
-/// A Scenario as a page that links to it shows it: its name and its current picture.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Face {
-    pub id: String,
-    pub name: Option<String>,
-    /// A chapter (`<file id>.<chapter>`): the Scenario its file is.
-    pub chapter_of: Option<String>,
-    /// Project-relative, as [`Scenario::picture`].
-    pub picture: Option<String>,
-    /// When the picture was saved (Unix ms).
-    pub picture_at: Option<f64>,
-}
-
-/// Every Scenario's face, by id. Reads no code, so it is cheap to ask for often.
-pub fn faces(project: &Project, index: &Index) -> Result<Vec<Face>> {
-    Ok(files(index)?
-        .into_iter()
-        .map(|(id, name, path)| {
-            let picture = picture_file(project, &path, &id);
-            Face {
-                chapter_of: mosim_index::scenario_id(&path).filter(|file| *file != id),
-                picture_at: picture.as_deref().and_then(modified_ms),
-                picture: picture.as_ref().map(|p| rel(project, p)),
-                name,
-                id,
-            }
-        })
-        .collect())
 }
 
 /// The link check of one Scenario file; `reach` is what its code reaches.
@@ -570,11 +540,11 @@ pub fn state(project: &Project, index: &Index, running: &[String]) -> Result<Sce
         let approved = approved_path(project, path, id);
         let picture = picture_file(project, path, id);
         // What its file lets the user change (a chapter shares its file's).
-        let file_id = mosim_index::scenario_id(path);
+        let file_id = daichi_index::scenario_id(path);
         let meta = std::fs::read_to_string(project.root().join(path))
             .ok()
-            .zip(mosim_index::Lang::from_path(path))
-            .map(|(text, lang)| mosim_index::scenario_meta(lang, &text))
+            .zip(daichi_index::Lang::from_path(path))
+            .map(|(text, lang)| daichi_index::scenario_meta(lang, &text))
             .unwrap_or_default();
         let events = meta
             .events
@@ -589,7 +559,7 @@ pub fn state(project: &Project, index: &Index, running: &[String]) -> Result<Sce
             id: id.clone(),
             name: name.clone(),
             path: path.clone(),
-            group: mosim_index::scenario_group(path),
+            group: daichi_index::scenario_group(path),
             chapter_of: file_id.filter(|file| file != id),
             link: if problems.is_empty() {
                 LinkStatus::Ok
@@ -681,11 +651,11 @@ pub fn showing(project: &Project, index: &Index, file: &str) -> Result<Vec<Strin
     if let Some(see) = see.filter(|s| known.contains(s)) {
         out.push(see);
     }
-    let Some(key) = mosim_project::classify_owned(rel).and_then(|f| {
+    let Some(key) = daichi_project::classify_owned(rel).and_then(|f| {
         let kind = match f.kind {
-            mosim_project::ContentKind::Layout => "ui",
-            mosim_project::ContentKind::Actor => "actor",
-            mosim_project::ContentKind::Feel => "moment",
+            daichi_project::ContentKind::Layout => "ui",
+            daichi_project::ContentKind::Actor => "actor",
+            daichi_project::ContentKind::Feel => "moment",
             _ => return None,
         };
         Some(format!("{kind}:{}", f.id?))
@@ -722,9 +692,9 @@ pub fn approve(project: &Project, index: &Index, id: &str) -> Result<()> {
     }
     let to = approved_path(project, &file_of(index, id)?, id);
     if let Some(dir) = to.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| mosim_project::Error::io(dir, e))?;
+        std::fs::create_dir_all(dir).map_err(|e| daichi_project::Error::io(dir, e))?;
     }
-    std::fs::copy(&shot, &to).map_err(|e| mosim_project::Error::io(&to, e))?;
+    std::fs::copy(&shot, &to).map_err(|e| daichi_project::Error::io(&to, e))?;
     let path = checked_dir(project).join(format!("{id}.json"));
     if let Ok(mut c) = fsutil::read_json::<Checked>(&path) {
         // What differed from the old look was the change, not wobble.
@@ -763,14 +733,14 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
     if list.is_empty() {
         return Ok(Vec::new());
     }
-    // The running dev server serves the link from this copy: keep it this Mosim's.
+    // The running dev server serves the link from this copy: keep it this Daichi's.
     if !crate::runtime_pkg::state(project).wired {
         crate::runtime_pkg::ensure_link(project)?;
     }
     let device = capture::default_device(project);
     let base = capture::game_base(project)?;
     let dir = checked_dir(project);
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     let mut pages = Vec::new();
     for (id, _, _) in &list {
         let take = takes
@@ -784,7 +754,7 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let ms = take.map_or(SCENARIO_MS, |t| t.ms.max(0.0) as u64);
         pages.push(capture::Page {
-            url: capture::game_url(&base, "mosimCheck=1"),
+            url: capture::game_url(&base, "daichiCheck=1"),
             width: take
                 .and_then(|t| t.width)
                 .or(device.as_ref().map(|d| d.width))
@@ -793,12 +763,12 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
                 .and_then(|t| t.height)
                 .or(device.as_ref().map(|d| d.height))
                 .unwrap_or(844.0),
-            ready: Some("globalThis.__mosimCheck?.ready() === true".into()),
+            ready: Some("globalThis.__daichiCheck?.ready() === true".into()),
             ready_ms: READY_MS,
-            start: Some(format!("globalThis.__mosimCheck.start({input})")),
+            start: Some(format!("globalThis.__daichiCheck.start({input})")),
             // A page that reloaded (its code changed mid-check) has no check any more.
             poll: Some(
-                "globalThis.__mosimCheck ? globalThis.__mosimCheck.result() : { reloaded: true }"
+                "globalThis.__daichiCheck ? globalThis.__daichiCheck.result() : { reloaded: true }"
                     .into(),
             ),
             timeout_ms: ms + RUN_MS,
@@ -882,7 +852,7 @@ fn page_problems(
     if !page.ok {
         let error = page.error.clone().unwrap_or_default();
         problems.push(if error == "not ready" {
-            "the game didn't start in time, or runs without Mosim's link (start it from Mosim)"
+            "the game didn't start in time, or runs without Daichi's link (start it from Daichi)"
                 .to_owned()
         } else {
             error
@@ -981,7 +951,7 @@ mod tests {
     fn game() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -1008,20 +978,20 @@ mod tests {
         );
         write(
             &project,
-            ".mosim/scenarios/pit.scenario.ts",
+            ".daichi/scenarios/pit.scenario.ts",
             "import { hp } from '../../src/rules';\nexport const name = \"The pit\";\nexport function run(game) {\n  game.scene.start('Level');\n  game.sound.play('jump');\n}\n",
         );
         write(
             &project,
-            ".mosim/scenarios/levels/gone.scenario.ts",
+            ".daichi/scenarios/levels/gone.scenario.ts",
             "export function go(game) {\n  game.scene.start('Castle');\n}\n",
         );
         let mut index = Index::open(&project).unwrap();
         index.refresh().unwrap();
         assert_eq!(
-            index.reach(".mosim/scenarios/pit.scenario.ts").unwrap(),
+            index.reach(".daichi/scenarios/pit.scenario.ts").unwrap(),
             [
-                ".mosim/scenarios/pit.scenario.ts",
+                ".daichi/scenarios/pit.scenario.ts",
                 "src/level.ts",
                 "src/rules.ts",
             ]
@@ -1074,7 +1044,7 @@ mod tests {
         write(&project, "src/rules.ts", "export const hp = 3;\n");
         write(
             &project,
-            ".mosim/scenarios/levels/pit.scenario.ts",
+            ".daichi/scenarios/levels/pit.scenario.ts",
             "export function run() {}\n",
         );
         // A Scenario left in the game's own code isn't one.

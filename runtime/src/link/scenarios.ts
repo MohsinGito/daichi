@@ -1,16 +1,16 @@
 /**
- * Scenario files (doc 29): `.mosim/scenarios/<group>/<id>.scenario.ts`, kept in Mosim's folder
+ * Scenario files (doc 29): `.daichi/scenarios/<group>/<id>.scenario.ts`, kept in Daichi's folder
  * (not the game's code) and found by name the way Storybook finds `*.stories.ts`. Only the dev
  * link imports them, so the game's builds never contain them. Shortcuts several Scenarios use sit
- * beside them (`.mosim/scenarios/shared/`) and import the game's code by relative path.
+ * beside them (`.daichi/scenarios/shared/`) and import the game's code by relative path.
  *
  * ```ts
- * // .mosim/scenarios/fights/boss.scenario.ts
+ * // .daichi/scenarios/fights/boss.scenario.ts
  * import { startLevel } from "../shared/start";
  * export const name = "Boss fight, full health";
- * export async function run(game: Phaser.Game, mosim: ScenarioKit) {
+ * export async function run(game: Phaser.Game, daichi: ScenarioKit) {
  *   await startLevel(game, "Boss", { hp: 100 });
- *   await mosim.settled(); // resolves once the fight has finished coming in
+ *   await daichi.settled(); // resolves once the fight has finished coming in
  * }
  * ```
  *
@@ -21,7 +21,7 @@
  *
  * ```ts
  * export const chapters = {
- *   "final-slam": { name: "The Warlord's final slam", run: async (game, mosim) => { … } },
+ *   "final-slam": { name: "The Warlord's final slam", run: async (game, daichi) => { … } },
  * };
  * ```
  *
@@ -31,9 +31,9 @@
  *
  * ```ts
  * export const inputs = { hp: { type: "number", default: 100 } };
- * export async function run(game, mosim, { hp }) { … }
+ * export async function run(game, daichi, { hp }) { … }
  * export const events = {
- *   "loot-drop": { name: "Drop a loot box", run: (game, inputs, mosim) => dropLoot(game) },
+ *   "loot-drop": { name: "Drop a loot box", run: (game, inputs, daichi) => dropLoot(game) },
  * };
  * ```
  *
@@ -55,10 +55,10 @@ export interface ScenarioInput {
 export type Inputs = Record<string, unknown>;
 
 export interface ScenarioChapter {
-  /** What Mosim calls it; its key when absent. */
+  /** What Daichi calls it; its key when absent. */
   name?: string;
   /** Sets up right before the moment and plays it. May return a promise. */
-  run: (game: never, mosim: ScenarioKit, inputs: Inputs) => unknown;
+  run: (game: never, daichi: ScenarioKit, inputs: Inputs) => unknown;
 }
 
 export interface ScenarioEvent {
@@ -66,13 +66,13 @@ export interface ScenarioEvent {
   name?: string;
   inputs?: Record<string, ScenarioInput>;
   /** Makes it happen in the running game. What it returns shows under the button. */
-  run: (game: never, inputs: Inputs, mosim: ScenarioKit) => unknown;
+  run: (game: never, inputs: Inputs, daichi: ScenarioKit) => unknown;
 }
 
 export interface ScenarioModule {
   /** Puts the game in the situation. May return a promise. */
-  run?: (game: never, mosim: ScenarioKit, inputs: Inputs) => unknown;
-  /** What Mosim calls it; the file name when absent. */
+  run?: (game: never, daichi: ScenarioKit, inputs: Inputs) => unknown;
+  /** What Daichi calls it; the file name when absent. */
   name?: string;
   /** What the user can set before it starts (its chapters too). */
   inputs?: Record<string, ScenarioInput>;
@@ -90,12 +90,12 @@ function withDefaults(spec: Record<string, ScenarioInput> | undefined, given: In
   return { ...out, ...given };
 }
 
-/** Chapter keys Mosim can use in an id (and a file name). */
+/** Chapter keys Daichi can use in an id (and a file name). */
 const CHAPTER_KEY = /^[A-Za-z0-9_-]+$/;
 
 export type ScenarioFiles = Record<string, () => Promise<ScenarioModule>>;
 
-/** `boss` for `/.mosim/scenarios/fights/boss.scenario.ts`. */
+/** `boss` for `/.daichi/scenarios/fights/boss.scenario.ts`. */
 export function scenarioId(path: string): string | undefined {
   const m = /([^/]+)\.scenario\.(?:ts|tsx|js|mjs)$/.exec(path);
   return m?.[1] || undefined;

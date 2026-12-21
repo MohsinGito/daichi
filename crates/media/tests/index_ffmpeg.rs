@@ -58,7 +58,7 @@ fn packets(file: &Path, stream: &str) -> Vec<(u64, u32, i64, i64, bool)> {
 }
 
 fn check(file: &Path) {
-    let ix = mosim_media::index(std::fs::File::open(file).unwrap()).unwrap();
+    let ix = daichi_media::index(std::fs::File::open(file).unwrap()).unwrap();
     for (n, stream) in [(0, "v:0"), (1, "a:0")] {
         let t = ix
             .tracks
@@ -66,9 +66,9 @@ fn check(file: &Path) {
             .find(|t| {
                 t.kind
                     == Some(if n == 0 {
-                        mosim_media::IndexKind::Video
+                        daichi_media::IndexKind::Video
                     } else {
-                        mosim_media::IndexKind::Audio
+                        daichi_media::IndexKind::Audio
                     })
             })
             .unwrap();
@@ -99,14 +99,14 @@ fn check(file: &Path) {
     let v = ix
         .tracks
         .iter()
-        .find(|t| t.kind == Some(mosim_media::IndexKind::Video))
+        .find(|t| t.kind == Some(daichi_media::IndexKind::Video))
         .unwrap();
     assert!(v.codec.starts_with("avc1.64"), "{}", v.codec);
     assert_eq!((v.width, v.height), (320, 240));
     let a = ix
         .tracks
         .iter()
-        .find(|t| t.kind == Some(mosim_media::IndexKind::Audio))
+        .find(|t| t.kind == Some(daichi_media::IndexKind::Audio))
         .unwrap();
     assert_eq!(a.codec, "mp4a.40.2");
     assert!(a.description.len() >= 2);

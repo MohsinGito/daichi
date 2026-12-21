@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ArtRequest } from "@/generated/ArtRequest";
 import type { SessionRecord } from "@/generated/SessionRecord";
-import { helperPictures, helperState, helpersOf } from "./spawned";
+import { busyWord, helperPictures, helperState, helpersOf } from "./spawned";
 
 const s = (o: Partial<SessionRecord>): SessionRecord =>
   ({
@@ -61,5 +61,10 @@ describe("helper pictures", () => {
     expect(helperState(s({ status: "checking" }))).toBe("drawing");
     expect(helperState(s({ status: "stopped" }))).toBe("stopped");
     expect(helperState(s({ status: "done" }))).toBe("done");
+  });
+
+  it("says a player plays and an art helper draws", () => {
+    expect(busyWord(s({ section: "intake", job: "play" }))).toBe("Playing");
+    expect(busyWord(s({ section: "art", job: "generate" }))).toBe("Drawing");
   });
 });

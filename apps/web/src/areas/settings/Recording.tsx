@@ -6,7 +6,7 @@ import { Group, SettingRow } from "./common";
 
 /*
  * Recording (Studio, plan `studio-video`): how Play records the game and takes pictures. The game
- * encodes with the computer's video chip and Mosim saves as it records, so a clip is ready at Stop.
+ * encodes with the computer's video chip and Daichi saves as it records, so a clip is ready at Stop.
  */
 
 /** The project's recording settings (undefined until loaded). */
@@ -32,11 +32,7 @@ export function Recording() {
     invalidate: ["studio.recordSettings"],
   });
   if (!projectId) {
-    return (
-      <EmptyState art="film" title="No game open">
-        Open a game to set how it records.
-      </EmptyState>
-    );
+    return <EmptyState title="No game open">Open a game to set how it records.</EmptyState>;
   }
   if (!settings) return null;
   const set = (patch: Partial<RecordSettings>) =>
@@ -116,7 +112,7 @@ export function Recording() {
       </Group>
       <Group title="Clean picture">
         <Card className="grid divide-y divide-line">
-          <SettingRow title="Hide game buttons and score" hint="Hides the game's Mosim screens.">
+          <SettingRow title="Hide game buttons and score" hint="Hides the game's Daichi screens.">
             {flag("hideGameUi", "Hide game buttons and score")}
           </SettingRow>
           <SettingRow title="Hide debug drawing">

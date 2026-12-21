@@ -1,9 +1,9 @@
-//! `mosim content add|update|list` (doc 30): the content loader the game owns, and the game's
+//! `daichi content add|update|list` (doc 30): the content loader the game owns, and the game's
 //! own content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `theme.json`).
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::loader::{self, Report};
+use daichi_engine::loader::{self, Report};
 
 use crate::agent::{ProjectArgs, open_index, open_project, print_json};
 
@@ -15,7 +15,7 @@ pub enum ContentCommand {
         #[arg(long, default_value = loader::DEFAULT_DIR)]
         dir: String,
     },
-    /// Bring the game's loader up to this Mosim's. Files the game changed are left alone.
+    /// Bring the game's loader up to this Daichi's. Files the game changed are left alone.
     Update {
         /// Replace the files the game changed too (`git diff` then shows what that did).
         #[arg(long)]
@@ -37,7 +37,7 @@ fn print(report: &Report, verb: &str) {
         println!("  removed  {f}");
     }
     for f in &report.kept {
-        println!("  kept     {f}  (the game changed it; --force takes Mosim's)");
+        println!("  kept     {f}  (the game changed it; --force takes Daichi's)");
     }
     if report.written.is_empty() && report.removed.is_empty() && report.kept.is_empty() {
         println!("  already current");
@@ -58,7 +58,7 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
                     report.dir
                 );
                 println!(
-                    "the `mosim-content` skill says what the files are and how code uses them"
+                    "the `daichi-content` skill says what the files are and how code uses them"
                 );
             }
             Ok(true)
@@ -73,7 +73,7 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
             Ok(true)
         }
         ContentCommand::SplitKit => {
-            let report = mosim_engine::kit::split(&project)?;
+            let report = daichi_engine::kit::split(&project)?;
             if args.json {
                 return print_json(&report).map(|()| true);
             }
@@ -93,13 +93,13 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
                 .items(&["ui", "actor", "moment"])?
                 .into_iter()
                 .filter(|i| !i.item.path.starts_with(&content_prefix))
-                .filter(|i| mosim_project::classify_owned(&i.item.path).is_some())
+                .filter(|i| daichi_project::classify_owned(&i.item.path).is_some())
                 .collect();
             if args.json {
                 return print_json(&items).map(|()| true);
             }
             if items.is_empty() {
-                println!("no content files yet (the `mosim-content` skill has the formats)");
+                println!("no content files yet (the `daichi-content` skill has the formats)");
             }
             for i in &items {
                 let kind = match i.item.kind.as_str() {

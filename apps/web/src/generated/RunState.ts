@@ -8,7 +8,7 @@ import type { RunSection } from "./RunSection";
  */
 export type RunState = { sections: Array<RunSection>, configs: Array<OpsConfig>, 
 /**
- * `.mosim/adapters/stats.ts`, when the game has one (the Roadmap's figures).
+ * `.daichi/adapters/stats.ts`, when the game has one (the Roadmap's figures).
  */
 stats?: AdapterInfo, 
 /**

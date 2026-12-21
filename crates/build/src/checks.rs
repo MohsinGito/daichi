@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -110,7 +110,7 @@ pub fn is_version(v: &str) -> bool {
             .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// Keystores, certificates and private keys under `.mosim/build/` or anywhere in the files git
+/// Keystores, certificates and private keys under `.daichi/build/` or anywhere in the files git
 /// tracks, and password-like values in target files that aren't `secret:` refs. They belong in
 /// the OS keychain. Cached for a few seconds: the Build topic asks on every change.
 #[must_use]
@@ -132,7 +132,7 @@ pub fn secrets(project: &Project) -> Vec<BuildCheck> {
 }
 
 /// Files git tracks that hold a key: key-file extensions, PEM private keys, service-account
-/// JSON, and `.env` files with secret values. `.mosim/build/` is scanned on its own.
+/// JSON, and `.env` files with secret values. `.daichi/build/` is scanned on its own.
 fn committed_secrets(project: &Project, out: &mut Vec<BuildCheck>) {
     let Ok(output) = std::process::Command::new("git")
         .args(["ls-files", "-z", "--cached"])
@@ -147,7 +147,7 @@ fn committed_secrets(project: &Project, out: &mut Vec<BuildCheck>) {
     }
     let listed = String::from_utf8_lossy(&output.stdout);
     for rel in listed.split('\0').filter(|r| !r.is_empty()) {
-        if rel.starts_with(".mosim/build/") || rel.contains("node_modules/") {
+        if rel.starts_with(".daichi/build/") || rel.contains("node_modules/") {
             continue;
         }
         let path = project.root().join(rel);
@@ -274,7 +274,7 @@ fn scan_secrets(project: &Project, dir: &Path, out: &mut Vec<BuildCheck>) {
                 .at(rel),
             );
         } else if ext == "json" {
-            let Ok(value) = mosim_project::fsutil::read_json::<Value>(&path) else {
+            let Ok(value) = daichi_project::fsutil::read_json::<Value>(&path) else {
                 continue;
             };
             let mut found = Vec::new();
@@ -431,7 +431,7 @@ mod tests {
     fn finds_committed_keys() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let git = |args: &[&str]| {
             std::process::Command::new("git")

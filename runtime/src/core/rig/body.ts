@@ -32,6 +32,11 @@ export interface JointChange {
   rotate?: number;
   x?: number;
   y?: number;
+  /** Size and slant in the default pose (size 1 and slant 0 when left out). */
+  scaleX?: number;
+  scaleY?: number;
+  shearX?: number;
+  shearY?: number;
 }
 
 export interface BodyJoint {
@@ -42,6 +47,8 @@ export interface BodyJoint {
   limit?: [number, number];
   /** What the joint takes from its parent (doc 19, engine split), default `normal`. */
   inherit?: Inherit;
+  /** The bone's colour in the editor, `#rrggbb` (the game never draws it). */
+  color?: string;
 }
 
 export interface BodyMesh {
@@ -63,6 +70,11 @@ export interface BodyPiece {
   density?: number;
   box?: [number, number, number, number];
   mesh?: BodyMesh;
+  /**
+   * Uses the mesh of this other piece in place of its own `mesh` (the same arm in another
+   * outfit): its points, triangles and weights; only the picture differs.
+   */
+  meshOf?: string;
   /**
    * Meshes by image, for pieces whose looks each have their own (imported rigs): a look's image
    * found here uses this mesh instead of `mesh`. Kept as written (the builder never remeshes them).
@@ -86,7 +98,7 @@ export interface BodyPiece {
 
 /**
  * A shape key: how the piece's mesh changes at weight 1. Written as a description (canvas px);
- * the builder (`mosim anim shape`) works out `offsets`, one x,y per mesh vertex, canvas px.
+ * the builder (`daichi anim shape`) works out `offsets`, one x,y per mesh vertex, canvas px.
  */
 export interface BodyShape {
   /** Push vertices out from a point: [x, y, radius, amount]. */
@@ -110,6 +122,14 @@ export interface BodyHandle {
   in?: string;
   /** The game can point it at a world point while playing (adds `<name>.aim` and a reach). */
   live?: boolean;
+  /** Bends the other way from the drawing (an elbow in instead of out). */
+  flip?: boolean;
+  /** While the game aims it: how strongly it reaches (0..1, default 1), how softly it slows near
+   * the end of its reach (px), and whether the chain stretches or squashes to reach. */
+  mix?: number;
+  softness?: number;
+  stretch?: boolean;
+  compress?: boolean;
 }
 
 /** Joints that copy another joint's transform (doc 19, engine split): pupils, wheels, held props. */
@@ -133,7 +153,7 @@ export interface BodyPoint {
   rotate?: number;
 }
 
-/** A hit shape on a joint: polygon in canvas px, traced from pieces by `mosim anim hitbox`. */
+/** A hit shape on a joint: polygon in canvas px, traced from pieces by `daichi anim hitbox`. */
 export interface BodyHitbox {
   name: string;
   joint: string;
@@ -261,6 +281,8 @@ export interface TemplateHandle {
   body?: boolean;
   /** The handle sits at the joint's tip (weapon tip, wing tip). */
   tip?: boolean;
+  /** Bends the other way from the drawing. */
+  flip?: boolean;
 }
 
 export interface TemplatePartRule {
@@ -349,6 +371,14 @@ export interface BuiltBody {
   handles: TemplateHandle[];
   /** Shape keys by `piece.shape`: offsets per vertex value of the piece's own mesh look. */
   shapes: Map<string, { piece: number; outfit: string; look: string; offsets: number[] }>;
+  /**
+   * A piece's mesh (or a hit box's points) moved by canvas offsets (x, y per vertex, canvas px,
+   * y down) as the rig's deform values for its own look (shape and bend keys); null without one.
+   */
+  bend(
+    piece: string,
+    offsets: readonly number[],
+  ): { piece: number; outfit: string; look: string; offsets: number[] } | null;
 }
 
 const DEG = 180 / Math.PI;
@@ -475,13 +505,14 @@ export function buildBody(body: BodyFile): BuiltBody {
       x,
       y,
       rotate,
-      scaleX: 1,
-      scaleY: 1,
-      shearX: 0,
-      shearY: 0,
+      scaleX: s?.scaleX ?? 1,
+      scaleY: s?.scaleY ?? 1,
+      shearX: s?.shearX ?? 0,
+      shearY: s?.shearY ?? 0,
       length: d.length,
       inherit: j.inherit ?? "normal",
       outfit: false,
+      ...(j.color ? { color: j.color } : {}),
     };
   });
 
@@ -509,9 +540,13 @@ export function buildBody(body: BodyFile): BuiltBody {
   const outfitOf = (name: string | undefined) =>
     (name ? outfits.find((o, i) => i > 0 && o.name === name) : undefined) ?? base;
   const images = new Set<string>();
+  /** A piece's mesh: its own, else the one it shares (`meshOf`). */
+  const meshFor = (piece: BodyPiece): BodyMesh | undefined =>
+    piece.mesh ??
+    (piece.meshOf ? body.pieces.find((p) => p.name === piece.meshOf)?.mesh : undefined);
   const lookFor = (piece: BodyPiece, ji: number, image: string): Look => {
     images.add(image);
-    const mesh = piece.meshes?.[image] ?? piece.mesh;
+    const mesh = piece.meshes?.[image] ?? meshFor(piece);
     if (mesh && mesh.vertices.length >= 6) {
       const count = mesh.vertices.length / 2;
       const weights: number[] = [];
@@ -830,6 +865,7 @@ export function buildBody(body: BodyFile): BuiltBody {
     ...(h.in ? { in: h.in } : {}),
     ...(h.pin ? { pin: true } : {}),
     ...(h.aim ? { tip: true } : {}),
+    ...(h.flip ? { flip: true } : {}),
   }));
   const reaches: ReachData[] = [];
   for (const h of body.handles ?? []) {
@@ -853,11 +889,12 @@ export function buildBody(body: BodyFile): BuiltBody {
       joints: chain.slice(0, 2),
       target,
       mix: 0,
-      bend,
-      softness: 0,
-      compress: false,
-      stretch: false,
+      bend: h.flip ? (-bend as 1 | -1) : bend,
+      softness: h.softness ?? 0,
+      compress: h.compress ?? false,
+      stretch: h.stretch ?? false,
       outfit: false,
+      ...(h.mix !== undefined ? { strength: h.mix } : {}),
     });
   }
   const follows: FollowData[] = [];
@@ -901,33 +938,44 @@ export function buildBody(body: BodyFile): BuiltBody {
       outfit: false,
     });
   }
-  // Shape keys: canvas offsets per vertex → per weighted influence in each joint's drawn space.
-  const shapes: BuiltBody["shapes"] = new Map();
-  for (const piece of body.pieces) {
-    const mesh = piece.mesh;
-    const pi = pieceIndex.get(piece.name);
-    if (!mesh || pi === undefined) continue;
-    for (const [name, shape] of Object.entries(piece.shapes ?? {})) {
-      const off = shape.offsets;
-      if (!off?.length) continue;
+  // Canvas offsets per vertex → per weighted influence in each joint's drawn space (shape and
+  // bend keys).
+  const bend: BuiltBody["bend"] = (name, off) => {
+    const piece = body.pieces.find((p) => p.name === name);
+    const mesh = piece && meshFor(piece);
+    const pi = pieceIndex.get(name);
+    // A hit box's points: one joint, offsets straight in its drawn space.
+    const box = piece ? undefined : body.hitboxes?.find((h) => h.name === name);
+    if (box && pi !== undefined) {
+      const r = -(drawn[Math.max(0, joint(box.joint))]?.angle ?? 0) * RAD;
       const out: number[] = [];
-      const count = mesh.vertices.length / 2;
-      for (let v = 0; v < count; v++) {
+      for (let v = 0; v < box.polygon.length; v++) {
         const dx = off[v * 2] ?? 0;
         const dy = -(off[v * 2 + 1] ?? 0);
-        const ws = (mesh.weights[v] ?? []).filter(([n]) => joint(n) >= 0);
-        const infl = ws.length ? ws : ([[piece.joint, 1]] as [string, number][]);
-        for (const [n] of infl) {
-          const r = -(drawn[joint(n)]?.angle ?? 0) * RAD;
-          out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
-        }
+        out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
       }
-      shapes.set(`${piece.name}.${name}`, {
-        piece: pi,
-        outfit: outfitOf(piece.outfit).name,
-        look: piece.name,
-        offsets: out,
-      });
+      return { piece: pi, outfit: base.name, look: box.name, offsets: out };
+    }
+    if (!piece || !mesh || pi === undefined) return null;
+    const out: number[] = [];
+    const count = mesh.vertices.length / 2;
+    for (let v = 0; v < count; v++) {
+      const dx = off[v * 2] ?? 0;
+      const dy = -(off[v * 2 + 1] ?? 0);
+      const ws = (mesh.weights[v] ?? []).filter(([n]) => joint(n) >= 0);
+      const infl = ws.length ? ws : ([[piece.joint, 1]] as [string, number][]);
+      for (const [n] of infl) {
+        const r = -(drawn[joint(n)]?.angle ?? 0) * RAD;
+        out.push(dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r));
+      }
+    }
+    return { piece: pi, outfit: outfitOf(piece.outfit).name, look: piece.name, offsets: out };
+  };
+  const shapes: BuiltBody["shapes"] = new Map();
+  for (const piece of body.pieces) {
+    for (const [name, shape] of Object.entries(piece.shapes ?? {})) {
+      const made = shape.offsets?.length ? bend(piece.name, shape.offsets) : null;
+      if (made) shapes.set(`${piece.name}.${name}`, made);
     }
   }
 
@@ -965,6 +1013,7 @@ export function buildBody(body: BodyFile): BuiltBody {
     ruleErrors,
     handles,
     shapes,
+    bend,
   };
 }
 

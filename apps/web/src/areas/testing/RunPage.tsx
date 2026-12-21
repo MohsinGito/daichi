@@ -18,6 +18,7 @@ import {
   saveParallel,
   stageOf,
 } from "./model";
+import { RunMenu } from "./RunMenu";
 import { type Open, TicketDialog } from "./Tickets";
 
 /** While the plan agent has not named the run yet. */
@@ -41,6 +42,7 @@ export function RunPage({ run }: { run: TestRun }) {
             <Counts run={run} />
             <span aria-hidden className="h-5 w-px bg-line" />
             <Controls run={run} />
+            <RunMenu run={run} />
           </>
         }
       />
@@ -141,23 +143,44 @@ function Counts({ run }: { run: TestRun }) {
 
 type Act = "run" | "fix" | "plan" | "pause" | "resume";
 
-/** Run with how many at a time, Pause and Resume, Plan the fixes, Start fixing. */
+/** Run with how many at a time, Pause and Resume (with how many at a time), Plan the fixes, Start fixing. */
 function Controls({ run }: { run: TestRun }) {
   const project = useProjectId();
-  const [parallel, setParallel] = useState(savedParallel);
+  const [parallel, setParallel] = useState(() => savedParallel("play"));
+  const [fixParallel, setFixParallel] = useState(() => savedParallel("fix"));
   const [busy, setBusy] = useState<Act | null>(null);
   const c = counts(run);
   const toPlay = c.tests - c.played;
   const sorting = isActive(run.sort);
+  const resumeJob = run.going?.job === "fix" ? "fix" : "play";
+  /** How many play (or fix) at a time, kept for next time. */
+  const atATime = (job: "play" | "fix") => (
+    <NumberField
+      label="At a time"
+      value={job === "fix" ? fixParallel : parallel}
+      min={1}
+      max={MAX_PARALLEL}
+      onCommit={(n) => {
+        (job === "fix" ? setFixParallel : setParallel)(n);
+        saveParallel(job, n);
+      }}
+      className="w-[104px]"
+    />
+  );
   const act = async (what: Act) => {
     if (!project) return;
     setBusy(what);
     const ref = { project, run: run.id };
     try {
       if (what === "pause") await rpc("tests.pause", ref);
-      else if (what === "resume") await rpc("tests.resume", ref);
+      else if (what === "resume")
+        await rpc("tests.resume", {
+          ...ref,
+          parallel: resumeJob === "fix" ? fixParallel : parallel,
+        });
       else if (what === "plan") await rpc("tests.plan_fixes", ref);
-      else if (what === "fix") await rpc("tests.run", { ...ref, job: "fix" });
+      else if (what === "fix")
+        await rpc("tests.run", { ...ref, job: "fix", parallel: fixParallel });
       else await rpc("tests.run", { ...ref, job: "play", parallel });
     } catch (e) {
       toast.error((e as Error).message);
@@ -168,14 +191,17 @@ function Controls({ run }: { run: TestRun }) {
 
   if (run.going?.paused)
     return (
-      <Button
-        variant="primary"
-        icon={Play}
-        loading={busy === "resume"}
-        onClick={() => act("resume")}
-      >
-        Resume
-      </Button>
+      <div className="flex items-center gap-2">
+        {atATime(resumeJob)}
+        <Button
+          variant="primary"
+          icon={Play}
+          loading={busy === "resume"}
+          onClick={() => act("resume")}
+        >
+          Resume
+        </Button>
+      </div>
     );
 
   if (run.going)
@@ -189,17 +215,7 @@ function Controls({ run }: { run: TestRun }) {
     <div className="flex items-center gap-2">
       {toPlay > 0 ? (
         <>
-          <NumberField
-            label="At a time"
-            value={parallel}
-            min={1}
-            max={MAX_PARALLEL}
-            onCommit={(n) => {
-              setParallel(n);
-              saveParallel(n);
-            }}
-            className="w-[104px]"
-          />
+          {atATime("play")}
           <Button
             variant={c.played ? "default" : "primary"}
             icon={Play}
@@ -223,9 +239,17 @@ function Controls({ run }: { run: TestRun }) {
         </Button>
       ) : null}
       {!sorting && c.toFix > 0 && run.fixes.length > 0 ? (
-        <Button variant="primary" icon={Hammer} loading={busy === "fix"} onClick={() => act("fix")}>
-          Start fixing · {plural(c.toFix, "bug")}
-        </Button>
+        <>
+          {atATime("fix")}
+          <Button
+            variant="primary"
+            icon={Hammer}
+            loading={busy === "fix"}
+            onClick={() => act("fix")}
+          >
+            Start fixing · {plural(c.toFix, "bug")}
+          </Button>
+        </>
       ) : null}
     </div>
   );

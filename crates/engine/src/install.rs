@@ -1,12 +1,12 @@
-//! Wiring a game for agents (doc 02, "How it's delivered"). Everything Mosim writes for its own
-//! sessions stays in `.mosim/`: the skills ([`crate::skills`] builds them: Mosim's guides, the
-//! tabs', and one per direction) in `.mosim/local/agents/skills/`, which each
-//! harness loads for its session (the brief also names the path). Every agent in the game, Mosim's
-//! or one the user opens on their own, gets a short Mosim block in `CLAUDE.md`/`AGENTS.md` pointing
-//! at the `mosim` guide. The rest of the game's agent files (`.claude/`, `.agents/`) are written
+//! Wiring a game for agents (doc 02, "How it's delivered"). Everything Daichi writes for its own
+//! sessions stays in `.daichi/`: the skills ([`crate::skills`] builds them: Daichi's guides, the
+//! tabs', and one per direction) in `.daichi/local/agents/skills/`, which each
+//! harness loads for its session (the brief also names the path). Every agent in the game, Daichi's
+//! or one the user opens on their own, gets a short Daichi block in `CLAUDE.md`/`AGENTS.md` pointing
+//! at the `daichi` guide. The rest of the game's agent files (`.claude/`, `.agents/`) are written
 //! only when asked ([`InstallOptions::game_files`]).
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -14,13 +14,13 @@ use ts_rs::TS;
 use crate::error::Result;
 use crate::sections::Registry;
 
-const BLOCK_START: &str = "<!-- mosim:start -->";
-const BLOCK_END: &str = "<!-- mosim:end -->";
+const BLOCK_START: &str = "<!-- daichi:start -->";
+const BLOCK_END: &str = "<!-- daichi:end -->";
 
-/// Mosim's agent folder, project-relative (derived, git-ignored with the rest of `local/`).
-pub const AGENT_DIR: &str = ".mosim/local/agents";
+/// Daichi's agent folder, project-relative (derived, git-ignored with the rest of `local/`).
+pub const AGENT_DIR: &str = ".daichi/local/agents";
 /// Its skills: `<name>/SKILL.md` and the guides beside it.
-pub const SKILLS_DIR: &str = ".mosim/local/agents/skills";
+pub const SKILLS_DIR: &str = ".daichi/local/agents/skills";
 
 /// Where each agent CLI finds a repo's skills (the same `SKILL.md` format): written only with
 /// [`InstallOptions::game_files`].
@@ -33,30 +33,30 @@ const GAME_SKILL_DIRS: [&str; 2] = [".claude/skills", ".agents/skills"];
 pub struct InstallOptions {
     /// Also write the game's own agent files: the skills in `.claude/skills/` and
     /// `.agents/skills/`, and the permission rules in `.claude/settings.json`. Only when the user
-    /// asks; Mosim's sessions never need them.
+    /// asks; Daichi's sessions never need them.
     pub game_files: bool,
 }
 
-/// Reads agents never need: dependencies, build output, and Mosim's own state and keys.
-/// `.mosim/local/build/` stays readable: a build fix edits the wrapper project there, and so do
-/// `.mosim/local/shots/` and `.mosim/local/show/`: agents look at the pictures `mosim show` writes.
+/// Reads agents never need: dependencies, build output, and Daichi's own state and keys.
+/// `.daichi/local/build/` stays readable: a build fix edits the wrapper project there, and so do
+/// `.daichi/local/shots/` and `.daichi/local/show/`: agents look at the pictures `daichi show` writes.
 /// In a session's folder only the records are denied: Claude Code won't write a file a Read rule
 /// covers, and agents write their `handoff.md` there.
 pub const DENY_READ: [&str; 15] = [
     "Read(./node_modules/**)",
     "Read(./dist/**)",
     "Read(./build/**)",
-    "Read(./.mosim/local/sessions/*/*.jsonl)",
-    "Read(./.mosim/local/sessions/*/*.log)",
-    "Read(./.mosim/local/sessions/*/snapshots/**)",
-    "Read(./.mosim/local/cache/**)",
-    "Read(./.mosim/local/runtime/**)",
-    "Read(./.mosim/local/ops/**)",
-    "Read(./.mosim/local/attachments/**)",
-    "Read(./.mosim/local/index.db*)",
-    "Read(./.mosim/local/device-link.token)",
-    "Read(./.mosim/local/keys*)",
-    "Read(./.mosim/local/build/**/node_modules/**)",
+    "Read(./.daichi/local/sessions/*/*.jsonl)",
+    "Read(./.daichi/local/sessions/*/*.log)",
+    "Read(./.daichi/local/sessions/*/snapshots/**)",
+    "Read(./.daichi/local/cache/**)",
+    "Read(./.daichi/local/runtime/**)",
+    "Read(./.daichi/local/ops/**)",
+    "Read(./.daichi/local/attachments/**)",
+    "Read(./.daichi/local/index.db*)",
+    "Read(./.daichi/local/device-link.token)",
+    "Read(./.daichi/local/keys*)",
+    "Read(./.daichi/local/build/**/node_modules/**)",
     "Read(./**/*.min.js)",
 ];
 
@@ -66,11 +66,11 @@ pub const DENY_READ: [&str; 15] = [
 pub struct InstallReport {
     /// Skill files written or updated (project-relative).
     pub skills: Vec<String>,
-    /// Instruction files whose Mosim block was written or updated.
+    /// Instruction files whose Daichi block was written or updated.
     pub instructions: Vec<String>,
     /// Whether `.claude/settings.json` changed.
     pub permissions: bool,
-    /// Skill folders older installs wrote outside `.mosim/` that were removed.
+    /// Skill folders older installs wrote outside `.daichi/` that were removed.
     pub removed: Vec<String>,
 }
 
@@ -84,17 +84,17 @@ impl InstallReport {
     }
 }
 
-fn mosim_block() -> String {
+fn daichi_block() -> String {
     format!(
-        "{BLOCK_START}\n## Mosim\n\nThis game is made in Mosim, an editor where the user jumps anywhere in the game and \
-         tunes it by hand. Before building, read Mosim's guide, `{SKILLS_DIR}/mosim/SKILL.md`: what the user \
+        "{BLOCK_START}\n## Daichi\n\nThis game is made in Daichi, an editor where the user jumps anywhere in the game and \
+         tunes it by hand. Before building, read Daichi's guide, `{SKILLS_DIR}/daichi/SKILL.md`: what the user \
          expects after you build something (a Scenario for it, a few Settings, Moments) and where everything is in \
-         the app, so you can guide the user. `mosim --help` lists the commands. Pushing, deploying and publishing \
+         the app, so you can guide the user. `daichi --help` lists the commands. Pushing, deploying and publishing \
          are the user's.\n{BLOCK_END}\n"
     )
 }
 
-/// Replaces the Mosim block in `text`, or appends it. Returns `None` when nothing changes.
+/// Replaces the Daichi block in `text`, or appends it. Returns `None` when nothing changes.
 fn upsert_block(text: &str, block: &str) -> Option<String> {
     let updated = match (text.find(BLOCK_START), text.find(BLOCK_END)) {
         (Some(start), Some(end)) if end > start => {
@@ -133,7 +133,7 @@ fn write_if_changed(root: &std::path::Path, rel: &str, text: &str) -> Result<boo
     Ok(true)
 }
 
-/// Installs or refreshes Mosim's agent files, and the game's own with
+/// Installs or refreshes Daichi's agent files, and the game's own with
 /// [`InstallOptions::game_files`]. Idempotent: running it twice changes nothing.
 pub fn install(
     project: &Project,
@@ -178,7 +178,7 @@ pub fn install(
     Ok(report)
 }
 
-/// A direction the game no longer has loses its skill in Mosim's folder (the game's own folders
+/// A direction the game no longer has loses its skill in Daichi's folder (the game's own folders
 /// are the user's).
 fn remove_gone_directions(
     root: &std::path::Path,
@@ -195,7 +195,7 @@ fn remove_gone_directions(
             && !skills.iter().any(|s| s.name == name)
         {
             std::fs::remove_dir_all(entry.path())
-                .map_err(|e| mosim_project::Error::io(entry.path(), e))?;
+                .map_err(|e| daichi_project::Error::io(entry.path(), e))?;
             removed.push(format!("{SKILLS_DIR}/{name}"));
         }
     }
@@ -203,7 +203,7 @@ fn remove_gone_directions(
 }
 
 /// Older installs copied each skill into the game's `.claude/skills/` and `.agents/skills/`.
-/// Removes a copy only while it is exactly what Mosim wrote (the current text), so a skill the
+/// Removes a copy only while it is exactly what Daichi wrote (the current text), so a skill the
 /// user installed there on purpose, or edited, stays.
 fn remove_legacy_skill(
     root: &std::path::Path,
@@ -224,7 +224,7 @@ fn remove_legacy_skill(
         let known: Vec<&str> = std::iter::once("SKILL.md")
             .chain(extras.iter().map(|(f, _)| f.as_str()))
             .collect();
-        let io = |e| mosim_project::Error::io(&folder, e);
+        let io = |e| daichi_project::Error::io(&folder, e);
         let only_ours = std::fs::read_dir(&folder).map_err(io)?.flatten().all(|e| {
             let file = e.file_name().to_string_lossy().into_owned();
             let text = extras
@@ -248,10 +248,10 @@ fn remove_legacy_skill(
     Ok(removed)
 }
 
-/// The Mosim block in `CLAUDE.md`/`AGENTS.md` (`CLAUDE.md` when neither exists), so any agent
-/// opened in the game finds the `mosim` guide.
+/// The Daichi block in `CLAUDE.md`/`AGENTS.md` (`CLAUDE.md` when neither exists), so any agent
+/// opened in the game finds the `daichi` guide.
 fn write_block(root: &std::path::Path, report: &mut InstallReport) -> Result<()> {
-    let block = mosim_block();
+    let block = daichi_block();
     let mut targets: Vec<&str> = ["CLAUDE.md", "AGENTS.md"]
         .into_iter()
         .filter(|f| root.join(f).is_file())
@@ -270,7 +270,7 @@ fn write_block(root: &std::path::Path, report: &mut InstallReport) -> Result<()>
     Ok(())
 }
 
-/// The permission rules in `.claude/settings.json`, for agents run outside Mosim.
+/// The permission rules in `.claude/settings.json`, for agents run outside Daichi.
 fn install_game_files(root: &std::path::Path, report: &mut InstallReport) -> Result<()> {
     let settings_path = root.join(".claude/settings.json");
     let mut settings: Value = if settings_path.is_file() {
@@ -287,7 +287,7 @@ fn install_game_files(root: &std::path::Path, report: &mut InstallReport) -> Res
         .entry("permissions")
         .or_insert_with(|| json!({}));
     let mut changed = merge_list(permissions, "deny", &DENY_READ);
-    changed |= merge_list(permissions, "allow", &["Bash(mosim:*)"]);
+    changed |= merge_list(permissions, "allow", &["Bash(daichi:*)"]);
     if changed {
         fsutil::write_json(&settings_path, &settings)?;
         report.permissions = true;
@@ -300,16 +300,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn install_writes_only_the_block_outside_mosim_by_default() {
+    fn install_writes_only_the_block_outside_daichi_by_default() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let registry = Registry::builtin();
         let first = install(&project, &registry, InstallOptions::default()).unwrap();
         // Every section's skill, and the guide, content, board, mockups and testing skills, once.
         assert_eq!(first.skills.len(), 24);
-        // The Mosim block, so an agent the user opens finds the guide.
+        // The Daichi block, so an agent the user opens finds the guide.
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(!first.permissions);
         assert!(
@@ -318,12 +318,12 @@ mod tests {
                 .changed()
         );
         let skills = dir.path().join(SKILLS_DIR);
-        assert!(skills.join("mosim-ui/SKILL.md").is_file());
-        assert!(skills.join("mosim-animation/craft.md").is_file());
-        assert!(skills.join("mosim-test/SKILL.md").is_file());
-        assert!(skills.join("mosim/SKILL.md").is_file());
+        assert!(skills.join("daichi-ui/SKILL.md").is_file());
+        assert!(skills.join("daichi-animation/craft.md").is_file());
+        assert!(skills.join("daichi-test/SKILL.md").is_file());
+        assert!(skills.join("daichi/SKILL.md").is_file());
         let claude_md = std::fs::read_to_string(dir.path().join("CLAUDE.md")).unwrap();
-        assert!(claude_md.contains("## Mosim") && claude_md.contains("mosim/SKILL.md"));
+        assert!(claude_md.contains("## Daichi") && claude_md.contains("daichi/SKILL.md"));
         for outside in ["AGENTS.md", ".claude", ".agents"] {
             assert!(!dir.path().join(outside).exists(), "{outside} was written");
         }
@@ -333,7 +333,7 @@ mod tests {
     fn game_files_are_idempotent_and_keep_existing_rules() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         std::fs::create_dir_all(dir.path().join(".claude")).unwrap();
         std::fs::write(
@@ -344,7 +344,7 @@ mod tests {
         let registry = Registry::builtin();
         let game = InstallOptions { game_files: true };
         let first = install(&project, &registry, game).unwrap();
-        // Every skill in `.mosim/`, then for Claude Code and for Codex.
+        // Every skill in `.daichi/`, then for Claude Code and for Codex.
         assert_eq!(first.skills.len(), 72);
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(first.permissions);
@@ -356,15 +356,15 @@ mod tests {
         assert!(deny.iter().any(|r| r == "Read(./node_modules/**)"));
         assert!(
             dir.path()
-                .join(".claude/skills/mosim-ui/SKILL.md")
+                .join(".claude/skills/daichi-ui/SKILL.md")
                 .is_file()
         );
         assert!(
             dir.path()
-                .join(".agents/skills/mosim-animation/craft.md")
+                .join(".agents/skills/daichi-animation/craft.md")
                 .is_file()
         );
         let claude_md = std::fs::read_to_string(dir.path().join("CLAUDE.md")).unwrap();
-        assert!(claude_md.contains("## Mosim") && claude_md.contains("mosim/SKILL.md"));
+        assert!(claude_md.contains("## Daichi") && claude_md.contains("daichi/SKILL.md"));
     }
 }

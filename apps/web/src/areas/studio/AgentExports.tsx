@@ -7,8 +7,8 @@ import { ExportPreviewer, takeAgentJobs } from "./engine/exports";
 import { fillDoc } from "./engine/ops";
 
 /**
- * Does the video work agents ask for while Mosim's window is open: renders their exports
- * (`mosim video export`) and draws stills of their edits (`mosim video look`).
+ * Does the video work agents ask for while Daichi's window is open: renders their exports
+ * (`daichi video export`) and draws stills of their edits (`daichi video look`).
  */
 export function AgentExports() {
   const project = useOpenProjectId();

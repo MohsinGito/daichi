@@ -1,23 +1,15 @@
 import { useEffect, useState } from "react";
-import { Button, ColorPicker, IconButton, Menu, NumberField, Popover, SliderField } from "@/kit";
+import { Button, ColorPicker, IconButton, NumberField, Popover, SliderField } from "@/kit";
 import {
-  ArrowDown,
-  ArrowUp,
-  BoneIcon,
   BrushIcon,
   CropFrameIcon,
   CrosshairIcon,
   EraserIcon,
-  FlipHorizontal,
   HistoryIcon,
   type IconType,
   LassoIcon,
-  MoveIcon,
+  MeshIcon,
   PointerIcon,
-  RotateCcw,
-  RotateCw,
-  Sparkles,
-  Trash2,
 } from "@/kit/icons";
 import type { RigTool } from "./Joints";
 import {
@@ -36,59 +28,42 @@ const TOOLS: { tool: PaintTool; icon: IconType; label: string; key: string }[] =
   { tool: "cut", icon: LassoIcon, label: "Cut: draw around the part to keep", key: "T" },
 ];
 
-/** Where each part bends (on the drawing), then how the character stands (Turn, Shift). */
-const JOINT_TOOLS: { tool: RigTool; icon: IconType; label: string; key?: string }[] = [
-  { tool: "joints", icon: CrosshairIcon, label: "Joints: drag where each part bends", key: "J" },
-  { tool: "turn", icon: RotateCw, label: "Turn: how it stands before any move" },
-  { tool: "shift", icon: MoveIcon, label: "Shift: how it stands before any move" },
-];
-
 const rule = <span aria-hidden className="my-0.5 h-px w-5 shrink-0 bg-line" />;
 
-/** What the palette can do to the picked layer (none while a picture tool is open). */
-export interface LayerActions {
-  locked: boolean;
-  mirrored: boolean;
-  onTurn: (by: number) => void;
-  onMirror: () => void;
-  onFlip: () => void;
-  /** Moves it forward (1) or back (-1). */
-  onStep: (by: 1 | -1) => void;
-  canForward: boolean;
-  canBackward: boolean;
-  /** The body's joints and the one it moves with (none when the body has no joints). */
-  joints: string[];
-  joint: string | undefined;
-  onJoint: (joint: string | undefined) => void;
-  onRedraw: () => void;
-  onRemove: () => void;
-}
-
 /**
- * The Scene's tools, top left like Photoshop's: move, the brushes, crop and cut, then what the
- * picked layer can do.
+ * The Scene's tools, top left like Photoshop's: move, the brushes, crop and cut, bend, joints. What
+ * the picked layer can do (turn, flip, order, delete) is in its panel on the right.
  */
 export function ToolPalette({
   tool,
   rigTool,
   canEdit,
-  hasJoints,
-  layer,
+  hasBody,
   onTool,
   onRigTool,
   onMove,
+  bending,
+  canBend,
+  onBend,
+  picked,
 }: {
   tool: PaintTool | null;
   rigTool: RigTool | null;
   /** Whether the picked layer's picture can be changed (one placed, unlocked layer). */
   canEdit: boolean;
-  /** Whether the body has joints to pose. */
-  hasJoints: boolean;
-  layer: LayerActions | null;
+  /** Whether there is a body to add joints to. */
+  hasBody: boolean;
   onTool: (tool: PaintTool) => void;
   onRigTool: (tool: RigTool) => void;
   /** Back to moving layers (an open picture is kept). */
   onMove: () => void;
+  /** The Bend tool is on (the picked layer's mesh and weights). */
+  bending: boolean;
+  /** One placed layer is picked. */
+  canBend: boolean;
+  onBend: () => void;
+  /** A layer is picked. */
+  picked: boolean;
 }) {
   const side = "right" as const;
   return (
@@ -97,7 +72,7 @@ export function ToolPalette({
         icon={PointerIcon}
         label="Move"
         shortcut="V"
-        active={!tool && !rigTool}
+        active={!tool && !rigTool && !bending}
         tooltipSide={side}
         onClick={onMove}
       />
@@ -109,117 +84,30 @@ export function ToolPalette({
           shortcut={t.key}
           active={tool === t.tool}
           // With nothing picked, the cut makes a new layer from the Reference.
-          disabled={!canEdit && !(t.tool === "cut" && !layer)}
+          disabled={!canEdit && !(t.tool === "cut" && !picked)}
           tooltipSide={side}
           onClick={() => onTool(t.tool)}
         />
       ))}
+      <IconButton
+        icon={MeshIcon}
+        label="Bend: the picked layer's mesh and how each joint pulls on it"
+        shortcut="M"
+        active={bending}
+        disabled={!canBend}
+        tooltipSide={side}
+        onClick={onBend}
+      />
       {rule}
-      {JOINT_TOOLS.map((t) => (
-        <IconButton
-          key={t.tool}
-          icon={t.icon}
-          label={t.label}
-          {...(t.key ? { shortcut: t.key } : {})}
-          active={rigTool === t.tool}
-          disabled={!hasJoints}
-          tooltipSide={side}
-          onClick={() => onRigTool(t.tool)}
-        />
-      ))}
-      {layer && !tool ? (
-        <>
-          {rule}
-          <IconButton
-            icon={RotateCcw}
-            label="Rotate left"
-            disabled={layer.locked}
-            tooltipSide={side}
-            onClick={() => layer.onTurn(-90)}
-          />
-          <IconButton
-            icon={RotateCw}
-            label="Rotate right"
-            disabled={layer.locked}
-            tooltipSide={side}
-            onClick={() => layer.onTurn(90)}
-          />
-          <IconButton
-            icon={FlipHorizontal}
-            label="Mirror"
-            active={layer.mirrored}
-            disabled={layer.locked}
-            tooltipSide={side}
-            onClick={layer.onMirror}
-          />
-          <IconButton
-            icon={FlipHorizontal}
-            className="[&_svg]:rotate-90"
-            label="Flip upside down"
-            disabled={layer.locked}
-            tooltipSide={side}
-            onClick={layer.onFlip}
-          />
-          {rule}
-          <IconButton
-            icon={ArrowUp}
-            label="Bring forward"
-            shortcut="]"
-            disabled={!layer.canForward}
-            tooltipSide={side}
-            onClick={() => layer.onStep(1)}
-          />
-          <IconButton
-            icon={ArrowDown}
-            label="Send backward"
-            shortcut="["
-            disabled={!layer.canBackward}
-            tooltipSide={side}
-            onClick={() => layer.onStep(-1)}
-          />
-          {rule}
-          {layer.joints.length ? (
-            <Menu
-              align="start"
-              trigger={
-                <IconButton
-                  icon={BoneIcon}
-                  label={
-                    layer.joint ? `Moves with ${layer.joint.replaceAll("_", " ")}` : "Moves with"
-                  }
-                  tooltipSide={side}
-                />
-              }
-              items={[
-                {
-                  label: "Not set",
-                  checked: !layer.joint,
-                  onSelect: () => layer.onJoint(undefined),
-                },
-              ]}
-              list={layer.joints.map((j) => ({
-                id: j,
-                label: j.replaceAll("_", " "),
-                checked: layer.joint === j,
-                onSelect: () => layer.onJoint(j),
-              }))}
-            />
-          ) : null}
-          <IconButton
-            icon={Sparkles}
-            label="Redraw with the agent"
-            tooltipSide={side}
-            onClick={layer.onRedraw}
-          />
-          <IconButton
-            icon={Trash2}
-            label="Delete"
-            shortcut="Delete"
-            tooltipSide={side}
-            onClick={layer.onRemove}
-          />
-        </>
-      ) : null}
+      <IconButton
+        icon={CrosshairIcon}
+        label="Joints: drag a dot to move it, drag on empty canvas to add one"
+        shortcut="J"
+        active={rigTool !== null}
+        disabled={!hasBody}
+        tooltipSide={side}
+        onClick={() => onRigTool("joints")}
+      />
     </>
   );
 }

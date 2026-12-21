@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/media/logo.svg" width="64" alt="Mosim"></p>
+<p align="center"><a href="docs/media/logo.png"><img src="docs/media/logo.svg" width="88" alt="Daichi"></a></p>
 
-<h1 align="center">Mosim</h1>
+<h1 align="center">Daichi</h1>
 
 <p align="center">
   <b>Your AI agent builds the game. You jump to any moment and tune it while it plays.</b><br>
@@ -15,7 +15,7 @@
   <a href="docs/DEVELOPING.md">Build from source</a>
 </p>
 
-<p align="center"><img src="docs/media/animate.gif" width="900" alt="Rigged characters playing their moves in Mosim's Animate tab"></p>
+<p align="center"><img src="docs/media/animate.gif" width="900" alt="Rigged characters playing their moves on the Animate side of Daichi's character screen"></p>
 <p align="center"><sub>Characters your agent painted, rigged and animated.</sub></p>
 
 <p align="center"><img src="docs/media/scenarios.gif" width="900" alt="Jumping between scenarios: first wave, boss fight, shop, wave 3"></p>
@@ -28,7 +28,7 @@
 
 ## No more agents working blind
 
-Coding agents can write a whole game, but you can't see what they made until you play through it. Mosim
+Coding agents can write a whole game, but you can't see what they made until you play through it. Daichi
 breaks your game into parts you can look at, jump to and change by hand: every level, fight, screen, hit
 and character. Agents build into those parts, so their work shows up the moment it's done, and you steer
 like a director instead of a tester.
@@ -60,10 +60,11 @@ feels as good as the first.
 ## Characters that really move
 
 Agents paint a character, split it into parts, put it on bones and animate it, planning each move frame
-by frame like an animator. You see every bone, pose and key, you can key it by hand too, and the same rig
-plays in your game.
+by frame like an animator. **Build** shows how the character stands, with its layers and joints; **Animate**
+is where it moves. You see every bone, pose and key, and you can change them by hand too: move joints, bend
+a picture, shape the curves, add hit boxes. The same rig plays in your game.
 
-<p align="center"><img src="docs/media/rig.png" width="900" alt="The Cowgirl's attack move with its bones, poses and timeline"></p>
+<p align="center"><img src="docs/media/rig.png" width="900" alt="The Cowgirl's attack move in Animate, with its bones, poses and timeline"></p>
 
 ## And more
 
@@ -72,20 +73,21 @@ plays in your game.
   "not like this" and the agent picks it up.
 - **Studio:** video ads, playable ads, store screenshots and trailers made from your real game.
 - **Reskin:** the same game with a new look, story or pace.
-- **Study, Design and Directions:** learn from games you love, write the plan, and set the style every
-  agent follows.
+- **Study, Design and Directions:** learn from games you love (an agent can even play one on a phone and
+  film it), keep every doc of your game as a card, and set the style every agent follows.
+- **Testing:** say what to test and agents play your game, even overnight, then show you what broke.
 - **Economy, Progression, Live ops, Monetization and Retention** for running the game after launch.
 
 ## Try it
 
-1. [Download Mosim](https://mosim-web.mohsin-iqbal0831.workers.dev/) and open it.
+1. [Download Daichi](https://mosim-web.mohsin-iqbal0831.workers.dev/) and open it.
 2. Open a game folder, or the [demo game](demo/prairie-panic) in this repo.
 3. Tell your agent what you want to make. You need one installed, like Claude Code or Codex.
 
-If Mosim helps you, a star on GitHub helps other game makers find it.
+If Daichi helps you, a star on GitHub helps other game makers find it.
 
 ---
 
-Want to change Mosim itself? [docs/DEVELOPING.md](docs/DEVELOPING.md) has how to build it,
+Want to change Daichi itself? [docs/DEVELOPING.md](docs/DEVELOPING.md) has how to build it,
 [CONTRIBUTING.md](CONTRIBUTING.md) how changes get in, and [SECURITY.md](SECURITY.md) how to report a
 security problem privately. MIT licensed.

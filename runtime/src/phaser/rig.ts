@@ -10,10 +10,10 @@ import { type BeatEvent, type LivePlayOptions, LiveRig } from "../core/rig/live"
 import type { Blend } from "../core/rig/model";
 import type { ShippedRig } from "../core/rig/shipped";
 
-/** Scene event for `signal` beats: `{ signal, character, move, sprite }` (gameplay hooks: `hit`). */
-export const RIG_SIGNAL = "mosim:signal";
+/** Scene event for `signal` beats: `{ signal, character, move, sprite, data? }` (gameplay hooks: `hit`). */
+export const RIG_SIGNAL = "daichi:signal";
 /** Scene event for every beat: `{ ...BeatEvent, character, sprite }` (fx, flash, camera). */
-export const RIG_BEAT = "mosim:beat";
+export const RIG_BEAT = "daichi:beat";
 
 const BLENDS: Record<Blend, number> = {
   normal: Phaser.BlendModes.NORMAL,
@@ -27,7 +27,7 @@ function textureKey(id: string, file: ShippedRig): string {
   const img = file.atlas.image;
   let h = 0;
   for (let i = 0; i < img.length; i += 97) h = (h * 31 + img.charCodeAt(i)) | 0;
-  return `mosim-rig:${id}:${img.length}:${(h >>> 0).toString(36)}`;
+  return `daichi-rig:${id}:${img.length}:${(h >>> 0).toString(36)}`;
 }
 
 /** Rig textures asked for and still decoding, per game. */
@@ -151,14 +151,15 @@ export class RigSprite extends Phaser.GameObjects.Container {
     if (!events) return;
     const at = this.parentContainer ?? this;
     events.emit(RIG_BEAT, { ...e, character: this.character, sprite: at });
-    if (e.kind === "moment") events.emit("mosim:clip-event", { moment: e.value, sprite: at });
-    else if (e.kind === "sound") events.emit("mosim:clip-event", { sound: e.value, sprite: at });
+    if (e.kind === "moment") events.emit("daichi:clip-event", { moment: e.value, sprite: at });
+    else if (e.kind === "sound") events.emit("daichi:clip-event", { sound: e.value, sprite: at });
     else if (e.kind === "signal")
       events.emit(RIG_SIGNAL, {
         signal: e.value,
         character: this.character,
         move: e.move,
         sprite: at,
+        ...(e.data !== undefined ? { data: e.data } : {}),
       });
   }
 
@@ -195,7 +196,7 @@ export class RigSprite extends Phaser.GameObjects.Container {
       current.setVisible(index.length > 0);
     };
     for (const cmd of list) {
-      if (cmd.kind !== "draw") continue; // clipping masks: not in game rigs (Mosim bodies have none)
+      if (cmd.kind !== "draw") continue; // clipping masks: not in game rigs (Daichi bodies have none)
       const [r, g, b, a] = cmd.color;
       const key = `${cmd.blend}|${r.toFixed(3)}|${g.toFixed(3)}|${b.toFixed(3)}|${a.toFixed(3)}`;
       if (!current || key !== runKey) {

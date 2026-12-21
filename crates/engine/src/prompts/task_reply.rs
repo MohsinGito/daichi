@@ -1,4 +1,4 @@
-//! What goes into a task's session when the user acts on the task from Mosim.
+//! What goes into a task's session when the user acts on the task from Daichi.
 
 /// What Continue types into a stopped session.
 pub const CONTINUE: &str = "Continue where you left off.";
@@ -14,11 +14,11 @@ pub fn unblocked(blockers: &[String], answer: &str) -> String {
     let answer = answer.trim();
     if answer.is_empty() {
         format!(
-            "The user says they fixed what blocked this task:\n{list}\n\nCheck the fix is in place and finish what it held back, then run `mosim done`. If you can't see the fix, don't search for it or guess: record the blocker again with `mosim task block` and end."
+            "The user says they fixed what blocked this task:\n{list}\n\nCheck the fix is in place and finish what it held back, then run `daichi done`. If you can't see the fix, don't search for it or guess: record the blocker again with `daichi task block` and end."
         )
     } else {
         format!(
-            "The user answered what blocked this task:\n{list}\n\nTheir answer: {answer}\n\nFinish what it held back, then run `mosim done`."
+            "The user answered what blocked this task:\n{list}\n\nTheir answer: {answer}\n\nFinish what it held back, then run `daichi done`."
         )
     }
 }

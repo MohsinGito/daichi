@@ -2,13 +2,13 @@ use std::path::PathBuf;
 
 use thiserror::Error;
 
-/// Errors produced while reading or writing a Mosim project.
+/// Errors produced while reading or writing a Daichi project.
 #[derive(Debug, Error)]
 pub enum Error {
-    #[error("{0} is not a Mosim project (no .mosim/project.json)")]
+    #[error("{0} is not a Daichi project (no .daichi/project.json)")]
     NotAProject(PathBuf),
 
-    #[error("{} already has a .mosim/project.json", .0.display())]
+    #[error("{} already has a .daichi/project.json", .0.display())]
     AlreadyInitialized(PathBuf),
 
     #[error("{path}: {source}")]

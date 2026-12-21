@@ -6,7 +6,8 @@ use crate::rig::png::{self, Bitmap};
 fn project() -> (tempfile::TempDir, Project) {
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     (dir, project)
 }
 
@@ -83,11 +84,11 @@ fn staged_refs_get_their_stage_query() {
     let device = capture::device(&project().1, Some("iphone-se")).unwrap();
     let q = stage_query(&"ui:shop@long".parse().unwrap(), &device).unwrap();
     assert!(
-        q.starts_with("mosim=layout&id=shop&state=long&device=iphone-se"),
+        q.starts_with("daichi=layout&id=shop&state=long&device=iphone-se"),
         "{q}"
     );
     let q = stage_query(&"scene:frost-1".parse().unwrap(), &device).unwrap();
-    assert!(q.starts_with("mosim=scene&scene=frost-1"), "{q}");
+    assert!(q.starts_with("daichi=scene&scene=frost-1"), "{q}");
     assert!(stage_query(&"moment:hit".parse().unwrap(), &device).is_err());
 }
 
@@ -170,7 +171,7 @@ fn shown_files_land_in_one_folder_per_thing() {
     png::write(&src, &Bitmap::blank(4, 4)).unwrap();
     let shown = single(&project, "device:pixel-8", &src).unwrap();
     let dir = project.local_dir().join("show/device-pixel-8");
-    assert_eq!(shown.picture, ".mosim/local/show/device-pixel-8/frame.png");
+    assert_eq!(shown.picture, ".daichi/local/show/device-pixel-8/frame.png");
     let saved: Shown = fsutil::read_json(&dir.join("show.json")).unwrap();
     assert_eq!(saved.what, "device:pixel-8");
     assert_eq!(saved.frames.len(), 1);

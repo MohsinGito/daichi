@@ -172,7 +172,7 @@ describe("retention core", () => {
   });
 
   it("the bundled tool is current", async () => {
-    // Stale? Run `npm run build:lint -w @mosim/runtime`.
+    // Stale? Run `npm run build:lint -w @daichi/runtime`.
     expect(readFileSync(RETENTION_BUNDLE, "utf8")).toBe(await bundleRetention());
   }, 60_000);
 });

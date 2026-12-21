@@ -1,6 +1,6 @@
-import { type BodyFile, buildBody, Rig } from "@mosim/runtime/rig";
+import { type BodyFile, buildBody, Rig } from "@daichi/runtime/rig";
 import { describe, expect, it } from "vitest";
-import { clearStance, setupValues, withStance } from "./stance";
+import { clearStance, moveBones, setupValues, withStance } from "./stance";
 
 const body = (): BodyFile => ({
   template: "humanoid",
@@ -34,6 +34,31 @@ describe("default pose", () => {
     );
     expect(next.stance?.arm?.rotate).toBe(30);
     expect(setupValues(buildBody(next), "arm")?.rotate).toBeCloseTo((from?.rotate ?? 0) + 30, 1);
+  });
+
+  it("sizes and slants a joint, leaving plain values out", () => {
+    const b = body();
+    const built = buildBody(b);
+    const next = withStance(b, built, [{ joint: "arm", want: { scaleX: 2, shearY: 0 } }], false);
+    expect(next.stance?.arm).toEqual({ scaleX: 2 });
+    expect(setupValues(buildBody(next), "arm")?.scaleX).toBe(2);
+  });
+
+  it("moves only the bone when the pictures stay", () => {
+    const b = body();
+    const built = buildBody(b);
+    const v = setupValues(built, "hand");
+    const turned = moveBones(b, built, [
+      { joint: "hand", want: { rotate: (v?.rotate ?? 0) + 90 } },
+    ]);
+    const hand = turned.joints.find((j) => j.name === "hand");
+    expect(hand?.at).toEqual([140, 60]);
+    // 90° counter-clockwise on the stage is up on the drawing (y down).
+    expect(hand?.tip?.[0]).toBeCloseTo(140, 1);
+    expect(hand?.tip?.[1]).toBeCloseTo(30, 1);
+    expect(turned.stance).toBeUndefined();
+    const after = setupValues(buildBody(turned), "hand");
+    expect(after?.rotate).toBeCloseTo((v?.rotate ?? 0) + 90, 1);
   });
 
   it("shifts a joint by its parent's local axes", () => {

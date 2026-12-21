@@ -1,4 +1,4 @@
-//! Cards (plan `board-cards.md`): things on a board that Mosim draws from a file it already has,
+//! Cards (plan `board-cards.md`): things on a board that Daichi draws from a file it already has,
 //! so a card and the thing it shows can't disagree. A card's item file says only which kind it is
 //! and what it shows (`{ "type": "card", "card": "steps", "of": "moment:fight.hit" }`); the
 //! content is read from `of` each time it is drawn or read.
@@ -7,8 +7,8 @@
 
 use std::fmt::Write as _;
 
-use mosim_index::Index;
-use mosim_project::Project;
+use daichi_index::Index;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -214,7 +214,7 @@ pub fn view(
     out
 }
 
-/// A card's content in words, for an agent (`mosim board status`).
+/// A card's content in words, for an agent (`daichi board status`).
 #[must_use]
 pub fn words(view: &CardView) -> String {
     let mut out = String::new();
@@ -298,11 +298,11 @@ mod tests {
     fn a_card_reads_its_recipe_and_says_what_it_cant_find() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let path = project
             .root()
-            .join(".mosim/direction/recipes/feel/hit.recipe.json");
+            .join(".daichi/direction/recipes/feel/hit.recipe.json");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,

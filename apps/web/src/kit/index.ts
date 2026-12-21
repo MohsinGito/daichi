@@ -22,6 +22,7 @@ export {
   Split,
 } from "./Layout";
 export { Markdown, proseClass, stripFrontmatter } from "./Markdown";
+export { Mascot, type Mood } from "./Mascot";
 export type { Mention, SearchMentions } from "./MentionMenu";
 export { NumberField } from "./NumberField";
 export { ContextMenu, Dialog, Menu, type MenuItem, Popover, PopoverClose } from "./Overlay";

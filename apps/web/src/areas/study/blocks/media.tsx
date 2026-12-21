@@ -25,7 +25,7 @@ export function Annotated({ shot, marks }: { shot: string; marks: Mark[] }) {
         {marks.map((m, i) => (
           <span
             key={`${m.x}-${m.y}-${i.toString()}`}
-            className="pointer-events-none absolute grid size-[22px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-iris text-2xs font-bold text-white ring-[3px] ring-iris/35"
+            className="pointer-events-none absolute grid size-[22px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-iris text-2xs font-bold text-iris-fg ring-[3px] ring-iris/35"
             style={{ left: pct(m.x), top: pct(m.y) }}
           >
             {i + 1}

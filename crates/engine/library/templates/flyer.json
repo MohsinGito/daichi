@@ -4,20 +4,56 @@
   "about": "A body with two wings (birds, bats, moths, dragons in the air), optional legs and tail; facing right.",
   "unit": 100,
   "joints": [
-    { "name": "root", "at": [0, 0] },
-    { "name": "hip", "parent": "root", "at": [0, 0.45] },
-    { "name": "chest", "parent": "hip", "at": [0.06, 0.58] },
-    { "name": "head", "parent": "chest", "at": [0.12, 0.74], "tip": [0.2, 0.92] },
-    { "name": "wing.l", "parent": "chest", "at": [0, 0.62] },
-    { "name": "wing.l.2", "parent": "wing.l", "at": [-0.22, 0.78], "tip": [-0.46, 0.84] },
-    { "name": "wing.r", "parent": "chest", "at": [0.08, 0.62] },
-    { "name": "wing.r.2", "parent": "wing.r", "at": [0.3, 0.78], "tip": [0.54, 0.84] },
-    { "name": "leg.l", "parent": "hip", "at": [-0.03, 0.4] },
-    { "name": "foot.l", "parent": "leg.l", "at": [-0.04, 0.12], "tip": [0, 0.02] },
-    { "name": "leg.r", "parent": "hip", "at": [0.03, 0.4] },
-    { "name": "foot.r", "parent": "leg.r", "at": [0.04, 0.12], "tip": [0.08, 0.02] },
-    { "name": "tail.1", "parent": "hip", "at": [-0.06, 0.4] },
-    { "name": "tail.2", "parent": "tail.1", "at": [-0.16, 0.32], "tip": [-0.26, 0.26] }
+    { "name": "root", "color": "#c4bccf", "at": [0, 0] },
+    { "name": "hip", "color": "#c4bccf", "parent": "root", "at": [0, 0.45] },
+    { "name": "chest", "color": "#c4bccf", "parent": "hip", "at": [0.06, 0.58] },
+    {
+      "name": "head",
+      "color": "#f2c94c",
+      "parent": "chest",
+      "at": [0.12, 0.74],
+      "tip": [0.2, 0.92]
+    },
+    { "name": "wing.l", "color": "#5aa2ff", "parent": "chest", "at": [0, 0.62] },
+    {
+      "name": "wing.l.2",
+      "color": "#5aa2ff",
+      "parent": "wing.l",
+      "at": [-0.22, 0.78],
+      "tip": [-0.46, 0.84]
+    },
+    { "name": "wing.r", "color": "#ff8a4c", "parent": "chest", "at": [0.08, 0.62] },
+    {
+      "name": "wing.r.2",
+      "color": "#ff8a4c",
+      "parent": "wing.r",
+      "at": [0.3, 0.78],
+      "tip": [0.54, 0.84]
+    },
+    { "name": "leg.l", "color": "#5aa2ff", "parent": "hip", "at": [-0.03, 0.4] },
+    {
+      "name": "foot.l",
+      "color": "#5aa2ff",
+      "parent": "leg.l",
+      "at": [-0.04, 0.12],
+      "tip": [0, 0.02]
+    },
+    { "name": "leg.r", "color": "#ff8a4c", "parent": "hip", "at": [0.03, 0.4] },
+    {
+      "name": "foot.r",
+      "color": "#ff8a4c",
+      "parent": "leg.r",
+      "at": [0.04, 0.12],
+      "tip": [0.08, 0.02]
+    },
+    { "name": "tail.1", "color": "#3fcfb4", "parent": "hip", "at": [-0.06, 0.4] },
+    {
+      "name": "tail.2",
+      "color": "#3fcfb4",
+      "parent": "tail.1",
+      "at": [-0.16, 0.32],
+      "tip": [-0.26, 0.26]
+    }
   ],
   "handles": [
     { "name": "hip", "joint": "hip", "body": true },

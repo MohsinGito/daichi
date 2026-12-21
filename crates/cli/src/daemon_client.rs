@@ -1,4 +1,4 @@
-//! Talking to the running daemon (doc 11): `~/.mosim/daemon.json` gives its URL and token;
+//! Talking to the running daemon (doc 11): `~/.daichi/daemon.json` gives its URL and token;
 //! `POST /rpc` runs one method. Loopback only, so plain HTTP/1.1 over a socket is enough.
 
 use std::io::{Read as _, Write as _};
@@ -7,17 +7,17 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use mosim_core::server::DaemonFile;
+use daichi_core::server::DaemonFile;
 use serde_json::{Value, json};
 
-/// The data dir the daemon uses: `MOSIM_DATA_DIR`, else `~/.mosim`.
+/// The data dir the daemon uses: `DAICHI_DATA_DIR`, else `~/.daichi`.
 pub fn data_dir() -> PathBuf {
-    std::env::var_os("MOSIM_DATA_DIR")
+    std::env::var_os("DAICHI_DATA_DIR")
         .map(PathBuf::from)
         .or_else(|| {
             std::env::var_os("HOME")
                 .or_else(|| std::env::var_os("USERPROFILE"))
-                .map(|h| PathBuf::from(h).join(".mosim"))
+                .map(|h| PathBuf::from(h).join(".daichi"))
         })
         .unwrap_or_default()
 }
@@ -38,7 +38,7 @@ pub fn call_long(method: &str, params: &Value) -> Result<Value> {
 }
 
 fn call_within(method: &str, params: &Value, wait: Duration) -> Result<Value> {
-    let daemon = running().context("Mosim isn't running. Start the app, or `mosim daemon`.")?;
+    let daemon = running().context("Daichi isn't running. Start the app, or `daichi daemon`.")?;
     let addr = daemon
         .url
         .strip_prefix("http://")
@@ -63,14 +63,14 @@ fn call_within(method: &str, params: &Value, wait: Duration) -> Result<Value> {
     let text = String::from_utf8_lossy(&raw);
     let (head, body) = text
         .split_once("\r\n\r\n")
-        .context("bad response from Mosim")?;
+        .context("bad response from Daichi")?;
     if !head.starts_with("HTTP/1.1 200") {
         bail!(
-            "Mosim refused the call: {}",
+            "Daichi refused the call: {}",
             head.lines().next().unwrap_or("")
         );
     }
-    let reply: Value = serde_json::from_str(body.trim()).context("bad JSON from Mosim")?;
+    let reply: Value = serde_json::from_str(body.trim()).context("bad JSON from Daichi")?;
     if let Some(err) = reply.get("err") {
         bail!(
             "{}",

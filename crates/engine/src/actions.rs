@@ -1,5 +1,5 @@
 //! Play › Actions: buttons the agents add for each game, one file each in
-//! `.mosim/actions/<group>/<id>.action.ts` ("Give coins", "Clear save"). Mosim lists them from the
+//! `.daichi/actions/<group>/<id>.action.ts` ("Give coins", "Clear save"). Daichi lists them from the
 //! files, so they show whether the game runs or not. One that needs the running game
 //! (`needsGame`, the default) runs inside it over the link; one that says `needsGame = false` runs
 //! here, in Node, in the game's folder. A picture beside it (`<id>.svg`) shows on its card.
@@ -7,8 +7,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mosim_index::{ACTIONS_DIR, Lang, action_id, action_meta};
-use mosim_project::Project;
+use daichi_index::{ACTIONS_DIR, Lang, action_id, action_meta};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -108,7 +108,7 @@ const [file, raw] = process.argv.slice(1);
 const m = await import(pathToFileURL(file).href);
 if (typeof m.run !== "function") throw new Error("the file doesn't export run");
 const out = await m.run(JSON.parse(raw), { root: process.cwd() });
-process.stdout.write("\n@@mosim-action " + JSON.stringify(out ?? null));
+process.stdout.write("\n@@daichi-action " + JSON.stringify(out ?? null));
 "#;
 
 /// Runs an action that doesn't need the game, in Node in the game's folder: what it returned,
@@ -140,7 +140,7 @@ pub fn run(project: &Project, id: &str, inputs: &Value) -> Result<String> {
         return Err(Error::Invalid(why.trim().to_owned()));
     }
     let result = stdout
-        .rsplit_once("@@mosim-action ")
+        .rsplit_once("@@daichi-action ")
         .and_then(|(_, json)| serde_json::from_str::<Value>(json.trim()).ok())
         .unwrap_or(Value::Null);
     Ok(match result {
@@ -158,7 +158,7 @@ mod tests {
     fn lists_action_files_and_runs_one_without_the_game() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let write = |rel: &str, text: &str| {
             let p = dir.path().join(rel);
@@ -166,13 +166,13 @@ mod tests {
             std::fs::write(p, text).unwrap();
         };
         write(
-            ".mosim/actions/save/clear.action.ts",
+            ".daichi/actions/save/clear.action.ts",
             "export const name = \"Clear save\";\nexport const needsGame = false;\n\
              export const inputs = { slot: { type: \"number\", default: 1 }, kind: { type: \"choice\", options: [\"a\", \"b\"] } };\n\
              export function run(inputs: { slot: number }) { return `cleared ${inputs.slot}`; }\n",
         );
         write(
-            ".mosim/actions/player/give-coins.action.ts",
+            ".daichi/actions/player/give-coins.action.ts",
             "export function run(game: unknown) {}\n",
         );
         let list = list(&project).actions;

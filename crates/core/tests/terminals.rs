@@ -4,9 +4,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -20,20 +20,20 @@ async fn terminals_and_processes() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let pty = call(
         &daemon,
         "pty.open",
-        json!({ "command": ["sh", "-c", "echo mosim-pty-ok; sleep 5"], "cols": 80, "rows": 20 }),
+        json!({ "command": ["sh", "-c", "echo daichi-pty-ok; sleep 5"], "cols": 80, "rows": 20 }),
     )
     .await
     .unwrap();
     let id = pty["id"].as_str().unwrap().to_owned();
     let term = daemon.ptys.get(&id).unwrap();
     let started = Instant::now();
-    while !String::from_utf8_lossy(&term.screen()).contains("mosim-pty-ok") {
+    while !String::from_utf8_lossy(&term.screen()).contains("daichi-pty-ok") {
         assert!(started.elapsed() < Duration::from_secs(10), "no pty output");
         tokio::time::sleep(Duration::from_millis(50)).await;
     }

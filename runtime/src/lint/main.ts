@@ -1,5 +1,5 @@
 /**
- * The bundled entry Mosim's core runs under node: a `HeadlessInput` JSON on stdin, a JSON array
+ * The bundled entry Daichi's core runs under node: a `HeadlessInput` JSON on stdin, a JSON array
  * of `HeadlessIssue` on stdout.
  */
 import type { HeadlessInput } from "./headless";

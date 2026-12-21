@@ -4,7 +4,7 @@
 //! nothing is installed until the user presses Install.
 //!
 //! Tools are found on `PATH` and in the folders installers put them in, since an app opened from
-//! the Finder gets a short `PATH`: Homebrew's prefixes, `~/.mosim/tools/bin` (downloads),
+//! the Finder gets a short `PATH`: Homebrew's prefixes, `~/.daichi/tools/bin` (downloads),
 //! the research venv, `~/.dotnet/tools` and `~/.cargo/bin`.
 
 use std::collections::BTreeMap;
@@ -34,7 +34,7 @@ pub struct ToolSpec {
 pub enum Install {
     /// `brew install [--cask] <formula>` (macOS, and Linux with Homebrew).
     Brew { formula: &'static str, cask: bool },
-    /// `pip install` into the research venv (`~/.mosim/research-venv`).
+    /// `pip install` into the research venv (`~/.daichi/research-venv`).
     Venv { packages: &'static [&'static str] },
     /// `dotnet tool install -g` (the .NET SDK first, through Homebrew, when it's missing).
     Dotnet { tool: &'static str },
@@ -45,7 +45,7 @@ pub enum Install {
         krate: &'static str,
     },
     /// A pinned release binary (or a `.tar.gz` holding one), checked against its SHA-256, into
-    /// `~/.mosim/tools/bin`.
+    /// `~/.daichi/tools/bin`.
     Download(&'static [Asset]),
     /// A pinned download where there is a build for this platform, else `pip install` into the
     /// research venv.
@@ -53,7 +53,10 @@ pub enum Install {
         assets: &'static [Asset],
         packages: &'static [&'static str],
     },
-    /// Only the user can install it (a browser, a runtime); Mosim links to it.
+    /// `npm install` into a folder of its own, `~/.daichi/tools/<id>` (a Node library a Daichi
+    /// script runs with; the first package is the one that must be there).
+    Npm { packages: &'static [&'static str] },
+    /// Only the user can install it (a browser, a runtime); Daichi links to it.
     Manual { url: &'static str },
 }
 
@@ -76,7 +79,7 @@ macro_rules! cpp2il {
 }
 
 /// A goopdl release binary (pinned; a bump is deliberate: update it, run
-/// `mosim ref fetch --check`, note it in PROGRESS.md).
+/// `daichi ref fetch --check`, note it in PROGRESS.md).
 macro_rules! goopdl {
     ($suffix:literal) => {
         concat!(
@@ -112,11 +115,11 @@ pub const TOOLS: &[ToolSpec] = &[
     ToolSpec {
         id: "rigkit",
         label: "Rig kit (research Python)",
-        purpose: "Cuts paintings into rig pieces, places drawn parts, builds rigs (`mosim rig`)",
+        purpose: "Cuts paintings into rig pieces, places drawn parts, builds rigs (`daichi rig`)",
         bins: &[],
         size_mb: 150,
         install: Install::Venv {
-            packages: mosim_engine::rig::kit::PACKAGES,
+            packages: daichi_engine::rig::kit::PACKAGES,
         },
     },
     ToolSpec {
@@ -351,6 +354,16 @@ pub const TOOLS: &[ToolSpec] = &[
             url: "https://nodejs.org",
         },
     },
+    ToolSpec {
+        id: "midscene",
+        label: "Midscene",
+        purpose: "Plays a game on a phone with a model that reads pictures (Play, Direct)",
+        bins: &[],
+        size_mb: 200,
+        install: Install::Npm {
+            packages: &["@midscene/android@1.20.1"],
+        },
+    },
 ];
 
 #[must_use]
@@ -358,10 +371,24 @@ pub fn spec(id: &str) -> Option<&'static ToolSpec> {
     TOOLS.iter().find(|t| t.id == id)
 }
 
-/// `~/.mosim/tools/bin`: binaries Mosim downloaded.
+/// `~/.daichi/tools/bin`: binaries Daichi downloaded.
 #[must_use]
 pub fn bin_dir() -> PathBuf {
     python::home().join("tools/bin")
+}
+
+/// `~/.daichi/tools/<id>`: where an npm tool is installed.
+#[must_use]
+pub fn npm_dir(id: &str) -> PathBuf {
+    python::home().join("tools").join(id)
+}
+
+/// The package an npm tool is named by (`@midscene/android@1.20.1` → `@midscene/android`).
+fn package_name(spec: &str) -> &str {
+    match spec.rfind('@') {
+        Some(at) if at > 0 => &spec[..at],
+        _ => spec,
+    }
 }
 
 /// Folders installers put binaries in, beyond `PATH`.
@@ -396,9 +423,9 @@ pub fn find_bin(name: &str) -> Option<PathBuf> {
 }
 
 /// A custom executable the user (or a test) set for a tool (`toolPaths` in
-/// `~/.mosim/settings.json`).
+/// `~/.daichi/settings.json`).
 fn custom_path(id: &str) -> Option<PathBuf> {
-    let settings = mosim_engine::settings::Settings::load(&python::home().join("settings.json"));
+    let settings = daichi_engine::settings::Settings::load(&python::home().join("settings.json"));
     let path = PathBuf::from(settings.tool_paths.get(id)?);
     path.is_file().then_some(path)
 }
@@ -421,7 +448,17 @@ pub fn locate(id: &str) -> Option<PathBuf> {
         });
     }
     if id == "chrome" {
-        return mosim_engine::show::capture::find_chrome();
+        return daichi_engine::show::capture::find_chrome();
+    }
+    if let Install::Npm { packages } = spec.install {
+        let dir = npm_dir(id);
+        let first = package_name(packages.first()?);
+        return dir
+            .join("node_modules")
+            .join(first)
+            .join("package.json")
+            .is_file()
+            .then_some(dir);
     }
     spec.bins.iter().find_map(|b| find_bin(b))
 }
@@ -451,7 +488,7 @@ pub fn command(id: &str) -> Option<Command> {
 pub struct Plan {
     /// The command(s), as the user reads them.
     pub command: String,
-    /// Mosim can run it; else the user installs it (`note` says why and how).
+    /// Daichi can run it; else the user installs it (`note` says why and how).
     pub auto: bool,
     pub size_mb: u32,
     pub note: Option<String>,
@@ -494,7 +531,7 @@ pub fn plan(spec: &ToolSpec) -> Plan {
         }
         Install::Venv { packages } => {
             let command = format!(
-                "pip install {} (into ~/.mosim/research-venv)",
+                "pip install {} (into ~/.daichi/research-venv)",
                 packages.join(" ")
             );
             if python::python().is_some() || python::system_python().is_some() {
@@ -546,7 +583,7 @@ pub fn plan(spec: &ToolSpec) -> Plan {
         }
         Install::DownloadOrVenv { assets, packages } => match asset(assets) {
             Some(a) => Plan {
-                command: format!("download {} → ~/.mosim/tools/bin (SHA-256 checked)", a.url),
+                command: format!("download {} → ~/.daichi/tools/bin (SHA-256 checked)", a.url),
                 auto: true,
                 size_mb: spec.size_mb,
                 note: None,
@@ -558,7 +595,7 @@ pub fn plan(spec: &ToolSpec) -> Plan {
         },
         Install::Download(assets) => match asset(assets) {
             Some(a) => Plan {
-                command: format!("download {} → ~/.mosim/tools/bin (SHA-256 checked)", a.url),
+                command: format!("download {} → ~/.daichi/tools/bin (SHA-256 checked)", a.url),
                 auto: true,
                 size_mb: spec.size_mb,
                 note: None,
@@ -568,6 +605,23 @@ pub fn plan(spec: &ToolSpec) -> Plan {
                 "Not available here.",
             ),
         },
+        Install::Npm { packages } => {
+            let command = format!(
+                "npm install {} (into ~/.daichi/tools/{})",
+                packages.join(" "),
+                spec.id
+            );
+            if find_bin("npm").is_some() {
+                Plan {
+                    command,
+                    auto: true,
+                    size_mb: spec.size_mb,
+                    note: None,
+                }
+            } else {
+                manual(command, "Needs Node.js (nodejs.org) first.")
+            }
+        }
         Install::Manual { url } => manual(format!("Install from {url}"), "Install it yourself."),
     }
 }
@@ -631,7 +685,7 @@ pub fn install(id: &str) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("unknown tool `{id}`"))
         .and_then(run_install)
         .and_then(|()| {
-            locate(id).ok_or_else(|| "installed, but Mosim still can't find it".to_owned())
+            locate(id).ok_or_else(|| "installed, but Daichi still can't find it".to_owned())
         });
     match &result {
         Ok(path) => {
@@ -696,7 +750,7 @@ fn run_install(spec: &ToolSpec) -> Result<(), String> {
             }
             let dotnet = find_bin("dotnet").ok_or("dotnet isn't on PATH after installing")?;
             match run(Command::new(dotnet).args(["tool", "install", "-g", tool])) {
-                // Already there (on a PATH Mosim didn't look at): update in place instead.
+                // Already there (on a PATH Daichi didn't look at): update in place instead.
                 Err(e) if e.contains("already installed") => Ok(()),
                 other => other,
             }
@@ -718,6 +772,16 @@ fn run_install(spec: &ToolSpec) -> Result<(), String> {
                     .args(["-I", "-m", "pip", "install"])
                     .args(*packages))
             }
+        }
+        Install::Npm { packages } => {
+            let dir = npm_dir(spec.id);
+            std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            run(Command::new(find_bin("npm").ok_or("npm isn't installed")?)
+                .arg("install")
+                .arg("--prefix")
+                .arg(&dir)
+                .args(["--no-audit", "--no-fund"])
+                .args(*packages))
         }
         Install::Manual { url } => Err(format!("Install it from {url}")),
     }
@@ -820,7 +884,7 @@ fn sha256_file(path: &Path) -> Result<String, String> {
 // ---------------------------------------------------------------------------------------------
 // What Start shows
 
-/// A tool some source's step is waiting for (Start · "Mosim needs these tools").
+/// A tool some source's step is waiting for (Start · "Daichi needs these tools").
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -832,7 +896,7 @@ pub struct NeededTool {
     pub size_mb: u32,
     /// What Install runs, as the user reads it.
     pub command: String,
-    /// Mosim can install it; else `note` says what the user does.
+    /// Daichi can install it; else `note` says what the user does.
     pub auto: bool,
     #[ts(optional)]
     pub note: Option<String>,

@@ -32,7 +32,7 @@ export const useBuildPrefs = create<BuildPrefs>()(
         }),
     }),
     {
-      name: "mosim.build",
+      name: "daichi.build",
       version: 4,
       partialize: (s) => ({ lastDevice: s.lastDevice, drafts: s.drafts }),
       // v4 dropped Advanced (Build has one layout now).

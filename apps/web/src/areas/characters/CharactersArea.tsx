@@ -1,4 +1,4 @@
-import type { JsonObject } from "@mosim/runtime";
+import type { JsonObject } from "@daichi/runtime";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -313,7 +313,7 @@ export default function CharactersArea() {
           code="outside.characters"
           noun="animated characters"
           ask={(at) =>
-            `Move the animation clips made in code (${at}) into Mosim characters in .mosim/characters/<id>/ (with the mosim-animation skill) and play them through their nodes.`
+            `Move the animation clips made in code (${at}) into Daichi characters in .daichi/characters/<id>/ (with the daichi-animation skill) and play them through their nodes.`
           }
         />
       )}
@@ -485,12 +485,11 @@ function Library({
               ))}
             </div>
           ) : q ? (
-            <EmptyState art="figure" title="Nothing matches" compact>
+            <EmptyState title="Nothing matches" compact>
               Nothing here is called "{query}". Clear the filter or try part of an id.
             </EmptyState>
           ) : group ? (
             <EmptyState
-              art="figure"
               title={`No ${group.label.toLowerCase()} yet`}
               action={
                 <span className="flex gap-2">
@@ -508,7 +507,6 @@ function Library({
             </EmptyState>
           ) : (
             <EmptyState
-              art="figure"
               title="Nothing animated yet"
               action={
                 <span className="flex gap-2">
@@ -522,7 +520,7 @@ function Library({
               }
             >
               Rig a character, prop or UI piece from layered parts, or add a sprite sheet or a 3D
-              model. Or watch a demo to see what Mosim's animation can do.
+              model. Or watch a demo to see what Daichi's animation can do.
             </EmptyState>
           )}
         </div>
@@ -628,7 +626,7 @@ function CharacterCard({
             <RigThumb id={entry.id} />
           ) : isImportedRig && projectId ? (
             <img
-              src={fileUrl(projectId, `.mosim/characters/${entry.id}/thumb.png`)}
+              src={fileUrl(projectId, `.daichi/characters/${entry.id}/thumb.png`)}
               alt=""
               loading="lazy"
               className="h-full w-full object-contain p-3"
@@ -923,7 +921,7 @@ function CharacterDetail({ entry }: { entry: CharacterEntry }) {
           style={bg ? { background: bg } : undefined}
         >
           {!url ? (
-            <EmptyState art="figure" title="No source file" compact>
+            <EmptyState title="No source file" compact>
               Set its sheet or model.
             </EmptyState>
           ) : is3d ? (
@@ -1370,7 +1368,7 @@ function NewCharacterDialog({
               className={cn(
                 "rounded-[var(--radius-control)] border px-2 py-1.5 text-left text-sm",
                 group === g.id
-                  ? "border-accent bg-accent/10 text-fg"
+                  ? "border-accent bg-selected text-fg"
                   : "border-line text-muted hover:border-line-2",
               )}
             >
@@ -1402,7 +1400,7 @@ function NewCharacterDialog({
                 className={cn(
                   "rounded-[var(--radius-control)] border px-2 py-1.5 text-left text-sm",
                   template === t.id
-                    ? "border-accent bg-accent/10 text-fg"
+                    ? "border-accent bg-selected text-fg"
                     : "border-line text-muted hover:border-line-2",
                 )}
               >

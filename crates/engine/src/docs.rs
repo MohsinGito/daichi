@@ -1,6 +1,6 @@
 //! The game's docs (`docs/**/*.md`).
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -23,6 +23,9 @@ pub struct DocEntry {
     pub cover: Option<String>,
     /// Its opening words, as plain text (a card without a picture shows them).
     pub intro: String,
+    /// The design board items it comes from (its `**Board:** home-screen, shop` line): its
+    /// Board view zooms in on them.
+    pub board: Vec<String>,
 }
 
 impl DocEntry {
@@ -32,6 +35,7 @@ impl DocEntry {
         Self {
             words: u32::try_from(body.split_whitespace().count()).unwrap_or(u32::MAX),
             intro: intro_of(body),
+            board: board_of(body),
             cover,
             path,
             id,
@@ -67,6 +71,20 @@ fn cover_of(path: &str, body: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
+/// The board item ids a doc's `**Board:** home-screen, shop` line names, in order (backticks
+/// around an id are dropped).
+fn board_of(body: &str) -> Vec<String> {
+    body.lines()
+        .find_map(|line| line.trim().strip_prefix("**Board:**"))
+        .map(|rest| {
+            rest.split(',')
+                .map(|id| id.trim().trim_matches('`').trim().to_owned())
+                .filter(|id| !id.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// A doc's first paragraph as plain text, at most 240 chars: headings, pictures, tables and
 /// code skipped, marks and link targets dropped.
 fn intro_of(body: &str) -> String {
@@ -78,7 +96,12 @@ fn intro_of(body: &str) -> String {
             code = !code;
             continue;
         }
-        if code || t.starts_with('#') || t.starts_with("![") || t.starts_with('|') {
+        if code
+            || t.starts_with('#')
+            || t.starts_with("![")
+            || t.starts_with('|')
+            || t.starts_with("**Board:**")
+        {
             continue;
         }
         if t.is_empty() {
@@ -158,7 +181,7 @@ pub fn with_skins(project: &Project) -> Result<Vec<DocEntry>> {
 }
 
 fn walk(project: &Project, root: &std::path::Path, out: &mut Vec<DocEntry>) {
-    for path in mosim_project::fsutil::files_under(root, |_| false) {
+    for path in daichi_project::fsutil::files_under(root, |_| false) {
         if path.extension().is_none_or(|e| e != "md") {
             continue;
         }
@@ -168,7 +191,7 @@ fn walk(project: &Project, root: &std::path::Path, out: &mut Vec<DocEntry>) {
         let Some(rel) = project.relative(&path) else {
             continue;
         };
-        let id = mosim_project::fsutil::relative_slash(root, &path)
+        let id = daichi_project::fsutil::relative_slash(root, &path)
             .unwrap_or_default()
             .trim_end_matches(".md")
             .to_owned();
@@ -230,7 +253,7 @@ pub fn save_picture(project: &Project, doc: &str, name: &str, bytes: &[u8]) -> R
         n += 1;
         free = format!("{stem}-{n}.{ext}");
     }
-    mosim_project::fsutil::write_atomic(&dir.join(&free), bytes)?;
+    daichi_project::fsutil::write_atomic(&dir.join(&free), bytes)?;
     Ok(format!("{folder}/{free}"))
 }
 
@@ -366,7 +389,7 @@ pub fn decisions(project: &Project) -> Result<Vec<Decision>> {
     if !path.is_file() {
         return Ok(Vec::new());
     }
-    Ok(parse_decisions(&mosim_project::fsutil::read_to_string(
+    Ok(parse_decisions(&daichi_project::fsutil::read_to_string(
         &path,
     )?))
 }
@@ -398,6 +421,13 @@ mod tests {
     }
 
     #[test]
+    fn a_doc_names_the_board_items_it_comes_from() {
+        let body = "# Pets\n\n**Board:** home-screen, `shop` ,\n\nPets follow you.\n";
+        assert_eq!(board_of(body), ["home-screen", "shop"]);
+        assert_eq!(board_of("# Pets\n\nNo board here."), Vec::<String>::new());
+    }
+
+    #[test]
     fn a_doc_card_shows_its_first_picture_and_opening_words() {
         let body = "# Pets\n\n> **Draft.** See [the shop](shop.md) and `pet_id`.\n\n## Rules\n\n![Shop](images/pets/shop.webp)\n";
         assert_eq!(
@@ -411,6 +441,10 @@ mod tests {
         assert_eq!(cover_of("docs/a.md", "![x](https://e.com/a.png)"), None);
         assert_eq!(intro_of(body), "Draft. See the shop and pet_id.");
         assert_eq!(
+            intro_of("**Board:** shop\n\nPets follow you."),
+            "Pets follow you."
+        );
+        assert_eq!(
             title_of(Some("name: \"Feats\""), "Intro."),
             Some("Feats".into())
         );
@@ -422,7 +456,7 @@ mod tests {
     fn pictures_go_beside_their_doc_under_free_names() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let save = |doc: &str, name: &str| save_picture(&project, doc, name, b"png");
         assert_eq!(
@@ -443,6 +477,6 @@ mod tests {
                 .is_file()
         );
         assert!(save("docs/brief.md", "notes.txt").is_err());
-        assert!(save(".mosim/x.md", "a.png").is_err());
+        assert!(save(".daichi/x.md", "a.png").is_err());
     }
 }

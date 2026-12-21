@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Curve keys (doc 19, Curves): the master layer under poses. A key is `[frame, value]` (linear to
  * the next key), `[frame, value, "step" | "smooth" | "linear"]`, or `[frame, value, in, out]` with

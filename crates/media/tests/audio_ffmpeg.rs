@@ -17,12 +17,12 @@ const CLICKS: &str =
     "aevalsrc='if(lt(mod(t\\,0.5)\\,0.02)\\,0.8*sin(2*PI*1000*t)\\,0)':s=48000:d=6";
 
 fn check(file: &Path) {
-    let info = mosim_media::audio::info(file).unwrap();
+    let info = daichi_media::audio::info(file).unwrap();
     assert_eq!(info.rate, 48_000, "{}", file.display());
-    let mut peaks = mosim_media::peaks::PeakBuilder::new();
-    let mut beats = mosim_media::beats::BeatTracker::new();
+    let mut peaks = daichi_media::peaks::PeakBuilder::new();
+    let mut beats = daichi_media::beats::BeatTracker::new();
     let started = std::time::Instant::now();
-    let out = mosim_media::audio::decode(file, |rate, ch, s| {
+    let out = daichi_media::audio::decode(file, |rate, ch, s| {
         peaks.push(rate, ch, s);
         beats.push(rate, ch, s);
     })
@@ -118,7 +118,7 @@ fn decodes_every_sound_format_studio_takes() {
         "200k",
         webm.to_str().unwrap(),
     ]) {
-        let p = mosim_media::webm::probe(std::fs::File::open(&webm).unwrap()).unwrap();
+        let p = daichi_media::webm::probe(std::fs::File::open(&webm).unwrap()).unwrap();
         assert_eq!((p.width, p.height), (640, 360));
         assert!(
             (p.duration_us - 2_000_000).abs() < 50_000,

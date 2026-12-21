@@ -1,7 +1,7 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * A game's rigged characters as its own files (doc 29): each `<id>.rig.json` Mosim made from the
+ * A game's rigged characters as its own files (doc 29): each `<id>.rig.json` Daichi made from the
  * character's sources, wherever the game keeps it. The file name is the id. Files load the first
  * time they're asked for, so a game with many characters only downloads the ones a scene uses.
  */
@@ -56,7 +56,7 @@ export class GameCharacters {
       .then((raw) => {
         const file = asShippedRig(raw);
         if (!file)
-          throw new Error(`${id}.rig.json isn't a rig Mosim made (bake it again in Mosim)`);
+          throw new Error(`${id}.rig.json isn't a rig Daichi made (bake it again in Daichi)`);
         this.loaded.set(id, file);
       })
       .finally(() => this.loading.delete(id));

@@ -6,7 +6,7 @@
  */
 export type PictureAddParams = { project: string, 
 /**
- * The work's Studio folder id (`.mosim/studio/<work>/`).
+ * The work's Studio folder id (`.daichi/studio/<work>/`).
  */
 work: string, 
 /**

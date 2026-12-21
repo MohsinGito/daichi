@@ -31,7 +31,7 @@ export function drawJob(req: ArtRequest): Job {
     section: "art",
     job: req.version > 1 ? "redraw" : "draw",
     title: `${req.version > 1 ? "Redraw" : "Draw"} ${req.title}`,
-    task: `Get art request \`${req.id}\` v${req.version} drawn: check \`${req.path}\` and its references, send it to the art agent (\`mosim art start ${req.id} --wait\`), look at every image, redraw what is off, then use it.`,
+    task: `Complete art request \`${req.id}\` v${req.version}. Read \`${req.path}\` and its references. Follow your brief to make the images in \`.daichi/art/${req.id}/results/v${req.version}/\`. Check every image, fix what is off, then use it.`,
     targets: [`art:${req.id}`, ...(req.slot.for ? [req.slot.for] : [])],
     attachments: [req.path, ...req.references],
     item: req.id,

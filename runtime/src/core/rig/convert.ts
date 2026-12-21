@@ -1,8 +1,8 @@
 /**
- * Imported rig → Mosim character (doc 19, "Import from Spine"): turns any rig the runtime can play
+ * Imported rig → Daichi character (doc 19, "Import from Spine"): turns any rig the runtime can play
  * (a Spine export read by `fromSpineJson`, or later other formats read into `RigData`) into the
  * files a rigged character keeps: `body.json`, canvas-sized `parts/*.png` and
- * `moves/<name>.move.json`. The result opens like a character made in Mosim (scene, animate,
+ * `moves/<name>.move.json`. The result opens like a character made in Daichi (scene, animate,
  * outfits) and keeps being edited there.
  *
  * - Joints sit where the rig's bones are in its setup pose; pieces are its slots, one part picture
@@ -240,7 +240,7 @@ export interface SceneFile {
 }
 
 /**
- * Converts a playable rig into a Mosim body, its part pictures, its scene and its moves. The body
+ * Converts a playable rig into a Daichi body, its part pictures, its scene and its moves. The body
  * is ready at once; `parts()` draws the pictures one at a time (with the scene's pieces and the
  * master picture), `scene` is ready once it has, and `move()` measures one move, so callers can
  * write each as it comes.
@@ -326,6 +326,7 @@ export class RigConverter {
         ...(j.parent >= 0 ? { parent: this.jointNames[j.parent] ?? "" } : {}),
         at,
         tip,
+        ...(j.color ? { color: `#${j.color.replace("#", "").slice(0, 6)}` } : {}),
       };
     });
 

@@ -126,7 +126,7 @@ function DeviceCard({
   menu,
 }: {
   device: Device;
-  /** Its entry in the project's device list, dragged into Ask Mosim. */
+  /** Its entry in the project's device list, dragged into Ask Daichi. */
   drag: string | undefined;
   on: boolean;
   onShow: () => void;
@@ -153,7 +153,7 @@ function DeviceCard({
           <span
             className={cn(
               "rounded-[3px] border-2",
-              on ? "border-accent bg-accent/15" : "border-line-2",
+              on ? "border-accent bg-selected-2" : "border-line-2",
             )}
             style={{ width: device.width * k, height: device.height * k }}
           />

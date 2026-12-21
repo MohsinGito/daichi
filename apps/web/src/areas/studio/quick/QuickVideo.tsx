@@ -47,7 +47,7 @@ const useQuickEdits = create<QuickEditsState>()(
           return { by: { ...s.by, [project]: rest } };
         }),
     }),
-    { name: "mosim.studio.quickEdits" },
+    { name: "daichi.studio.quickEdits" },
   ),
 );
 
@@ -176,12 +176,7 @@ export function QuickVideo({
     ),
   };
 
-  if (failed)
-    return (
-      <EmptyState art="film" title="This video couldn't open">
-        {failed}
-      </EmptyState>
-    );
+  if (failed) return <EmptyState title="This video couldn't open">{failed}</EmptyState>;
   if (!id) return <Skeleton lines={6} className="p-8" />;
   return (
     <Suspense fallback={<Skeleton lines={6} className="p-8" />}>

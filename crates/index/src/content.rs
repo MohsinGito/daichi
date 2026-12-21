@@ -1,6 +1,6 @@
-//! Definitions and references in content files (`.mosim/content/**/*.json`).
+//! Definitions and references in content files (`.daichi/content/**/*.json`).
 
-use mosim_project::content::{ContentFile, ContentKind};
+use daichi_project::content::{ContentFile, ContentKind};
 use serde_json::Value;
 
 use crate::facts::{FileFacts, ItemFact, RefFact, line_of_json_string};
@@ -318,7 +318,7 @@ impl Cx<'_> {
         );
         let from = format!("character:{id}");
         if dim == Some("rig") {
-            // The body lives beside character.json in `.mosim/characters/<id>/`, not in assets.
+            // The body lives beside character.json in `.daichi/characters/<id>/`, not in assets.
             self.moves(id, json);
         } else {
             self.asset_ref(&from, json.get("source"));
@@ -613,7 +613,7 @@ mod tests {
     #[test]
     fn the_games_own_files_define_the_same_items() {
         let owned = |rel: &str, text: &str| {
-            analyze_owned(&mosim_project::classify_owned(rel).unwrap(), text)
+            analyze_owned(&daichi_project::classify_owned(rel).unwrap(), text)
         };
         let shop = owned(
             "src/ui/shop.screen.json",
@@ -650,7 +650,7 @@ mod tests {
         assert_eq!(kinds, ["color", "slice"]);
     }
 
-    use mosim_project::classify_content;
+    use daichi_project::classify_content;
 
     use super::*;
 

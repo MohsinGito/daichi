@@ -1,6 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { toast } from "sonner";
-import { itemRef, MOSIM_FILE, MOSIM_LABEL, MOSIM_REF, useResolveFile } from "@/data/attach";
+import { DAICHI_FILE, DAICHI_LABEL, DAICHI_REF, itemRef, useResolveFile } from "@/data/attach";
 import { useProject } from "@/data/project";
 import {
   droppedFiles,
@@ -37,10 +37,10 @@ export interface AskBoxHandle {
 }
 
 /**
- * Mosim's one box for talking to an agent, the same everywhere (boards, a playable, Bring
- * anything, Study): words, files attached or dropped in, and items from anywhere in Mosim. Where it
+ * Daichi's one box for talking to an agent, the same everywhere (boards, a playable, Bring
+ * anything, Study): words, files attached or dropped in, and items from anywhere in Daichi. Where it
  * sits shows the user what they can ask there; `onSend` sends it where that place's work goes.
- * Ask Mosim (the dock) is the other way in, and knows where the user is on its own.
+ * Ask Daichi (the dock) is the other way in, and knows where the user is on its own.
  */
 export const AskBox = forwardRef<
   AskBoxHandle,
@@ -103,7 +103,7 @@ export const AskBox = forwardRef<
 
   /**
    * Something dropped on the bar around the text: files from the computer, or a card or a game
-   * file dragged from elsewhere in Mosim. All go in at the caret (the text takes files itself).
+   * file dragged from elsewhere in Daichi. All go in at the caret (the text takes files itself).
    */
   const drop = (e: React.DragEvent) => {
     if (e.dataTransfer.files.length > 0) {
@@ -112,14 +112,16 @@ export const AskBox = forwardRef<
       input.current?.addFiles(...droppedFiles(e.dataTransfer));
       return;
     }
-    const dragged = e.dataTransfer.getData(MOSIM_REF);
-    const rel = dragged.startsWith("file:") ? dragged.slice(5) : e.dataTransfer.getData(MOSIM_FILE);
+    const dragged = e.dataTransfer.getData(DAICHI_REF);
+    const rel = dragged.startsWith("file:")
+      ? dragged.slice(5)
+      : e.dataTransfer.getData(DAICHI_FILE);
     const item = itemRef(dragged);
     if (!rel && !item) return;
     e.preventDefault();
     e.stopPropagation();
     if (item) {
-      const label = e.dataTransfer.getData(MOSIM_LABEL) || item;
+      const label = e.dataTransfer.getData(DAICHI_LABEL) || item;
       input.current?.addMention({ ref: item, label, kind: "" });
     } else {
       const path = rel.startsWith("/") || !root ? rel : `${root.replace(/[/\\]+$/, "")}/${rel}`;
@@ -138,7 +140,7 @@ export const AskBox = forwardRef<
       )}
       onDragOver={(e) => {
         const t = e.dataTransfer.types;
-        if (t.includes("Files") || t.includes(MOSIM_REF) || t.includes(MOSIM_FILE)) {
+        if (t.includes("Files") || t.includes(DAICHI_REF) || t.includes(DAICHI_FILE)) {
           e.preventDefault();
           e.stopPropagation();
         }
@@ -186,7 +188,7 @@ export const AskBox = forwardRef<
           label="Send to the agent"
           shortcut="↵"
           tooltipSide="top"
-          className="mr-1 mb-1 size-8 shrink-0 self-end bg-iris text-white hover:bg-iris hover:text-white"
+          className="mr-1 mb-1 size-8 shrink-0 self-end bg-iris text-iris-fg shadow-[inset_0_-2px_0_var(--iris-deep)] hover:bg-iris hover:text-iris-fg"
           onClick={send}
         />
       )}

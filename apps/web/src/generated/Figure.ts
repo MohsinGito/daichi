@@ -3,6 +3,6 @@ import type { FigureHow } from "./FigureHow";
 import type { ValueFormat } from "./ValueFormat";
 
 /**
- * One figure from `.mosim/adapters/stats.ts` `figures()`.
+ * One figure from `.daichi/adapters/stats.ts` `figures()`.
  */
 export type Figure = { label: string, value: number | string, how: FigureHow, hint?: string, format?: ValueFormat, };

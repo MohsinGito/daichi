@@ -268,7 +268,7 @@ export default function PlayArea() {
         ref: "",
         label: "Actions",
         context:
-          "Play › Actions: the game's action buttons, files in `.mosim/actions/<group>/<id>.action.ts` (the mosim-test skill).",
+          "Play › Actions: the game's action buttons, files in `.daichi/actions/<group>/<id>.action.ts` (the daichi-test skill).",
         section: "play",
       });
       return;

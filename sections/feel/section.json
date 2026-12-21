@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "feel",
   "name": "Feel",
   "description": "Feedback per moment: shake, flash, squash, particles and numbers on a timeline.",
@@ -9,8 +9,8 @@
   "group": "make",
   "owns": [
     "**/*.feel.json",
-    ".mosim/content/feel/**/*.feel.json",
-    ".mosim/content/feel/textures/**"
+    ".daichi/content/feel/**/*.feel.json",
+    ".daichi/content/feel/textures/**"
   ],
   "direction": ["feel", "look"],
   "jobs": {

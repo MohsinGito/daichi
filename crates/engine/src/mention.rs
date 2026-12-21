@@ -4,8 +4,8 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use mosim_index::{Index, Item};
-use mosim_project::{ContentRef, Project};
+use daichi_index::{Index, Item};
+use daichi_project::{ContentRef, Project};
 use serde_json::Value;
 
 use crate::error::Result;
@@ -26,7 +26,7 @@ pub fn split(entry: &str) -> (Option<&str>, &str) {
     }
 }
 
-/// The `@kind:id` refs in a message typed at an agent's prompt (dropped there from Mosim, where a
+/// The `@kind:id` refs in a message typed at an agent's prompt (dropped there from Daichi, where a
 /// space in a ref comes as `%20`), in order, each once.
 #[must_use]
 pub fn refs_in(text: &str) -> Vec<String> {
@@ -196,11 +196,11 @@ fn asset_entry(index: &Index, path: &str) -> Result<Option<String>> {
 /// Most entries a folder lists.
 const MAX_LISTED: usize = 24;
 
-/// `.mosim/characters/<id>`, project-relative.
+/// `.daichi/characters/<id>`, project-relative.
 fn character_dir(project: &Project, id: &str) -> String {
     project
         .relative(&project.meta_dir().join("characters").join(id))
-        .unwrap_or_else(|| format!(".mosim/characters/{id}"))
+        .unwrap_or_else(|| format!(".daichi/characters/{id}"))
 }
 
 /// A folder's files and subfolders (a subfolder with how many files), sorted, at most
@@ -308,7 +308,7 @@ fn studio_details(project: &Project, kind: &str, id: &str) -> String {
 /// `part:<character>/<piece>` and `outfit:<character>/<name>` (from the character's `body.json`),
 /// `demo:<id>[/<move>]` (a demo character or one of its moves), `node:<file>#<pointer>` or
 /// `node:<code line>` (a thing in the running game, from Play's outline), `action:<id>` (a button
-/// in Play › Actions), `work:<rel>` (a Studio work, under `.mosim/studio/`).
+/// in Play › Actions), `work:<rel>` (a Studio work, under `.daichi/studio/`).
 fn studio_entry(project: &Project, raw: &str) -> Option<String> {
     let (kind, rest) = raw.split_once(':')?;
     let mut out = String::new();
@@ -414,11 +414,11 @@ fn action_entry(project: &Project, id: &str) -> String {
         .find(|a| a.id == id)
     else {
         return format!(
-            ": the action `{id}`, not found in `.mosim/actions/` (deleted or renamed)\n"
+            ": the action `{id}`, not found in `.daichi/actions/` (deleted or renamed)\n"
         );
     };
     let mut out = format!(
-        ": the action \"{}\" (Play › Actions, the mosim-test skill), file `{}`; {}",
+        ": the action \"{}\" (Play › Actions, the daichi-test skill), file `{}`; {}",
         a.name,
         a.path,
         if a.needs_game {
@@ -508,7 +508,7 @@ fn demo_entry(rest: &str) -> String {
             demo.name
         );
         let Some(dir) = dir else {
-            out.push_str("  built into Mosim; add the demo to the project to get its files\n");
+            out.push_str("  built into Daichi; add the demo to the project to get its files\n");
             return out;
         };
         let character = dir.join("character");
@@ -532,7 +532,7 @@ fn demo_entry(rest: &str) -> String {
             demo.name, demo.stats.moves, demo.about
         );
         let Some(dir) = dir else {
-            out.push_str("  built into Mosim; add the demo to the project to get its files\n");
+            out.push_str("  built into Daichi; add the demo to the project to get its files\n");
             return out;
         };
         let _ = writeln!(
@@ -545,7 +545,7 @@ fn demo_entry(rest: &str) -> String {
         if character.is_dir() {
             let _ = writeln!(
                 out,
-                "  as a Mosim character `{}/`: {}",
+                "  as a Daichi character `{}/`: {}",
                 character.display(),
                 listing(&character).join(", ")
             );
@@ -554,7 +554,7 @@ fn demo_entry(rest: &str) -> String {
     out
 }
 
-/// Something from Study, in a studied game's folder `.mosim/reference/<game>/` (and the folders
+/// Something from Study, in a studied game's folder `.daichi/reference/<game>/` (and the folders
 /// of the sources it made, its parts): the game (`study:<game>`), one section of its page
 /// (`study:<game>/<area>`, `characters` included), one list of a section or one thing on it
 /// (`study:<game>/<area>/<list>[/<n>]`: `game/verdicts/0`, `economy/blocks/2`, `loop/facts`), all
@@ -563,7 +563,7 @@ fn demo_entry(rest: &str) -> String {
 /// What the study saved about it (`study/`), and where to read more.
 fn study_entry(project: &Project, rest: &str) -> String {
     let (id, what) = rest.split_once('/').unwrap_or((rest, ""));
-    let rel = format!(".mosim/reference/{id}");
+    let rel = format!(".daichi/reference/{id}");
     let dir = project.root().join(&rel);
     // An agent-made folder has no `source.json`; Study shows it all the same.
     let Some(source) =
@@ -581,7 +581,7 @@ fn study_entry(project: &Project, rest: &str) -> String {
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
-            .map(|m| format!(".mosim/reference/{m}")),
+            .map(|m| format!(".daichi/reference/{m}")),
     );
     let saved = |file: &str| {
         dirs.iter().find_map(|d| {
@@ -600,7 +600,7 @@ fn study_entry(project: &Project, rest: &str) -> String {
             study_character(&game, name, saved("characters.json").as_ref())
         }
         Some(("table", table)) => format!(
-            ": the table `{table}` decoded from the studied game \"{game}\" (Study › See all › Tables), in `{rel}/index/tables.db` (SQLite; `mosim ref table {table} --source {id}`)\n"
+            ": the table `{table}` decoded from the studied game \"{game}\" (Study › See all › Tables), in `{rel}/index/tables.db` (SQLite; `daichi ref table {table} --source {id}`)\n"
         ),
         Some((area, list)) => study_piece(&game, area, list, saved(&format!("{area}.json"))),
     }
@@ -833,7 +833,7 @@ fn study_game(
     }
     let _ = writeln!(
         out,
-        "  what the study saved, section by section: `{rel}/study/` (`mosim ref page {}`)",
+        "  what the study saved, section by section: `{rel}/study/` (`daichi ref page {}`)",
         rel.rsplit('/').next().unwrap_or(rel)
     );
     out
@@ -971,7 +971,7 @@ fn request_entry(project: &Project, rest: &str) -> Option<String> {
     }
     let _ = writeln!(
         out,
-        "  all of it: `mosim task show {task_id} {n}`; when made: `mosim task tick {task_id} {n} --evidence \"<what you made>\"`"
+        "  all of it: `daichi task show {task_id} {n}`; when made: `daichi task tick {task_id} {n} --evidence \"<what you made>\"`"
     );
     Some(out)
 }
@@ -1024,7 +1024,7 @@ mod tests {
     fn dragged_parts_outfits_and_files_say_where_they_are() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let hero = project.meta_dir().join("characters").join("hero");
         std::fs::create_dir_all(hero.join("parts")).unwrap();
@@ -1043,19 +1043,19 @@ mod tests {
         assert_eq!(split("part:hero/head"), (None, "part:hero/head"));
         let part = studio_entry(&project, "part:hero/head").unwrap();
         assert!(
-            part.contains("`.mosim/characters/hero/body.json`"),
+            part.contains("`.daichi/characters/hero/body.json`"),
             "{part}"
         );
-        assert!(part.contains("image `.mosim/characters/hero/parts/head.png`; on joint neck"));
+        assert!(part.contains("image `.daichi/characters/hero/parts/head.png`; on joint neck"));
         let outfit = studio_entry(&project, "outfit:hero/knight").unwrap();
-        assert!(outfit.contains("head → `.mosim/characters/hero/parts/knight/head.png`"));
+        assert!(outfit.contains("head → `.daichi/characters/hero/parts/knight/head.png`"));
         assert!(
             studio_entry(&project, "part:hero/tail")
                 .unwrap()
                 .contains("not found")
         );
 
-        let actions = project.root().join(".mosim/actions/player");
+        let actions = project.root().join(".daichi/actions/player");
         std::fs::create_dir_all(&actions).unwrap();
         std::fs::write(
             actions.join("give-coins.action.ts"),
@@ -1065,21 +1065,21 @@ mod tests {
         let action = studio_entry(&project, "action:give-coins").unwrap();
         assert!(
             action.contains("\"Give coins\"")
-                && action.contains("`.mosim/actions/player/give-coins.action.ts`")
+                && action.contains("`.daichi/actions/player/give-coins.action.ts`")
                 && action.contains("runs inside the running game")
                 && action.contains("amount (number, default 1000)"),
             "{action}"
         );
 
-        let folder = studio_entry(&project, "file:.mosim/characters/hero").unwrap();
+        let folder = studio_entry(&project, "file:.daichi/characters/hero").unwrap();
         assert!(folder.contains("— body.json, parts/ (1)"), "{folder}");
         let details = studio_details(&project, "character", "hero");
-        assert!(details.contains("folder `.mosim/characters/hero/`"));
+        assert!(details.contains("folder `.daichi/characters/hero/`"));
         assert!(studio_entry(&project, "character:hero").is_none());
 
         let node = studio_entry(&project, "node:scenes/forest.scene.json#/nodes/2").unwrap();
         assert!(
-            node.contains("`.mosim/content/scenes/forest.scene.json` at `/nodes/2`"),
+            node.contains("`.daichi/content/scenes/forest.scene.json` at `/nodes/2`"),
             "{node}"
         );
         let own = studio_entry(&project, "node:/src/ui/shop.screen.json#/root").unwrap();
@@ -1095,7 +1095,7 @@ mod tests {
     fn a_dragged_game_file_says_what_it_is_and_what_uses_it() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         std::fs::create_dir_all(dir.path().join("public/assets/ui")).unwrap();
         std::fs::write(dir.path().join("public/assets/ui/gem.png"), b"x").unwrap();
@@ -1120,7 +1120,7 @@ mod tests {
     fn dragged_study_items_say_what_was_learned_and_where() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let game = project.meta_dir().join("reference").join("rocks");
         std::fs::create_dir_all(game.join("study")).unwrap();
@@ -1156,7 +1156,7 @@ mod tests {
             whole.contains("\"Rocks\"")
                 && whole.contains("Hats for rocks.")
                 && whole.contains("economy: Stars earned, gems bought.")
-                && whole.contains("`.mosim/reference/rocks/study/`"),
+                && whole.contains("`.daichi/reference/rocks/study/`"),
             "{whole}"
         );
         let area = studio_entry(&project, "study:rocks/economy").unwrap();
@@ -1170,7 +1170,7 @@ mod tests {
         // One thing on the page: where it is in its file, and what it says.
         let verdict = studio_entry(&project, "study:rocks/game/verdicts/0").unwrap();
         assert!(
-            verdict.contains("`.mosim/reference/rocks/study/game.json` (`verdicts[0]`)")
+            verdict.contains("`.daichi/reference/rocks/study/game.json` (`verdicts[0]`)")
                 && verdict.contains("Hats feel earned (does well; seen in play; shots/2.png)"),
             "{verdict}"
         );
@@ -1187,7 +1187,7 @@ mod tests {
         );
         let gaps = studio_entry(&project, "study:rocks/gaps").unwrap();
         assert!(
-            gaps.contains("economy (`.mosim/reference/rocks/study/economy.json`): Top hat time"),
+            gaps.contains("economy (`.daichi/reference/rocks/study/economy.json`): Top hat time"),
             "{gaps}"
         );
         let bring = studio_entry(&project, "study:rocks/bring").unwrap();
@@ -1198,7 +1198,7 @@ mod tests {
         assert!(pebble.contains("\"role\":\"player\""), "{pebble}");
         let table = studio_entry(&project, "study:rocks/table/TbHat").unwrap();
         assert!(
-            table.contains("`.mosim/reference/rocks/index/tables.db`"),
+            table.contains("`.daichi/reference/rocks/index/tables.db`"),
             "{table}"
         );
         assert!(
@@ -1220,7 +1220,7 @@ mod tests {
     fn a_dragged_studio_work_says_what_it_is() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let gone = studio_entry(&project, "work:shots/a.png").unwrap();
         assert!(gone.contains("not found"), "{gone}");
@@ -1230,7 +1230,7 @@ mod tests {
     fn a_spot_in_a_file_says_what_is_there() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         std::fs::write(
             dir.path().join("t.json"),

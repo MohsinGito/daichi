@@ -22,6 +22,7 @@ import {
   Rig,
   retimePose,
   sample,
+  shiftLoop,
   type Template,
   weightOf,
 } from "./index";
@@ -269,6 +270,29 @@ describe("curves in moves (A6)", () => {
     expect(r.colors?.["*"]?.[0]?.[0]).toBe(6);
     expect(r.order?.[0]?.at).toBe(13);
     expect(r.beats?.[0]?.at).toBe(6);
+  });
+
+  it("shifts a loop, wrapping keys off the end round to the start", () => {
+    const walk: MoveFile = {
+      name: "walk",
+      kind: "loop",
+      length: 20,
+      poses: [
+        { at: 0, role: "contact" },
+        { at: 10, role: "pass" },
+        { at: 20, role: "contact" },
+      ],
+      curves: { chest: { rotate: [[15, 2]] } },
+      looks: { face: [[18, "blink"]] },
+      beats: [{ at: 0, moment: "step" }],
+    };
+    const s = shiftLoop(walk, 5);
+    expect(s.poses.map((p) => p.at)).toEqual([5, 15]);
+    expect(s.curves?.chest?.rotate).toEqual([[0, 2]]);
+    expect(s.looks?.face).toEqual([[3, "blink"]]);
+    expect(s.beats?.[0]?.at).toBe(5);
+    expect(shiftLoop(walk, -5).poses.map((p) => p.at)).toEqual([5, 15]);
+    expect(shiftLoop(walk, 0)).toBe(walk);
   });
 
   it("orders tint masks with their piece", () => {

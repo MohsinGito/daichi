@@ -5,7 +5,7 @@ use super::*;
 fn project() -> (tempfile::TempDir, Project) {
     let tmp = tempfile::tempdir().expect("tempdir");
     let project =
-        mosim_project::init::init(tmp.path(), mosim_project::init::InitOptions::default())
+        daichi_project::init::init(tmp.path(), daichi_project::init::InitOptions::default())
             .expect("init");
     (tmp, project)
 }

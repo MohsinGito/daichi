@@ -54,7 +54,7 @@ rowActions?: Array<string>,
  */
 fields?: { [key in string]?: string }, 
 /**
- * `form`: a JSON Schema (inline or a project path). Default for `.mosim/content/ops/<id>.json`:
+ * `form`: a JSON Schema (inline or a project path). Default for `.daichi/content/ops/<id>.json`:
  * the `<id>.schema.json` beside it.
  */
 schema?: Record<string, unknown> | string, 

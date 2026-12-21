@@ -13,7 +13,7 @@ import { DirectionsTop } from "./Top";
 const BOARD_W = 960;
 
 /**
- * One recipe (`#/design/<direction>/<id>`), in its own Design tab: its board, the same board Mosim uses everywhere. Mosim
+ * One recipe (`#/design/<direction>/<id>`), in its own Design tab: its board, the same board Daichi uses everywhere. Daichi
  * keeps three cards on it from the recipe (Show, Steps, How it's made); the user's clips, notes
  * and answers sit around them; the field at the bottom goes to the recipe's own session. Top
  * right: its effort, and one button that builds what's missing or refreshes older moments.
@@ -26,7 +26,7 @@ export function RecipePage({ recipe }: { recipe: string }) {
   const state = direction?.recipes.find((r) => r.info.key === recipe);
   const [busy, setBusy] = useState(false);
 
-  // Opening the page puts the cards Mosim keeps on the board, when it has none.
+  // Opening the page puts the cards Daichi keeps on the board, when it has none.
   useEffect(() => {
     if (project) void rpc("recipe.open", { project, recipe }).catch(() => {});
   }, [project, recipe]);

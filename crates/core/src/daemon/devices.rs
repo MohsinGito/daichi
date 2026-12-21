@@ -16,12 +16,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mosim_build::devices::{
+use daichi_build::devices::{
     self as dev, ActionCtx, Device, DeviceAction, DeviceKind, DeviceStats, LogLevel, LogLine,
 };
-use mosim_build::platform::Reach;
-use mosim_build::toolchain::{self, Licence, Progress, ToolState, ToolStatus};
-use mosim_build::{PlatformId, Target, platform};
+use daichi_build::platform::Reach;
+use daichi_build::toolchain::{self, Licence, Progress, ToolState, ToolStatus};
+use daichi_build::{PlatformId, Target, platform};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -376,7 +376,7 @@ impl Daemon {
             .unwrap_or_else(|| format!("http://localhost:{port}/"));
         let sep = if base.contains('?') { '&' } else { '?' };
         Ok((
-            format!("{base}{sep}mosim=game&mosimLink={}", encode(&link)),
+            format!("{base}{sep}daichi=game&daichiLink={}", encode(&link)),
             port,
         ))
     }
@@ -408,7 +408,7 @@ impl Daemon {
                 .ok_or_else(|| rpc_error(RpcErrorCode::Invalid, "unknown platform"))?;
             let project = handle.as_ref().map(|h| h.project());
             let target: Option<Target> = match (&project, &params.target) {
-                (Some(p), Some(t)) => Some(mosim_build::target::load(p, t)?),
+                (Some(p), Some(t)) => Some(daichi_build::target::load(p, t)?),
                 _ => None,
             };
             let artifact = match (&project, &target) {
@@ -535,7 +535,7 @@ impl Daemon {
         _params: crate::api::Empty,
     ) -> RpcResult<Pairing> {
         let alphabet = b"abcdefghijklmnopqrstuvwxyz0123456789";
-        let name = format!("mosim-{}", dev::random(6, alphabet));
+        let name = format!("daichi-{}", dev::random(6, alphabet));
         let password = dev::random(10, alphabet);
         let text = platform::android::qr_text(&name, &password);
         let svg = dev::qr_svg(&text).ok_or_else(|| internal("could not make the QR code"))?;
@@ -901,7 +901,7 @@ impl Daemon {
             let mut done = vec!["re-checked every tool".to_owned()];
             if let (Some(h), Some(t)) = (&handle, &params.target) {
                 let project = h.project();
-                let target = mosim_build::target::load(&project, t)?;
+                let target = daichi_build::target::load(&project, t)?;
                 if let Some(p) = platform::get(target.platform) {
                     done.extend(p.repair(&project, &target)?);
                 }
@@ -998,15 +998,15 @@ impl Daemon {
             .or_else(|| project.config.run.values().next())
             .and_then(|r| r.port)
             .map(|p| format!("http://localhost:{p}"));
-        let symbols = mosim_build::run::list(&project, target_id, 3)
+        let symbols = daichi_build::run::list(&project, target_id, 3)
             .into_iter()
             .map(|r| {
-                mosim_build::run::target_builds_dir(&project, target_id)
+                daichi_build::run::target_builds_dir(&project, target_id)
                     .join(&r.id)
                     .join("symbols/sourcemaps")
             })
             .find(|p| p.is_dir());
-        let resolver = Arc::new(Mutex::new(mosim_build::logs::Resolver::new(
+        let resolver = Arc::new(Mutex::new(daichi_build::logs::Resolver::new(
             project.root(),
             symbols,
             dev_origin,
@@ -1023,7 +1023,7 @@ impl Daemon {
                     break;
                 }
             }
-            let target = mosim_build::target::load(&project, target_id).ok();
+            let target = daichi_build::target::load(&project, target_id).ok();
             let device = self.devices.find(device_id);
             let plugin = device.as_ref().and_then(|d| platform::get(d.platform));
 
@@ -1281,10 +1281,10 @@ fn from_link(log: &super::link::LinkLog) -> LogLine {
     let mut frames = log
         .stack
         .as_deref()
-        .map(mosim_build::logs::parse_frames)
+        .map(daichi_build::logs::parse_frames)
         .unwrap_or_default();
     if frames.is_empty() {
-        frames = mosim_build::logs::parse_frames(&log.message);
+        frames = daichi_build::logs::parse_frames(&log.message);
     }
     LogLine {
         seq: 0,
@@ -1300,13 +1300,13 @@ fn from_link(log: &super::link::LinkLog) -> LogLine {
 /// The newest build's APK of a target (or `build`'s).
 /// The newest build of a target that installs on `device` (or the one asked for).
 fn newest_installable(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     target: &str,
     build: Option<&str>,
     plugin: &dyn platform::Platform,
     device: &Device,
 ) -> Option<std::path::PathBuf> {
-    mosim_build::run::list(project, target, usize::MAX)
+    daichi_build::run::list(project, target, usize::MAX)
         .into_iter()
         .filter(|r| build.is_none_or(|b| r.id == b))
         .filter_map(|r| r.artifact)

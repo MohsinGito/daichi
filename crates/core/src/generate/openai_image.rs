@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use base64::Engine as _;
-use mosim_build::publish::http::{Body, Http, Request};
+use daichi_build::publish::http::{Body, Http, Request};
 use serde_json::{Value, json};
 
 use super::{Charge, GenRequest, Generated, Provider, rate, said};
@@ -41,7 +41,7 @@ fn multipart(
     fields: &[(&str, &str)],
     files: &[(&str, String, &str, Vec<u8>)],
 ) -> (String, Vec<u8>) {
-    let boundary = format!("mosim{:x}", mosim_engine::util::now_ms());
+    let boundary = format!("daichi{:x}", daichi_engine::util::now_ms());
     let mut out = Vec::new();
     for (k, v) in fields {
         let mut head = String::new();
@@ -65,11 +65,11 @@ fn multipart(
 
 /// `OpenAI`'s mask has the opposite sense: see-through is what changes. Ours is opaque = change.
 fn flip_mask(bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let mut m = mosim_engine::rig::png::decode(bytes).map_err(|e| e.to_string())?;
+    let mut m = daichi_engine::rig::png::decode(bytes).map_err(|e| e.to_string())?;
     for p in m.data.chunks_exact_mut(4) {
         p[3] = 255 - p[3];
     }
-    mosim_engine::rig::png::encode(&m).map_err(|e| e.to_string())
+    daichi_engine::rig::png::encode(&m).map_err(|e| e.to_string())
 }
 
 impl Provider for OpenAiImage {
@@ -195,7 +195,7 @@ impl Provider for OpenAiImage {
 
 #[cfg(test)]
 mod tests {
-    use mosim_build::publish::http::Recorded;
+    use daichi_build::publish::http::Recorded;
 
     use super::*;
 
@@ -231,12 +231,12 @@ mod tests {
     #[test]
     fn edits_send_the_picture_and_a_flipped_mask() {
         let dir = tempfile::tempdir().unwrap();
-        let pic = mosim_engine::rig::png::Bitmap::blank(2, 1);
+        let pic = daichi_engine::rig::png::Bitmap::blank(2, 1);
         let mut mask = pic.clone();
         mask.data[3] = 255; // first pixel: change
         let (ip, mp) = (dir.path().join("in.png"), dir.path().join("mask.png"));
-        std::fs::write(&ip, mosim_engine::rig::png::encode(&pic).unwrap()).unwrap();
-        std::fs::write(&mp, mosim_engine::rig::png::encode(&mask).unwrap()).unwrap();
+        std::fs::write(&ip, daichi_engine::rig::png::encode(&pic).unwrap()).unwrap();
+        std::fs::write(&mp, daichi_engine::rig::png::encode(&mask).unwrap()).unwrap();
         let http = Recorded::new();
         let png = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\nxx");
         http.on(
@@ -268,7 +268,7 @@ mod tests {
             .windows(8)
             .rposition(|w| w == b"\x89PNG\r\n\x1a\n")
             .unwrap();
-        let m = mosim_engine::rig::png::decode(&body[start..]).unwrap();
+        let m = daichi_engine::rig::png::decode(&body[start..]).unwrap();
         assert_eq!((m.data[3], m.data[7]), (0, 255));
     }
 }

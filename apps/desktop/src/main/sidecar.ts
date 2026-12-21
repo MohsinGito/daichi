@@ -1,7 +1,8 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 import path from "node:path";
+import { promisify } from "node:util";
 import { app } from "electron";
 
 export interface CoreSidecar {
@@ -14,13 +15,14 @@ export interface CoreSidecar {
 
 const HOST = "127.0.0.1";
 
-/** Spawns the Rust core (`mosim serve`) on a free loopback port and waits until it is healthy. */
+/** Spawns the Rust core (`daichi serve`) on a free loopback port and waits until it is healthy. */
 export async function startCore(): Promise<CoreSidecar> {
   const port = await findFreePort();
   const binary = coreBinaryPath();
   const url = `http://${HOST}:${port}`;
   // Other local processes can reach the loopback port; the token keeps them out.
   const token = randomBytes(24).toString("base64url");
+  const PATH = await shellPath();
 
   console.log(`[core] starting ${binary} on ${url}`);
   const child: ChildProcess = spawn(
@@ -30,7 +32,7 @@ export async function startCore(): Promise<CoreSidecar> {
     {
       stdio: ["pipe", "inherit", "inherit"],
       windowsHide: true,
-      env: { ...process.env, MOSIM_TOKEN: token },
+      env: { ...process.env, PATH, DAICHI_TOKEN: token },
     },
   );
 
@@ -48,11 +50,35 @@ export async function startCore(): Promise<CoreSidecar> {
   };
 }
 
+/**
+ * The user's own `PATH`, as their terminal has it. An app opened from the Dock gets a short one
+ * (no Homebrew, Bun, nvm…), so the core and everything it starts couldn't find Node or Bun.
+ */
+async function shellPath(): Promise<string | undefined> {
+  const current = process.env.PATH;
+  if (process.platform === "win32") return current;
+  try {
+    const { stdout } = await promisify(execFile)(
+      process.env.SHELL || "/bin/zsh",
+      ["-ilc", 'printf "\\n@PATH@%s@PATH@" "$PATH"'],
+      { timeout: 5000 },
+    );
+    const login = /@PATH@(.*)@PATH@/.exec(stdout)?.[1];
+    if (!login) return current;
+    const parts = login.split(":");
+    for (const p of current?.split(":") ?? []) if (p && !parts.includes(p)) parts.push(p);
+    return parts.join(":");
+  } catch (err) {
+    console.error("[core] couldn't read the login shell's PATH:", err);
+    return current;
+  }
+}
+
 function coreBinaryPath(): string {
-  const exe = process.platform === "win32" ? "mosim.exe" : "mosim";
+  const exe = process.platform === "win32" ? "daichi.exe" : "daichi";
   if (app.isPackaged) return path.join(process.resourcesPath, "bin", exe);
-  // Dev: the debug build from `cargo build -p mosim-cli` (run by `npm run dev`).
-  return process.env.MOSIM_CORE_BIN ?? path.resolve(app.getAppPath(), "../../target/debug", exe);
+  // Dev: the debug build from `cargo build -p daichi-cli` (run by `npm run dev`).
+  return process.env.DAICHI_CORE_BIN ?? path.resolve(app.getAppPath(), "../../target/debug", exe);
 }
 
 function findFreePort(): Promise<number> {

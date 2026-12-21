@@ -1,13 +1,13 @@
 # Rigging with the rig kit
 
-The plan format for `mosim rig`, and the art agent requests that worked.
+The plan format for `daichi rig` and the image prompts that worked.
 
 ## The commands
 
-`mosim rig regions` numbers the master's regions; `cut` cuts the plan's pieces along its lines; `spikes` finds
+`daichi rig regions` numbers the master's regions; `cut` cuts the plan's pieces along its lines; `spikes` finds
 the points of a cut piece (mane, crest) as strokes for the plan; `compose` stacks every piece into the
 character; `build` writes joints, meshes and foot handles from the plan (moves are move files, written after). Its pictures are the
-newest ones: the Pose tab's pieces as they are now (the scene stays), unless `cut`/`compose` made pieces after
+newest ones: the layers as they are now (the scene stays), unless `cut`/`compose` made pieces after
 it. The body starts over from the plan: added looks stay, other body.json edits (weights, handles) go; `film` renders every frame of a move; `audit` makes close-ups
 that follow each part; `compare` picks the closer of two tries; `inventory` shows what moves in a reference move.
 
@@ -43,10 +43,10 @@ that follow each part; `compare` picks the closer of two tries; `inventory` show
 }
 ```
 
-**Pieces.** Guides for the cut: `regions` (numbers from `mosim rig regions`), `strokes` (polylines along the piece,
+**Pieces.** Guides for the cut: `regions` (numbers from `daichi rig regions`), `strokes` (polylines along the piece,
 the best guide for long things), `seeds` (points inside). A piece with `"from": "drawn"` is not cut: its
 guides, `outline` or `box` only tell the tools where it shows. `build` takes its picture from the scene (the
-skill's "Parts from the art agent"); `compose`, stacking it with cut pieces, takes `rig/drawn/<piece>.png`, a
+skill's "Painting parts"). `compose`, stacking it with cut pieces, takes `rig/drawn/<piece>.png`, a
 picture the size of the master with the piece in its place. `covers` lets one drawn piece stand for several cut
 ones (a leg with its paw). `base: true` marks a whole-frame edit (the body with its moving parts removed): never
 recoloured. Cut options per piece: `hide` (how far its hidden part reaches, px), `free` (no shape limit on it), `hull` + `root_sweep` (small hard pieces: the hidden
@@ -69,6 +69,9 @@ It is free: keyed legs play as keyed, and a pose that wants the foot planted say
 `origin` (the feet) defaults to the middle of the art's lowest pixels, so set it for a floating or long-tailed
 character (the spot under its body where the game stands it); `mesh_step` (px between mesh points, 26) and
 `falloff` (px, smaller is stiffer between joints) shape the meshes.
+In `body.json` a joint's `color` (`#rrggbb`) is its bone's colour on the editor's canvas (new joints take their
+parent's); the game never draws it. A piece's `meshOf` (another piece's name, in place of its `mesh`) bends it
+with that piece's mesh and weights, only the picture differing: the same arm in another outfit.
 
 **Piece joints.** `joints` lists joint or chain names (a chain name means all its joints). A split half
 (`<piece>_back`) uses its piece's joints.
@@ -78,7 +81,8 @@ character (the spot under its body where the game stands it); `mesh_step` (px be
 These are for cutting a new painting into a rig. A new look on a rig that already exists doesn't need them: see
 the skill's "New look on an existing rig".
 
-Attach `master.png` to a request with `mosim art new … --ref` and say in words which parts you need.
+Use `master.png` as a reference and say which parts you need. For a separate art agent attach it with
+`daichi art new … --ref`.
 
 **All the parts on one sheet** (the master attached; this made the cleanest joints):
 
@@ -98,7 +102,7 @@ A first try may come back with blurry or fringed open ends; a redraw that names 
 > face, jewellery, …] exactly as they are. Transparent background (real alpha, no green or other backdrop). Make
 > two independent tries.
 
-`mosim rig compare` picks the closer try; it goes in `rig/drawn/body.png` at the master's size.
+`daichi rig compare` picks the closer try; it goes in `rig/drawn/body.png` at the master's size.
 
 **Hidden part of a cut piece**: the piece on white with its hidden part in bright green, "paint only the green as
 the plain continuation of this piece's own surface; never another body part; no outlines inside the green". Use

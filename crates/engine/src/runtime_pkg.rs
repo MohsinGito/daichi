@@ -1,13 +1,13 @@
-//! The game player in the game (doc 04, doc 19 "Use in game"): `@mosim/runtime` copied into
-//! `.mosim/runtime/`, so baked rigs and the rest of `.mosim/content/` have code that plays them.
-//! Mosim writes the copy (and keeps it current when it bakes); the game depends on it with
-//! `"@mosim/runtime": "file:.mosim/runtime"`, which the agent adds. The copy is committed with the
-//! game, so builds on other machines need nothing from Mosim.
+//! The game player in the game (doc 04, doc 19 "Use in game"): `@daichi/runtime` copied into
+//! `.daichi/runtime/`, so baked rigs and the rest of `.daichi/content/` have code that plays them.
+//! Daichi writes the copy (and keeps it current when it bakes); the game depends on it with
+//! `"@daichi/runtime": "file:.daichi/runtime"`, which the agent adds. The copy is committed with the
+//! game, so builds on other machines need nothing from Daichi.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -17,30 +17,30 @@ use crate::error::Result;
 include!(concat!(env!("OUT_DIR"), "/runtime.rs"));
 
 /// The package name games import.
-pub const PACKAGE: &str = "@mosim/runtime";
+pub const PACKAGE: &str = "@daichi/runtime";
 /// The dependency line's value in the game's `package.json`.
-pub const SPEC: &str = "file:.mosim/runtime";
+pub const SPEC: &str = "file:.daichi/runtime";
 /// Written beside the copy: the [`RUNTIME_HASH`] it was made from.
-const STAMP: &str = ".mosim-stamp";
-/// The Vite plugin bundled to JS (`npm run build:lint -w @mosim/runtime`): `vite.config.ts` runs
+const STAMP: &str = ".daichi-stamp";
+/// The Vite plugin bundled to JS (`npm run build:lint -w @daichi/runtime`): `vite.config.ts` runs
 /// under Node, which can't load the plugin's TS sources from a dependency.
 const VITE_JS: &str = include_str!("runtime-vite.js");
 /// The bundle's types: the plugin's own source, which the copy carries.
 const VITE_DTS: &str =
     "export * from \"./src/vite/index\";\nexport { default } from \"./src/vite/index\";\n";
 
-const README: &str = "# @mosim/runtime\n\nMosim's game player: it loads `.mosim/content/` (UI, \
-actors, scenes, feel, sound, baked characters) into the game. Mosim writes this folder and \
+const README: &str = "# @daichi/runtime\n\nDaichi's game player: it loads `.daichi/content/` (UI, \
+actors, scenes, feel, sound, baked characters) into the game. Daichi writes this folder and \
 replaces it when it updates; don't edit it. The game depends on it with \
-`\"@mosim/runtime\": \"file:.mosim/runtime\"`.\n";
+`\"@daichi/runtime\": \"file:.daichi/runtime\"`.\n";
 
 /// Where the copy lives, and whether it is there, current, and used by the game.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RuntimeState {
-    /// Project-relative folder (`.mosim/runtime`).
+    /// Project-relative folder (`.daichi/runtime`).
     pub path: String,
     pub copied: bool,
-    /// The copy matches this Mosim's player.
+    /// The copy matches this Daichi's player.
     pub current: bool,
     /// The game's `package.json` depends on [`PACKAGE`].
     pub wired: bool,
@@ -86,7 +86,7 @@ pub fn state(project: &Project) -> RuntimeState {
 }
 
 /// The installed package when the package manager copied it into `node_modules` instead of
-/// linking to `.mosim/runtime`: the game loads this one, so it is kept current too.
+/// linking to `.daichi/runtime`: the game loads this one, so it is kept current too.
 fn installed(root: &Path) -> Option<PathBuf> {
     let path = root.join("node_modules").join(PACKAGE);
     let meta = std::fs::symlink_metadata(&path).ok()?;
@@ -136,9 +136,9 @@ pub fn write(project: &Project) -> Result<RuntimeState> {
 /// half of it.
 fn write_to(target: &Path) -> Result<()> {
     let target = target.to_path_buf();
-    // Its own name per process, so another Mosim (the CLI) writing at once can't remove it.
-    let tmp = target.with_extension(format!("mosim-tmp-{}", std::process::id()));
-    let io = |p: &Path, e| mosim_project::Error::io(p, e);
+    // Its own name per process, so another Daichi (the CLI) writing at once can't remove it.
+    let tmp = target.with_extension(format!("daichi-tmp-{}", std::process::id()));
+    let io = |p: &Path, e| daichi_project::Error::io(p, e);
     if tmp.exists() {
         std::fs::remove_dir_all(&tmp).map_err(|e| io(&tmp, e))?;
     }
@@ -165,7 +165,7 @@ fn write_to(target: &Path) -> Result<()> {
     Ok(())
 }
 
-/// The package's manifest without what only Mosim's repo uses (scripts, dev dependencies), its
+/// The package's manifest without what only Daichi's repo uses (scripts, dev dependencies), its
 /// Vite plugin pointed at the JS bundle and its types.
 fn package_json(text: &str) -> String {
     let Ok(mut pkg) = serde_json::from_str::<Value>(text) else {
@@ -197,24 +197,24 @@ fn stamp() -> String {
 
 // --- The dev link (doc 29) ----------------------------------------------------------------------
 
-/// Mosim's own Vite config for a game's dev server: the game's config plus the dev link. Only
-/// Mosim uses it; the game never imports it, so removing `.mosim/` changes nothing for the game.
-const LINK_CONFIG: &str = r#"// Written by Mosim (doc 29). Mosim starts the game's dev server with this file: the game's own
-// Vite config plus Mosim's dev link. The game never imports it; without .mosim/ the game runs the same.
+/// Daichi's own Vite config for a game's dev server: the game's config plus the dev link. Only
+/// Daichi uses it; the game never imports it, so removing `.daichi/` changes nothing for the game.
+const LINK_CONFIG: &str = r#"// Written by Daichi (doc 29). Daichi starts the game's dev server with this file: the game's own
+// Vite config plus Daichi's dev link. The game never imports it; without .daichi/ the game runs the same.
 import { loadConfigFromFile, mergeConfig } from "vite";
-import { mosimLink } from "./runtime/vite.js";
+import { daichiLink } from "./runtime/vite.js";
 
 export default async (env) => {
   const root = process.cwd();
-  const game = await loadConfigFromFile(env, process.env.MOSIM_GAME_VITE_CONFIG || undefined, root);
-  return mergeConfig(game?.config ?? {}, { plugins: [mosimLink({ root })] });
+  const game = await loadConfigFromFile(env, process.env.DAICHI_GAME_VITE_CONFIG || undefined, root);
+  return mergeConfig(game?.config ?? {}, { plugins: [daichiLink({ root })] });
 };
 "#;
 
 /// The env var naming the game's own Vite config when its dev script passes `--config`.
-pub const GAME_CONFIG_ENV: &str = "MOSIM_GAME_VITE_CONFIG";
+pub const GAME_CONFIG_ENV: &str = "DAICHI_GAME_VITE_CONFIG";
 
-/// `.mosim/local/link/`: the link's runtime copy and Vite config (per machine, never shipped).
+/// `.daichi/local/link/`: the link's runtime copy and Vite config (per machine, never shipped).
 #[must_use]
 pub fn link_dir(project: &Project) -> PathBuf {
     project.local_dir().join("link")
@@ -228,19 +228,19 @@ pub fn ensure_link(project: &Project) -> Result<String> {
     let runtime = dir.join("runtime");
     let current = std::fs::read_to_string(runtime.join(STAMP)).is_ok_and(|s| s.trim() == stamp());
     if !current {
-        std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+        std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
         write_to(&runtime)?;
     }
     let config = dir.join("vite.config.mjs");
     if std::fs::read_to_string(&config).ok().as_deref() != Some(LINK_CONFIG) {
-        std::fs::write(&config, LINK_CONFIG).map_err(|e| mosim_project::Error::io(&config, e))?;
+        std::fs::write(&config, LINK_CONFIG).map_err(|e| daichi_project::Error::io(&config, e))?;
     }
     Ok(project
         .relative(&config)
         .unwrap_or_else(|| config.display().to_string()))
 }
 
-/// How Mosim starts a plain game's dev server with the link: Vite run directly with Mosim's
+/// How Daichi starts a plain game's dev server with the link: Vite run directly with Daichi's
 /// config, the game's own script arguments kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DevCommand {
@@ -309,7 +309,7 @@ pub fn dev_command(project: &Project, cmd: &str, config: &str) -> Option<DevComm
 }
 
 /// A linked Vite command pinned to `port`: the script's own port flags give way, and
-/// `--strictPort` makes Vite fail rather than quietly take another port Mosim doesn't know.
+/// `--strictPort` makes Vite fail rather than quietly take another port Daichi doesn't know.
 #[must_use]
 pub fn on_port(cmd: &str, port: u16) -> String {
     let mut out = Vec::new();
@@ -355,7 +355,7 @@ pub fn findings(project: &Project) -> Vec<Issue> {
         return vec![issue(
             "runtime.missing",
             format!(
-                "the game has baked characters but no player for them: run `mosim runtime add`, \
+                "the game has baked characters but no player for them: run `daichi runtime add`, \
                  then depend on `\"{PACKAGE}\": \"{SPEC}\"`"
             ),
         )];
@@ -380,7 +380,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -401,7 +401,7 @@ mod tests {
         assert!(root.join("vite.js").is_file() && root.join("vite.d.ts").is_file());
         assert!(root.join("src/vite/index.ts").is_file());
 
-        // A stale copy is replaced whole; files Mosim no longer ships go.
+        // A stale copy is replaced whole; files Daichi no longer ships go.
         std::fs::write(root.join(STAMP), "old").unwrap();
         std::fs::write(root.join("src/gone.ts"), "").unwrap();
         assert!(!state(&project).current);
@@ -414,14 +414,14 @@ mod tests {
         let (_dir, project) = project();
         let root = project.root();
         let config = ensure_link(&project).unwrap();
-        assert_eq!(config, ".mosim/local/link/vite.config.mjs");
+        assert_eq!(config, ".daichi/local/link/vite.config.mjs");
         let link = link_dir(&project);
         assert!(link.join("runtime/vite.js").is_file());
         assert!(link.join("runtime/src/link/client.ts").is_file());
         assert!(
             std::fs::read_to_string(link.join("vite.config.mjs"))
                 .unwrap()
-                .contains("mosimLink")
+                .contains("daichiLink")
         );
 
         // Without Vite installed (here or above) the command runs as written.
@@ -443,12 +443,12 @@ mod tests {
         let dev = cmd("npm run dev -- --strictPort").unwrap();
         assert_eq!(
             dev.cmd,
-            "vite --port 5173 --host --strictPort --config .mosim/local/link/vite.config.mjs"
+            "vite --port 5173 --host --strictPort --config .daichi/local/link/vite.config.mjs"
         );
         assert_eq!(dev.game_config, None);
         assert_eq!(dev.bin, root.join("node_modules/.bin"));
         let alt = cmd("bun run alt").unwrap();
-        assert_eq!(alt.cmd, "vite --config .mosim/local/link/vite.config.mjs");
+        assert_eq!(alt.cmd, "vite --config .daichi/local/link/vite.config.mjs");
         assert_eq!(alt.game_config.as_deref(), Some("vite.dev.ts"));
         assert_eq!(
             cmd("pnpm dev").unwrap().cmd,
@@ -456,7 +456,7 @@ mod tests {
         );
         assert_eq!(
             cmd("npx vite --port 3000").unwrap().cmd,
-            "vite --port 3000 --config .mosim/local/link/vite.config.mjs"
+            "vite --port 3000 --config .daichi/local/link/vite.config.mjs"
         );
         assert_eq!(cmd("npm run both"), None);
         assert_eq!(cmd("npm start"), None);

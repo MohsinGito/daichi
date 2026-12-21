@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/slices.json",
-  "title": "Mosim 9-slices",
-  "description": "mosim/kit/slices.json: 9-slice insets per panel or button image, keyed by slice id.",
+  "$id": "https://daichi.dev/schema/slices.json",
+  "title": "Daichi 9-slices",
+  "description": "daichi/kit/slices.json: 9-slice insets per panel or button image, keyed by slice id.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" }

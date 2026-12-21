@@ -4,7 +4,7 @@ import type { Identity } from "./Identity";
 import type { PlatformId } from "./PlatformId";
 
 /**
- * One thing Mosim can build. Unknown keys are kept, so saving never drops an agent's fields.
+ * One thing Daichi can build. Unknown keys are kept, so saving never drops an agent's fields.
  */
 export type Target = { id: string, platform: PlatformId, 
 /**

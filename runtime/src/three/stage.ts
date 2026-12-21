@@ -1,5 +1,5 @@
 /**
- * Stage modes for Three games (`?mosim=layout|actor|scene`, doc 04): Mosim's UI tab and Scene
+ * Stage modes for Three games (`?daichi=layout|actor|scene`, doc 04): Daichi's UI tab and Scene
  * view see one piece of content on its own. The stage has its own `THREE.Scene` and camera and
  * draws them itself; the game keeps running underneath but isn't drawn (its `renderer.render`
  * calls are ignored) and gets a zero `update` delta.
@@ -18,7 +18,7 @@ import {
 import type { JsonObject } from "../core/json";
 import { obj } from "../core/json";
 import type { DomLayout } from "../dom/ui";
-import type { MosimThree } from "./game";
+import type { DaichiThree } from "./game";
 import type { RendererLike } from "./util";
 import type { SceneHandle } from "./world";
 
@@ -48,7 +48,7 @@ export function ensureLight(scene: Scene): void {
   const sun = new DirectionalLight(0xffffff, 1.8);
   sun.position.set(3, 6, 4);
   for (const l of [sky, sun]) {
-    l.userData.mosimHelper = true;
+    l.userData.daichiHelper = true;
     scene.add(l);
   }
 }
@@ -64,7 +64,7 @@ export class Stage {
   private render: (scene: Object3D, camera: Camera) => unknown;
 
   constructor(
-    private readonly m: MosimThree,
+    private readonly m: DaichiThree,
     renderer: RendererLike | undefined,
   ) {
     this.scene.background = new Color(0x1b1d24);
@@ -112,7 +112,7 @@ export class Stage {
       m.loop.pause();
     }
     // Thumbnail captures shoot once the stage is built and its files have loaded.
-    (globalThis as { __mosimStage?: string }).__mosimStage = "built";
+    (globalThis as { __daichiStage?: string }).__daichiStage = "built";
   }
 
   reframe(): void {

@@ -81,7 +81,7 @@ export function modelUrl(content: Content, path: string): string {
 export function dispose(root: Object3D): void {
   root.traverse((o) => {
     const m = o as Object3D & { geometry?: { dispose(): void }; material?: Material | Material[] };
-    if (o.userData.mosimShared) return;
+    if (o.userData.daichiShared) return;
     m.geometry?.dispose();
     const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
     for (const mat of mats) mat.dispose();

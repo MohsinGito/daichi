@@ -1,4 +1,4 @@
-import type { Json } from "@mosim/runtime";
+import type { Json } from "@daichi/runtime";
 import { type ReactNode, useRef, useState } from "react";
 import { dragRef } from "@/data/attach";
 import type { ConfigFile } from "@/generated/ConfigFile";

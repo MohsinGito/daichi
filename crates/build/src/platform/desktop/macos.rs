@@ -1,7 +1,7 @@
 //! macOS signing and notarization (doc 16, Platforms › macOS): the certificate the app is
 //! signed with (a Developer ID for everyone, Apple Development for this Mac and the team's), and
 //! notarization with `notarytool` then stapling. Credentials stay in the keychain: notarization
-//! uses a `notarytool` keychain profile the user stores once, so Mosim never holds a password.
+//! uses a `notarytool` keychain profile the user stores once, so Daichi never holds a password.
 
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -14,7 +14,7 @@ use crate::target::Target;
 use crate::{Error, toolchain};
 
 /// The `notarytool` keychain profile the doctor suggests creating.
-pub const NOTARY_PROFILE: &str = "mosim-notary";
+pub const NOTARY_PROFILE: &str = "daichi-notary";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CertKind {

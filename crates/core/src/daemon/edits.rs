@@ -11,12 +11,12 @@
 //! written as usual, but each file keeps the state it had at the last Save. Save forgets those
 //! states; Reset puts them back (`drafts.rs`).
 
-use mosim_engine::util::now_ms;
+use daichi_engine::util::now_ms;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::Mutex;
 
-use mosim_project::{ContentPaths, fsutil};
+use daichi_project::{ContentPaths, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -86,7 +86,7 @@ struct Step {
     file: String,
     body: Body,
     label: String,
-    /// `user` (a hand edit in Mosim), `agent` (a running session wrote the file) or `disk`
+    /// `user` (a hand edit in Daichi), `agent` (a running session wrote the file) or `disk`
     /// (anything else: a text editor, git).
     source: &'static str,
     at: u64,
@@ -99,11 +99,11 @@ struct FileDoc {
     value: Value,
     /// Changed in memory, not yet written.
     dirty: bool,
-    /// The text Mosim last wrote, so the watcher can tell its own writes apart.
+    /// The text Daichi last wrote, so the watcher can tell its own writes apart.
     written: Option<String>,
 }
 
-/// A file with unsaved Play edits: how it was at the last Save and how Mosim last left it.
+/// A file with unsaved Play edits: how it was at the last Save and how Daichi last left it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Draft {
@@ -140,8 +140,8 @@ struct Inner {
     docs: HashMap<String, FileDoc>,
     /// Files with unsaved Play edits.
     drafts: BTreeMap<String, Draft>,
-    /// Game code files Mosim follows (it edited them, or they hold hand-set values): their last
-    /// known text, so an outside change becomes an undo step and Mosim's own writes are ignored.
+    /// Game code files Daichi follows (it edited them, or they hold hand-set values): their last
+    /// known text, so an outside change becomes an undo step and Daichi's own writes are ignored.
     code: HashMap<String, String>,
     undo: Vec<Step>,
     redo: Vec<Step>,
@@ -160,7 +160,7 @@ pub struct EditEntry {
     /// `content` or `code`.
     pub kind: String,
     pub label: String,
-    /// `user` (a hand edit in Mosim), `agent` (a running session) or `disk` (another editor).
+    /// `user` (a hand edit in Daichi), `agent` (a running session) or `disk` (another editor).
     pub source: String,
     #[ts(type = "number")]
     pub at: u64,
@@ -195,12 +195,12 @@ pub struct Edits {
     inner: Mutex<Inner>,
 }
 
-/// Content files Mosim edits: JSON under the content folder (not schemas), and the game's own
+/// Content files Daichi edits: JSON under the content folder (not schemas), and the game's own
 /// content files, named by their `/`-led path from the game's root (doc 30).
 #[must_use]
 pub fn is_editable(file: &str) -> bool {
     if let Some(rel) = file.strip_prefix('/') {
-        return mosim_project::classify_owned(rel).is_some()
+        return daichi_project::classify_owned(rel).is_some()
             && fsutil::join_inside(Path::new("/"), rel).is_ok();
     }
     let path = Path::new(file);
@@ -291,7 +291,7 @@ impl Edits {
         Ok(after)
     }
 
-    /// Records a hand edit Mosim wrote into a game code file (doc 25). Edits with the same
+    /// Records a hand edit Daichi wrote into a game code file (doc 25). Edits with the same
     /// `group` as the newest step (arrow-key nudges) extend it.
     pub fn record_code(
         &self,
@@ -412,7 +412,7 @@ impl Edits {
             .or_insert_with(|| text.to_owned());
     }
 
-    /// Whether `text` is what Mosim itself last wrote to this file (content, relative to the
+    /// Whether `text` is what Daichi itself last wrote to this file (content, relative to the
     /// content folder, or code, relative to the root): its own write, not an outside change.
     #[must_use]
     pub fn is_own(&self, file: &str, text: &str) -> bool {
@@ -440,7 +440,7 @@ impl Edits {
         self.lock().docs.get(file).is_some_and(|d| d.dirty)
     }
 
-    /// A followed code file changed on disk. Mosim's own writes are ignored; anything else (an
+    /// A followed code file changed on disk. Daichi's own writes are ignored; anything else (an
     /// agent, an editor) becomes an undo step, so the hand edit it replaced stays in the
     /// history. Returns whether the history changed.
     pub fn observe_code(&self, file: &str, text: Option<&str>, source: &'static str) -> bool {
@@ -617,7 +617,7 @@ impl Edits {
         inner.error = error;
     }
 
-    /// A content file changed on disk. Mosim's own writes are ignored; anything else (an agent,
+    /// A content file changed on disk. Daichi's own writes are ignored; anything else (an agent,
     /// a text editor) becomes an undo step. Returns whether the history changed.
     pub fn observe_disk(&self, file: &str, text: Option<&str>, source: &'static str) -> bool {
         let mut inner = self.lock();
@@ -637,7 +637,7 @@ impl Edits {
         };
         let doc = inner.docs.entry(file.to_owned()).or_default();
         if doc.dirty {
-            // Unsaved Mosim edits win; the next save overwrites the outside change.
+            // Unsaved Daichi edits win; the next save overwrites the outside change.
             return false;
         }
         let before = std::mem::replace(&mut doc.value, after.clone());
@@ -697,7 +697,7 @@ fn outside_label(source: &str) -> &'static str {
     if source == "agent" {
         "Changed by the agent"
     } else {
-        "Changed outside Mosim"
+        "Changed outside Daichi"
     }
 }
 
@@ -727,7 +727,7 @@ fn load<'a>(
         let path = paths.file(file).map_err(|e| e.to_string())?;
         // A content file that doesn't exist yet starts empty, so the first patch creates it
         // (a new feel file, the first audio event).
-        let value: Value = if !path.exists() && mosim_project::classify_file(file).is_some() {
+        let value: Value = if !path.exists() && daichi_project::classify_file(file).is_some() {
             Value::Object(serde_json::Map::new())
         } else {
             fsutil::read_json(&path).map_err(|e| e.to_string())?

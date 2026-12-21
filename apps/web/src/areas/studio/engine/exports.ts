@@ -117,7 +117,7 @@ export async function startExports(
 const taken = new Set<string>();
 
 /**
- * Renders the exports an agent asked for (`mosim video export`): they wait in the core until a
+ * Renders the exports an agent asked for (`daichi video export`): they wait in the core until a
  * window takes them, as if the user had pressed Export.
  */
 export function takeAgentJobs(project: string, jobs: readonly ExportJob[]) {
@@ -240,7 +240,7 @@ export class ExportPreviewer {
 }
 
 // The benchmark and tests drive exports through this.
-(globalThis as { __mosimExport?: unknown }).__mosimExport = {
+(globalThis as { __daichiExport?: unknown }).__daichiExport = {
   ExportPreviewer,
   exportInput,
   startExports,

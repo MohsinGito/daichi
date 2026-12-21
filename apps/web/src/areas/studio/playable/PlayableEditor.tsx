@@ -73,14 +73,14 @@ import {
 /*
  * The playable editor (plan `studio-content`, Phase 6). A playable is a small copy of a slice of
  * the game; the middle is the real packed playable, live. Settings change at once in the live
- * view (sent to its `mosimPlayable` helper) and are saved to `playable.json`; code changes need
+ * view (sent to its `daichiPlayable` helper) and are saved to `playable.json`; code changes need
  * a pack, which also makes one file per network, measured and checked against its rules.
  */
 
 type Side = "step" | "picked" | "ad";
 
 /** A playable's settings file, where its steps, things and settings are. */
-const docFile = (id: string) => `.mosim/studio/${id}/playable.json`;
+const docFile = (id: string) => `.daichi/studio/${id}/playable.json`;
 
 export default function PlayableEditor({
   project,
@@ -129,15 +129,15 @@ export default function PlayableEditor({
   }, [live]);
 
   const post = useCallback((msg: Record<string, unknown>) => {
-    frame.current?.contentWindow?.postMessage({ mosim: "studio", ...msg }, "*");
+    frame.current?.contentWindow?.postMessage({ daichi: "studio", ...msg }, "*");
   }, []);
 
   // What the live playable says: its step, a pick, the install button.
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
-      const d = e.data as { mosim?: string; t?: string; step?: string; thing?: string };
-      if (d?.mosim !== "playable") return;
+      const d = e.data as { daichi?: string; t?: string; step?: string; thing?: string };
+      if (d?.daichi !== "playable") return;
       if (d.t === "step" && d.step) setStep(d.step);
       else if (d.t === "pick" && d.thing) {
         setPicked(d.thing);
@@ -197,8 +197,8 @@ export default function PlayableEditor({
       section: "studio",
       job,
       title: words.length > 60 ? `${words.slice(0, 57)}…` : words,
-      task: `${words}\n\nThe playable is in .mosim/studio/${id}/ (its page in src/, its settings in playable.json). It's a copy: never change the real game.${current ? ` The user is on the "${current.name}" step.` : ""}`,
-      targets: [`.mosim/studio/${id}/`],
+      task: `${words}\n\nThe playable is in .daichi/studio/${id}/ (its page in src/, its settings in playable.json). It's a copy: never change the real game.${current ? ` The user is on the "${current.name}" step.` : ""}`,
+      targets: [`.daichi/studio/${id}/`],
     });
 
   const headBar = head
@@ -317,7 +317,6 @@ export default function PlayableEditor({
         <div className="relative grid min-h-0 flex-1 place-items-center p-6 pb-20">
           {!state.made ? (
             <EmptyState
-              art="film"
               title="Not made yet"
               action={
                 <Button
@@ -1016,7 +1015,7 @@ function AdPanel({
                       job: "tweak",
                       title: `Shrink ${doc.name} for ${net.name}`,
                       task: shrinkTask(id, file, max, net.name),
-                      targets: [`.mosim/studio/${id}/`],
+                      targets: [`.daichi/studio/${id}/`],
                     })
                   }
                 >
@@ -1054,7 +1053,7 @@ function AdPanel({
 function More({ id }: { id: string }) {
   const info = useProject();
   const navigate = useApp((s) => s.navigate);
-  const folder = `.mosim/studio/${id}`;
+  const folder = `.daichi/studio/${id}`;
   return (
     <InspectorSection title="More" defaultOpen={false}>
       <div className="grid justify-items-start gap-1.5 px-3 pb-3">
@@ -1066,12 +1065,12 @@ function More({ id }: { id: string }) {
         >
           Open code
         </Button>
-        {info && window.mosim ? (
+        {info && window.daichi ? (
           <Button
             size="sm"
             variant="ghost"
             icon={FolderOpen}
-            onClick={() => void window.mosim?.reveal(`${info.root}/${folder}/out`)}
+            onClick={() => void window.daichi?.reveal(`${info.root}/${folder}/out`)}
           >
             Show the files
           </Button>

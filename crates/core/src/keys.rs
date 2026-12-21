@@ -2,7 +2,7 @@
 //! keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux); the UI only
 //! ever sees which ones are set. They are exported to agent processes and nowhere else.
 //!
-//! When no keychain is reachable (a headless Linux box) or `MOSIM_KEYCHAIN=off`, values go to
+//! When no keychain is reachable (a headless Linux box) or `DAICHI_KEYCHAIN=off`, values go to
 //! `<data dir>/keys.json` with owner-only permissions instead, and the state says so.
 
 use std::collections::BTreeMap;
@@ -11,18 +11,18 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-const SERVICE: &str = "mosim";
+const SERVICE: &str = "daichi";
 
 #[derive(Debug, thiserror::Error)]
 pub enum KeyError {
     #[error(
-        "the {name} key is set, but the keychain wouldn't give it to Mosim ({reason}): the user \
+        "the {name} key is set, but the keychain wouldn't give it to Daichi ({reason}): the user \
          enters the key again in Settings · Agent, then try again"
     )]
     Refused { name: String, reason: String },
 }
 
-/// A key Mosim knows how to export.
+/// A key Daichi knows how to export.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct KeyInfo {
@@ -113,7 +113,7 @@ pub struct Keys {
 impl Keys {
     #[must_use]
     pub fn new(data_dir: &Path) -> Self {
-        let off = std::env::var("MOSIM_KEYCHAIN").is_ok_and(|v| v == "off" || v == "0");
+        let off = std::env::var("DAICHI_KEYCHAIN").is_ok_and(|v| v == "off" || v == "0");
         let keychain = !off && Self::probe();
         Self {
             dir: data_dir.to_owned(),
@@ -139,16 +139,16 @@ impl Keys {
 
     #[must_use]
     pub fn names(&self) -> Vec<String> {
-        mosim_project::fsutil::read_json(&self.names_path()).unwrap_or_default()
+        daichi_project::fsutil::read_json(&self.names_path()).unwrap_or_default()
     }
 
     fn file(&self) -> BTreeMap<String, String> {
-        mosim_project::fsutil::read_json(&self.file_path()).unwrap_or_default()
+        daichi_project::fsutil::read_json(&self.file_path()).unwrap_or_default()
     }
 
     fn write_file(&self, map: &BTreeMap<String, String>) -> std::io::Result<()> {
         let path = self.file_path();
-        mosim_project::fsutil::write_json(&path, map).map_err(std::io::Error::other)?;
+        daichi_project::fsutil::write_json(&path, map).map_err(std::io::Error::other)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;
@@ -165,7 +165,7 @@ impl Keys {
     }
 
     /// A key's value, `None` when it isn't set, or why the keychain wouldn't give it (on macOS,
-    /// usually the access prompt denied or left unanswered for an entry an older Mosim saved).
+    /// usually the access prompt denied or left unanswered for an entry an older Daichi saved).
     pub fn read(&self, name: &str) -> Result<Option<String>, KeyError> {
         if !self.keychain {
             return Ok(self.file().get(name).cloned());
@@ -215,7 +215,7 @@ impl Keys {
             names.push(name);
         }
         names.sort();
-        mosim_project::fsutil::write_json(&self.names_path(), &names).map_err(|e| e.to_string())
+        daichi_project::fsutil::write_json(&self.names_path(), &names).map_err(|e| e.to_string())
     }
 
     /// Which keys are set (never their values).
@@ -252,8 +252,8 @@ impl Keys {
 
     /// `(VAR, value)` for every key that is set, for an agent process's environment. Build's
     /// secrets (store accounts, build hosts) are never exported: agents prepare, the user ships.
-    /// Nor are paid generation keys (ElevenLabs, Seedance): agents generate through `mosim gen`,
-    /// which Mosim prices and counts.
+    /// Nor are paid generation keys (ElevenLabs, Seedance): agents generate through `daichi gen`,
+    /// which Daichi prices and counts.
     #[must_use]
     pub fn env(&self) -> Vec<(String, String)> {
         self.names()
@@ -272,7 +272,7 @@ impl Keys {
 
 /// The OS keychain. On macOS every read and write goes through Apple's `/usr/bin/security`: an
 /// entry trusts the program that saved it, and `security` stays the same program while each
-/// Mosim build is a new one (a rebuilt app or `mosim` would be refused a key it saved itself).
+/// Daichi build is a new one (a rebuilt app or `daichi` would be refused a key it saved itself).
 #[cfg(target_os = "macos")]
 mod store {
     use std::fmt::Write as _;
@@ -411,27 +411,30 @@ pub const FETCH_APPLE: &str = "account-fetch-apple";
 
 /// The keychain name of a Fetch account.
 #[must_use]
-pub fn fetch_name(kind: mosim_intake::fetch::AccountKind) -> &'static str {
+pub fn fetch_name(kind: daichi_intake::fetch::AccountKind) -> &'static str {
     match kind {
-        mosim_intake::fetch::AccountKind::Google => FETCH_GOOGLE,
-        mosim_intake::fetch::AccountKind::Apple => FETCH_APPLE,
+        daichi_intake::fetch::AccountKind::Google => FETCH_GOOGLE,
+        daichi_intake::fetch::AccountKind::Apple => FETCH_APPLE,
     }
 }
 
-/// Fetch reads the user's store accounts here: in the app, and in `mosim ref fetch` (the
+/// Fetch reads the user's store accounts here: in the app, and in `daichi ref fetch` (the
 /// agent's shell never gets them; the tool they run does, through its own environment).
-impl mosim_intake::fetch::Accounts for Keys {
-    fn get(&self, kind: mosim_intake::fetch::AccountKind) -> Option<mosim_intake::fetch::Account> {
+impl daichi_intake::fetch::Accounts for Keys {
+    fn get(
+        &self,
+        kind: daichi_intake::fetch::AccountKind,
+    ) -> Option<daichi_intake::fetch::Account> {
         let raw = Keys::get(self, fetch_name(kind))?;
         let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
-        Some(mosim_intake::fetch::Account {
+        Some(daichi_intake::fetch::Account {
             email: v["email"].as_str()?.to_owned(),
             secret: v["token"].as_str().map(str::to_owned),
         })
     }
 }
 
-impl mosim_build::secrets::Secrets for Keys {
+impl daichi_build::secrets::Secrets for Keys {
     fn get(&self, name: &str) -> Option<String> {
         Keys::get(self, name)
     }
@@ -456,7 +459,7 @@ mod tests {
         assert!(state.keys.iter().any(|k| k.name == "elevenlabs" && k.set));
         assert!(state.keys.iter().any(|k| k.env == "MYTOOL_API_KEY"));
         assert!(keys.env().contains(&("MYTOOL_API_KEY".into(), "x".into())));
-        // Paid generation keys stay with Mosim (`mosim gen`).
+        // Paid generation keys stay with Daichi (`daichi gen`).
         assert!(!keys.env().iter().any(|(k, _)| k == "ELEVENLABS_API_KEY"));
         keys.set("elevenlabs", "").unwrap();
         assert!(

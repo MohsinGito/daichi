@@ -1,13 +1,13 @@
 /**
- * Mosim's own stage: a scene, actor or screen drawn from the game's files with the same runtime
+ * Daichi's own stage: a scene, actor or screen drawn from the game's files with the same runtime
  * the game uses, so it opens at once without the game's dev server. The query is the one the
- * game's page would get (`?mosim=scene&scene=…&mosimLink=…`) plus where the core is.
+ * game's page would get (`?daichi=scene&scene=…&daichiLink=…`) plus where the core is.
  *
  * Only files and the kit draw here; the game's code never runs. What a file looks like on this
  * stage is what it looks like when the game opens it.
  */
-import { contentFromFiles, kitFontFiles, readMode } from "@mosim/runtime";
-import { mosim } from "@mosim/runtime/phaser";
+import { contentFromFiles, kitFontFiles, readMode } from "@daichi/runtime";
+import { daichi } from "@daichi/runtime/phaser";
 import Phaser from "phaser";
 import type { StageContent } from "@/generated/StageContent";
 
@@ -55,7 +55,7 @@ async function start(): Promise<void> {
   if (mode.mode === "off" || mode.mode === "game")
     return fail("The stage shows a scene, actor or screen");
   const got = await rpc<StageContent>("stage.content", { project });
-  if (got.engine !== "phaser") return fail("Mosim's stage draws Phaser games for now");
+  if (got.engine !== "phaser") return fail("Daichi's stage draws Phaser games for now");
   const content = contentFromFiles(got.files as Parameters<typeof contentFromFiles>[0], {
     design: got.design,
     assets: {
@@ -74,7 +74,7 @@ async function start(): Promise<void> {
     backgroundColor: "#1b1d24",
     render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
     scale: { mode: Phaser.Scale.NONE, width: size()[0], height: size()[1], zoom: 1 / DPR },
-    plugins: { global: [mosim.plugin(content, { dev: true, mode })] },
+    plugins: { global: [daichi.plugin(content, { dev: true, mode })] },
     scene: [],
     banner: false,
     audio: { noAudio: true },
@@ -83,12 +83,12 @@ async function start(): Promise<void> {
     const [w, h] = size();
     if (w && h && (w !== game.scale.width || h !== game.scale.height)) game.scale.resize(w, h);
   }).observe(parent);
-  // A dev build's runtime connects the link on its own; a packaged Mosim connects it here.
+  // A dev build's runtime connects the link on its own; a packaged Daichi connects it here.
   if (!import.meta.env.DEV && mode.link) {
     game.events.once(Phaser.Core.Events.READY, () => {
-      void Promise.all([import("@mosim/runtime/phaser"), import("@mosim/runtime/stage")]).then(
+      void Promise.all([import("@daichi/runtime/phaser"), import("@daichi/runtime/stage")]).then(
         ([p, s]) => {
-          const g = p.MosimGame.of(game);
+          const g = p.DaichiGame.of(game);
           if (g) s.connect(g);
         },
       );

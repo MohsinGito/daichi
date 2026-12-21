@@ -1,27 +1,27 @@
-//! The content loader a game owns (doc 30): the small part of Mosim's player that builds a
+//! The content loader a game owns (doc 30): the small part of Daichi's player that builds a
 //! game's own content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`,
 //! `theme.json`), copied into the game's source like Spine's runtime. From then on it is the
-//! game's own code: nothing in it imports from Mosim, and the game builds the same without
-//! `.mosim/`. `mosim content update` brings a newer copy and never replaces a file the game
+//! game's own code: nothing in it imports from Daichi, and the game builds the same without
+//! `.daichi/`. `daichi content update` brings a newer copy and never replaces a file the game
 //! changed unless asked to.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
 use crate::runtime_pkg;
 
-/// Where `mosim content add` puts the loader unless told otherwise.
+/// Where `daichi content add` puts the loader unless told otherwise.
 pub const DEFAULT_DIR: &str = "src/content-loader";
-/// Written in the loader's folder: how Mosim finds it again (the game may move the folder) and
+/// Written in the loader's folder: how Daichi finds it again (the game may move the folder) and
 /// tells the files the game changed from the ones it didn't.
 pub const MANIFEST: &str = "content-loader.json";
 
-/// What the loader is built from: the entry in Mosim's player per engine. Every file it
+/// What the loader is built from: the entry in Daichi's player per engine. Every file it
 /// imports comes with it.
 const ENTRIES: &[(&str, &str)] = &[
     ("phaser", "src/loader.phaser.ts"),
@@ -35,12 +35,12 @@ const EXTRAS: &[(&str, &str, &str)] = &[("phaser", "src/characters.phaser.ts", "
 
 /// Leads every copied file. The loader is type-checked where it is made; a game's own compiler
 /// settings (and its Phaser version's types) don't apply to it, so its build can't fail on it.
-const HEADER: &str = "// @ts-nocheck\n// Part of this game's content loader (`mosim content update` brings a newer copy).\n";
+const HEADER: &str = "// @ts-nocheck\n// Part of this game's content loader (`daichi content update` brings a newer copy).\n";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Manifest {
     engine: String,
-    /// Each file as Mosim wrote it: path in the folder → fingerprint of its text.
+    /// Each file as Daichi wrote it: path in the folder → fingerprint of its text.
     files: BTreeMap<String, String>,
 }
 
@@ -166,7 +166,7 @@ pub fn engine_of(project: &Project) -> Result<String> {
         })
 }
 
-const SKIP: [&str; 6] = ["node_modules", ".mosim", ".git", "dist", "build", "public"];
+const SKIP: [&str; 6] = ["node_modules", ".daichi", ".git", "dist", "build", "public"];
 
 /// The loader's folder in the game, wherever the game keeps it.
 #[must_use]
@@ -200,7 +200,7 @@ pub fn find(project: &Project) -> Option<PathBuf> {
 pub fn add(project: &Project, dir: Option<&str>) -> Result<Report> {
     if let Some(at) = find(project) {
         return Err(Error::Invalid(format!(
-            "the game already has the content loader at {} (`mosim content update` brings a newer copy)",
+            "the game already has the content loader at {} (`daichi content update` brings a newer copy)",
             project.relative(&at).unwrap_or_default()
         )));
     }
@@ -214,12 +214,12 @@ pub fn add(project: &Project, dir: Option<&str>) -> Result<Report> {
     )
 }
 
-/// Brings the game's loader up to this Mosim's. A file the game changed is left alone (and
+/// Brings the game's loader up to this Daichi's. A file the game changed is left alone (and
 /// listed) unless `force`.
 pub fn update(project: &Project, force: bool) -> Result<Report> {
     let dir = find(project).ok_or_else(|| {
         Error::Invalid(
-            "the game has no content loader yet (`mosim content add` copies it in)".into(),
+            "the game has no content loader yet (`daichi content add` copies it in)".into(),
         )
     })?;
     let manifest: Manifest = fsutil::read_json(&dir.join(MANIFEST))?;
@@ -234,7 +234,7 @@ fn write(
     before: &Manifest,
     force: bool,
 ) -> Result<Report> {
-    let io = |p: &Path, e| mosim_project::Error::io(p, e);
+    let io = |p: &Path, e| daichi_project::Error::io(p, e);
     let mut report = Report {
         dir: project.relative(dir).unwrap_or_default(),
         engine: engine.to_owned(),
@@ -249,7 +249,7 @@ fn write(
         let path = dir.join(name);
         let on_disk = std::fs::read_to_string(&path).ok();
         let as_written = before.files.get(name);
-        // The game's own change: what's there is neither what Mosim wrote nor the new copy.
+        // The game's own change: what's there is neither what Daichi wrote nor the new copy.
         let changed = on_disk
             .as_deref()
             .is_some_and(|t| t != text && as_written.is_none_or(|w| *w != fingerprint(t)));
@@ -303,7 +303,7 @@ mod tests {
         )
         .unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }

@@ -1,7 +1,8 @@
 import { type ClassValue, clsx } from "clsx";
+import { type RefObject, useEffect, useRef } from "react";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// Teach tailwind-merge Mosim's custom text sizes, so `text-2xs` is a size, not a colour.
+// Teach tailwind-merge Daichi's custom text sizes, so `text-2xs` is a size, not a colour.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
@@ -49,4 +50,22 @@ export function ago(ms: number, now = Date.now()): string {
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86_400) return `${Math.floor(s / 3600)}h ago`;
   return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/**
+ * Calls `onAway` on a press outside `ref`'s element (a small popup closing when clicking
+ * elsewhere). Off while `onAway` is undefined.
+ */
+export function useClickAway(ref: RefObject<HTMLElement | null>, onAway: (() => void) | undefined) {
+  const away = useRef(onAway);
+  away.current = onAway;
+  const on = Boolean(onAway);
+  useEffect(() => {
+    if (!on) return;
+    const down = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) away.current?.();
+    };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
+  }, [ref, on]);
 }

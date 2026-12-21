@@ -1,38 +1,39 @@
-import { useEffect, useState } from "react";
-import { dragRef } from "@/data/attach";
+import { useEffect } from "react";
 import { useProjectId } from "@/data/project";
 import type { CharacterEntry } from "@/generated/CharacterEntry";
-import { AreaHeader, Badge, Button, IconButton, Segmented } from "@/kit";
+import { Badge, Button, IconButton } from "@/kit";
 import { Redo2, Undo2 } from "@/kit/icons";
 import { useUndoTop } from "@/lib/history";
 import { useApp } from "@/stores/app";
 import { AnimateTab } from "./animate/AnimateTab";
-import { BarSlot } from "./animate/slot";
+import type { CharacterMode } from "./animate/Studio";
+import { BarParts } from "./bar";
 import { saveAll, useSaving, useUnsaved } from "./drafts";
 import { SceneTab } from "./scene/SceneTab";
 
-type Tab = "pose" | "moves";
-
-/** `[id, "moves", name?]` is Moves; anything else (`pose`, old `scene`, `animate`…) is Pose. */
-function tabOf(segment: string | undefined): Tab {
-  return segment === "moves" || segment === "animate" ? "moves" : "pose";
+/** `[id, "moves", name?]` is Animate; anything else (`pose`, old `layers`, `scene`…) is Build. */
+function modeOf(segment: string | undefined): CharacterMode {
+  return segment === "moves" || segment === "animate" ? "animate" : "build";
 }
 
 /**
- * A rigged character (doc 19): one bar (Back, the character picker, its tabs, the open move's
- * transport in the middle, undo, save and more), then Pose (the pieces over the master, its
- * joints, its outfits and the pose every move starts from) and Moves (its moves, one workspace).
- * Both edit the same drafts, so a change in one shows in the other at once; one Save writes them.
+ * A rigged character (doc 19): one row over the canvas (the view's own controls, the open move's
+ * transport, undo and Save) and a list on the left, with Build | Animate at its top. Build makes the
+ * character (its joints with their pieces, and its layers over the master painting, in the rest
+ * pose every move starts from); Animate lists the moves over the same joints and opens one (the
+ * last one open) with its timeline. All of it edits the same drafts, so a change shows everywhere
+ * at once; one Save writes them.
  */
 export function RigDetail({ entry }: { entry: CharacterEntry }) {
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const path = useApp((s) => s.route.path);
   const navigate = useApp((s) => s.navigate);
-  const tab = tabOf(path[1]);
+  const mode = modeOf(path[1]);
+  const setMode = (m: CharacterMode) =>
+    navigate("characters", [entry.id, m === "animate" ? "moves" : "pose"]);
   const select = useApp((s) => s.select);
-  // A move selects itself (and its range); Pose is about the character.
+  // A move selects itself (and its range); Build is about the character.
   useEffect(() => {
-    if (tab === "moves") return;
+    if (mode === "animate") return;
     select({
       ref: `character:${entry.id}`,
       label: entry.id,
@@ -41,39 +42,16 @@ export function RigDetail({ entry }: { entry: CharacterEntry }) {
       context:
         "the pose: its pieces placed over the master painting (`scene.json`), its outfits, where each joint sits on the drawing (`joints[].at`, `tip`) and the default turn and shift every move starts from (`stance` in body.json)",
     });
-  }, [tab, entry.id, select]);
+  }, [mode, entry.id, select]);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <AreaHeader
-        className="pl-2.5"
-        tabs={
-          <span
-            className="flex items-center gap-1"
-            {...dragRef(
-              `character:${entry.id}`,
-              String((entry.data as { name?: string } | null)?.name ?? entry.id),
-            )}
-          >
-            <Segmented<Tab>
-              size="sm"
-              label="Character view"
-              value={tab}
-              onChange={(t) => navigate("characters", [entry.id, t])}
-              options={[
-                { value: "pose", label: "Pose" },
-                { value: "moves", label: "Moves" },
-              ]}
-            />
-          </span>
-        }
-        center={
-          tab === "moves" ? <div ref={setSlot} className="flex items-center gap-2" /> : undefined
-        }
-        actions={<EditBar entry={entry} />}
-      />
-      <BarSlot.Provider value={tab === "moves" ? slot : null}>
-        {tab === "pose" ? <SceneTab id={entry.id} /> : <AnimateTab id={entry.id} />}
-      </BarSlot.Provider>
+      <BarParts.Provider value={{ actions: <EditBar entry={entry} /> }}>
+        {mode === "animate" ? (
+          <AnimateTab id={entry.id} onMode={setMode} />
+        ) : (
+          <SceneTab id={entry.id} onMode={setMode} />
+        )}
+      </BarParts.Provider>
     </div>
   );
 }

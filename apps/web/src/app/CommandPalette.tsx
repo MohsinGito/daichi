@@ -86,9 +86,9 @@ export function CommandPalette() {
     },
     {
       id: "new-window",
-      label: window.mosim ? "New window" : "New tab",
+      label: window.daichi ? "New window" : "New tab",
       icon: Layers,
-      ...(window.mosim ? { shortcut: "Mod+Shift+N" } : {}),
+      ...(window.daichi ? { shortcut: "Mod+Shift+N" } : {}),
       run: openNewWindow,
     },
     {
@@ -372,7 +372,7 @@ export function CommandPalette() {
   );
 }
 
-const ASK_VALUE = "__ask_mosim__";
+const ASK_VALUE = "__ask_daichi__";
 
 type Scope = "all" | "content" | "code" | "commands" | "places";
 

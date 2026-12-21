@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/body.json",
-  "title": "Mosim body",
-  "description": "A rigged 2D character's body (doc 19): joints fitted on its parts, the stance moves start from, pieces (one picture each, rigid or bendy across two joints), dangles and outfits. Lives in .mosim/characters/<id>/body.json beside parts/*.png. Positions are canvas pixels of the parts images (x right, y down); moves use rig space (y up, from `origin`).",
+  "$id": "https://daichi.dev/schema/body.json",
+  "title": "Daichi body",
+  "description": "A rigged 2D character's body (doc 19): joints fitted on its parts, the stance moves start from, pieces (one picture each, rigid or bendy across two joints), dangles and outfits. Lives in .daichi/characters/<id>/body.json beside parts/*.png. Positions are canvas pixels of the parts images (x right, y down); moves use rig space (y up, from `origin`).",
   "type": "object",
   "required": ["template", "joints", "pieces"],
   "properties": {
@@ -181,7 +181,7 @@
     },
     "mesh": {
       "type": "object",
-      "description": "Written by Mosim when it fits a bendy piece: an outline mesh with weights spread inside the shape.",
+      "description": "Written by Daichi when it fits a bendy piece: an outline mesh with weights spread inside the shape.",
       "required": ["vertices", "triangles", "hull", "weights"],
       "properties": {
         "vertices": {
@@ -274,6 +274,10 @@
         },
         "mesh": {
           "$ref": "#/$defs/mesh"
+        },
+        "meshOf": {
+          "type": "string",
+          "description": "Uses the mesh of this other piece (points, triangles and weights; only the picture differs), in place of its own `mesh`: the same arm in another outfit. Editing that piece's mesh changes both."
         },
         "meshes": {
           "type": "object",
@@ -467,7 +471,7 @@
     },
     "shape": {
       "type": "object",
-      "description": "A shape key: how the piece's mesh changes at weight 1. Write a description; `mosim anim shape` works out `offsets`.",
+      "description": "A shape key: how the piece's mesh changes at weight 1. Write a description; `daichi anim shape` works out `offsets`.",
       "properties": {
         "bulge": {
           "type": "array",
@@ -682,7 +686,7 @@
             "$ref": "#/$defs/point"
           },
           "minItems": 3,
-          "description": "Canvas points; `mosim anim hitbox` traces it from pieces."
+          "description": "Canvas points; `daichi anim hitbox` traces it from pieces."
         },
         "from": {
           "type": "array",
@@ -739,7 +743,7 @@
             "$ref": "#/$defs/point"
           },
           "minItems": 2,
-          "description": "Canvas points the line runs smoothly through; `mosim anim path add --along <piece>` finds them."
+          "description": "Canvas points the line runs smoothly through; `daichi anim path add --along <piece>` finds them."
         },
         "joints": {
           "type": "array",

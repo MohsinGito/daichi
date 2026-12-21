@@ -1,6 +1,6 @@
 /**
  * Body checks (doc 19, Fit): run on the test poses straight away so a bad elbow shows before
- * anyone animates. Advisory, 0 tokens; `mosim anim lint` prints the same lines.
+ * anyone animates. Advisory, 0 tokens; `daichi anim lint` prints the same lines.
  */
 
 import type { BodyFile, BuiltBody, Template } from "./body";

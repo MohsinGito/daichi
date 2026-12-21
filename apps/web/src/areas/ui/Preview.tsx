@@ -1,4 +1,4 @@
-import { computeLayout, fontStack, type JsonObject, type LaidNode } from "@mosim/runtime";
+import { computeLayout, fontStack, type JsonObject, type LaidNode } from "@daichi/runtime";
 import { useMemo } from "react";
 import type { Device } from "@/generated/Device";
 import { fileUrl } from "@/lib/core";

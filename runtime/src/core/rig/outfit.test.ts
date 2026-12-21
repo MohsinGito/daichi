@@ -17,6 +17,7 @@ import {
   Rig,
   type Template,
 } from "./index";
+import { bakeForPacking } from "./tool";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const library = join(here, "../../../../crates/engine/library");
@@ -185,7 +186,21 @@ describe("outfits from drawn parts (A7)", () => {
       moves: w.moves,
       images: new Map([...w.images, ...w.knight]),
     });
-    const shipped = bakeCharacter(c).rig;
+    const standalone = bakeCharacter(c);
+    const shipped = standalone.rig;
+    const headless = loadCharacter({ ...c.input, images: new Map() });
+    const names = new Set([...c.input.images.keys()].reverse());
+    const packed = bakeForPacking(headless, names);
+    const { atlas: _atlas, ...withoutAtlas } = shipped;
+    const { atlas: _placeholder, ...packedRig } = packed.rig;
+    expect({ ...packed, rig: packedRig }).toEqual({
+      rig: withoutAtlas,
+      images: standalone.images,
+      failed: standalone.failed,
+    });
+    const [missing] = standalone.images;
+    if (missing) names.delete(missing);
+    expect(bakeForPacking(headless, names).images).toEqual(standalone.images.slice(1));
     const knight = shipped.outfits.find((o) => o.name === "knight");
     expect(knight?.tints?.["body.tint"]?.[2]).toBeCloseTo(0xcc / 255, 2);
     expect(knight?.dangles?.length).toBeGreaterThan(0);
@@ -215,7 +230,7 @@ describe("outfits from drawn parts (A7)", () => {
     expect(g.image.width).toBe(200);
     expect(g.text.join("\n")).toMatch(/body \(on hip/);
     expect(g.text.join("\n")).toMatch(/looks the moves use: face: shut/);
-    expect(g.text.join("\n")).toMatch(/mosim anim outfit <id> knight/);
+    expect(g.text.join("\n")).toMatch(/daichi anim outfit <id> knight/);
     // Pixels where the body piece is.
     expect(g.image.data[(120 * 200 + 100) * 4 + 3]).toBeGreaterThan(0);
     // A body with no parts yet: the template's stance as a stick figure.

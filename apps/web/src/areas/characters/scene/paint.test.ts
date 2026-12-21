@@ -19,6 +19,12 @@ describe("toPicture", () => {
     // Turned 90°: the picture's right (+x) points down; mirrored, its left does.
     close(toPicture(p, [10, 10], 0, 5), [0, 5]);
   });
+
+  it("undoes its own height and a lean", () => {
+    const p: ScenePiece = { name: "arm", image: "a.png", x: 0, y: 0, scaleY: 2, shear: 45 };
+    // Twice as tall, leaned 45°: the bottom right corner sits 10 down and 5 + 10 right.
+    close(toPicture(p, [10, 10], 15, 10), [10, 10]);
+  });
 });
 
 describe("trimShift", () => {
@@ -31,6 +37,12 @@ describe("trimShift", () => {
   it("follows a turn and a mirror", () => {
     const p: ScenePiece = { name: "arm", image: "a.png", x: 0, y: 0, rotate: 90, flip: true };
     close(trimShift(p, [100, 50], { x: 50, y: 0, w: 50, h: 50 }), [0, -25]);
+  });
+
+  it("follows its own height and a lean", () => {
+    const p: ScenePiece = { name: "arm", image: "a.png", x: 0, y: 0, scaleY: 2, shear: 45 };
+    // The bottom half: its centre was 2.5 picture px (5 canvas px) down, so the lean moves it 5 right.
+    close(trimShift(p, [10, 10], { x: 0, y: 5, w: 10, h: 5 }), [5, 5]);
   });
 
   it("is still for the whole picture", () => {

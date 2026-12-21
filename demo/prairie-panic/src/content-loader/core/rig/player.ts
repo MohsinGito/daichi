@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 import { applyClip, clipProps, crossed, type Mixing, PROP, resetsBetween } from "./apply";
 import { type ClipData, type ClipEvent, emptyClip } from "./model";
 import type { Rig } from "./pose";
@@ -109,7 +109,7 @@ const EMPTY = emptyClip("<empty>", 0);
 /**
  * Plays moves on a rig: tracks with crossfades, a queue, joint masks, additive layers, speed,
  * events, per-pair mix times and fading tracks out. Crossfades follow Spine's rules (learnt from
- * its runtime, written for Mosim): a property only the old move poses fades back to setup, one
+ * its runtime, written for Daichi): a property only the old move poses fades back to setup, one
  * both pose goes straight from the old value to the new, an interrupted mix keeps its chain,
  * rotations keep turning the way they started, and looks, draw order and beats switch at once
  * unless a threshold says otherwise.

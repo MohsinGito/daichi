@@ -4,7 +4,7 @@ import { rpc } from "@/data/core";
 import { blobBase64 } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import { toPicture, trimShift } from "./paint";
-import { alphaBounds, type ScenePiece } from "./scene";
+import { alphaBounds, pieceRect, pieceTransform, type ScenePiece } from "./scene";
 
 type Pt = [number, number];
 type Rect = { x: number; y: number; w: number; h: number };
@@ -184,12 +184,13 @@ export function ScenePaint({
     const g = out.getContext("2d");
     if (!g) return out;
     if (back) {
-      const s = piece.scale ?? 1;
+      const r = pieceRect(piece, natural);
       g.save();
       g.translate(natural[0] / 2, natural[1] / 2);
-      g.scale(1 / s, 1 / s);
+      g.scale(natural[0] / r.w, natural[1] / r.h);
       if (piece.flip) g.scale(-1, 1);
-      g.rotate((-(piece.rotate ?? 0) * Math.PI) / 180);
+      g.transform(1, 0, -Math.tan((r.shear * Math.PI) / 180), 1, 0, 0);
+      g.rotate((-r.rotate * Math.PI) / 180);
       g.translate(-piece.x, -piece.y);
       g.drawImage(back, 0, 0, canvasSize[0], canvasSize[1]);
       g.restore();
@@ -487,13 +488,13 @@ export function ScenePaint({
     [control],
   );
 
-  const s = piece.scale ?? 1;
+  const rect = pieceRect(piece, natural);
   const box: React.CSSProperties = {
-    left: piece.x - (natural[0] * s) / 2,
-    top: piece.y - (natural[1] * s) / 2,
-    width: natural[0] * s,
-    height: natural[1] * s,
-    transform: `rotate(${piece.rotate ?? 0}deg)${piece.flip ? " scaleX(-1)" : ""}`,
+    left: piece.x - rect.w / 2,
+    top: piece.y - rect.h / 2,
+    width: rect.w,
+    height: rect.h,
+    transform: pieceTransform(piece),
   };
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   const cropBox: React.CSSProperties = {
@@ -645,7 +646,7 @@ export function ScenePaint({
         <svg
           aria-hidden
           viewBox={`0 0 ${natural[0]} ${natural[1]}`}
-          className="pointer-events-none absolute overflow-visible text-accent"
+          className="pointer-events-none absolute overflow-visible text-[var(--accent)]"
           style={box}
         >
           <polyline

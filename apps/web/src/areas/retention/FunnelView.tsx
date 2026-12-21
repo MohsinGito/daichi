@@ -1,8 +1,8 @@
-import { type Analysis, type FunnelPoint, pct, shareText } from "@mosim/runtime/retention";
+import { type Analysis, type FunnelPoint, pct, shareText } from "@daichi/runtime/retention";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
-import { askMosim } from "@/dock/ask";
+import { askDaichi } from "@/dock/ask";
 import type { RetentionState } from "@/generated/RetentionState";
 import {
   Badge,
@@ -124,7 +124,7 @@ function RealSourceRow({ state }: { state: RetentionState }) {
       <div className="flex flex-wrap items-center gap-2 text-sm text-faint">
         <span>
           Real players: none yet. A playtest build records them; the game's{" "}
-          <code className="font-mono">.mosim/adapters/retention.ts</code> (an{" "}
+          <code className="font-mono">.daichi/adapters/retention.ts</code> (an{" "}
           <code className="font-mono">events(since)</code> export) reads them back from wherever the
           game sends them.
         </span>
@@ -133,11 +133,11 @@ function RealSourceRow({ state }: { state: RetentionState }) {
           variant="iris"
           icon={Sparkles}
           onClick={() =>
-            askMosim({
+            askDaichi({
               section: "retention",
               job: "events",
               title: "Read real players",
-              task: "Write .mosim/adapters/retention.ts exporting events({ since }) that reads playtest players' retention events (each with its player) from wherever this game sends them, and set the playtest build target's collect URL if the game has a collector.",
+              task: "Write .daichi/adapters/retention.ts exporting events({ since }) that reads playtest players' retention events (each with its player) from wherever this game sends them, and set the playtest build target's collect URL if the game has a collector.",
             })
           }
         >
@@ -160,7 +160,7 @@ function RealSourceRow({ state }: { state: RetentionState }) {
         Read real players
       </Button>
       <span
-        {...dragRef("file:.mosim/adapters/retention.ts", "Real players adapter")}
+        {...dragRef("file:.daichi/adapters/retention.ts", "Real players adapter")}
         className="text-faint"
       >
         {real.error

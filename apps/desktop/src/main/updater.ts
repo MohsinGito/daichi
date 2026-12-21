@@ -18,7 +18,7 @@ function set(next: UpdateState) {
  * Update button in the header; it downloads (only the changed blocks) when the user clicks it,
  * then the UI offers a restart. A downloaded update also installs on the next quit.
  *
- * Only checks in packaged builds. Set `MOSIM_DISABLE_UPDATES=1` to turn it off, or `MOSIM_UPDATE_URL`
+ * Only checks in packaged builds. Set `DAICHI_DISABLE_UPDATES=1` to turn it off, or `DAICHI_UPDATE_URL`
  * to use a different feed.
  */
 export function startAutoUpdates(): void {
@@ -35,11 +35,11 @@ export function startAutoUpdates(): void {
     if (state.kind === "ready") autoUpdater.quitAndInstall();
   });
 
-  if (!app.isPackaged || process.env.MOSIM_DISABLE_UPDATES === "1") return;
+  if (!app.isPackaged || process.env.DAICHI_DISABLE_UPDATES === "1") return;
 
   // Point an installed build at another feed, e.g. `apps/desktop/release` from `npm run dist`
   // served over HTTP, to test updates without touching the real feed.
-  const feedUrl = process.env.MOSIM_UPDATE_URL;
+  const feedUrl = process.env.DAICHI_UPDATE_URL;
   if (feedUrl) autoUpdater.setFeedURL({ provider: "generic", url: feedUrl });
 
   autoUpdater.logger = console;

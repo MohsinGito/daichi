@@ -130,9 +130,8 @@ pub fn mesh_part_with(
     covers: &Covers,
     fit: Fit,
 ) -> Option<BodyMesh> {
-    let (bw, bh) = (bx[2], bx[3]);
-    let size = bw.max(bh);
-    let mut grid = 10f64.max(40f64.min(bw.min(bh) / 3.5).min(size / 6.0));
+    let size = bx[2].max(bx[3]);
+    let mut grid = base_grid(bx);
     if (fit.density - 1.0).abs() > f64::EPSILON {
         grid = (grid / fit.density).max(4.0);
     }
@@ -205,6 +204,25 @@ pub fn mesh_part_with(
         hull: hull.len(),
         weights,
     })
+}
+
+/// The default spacing of a mesh's points for a piece whose opaque box is `bx`.
+fn base_grid(bx: [f64; 4]) -> f64 {
+    let (bw, bh) = (bx[2], bx[3]);
+    10f64.max(40f64.min(bw.min(bh) / 3.5).min(bw.max(bh) / 6.0))
+}
+
+/// The picture's edge traced from its alpha, as a mesh outline (canvas px, 0.1 px steps): the
+/// Bend tool's Outline from picture. `detail` 1–10 (5 matches Make mesh; higher keeps more
+/// points), `padding` px grown around the opaque pixels (Make mesh grows 2).
+#[must_use]
+pub fn trace_outline(bitmap: &Bitmap, bx: [f64; 4], detail: f64, padding: u32) -> Vec<Pt> {
+    let k = 2f64.powf((5.0 - detail.clamp(1.0, 10.0)) / 3.0);
+    let eps = (1.5f64.max(bx[2].max(bx[3]) / 220.0) * k).max(0.3);
+    geom::outline(bitmap, eps, base_grid(bx) * 1.2 * k, padding.min(64))
+        .into_iter()
+        .map(tenth)
+        .collect()
 }
 
 /// The outline (rounded) plus points inside: along the bones first, so bends have vertices
@@ -508,7 +526,7 @@ pub fn is_bendy(body: &Value, piece: &Value) -> bool {
 }
 
 /// Recomputes meshes and weights for bendy pieces (after joints move). Painted weights are kept;
-/// rigid pieces drop any mesh. `bitmaps`: pictures by the piece's `image` path.
+/// rigid pieces, and pieces that use another's mesh (`meshOf`), drop any mesh of their own. `bitmaps`: pictures by the piece's `image` path.
 #[must_use]
 pub fn remesh<S: BuildHasher>(body: &Value, bitmaps: &HashMap<String, Bitmap, S>) -> Value {
     let pieces: Vec<Value> = body
@@ -536,7 +554,7 @@ pub fn remesh<S: BuildHasher>(body: &Value, bitmaps: &HashMap<String, Bitmap, S>
             out.push(piece.clone());
             continue;
         };
-        if !is_bendy(body, piece) {
+        if !is_bendy(body, piece) || text(piece, "meshOf").is_some() {
             let mut rest = obj.clone();
             rest.shift_remove("mesh");
             out.push(Value::Object(rest));
@@ -615,18 +633,24 @@ pub fn piece_bitmaps(dir: &Path, body: &Value) -> HashMap<String, Bitmap> {
         let Some(image) = text(p, "image") else {
             continue;
         };
-        let rel = Path::new(image);
-        if out.contains_key(image)
-            || rel.is_absolute()
-            || rel.components().any(|c| matches!(c, Component::ParentDir))
-        {
+        if out.contains_key(image) {
             continue;
         }
-        if let Ok(img) = png::read(&dir.join(rel)) {
+        if let Some(img) = piece_bitmap(dir, image) {
             out.insert(image.to_owned(), img);
         }
     }
     out
+}
+
+/// A piece's picture from the character folder (none for a path outside it or a missing file).
+#[must_use]
+pub fn piece_bitmap(dir: &Path, image: &str) -> Option<Bitmap> {
+    let rel = Path::new(image);
+    if rel.is_absolute() || rel.components().any(|c| matches!(c, Component::ParentDir)) {
+        return None;
+    }
+    png::read(&dir.join(rel)).ok()
 }
 
 /// [`remesh`] with the pictures from a character folder.
@@ -642,7 +666,7 @@ pub fn unmeshed(body: &Value) -> Vec<String> {
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter(|p| is_bendy(body, p) && p.get("mesh").is_none())
+        .filter(|p| is_bendy(body, p) && p.get("mesh").is_none() && p.get("meshOf").is_none())
         .filter_map(|p| text(p, "name").map(str::to_owned))
         .collect()
 }
@@ -729,5 +753,49 @@ mod tests {
         let more = remesh(&dense, &bitmaps);
         let count = |b: &Value| b["pieces"][0]["mesh"]["vertices"].as_array().unwrap().len();
         assert!(count(&more) > count(&out));
+    }
+
+    #[test]
+    fn a_piece_using_another_mesh_gets_none_of_its_own() {
+        let img = capsule(200, 60, [20.0, 30.0], [180.0, 30.0], 18.0);
+        let body = json!({
+            "template": "humanoid",
+            "joints": [
+                { "name": "arm", "at": [20, 30] },
+                { "name": "forearm", "parent": "arm", "at": [100, 30], "tip": [180, 30] }
+            ],
+            "pieces": [
+                { "name": "arm", "image": "arm.png", "joint": "arm", "to": "forearm" },
+                { "name": "arm-coat", "image": "coat.png", "joint": "arm", "to": "forearm",
+                  "meshOf": "arm", "mesh": { "vertices": [], "triangles": [], "hull": 0, "weights": [] } }
+            ]
+        });
+        assert_eq!(unmeshed(&body), vec!["arm".to_owned()]);
+        let bitmaps = HashMap::from([
+            ("arm.png".to_owned(), img.clone()),
+            ("coat.png".to_owned(), img),
+        ]);
+        let out = remesh(&body, &bitmaps);
+        assert!(out["pieces"][0].get("mesh").is_some());
+        assert!(out["pieces"][1].get("mesh").is_none());
+        assert_eq!(out["pieces"][1]["meshOf"], "arm");
+        assert_eq!(unmeshed(&out), Vec::<String>::new());
+    }
+
+    #[test]
+    fn outline_detail_and_padding() {
+        let img = capsule(200, 60, [20.0, 30.0], [180.0, 30.0], 18.0);
+        let bx = geom::opaque_box(&img, 8).unwrap().map(f64::from);
+        let low = trace_outline(&img, bx, 1.0, 2);
+        let high = trace_outline(&img, bx, 10.0, 2);
+        assert!(
+            low.len() >= 3 && high.len() > low.len(),
+            "{} {}",
+            low.len(),
+            high.len()
+        );
+        let top = |o: &[Pt]| o.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min);
+        let padded = trace_outline(&img, bx, 5.0, 10);
+        assert!(top(&padded) < top(&trace_outline(&img, bx, 5.0, 0)) - 5.0);
     }
 }

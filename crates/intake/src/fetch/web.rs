@@ -6,7 +6,7 @@
 
 use super::{AppRef, Ctx, Got, Outcome, Platform, Request, Try};
 use crate::sources::{self, LinkKind, Source};
-use mosim_project::Project;
+use daichi_project::Project;
 
 /// The way id on report lines.
 pub const WAY: &str = "web";

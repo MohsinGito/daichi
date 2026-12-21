@@ -1,10 +1,10 @@
 //! Testing (plan `docs/plans/testing-tab.md`): agents play the game overnight, the user fixes in
-//! the morning. Mosim starts the agents and shows what they saved; the agents do the testing.
+//! the morning. Daichi starts the agents and shows what they saved; the agents do the testing.
 //!
-//! A run is a folder, `.mosim/tests/<run>/`: `run.md` (what the user asked), `tests/*.md` (one per
+//! A run is a folder, `.daichi/tests/<run>/`: `run.md` (what the user asked), `tests/*.md` (one per
 //! test, written by the plan agent), `found/*.md` with their pictures (one per problem, written
 //! by the play agents) and `fixes/*.md` (the fix plan: one per fix, written by the sort agent, which
-//! also marks each problem a real bug, meant to be, couldn't repeat or needs you). Mosim reads them
+//! also marks each problem a real bug, meant to be, couldn't repeat or needs you). Daichi reads them
 //! as they are; where a test or a fix stands comes from its sessions, found by their `item`
 //! (`test:<run>/<test>`, `test:<run>/fixes/<fix>`).
 
@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -33,7 +33,7 @@ pub const BUG: &str = "bug";
 /// Sorted as working the way the game means it to.
 pub const MEANT: &str = "meant to be";
 
-/// Where every run is (`.mosim/tests/`).
+/// Where every run is (`.daichi/tests/`).
 #[must_use]
 pub fn dir(project: &Project) -> PathBuf {
     project.meta_dir().join("tests")
@@ -74,7 +74,7 @@ pub struct TestsState {
     pub runs: Vec<TestRun>,
 }
 
-/// One test run (`.mosim/tests/<id>/`).
+/// One test run (`.daichi/tests/<id>/`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, optional_fields)]
@@ -98,7 +98,7 @@ pub struct TestRun {
     pub sort: Option<TestSession>,
     /// The fix plan, in the order the fixes go (file order).
     pub fixes: Vec<Fix>,
-    /// What Mosim is doing with it now (the daemon fills it in).
+    /// What Daichi is doing with it now (the daemon fills it in).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub going: Option<Going>,
     /// Why its last round ended before the tests did (an agent could not start).
@@ -108,7 +108,7 @@ pub struct TestRun {
     pub cost: f64,
 }
 
-/// A round Mosim is running: which job, and how many at a time.
+/// A round Daichi is running: which job, and how many at a time.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -241,6 +241,11 @@ pub struct Fix {
     /// The tests to play again after it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retest: Option<String>,
+    /// The part of the game it changes, named by the sort agent: fixes in one lane go one after
+    /// another, in order; fixes in different lanes touch different things and can go at once.
+    /// Fixes without one share a lane.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lane: Option<String>,
     /// What to change and why.
     pub text: String,
     /// What the fix agent wrote when it was done (`## Notes`).
@@ -428,6 +433,7 @@ fn read_fixes(
                 follows: get("follows"),
                 careful: get("careful"),
                 retest: get("retest"),
+                lane: get("lane"),
                 text: what.to_owned(),
                 notes: notes.map(str::to_owned),
                 session: newest(&fix_item(id, &stem), FIX_JOB),
@@ -531,12 +537,39 @@ pub fn new_run(project: &Project, ask: &str) -> Result<String> {
     let run = root.join(&id);
     std::fs::create_dir_all(run.join("tests"))
         .and_then(|()| std::fs::create_dir_all(run.join("found")))
-        .map_err(|e| mosim_project::Error::io(&run, e))?;
-    mosim_project::fsutil::write_atomic(
+        .map_err(|e| daichi_project::Error::io(&run, e))?;
+    daichi_project::fsutil::write_atomic(
         &run.join("run.md"),
         format!("{}\n", ask.trim()).as_bytes(),
     )?;
     Ok(id)
+}
+
+/// The user names a run: `title:` in its `run.md`.
+pub fn rename_run(project: &Project, run: &str, title: &str) -> Result<()> {
+    let title = title.trim();
+    if title.is_empty() {
+        return Err(Error::Invalid("give the run a name".to_owned()));
+    }
+    let path = dir(project).join(run).join("run.md");
+    if !valid_id(run) || !path.is_file() {
+        return Err(Error::Invalid(format!("no test run {run:?}")));
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
+    let title = crate::releases::edit::yaml_scalar(&title.replace('\n', " "));
+    let text = crate::releases::edit::set_frontmatter(&text, &[("title", Some(title))]);
+    daichi_project::fsutil::write_atomic(&path, text.as_bytes())?;
+    Ok(())
+}
+
+/// Deletes a run's folder, with its tests, what they found and its fix plan.
+pub fn delete_run(project: &Project, run: &str) -> Result<()> {
+    let path = dir(project).join(run);
+    if !valid_id(run) || !path.is_dir() {
+        return Err(Error::Invalid(format!("no test run {run:?}")));
+    }
+    std::fs::remove_dir_all(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -553,14 +586,14 @@ fn quote(out: &mut String, text: &str) {
 /// The plan agent's task: split the user's ask into small tests.
 #[must_use]
 pub fn plan_task(project: &Project, run: &str, ask: &str) -> String {
-    let folder = format!(".mosim/tests/{run}");
+    let folder = format!(".daichi/tests/{run}");
     let mut out = format!(
-        "Plan a test run of this game in `{folder}/`.\n\n**Name the run first, before anything else.** The user's screen shows the run by its name, and it has none until you write it: add `title:` frontmatter to `{folder}/run.md`, above their words, with 2 to 5 words that say what this run tests (`Shop on small phones`).\n\nThen load the `mosim-testing` skill: it has the format and the rules.\n\n## What the user wants tested\n\n"
+        "Plan a test run of this game in `{folder}/`.\n\n**Name the run first, before anything else.** The user's screen shows the run by its name, and it has none until you write it: add `title:` frontmatter to `{folder}/run.md`, above their words, with 2 to 5 words that say what this run tests (`Shop on small phones`).\n\nThen load the `daichi-testing` skill: it has the format and the rules.\n\n## What the user wants tested\n\n"
     );
     quote(&mut out, ask);
     let _ = write!(
         out,
-        "\nLook at the game (its docs, screens and Scenarios in `.mosim/scenarios/`) and write one file per test in `{folder}/tests/` (`01-first-minutes.md`, `02-…`), in the order they should play. Each test fits one agent in one sitting: one screen or one flow, one goal, on named screen sizes; if in doubt, split it.\n\nDon't play the tests: when the user presses Run, Mosim starts one play agent per test.\n"
+        "\nLook at the game (its docs, screens and Scenarios in `.daichi/scenarios/`) and write one file per test in `{folder}/tests/` (`01-first-minutes.md`, `02-…`), in the order they should play. Each test fits one agent in one sitting: one screen or one flow, one goal, on named screen sizes; if in doubt, split it.\n\nDon't play the tests: when the user presses Run, Daichi starts one play agent per test.\n"
     );
     let devices = &project.config.devices;
     if !devices.is_empty() {
@@ -574,16 +607,16 @@ pub fn plan_task(project: &Project, run: &str, ask: &str) -> String {
                 .join(", ")
         );
     }
-    let _ = write!(out, "\n{NOBODY} Then run `mosim done`.\n");
+    let _ = write!(out, "\n{NOBODY} Then run `daichi done`.\n");
     out
 }
 
 /// A play agent's task: play one test and save what it finds.
 #[must_use]
 pub fn play_task(run: &TestRun, test: &TestCase) -> String {
-    let folder = format!(".mosim/tests/{}", run.id);
+    let folder = format!(".daichi/tests/{}", run.id);
     let mut out = format!(
-        "Play one test of this game and save what you find. Load the `mosim-testing` skill first (how to save), then `mosim-test` (how to play the running game).\n\n## The test: {}\n\n`{}`",
+        "Play one test of this game and save what you find. Load the `daichi-testing` skill first (how to save), then `daichi-test` (how to play the running game).\n\n## The test: {}\n\n`{}`",
         test.title, test.file
     );
     if !test.goal.is_empty() {
@@ -594,7 +627,7 @@ pub fn play_task(run: &TestRun, test: &TestCase) -> String {
     if let Some(s) = &test.scenario {
         let _ = writeln!(
             out,
-            "\nStart at the Scenario `{s}` (`?mosim=game&scenario={s}` on the running game) instead of playing from the start."
+            "\nStart at the Scenario `{s}` (`?daichi=game&scenario={s}` on the running game) instead of playing from the start."
         );
     }
     let others: Vec<&Found> = run
@@ -611,7 +644,7 @@ pub fn play_task(run: &TestRun, test: &TestCase) -> String {
     }
     let _ = write!(
         out,
-        "\nBefore saving a problem, check the game doesn't mean it: its game plan (`mosim design page`, `docs/`, `.mosim/direction/`), the user's answers (`{CALLS}`), and what earlier runs sorted `meant to be` (`.mosim/tests/*/found/`). If they show it is on purpose, it is not a problem.\n\nSave each problem as `{folder}/found/{id}-<n>.md` with its picture `{id}-<n>.png` beside it. Write only inside `{folder}/`: never change the game, other agents are playing it too. When you are done, add a few lines under `## Notes` in `{file}`: what you tried, what you could not test.\n\n{NOBODY} Then run `mosim done`.\n",
+        "\nBefore saving a problem, check the game doesn't mean it: its game plan (`docs/brief.md` and the docs it links, `.daichi/direction/`), the user's answers (`{CALLS}`), and what earlier runs sorted `meant to be` (`.daichi/tests/*/found/`). If they show it is on purpose, it is not a problem.\n\nSave each problem as `{folder}/found/{id}-<n>.md` with its picture `{id}-<n>.png` beside it. Write only inside `{folder}/`: never change the game, other agents are playing it too. When you are done, add a few lines under `## Notes` in `{file}`: what you tried, what you could not test.\n\n{NOBODY} Then run `daichi done`.\n",
         id = test.id,
         file = test.file,
     );
@@ -622,9 +655,9 @@ pub fn play_task(run: &TestRun, test: &TestCase) -> String {
 /// the fix plan.
 #[must_use]
 pub fn sort_task(run: &TestRun) -> String {
-    let folder = format!(".mosim/tests/{}", run.id);
+    let folder = format!(".daichi/tests/{}", run.id);
     let mut out = String::from(
-        "Plan the fixes for what testing found in this game. Load the `mosim-testing` skill first: it has the format (\"Planning the fixes\").\n\nAgents sometimes flag what is not a problem, or what the game means to do, so check each problem before anything is fixed. Fixes go one at a time, in the order you write them, and each changes the game, so plan them so one fix doesn't break another.\n\n## What was found\n\n",
+        "Plan the fixes for what testing found in this game. Load the `daichi-testing` skill first: it has the format (\"Planning the fixes\").\n\nAgents sometimes flag what is not a problem, or what the game means to do, so check each problem before anything is fixed. Fixes in one lane go one at a time, in the order you write them; fixes in different lanes may go at the same time. Each changes the game, so plan them so one fix doesn't break another.\n\n## What was found\n\n",
     );
     for f in run.found.iter().filter(|f| f.unfixed()) {
         let _ = write!(out, "- `{}`: {}", f.file, f.title);
@@ -645,7 +678,7 @@ pub fn sort_task(run: &TestRun) -> String {
     }
     let _ = write!(
         out,
-        "\nFor each problem: read it, look at the game plan (the game's page: `mosim design page`; its docs in `docs/`; its rules in `.mosim/direction/`) and at the code it would touch, and when you are not sure it is real, play its steps on the running game. Never change the game. Then set `sorted:` and `why:` in its file. The user is the last resort: sort a problem `needs you` only when the game plan, the user's past answers (`{CALLS}`), the code and playing it all leave it open.\n\nThen write the fix plan in `{folder}/fixes/`, one file per fix (`01-…md`, `02-…`), in the order they should go, and put `fix:` on each problem it covers. Group by part of the game (one screen, system or feature), so each fix takes all the related bugs there: even a big round comes to about 20 to 25 fixes, a small one to fewer. Fixes not started yet are yours to merge or rewrite; delete the files you merge away and point their problems' `fix:` at the new fix.\n\n{NOBODY} Then run `mosim done`.\n"
+        "\nFor each problem: read it, look at the game plan (its docs in `docs/`, starting at `docs/brief.md`; its rules in `.daichi/direction/`) and at the code it would touch, and when you are not sure it is real, play its steps on the running game. Never change the game. Then set `sorted:` and `why:` in its file. The user is the last resort: sort a problem `needs you` only when the game plan, the user's past answers (`{CALLS}`), the code and playing it all leave it open.\n\nThen write the fix plan in `{folder}/fixes/`, one file per fix (`01-…md`, `02-…`), in the order they should go, and put `fix:` on each problem it covers. Group by part of the game (one screen, system or feature), so each fix takes all the related bugs there: even a big round comes to about 20 to 25 fixes, a small one to fewer. Give each fix a `lane:`, a short name for the part of the game it changes: fixes that change the same files or systems, or that need another fix done first, share a lane; a fix in its own lane changes things no other lane touches, so it can be made while other lanes are being fixed. Fixes not started yet are yours to merge or rewrite; delete the files you merge away and point their problems' `fix:` at the new fix.\n\n{NOBODY} Then run `daichi done`.\n"
     );
     out
 }
@@ -655,7 +688,7 @@ pub fn sort_task(run: &TestRun) -> String {
 #[must_use]
 pub fn fix_task(run: &TestRun, fix: &Fix) -> String {
     let mut out = format!(
-        "Make one fix from the fix plan of this game. Load the `mosim-testing` skill first.\n\n## The fix: {}\n\n`{}`\n\n",
+        "Make one fix from the fix plan of this game. Load the `daichi-testing` skill first.\n\n## The fix: {}\n\n`{}`\n\n",
         fix.title, fix.file
     );
     quote(&mut out, &fix.text);
@@ -663,10 +696,14 @@ pub fn fix_task(run: &TestRun, fix: &Fix) -> String {
         ("Follows the game plan", &fix.follows),
         ("Careful", &fix.careful),
         ("Play again after it", &fix.retest),
+        ("Lane", &fix.lane),
     ] {
         if let Some(v) = value {
             let _ = writeln!(out, "\n**{label}:** {v}");
         }
+    }
+    if fix.lane.is_some() {
+        out.push_str("\nOther fix agents may be making fixes of other lanes at the same time, in the same game folder. Change only what your fix needs; changes you did not make are theirs, leave them as they are.\n");
     }
     out.push_str("\n## Its problems\n\n");
     let mine = || {
@@ -686,7 +723,7 @@ pub fn fix_task(run: &TestRun, fix: &Fix) -> String {
     }
     let _ = write!(
         out,
-        "\nFix each problem in the game. Then play its steps again, and play the tests it names to play again (in `.mosim/tests/{run}/tests/`), to be sure nothing else broke. Set each problem's `status:` to `fixed` or `still there`, with a line saying what you changed or why it is still there. Add a few lines under `## Notes` in `{file}`: what you changed, and what playing again showed.\n\n{NOBODY} Then run `mosim done`.\n",
+        "\nFix each problem in the game. Then play its steps again, and play the tests it names to play again (in `.daichi/tests/{run}/tests/`), to be sure nothing else broke. Set each problem's `status:` to `fixed` or `still there`, with a line saying what you changed or why it is still there. Add a few lines under `## Notes` in `{file}`: what you changed, and what playing again showed.\n\n{NOBODY} Then run `daichi done`.\n",
         run = run.id,
         file = fix.file,
     );
@@ -728,7 +765,7 @@ pub fn decide(project: &Project, run: &str, found: &str, sorted: &str) -> Result
             "# Your calls\n\nWhat you answered when testing asked. Agents read this before asking again.\n\n".to_owned()
         });
         let _ = writeln!(out, "- {title}: {question} You said: {answer}.");
-        mosim_project::fsutil::write_atomic(&calls, out.as_bytes())?;
+        daichi_project::fsutil::write_atomic(&calls, out.as_bytes())?;
     }
     let text = crate::releases::edit::set_frontmatter(
         &text,
@@ -737,7 +774,7 @@ pub fn decide(project: &Project, run: &str, found: &str, sorted: &str) -> Result
             ("decided", Some("you".to_owned())),
         ],
     );
-    mosim_project::fsutil::write_atomic(&path, text.as_bytes())?;
+    daichi_project::fsutil::write_atomic(&path, text.as_bytes())?;
     Ok(())
 }
 
@@ -748,7 +785,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let tmp = tempfile::tempdir().expect("tempdir");
         let project =
-            mosim_project::init::init(tmp.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(tmp.path(), daichi_project::init::InitOptions::default())
                 .expect("init");
         (tmp, project)
     }
@@ -756,6 +793,19 @@ mod tests {
     fn write(path: &Path, text: &str) {
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
         std::fs::write(path, text).expect("write");
+    }
+
+    #[test]
+    fn a_run_is_renamed_and_deleted() {
+        let (_tmp, project) = project();
+        let id = new_run(&project, "the shop on small phones").expect("new run");
+        rename_run(&project, &id, "Shop: small phones").expect("rename");
+        let r = run(&project, &id).expect("run");
+        assert_eq!(r.title.as_deref(), Some("Shop: small phones"));
+        assert_eq!(r.ask, "the shop on small phones");
+        delete_run(&project, &id).expect("delete");
+        assert!(run(&project, &id).is_none());
+        assert!(delete_run(&project, "../x").is_err());
     }
 
     #[test]
@@ -849,13 +899,14 @@ mod tests {
         );
         write(
             &run.join("fixes/01-shop-prices.md"),
-            "---\ntitle: The shop shows every price\nfollows: Shop › prices always show\ncareful: The coin counter reads the same list.\nretest: 01-shop\n---\nGive the hat its price.\n",
+            "---\ntitle: The shop shows every price\nfollows: Shop › prices always show\ncareful: The coin counter reads the same list.\nretest: 01-shop\nlane: shop\n---\nGive the hat its price.\n",
         );
         let r = super::run(&p, &id).expect("run");
         assert_eq!(r.fixes.len(), 1);
         let fix = &r.fixes[0];
         assert_eq!(fix.follows.as_deref(), Some("Shop › prices always show"));
         assert_eq!(fix.text, "Give the hat its price.");
+        assert_eq!(fix.lane.as_deref(), Some("shop"));
         assert!(r.found[0].to_fix());
         assert!(!r.found[1].to_fix());
         let task = fix_task(&r, fix);

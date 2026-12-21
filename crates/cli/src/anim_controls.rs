@@ -1,11 +1,11 @@
-//! `mosim anim handle | follow | point | hitbox | mask | path | shape | mix | target` (doc 19, engine split
+//! `daichi anim handle | follow | point | hitbox | mask | path | shape | mix | target` (doc 19, engine split
 //! and 5): the rig controls for agents. Each edits `body.json` (or `mixes.json`) and prints
 //! what it did and the checks about it, one line each.
 
 use anyhow::{Result, bail};
 use clap::Subcommand;
-use mosim_engine::anim_build::{self, FollowSpec, HandleSpec};
-use mosim_project::Project;
+use daichi_engine::anim_build::{self, FollowSpec, HandleSpec};
+use daichi_project::Project;
 use serde_json::{Map, Value, json};
 
 #[derive(Debug, Subcommand)]
@@ -200,7 +200,7 @@ pub fn handle(project: &Project, id: &str, cmd: HandleCommand) -> Result<bool> {
             };
             let checks = anim_build::add_handle(project, id, &name, &spec)?;
             println!(
-                "handle {name} on {}{} · pose it: mosim anim pose {id} --set {name}=x,y",
+                "handle {name} on {}{} · pose it: daichi anim pose {id} --set {name}=x,y",
                 spec.joint,
                 if spec.live {
                     format!(" · the game aims it through the reach {name} (joint {name}.aim)")
@@ -314,7 +314,7 @@ pub fn hitbox(project: &Project, id: &str, cmd: HitboxCommand) -> Result<bool> {
         HitboxCommand::Add { name, from, joint } => {
             let (n, checks) = anim_build::add_hitbox(project, id, &name, &from, joint.as_deref())?;
             println!(
-                "hitbox {name}: {n} points around {} · mosim show move:{id}/<move> --xray shows it",
+                "hitbox {name}: {n} points around {} · daichi show move:{id}/<move> --xray shows it",
                 from.join(", ")
             );
             print_checks(&checks);

@@ -27,7 +27,7 @@ head: Array<string>,
  */
 bodyEnd: Array<string>, 
 /**
- * Rules Mosim can't check from the file, shown under the checks.
+ * Rules Daichi can't check from the file, shown under the checks.
  */
 rules: Array<string>, 
 /**

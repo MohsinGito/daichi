@@ -1,11 +1,11 @@
-//! `mosim open` and `mosim art new|ref|start|redraw|stop|wait|use|fit|pack|sheets`
+//! `daichi open` and `daichi art new|ref|start|redraw|stop|wait|use|fit|pack|sheets`
 //! (doc 11 tools).
 
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, Subcommand};
-use mosim_engine::{art, sessions, sheets};
+use daichi_engine::{art, sessions, sheets};
 use serde_json::json;
 
 use crate::agent::{ProjectArgs, open_project};
@@ -13,7 +13,7 @@ use crate::{daemon_client, session};
 
 #[derive(Debug, Subcommand)]
 pub enum ArtCommand {
-    /// Write a new request: `.mosim/art/<id>/request.md`, references copied beside it.
+    /// Write a new request: `.daichi/art/<id>/request.md`, references copied beside it.
     New {
         /// `icons/gem`, `characters/wren/master` (folders group the Art tab).
         id: String,
@@ -48,7 +48,7 @@ pub enum ArtCommand {
         #[arg(long, default_value_t = 100)]
         timeout: u64,
     },
-    /// Ask for a new version: says only what changes; older results stay. Then `start` it.
+    /// Open a new version with only what changes. Older results stay.
     Redraw {
         id: String,
         #[arg(allow_hyphen_values = true)]
@@ -59,7 +59,7 @@ pub enum ArtCommand {
     /// trim and shrink the copies. Copied into the images folder, their sheet is packed again.
     Use {
         id: String,
-        /// Project-relative folder: `public/assets/PNG/ui`, `.mosim/characters/wren/parts`.
+        /// Project-relative folder: `public/assets/PNG/ui`, `.daichi/characters/wren/parts`.
         #[arg(long)]
         to: String,
         /// Only these files (repeat).
@@ -102,7 +102,7 @@ pub enum ArtCommand {
     },
 }
 
-/// How to fit a PNG (`mosim art fit`, `mosim art use`).
+/// How to fit a PNG (`daichi art fit`, `daichi art use`).
 #[derive(Debug, Clone, Copy, Default, Args)]
 pub struct FitArgs {
     /// Cut the clear margin off.
@@ -139,11 +139,11 @@ impl FitArgs {
     }
 }
 
-/// `mosim open [dir]`.
+/// `daichi open [dir]`.
 pub fn cmd_open(args: &ProjectArgs) -> Result<bool> {
     let project = open_project(args)?;
     let id = daemon_client::open_project(project.root())?;
-    let daemon = daemon_client::running().context("Mosim isn't running")?;
+    let daemon = daemon_client::running().context("Daichi isn't running")?;
     println!("opened {} ({id})", project.config.name);
     if daemon.web {
         let token = daemon
@@ -156,7 +156,21 @@ pub fn cmd_open(args: &ProjectArgs) -> Result<bool> {
     Ok(true)
 }
 
-/// `mosim art …`.
+/// A coding agent that already draws can fill the version without starting a second session.
+fn art_next(req: &art::ArtRequest) -> String {
+    if std::env::var_os("DAICHI_SESSION").is_some()
+        && sessions::harness::same_art_agent(&session::settings())
+    {
+        format!(
+            "generate the images yourself in this session and save them to .daichi/art/{}/results/v{}/",
+            req.id, req.version
+        )
+    } else {
+        format!("daichi art start {} --wait", req.id)
+    }
+}
+
+/// `daichi art …`.
 #[allow(clippy::too_many_lines)] // one arm per subcommand
 pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
     let project = open_project(args)?;
@@ -199,7 +213,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
             for r in &req.references {
                 println!("  reference {r}");
             }
-            println!("next: mosim art start {} --wait", req.id);
+            println!("next: {}", art_next(&req));
             Ok(true)
         }
         ArtCommand::Ref { id, files } => {
@@ -212,11 +226,11 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
         ArtCommand::Redraw { id, change } => {
             let req = art::revise(&project, &id, &change)?;
             println!(
-                "{} is now v{} (v{} kept) · next: mosim art start {} --wait",
+                "{} is now v{} (v{} kept) · next: {}",
                 req.id,
                 req.version,
                 req.version - 1,
-                req.id
+                art_next(&req)
             );
             Ok(true)
         }
@@ -224,7 +238,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
             let req = art::get(&project, &id)?;
             if req.versions.iter().any(|v| v.version == req.version) {
                 bail!(
-                    "{id} v{} is already drawn: mosim art redraw {id} \"<what changes>\" first",
+                    "{id} v{} is already drawn: daichi art redraw {id} \"<what changes>\" first",
                     req.version
                 );
             }
@@ -241,7 +255,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
                     "item": id,
                     "version": req.version,
                     // Run from an agent's terminal: its session shows this one under it.
-                    "spawnedBy": std::env::var("MOSIM_SESSION").ok(),
+                    "spawnedBy": std::env::var("DAICHI_SESSION").ok(),
                 }),
             )?;
             println!(
@@ -253,7 +267,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
                 return wait_for(&project, &id, timeout);
             }
             println!(
-                "Nothing tells you when the art agent is done: mosim art wait {id} (or mosim session wait for all); wrong brief: mosim art stop {id}"
+                "Nothing tells you when the art agent is done: daichi art wait {id} (or daichi session wait for all); wrong brief: daichi art stop {id}"
             );
             Ok(true)
         }
@@ -268,7 +282,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
             for u in &used {
                 if u.opaque && key {
                     let dest = project.root().join(&u.to);
-                    let r = mosim_engine::anim_tool::key_file(&dest, &dest)?;
+                    let r = daichi_engine::anim_tool::key_file(&dest, &dest)?;
                     println!(
                         "{} → {} (background {} removed, {:.0}%)",
                         u.from,
@@ -313,7 +327,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
             if sheets::images_dir(&project)
                 .is_some_and(|d| files.iter().any(|f| project.root().join(f).starts_with(&d)))
             {
-                println!("next: mosim art pack");
+                println!("next: daichi art pack");
             }
             Ok(true)
         }
@@ -339,7 +353,7 @@ pub fn cmd_art(args: &ProjectArgs, command: ArtCommand) -> Result<bool> {
                 println!("stopped {} ({})", r.title, r.id);
             }
             if !drawing.is_empty() {
-                println!("next: mosim art redraw {id} \"<the fix>\", then mosim art start {id}");
+                println!("next: daichi art redraw {id} \"<the fix>\"");
             }
             Ok(true)
         }
@@ -360,7 +374,7 @@ fn print_fit(file: &str, (before, after): ([u32; 2], [u32; 2])) {
 
 /// One line per sheet, then what stays loose.
 fn print_sheets(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     (plan, states): &(sheets::Plan, Vec<sheets::SheetState>),
 ) {
     // The URL the game loads them from: `public/` is served at the root.
@@ -377,7 +391,7 @@ fn print_sheets(
         let what = if s.packed {
             "packed"
         } else if s.stale {
-            "out of date: mosim art pack"
+            "out of date: daichi art pack"
         } else {
             "up to date"
         };
@@ -425,7 +439,7 @@ fn read_files(paths: &[String]) -> Result<Vec<(String, Vec<u8>)>> {
 /// Waits for a request's current version: prints its images (done), says it failed, or exits 3
 /// when it is still drawing after `timeout` seconds (agent shells time out; call again). A version
 /// with some images is only done once the art agent drawing it has ended (it saves files one by one).
-fn wait_for(project: &mosim_project::Project, id: &str, timeout: u64) -> Result<bool> {
+fn wait_for(project: &daichi_project::Project, id: &str, timeout: u64) -> Result<bool> {
     let started = Instant::now();
     loop {
         let req = art::get(project, id)?;
@@ -440,13 +454,13 @@ fn wait_for(project: &mosim_project::Project, id: &str, timeout: u64) -> Result<
                     }
                 }
                 println!(
-                    "look at every image before you use it; redraw: mosim art redraw {id} \"<what changes>\""
+                    "look at every image before you use it; redraw: daichi art redraw {id} \"<what changes>\""
                 );
                 return Ok(true);
             }
             "failed" => {
                 println!(
-                    "{id} v{} failed to draw: read the art agent's session (mosim session list), then start it again",
+                    "{id} v{} failed to draw: read the art agent's session (daichi session list), then start it again",
                     req.version
                 );
                 return Ok(false);
@@ -459,7 +473,7 @@ fn wait_for(project: &mosim_project::Project, id: &str, timeout: u64) -> Result<
             } else {
                 req.status.as_str()
             };
-            println!("{id} is still {status}: run mosim art wait {id} again");
+            println!("{id} is still {status}: run daichi art wait {id} again");
             std::process::exit(3);
         }
         std::thread::sleep(Duration::from_secs(2));

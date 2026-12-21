@@ -1,11 +1,11 @@
 //! `OpenCode` (v2), interactive: the real `opencode` screen in the session's terminal, as a coding
-//! agent. It runs on a private server (`--standalone`), so the settings Mosim hands it through
+//! agent. It runs on a private server (`--standalone`), so the settings Daichi hands it through
 //! `OPENCODE_CONFIG_CONTENT` reach only this session: the brief (`system.md`, as instructions),
-//! Mosim's skills folder, the deny rules and one plugin (`opencode-plugin/index.ts`) that calls
-//! Mosim's hooks (session start, prompt, the pre-write snapshot, the turn end).
+//! Daichi's skills folder, the deny rules and one plugin (`opencode-plugin/index.ts`) that calls
+//! Daichi's hooks (session start, prompt, the pre-write snapshot, the turn end).
 //! `OpenCode` keeps its conversations in a database, so the plugin also copies this session's
-//! events to `<session>/opencode/<id>.jsonl`: the log Mosim tails, with `OpenCode`'s own tokens and
-//! cost per step, so Mosim prices nothing.
+//! events to `<session>/opencode/<id>.jsonl`: the log Daichi tails, with `OpenCode`'s own tokens and
+//! cost per step, so Daichi prices nothing.
 
 use std::path::{Path, PathBuf};
 
@@ -21,7 +21,7 @@ pub struct OpenCode;
 const MAX_OUTPUT: usize = 2000;
 const PACKAGE: &str = "@opencode/cli";
 
-/// `OpenCode` session ids start with `ses`; Mosim's own id gets the prefix, the same way each time.
+/// `OpenCode` session ids start with `ses`; Daichi's own id gets the prefix, the same way each time.
 fn session_id(id: &str) -> String {
     if id.starts_with("ses") {
         id.to_owned()
@@ -41,7 +41,7 @@ fn shell_rule(rule: &str) -> Option<Value> {
         .then(|| json!({ "action": "shell", "resource": inner, "effect": "deny" }))
 }
 
-/// The plugin: calls Mosim's hooks with JSON on stdin the way Claude Code's do, and copies this
+/// The plugin: calls Daichi's hooks with JSON on stdin the way Claude Code's do, and copies this
 /// session's events to the log.
 fn plugin(launch: &Launch, session: &str, log: &Path) -> String {
     let js = |v: &Value| serde_json::to_string(v).unwrap_or_else(|_| "null".into());
@@ -50,7 +50,7 @@ fn plugin(launch: &Launch, session: &str, log: &Path) -> String {
     let session = js(&json!(session));
     let log = js(&json!(log.display().to_string()));
     format!(
-        r#"// Written by Mosim for one session: calls Mosim's hooks and keeps its log. Don't edit.
+        r#"// Written by Daichi for one session: calls Daichi's hooks and keeps its log. Don't edit.
 import {{ spawnSync }} from "node:child_process";
 import {{ appendFileSync, mkdirSync }} from "node:fs";
 import {{ dirname }} from "node:path";
@@ -76,7 +76,7 @@ function hook(kind: string, payload: Record<string, unknown> = {{}}) {{
 }}
 
 export default {{
-  id: "mosim",
+  id: "daichi",
   async setup(ctx: any) {{
     mkdirSync(dirname(LOG), {{ recursive: true }});
     hook("start");
@@ -330,13 +330,13 @@ mod tests {
 
     fn launch() -> Launch {
         Launch {
-            session_dir: "/p/.mosim/local/sessions/s1".into(),
-            system: "# How Mosim works".into(),
+            session_dir: "/p/.daichi/local/sessions/s1".into(),
+            system: "# How Daichi works".into(),
             message: "# Task\nBuild it".into(),
             new_session: Some("u-1".into()),
             deny: vec!["Bash(git push:*)".into(), "Read(./node_modules/**)".into()],
-            hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
-            snapshot_hook: Some("mosim session snapshot".into()),
+            hook: Some(vec!["/bin/daichi".into(), "session".into(), "hook".into()]),
+            snapshot_hook: Some("daichi session snapshot".into()),
             ..Launch::default()
         }
     }
@@ -344,7 +344,7 @@ mod tests {
     #[test]
     fn builds_a_command() {
         let spec = OpenCode.command(&launch());
-        let dir = Path::new("/p/.mosim/local/sessions/s1");
+        let dir = Path::new("/p/.daichi/local/sessions/s1");
         let at = |name: &str| dir.join(name).display().to_string();
         assert_eq!(
             spec.args,

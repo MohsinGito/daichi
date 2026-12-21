@@ -1,16 +1,16 @@
 /**
- * Bot runs (doc 22): a scripted bot plays the real game in Mosim's headless runner, as one player
+ * Bot runs (doc 22): a scripted bot plays the real game in Daichi's headless runner, as one player
  * type (its `mistakes` and `reactionMs`), through the game's scenarios and drivers. It only measures:
  * attempts and passes per level, minutes per attempt, dead ends (nothing it does changes the
  * driver's state for a while), attempts that never end, time to each step and to the first reward,
  * errors. A level with no driver is reported as such, never guessed.
  *
- * Loaded only in dev with `?mosim=game&mosimBot=1`; the runner calls `__mosimBot.start(plan)` and
- * polls `__mosimBot.result()`. Not an LLM: bots are numbers, like player types.
+ * Loaded only in dev with `?daichi=game&daichiBot=1`; the runner calls `__daichiBot.start(plan)` and
+ * polls `__daichiBot.result()`. Not an LLM: bots are numbers, like player types.
  */
 import { rng } from "../retention/stats";
 import type { Driver, DriverAction, RetentionEvent } from "./retention";
-import type { MosimRuntime } from "./runtime";
+import type { DaichiRuntime } from "./runtime";
 
 export interface BotPlan {
   /** Level ids in play order. */
@@ -264,8 +264,8 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
   return result;
 }
 
-/** The page's bot, for the headless runner: `__mosimBot.start(plan)`, then poll `result()`. */
-export function installBot(runtime: MosimRuntime): void {
+/** The page's bot, for the headless runner: `__daichiBot.start(plan)`, then poll `result()`. */
+export function installBot(runtime: DaichiRuntime): void {
   let done: BotResult | { error: string } | null = null;
   let started = false;
   const host: BotHost = {
@@ -282,7 +282,7 @@ export function installBot(runtime: MosimRuntime): void {
     now: () => performance.now(),
     sleep: (ms) => new Promise((res) => setTimeout(res, ms)),
   };
-  (globalThis as Record<string, unknown>).__mosimBot = {
+  (globalThis as Record<string, unknown>).__daichiBot = {
     start(plan: Partial<BotPlan> & { levels: string[] }) {
       if (started) return "started";
       started = true;

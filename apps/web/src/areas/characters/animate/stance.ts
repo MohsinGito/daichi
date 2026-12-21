@@ -3,9 +3,10 @@ import {
   type BuiltBody,
   buildBody,
   type JointChange,
+  type Pt,
   Rig,
   wrapDeg,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import type { JointEdit } from "../moves/JointGizmo";
 import type { KeyedChannel } from "../moves/keying";
 
@@ -32,26 +33,41 @@ function toStance(built: BuiltBody, joint: number, dx: number, dy: number): [num
   return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
 }
 
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+
+/** Size and slant asked for, as they are kept (size 1 and slant 0 are left out). */
+type Shape = Partial<Pick<JointChange, "scaleX" | "scaleY" | "shearX" | "shearY">>;
+
 function change(
   stance: Record<string, JointChange>,
   name: string,
   turn: number,
   shift: [number, number],
+  shape: Shape = {},
 ) {
   const s = stance[name] ?? {};
   const rotate = r1((s.rotate ?? 0) + turn);
   const x = r1((s.x ?? 0) + shift[0]);
   const y = r1((s.y ?? 0) + shift[1]);
+  const scaleX = r3(shape.scaleX ?? s.scaleX ?? 1);
+  const scaleY = r3(shape.scaleY ?? s.scaleY ?? 1);
+  const shearX = r1(shape.shearX ?? s.shearX ?? 0);
+  const shearY = r1(shape.shearY ?? s.shearY ?? 0);
   const next: JointChange = {
     ...(rotate ? { rotate } : {}),
     ...(x ? { x } : {}),
     ...(y ? { y } : {}),
+    ...(scaleX !== 1 ? { scaleX } : {}),
+    ...(scaleY !== 1 ? { scaleY } : {}),
+    ...(shearX ? { shearX } : {}),
+    ...(shearY ? { shearY } : {}),
   };
   if (Object.keys(next).length) stance[name] = next;
   else delete stance[name];
 }
 
-function posed(built: BuiltBody): Rig {
+/** The body standing in its default pose. */
+export function posed(built: BuiltBody): Rig {
   const rig = new Rig(built.rig);
   rig.update(0, "off");
   return rig;
@@ -76,7 +92,13 @@ export function withStance(
     edited.add(i);
     const turn = e.want.rotate === undefined ? 0 : e.want.rotate - j.rotate;
     const shift = toStance(built, i, (e.want.x ?? j.x) - j.x, (e.want.y ?? j.y) - j.y);
-    change(stance, e.joint, turn, shift);
+    const { scaleX, scaleY, shearX, shearY } = e.want;
+    change(stance, e.joint, turn, shift, {
+      ...(scaleX !== undefined ? { scaleX } : {}),
+      ...(scaleY !== undefined ? { scaleY } : {}),
+      ...(shearX !== undefined ? { shearX } : {}),
+      ...(shearY !== undefined ? { shearY } : {}),
+    });
   }
   const next: BodyFile = { ...body, stance };
   if (!keepChildren || !edited.size) return next;
@@ -113,4 +135,37 @@ export function clearStance(body: BodyFile, name: string): BodyFile {
   const { [name]: _gone, ...rest } = body.stance ?? {};
   const { stance: _s, ...base } = body;
   return Object.keys(rest).length ? { ...base, stance: rest } : base;
+}
+
+/**
+ * The body with the edited joints' bones turned or shifted in the drawing (`at`, `tip`), so only
+ * the bone moves: the pictures and the joints below stay where they are drawn. The wanted local
+ * values are measured as Turn and Shift measure them.
+ */
+export function moveBones(body: BodyFile, built: BuiltBody, edits: JointEdit[]): BodyFile {
+  const r = (v: number) => Math.round(v * 10) / 10;
+  let joints = body.joints;
+  for (const e of edits) {
+    const i = built.joint(e.joint);
+    const j = built.rig.joints[i];
+    const own = joints.find((x) => x.name === e.joint);
+    if (!j || !own) continue;
+    // A shift in the parent's frame, as a move on the drawing (y down).
+    const [sx, sy] = toStance(built, i, (e.want.x ?? j.x) - j.x, (e.want.y ?? j.y) - j.y);
+    const at: Pt = [r(own.at[0] + sx), r(own.at[1] - sy)];
+    // A turn swings the bone's end around where it bends (y down turns the other way).
+    const end = own.tip ?? joints.find((c) => c.parent === e.joint)?.at;
+    const turn = ((e.want.rotate ?? j.rotate) - j.rotate) * RAD;
+    let tip: Pt | undefined;
+    if (end) {
+      const dx = end[0] - own.at[0];
+      const dy = end[1] - own.at[1];
+      const c = Math.cos(-turn);
+      const s = Math.sin(-turn);
+      tip = [r(at[0] + dx * c - dy * s), r(at[1] + dx * s + dy * c)];
+    }
+    const moved = turn !== 0 || own.tip ? { ...own, at, ...(tip ? { tip } : {}) } : { ...own, at };
+    joints = joints.map((x) => (x.name === e.joint ? moved : x));
+  }
+  return { ...body, joints };
 }

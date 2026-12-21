@@ -12,7 +12,7 @@ const STATUS: Record<MarkResult["status"], { label: string; tone: "ok" | "bad" |
 
 /**
  * The v0.1 mark the user set in Design (doc 24) next to what was measured: real players when
- * there are any, else your own plays. Mosim only shows a miss; what to do is the user's call.
+ * there are any, else your own plays. Daichi only shows a miss; what to do is the user's call.
  */
 export function MarkPanel({ state }: { state: RetentionState }) {
   const mark = state.mark;

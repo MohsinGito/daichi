@@ -1,13 +1,13 @@
 //! Types shared with the frontend. Anything marked `#[ts(export)]` is written to
 //! `apps/web/src/generated/` when `npm run gen:types` runs (see `.cargo/config.toml`).
 
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::checks::lint::LayoutLint;
-use mosim_engine::checks::{CheckKind, CheckReport, CheckStatus};
-use mosim_engine::settings::Settings;
-use mosim_index::IndexStats;
-use mosim_project::devices::Device;
-use mosim_project::{Engine, ProjectConfig};
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::checks::lint::LayoutLint;
+use daichi_engine::checks::{CheckKind, CheckReport, CheckStatus};
+use daichi_engine::settings::Settings;
+use daichi_index::IndexStats;
+use daichi_project::devices::Device;
+use daichi_project::{Engine, ProjectConfig};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -171,7 +171,7 @@ pub struct ProjectSummary {
     pub devices: Vec<Device>,
     pub stats: IndexStats,
     pub health: ProjectHealth,
-    /// The game depends on `@mosim/runtime` (made before doc 29): its content is in the content
+    /// The game depends on `@daichi/runtime` (made before doc 29): its content is in the content
     /// folder. Other games keep their own files (doc 30).
     pub runtime: bool,
 }
@@ -264,7 +264,7 @@ pub struct FsEntry {
     pub name: String,
     pub path: String,
     pub is_dir: bool,
-    /// Has `.mosim/project.json`.
+    /// Has `.daichi/project.json`.
     pub is_project: bool,
 }
 
@@ -298,11 +298,11 @@ pub struct ProjectRef {
 #[ts(export)]
 pub struct ProjectInstallParams {
     pub project: String,
-    /// Empty installs only Mosim's files in `.mosim/`; `gameFiles` (the user asked) also writes
+    /// Empty installs only Daichi's files in `.daichi/`; `gameFiles` (the user asked) also writes
     /// the game's `CLAUDE.md`/`AGENTS.md` block, `.claude/` and `.agents/`.
     #[serde(flatten, default)]
     #[ts(flatten)]
-    pub options: mosim_engine::install::InstallOptions,
+    pub options: daichi_engine::install::InstallOptions,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -543,7 +543,7 @@ pub struct EditStepResult {
 #[ts(export)]
 pub struct TaskCreateParams {
     pub project: String,
-    pub task: mosim_engine::releases::edit::NewTask,
+    pub task: daichi_engine::releases::edit::NewTask,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -551,7 +551,7 @@ pub struct TaskCreateParams {
 pub struct TaskUpdateParams {
     pub project: String,
     pub id: String,
-    pub patch: mosim_engine::releases::edit::TaskPatch,
+    pub patch: daichi_engine::releases::edit::TaskPatch,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -601,7 +601,7 @@ pub struct TaskItemParams {
 pub struct TaskChecklistParams {
     pub project: String,
     pub id: String,
-    pub items: Vec<mosim_engine::releases::ChecklistItem>,
+    pub items: Vec<daichi_engine::releases::ChecklistItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -616,8 +616,8 @@ pub struct TaskCommentParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct TaskAccepted {
-    pub task: mosim_engine::releases::Task,
-    /// The short hash when Mosim committed (setting `commitOnAccept`).
+    pub task: daichi_engine::releases::Task,
+    /// The short hash when Daichi committed (setting `commitOnAccept`).
     pub commit: Option<String>,
 }
 
@@ -625,7 +625,7 @@ pub struct TaskAccepted {
 #[ts(export)]
 pub struct ReleaseCreateParams {
     pub project: String,
-    pub release: mosim_engine::releases::edit::NewRelease,
+    pub release: daichi_engine::releases::edit::NewRelease,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -633,7 +633,7 @@ pub struct ReleaseCreateParams {
 pub struct ReleaseUpdateParams {
     pub project: String,
     pub id: String,
-    pub patch: mosim_engine::releases::edit::ReleasePatch,
+    pub patch: daichi_engine::releases::edit::ReleasePatch,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -739,12 +739,12 @@ pub struct ActionRan {
     pub message: String,
 }
 
-/// `show.render`: pictures of anything in the game (the same files `mosim show` makes).
+/// `show.render`: pictures of anything in the game (the same files `daichi show` makes).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ShowRenderParams {
     pub project: String,
-    pub show: mosim_engine::show::ShowRequest,
+    pub show: daichi_engine::show::ShowRequest,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -767,7 +767,7 @@ pub struct ArtImageParams {
 #[ts(export)]
 pub struct ArtCreateParams {
     pub project: String,
-    pub request: mosim_engine::art::NewArtRequest,
+    pub request: daichi_engine::art::NewArtRequest,
 }
 
 /// A change to an art request's image asked in the Art tab's dock: the art agent makes the next
@@ -815,7 +815,7 @@ pub struct CharacterCreateParams {
 #[ts(export)]
 pub struct StudioRecordSettingsParams {
     pub project: String,
-    pub settings: mosim_engine::studio::RecordSettings,
+    pub settings: daichi_engine::studio::RecordSettings,
 }
 
 /// Rename a Studio file (`path`, project-relative) to `name`.
@@ -839,7 +839,7 @@ pub struct StudioEditCreateParams {
     #[serde(default)]
     #[ts(optional)]
     pub format: Option<String>,
-    /// It is work from the start (an agent's `mosim video new`), listed even before a change.
+    /// It is work from the start (an agent's `daichi video new`), listed even before a change.
     #[serde(default)]
     #[ts(optional)]
     pub keep: Option<bool>,
@@ -859,7 +859,7 @@ pub struct StudioEditParams {
 pub struct StudioEditApplyParams {
     pub project: String,
     pub id: String,
-    pub ops: Vec<mosim_engine::studio::edit::EditOp>,
+    pub ops: Vec<daichi_engine::studio::edit::EditOp>,
 }
 
 /// Undo (or, with `redo`, redo) the last change to a video edit.
@@ -967,7 +967,7 @@ pub struct SessionStartParams {
     pub for_task: Option<String>,
     #[serde(default)]
     pub parent: Option<String>,
-    /// The session whose agent asked for this one (its `MOSIM_SESSION`).
+    /// The session whose agent asked for this one (its `DAICHI_SESSION`).
     #[serde(default, rename = "spawnedBy")]
     #[ts(rename = "spawnedBy")]
     pub spawned_by: Option<String>,
@@ -979,13 +979,13 @@ pub struct SessionStartParams {
     pub media: Option<String>,
 }
 
-/// `here.set`: where the user is in Mosim, kept as one sentence for the agent.
+/// `here.set`: where the user is in Daichi, kept as one sentence for the agent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct HereSetParams {
     pub project: String,
     /// Where the user is; `prompts::here` words it.
-    pub here: mosim_engine::prompts::here::Here,
+    pub here: daichi_engine::prompts::here::Here,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -993,7 +993,7 @@ pub struct HereSetParams {
 pub struct SessionIdParams {
     pub project: String,
     pub id: String,
-    /// The agent session asking (`mosim session stop` from its terminal); unset is the user.
+    /// The agent session asking (`daichi session stop` from its terminal); unset is the user.
     #[serde(default)]
     pub by: Option<String>,
 }
@@ -1025,7 +1025,7 @@ pub struct SessionCommentParams {
     /// What it is about (`prompts::comments` words it for the agent); none takes it back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub comment: Option<mosim_engine::prompts::comments::CommentAbout>,
+    pub comment: Option<daichi_engine::prompts::comments::CommentAbout>,
     /// Items it points at (`kind:id`): each is described with where it is.
     #[serde(default)]
     pub mentions: Vec<String>,
@@ -1137,13 +1137,13 @@ pub struct KeySetParams {
     pub value: String,
 }
 
-/// A tool Mosim uses, with its version (Settings · Tools).
+/// A tool Daichi uses, with its version (Settings · Tools).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ToolInfo {
     pub name: String,
     pub label: String,
-    /// What Mosim needs it for.
+    /// What Daichi needs it for.
     pub purpose: String,
     pub found: bool,
     pub path: Option<String>,
@@ -1242,7 +1242,7 @@ pub struct IntakePickParams {
     pub source: String,
     pub area: String,
     #[serde(default)]
-    pub pick: Option<mosim_intake::study::Pick>,
+    pub pick: Option<daichi_intake::study::Pick>,
 }
 
 /// `intake.table`: a few rows of one decoded table, for a Scan card's sample.
@@ -1290,7 +1290,7 @@ pub struct IntakeTable {
 #[ts(export)]
 pub struct BuildTargetCreateParams {
     pub project: String,
-    pub platform: mosim_build::PlatformId,
+    pub platform: daichi_build::PlatformId,
     /// Defaults to the platform (and store): `web`, `web-itch`.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1305,7 +1305,7 @@ pub struct BuildTargetCreateParams {
 #[ts(export)]
 pub struct BuildTargetSaveParams {
     pub project: String,
-    pub target: Box<mosim_build::Target>,
+    pub target: Box<daichi_build::Target>,
 }
 
 /// `build.platform.switch`: the active platform, and the target and profile used there.
@@ -1313,13 +1313,13 @@ pub struct BuildTargetSaveParams {
 #[ts(export)]
 pub struct BuildSwitchParams {
     pub project: String,
-    pub platform: mosim_build::PlatformId,
+    pub platform: daichi_build::PlatformId,
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub profile: Option<mosim_build::Profile>,
+    pub profile: Option<daichi_build::Profile>,
 }
 
 /// A target of a project.
@@ -1339,7 +1339,7 @@ pub struct BuildRunParams {
     /// Default `release`.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub profile: Option<mosim_build::Profile>,
+    pub profile: Option<daichi_build::Profile>,
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wait: Option<bool>,
@@ -1360,12 +1360,12 @@ pub struct BuildRunParams {
 pub struct BuildAgentParams {
     pub project: String,
     pub target: String,
-    pub job: mosim_build::agents::AgentJob,
+    pub job: daichi_build::agents::AgentJob,
     /// The build a fix or an optimization is about (default: the last failed or measured one).
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<String>,
-    /// What the user typed with it in Ask Mosim, added to the job's task.
+    /// What the user typed with it in Ask Daichi, added to the job's task.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
@@ -1385,7 +1385,7 @@ pub struct BuildApplyParams {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct BuildHostSaveParams {
-    pub host: mosim_build::remote::BuildHost,
+    pub host: daichi_build::remote::BuildHost,
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
@@ -1469,7 +1469,7 @@ pub struct RepairResult {
 #[ts(export)]
 pub struct DeviceActionParams {
     pub device: String,
-    pub action: mosim_build::devices::DeviceAction,
+    pub action: daichi_build::devices::DeviceAction,
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
@@ -1511,7 +1511,7 @@ pub struct DeviceConnectParams {
     pub addr: String,
 }
 
-/// `device.logs`: the recent log of a target's app on a device (the CLI's `mosim device log`).
+/// `device.logs`: the recent log of a target's app on a device (the CLI's `daichi device log`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct DeviceLogsParams {
@@ -1525,10 +1525,10 @@ pub struct DeviceLogsParams {
     /// Only this level and above.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub level: Option<mosim_build::devices::LogLevel>,
+    pub level: Option<daichi_build::devices::LogLevel>,
 }
 
-/// `gen.run`: one paid generation made by Mosim (`mosim gen`), priced and added to `session`.
+/// `gen.run`: one paid generation made by Daichi (`daichi gen`), priced and added to `session`.
 /// Which provider's models to list, for which kind.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -1538,7 +1538,7 @@ pub struct GenModelsParams {
     pub kind: String,
 }
 
-/// A service Mosim can call directly (Settings · Agent).
+/// A service Daichi can call directly (Settings · Agent).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -1576,7 +1576,7 @@ pub struct GenParams {
     pub count: Option<u32>,
     #[serde(default)]
     pub options: std::collections::BTreeMap<String, String>,
-    /// The session it's for (`MOSIM_SESSION`): its cost goes up by what this cost.
+    /// The session it's for (`DAICHI_SESSION`): its cost goes up by what this cost.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session: Option<String>,

@@ -1,17 +1,17 @@
 //! Motion takes (doc 20, C5): a video of the move, made anywhere (a phone recording, a clip from
 //! any tool), is imported as a take; a pose tracker turns it into keypoints; `anim_tool::track`
 //! blocks a move from them. Video is a source only: no pixels from a take reach the game. Takes
-//! live in `.mosim/characters/<id>/takes/<move>/`.
+//! live in `.daichi/characters/<id>/takes/<move>/`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::Value;
 
 use crate::error::{Error, Result};
 
-/// `.mosim/characters/<id>/takes/<move>/`.
+/// `.daichi/characters/<id>/takes/<move>/`.
 #[must_use]
 pub fn takes_dir(project: &Project, id: &str, name: &str) -> PathBuf {
     project
@@ -30,7 +30,7 @@ fn next_take(dir: &Path, ext: &str) -> PathBuf {
 }
 
 fn check_names(id: &str, name: &str) -> Result<()> {
-    if !mosim_project::content::is_valid_id(id) {
+    if !daichi_project::content::is_valid_id(id) {
         return Err(Error::Invalid(format!(
             "{id:?} is not a valid character id"
         )));
@@ -53,18 +53,18 @@ pub fn import(project: &Project, id: &str, name: &str, file: &Path) -> Result<Pa
             Error::Invalid(format!("{}: not a video (mp4, mov, webm)", file.display()))
         })?;
     let dir = takes_dir(project, id, name);
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     let path = next_take(&dir, &ext);
-    std::fs::copy(file, &path).map_err(|e| mosim_project::Error::io(file, e))?;
+    std::fs::copy(file, &path).map_err(|e| daichi_project::Error::io(file, e))?;
     Ok(path)
 }
 
 const TRACK_PY: &str = include_str!("track.py");
 
-/// The research venv's Python (`~/.mosim/research-venv`), shared with Intake.
+/// The research venv's Python (`~/.daichi/research-venv`), shared with Intake.
 #[must_use]
 pub fn venv_python() -> Option<PathBuf> {
-    let venv = dirs::home_dir()?.join(".mosim").join("research-venv");
+    let venv = dirs::home_dir()?.join(".daichi").join("research-venv");
     [
         venv.join("bin").join("python"),
         venv.join("Scripts").join("python.exe"),
@@ -77,13 +77,13 @@ pub fn venv_python() -> Option<PathBuf> {
 pub fn keypoints(video: &Path, mode: &str) -> Result<(PathBuf, Value)> {
     let python = venv_python().ok_or_else(|| {
         Error::NotFound(
-            "the research venv (~/.mosim/research-venv): run `mosim setup`, then \
-             ~/.mosim/research-venv/bin/pip install rtmlib onnxruntime opencv-python-headless"
+            "the research venv (~/.daichi/research-venv): run `daichi setup`, then \
+             ~/.daichi/research-venv/bin/pip install rtmlib onnxruntime opencv-python-headless"
                 .into(),
         )
     })?;
-    let script = std::env::temp_dir().join("mosim-track.py");
-    std::fs::write(&script, TRACK_PY).map_err(|e| mosim_project::Error::io(&script, e))?;
+    let script = std::env::temp_dir().join("daichi-track.py");
+    std::fs::write(&script, TRACK_PY).map_err(|e| daichi_project::Error::io(&script, e))?;
     let out = video.with_extension("keypoints.json");
     let run = Command::new(&python)
         .arg("-I")
@@ -103,7 +103,7 @@ pub fn keypoints(video: &Path, mode: &str) -> Result<(PathBuf, Value)> {
         return Err(Error::Invalid(format!(
             "pose tracking failed: {line}{}",
             if run.status.code() == Some(3) {
-                " (into ~/.mosim/research-venv)"
+                " (into ~/.daichi/research-venv)"
             } else {
                 ""
             }
@@ -121,7 +121,7 @@ mod tests {
     fn an_imported_take_is_saved_under_the_move() {
         let tmp = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(tmp.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(tmp.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let clip = tmp.path().join("clip.MP4");
         std::fs::write(&clip, b"MP4DATA").unwrap();

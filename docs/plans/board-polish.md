@@ -150,7 +150,7 @@ board/
 - **Drag/resize/link previews:** in the board store, not in `usePlanBoard` state. Only the moving items, the
   arrows and the overlay subscribe. `ItemView` is `memo` with a stable `plan` API.
 - **Culling:** items whose box is outside the viewport (plus a margin) render a light placeholder. Mockup
-  iframes mount only when on screen and at zoom 50% or more. Otherwise their PNG shot is shown (`mosim board
+  iframes mount only when on screen and at zoom 50% or more. Otherwise their PNG shot is shown (`daichi board
   shot`), or the title card when there's no shot.
 
 ### 3. Undo on the central history

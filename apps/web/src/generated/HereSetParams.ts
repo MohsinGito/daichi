@@ -2,7 +2,7 @@
 import type { Here } from "./Here";
 
 /**
- * `here.set`: where the user is in Mosim, kept as one sentence for the agent.
+ * `here.set`: where the user is in Daichi, kept as one sentence for the agent.
  */
 export type HereSetParams = { project: string, 
 /**

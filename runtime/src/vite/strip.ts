@@ -1,7 +1,7 @@
 /**
- * Production builds drop the dev-only calls (doc 18): `mosim.scenario(…)`, `mosim.watch(…)` and
- * `mosim.onSceneRestart(…)` written as statements, receiver ending in `mosim` (`this.mosim`,
- * `scene.mosim`) or `game` (Three), and bot drivers (doc 22): `retention.driver(…)`, receiver
+ * Production builds drop the dev-only calls (doc 18): `daichi.scenario(…)`, `daichi.watch(…)` and
+ * `daichi.onSceneRestart(…)` written as statements, receiver ending in `daichi` (`this.daichi`,
+ * `scene.daichi`) or `game` (Three), and bot drivers (doc 22): `retention.driver(…)`, receiver
  * ending in `retention`. They already do nothing outside dev; removing them also drops their
  * closures from the bundle, like the live link.
  *
@@ -10,7 +10,7 @@
  */
 
 const CALL =
-  /^[ \t]*((?:this\.)?(?:[A-Za-z_$][\w$]*\.)*(?:(?:mosim|game)\s*\.\s*(?:scenario|watch|onSceneRestart)|[\w$]*retention\s*\.\s*driver)\s*\()/gm;
+  /^[ \t]*((?:this\.)?(?:[A-Za-z_$][\w$]*\.)*(?:(?:daichi|game)\s*\.\s*(?:scenario|watch|onSceneRestart)|[\w$]*retention\s*\.\s*driver)\s*\()/gm;
 
 /** Quick check before scanning a file. */
 export function mayHaveProbes(code: string): boolean {
@@ -105,7 +105,7 @@ export function stripProbes(code: string): string {
     const open = (m.index ?? 0) + m[0].length - 1;
     let end = closeOf(code, mask, open);
     if (end < 0) continue;
-    // Only a whole statement: `mosim.scenario(…).then(…)` stays.
+    // Only a whole statement: `daichi.scenario(…).then(…)` stays.
     let k = end;
     while (k < code.length && (code[k] === " " || code[k] === "\t")) k++;
     if (code[k] === ";") end = k + 1;

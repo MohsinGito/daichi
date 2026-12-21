@@ -1,5 +1,5 @@
 /**
- * `@mosim/runtime/rig`: the clean-room rig core (doc 19). Pose, reaches (IK), follows, dangles,
+ * `@daichi/runtime/rig`: the clean-room rig core (doc 19). Pose, reaches (IK), follows, dangles,
  * moves on tracks, outfits, draw lists, a WebGL renderer, atlases and the Spine JSON importer.
  */
 
@@ -9,10 +9,13 @@ export { imageRegion, originalUV, parseAtlas, regionUV } from "./atlas";
 export type {
   BodyDangle,
   BodyFile,
+  BodyHitbox,
   BodyJoint,
+  BodyMask,
   BodyMesh,
   BodyOutfit,
   BodyPiece,
+  BodyPoint,
   BuiltBody,
   DanglePreset,
   DangleSettings,
@@ -51,6 +54,15 @@ export {
   polygonCrossed,
   polygonsOverlap,
 } from "./hit";
+export {
+  deleteJoint,
+  pieceJoint,
+  type Remap,
+  type Rigging,
+  remapBody,
+  renameJoint,
+  type SceneLike,
+} from "./joints";
 export type { CurveChannel, CurveKey, CurveSet, KeyKind } from "./keys";
 export {
   atFrame,
@@ -74,6 +86,7 @@ export type {
   BakeOptions,
   Beat,
   ColorKey,
+  DeformKey,
   Feel,
   LookKey,
   MoveFile,
@@ -96,11 +109,13 @@ export {
   fineValue,
   goalsOf,
   mirrorPose,
+  orderChange,
   orderFor,
   ROLES,
   retimePose,
   SPACING_CURVES,
   scaleMove,
+  shiftLoop,
   spaced,
   timeOfFrame,
 } from "./move";

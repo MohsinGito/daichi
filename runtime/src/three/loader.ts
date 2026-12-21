@@ -91,7 +91,7 @@ export class ContentLoader {
 
   /**
    * `<id>.tuning.json`'s `values` as a live object: the same object all run, updated in place
-   * when the file changes (a slider in Mosim, a save), so code that reads it at the time of use
+   * when the file changes (a slider in Daichi, a save), so code that reads it at the time of use
    * always sees the current number.
    */
   config<T extends JsonObject = JsonObject>(id: string): T {

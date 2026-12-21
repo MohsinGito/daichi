@@ -454,7 +454,7 @@ export function GameView({
                   onClick={() =>
                     window.open(
                       src.replace("session%3Dgame", "session%3Dpopout"),
-                      "mosim-game",
+                      "daichi-game",
                       `width=${device.width},height=${device.height}`,
                     )
                   }

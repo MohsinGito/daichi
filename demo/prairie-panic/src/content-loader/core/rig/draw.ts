@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 import { originalUV, type Region, regionUV } from "./atlas";
 import type { Blend, Look, MeshLook, RegionLook, Rgba } from "./model";
 import type { Rig } from "./pose";

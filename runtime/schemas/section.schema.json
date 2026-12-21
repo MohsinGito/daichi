@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/section.json",
-  "title": "Mosim section manifest",
-  "description": "section.json: one area of Mosim (built-in or game-defined): the files it owns, the Direction cards and the agent jobs it offers. A game file with a built-in's id adds to the built-in (views, adapter, refresh, more jobs); any other needs name, group, owns and jobs.",
+  "$id": "https://daichi.dev/schema/section.json",
+  "title": "Daichi section manifest",
+  "description": "section.json: one area of Daichi (built-in or game-defined): the files it owns, the Direction cards and the agent jobs it offers. A game file with a built-in's id adds to the built-in (views, adapter, refresh, more jobs); any other needs name, group, owns and jobs.",
   "type": "object",
   "required": ["id"],
   "properties": {
@@ -73,7 +73,7 @@
     },
     "adapter": {
       "type": "string",
-      "description": "The adapter the views call (default: .mosim/adapters/<id>.ts)."
+      "description": "The adapter the views call (default: .daichi/adapters/<id>.ts)."
     },
     "refresh": {
       "type": "integer",
@@ -95,7 +95,7 @@
         },
         "agent": {
           "description": "The role that runs the job; Settings says which agent CLI fills it.",
-          "enum": ["coding", "art"],
+          "enum": ["coding", "art", "player"],
           "default": "coding"
         },
         "brief": {

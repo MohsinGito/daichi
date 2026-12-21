@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde_json::Value;
 
 use super::{Issue, Severity};

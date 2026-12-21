@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { readCopied } from "@/areas/releases/board/refer";
 import { deliver } from "@/comments/deliver";
-import { itemRef, MOSIM_FILE, MOSIM_REF, useResolveFile } from "@/data/attach";
+import { DAICHI_FILE, DAICHI_REF, itemRef, useResolveFile } from "@/data/attach";
 import { core, rpc } from "@/data/core";
 import { useProject, useProjectId, useSessions } from "@/data/project";
 import { Button, droppedFiles } from "@/kit";
@@ -14,7 +14,7 @@ import { shellPath } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
 /** Drags a terminal takes: files from disk, and the game's own files. */
-const TAKES = ["Files", MOSIM_REF, MOSIM_FILE];
+const TAKES = ["Files", DAICHI_REF, DAICHI_FILE];
 
 /** xterm colours from the app's tokens, so both themes match (no raw colours here). */
 function themeFromTokens(): ITheme {
@@ -36,8 +36,8 @@ function themeFromTokens(): ITheme {
     brightYellow: v("--warn"),
     blue: v("--info"),
     brightBlue: v("--info"),
-    magenta: v("--iris"),
-    brightMagenta: v("--iris-2"),
+    magenta: v("--chart-6"),
+    brightMagenta: v("--chart-6"),
     cyan: v("--chart-3"),
     brightCyan: v("--chart-3"),
     white: v("--muted"),
@@ -141,7 +141,7 @@ function liveFor(pty: string): Live {
       term.write(data, drawn);
     });
   // Ctrl+B (0x02) is dropped: in Claude Code it moves the whole conversation into its own
-  // background daemon, which then holds it, so Mosim's `--resume` is refused afterwards.
+  // background daemon, which then holds it, so Daichi's `--resume` is refused afterwards.
   const input = term.onData((d) => {
     const typed = d.replaceAll("\x02", "");
     if (typed) core.writePty(pty, typed);
@@ -293,8 +293,8 @@ function PtyXterm({
   const root = useProject()?.root;
   /** The full path of a game file dragged in (from the Code area or an art image), if one was. */
   const projectPath = (data: DataTransfer): string | null => {
-    const ref = data.getData(MOSIM_REF);
-    const rel = ref.startsWith("file:") ? ref.slice(5) : data.getData(MOSIM_FILE);
+    const ref = data.getData(DAICHI_REF);
+    const rel = ref.startsWith("file:") ? ref.slice(5) : data.getData(DAICHI_FILE);
     if (!rel) return null;
     if (rel.startsWith("/") || !root) return rel;
     return `${root.replace(/[/\\]+$/, "")}/${rel}`;
@@ -357,9 +357,9 @@ function PtyXterm({
    */
   const drop = async (data: DataTransfer) => {
     const term = live.get(pty)?.term;
-    const item = itemRef(data.getData(MOSIM_REF));
+    const item = itemRef(data.getData(DAICHI_REF));
     if (item) {
-      // One word at the prompt (a name's spaces as `%20`): Mosim tells the agent what it is.
+      // One word at the prompt (a name's spaces as `%20`): Daichi tells the agent what it is.
       term?.paste(`@${item.replaceAll(" ", "%20")} `);
       term?.focus();
       return;
@@ -408,7 +408,7 @@ function PtyXterm({
       onDrop={(e) => {
         setDragOver(false);
         const data = e.dataTransfer;
-        if (data.files.length === 0 && !projectPath(data) && !itemRef(data.getData(MOSIM_REF)))
+        if (data.files.length === 0 && !projectPath(data) && !itemRef(data.getData(DAICHI_REF)))
           return;
         e.preventDefault();
         void drop(data);

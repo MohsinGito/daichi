@@ -1,11 +1,11 @@
-//! How each way did lately (`~/.mosim/fetch/health.json`): its last success and its last
+//! How each way did lately (`~/.daichi/fetch/health.json`): its last success and its last
 //! failure with the [`FetchError`]. The order skips a way that broke within the hour; Start and
-//! `mosim ref fetch --ways` show a red way with its reason. Per machine, not per project.
+//! `daichi ref fetch --ways` show a red way with its reason. Per machine, not per project.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use mosim_project::fsutil;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -40,7 +40,7 @@ pub struct Health {
 }
 
 impl Health {
-    /// The health file under `home` (`~/.mosim`).
+    /// The health file under `home` (`~/.daichi`).
     #[must_use]
     pub fn load(home: &Path) -> Self {
         let path = home.join("fetch/health.json");
@@ -55,7 +55,7 @@ impl Health {
 
     pub fn record_ok(&mut self, way: &str) {
         let h = self.ways.entry(way.to_owned()).or_default();
-        h.ok = Some(mosim_engine::sessions::now());
+        h.ok = Some(daichi_engine::sessions::now());
         h.error = None;
         self.save();
     }
@@ -63,7 +63,7 @@ impl Health {
     /// A failure. Only some say anything about the way (an app missing from a mirror doesn't).
     pub fn record(&mut self, way: &str, error: &FetchError) {
         let h = self.ways.entry(way.to_owned()).or_default();
-        h.failed = Some(mosim_engine::sessions::now());
+        h.failed = Some(daichi_engine::sessions::now());
         h.error = Some(error.clone());
         self.save();
     }

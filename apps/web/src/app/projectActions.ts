@@ -4,12 +4,12 @@ import { useApp } from "@/stores/app";
 
 /** In the desktop app, false when another window already shows `root` (and has been focused). */
 async function claimWindow(root: string): Promise<boolean> {
-  return (await window.mosim?.showProject(root)) ?? true;
+  return (await window.daichi?.showProject(root)) ?? true;
 }
 
 /** Opens another window with no project (desktop), or another tab (browser). */
 export function openNewWindow() {
-  if (window.mosim) void window.mosim.newWindow();
+  if (window.daichi) void window.daichi.newWindow();
   else window.open(window.location.pathname, "_blank", "noopener");
 }
 
@@ -35,7 +35,7 @@ export function useOpenProject() {
   };
 }
 
-/** Makes a folder a Mosim project (starter kit, Direction cards, agent files) and opens it. */
+/** Makes a folder a Daichi project (starter kit, Direction cards, agent files) and opens it. */
 export function useInitProject() {
   const setProject = useApp((s) => s.setProject);
   const setOpenDialog = useApp((s) => s.setOpenProjectDialog);

@@ -1,16 +1,16 @@
 //! A job runs as a role and Settings says which agent CLI fills it, on a throwaway daemon with
 //! fake CLIs (never a paid one): with OMP as the coding agent a release task runs on OMP (its own
 //! cost read from its log), a drawing it asks for still goes to the art agent (Codex), and with
-//! Codex as the coding agent the same kind of task runs on Codex. Mosim passes no model.
+//! Codex as the coding agent the same kind of task runs on Codex. Daichi passes no model.
 #![cfg(unix)]
 
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -25,7 +25,7 @@ fn read_json(path: &Path) -> Value {
 
 /// Waits until `done` holds for the session record, failing with its events after 30 s.
 async fn wait_session(root: &Path, id: &str, done: impl Fn(&Value) -> bool) -> Value {
-    let path = root.join(format!(".mosim/local/sessions/{id}/session.json"));
+    let path = root.join(format!(".daichi/local/sessions/{id}/session.json"));
     let started = Instant::now();
     loop {
         let r = read_json(&path);
@@ -35,7 +35,7 @@ async fn wait_session(root: &Path, id: &str, done: impl Fn(&Value) -> bool) -> V
         assert!(
             started.elapsed() < Duration::from_secs(30),
             "session {id} never got there: {r:#}\n{}",
-            std::fs::read_to_string(root.join(format!(".mosim/local/sessions/{id}/events.jsonl")))
+            std::fs::read_to_string(root.join(format!(".daichi/local/sessions/{id}/events.jsonl")))
                 .unwrap_or_default()
         );
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -79,7 +79,7 @@ async fn each_role_runs_on_the_agent_settings_pick() {
     let root = dir.path().join("game");
     std::fs::create_dir_all(&root).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     set_agents(&daemon, "omp").await;
@@ -99,7 +99,7 @@ async fn each_role_runs_on_the_agent_settings_pick() {
     .await
     .unwrap();
 
-    // OMP is the coding agent: the task runs on it, with Mosim's files and no model.
+    // OMP is the coding agent: the task runs on it, with Daichi's files and no model.
     let session = run_task(&daemon, &project, "Ask").await;
     assert_eq!(session["harness"], "omp", "{session:#}");
     let sid = session["id"].as_str().unwrap().to_owned();
@@ -126,7 +126,7 @@ async fn each_role_runs_on_the_agent_settings_pick() {
         "{args}"
     );
 
-    // A drawing it asks for (`mosim art start` from its terminal) goes to the art agent.
+    // A drawing it asks for (`daichi art start` from its terminal) goes to the art agent.
     let art = call(
         &daemon,
         "session.start",

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/build-publish.json",
-  "title": "Mosim publish pipeline",
-  "description": ".mosim/build/publish/<target>.publish.json: what Publish does for one target (doc 16). Agent-written, previewed (every step dry-runs) and confirmed by the user. Strings may hold {templates}: ask ids, version, build, target, platform, store, commit, date, release.name, release.notes, and values earlier steps set (artifact, notes, tag).",
+  "$id": "https://daichi.dev/schema/build-publish.json",
+  "title": "Daichi publish pipeline",
+  "description": ".daichi/build/publish/<target>.publish.json: what Publish does for one target (doc 16). Agent-written, previewed (every step dry-runs) and confirmed by the user. Strings may hold {templates}: ask ids, version, build, target, platform, store, commit, date, release.name, release.notes, and values earlier steps set (artifact, notes, tag).",
   "type": "object",
   "required": ["target", "steps"],
   "properties": {

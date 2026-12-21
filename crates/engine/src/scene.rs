@@ -1,5 +1,5 @@
-//! A rigged character's scene (doc 19, Parts): `.mosim/characters/<id>/scene.json`, its pieces
-//! placed over the master painting, shared by the agent (`mosim anim scene|plan|assemble|…`) and the
+//! A rigged character's scene (doc 19, Parts): `.daichi/characters/<id>/scene.json`, its pieces
+//! placed over the master painting, shared by the agent (`daichi anim scene|plan|assemble|…`) and the
 //! Animation tab's Scene editor. The agent plans the pieces (name, joint, outline, z order), gets
 //! each drawn whole and places it (`image`, `x`, `y`, `scale`, `rotate`); the user moves, sizes,
 //! orders and comments; open comments are the agent's next requests. Applying a scene
@@ -10,7 +10,7 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -50,10 +50,18 @@ pub struct ScenePiece {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub y: Option<f64>,
-    /// Canvas pixels per image pixel.
+    /// Canvas pixels per image pixel (across, when `scale_y` is set).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub scale: Option<f64>,
+    /// Canvas pixels per image pixel, up and down (`scale` when absent: then `scale` is both).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scale_y: Option<f64>,
+    /// Lean in degrees: the picture slants sideways (its bottom to the right for a positive lean).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub shear: Option<f64>,
     /// Degrees, clockwise on screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -72,6 +80,32 @@ pub struct ScenePiece {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub outfit: Option<String>,
+    /// How the layer mixes with what's under it; absent is normal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub blend: Option<PieceBlend>,
+}
+
+/// A layer's blend mode in the game (the body piece's `blend`); normal is no field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum PieceBlend {
+    Additive,
+    Multiply,
+    Screen,
+}
+
+impl PieceBlend {
+    /// The word the body file uses.
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Additive => "additive",
+            Self::Multiply => "multiply",
+            Self::Screen => "screen",
+        }
+    }
 }
 
 impl ScenePiece {
@@ -134,6 +168,14 @@ pub struct ScenePlacement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub scale: Option<f64>,
+    /// Up and down, when it differs from `scale`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scale_y: Option<f64>,
+    /// Lean in degrees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub shear: Option<f64>,
     /// Degrees, clockwise on screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -177,6 +219,14 @@ pub struct SceneLook {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub scale: Option<f64>,
+    /// Up and down, when it differs from `scale`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scale_y: Option<f64>,
+    /// Lean in degrees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub shear: Option<f64>,
     /// Degrees, clockwise on screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -261,7 +311,7 @@ pub fn read(project: &Project, id: &str) -> Result<Option<Scene>> {
 fn need(project: &Project, id: &str) -> Result<Scene> {
     read(project, id)?.ok_or_else(|| {
         Error::NotFound(format!(
-            "scene for {id} (write .mosim/characters/{id}/scene.json with the piece plan)"
+            "scene for {id} (write .daichi/characters/{id}/scene.json with the piece plan)"
         ))
     })
 }
@@ -290,7 +340,9 @@ pub fn problems(scene: &Scene) -> Vec<String> {
         if !names.insert(p.name.as_str()) {
             out.push(format!("piece {} is listed twice", p.name));
         }
-        if p.scale.is_some_and(|s| !(s.is_finite() && s > 0.0)) {
+        if p.scale.is_some_and(|s| !(s.is_finite() && s > 0.0))
+            || p.scale_y.is_some_and(|s| !(s.is_finite() && s > 0.0))
+        {
             out.push(format!("piece {}: scale must be above 0", p.name));
         }
     }
@@ -309,7 +361,9 @@ pub fn problems(scene: &Scene) -> Vec<String> {
             ));
         }
         for (piece, at) in &m.pieces {
-            if at.scale.is_some_and(|s| !(s.is_finite() && s > 0.0)) {
+            if at.scale.is_some_and(|s| !(s.is_finite() && s > 0.0))
+                || at.scale_y.is_some_and(|s| !(s.is_finite() && s > 0.0))
+            {
                 out.push(format!("master {}: {piece} scale must be above 0", m.name));
             }
         }
@@ -323,7 +377,9 @@ pub fn problems(scene: &Scene) -> Vec<String> {
             out.push(format!("outfit {} is listed twice", o.name));
         }
         for (piece, look) in &o.looks {
-            if look.scale.is_some_and(|s| !(s.is_finite() && s > 0.0)) {
+            if look.scale.is_some_and(|s| !(s.is_finite() && s > 0.0))
+                || look.scale_y.is_some_and(|s| !(s.is_finite() && s > 0.0))
+            {
                 out.push(format!("outfit {}: {piece} scale must be above 0", o.name));
             }
             if look.image.is_empty() || look.image.contains("..") || look.image.starts_with('/') {
@@ -523,7 +579,7 @@ fn fmt(v: f64) -> String {
     }
 }
 
-/// `mosim anim scene <char>`: the scene in short lines, back to front, then the open comments.
+/// `daichi anim scene <char>`: the scene in short lines, back to front, then the open comments.
 #[allow(clippy::too_many_lines)]
 pub fn text(project: &Project, id: &str) -> Result<String> {
     let scene = need(project, id)?;
@@ -598,6 +654,12 @@ pub fn text(project: &Project, id: &str) -> Result<String> {
                 fmt(p.y.unwrap_or(0.0)),
                 fmt(p.scale.unwrap_or(1.0))
             );
+            if let Some(h) = p.scale_y {
+                let _ = write!(line, ",{}", fmt(h));
+            }
+            if let Some(k) = p.shear.filter(|k| *k != 0.0) {
+                let _ = write!(line, " lean {}", fmt(k));
+            }
             if let Some(r) = p.rotate.filter(|r| *r != 0.0) {
                 let _ = write!(line, " turn {}", fmt(r));
             }

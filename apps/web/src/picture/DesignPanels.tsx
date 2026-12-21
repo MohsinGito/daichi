@@ -464,7 +464,7 @@ export function GamePicker({
       className="max-w-3xl"
     >
       {shots.length === 0 && !q ? (
-        <EmptyState art="brush" title="No game renders yet">
+        <EmptyState title="No game renders yet">
           Open UI and let it render the game's screens, actors and scenes first.
         </EmptyState>
       ) : (
@@ -784,7 +784,7 @@ export function DesignExport({
                     <span
                       className={cn(
                         "grid size-4 shrink-0 place-items-center rounded-[3px] border",
-                        on ? "border-accent bg-accent text-white" : "border-line-2",
+                        on ? "border-accent bg-accent text-accent-fg" : "border-line-2",
                       )}
                     >
                       {on ? <CheckIcon aria-hidden className="size-3" /> : null}

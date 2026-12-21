@@ -1,5 +1,5 @@
 /**
- * The bundled retention tool Mosim's core runs under node (doc 22): one JSON request on stdin,
+ * The bundled retention tool Daichi's core runs under node (doc 22): one JSON request on stdin,
  * one JSON answer on stdout. It reads nothing from disk; the core passes the files and traces.
  *
  * Requests: `{ op: "sim", input, now, set?, previous? }` → `{ lines, fingerprint, label }`;

@@ -1,5 +1,5 @@
 //! Claude Code, interactive: the real `claude` screen in the session's terminal. Its hooks
-//! (`SessionStart`, `UserPromptSubmit`, `Stop`) tell Mosim the transcript path and when a turn
+//! (`SessionStart`, `UserPromptSubmit`, `Stop`) tell Daichi the transcript path and when a turn
 //! ends; the transcript (`~/.claude/projects/…/<id>.jsonl`, the same shape as stream-json)
 //! carries the tools and token usage. The process stays alive between turns, so nudges and
 //! replies are typed into it with the context still cached; a finished one is resumed with
@@ -40,7 +40,7 @@ fn content_text(content: &Value) -> String {
     }
 }
 
-/// The session's settings file: permissions and the hooks that report to Mosim.
+/// The session's settings file: permissions and the hooks that report to Daichi.
 fn session_settings(launch: &Launch) -> Value {
     // Folders outside the game (dropped references, demo characters) are allowed for reading
     // rather than added with `--add-dir`: Claude Code asks the user to trust every added folder
@@ -83,7 +83,7 @@ fn session_settings(launch: &Launch) -> Value {
                 }] }]),
             );
         }
-        // The status line hands Mosim Claude Code's own cost (`cost.total_cost_usd`) each
+        // The status line hands Daichi Claude Code's own cost (`cost.total_cost_usd`) each
         // time it redraws; the hook prints the user's own status line, so the screen is as
         // they set it.
         let mut argv = hook.clone();
@@ -162,7 +162,7 @@ impl Harness for ClaudeCode {
         let mut args: Vec<String> = vec!["--permission-mode".into(), "auto".into()];
         args.push("--settings".into());
         args.push(settings_path.display().to_string());
-        // Mosim's skills load as a session-only plugin, so the game's `.claude/` stays untouched.
+        // Daichi's skills load as a session-only plugin, so the game's `.claude/` stays untouched.
         let mut files = vec![(
             settings_path,
             serde_json::to_string_pretty(&settings).unwrap_or_default(),
@@ -175,8 +175,8 @@ impl Harness for ClaudeCode {
             files.push((
                 dir.join(".claude-plugin/plugin.json"),
                 serde_json::to_string_pretty(&json!({
-                    "name": "mosim",
-                    "description": "Mosim's section skills for this game.",
+                    "name": "daichi",
+                    "description": "Daichi's section skills for this game.",
                 }))
                 .unwrap_or_default(),
             ));
@@ -436,7 +436,7 @@ mod tests {
             system: "sys".into(),
             message: "-hi".into(),
             new_session: Some("u-1".into()),
-            hook: Some(vec!["/bin/mosim".into(), "session".into(), "hook".into()]),
+            hook: Some(vec!["/bin/daichi".into(), "session".into(), "hook".into()]),
             ..Launch::default()
         });
         let args = spec.args.join(" ");
@@ -451,12 +451,12 @@ mod tests {
         let settings: serde_json::Value = serde_json::from_str(&spec.files[0].1).unwrap();
         assert_eq!(
             settings["hooks"]["Stop"][0]["hooks"][0]["command"],
-            "/bin/mosim session hook stop"
+            "/bin/daichi session hook stop"
         );
-        // The status line hands Mosim Claude Code's own cost.
+        // The status line hands Daichi Claude Code's own cost.
         assert_eq!(
             settings["statusLine"]["command"],
-            "/bin/mosim session hook status"
+            "/bin/daichi session hook status"
         );
         let cost = h.parse_hook(
             "status",
@@ -469,23 +469,23 @@ mod tests {
         });
         assert_eq!(resumed.args.last().map(String::as_str), Some("abc"));
         let snap = h.command(&Launch {
-            snapshot_hook: Some("mosim session snapshot".into()),
+            snapshot_hook: Some("daichi session snapshot".into()),
             ..Launch::default()
         });
         let settings: serde_json::Value = serde_json::from_str(&snap.files[0].1).unwrap();
         let pre = settings["hooks"]["PreToolUse"].as_array().unwrap();
         assert_eq!(pre.len(), 1);
-        assert_eq!(pre[0]["hooks"][0]["command"], "mosim session snapshot");
+        assert_eq!(pre[0]["hooks"][0]["command"], "daichi session snapshot");
         // A folder the user dropped is read where it is.
         let reads = h.command(&Launch {
-            read_dirs: vec!["/study/.mosim".into()],
+            read_dirs: vec!["/study/.daichi".into()],
             ..Launch::default()
         });
         assert!(!reads.args.contains(&"--add-dir".to_owned()));
         let settings: serde_json::Value = serde_json::from_str(&reads.files[0].1).unwrap();
         assert_eq!(
             settings["permissions"]["allow"],
-            serde_json::json!(["Read(//study/.mosim/**)"])
+            serde_json::json!(["Read(//study/.daichi/**)"])
         );
     }
 }

@@ -13,7 +13,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /** Desktop on Windows and Linux; browsers keep ⌘⇧N / Ctrl+Shift+N for a private window. */
-const NEW_WINDOW_HERE = window.mosim !== undefined && window.mosim.platform !== "darwin";
+const NEW_WINDOW_HERE = window.daichi !== undefined && window.daichi.platform !== "darwin";
 
 /** App-wide shortcuts: the rebindable actions from the keymap, and ⌘1…9 areas (doc 12). */
 export function useGlobalHotkeys() {
@@ -56,7 +56,7 @@ export function useGlobalHotkeys() {
     window.addEventListener("popstate", onHash);
     window.addEventListener("hashchange", onHash);
     // Application-menu items aimed at this window.
-    const offCommand = window.mosim?.onCommand((command) => {
+    const offCommand = window.daichi?.onCommand((command) => {
       if (command === "open-project") useApp.getState().setOpenProjectDialog(true);
     });
     return () => {

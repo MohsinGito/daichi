@@ -5,7 +5,7 @@ import { sendToBoard } from "./send";
 import { useUi } from "./state";
 
 /**
- * The board's ask, at the bottom: Mosim's one box, sending to the agent that belongs to the board
+ * The board's ask, at the bottom: Daichi's one box, sending to the agent that belongs to the board
  * with what the user picked. Sending with no words asks it to look at the board. When they
  * picked one panel of a storyboard (or one option of a compare) to talk about, the words are
  * about that panel.

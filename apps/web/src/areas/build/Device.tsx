@@ -1,4 +1,4 @@
-import type { TreeNode } from "@mosim/runtime";
+import type { TreeNode } from "@daichi/runtime";
 import { useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -91,14 +91,14 @@ export function DevicePage({
   const device = state?.devices.find((d) => d.id === deviceId);
   if (!deviceId) {
     return (
-      <EmptyState art="compass" title="Pick a device" className="flex-1">
+      <EmptyState title="Pick a device" className="flex-1">
         Choose one under Devices on the left, or press Run: the game opens there with its log.
       </EmptyState>
     );
   }
   if (!device) {
     return (
-      <EmptyState art="compass" title="That device isn't here" className="flex-1">
+      <EmptyState title="That device isn't here" className="flex-1">
         {state?.ready
           ? "Plug it in (USB debugging on), pair it again over Wi-Fi, or pick another device on the left."
           : "Looking for devices…"}
@@ -359,7 +359,7 @@ function LogRow({
     void navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`));
   const openFile = () => {
     if (!frame) return;
-    if (window.mosim && project) void window.mosim.reveal(`${project.root}/${frame.file}`);
+    if (window.daichi && project) void window.daichi.reveal(`${project.root}/${frame.file}`);
     else copy(frameLabel(frame), frameLabel(frame));
   };
   const full = [l.text, ...(l.frames ?? []).map((f) => `  at ${f.func ?? ""} ${frameLabel(f)}`)];

@@ -1,4 +1,4 @@
-import type { JsonObject, TreeNode } from "@mosim/runtime";
+import type { JsonObject, TreeNode } from "@daichi/runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
@@ -111,7 +111,7 @@ export function useSceneKeys(active: boolean, tools: boolean) {
       const t = TOOLS.find((x) => x.key.toLowerCase() === key);
       if (t) play.setTool(t.tool);
       if (key === "f" && play.selected) {
-        // A Scenario's stage frames it in Mosim; a scene's editor camera does in the game.
+        // A Scenario's stage frames it in Daichi; a scene's editor camera does in the game.
         if (activeSceneSlot(useScene.getState().slots)?.target.startsWith("scenario:"))
           play.frameSelection();
         else void sendLink(projectId, "scene", { type: "focus", id: play.selected });
@@ -259,9 +259,7 @@ export function SceneView({
       {at.target ? (
         <SceneSlotBox owner={owner} active={active} {...at} />
       ) : (
-        <EmptyState art="compass" title="Nothing to edit yet">
-          Ask the dock to make a scene.
-        </EmptyState>
+        <EmptyState title="Nothing to edit yet">Ask the dock to make a scene.</EmptyState>
       )}
     </div>
   );
@@ -360,7 +358,7 @@ export function SceneInspector({
       </p>
     );
   return (
-    <EmptyState compact art="compass" title="Select a node">
+    <EmptyState compact title="Select a node">
       Click something to edit it.
     </EmptyState>
   );

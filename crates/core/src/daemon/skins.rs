@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use mosim_engine::releases::Release;
-use mosim_engine::sessions::SessionRecord;
-use mosim_engine::skins::seen::GameSeen;
-use mosim_engine::skins::{self, NewSkin, Skin, SkinChange, SkinInventory, SkinIssue, SkinTarget};
+use daichi_engine::releases::Release;
+use daichi_engine::sessions::SessionRecord;
+use daichi_engine::skins::seen::GameSeen;
+use daichi_engine::skins::{self, NewSkin, Skin, SkinChange, SkinInventory, SkinIssue, SkinTarget};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

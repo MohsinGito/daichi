@@ -1,6 +1,6 @@
-//! `mosim run …` and `mosim action …`: the programs Mosim runs for the game (`project.json` `run`:
+//! `daichi run …` and `daichi action …`: the programs Daichi runs for the game (`project.json` `run`:
 //! the game's dev server and any backend it needs) and the game's action buttons (Play › Actions).
-//! Both talk to the running Mosim, so they see and change what the user sees.
+//! Both talk to the running Daichi, so they see and change what the user sees.
 
 use anyhow::{Result, bail};
 use clap::Subcommand;
@@ -20,7 +20,7 @@ pub enum RunCommand {
         lines: usize,
     },
     /// Start it, or start it again (after changing its code or config). Whatever else holds its
-    /// port (a copy Mosim didn't start) is stopped first.
+    /// port (a copy Daichi didn't start) is stopped first.
     Restart { name: String },
     /// Stop it.
     Stop { name: String },
@@ -56,7 +56,7 @@ pub fn cmd_run(args: &ProjectArgs, command: RunCommand) -> Result<bool> {
             }
             let list = list.as_array().cloned().unwrap_or_default();
             if list.is_empty() {
-                println!("nothing to run yet: add commands to `run` in .mosim/project.json");
+                println!("nothing to run yet: add commands to `run` in .daichi/project.json");
             }
             for p in &list {
                 let text = |k: &str| p[k].as_str().unwrap_or_default().to_owned();
@@ -72,7 +72,7 @@ pub fn cmd_run(args: &ProjectArgs, command: RunCommand) -> Result<bool> {
                 println!("{}  {status}{port}{since}  ({})", text("name"), text("cmd"));
                 if status != "running" && p["portOpen"].as_bool() == Some(true) {
                     println!(
-                        "  its port is held by a program Mosim didn't start (`mosim run restart {}` replaces it)",
+                        "  its port is held by a program Daichi didn't start (`daichi run restart {}` replaces it)",
                         text("name")
                     );
                 }
@@ -85,7 +85,7 @@ pub fn cmd_run(args: &ProjectArgs, command: RunCommand) -> Result<bool> {
                 .as_array()
                 .and_then(|l| l.iter().find(|p| p["name"] == name.as_str()))
             else {
-                bail!("no run command {name:?} in .mosim/project.json");
+                bail!("no run command {name:?} in .daichi/project.json");
             };
             let all: Vec<&str> = p["lines"]
                 .as_array()
@@ -118,13 +118,13 @@ pub fn cmd_action(args: &ProjectArgs, command: ActionCommand) -> Result<bool> {
     match command {
         ActionCommand::List => {
             let project = open_project(args)?;
-            let state = mosim_engine::actions::list(&project);
+            let state = daichi_engine::actions::list(&project);
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&state)?);
                 return Ok(true);
             }
             if state.actions.is_empty() {
-                println!("no actions yet (`.mosim/actions/<group>/<id>.action.ts`)");
+                println!("no actions yet (`.daichi/actions/<group>/<id>.action.ts`)");
             }
             for a in &state.actions {
                 let needs = if a.needs_game {

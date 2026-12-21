@@ -1,10 +1,10 @@
-import type { MosimBridge } from "@mosim/desktop/bridge";
+import type { DaichiBridge } from "@daichi/desktop/bridge";
 import type { DetailedHTMLProps, HTMLAttributes } from "react";
 
 declare global {
   interface Window {
     /** Present only when running inside the Electron shell. */
-    mosim?: MosimBridge;
+    daichi?: DaichiBridge;
   }
 
   /** Electron's `<webview>` (desktop only): a page in a process and tab of its own. */

@@ -1,23 +1,23 @@
-//! `mosim anim …` (doc 19, A4): rigged characters for agents, 0 tokens. Short text views of the
+//! `daichi anim …` (doc 19, A4): rigged characters for agents, 0 tokens. Short text views of the
 //! body and moves, contact sheets to look at after every change, a pose solver that writes
 //! nothing, the free move checks, timing numbers beside a reference move, the library, and the
 //! bake that ships a rig to the game.
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
-use mosim_engine::anim_tool::{self, ReferenceMove};
-use mosim_engine::{anim, anim_text};
+use daichi_engine::anim_tool::{self, ReferenceMove};
+use daichi_engine::{anim, anim_text};
 use serde_json::{Map, Value, json};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 
 #[derive(Debug, Subcommand)]
 pub enum AnimCommand {
-    /// A new rigged character from a template: `.mosim/characters/<id>/` with `body.json` and
+    /// A new rigged character from a template: `.daichi/characters/<id>/` with `body.json` and
     /// empty `parts/` and `moves/`.
     New {
         character: String,
-        /// humanoid, quadruped, flyer, serpent, blob or prop (`mosim anim library` describes them).
+        /// humanoid, quadruped, flyer, serpent, blob or prop (`daichi anim library` describes them).
         #[arg(long, default_value = "humanoid")]
         template: String,
         /// Display name.
@@ -32,7 +32,7 @@ pub enum AnimCommand {
         r#move: Option<String>,
     },
     /// Solves a pose and renders it, without writing a file:
-    /// `mosim anim pose wren --set hand.r=72,38@chest foot.l=pin chest.turn=20`.
+    /// `daichi anim pose wren --set hand.r=72,38@chest foot.l=pin chest.turn=20`.
     Pose {
         character: String,
         /// Goals: `handle=x,y[@joint]`, `handle=pin|free`, `joint.turn|rotate|x|y=N`,
@@ -64,7 +64,7 @@ pub enum AnimCommand {
         #[arg(long, value_name = "MOVE", requires = "template")]
         show: Option<String>,
     },
-    /// Demo characters (`~/.mosim/demos/`): no ids prints the combined card list to search (one
+    /// Demo characters (`~/.daichi/demos/`): no ids prints the combined card list to search (one
     /// line per character: looks, body, kind, parts, moves); ids make one picture sheet of them
     /// in that order; `--add` also copies each into the project's characters.
     Demos {
@@ -173,7 +173,7 @@ pub enum AnimCommand {
     },
     /// Meshes a bendy piece over any chain or set of joints (a wing over 3+ joints, a cape over
     /// chest and shoulders), prints its vertex count and joints per vertex, and renders it bent:
-    /// `mosim anim mesh crimson wing --bones wing.l,wing.l2,wing.l3`.
+    /// `daichi anim mesh crimson wing --bones wing.l,wing.l2,wing.l3`.
     Mesh {
         character: String,
         piece: String,
@@ -231,7 +231,7 @@ pub enum AnimCommand {
     /// where it sits) and the open comments.
     Scene { character: String },
     /// More masters beside the main one (another pose, angle or moment, drawn in the master's
-    /// style) to animate from: `mosim anim master wren add side side.png --note "side view"`.
+    /// style) to animate from: `daichi anim master wren add side side.png --note "side view"`.
     Master {
         character: String,
         #[command(subcommand)]
@@ -252,7 +252,7 @@ pub enum AnimCommand {
         #[arg(long, default_value_t = 25.0, allow_hyphen_values = true)]
         angle: f64,
     },
-    /// Adds a comment to the scene, or marks one done: `mosim anim comment wren c3 --done "made
+    /// Adds a comment to the scene, or marks one done: `daichi anim comment wren c3 --done "made
     /// the jaw whole"`.
     Comment {
         character: String,
@@ -272,6 +272,13 @@ pub enum AnimCommand {
         r#use: Option<String>,
         #[arg(long)]
         list: bool,
+    },
+    /// Renames or deletes a joint everywhere its name appears (body, scene, every move), as
+    /// Build does.
+    Joint {
+        character: String,
+        #[command(subcommand)]
+        command: JointCommand,
     },
     /// Handles moves pose besides the template's (a gun to aim, a tail tip); `--live` lets the
     /// game aim it while playing.
@@ -319,7 +326,7 @@ pub enum AnimCommand {
     },
     /// Follow-through as keys: each joint after a chain's base lags behind the one before like a
     /// damped spring (drags, overshoots, settles), written as the move's layer `lag:<base>` to see
-    /// with `mosim show move:<char>/<move> --graph`, edit, mute or delete. Run again to redo it.
+    /// with `daichi show move:<char>/<move> --graph`, edit, mute or delete. Run again to redo it.
     /// A chain gets this or a dangle, not both (both add on top of the keys). Loops meet their start.
     Lag {
         character: String,
@@ -357,6 +364,14 @@ pub enum AnimCommand {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum JointCommand {
+    /// `joint wren rename arm.r sleeve.r`.
+    Rename { from: String, to: String },
+    /// Like Spine: the joints below it and the pieces on them go too; moves drop their keys.
+    Delete { name: String },
+}
+
+#[derive(Debug, Subcommand)]
 pub enum MasterCommand {
     /// Copies a PNG to `masters/<name>.png` and lists it (same name: replaces it).
     Add {
@@ -385,12 +400,12 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
         return Ok(true);
     }
     if let AnimCommand::Keypoints { video, mode } = &command {
-        let (out, summary) = mosim_engine::video::keypoints(video, mode)?;
+        let (out, summary) = daichi_engine::video::keypoints(video, mode)?;
         if args.json {
             print_json(&json!({ "out": out, "summary": summary }))?;
         } else {
             println!(
-                "{} · {} frames at {} fps · next: mosim anim track <id> {} --as <move>",
+                "{} · {} frames at {} fps · next: daichi anim track <id> {} --as <move>",
                 out.display(),
                 summary.get("frames").and_then(Value::as_u64).unwrap_or(0),
                 summary.get("fps").and_then(Value::as_f64).unwrap_or(0.0),
@@ -409,7 +424,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
             anim::create(&project, &character, &template, name.as_deref(), None)?;
             crate::task::made_for_request(&project, &format!("character:{character}"));
             println!(
-                "created .mosim/characters/{character} ({template}) · next: mosim anim parts {character} (the stance guide for the master painting)"
+                "created .daichi/characters/{character} ({template}) · next: daichi anim parts {character} (the stance guide for the master painting)"
             );
             Ok(true)
         }
@@ -516,26 +531,26 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
         }
         AnimCommand::Scene { character } => {
             if args.json {
-                print_json(&mosim_engine::scene::read(&project, &character)?)?;
+                print_json(&daichi_engine::scene::read(&project, &character)?)?;
             } else {
-                println!("{}", mosim_engine::scene::text(&project, &character)?);
+                println!("{}", daichi_engine::scene::text(&project, &character)?);
             }
             Ok(true)
         }
         AnimCommand::Master { character, command } => {
             match command {
                 MasterCommand::Add { name, file, note } => {
-                    let rel = mosim_engine::scene::add_master(
+                    let rel = daichi_engine::scene::add_master(
                         &project,
                         &character,
                         &name,
                         &file,
                         note.as_deref(),
                     )?;
-                    println!("{rel} added: it shows in the Pose tab's canvases");
+                    println!("{rel} added: it shows in the character's Layers pose dropdown");
                 }
                 MasterCommand::Remove { name } => {
-                    mosim_engine::scene::remove_master(&project, &character, &name)?;
+                    daichi_engine::scene::remove_master(&project, &character, &name)?;
                     println!("{name} removed (the picture stays)");
                 }
             }
@@ -621,7 +636,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
             piece,
         } => {
             if let Some(reply) = done {
-                mosim_engine::scene::resolve(
+                daichi_engine::scene::resolve(
                     &project,
                     &character,
                     &text,
@@ -629,7 +644,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
                 )?;
                 println!("{text} done");
             } else {
-                let id = mosim_engine::scene::comment(
+                let id = daichi_engine::scene::comment(
                     &project,
                     &character,
                     &text,
@@ -698,7 +713,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
             }
             let mut added = Vec::new();
             for id in &ids {
-                let entry = mosim_engine::demos::add(&project, id)?;
+                let entry = daichi_engine::demos::add(&project, id)?;
                 added.push(entry.id);
             }
             demos_cmd(args, &ids)?;
@@ -707,7 +722,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
             } else {
                 for (demo, id) in ids.iter().zip(&added) {
                     println!(
-                        "added {demo} as .mosim/characters/{id}/ (study only: never in the game)"
+                        "added {demo} as .daichi/characters/{id}/ (study only: never in the game)"
                     );
                 }
             }
@@ -724,7 +739,7 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
 #[allow(clippy::too_many_lines)] // one arm per subcommand
 fn pipeline(
     args: &ProjectArgs,
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     command: AnimCommand,
 ) -> Result<bool> {
     let shown = |p: &str| {
@@ -847,7 +862,7 @@ fn pipeline(
                 println!("  {}", c.as_str().unwrap_or(""));
             }
             println!(
-                "draw every cell in one image at {}×{}: each look over its faint piece, same place and size,                  in the style of master.png, on one flat colour not in the palette (or transparent);                  then: mosim anim cut {character} {family} <sheet.png>",
+                "draw every cell in one image at {}×{}: each look over its faint piece, same place and size,                  in the style of master.png, on one flat colour not in the palette (or transparent);                  then: daichi anim cut {character} {family} <sheet.png>",
                 size[0], size[1]
             );
             Ok(true)
@@ -964,7 +979,7 @@ fn pipeline(
                 println!(
                     "{}",
                     if apply {
-                        "added: look at mosim show move:<id>/<move> --sheet"
+                        "added: look at daichi show move:<id>/<move> --sheet"
                     } else {
                         "--apply adds them"
                     }
@@ -977,13 +992,13 @@ fn pipeline(
             r#move,
             file,
         } => {
-            let saved = mosim_engine::video::import(project, &character, &r#move, &file)?;
+            let saved = daichi_engine::video::import(project, &character, &r#move, &file)?;
             if args.json {
                 print_json(&saved)?;
                 return Ok(true);
             }
             let s = shown(&saved.to_string_lossy());
-            println!("{s} · next: mosim anim keypoints {s}");
+            println!("{s} · next: daichi anim keypoints {s}");
             Ok(true)
         }
         AnimCommand::Track {
@@ -1020,7 +1035,7 @@ fn pipeline(
                 println!("  note: {}", n.as_str().unwrap_or(""));
             }
             println!(
-                "wrote moves/{name}.move.json · next: mosim show move:{character}/{name}, then polish"
+                "wrote moves/{name}.move.json · next: daichi show move:{character}/{name}, then polish"
             );
             Ok(true)
         }
@@ -1039,6 +1054,23 @@ fn pipeline(
             println!("wrote {} moves: {}", written.len(), written.join(", "));
             for s in r["skipped"].as_array().into_iter().flatten() {
                 println!("skipped {}", s.as_str().unwrap_or(""));
+            }
+            Ok(true)
+        }
+        AnimCommand::Joint { character, command } => {
+            let (name, to) = match &command {
+                JointCommand::Rename { from, to } => (from.as_str(), Some(to.as_str())),
+                JointCommand::Delete { name } => (name.as_str(), None),
+            };
+            let moves = anim_tool::joint(project, &character, name, to)?;
+            let what = to.map_or_else(
+                || format!("deleted {name}"),
+                |t| format!("renamed {name} to {t}"),
+            );
+            if moves.is_empty() {
+                println!("{what} · no move used it");
+            } else {
+                println!("{what} · moves changed: {}", moves.join(", "));
             }
             Ok(true)
         }
@@ -1074,14 +1106,14 @@ fn pipeline(
             grow,
             cap,
         } => {
-            let spec = mosim_engine::anim_build::LagSpec {
+            let spec = daichi_engine::anim_build::LagSpec {
                 chains,
                 delay,
                 overshoot,
                 grow,
                 cap,
             };
-            for line in mosim_engine::anim_build::lag(project, &character, &r#move, &spec)? {
+            for line in daichi_engine::anim_build::lag(project, &character, &r#move, &spec)? {
                 println!("{line}");
             }
             Ok(true)
@@ -1113,7 +1145,7 @@ fn pipeline(
             };
             let Some(p) = profile else {
                 println!(
-                    "no profile yet: mosim anim profile <id> (see --list), or let Intake fill one from a reference game"
+                    "no profile yet: daichi anim profile <id> (see --list), or let Intake fill one from a reference game"
                 );
                 return Ok(true);
             };
@@ -1161,7 +1193,7 @@ fn pair(s: &str) -> Result<(String, String)> {
     Ok((k.trim().to_owned(), v.trim().to_owned()))
 }
 
-fn print_rendered(project: &mosim_project::Project, r: &anim_tool::Rendered) {
+fn print_rendered(project: &daichi_project::Project, r: &anim_tool::Rendered) {
     let rel = std::path::Path::new(&r.out);
     let shown = project.relative(rel).unwrap_or_else(|| r.out.clone());
     println!(
@@ -1318,15 +1350,15 @@ fn print_lines(v: &Value, prefix: &str) {
     }
 }
 
-/// `mosim anim bones <from> [--keep … --to <new>]`: the bone tree, or a new character on some of it.
+/// `daichi anim bones <from> [--keep … --to <new>]`: the bone tree, or a new character on some of it.
 fn bones_cmd(
     args: &ProjectArgs,
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     from: &str,
     keep: &[String],
     to: Option<&str>,
 ) -> Result<()> {
-    use mosim_engine::anim_bones;
+    use daichi_engine::anim_bones;
     if let Some(to) = to {
         let t = anim_bones::take(project, from, keep, to)?;
         crate::task::made_for_request(project, &format!("character:{to}"));
@@ -1334,7 +1366,7 @@ fn bones_cmd(
             return print_json(&t);
         }
         println!(
-            "made .mosim/characters/{to}: {} of {from}'s {} bones, its {} pieces and {} moves, {}x larger ({}x{} canvas)",
+            "made .daichi/characters/{to}: {} of {from}'s {} bones, its {} pieces and {} moves, {}x larger ({}x{} canvas)",
             t.bones, t.of, t.pieces, t.moves, t.scale, t.canvas[0], t.canvas[1]
         );
         println!(
@@ -1347,7 +1379,7 @@ fn bones_cmd(
             println!("left out: {}", t.dropped.join(", "));
         }
         println!(
-            "next: mosim rig film {to} <move> (plays on {from}'s pictures until yours are in)"
+            "next: daichi rig film {to} <move> (plays on {from}'s pictures until yours are in)"
         );
         return Ok(());
     }
@@ -1381,14 +1413,14 @@ fn bones_cmd(
         println!("{}{} · {facts}", "  ".repeat(b.depth), b.name);
     }
     println!(
-        "next: mosim anim bones {from} --keep <bones> --to <new id> (the ones that move the body; pieces and moves of the rest go to the nearest kept bone above)"
+        "next: daichi anim bones {from} --keep <bones> --to <new id> (the ones that move the body; pieces and moves of the rest go to the nearest kept bone above)"
     );
     Ok(())
 }
 
-/// `mosim anim demos [ids]`: the card list's path, or a picture sheet of the ids.
+/// `daichi anim demos [ids]`: the card list's path, or a picture sheet of the ids.
 fn demos_cmd(args: &ProjectArgs, ids: &[String]) -> Result<()> {
-    use mosim_engine::demo_cards;
+    use daichi_engine::demo_cards;
     let list = demo_cards::catalog()?;
     if ids.is_empty() {
         if args.json {
@@ -1410,7 +1442,7 @@ fn demos_cmd(args: &ProjectArgs, ids: &[String]) -> Result<()> {
             "JSON lines: id, game, looks, body, kind, parts, moves (plain word → real names), picture"
         );
         println!(
-            "search it with your own text search; next: mosim anim demos <id> <id>… to see them"
+            "search it with your own text search; next: daichi anim demos <id> <id>… to see them"
         );
         return Ok(());
     }
@@ -1433,7 +1465,7 @@ fn demos_cmd(args: &ProjectArgs, ids: &[String]) -> Result<()> {
         .collect();
     for (n, id) in ids.iter().enumerate() {
         let looks = looks.get(id).map_or("", String::as_str);
-        let gone = if mosim_engine::demos::dir(id).is_none() {
+        let gone = if daichi_engine::demos::dir(id).is_none() {
             " (not found)"
         } else if missing.contains(id) {
             " (no picture)"

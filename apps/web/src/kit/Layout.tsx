@@ -167,7 +167,7 @@ export function Disclosure({
   );
 }
 
-/** Drag props a card or row passes on (`dragRef` makes one draggable into Ask Mosim). */
+/** Drag props a card or row passes on (`dragRef` makes one draggable into Ask Daichi). */
 type Draggable = { draggable?: boolean; onDragStart?: (e: DragEvent) => void };
 
 /** A raised surface. */
@@ -197,8 +197,7 @@ export function Card({
         "rounded-[var(--radius-card)] border border-line bg-surface text-left shadow-raised",
         (interactive || onClick) &&
           "transition-[border-color,background-color] duration-[var(--dur-fast)] hover:border-line-2 hover:bg-surface-2",
-        selected &&
-          "border-[color-mix(in_srgb,var(--accent)_45%,var(--line-2))] bg-selected hover:bg-selected-2",
+        selected && "border-line-2 bg-selected hover:bg-selected-2",
         className,
       )}
     >

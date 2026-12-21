@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Hit shapes and points on a posed rig (doc 19, engine split): world polygons of the box looks shown,
  * "is this point inside", "does this line cross", "do two rigs touch", and where point looks

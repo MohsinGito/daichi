@@ -1,20 +1,20 @@
 //! The game's content files by id, wherever they live (doc 30): its own files anywhere in its
 //! source (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `theme.json`) first, then the
-//! content folder a game on `@mosim/runtime` keeps (`ui/<id>.layout.json`, `kit/tokens.json`…).
+//! content folder a game on `@daichi/runtime` keeps (`ui/<id>.layout.json`, `kit/tokens.json`…).
 //! Paths are project-relative; [`name`] gives the name edits and the live link use.
 
 use std::collections::BTreeMap;
 
-use mosim_project::content::{ContentKind, classify_content, classify_owned};
-use mosim_project::{Project, fsutil};
+use daichi_project::content::{ContentKind, classify_content, classify_owned};
+use daichi_project::{Project, fsutil};
 use serde_json::{Map, Value};
 
 /// Project-relative paths of the game's own content files.
 #[must_use]
 pub fn owned(project: &Project) -> Vec<String> {
-    let mut out = mosim_index::owned_content(
+    let mut out = daichi_index::owned_content(
         project.root(),
-        &mosim_index::ScanConfig {
+        &daichi_index::ScanConfig {
             content: project.config.content.clone(),
         },
     );
@@ -101,7 +101,7 @@ pub fn path_of(project: &Project, name: &str) -> String {
     )
 }
 
-/// A game on `@mosim/runtime` keeps its content in the content folder.
+/// A game on `@daichi/runtime` keeps its content in the content folder.
 #[must_use]
 pub fn on_runtime(project: &Project) -> bool {
     crate::runtime_pkg::state(project).wired
@@ -184,11 +184,11 @@ mod tests {
     fn game() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".mosim/content/ui")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi/content/ui")).unwrap();
         std::fs::create_dir_all(root.join("src/ui")).unwrap();
         std::fs::write(
-            root.join(".mosim/project.json"),
-            r#"{"name":"t","engine":"phaser","content":".mosim/content"}"#,
+            root.join(".daichi/project.json"),
+            r#"{"name":"t","engine":"phaser","content":".daichi/content"}"#,
         )
         .unwrap();
         let project = Project::open(root).unwrap();
@@ -204,15 +204,15 @@ mod tests {
             r#"{"states":{"default":{}},"root":{"type":"group"}}"#,
         )
         .unwrap();
-        std::fs::write(root.join(".mosim/content/ui/old.layout.json"), "{}").unwrap();
+        std::fs::write(root.join(".daichi/content/ui/old.layout.json"), "{}").unwrap();
         std::fs::write(
-            root.join(".mosim/content/ui/old.states.json"),
+            root.join(".daichi/content/ui/old.states.json"),
             r#"{"default":{}}"#,
         )
         .unwrap();
         let screens = list(&project, ContentKind::Layout);
         assert_eq!(screens["shop"], "src/ui/shop.screen.json");
-        assert_eq!(screens["old"], ".mosim/content/ui/old.layout.json");
+        assert_eq!(screens["old"], ".daichi/content/ui/old.layout.json");
         assert_eq!(name(&project, &screens["shop"]), "/src/ui/shop.screen.json");
         assert_eq!(name(&project, &screens["old"]), "ui/old.layout.json");
         assert_eq!(
@@ -224,7 +224,7 @@ mod tests {
         assert_eq!(at, "src/ui/shop.screen.json");
         let (states, at) = screen_states(&project, &screens["old"]);
         assert!(states.unwrap().contains_key("default"));
-        assert_eq!(at, ".mosim/content/ui/old.states.json");
+        assert_eq!(at, ".daichi/content/ui/old.states.json");
     }
 }
 

@@ -6,7 +6,7 @@ import { routeTabs } from "../shared/routeTabs";
  * rigs and demos aren't the project's, so they open in place with Back and get no tab.
  * A tab's key is the character id.
  */
-export const useAnimTabs = routeTabs("mosim.animation.tabs");
+export const useAnimTabs = routeTabs("daichi.animation.tabs");
 
 /** The tab a route path belongs to; undefined on the home (lists, reference rigs, demos, requests). */
 export function tabKey(path: readonly string[], ref: string, demos: string): string | undefined {

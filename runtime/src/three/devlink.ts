@@ -1,6 +1,6 @@
 /**
  * The live link for Three games (dev only; loaded with `import()` so production builds never
- * contain it). Reports the hierarchy, node rects, lint, perf and console to Mosim, and obeys its
+ * contain it). Reports the hierarchy, node rects, lint, perf and console to Daichi, and obeys its
  * play/pause/step/timescale, state swaps, live patches, reloads, moment previews and picks.
  * In `scene` and `actor` modes it also loads the editor chunk (camera, gizmos, picking).
  */
@@ -17,14 +17,14 @@ import { retentionMoments } from "../core/recorder";
 import { shrinkShot } from "../core/shot";
 import type { DomLayout } from "../dom/ui";
 import type { At } from "./feel";
-import type { MosimThree } from "./game";
+import type { DaichiThree } from "./game";
 import { data } from "./world";
 
 const PERF_MS = 1000;
 
 /** What the editor chunk gets from the link. */
 export interface LinkHost {
-  m: MosimThree;
+  m: DaichiThree;
   link: Link;
   /** World objects by tree id (rebuilt with every tree). */
   objects: Map<string, Object3D>;
@@ -41,10 +41,10 @@ export interface LinkHost {
 
 export interface EditorApi {
   select(id: string | null): void;
-  handle(msg: import("../core/link").MosimMessage): void;
+  handle(msg: import("../core/link").DaichiMessage): void;
 }
 
-export function connect(m: MosimThree): Link | undefined {
+export function connect(m: DaichiThree): Link | undefined {
   const url = m.runtime.mode.link;
   if (!url) return undefined;
   const link = new Link(url);
@@ -121,7 +121,7 @@ export function connect(m: MosimThree): Link | undefined {
       ids.set(o, id);
       out.push({
         id,
-        name: data(o).mosimName ?? (o.name || o.type),
+        name: data(o).daichiName ?? (o.name || o.type),
         type,
         ...(parent ? { parent } : {}),
         source,
@@ -131,21 +131,21 @@ export function connect(m: MosimThree): Link | undefined {
     };
     const walk = (o: Object3D, parent: string | undefined) => {
       const d = data(o);
-      const origin = d.mosimOrigin;
+      const origin = d.daichiOrigin;
       const id = add(
         o,
         origin ? `${origin.file}#${origin.pointer}` : `code:${o.uuid}`,
         parent,
         origin ? { file: origin.file, pointer: origin.pointer } : { code: "scene" },
-        d.mosimType ?? o.type,
+        d.daichiType ?? o.type,
       );
-      for (const c of o.children) if (data(c).mosimName) walk(c, id);
+      for (const c of o.children) if (data(c).daichiName) walk(c, id);
     };
     for (const o of m.view.scene.children) {
       const d = data(o);
-      if (o.userData.mosimHelper || o.userData.mosimEditor) continue;
-      if (d.mosimScene || d.mosimActor) {
-        for (const c of o.children) if (data(c).mosimName) walk(c, undefined);
+      if (o.userData.daichiHelper || o.userData.daichiEditor) continue;
+      if (d.daichiScene || d.daichiActor) {
+        for (const c of o.children) if (data(c).daichiName) walk(c, undefined);
       } else {
         const id = add(
           o,
@@ -157,8 +157,8 @@ export function connect(m: MosimThree): Link | undefined {
         // Actors the game's code put inside its own groups are still content, under them.
         const inside = (p: Object3D) => {
           for (const c of p.children) {
-            if (data(c).mosimActor) for (const n of c.children) walk(n, id);
-            else if (!data(c).mosimName) inside(c);
+            if (data(c).daichiActor) for (const n of c.children) walk(n, id);
+            else if (!data(c).daichiName) inside(c);
           }
         };
         inside(o);
@@ -320,21 +320,21 @@ export function connect(m: MosimThree): Link | undefined {
     let nearest: Object3D | undefined;
     let top: Object3D | undefined;
     for (let p: Object3D | null = o; p; p = p.parent) {
-      if (p.userData.mosimEditor) return undefined;
+      if (p.userData.daichiEditor) return undefined;
       const d = data(p);
-      if (!d.mosimName) {
-        if (p.parent === m.view.scene && !d.mosimScene && !d.mosimActor && !nearest) top = p; // code-made
+      if (!d.daichiName) {
+        if (p.parent === m.view.scene && !d.daichiScene && !d.daichiActor && !nearest) top = p; // code-made
         continue;
       }
       nearest ??= p;
-      if (file && d.mosimOrigin?.file === file) return p;
+      if (file && d.daichiOrigin?.file === file) return p;
     }
     return nearest ?? top;
   };
   const pickWorld = (x: number, y: number): Object3D | undefined => {
     raycaster.setFromCamera(ndc(x, y), m.view.camera);
     for (const hit of raycaster.intersectObjects(m.view.scene.children, true)) {
-      if (!hit.object.visible || hit.object.userData.mosimHelper) continue;
+      if (!hit.object.visible || hit.object.userData.daichiHelper) continue;
       const s = selectable(hit.object);
       if (s) return s;
     }
@@ -344,7 +344,7 @@ export function connect(m: MosimThree): Link | undefined {
     raycaster.setFromCamera(ndc(x, y), m.view.camera);
     const hit = raycaster
       .intersectObjects(m.view.scene.children, true)
-      .find((h) => !h.object.userData.mosimEditor && !h.object.userData.mosimHelper);
+      .find((h) => !h.object.userData.daichiEditor && !h.object.userData.daichiHelper);
     if (hit) return hit.point;
     const out = new Vector3();
     return (
@@ -387,7 +387,7 @@ export function connect(m: MosimThree): Link | undefined {
         const [layout, ...trail] = at.node.slice(3).split("/");
         return (
           layoutOf(layout ?? "")?.el.querySelector<HTMLElement>(
-            `[data-mosim-node="${CSS.escape(trail.join("/"))}"]`,
+            `[data-daichi-node="${CSS.escape(trail.join("/"))}"]`,
           ) ?? undefined
         );
       }
@@ -476,7 +476,7 @@ export function connect(m: MosimThree): Link | undefined {
 const SETTLE_MS = 600;
 
 /** A Scenario's picture from this open game (doc 29): drawn now, read in the same task. */
-function sendShot(m: MosimThree, link: Link, id: string): void {
+function sendShot(m: DaichiThree, link: Link, id: string): void {
   const renderer = m.options.renderer;
   const canvas = renderer?.domElement;
   if (renderer && canvas instanceof HTMLCanvasElement) {

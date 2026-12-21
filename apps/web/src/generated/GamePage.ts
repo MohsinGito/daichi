@@ -5,6 +5,7 @@ import type { GameHead } from "./GameHead";
 import type { KindCount } from "./KindCount";
 import type { PartInfo } from "./PartInfo";
 import type { PickRow } from "./PickRow";
+import type { PlayState } from "./PlayState";
 
 /**
  * A game's page.
@@ -29,4 +30,8 @@ problems: Array<string>,
 /**
  * Skip / Idea / Copy per area (filled when asked for).
  */
-picks: Array<PickRow>, stamp: number, };
+picks: Array<PickRow>, 
+/**
+ * The game played and filmed (`daichi ref play`), from any part's `play/state.json`.
+ */
+play?: PlayState, stamp: number, };

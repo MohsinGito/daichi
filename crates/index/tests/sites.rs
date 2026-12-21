@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use mosim_index::Lang;
-use mosim_index::sites::{self, Change, CodeMap};
+use daichi_index::Lang;
+use daichi_index::sites::{self, Change, CodeMap};
 use serde_json::{Value, json};
 
 const LEVEL: &str = include_str!("fixtures/authoring/src/scenes/Level.ts");

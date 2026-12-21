@@ -1,6 +1,6 @@
 //! Embeds the animation library (doc 19): `library/templates/<id>.json`,
 //! `library/moves/<template>/<name>.move.json`, `library/profiles/<id>.json` (doc 20), and the demo characters in `demos/<id>/`
-//! (made by `runtime/scripts/demo-pack.ts`), and the game player `@mosim/runtime` that
+//! (made by `runtime/scripts/demo-pack.ts`), and the game player `@daichi/runtime` that
 //! `runtime_pkg` copies into games. Dropping in a file needs no code change.
 
 use std::fmt::Write as _;
@@ -91,7 +91,7 @@ fn main() {
     );
 }
 
-/// `runtime.rs`: the game player (`@mosim/runtime`: `package.json`, `src/` without tests and
+/// `runtime.rs`: the game player (`@daichi/runtime`: `package.json`, `src/` without tests and
 /// `schemas/`) as `RUNTIME_FILES`, and `RUNTIME_HASH` over them, for `runtime_pkg`.
 fn runtime_package(root: &Path) {
     let mut files = vec![root.join("package.json")];

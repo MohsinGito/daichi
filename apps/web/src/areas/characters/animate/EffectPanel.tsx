@@ -1,9 +1,11 @@
-import type { Beat } from "@mosim/runtime/rig";
+import type { Beat } from "@daichi/runtime/rig";
+import { useState } from "react";
 import { useItems } from "@/data/project";
-import { Badge, Button, Input, Select } from "@/kit";
-import { Play, Trash2 } from "@/kit/icons";
+import { Badge, Button, IconButton, Input, Select } from "@/kit";
+import { Play, Trash2, Volume2 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { EFFECT_ICON } from "./Dopesheet";
+import { type GameSound, playSound, useSounds } from "./sounds";
 import { EFFECT_WORDS, type EffectKind, effectKind, partName } from "./words";
 
 const KINDS: EffectKind[] = ["signal", "moment", "sound", "fx", "flash", "camera"];
@@ -76,6 +78,7 @@ export function EffectPanel({
     if (k === kind) return;
     const next: Beat = { at: beat.at };
     if (beat.for !== undefined) next.for = beat.for;
+    if (beat.data !== undefined) next.data = beat.data;
     if (k === "camera") next.camera = 4;
     else if (k === "flash") next.flash = "#ffffff";
     else if (k === "signal") next.signal = "hit";
@@ -145,15 +148,7 @@ export function EffectPanel({
             </datalist>
           </Row>
         ) : kind === "sound" ? (
-          <Row label="Sound">
-            <Input
-              value={beat.sound ?? ""}
-              placeholder="swoosh"
-              aria-label="Sound name"
-              onChange={(e) => onChange({ ...beat, sound: e.target.value })}
-              className="h-8 font-mono"
-            />
-          </Row>
+          <SoundRow value={beat.sound ?? ""} onChange={(sound) => onChange({ ...beat, sound })} />
         ) : kind === "fx" ? (
           <>
             <Row label="Effect">
@@ -205,6 +200,24 @@ export function EffectPanel({
             />
           </Row>
         )}
+        <Row label="Value">
+          <Input
+            value={beat.data === undefined ? "" : String(beat.data)}
+            placeholder="none"
+            aria-label="Value the game reads"
+            title="A number or words the game reads with this beat (a hit's damage, a line to say)"
+            onChange={(e) => {
+              const text = e.target.value;
+              const next = { ...beat };
+              const n = Number(text);
+              // A number when it reads back the same ("2.5"), else words.
+              if (!text.trim()) delete next.data;
+              else next.data = text.trim() !== "" && String(n) === text.trim() ? n : text;
+              onChange(next);
+            }}
+            className="h-8 font-mono"
+          />
+        </Row>
         {lasts ? (
           <Row label="Lasts">
             <Stepper
@@ -235,6 +248,67 @@ export function EffectPanel({
     </div>
   );
 }
+
+/**
+ * The sound a beat plays: one of the game's sounds (with a button to hear it), or a name typed
+ * for one the game doesn't have yet.
+ */
+function SoundRow({ value, onChange }: { value: string; onChange: (sound: string) => void }) {
+  const sounds = useSounds();
+  const known = sounds?.find((s) => s.id === value);
+  const [typing, setTyping] = useState(false);
+  const list = sounds ?? [];
+  if (typing || !list.length)
+    return (
+      <Row label="Sound">
+        <Input
+          value={value}
+          placeholder="swoosh"
+          aria-label="Sound name"
+          autoFocus={typing}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={() => setTyping(false)}
+          className="h-8 font-mono"
+        />
+        {!list.length ? (
+          <span className="shrink-0 text-2xs text-faint" title="The game has no sounds yet">
+            none in game
+          </span>
+        ) : null}
+      </Row>
+    );
+  return (
+    <Row label="Sound">
+      <Select
+        size="sm"
+        label="Sound"
+        value={value || NONE}
+        className="min-w-0 flex-1"
+        onChange={(v) => {
+          if (v === TYPE) setTyping(true);
+          else if (v !== NONE) onChange(v);
+        }}
+        options={[
+          ...(value ? [] : [{ value: NONE, label: "Pick a sound…" }]),
+          ...(value && !known ? [{ value, label: `${value} (not in the game)` }] : []),
+          ...list.map((s: GameSound) => ({ value: s.id, label: s.id })),
+          { value: TYPE, label: "Type a name…" },
+        ]}
+      />
+      <IconButton
+        size="sm"
+        icon={Volume2}
+        label={known?.url ? "Hear it" : "No sound file found for it"}
+        disabled={!known?.url}
+        onClick={() => known?.url && playSound(known.url)}
+      />
+    </Row>
+  );
+}
+
+/** The sound list's "type a name" choice, and its resting choice before one is picked. */
+const TYPE = "__type_a_name__";
+const NONE = "__no_sound__";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (

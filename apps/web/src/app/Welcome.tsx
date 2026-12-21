@@ -3,13 +3,12 @@ import { rpc, useSocketStatus } from "@/data/core";
 import { useProjects } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import type { RecentProject } from "@/generated/RecentProject";
-import { Button, confirmDelete, Dot, formatShortcut, SearchInput, Spinner } from "@/kit";
+import { Button, confirmDelete, Dot, formatShortcut, Mascot, SearchInput, Spinner } from "@/kit";
 import { Folder, FolderOpen, Plus, X } from "@/kit/icons";
 import { ago, cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { useKeymap } from "@/stores/keymap";
 import { useOpenProject } from "./projectActions";
-import { Logo } from "./TitleBar";
 
 /**
  * No project open (doc 28 · R4): one quiet centered column — the two ways in, a compact list of
@@ -31,9 +30,9 @@ export function Welcome() {
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       <div className="mx-auto grid w-full max-w-[640px] gap-8 px-8 pt-[12vh] pb-10">
         <div className="flex items-center gap-3">
-          <Logo size={32} />
+          <Mascot size={88} />
           <div className="grid">
-            <span className="text-lg font-semibold text-fg">Mosim</span>
+            <h1 className="text-[30px] leading-[34px] font-bold text-fg">Daichi</h1>
             {info.data ? (
               <span className="font-mono text-2xs text-faint">v{info.data.version}</span>
             ) : null}
@@ -142,7 +141,7 @@ function RecentRow({ project: r }: { project: RecentProject }) {
   );
 }
 
-/** One quiet line: Mosim core and the two agents picked in Settings (coding, art). */
+/** One quiet line: Daichi core and the two agents picked in Settings (coding, art). */
 function AgentsLine() {
   const status = useSocketStatus();
   const harnesses = useRpc("harness.list", {}).data ?? [];
@@ -158,7 +157,7 @@ function AgentsLine() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint">
       <span className="inline-flex items-center gap-1.5">
         <Dot tone={status === "open" ? "ok" : "warn"} />
-        {status === "open" ? "Mosim core" : "Mosim core connecting…"}
+        {status === "open" ? "Daichi core" : "Daichi core connecting…"}
       </span>
       {picked.map(({ role, h }) => (
         <span

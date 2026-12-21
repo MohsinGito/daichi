@@ -1,4 +1,4 @@
-import type { Json, JsonObject, PatchOp, Rect } from "@mosim/runtime";
+import type { Json, JsonObject, PatchOp, Rect } from "@daichi/runtime";
 import {
   applyToActorOps,
   isOverridden,
@@ -8,7 +8,7 @@ import {
   revertOps,
   setOverrideOps,
   uiScale,
-} from "@mosim/runtime";
+} from "@daichi/runtime";
 import { type ReactNode, useEffect, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { Button, IconButton, Input, InspectorSection, NumberField, Select, Switch } from "@/kit";
@@ -127,7 +127,7 @@ export function Inspector(p: InspectorProps) {
   const [moment, setMoment] = useState<string>("");
 
   if (!node) return <p className="text-xs text-faint">This node isn't in its file any more.</p>;
-  // Each section's title drags the node into Ask Mosim, named by the section.
+  // Each section's title drags the node into Ask Daichi, named by the section.
   const ref = refOfNode({ file: p.file, pointer: p.pointer });
   const head = (title: string) => <span {...dragRef(ref, `${p.name} · ${title}`)}>{title}</span>;
   const actorItem = actorRef?.startsWith("kit/")

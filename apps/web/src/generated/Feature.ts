@@ -11,7 +11,7 @@ export type Feature = { id: string, title: string, why: string,
  */
 docs: Array<string>, 
 /**
- * Design board frames it builds (`home, battle`): the Journey shows it under their chapter.
+ * Design board frames it builds (`home, battle`).
  */
 board: Array<string>, 
 /**

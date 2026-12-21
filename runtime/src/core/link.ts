@@ -1,6 +1,6 @@
 /**
- * The live link (doc 04, dev only): a small JSON WebSocket between the running game and Mosim.
- * Mosim opens the game's dev URL with `?mosim=<mode>&mosimLink=<ws url with token>`; the runtime
+ * The live link (doc 04, dev only): a small JSON WebSocket between the running game and Daichi.
+ * Daichi opens the game's dev URL with `?daichi=<mode>&daichiLink=<ws url with token>`; the runtime
  * reads the mode, connects, and streams its tree, rects, logs and perf. Production builds never
  * include this module (the Vite plugin strips it).
  */
@@ -45,15 +45,15 @@ export interface LinkMode {
   frame?: [number, number];
   /** Emulated safe area (CSS px: top, right, bottom, left) from `safe=t,r,b,l`. */
   safe?: [number, number, number, number];
-  /** The WebSocket URL to Mosim, token included. */
+  /** The WebSocket URL to Daichi, token included. */
   link?: string;
-  /** `mosimBot=1`: Mosim's headless bot plays this page (doc 22, bot runs). */
+  /** `daichiBot=1`: Daichi's headless bot plays this page (doc 22, bot runs). */
   bot?: boolean;
 }
 
 export function readMode(search: string): LinkMode {
   const q = new URLSearchParams(search);
-  const raw = q.get("mosim");
+  const raw = q.get("daichi");
   const mode: Mode =
     raw === "game" || raw === "scene" || raw === "actor" || raw === "layout" ? raw : "off";
   const out: LinkMode = { mode };
@@ -73,9 +73,9 @@ export function readMode(search: string): LinkMode {
     .map((v) => Number(v));
   if (frame?.length === 2 && frame.every((v) => Number.isFinite(v) && v > 0))
     out.frame = frame as [number, number];
-  const link = q.get("mosimLink");
+  const link = q.get("daichiLink");
   if (link && /^wss?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//.test(link)) out.link = link;
-  if (mode === "game" && q.get("mosimBot") === "1") out.bot = true;
+  if (mode === "game" && q.get("daichiBot") === "1") out.bot = true;
   if (mode === "game" && q.get("edit") === "1") out.edit = true;
   const inputs = q.get("inputs");
   if (out.scenario && inputs) {
@@ -109,7 +109,7 @@ export interface LintIssue {
   severity: "error" | "warning";
 }
 
-/** Runtime → Mosim. */
+/** Runtime → Daichi. */
 export type RuntimeMessage =
   | { type: "hello"; engine: string; version: string; mode: Mode }
   | { type: "tree"; nodes: TreeNode[] }
@@ -123,12 +123,12 @@ export type RuntimeMessage =
   | { type: "status"; scene?: string; layouts: string[]; paused: boolean; scenario?: string }
   /**
    * A live edit made in the canvas by the editor (doc 04, edit loop). `group` is the same for
-   * every patch of one drag, so Mosim keeps one undo step per gesture.
+   * every patch of one drag, so Daichi keeps one undo step per gesture.
    */
   | { type: "patch"; file: string; ops: PatchOp[]; group?: string }
   /** The editor's tool changed from a key pressed in the canvas. */
   | { type: "tool"; tool: Tool; space?: Space }
-  /** A shortcut pressed in the canvas that Mosim runs (undo history lives in Mosim). */
+  /** A shortcut pressed in the canvas that Daichi runs (undo history lives in Daichi). */
   | { type: "command"; name: "undo" | "redo" }
   /** A problem only the running game sees (`data.missing`, `bind.unknown`, `feel.target`…). */
   | ({ type: "issue" } & RuntimeIssue)
@@ -140,14 +140,14 @@ export type RuntimeMessage =
   | ({ type: "scenario-trace" } & ScenarioTrace)
   /** The situations "Show me" can jump to (doc 18), sent whenever one is registered. */
   | { type: "scenarios"; scenarios: ScenarioInfo[] }
-  /** An action Mosim asked for (`action`) has run: what it said back, or why it failed. */
+  /** An action Daichi asked for (`action`) has run: what it said back, or why it failed. */
   | { type: "action-done"; id: string; ok: boolean; message?: string }
   /**
-   * The Scenario Mosim asked for is on (`ok`), or couldn't open: it threw, or the game never
+   * The Scenario Daichi asked for is on (`ok`), or couldn't open: it threw, or the game never
    * registered it.
    */
   | { type: "scenario-done"; id: string; ok: boolean }
-  /** What the player did since the take started, when Mosim asked (`take`, doc 18). */
+  /** What the player did since the take started, when Daichi asked (`take`, doc 18). */
   | { type: "take"; take: Take }
   /** Live numbers that changed since the last report, at most 4× a second (doc 18). */
   | { type: "watch"; values: Record<string, WatchValue>; units?: Record<string, string> }
@@ -158,13 +158,13 @@ export type RuntimeMessage =
   /** The selected code-made object's properties (doc 25), or `id: null` when none is. */
   | { type: "props"; id: string | null; info?: CodeProps }
   /**
-   * A hand edit to a code-made object (doc 25 Part B), sent on drop: Mosim rewrites the literals
+   * A hand edit to a code-made object (doc 25 Part B), sent on drop: Daichi rewrites the literals
    * at `site`. The game already shows `after`.
    */
   | {
       type: "code-edit";
       site: string;
-      /** The object dragged, so a change Mosim can't write is put back on it alone. */
+      /** The object dragged, so a change Daichi can't write is put back on it alone. */
       id?: string;
       changes: CodeChange[];
       group?: string;
@@ -172,7 +172,7 @@ export type RuntimeMessage =
     }
   /** Content changes the game applied (doc 25 Part E), one per batch: the strongest level used. */
   | { type: "applied"; level: ApplyLevel; files: string[]; count: number }
-  /** A screenshot Mosim asked for (`capture`): the canvas as a PNG data URL (Studio, doc 08). */
+  /** A screenshot Daichi asked for (`capture`): the canvas as a PNG data URL (Studio, doc 08). */
   | { type: "capture-shot"; name: string; png: string }
   /** One piece of a clip being recorded (`record`): base64 MP4 or WebM, in order from 0. */
   | { type: "record-piece"; name: string; seq: number; ext: "mp4" | "webm"; data: string }
@@ -182,7 +182,7 @@ export type RuntimeMessage =
   | { type: "capture-failed"; name: string; error: string }
   /**
    * The game's recorder started (Studio): its tracks as WebCodecs describes them, and how many
-   * seconds Mosim keeps for "Save last…". Encoded chunks follow as binary frames.
+   * seconds Daichi keeps for "Save last…". Encoded chunks follow as binary frames.
    */
   | {
       type: "rec-config";
@@ -245,8 +245,8 @@ export type Space = "local" | "world";
 /** Where a moment preview plays: a canvas point or a node id from the tree. */
 export type MomentAt = { x: number; y: number } | { node: string };
 
-/** Mosim → runtime. */
-export type MosimMessage =
+/** Daichi → runtime. */
+export type DaichiMessage =
   | { type: "select"; id: string | null }
   /** `snap` is the grid step in design (UI) or world pixels; 0 turns snapping off. */
   | { type: "tool"; tool: Tool; snap?: number; space?: Space }
@@ -317,18 +317,18 @@ export type MosimMessage =
       files: Array<{ kind: "image" | "audio" | "model"; path: string }>;
     };
 
-type Handler<T extends MosimMessage["type"]> = (msg: Extract<MosimMessage, { type: T }>) => void;
+type Handler<T extends DaichiMessage["type"]> = (msg: Extract<DaichiMessage, { type: T }>) => void;
 
 /**
- * Set by every `Link`, and a string that survives minification: Mosim's gate fails a production
+ * Set by every `Link`, and a string that survives minification: Daichi's gate fails a production
  * build whose JS contains it (the link must be stripped from production builds).
  */
-export const LINK_MARKER = "__mosim_live_link__";
+export const LINK_MARKER = "__daichi_live_link__";
 
 export class Link {
   private ws: WebSocket | null = null;
   private queue: string[] = [];
-  private handlers = new Map<string, Set<(msg: MosimMessage) => void>>();
+  private handlers = new Map<string, Set<(msg: DaichiMessage) => void>>();
   private retry = 0;
   private closed = false;
   private pendingRects: Record<string, Rect> | null = null;
@@ -347,9 +347,9 @@ export class Link {
       for (const m of this.queue.splice(0)) ws.send(m);
     };
     ws.onmessage = (e) => {
-      let msg: MosimMessage;
+      let msg: DaichiMessage;
       try {
-        msg = JSON.parse(String(e.data)) as MosimMessage;
+        msg = JSON.parse(String(e.data)) as DaichiMessage;
       } catch {
         return;
       }
@@ -358,7 +358,7 @@ export class Link {
     ws.onclose = () => {
       this.ws = null;
       if (this.closed) return;
-      // Mosim restarts or the project reopens: reconnect with backoff (max 5 s).
+      // Daichi restarts or the project reopens: reconnect with backoff (max 5 s).
       const delay = Math.min(5000, 250 * 2 ** this.retry++);
       setTimeout(() => this.connect(), delay);
     };
@@ -393,13 +393,13 @@ export class Link {
     }
   }
 
-  on<T extends MosimMessage["type"]>(type: T, handler: Handler<T>): () => void {
+  on<T extends DaichiMessage["type"]>(type: T, handler: Handler<T>): () => void {
     let set = this.handlers.get(type);
     if (!set) {
       set = new Set();
       this.handlers.set(type, set);
     }
-    const h = handler as (msg: MosimMessage) => void;
+    const h = handler as (msg: DaichiMessage) => void;
     set.add(h);
     return () => set.delete(h);
   }
@@ -410,7 +410,7 @@ export class Link {
   }
 }
 
-/** Forwards console output and uncaught errors to Mosim's Game view console. */
+/** Forwards console output and uncaught errors to Daichi's Game view console. */
 export function captureConsole(link: Link): () => void {
   const levels = ["log", "info", "warn", "error"] as const;
   const original = levels.map((l) => console[l]);
@@ -463,7 +463,7 @@ export function captureConsole(link: Link): () => void {
 /** Longest a Scenario may take in the open game before it opens in a fresh page instead. */
 const SWITCH_MS = 8000;
 
-/** Sends the runtime's issues to Mosim: the ones so far, then each new one and every reset. */
+/** Sends the runtime's issues to Daichi: the ones so far, then each new one and every reset. */
 export function forwardIssues(
   link: Link,
   runtime: { onIssue(fn: IssueListener): () => void },
@@ -474,7 +474,7 @@ export function forwardIssues(
 }
 
 /**
- * Reports the game's scenarios and watches to Mosim (doc 18) and runs a scenario when asked. Watches are
+ * Reports the game's scenarios and watches to Daichi (doc 18) and runs a scenario when asked. Watches are
  * read 4× a second and only the ones that changed are sent.
  */
 export function forwardProbes(
@@ -482,9 +482,9 @@ export function forwardProbes(
   probes: Probes,
   /** Seeds the engine's own random too (Phaser's `Math.RND`); `Math.random` always is. */
   seedEngine: (seed: number) => void = () => {},
-  /** After a scenario Mosim asked for has run: this open game sends its picture (doc 29). */
+  /** After a scenario Daichi asked for has run: this open game sends its picture (doc 29). */
   pictureScenario: (id: string) => void = () => {},
-  /** How the Scenario this page opened on (`?scenario=`) went (`MosimRuntime.ready`). */
+  /** How the Scenario this page opened on (`?scenario=`) went (`DaichiRuntime.ready`). */
   opened: Promise<boolean> = Promise.resolve(true),
 ): () => void {
   const offScenarios = probes.onScenarios((scenarios) =>
@@ -496,7 +496,7 @@ export function forwardProbes(
       .then((r) => link.send({ type: "action-done", id: m.id, ...r }));
   });
   const offTrace = trace.onTrace((t) => link.send({ type: "scenario-trace", ...t }));
-  // Takes (side by side): a take starts at the page load and at every scenario Mosim jumps to.
+  // Takes (side by side): a take starts at the page load and at every scenario Daichi jumps to.
   let unseed: (() => void) | undefined;
   const seed = (n: number) => {
     unseed?.();
@@ -557,7 +557,7 @@ export function forwardProbes(
     const go = () => {
       seed(take.seed);
       if (take.scenario && !probes.jump(take.scenario))
-        console.warn(`[mosim] no scenario "${take.scenario}"`);
+        console.warn(`[daichi] no scenario "${take.scenario}"`);
       stopReplay = replay(take);
     };
     // The game registers its scenarios once its scene is up: wait for it (5 s at most).
@@ -607,7 +607,7 @@ export function forwardProbes(
 }
 
 /**
- * Sends the game's retention events to Mosim (doc 22, dev plays): marks, errors, long frames and a
+ * Sends the game's retention events to Daichi (doc 22, dev plays): marks, errors, long frames and a
  * play-time heartbeat; the page hiding ends the session (maybe keeping a quit strip) and flushes.
  */
 export function forwardRetention(link: Link, retention: Retention): () => void {

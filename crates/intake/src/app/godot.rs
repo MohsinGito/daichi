@@ -1,5 +1,5 @@
 //! `godot`: `.pck` packs (standalone, inside an APK's assets, or appended to an executable) are
-//! listed and unpacked by Mosim itself; `.tres`/`.tscn` text resources become tables, one per
+//! listed and unpacked by Daichi itself; `.tres`/`.tscn` text resources become tables, one per
 //! script class. Encrypted packs and binary resources (`.res`, `.scn`, `.ctex`) are listed as not
 //! decoded (`gdre_tools` reads them).
 

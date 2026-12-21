@@ -29,7 +29,7 @@ export interface AddOptions {
 }
 
 export interface EditorApi {
-  /** The edit's id: its file is `.mosim/studio/edits/<id>/edit.json`. */
+  /** The edit's id: its file is `.daichi/studio/edits/<id>/edit.json`. */
   id: string;
   doc: EditDoc;
   engine: Engine | null;
@@ -80,7 +80,7 @@ export function useEngineState(engine: Engine | null) {
 }
 
 /** MIME type for shelf items dragged onto the timeline. */
-export const DRAG_TYPE = "application/x-mosim-studio";
+export const DRAG_TYPE = "application/x-daichi-studio";
 
 export interface DragItem {
   kind: "file" | "text";

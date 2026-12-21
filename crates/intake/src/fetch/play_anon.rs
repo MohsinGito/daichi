@@ -3,7 +3,7 @@
 //! SHA-256 (`--integrity-manifest`). Also the goopdl runner `play-account` shares: only this file
 //! and that one know goopdl's flags.
 //!
-//! goopdl keeps its tokens in its own folder under `~/.mosim/fetch/goopdl/` (never the user's
+//! goopdl keeps its tokens in its own folder under `~/.daichi/fetch/goopdl/` (never the user's
 //! `~/.config/goopdl`), one for anonymous and one for the account, so the two never mix.
 
 use std::path::Path;
@@ -56,7 +56,7 @@ impl Fetcher for PlayAnon {
     }
 }
 
-/// goopdl with its cache in Mosim's folder and, for `play-account`, the account in its env.
+/// goopdl with its cache in Daichi's folder and, for `play-account`, the account in its env.
 pub(super) fn goopdl(cx: &Ctx<'_>, account: Option<&Account>) -> Result<Command, FetchError> {
     let mut cmd = Command::new(cx.tool("goopdl")?);
     let dir = cx

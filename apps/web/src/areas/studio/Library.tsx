@@ -231,8 +231,8 @@ export function Library({ onOpen }: { onOpen: (m: StudioMedia) => void }) {
   };
 
   const reveal =
-    project && window.mosim
-      ? (path: string) => void window.mosim?.reveal(`${project.root}/${path}`)
+    project && window.daichi
+      ? (path: string) => void window.daichi?.reveal(`${project.root}/${path}`)
       : undefined;
 
   const menu = (i: WorkItem): MenuItem[] => [
@@ -418,12 +418,11 @@ export function Library({ onOpen }: { onOpen: (m: StudioMedia) => void }) {
                 query ? (
                   <p className="text-faint text-sm">Nothing matches. Clear the search.</p>
                 ) : files ? (
-                  <EmptyState art="film" title="No files yet">
+                  <EmptyState title="No files yet">
                     Record in Play or import a file. What you export shows up here too.
                   </EmptyState>
                 ) : (
                   <EmptyState
-                    art="film"
                     title="No projects yet"
                     action={<Button onClick={() => setPage("make")}>Make something</Button>}
                   >

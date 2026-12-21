@@ -28,8 +28,8 @@ direction: Array<string>, jobs: { [key in string]?: JobSpec },
  */
 views?: Array<string>, 
 /**
- * The adapter the views call (`.mosim/adapters/liveops.ts`). Default:
- * `.mosim/adapters/<id>.ts`.
+ * The adapter the views call (`.daichi/adapters/liveops.ts`). Default:
+ * `.daichi/adapters/<id>.ts`.
  */
 adapter?: string, 
 /**

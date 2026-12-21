@@ -1,12 +1,12 @@
 //! The active platform (doc 16, like Unity's "Switch Platform"): what the Build tab shows and
-//! what `mosim build run` builds when no target is named. Per machine, in
-//! `.mosim/local/build/active.json`. Switching only changes this file: each platform's targets
-//! keep their own settings in `.mosim/build/targets/`, untouched.
+//! what `daichi build run` builds when no target is named. Per machine, in
+//! `.daichi/local/build/active.json`. Switching only changes this file: each platform's targets
+//! keep their own settings in `.daichi/build/targets/`, untouched.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -86,7 +86,7 @@ pub fn switch(
     Ok(active)
 }
 
-/// The target of the active platform (what `mosim build run` builds when none is named).
+/// The target of the active platform (what `daichi build run` builds when none is named).
 #[must_use]
 pub fn current(project: &Project) -> Option<String> {
     let all = target::list(project);

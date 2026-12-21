@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/audio-events.json",
-  "title": "Mosim audio events",
-  "description": "mosim/audio/events.json: sound events keyed by moment or event id. moment(id), sound(id) and music(id) play them.",
+  "$id": "https://daichi.dev/schema/audio-events.json",
+  "title": "Daichi audio events",
+  "description": "daichi/audio/events.json: sound events keyed by moment or event id. moment(id), sound(id) and music(id) play them.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" }

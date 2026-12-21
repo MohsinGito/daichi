@@ -1,6 +1,6 @@
-//! Mosim's own JSON outside the content folder: characters being made in the Animation tab
-//! (`.mosim/characters/<id>/character.json`), their moves (`moves/<name>.move.json`), and the
-//! directions' recipes (`.mosim/direction/recipes/<card>/<id>.recipe.json`).
+//! Daichi's own JSON outside the content folder: characters being made in the Animation tab
+//! (`.daichi/characters/<id>/character.json`), their moves (`moves/<name>.move.json`), and the
+//! directions' recipes (`.daichi/direction/recipes/<card>/<id>.recipe.json`).
 
 use std::path::Path;
 
@@ -21,12 +21,12 @@ pub enum StudioFile {
 
 #[must_use]
 pub fn classify(rel: &str) -> Option<StudioFile> {
-    if let Some(rest) = rel.strip_prefix(".mosim/direction/recipes/") {
+    if let Some(rest) = rel.strip_prefix(".daichi/direction/recipes/") {
         let (card, file) = rest.split_once('/')?;
         let id = file.strip_suffix(".recipe.json")?;
         return (!id.contains('/')).then(|| StudioFile::Recipe(card.to_owned(), id.to_owned()));
     }
-    let rest = rel.strip_prefix(".mosim/characters/")?;
+    let rest = rel.strip_prefix(".daichi/characters/")?;
     let mut parts = rest.split('/');
     match (parts.next(), parts.next(), parts.next(), parts.next()) {
         (Some(id), Some("character.json"), None, None) => {

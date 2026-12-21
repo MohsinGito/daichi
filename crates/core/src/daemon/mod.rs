@@ -21,6 +21,7 @@ pub mod link;
 mod make;
 pub mod picture;
 pub mod pipeline;
+pub mod play;
 pub mod playable;
 pub mod procs;
 mod project;
@@ -39,10 +40,11 @@ pub mod study;
 pub mod testing;
 mod tools;
 
-use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::Duration;
 
-use mosim_engine::settings::Settings;
+use daichi_engine::settings::Settings;
 use serde_json::Value;
 
 use crate::Config;
@@ -63,9 +65,9 @@ pub(crate) fn internal(err: impl std::fmt::Display) -> RpcError {
     rpc_error(RpcErrorCode::Internal, err.to_string())
 }
 
-impl From<mosim_project::Error> for RpcError {
-    fn from(err: mosim_project::Error) -> Self {
-        use mosim_project::Error as E;
+impl From<daichi_project::Error> for RpcError {
+    fn from(err: daichi_project::Error) -> Self {
+        use daichi_project::Error as E;
         let code = match &err {
             E::NotAProject(_) => RpcErrorCode::NotFound,
             E::AlreadyInitialized(_) | E::OutsideProject(_) | E::Invalid(_) | E::Json { .. } => {
@@ -77,15 +79,15 @@ impl From<mosim_project::Error> for RpcError {
     }
 }
 
-impl From<mosim_index::Error> for RpcError {
-    fn from(err: mosim_index::Error) -> Self {
+impl From<daichi_index::Error> for RpcError {
+    fn from(err: daichi_index::Error) -> Self {
         internal(err)
     }
 }
 
-impl From<mosim_engine::Error> for RpcError {
-    fn from(err: mosim_engine::Error) -> Self {
-        use mosim_engine::Error as E;
+impl From<daichi_engine::Error> for RpcError {
+    fn from(err: daichi_engine::Error) -> Self {
+        use daichi_engine::Error as E;
         match err {
             E::Project(e) => e.into(),
             E::Index(e) => e.into(),
@@ -116,10 +118,14 @@ pub struct Daemon {
     builds: build::Builds,
     /// Devices, toolchains and device logs (doc 16).
     devices: devices::Devices,
+    /// Games being played and filmed for Study (plan `study-play`).
+    plays: play::Plays,
     /// Publish runs (doc 16).
     publishes: publish::Publishes,
     /// Testing rounds per project: which run plays or fixes, how many at a time.
     test_rounds: testing::TestRounds,
+    /// Parts waiting to be published, by project and wait (see [`Daemon::publish_soon`]).
+    soon: Mutex<HashMap<(String, Duration), BTreeSet<&'static str>>>,
 }
 
 impl Daemon {
@@ -127,7 +133,7 @@ impl Daemon {
     pub fn new(config: Config) -> Arc<Self> {
         let settings = Settings::load(&config.data_dir.join("settings.json")).normalized();
         // Fetch (doc 21) reads the user's store accounts from the keychain.
-        mosim_intake::fetch::set_accounts(Box::new(crate::keys::Keys::new(&config.data_dir)));
+        daichi_intake::fetch::set_accounts(Box::new(crate::keys::Keys::new(&config.data_dir)));
         let daemon = Arc::new(Self {
             hub: Hub::default(),
             projects: RwLock::new(HashMap::new()),
@@ -140,8 +146,10 @@ impl Daemon {
             keys: crate::keys::Keys::new(&config.data_dir),
             builds: build::Builds::default(),
             devices: devices::Devices::default(),
+            plays: play::Plays::default(),
             publishes: publish::Publishes::default(),
             test_rounds: testing::TestRounds::default(),
+            soon: Mutex::default(),
             config,
         });
         daemon.start_runner();
@@ -157,6 +165,7 @@ impl Daemon {
         self.builds.kill_all();
         self.publishes.stop_all();
         self.devices.kill_all();
+        self.plays.stop_all();
     }
 
     pub(crate) fn settings(&self) -> Settings {
@@ -203,17 +212,17 @@ impl Daemon {
 
     fn load_recent(&self) -> Vec<RecentProject> {
         let mut recent: Vec<RecentProject> =
-            mosim_project::fsutil::read_json(&self.recent_path()).unwrap_or_default();
+            daichi_project::fsutil::read_json(&self.recent_path()).unwrap_or_default();
         for r in &mut recent {
             r.exists = std::path::Path::new(&r.path)
-                .join(".mosim/project.json")
+                .join(".daichi/project.json")
                 .is_file();
         }
         recent
     }
 
     fn save_recent(&self, recent: &[RecentProject]) {
-        if let Err(err) = mosim_project::fsutil::write_json(&self.recent_path(), recent) {
+        if let Err(err) = daichi_project::fsutil::write_json(&self.recent_path(), recent) {
             tracing::warn!(%err, "could not save recent projects");
         }
     }
@@ -303,6 +312,40 @@ impl Daemon {
                 self.hub.publish("projects", data);
             }
         }
+    }
+
+    /// Publishes `parts` once `wait` has passed, with every part asked for meanwhile: for what
+    /// changes many times a second while agents work (their sessions, test runs, the games they
+    /// play), so the window redraws it a few times a second at most and stays free for typing.
+    pub(crate) fn publish_soon(
+        self: &Arc<Self>,
+        handle: &Arc<ProjectHandle>,
+        parts: &[&'static str],
+        wait: Duration,
+    ) {
+        let key = (handle.id.clone(), wait);
+        let first = {
+            let mut soon = self.soon.lock().expect("soon lock poisoned");
+            let first = !soon.contains_key(&key);
+            soon.entry(key.clone()).or_default().extend(parts);
+            first
+        };
+        if !first {
+            return;
+        }
+        let daemon = Arc::clone(self);
+        let handle = Arc::clone(handle);
+        tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            let parts = daemon
+                .soon
+                .lock()
+                .expect("soon lock poisoned")
+                .remove(&key)
+                .unwrap_or_default();
+            let parts: Vec<&str> = parts.into_iter().collect();
+            daemon.publish_parts(&handle, &parts).await;
+        });
     }
 
     pub(crate) async fn projects_state(self: &Arc<Self>) -> crate::api::ProjectsState {

@@ -1,4 +1,4 @@
-import type { LintIssue, TreeNode } from "@mosim/runtime";
+import type { LintIssue, TreeNode } from "@daichi/runtime";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
@@ -93,11 +93,11 @@ export function DevicesView({ devUrl }: { devUrl: string | null }) {
       <DeviceBar shown={onStage} />
       <div ref={ref} className="relative flex min-h-0 min-w-0 flex-1">
         {devices.length === 0 ? (
-          <EmptyState compact art="compass" title="No devices yet">
+          <EmptyState compact title="No devices yet">
             Press Add device on the left to pick a phone, tablet or your own size.
           </EmptyState>
         ) : onStage.length === 0 ? (
-          <EmptyState compact art="compass" title="Every device is hidden">
+          <EmptyState compact title="Every device is hidden">
             Click a device on the left to show it.
           </EmptyState>
         ) : (
@@ -213,7 +213,7 @@ function DeviceCell({
   playing,
 }: {
   device: Device;
-  /** Its entry in the project's device list, dragged into Ask Mosim by its name. */
+  /** Its entry in the project's device list, dragged into Ask Daichi by its name. */
   drag: string | undefined;
   devUrl: string | null;
   projectId: string;

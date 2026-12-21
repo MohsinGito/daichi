@@ -1260,7 +1260,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private exposeState(): void {
-    (globalThis as unknown as { __mosimState: () => unknown }).__mosimState = () => ({
+    (globalThis as unknown as { __daichiState: () => unknown }).__daichiState = () => ({
       phase: this.phase,
       ...this.run,
       heroX: Math.round(this.hero.x),

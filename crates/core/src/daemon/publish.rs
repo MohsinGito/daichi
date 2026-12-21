@@ -8,14 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mosim_build::checks::BuildCheck;
-use mosim_build::publish::accounts::{self, AccountInfo, AccountKind};
-use mosim_build::publish::http::{Curl, Http};
-use mosim_build::publish::run::{self as prun, Hooks, Plan, PublishRun};
-use mosim_build::publish::steps::{Host, StepInfo};
-use mosim_build::publish::{self, Pipeline};
-use mosim_build::secrets::{EnvSecrets, Secrets};
-use mosim_build::{BuildRecord, Profile};
+use daichi_build::checks::BuildCheck;
+use daichi_build::publish::accounts::{self, AccountInfo, AccountKind};
+use daichi_build::publish::http::{Curl, Http};
+use daichi_build::publish::run::{self as prun, Hooks, Plan, PublishRun};
+use daichi_build::publish::steps::{Host, StepInfo};
+use daichi_build::publish::{self, Pipeline};
+use daichi_build::secrets::{EnvSecrets, Secrets};
+use daichi_build::{BuildRecord, Profile};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -56,7 +56,7 @@ pub struct PublishState {
     pub accounts: Vec<AccountKind>,
     pub connected: Vec<AccountInfo>,
     pub steps: Vec<StepInfo>,
-    /// `.github/workflows/mosim.yml`, when it exists.
+    /// `.github/workflows/daichi.yml`, when it exists.
     pub ci: bool,
 }
 
@@ -145,12 +145,12 @@ impl Publishes {
     }
 }
 
-/// What a run in the app has: the keychain (then `MOSIM_SECRET_*`), curl, and builds through
+/// What a run in the app has: the keychain (then `DAICHI_SECRET_*`), curl, and builds through
 /// the build queue.
 struct AppHost {
     daemon: Arc<Daemon>,
     project: String,
-    facts: mosim_build::CodeFacts,
+    facts: daichi_build::CodeFacts,
     http: Curl,
 }
 
@@ -167,7 +167,7 @@ impl Host for AppHost {
     fn http(&self) -> &dyn Http {
         &self.http
     }
-    fn facts(&self) -> mosim_build::CodeFacts {
+    fn facts(&self) -> daichi_build::CodeFacts {
         self.facts.clone()
     }
     fn build(
@@ -175,11 +175,11 @@ impl Host for AppHost {
         target: &str,
         profile: Profile,
         line: &mut dyn FnMut(&str),
-    ) -> mosim_build::Result<BuildRecord> {
+    ) -> daichi_build::Result<BuildRecord> {
         let started = std::time::Instant::now();
         while self.daemon.builds_running(&self.project) {
             if started.elapsed() > Duration::from_secs(30 * 60) {
-                return Err(mosim_build::Error::Invalid(
+                return Err(daichi_build::Error::Invalid(
                     "another build kept running".into(),
                 ));
             }
@@ -199,7 +199,7 @@ impl Host for AppHost {
         };
         let rt = tokio::runtime::Handle::current();
         rt.block_on(self.daemon.build_run(params))
-            .map_err(|e| mosim_build::Error::Invalid(e.message))
+            .map_err(|e| daichi_build::Error::Invalid(e.message))
     }
 }
 
@@ -222,7 +222,7 @@ impl Daemon {
             let project = handle.project();
             prun::settle_interrupted(&project, &live_id.into_iter().collect::<Vec<_>>());
             let connected = accounts::connected();
-            let pipelines = mosim_build::target::list(&project)
+            let pipelines = daichi_build::target::list(&project)
                 .into_iter()
                 .map(|t| match publish::load(&project, &t.id) {
                     Ok(Some(p)) => PipelineEntry {
@@ -255,8 +255,8 @@ impl Daemon {
                 log,
                 accounts: accounts::kinds(),
                 connected: connected.into_values().collect(),
-                steps: mosim_build::publish::steps::infos(),
-                ci: project.root().join(mosim_build::ci::PATH).is_file(),
+                steps: daichi_build::publish::steps::infos(),
+                ci: project.root().join(daichi_build::ci::PATH).is_file(),
             })
         })
         .await
@@ -297,7 +297,7 @@ impl Daemon {
             if publish::path(&project, &params.target).is_file() {
                 return Err(invalid(format!("{} already has a pipeline", params.target)));
             }
-            let target = mosim_build::target::load(&project, &params.target)?;
+            let target = daichi_build::target::load(&project, &params.target)?;
             let p = publish::starter(&target);
             publish::save(&project, &p)?;
             Ok(p)
@@ -428,17 +428,17 @@ impl Daemon {
         Ok(all.into_values().collect())
     }
 
-    /// `build.ci.write`: Mosim's CI workflow from the targets (0 tokens).
+    /// `build.ci.write`: Daichi's CI workflow from the targets (0 tokens).
     pub(crate) async fn build_ci_write(self: &Arc<Self>, params: ProjectRef) -> RpcResult<String> {
         let handle = self.project(&params.project)?;
         let path = blocking(move || {
             let project = handle.project();
-            let path = project.root().join(mosim_build::ci::PATH);
-            mosim_project::fsutil::write_atomic(
+            let path = project.root().join(daichi_build::ci::PATH);
+            daichi_project::fsutil::write_atomic(
                 &path,
-                mosim_build::ci::workflow(&project).as_bytes(),
+                daichi_build::ci::workflow(&project).as_bytes(),
             )?;
-            Ok(mosim_build::ci::PATH.to_owned())
+            Ok(daichi_build::ci::PATH.to_owned())
         })
         .await?;
         self.publish_publish(&params.project).await;
@@ -531,7 +531,7 @@ impl Daemon {
                     Ok(Some(p)) => {
                         prun::start(&project, &p, &inputs, dry, "user", &host, &mut hooks)
                     }
-                    Ok(None) => Err(mosim_build::Error::Invalid(format!(
+                    Ok(None) => Err(daichi_build::Error::Invalid(format!(
                         "{target} has no publish pipeline"
                     ))),
                     Err(e) => Err(e),
@@ -549,7 +549,7 @@ impl Daemon {
             });
             if let (Some(tx), Err(err)) = (started_tx.take(), &result) {
                 let _ = tx.send(Err(crate::api::RpcError::from(
-                    mosim_build::Error::Invalid(err.to_string()),
+                    daichi_build::Error::Invalid(err.to_string()),
                 )));
             }
             tick();

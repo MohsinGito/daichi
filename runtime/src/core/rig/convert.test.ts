@@ -23,7 +23,7 @@ const SPINE = {
   bones: [
     { name: "root" },
     { name: "Hip", parent: "root", y: 50, length: 40, rotation: 90 },
-    { name: "arm", parent: "Hip", x: 40, length: 30, rotation: -60 },
+    { name: "arm", parent: "Hip", x: 40, length: 30, rotation: -60, color: "ff8040ff" },
     { name: "tail", parent: "Hip", length: 20, rotation: 180, scaleX: 1.5 },
     { name: "tail tip", parent: "tail", x: 20, length: 10 },
     { name: "target", parent: "root", x: 60, y: 80 },
@@ -102,12 +102,12 @@ const PROP: Template = {
   tests: [],
 };
 
-describe("imported rig → Mosim character", () => {
+describe("imported rig → Daichi character", () => {
   const data = fromSpineJson(SPINE, "test");
   const conv = new RigConverter(data, { resolve, pages });
   const { body } = conv;
 
-  it("names everything the Mosim way", () => {
+  it("names everything the Daichi way", () => {
     expect(body.joints.map((j) => j.name)).toEqual([
       "root",
       "hip",
@@ -118,6 +118,13 @@ describe("imported rig → Mosim character", () => {
     ]);
     expect(body.pieces.map((p) => p.name)).toEqual(["body", "arm", "tail", "hat"]);
     expect(cleanName("200/Skill 01", "move")).toBe("move_200_skill_01");
+  });
+
+  it("keeps each bone's colour as the joint's", () => {
+    expect(body.joints.find((j) => j.name === "arm")?.color).toBe("#ff8040");
+    expect(body.joints.find((j) => j.name === "hip")?.color).toBeUndefined();
+    const built = buildBody(body);
+    expect(built.rig.joints[built.joint("arm")]?.color).toBe("#ff8040");
   });
 
   it("keeps looks, meshes and outfits", () => {

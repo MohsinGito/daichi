@@ -41,7 +41,7 @@ export class DomLayout {
     private state: JsonObject,
   ) {
     this.el = document.createElement("div");
-    this.el.dataset.mosimLayout = id;
+    this.el.dataset.daichiLayout = id;
     this.el.style.cssText =
       "position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none";
     ui.root.appendChild(this.el);
@@ -139,14 +139,14 @@ export class DomLayout {
       }
       if (!entry) {
         const el = document.createElement(laid.type === "sprite" ? "img" : "div");
-        el.dataset.mosimNode = laid.trail;
+        el.dataset.daichiNode = laid.trail;
         el.addEventListener("pointerdown", (e) => {
           e.stopPropagation();
           this.ui.pressed = this.boundFrom(laid.trail);
         });
         el.addEventListener("pointerup", (e) => {
           e.stopPropagation();
-          const target = this.boundFrom(el.dataset.mosimNode ?? "");
+          const target = this.boundFrom(el.dataset.daichiNode ?? "");
           if (target && target === this.ui.pressed) {
             const bind = str(this.nodes.get(target)?.laid.node.bind);
             if (bind) this.emit(bind);
@@ -271,7 +271,7 @@ export class DomUi {
     readonly runtime: ContentStore,
     readonly root: HTMLElement,
   ) {
-    // Mosim's device emulation passes the safe area in the URL (`safe=t,r,b,l`).
+    // Daichi's device emulation passes the safe area in the URL (`safe=t,r,b,l`).
     this.safeOverride = this.runtime.mode.safe;
     if (getComputedStyle(root).position === "static") root.style.position = "relative";
     root.style.overflow = "hidden";
@@ -321,7 +321,7 @@ export class DomUi {
     for (const h of this.open_.values()) if (!h.isClosed) h.layout();
   }
 
-  /** Overrides the device safe area (CSS px), e.g. from Mosim's device emulation. */
+  /** Overrides the device safe area (CSS px), e.g. from Daichi's device emulation. */
   setSafeArea(insets: [number, number, number, number] | undefined): void {
     this.safeOverride = insets;
     this.relayoutAll();

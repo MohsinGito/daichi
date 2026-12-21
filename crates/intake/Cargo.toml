@@ -1,6 +1,6 @@
 [package]
-name = "mosim-intake"
-description = "Mosim intake (doc 15): sources, free scan steps, coverage, answer cards and lock"
+name = "daichi-intake"
+description = "Daichi intake (doc 15): sources, free scan steps, coverage, answer cards and lock"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,8 +9,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-mosim-project.workspace = true
-mosim-engine.workspace = true
+daichi-project.workspace = true
+daichi-engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ts-rs.workspace = true

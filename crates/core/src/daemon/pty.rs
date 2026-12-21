@@ -505,7 +505,7 @@ impl Daemon {
         let mut builder = CommandBuilder::new(&run[0]);
         builder.args(&run[1..]);
         builder.cwd(&cwd);
-        builder.env_remove("MOSIM_TOKEN");
+        builder.env_remove("DAICHI_TOKEN");
         builder.env("TERM", "xterm-256color");
         builder.env("COLORTERM", "truecolor");
         for (k, v) in spawn.env {
@@ -542,7 +542,7 @@ impl Daemon {
                 spawn.title
             },
             command,
-            started: mosim_engine::sessions::now(),
+            started: daichi_engine::sessions::now(),
             exited: false,
             exit_code: None,
             session: spawn.session,

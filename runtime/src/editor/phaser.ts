@@ -3,7 +3,7 @@
  * the live link loads it with `import()` in `scene`, `actor` and `layout` modes, so it never
  * ships to players.
  *
- * - Click selects (UI nodes win over the world); the selection is sent to Mosim as `select`.
+ * - Click selects (UI nodes win over the world); the selection is sent to Daichi as `select`.
  * - Tools: hand (Q, or space/middle/right drag) pans, wheel zooms. Unity-style gizmos at the
  *   pivot: move (W) has X/Y arrows (one axis) and an XY square (free), along the world's or the
  *   object's own axes; rotate (E) a ring, with the turned wedge and angle while dragging; scale
@@ -13,12 +13,12 @@
  *   0.05 scale steps); hold Shift to turn it off. The value being changed shows by the pointer.
  *   Arrow keys nudge.
  * - Every drag edits the node locally at 60 fps (`runtime.patch`) and streams the same JSON patch
- *   to Mosim at most once per frame, one undo group per gesture. Mosim saves the file.
- * - Objects made by plain game code (doc 25) move, rotate, scale and resize live too; on drop Mosim
+ *   to Daichi at most once per frame, one undo group per gesture. Daichi saves the file.
+ * - Objects made by plain game code (doc 25) move, rotate, scale and resize live too; on drop Daichi
  *   rewrites the literals at the line that made them (`code-edit`). In the Game view the editor runs `codeOnly`, turned on
  *   and off by "Edit", and leaves the game's camera alone. The Scene view of a Scenario runs it
  *   `staged` too: everything selects and every tool works as in a scene, and its wheel and pans
- *   move Mosim's stage around the game.
+ *   move Daichi's stage around the game.
  */
 import Phaser from "phaser";
 import { overrideList, overrideOps, resolveValue } from "../core/actorOverrides";
@@ -41,13 +41,13 @@ import {
   viewOf,
   worldBounds,
 } from "../phaser/pick";
-import type { MosimGame, MosimScene } from "../phaser/plugin";
+import type { DaichiGame, DaichiScene } from "../phaser/plugin";
 
 export interface EditorHost {
   link: Link;
   /** Re-sends rects (and the tree) after an edit or a camera move. */
   refresh: () => void;
-  /** Reports the selected code-made object's properties to Mosim. */
+  /** Reports the selected code-made object's properties to Daichi. */
   props?: (id: string | null) => void;
 }
 
@@ -124,7 +124,7 @@ interface Drag {
   code?: CodeTransform;
 }
 
-/** The parts of a code-made object the gizmos change (Mosim rewrites them in its code). */
+/** The parts of a code-made object the gizmos change (Daichi rewrites them in its code). */
 interface CodeTransform {
   x: number;
   y: number;
@@ -213,11 +213,11 @@ export class PhaserEditor {
   private readonly codeOnly: boolean;
   /** The Game view's Edit: no grid, hand, rect or camera moves (a Scenario's Scene view has them). */
   private readonly light: boolean;
-  /** A Scenario's Scene view: the stage around the game pans and zooms, so wheel and pan go to Mosim. */
+  /** A Scenario's Scene view: the stage around the game pans and zooms, so wheel and pan go to Daichi. */
   private readonly staged: boolean;
 
   constructor(
-    private readonly g: MosimGame,
+    private readonly g: DaichiGame,
     private readonly host: EditorHost,
     options: EditorOptions = {},
   ) {
@@ -306,7 +306,7 @@ export class PhaserEditor {
    * The stage scene (the one the editor draws in): the running one, or with the game paused for
    * editing, the topmost scene on screen (a game's first scene may be asleep and hidden).
    */
-  private stage(): MosimScene | undefined {
+  private stage(): DaichiScene | undefined {
     // A paused game's gizmos go on top of what is shown, never in a scene behind it.
     if (this.codeOnly) {
       const top = shownScenes(this.g).at(-1);
@@ -592,7 +592,7 @@ export class PhaserEditor {
     if (this.readout) this.readout.at = p;
   };
 
-  /** Sends a code-made object's new transform to Mosim, which rewrites its literals. */
+  /** Sends a code-made object's new transform to Daichi, which rewrites its literals. */
   private commitCode(t: CodeTarget, before: CodeTransform, group: string, label = "Move"): void {
     const now = codeTransform(t.object);
     const changes: CodeChange[] = [];
@@ -654,14 +654,14 @@ export class PhaserEditor {
   /** Where the last staged pan event was (iframe CSS px). */
   private panFrom: Vec | null = null;
 
-  /** Tells Mosim's stage around the game to pan (iframe CSS px), zoom at a point or frame the selection. */
+  /** Tells Daichi's stage around the game to pan (iframe CSS px), zoom at a point or frame the selection. */
   private toStage(view: {
     pan?: [number, number];
     zoom?: number;
     at?: [number, number];
     frame?: boolean;
   }): void {
-    window.parent.postMessage({ type: "mosim-stage", ...view }, "*");
+    window.parent.postMessage({ type: "daichi-stage", ...view }, "*");
   }
 
   private onWheel = (e: WheelEvent): void => {
@@ -790,7 +790,7 @@ export class PhaserEditor {
 
   // --- edits -----------------------------------------------------------------------------------
 
-  /** Applies ops locally now and queues them for Mosim (one message per file per frame). */
+  /** Applies ops locally now and queues them for Daichi (one message per file per frame). */
   private apply(file: string, ops: PatchOp[], group: string): void {
     this.g.runtime.patch(file, ops, { force: true });
     let q = this.queued.get(file);
@@ -1162,7 +1162,7 @@ export class PhaserEditor {
     return [ratio, ratio];
   }
 
-  /** Adds an actor instance where it was dropped (drag from Mosim's content browser). */
+  /** Adds an actor instance where it was dropped (drag from Daichi's content browser). */
   private dropActor(actor: string, x: number, y: number): void {
     const { mode, scene, id } = this.g.runtime.mode;
     const name = actor
@@ -1333,9 +1333,9 @@ export class PhaserEditor {
     if (this.overlayScene !== scene || !this.overlay?.active) {
       this.overlayScene = scene;
       this.overlay = stage.ui.overlay(() => scene.add.graphics());
-      this.overlay.setDepth(1e9).setData("mosim:editor", true).setScrollFactor(0);
+      this.overlay.setDepth(1e9).setData("daichi:editor", true).setScrollFactor(0);
       if (this.pans) {
-        this.gridLayer = scene.add.graphics().setDepth(-1e9).setData("mosim:editor", true);
+        this.gridLayer = scene.add.graphics().setDepth(-1e9).setData("daichi:editor", true);
       }
     }
     return this.overlay;
@@ -1605,13 +1605,13 @@ export class PhaserEditor {
           fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
           fontSize: "12px",
           color: "#ffffff",
-          backgroundColor: "#1d1825",
+          backgroundColor: "#18181b",
           padding: { x: 6, y: 3 },
         }),
       );
       this.label
         .setDepth(1e9 + 1)
-        .setData("mosim:editor", true)
+        .setData("daichi:editor", true)
         .setScrollFactor(0);
     }
     const r = this.readout;
@@ -1677,7 +1677,7 @@ export class PhaserEditor {
 }
 
 export function attachEditor(
-  g: MosimGame,
+  g: DaichiGame,
   host: EditorHost,
   options: EditorOptions = {},
 ): PhaserEditor {

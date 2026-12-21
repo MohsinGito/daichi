@@ -131,9 +131,9 @@ interface AppState {
   closeArt: () => void;
 }
 
-const PROJECT_KEY = "mosim.project";
-const PATH_KEY = "mosim.projectPath";
-const RAIL_KEY = "mosim.rail.iconsOnly";
+const PROJECT_KEY = "daichi.project";
+const PATH_KEY = "daichi.projectPath";
+const RAIL_KEY = "daichi.rail.iconsOnly";
 
 type StorageKind = "local" | "session";
 
@@ -177,7 +177,7 @@ function initialProject(): { projectId: string | null; projectPath: string | nul
       projectPath: sessionPath || null,
     };
   }
-  const desktop = typeof window === "undefined" ? undefined : window.mosim?.initialProject;
+  const desktop = typeof window === "undefined" ? undefined : window.daichi?.initialProject;
   if (desktop !== undefined) return { projectId: null, projectPath: desktop || null };
   return { projectId: readStored(PROJECT_KEY), projectPath: readStored(PATH_KEY) };
 }
@@ -203,7 +203,7 @@ export const useApp = create<AppState>()((set, get) => ({
     const projectPath = id ? (path ?? get().projectPath) : null;
     writeStored(PROJECT_KEY, id);
     writeStored(PATH_KEY, projectPath);
-    void window.mosim?.showProject(projectPath);
+    void window.daichi?.showProject(projectPath);
     set({ projectId: id, projectPath, selection: null, art: null });
   },
   navigate: (area, path, params) => {

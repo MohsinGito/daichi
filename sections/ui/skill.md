@@ -1,23 +1,23 @@
 ---
-name: mosim-ui
+name: daichi-ui
 description: Load when creating or changing a screen, popup or HUD piece, or the game's look (colours, fonts, panels). Also holds this game's own UI direction, recipes and the user's latest decisions.
 ---
 
 # UI
 
 A screen is a content file in the game's own source, `<id>.screen.json`, with the look in the game's kit
-(`kit/colors.json`, `texts.json`, `fonts.json`, `sizes.json`, `slices/`). Load `mosim-content` first: it says where the files go and how code opens them. This skill covers the screen formats. (A game on `@mosim/runtime` keeps the same formats under `.mosim/content/ui` and `kit`.)
+(`kit/colors.json`, `texts.json`, `fonts.json`, `sizes.json`, `slices/`). Load `daichi-content` first: it says where the files go and how code opens them. This skill covers the screen formats. (A game on `@daichi/runtime` keeps the same formats under `.daichi/content/ui` and `kit`.)
 
-Mosim draws a screen from its file and the kit, with each sample state, without the game running. So what the
+Daichi draws a screen from its file and the kit, with each sample state, without the game running. So what the
 screen shows when it opens comes from the file: a picture, a character (`"character": "hero"` on a sprite node)
 or a colour code sets after opening it never shows there.
 
 A new screen starts from its approved mockup when the release has one (`<screen>.png` in `art:mockups/<release>`):
 its panels, buttons and icons are cut from it so the art fits what the user approved. Without one, it starts from its mockup on the design board when there is one
-(`mosim board status design`; mockups in `.mosim/design/board/mockups/`): the layout and flow the user saw.
+(`daichi board status design`; mockups in `.daichi/design/board/mockups/`): the layout and flow the user saw.
 
-When the task's `from:` names a plan-board mockup (`.mosim/releases/<release>/plan/mockups/<id>.html|svg`, the
-`mosim-mockups` skill), it's the layout and flow the user agreed on; the painted mockup, when there is one, is the look.
+When the task's `from:` names a plan-board mockup (`.daichi/releases/<release>/plan/mockups/<id>.html|svg`, the
+`daichi-mockups` skill), it's the layout and flow the user agreed on; the painted mockup, when there is one, is the look.
 
 ## Layouts
 
@@ -58,15 +58,15 @@ Panels and buttons use slices (`type: "slice", "slice": "panel-wood"`) and small
 row). Slices stretch like 9-slice sprites, so a piece cut from a mockup works at any size. Each slice is its own
 file, `kit/slices/<folder>/<id>.slice.json`, in a few folders by what it is (`panels`, `buttons`, `frames`,
 `bars`, `labels`), so the user finds them by sight. Touch targets stay tappable on small phones when they are at
-least the kit's `touch.min`. A change the user wants everywhere goes in the kit; record it with `mosim direction learn ui "<line>"`. This game's UI direction and recipes are at the end of this skill.
+least the kit's `touch.min`. A change the user wants everywhere goes in the kit; record it with `daichi direction learn ui "<line>"`. This game's UI direction and recipes are at the end of this skill.
 
 ## Lint
 
-Mosim lists what would break on some device: items running past a stack, styles and slices that don't exist. `mosim lint ui:<id>` prints the same list, and `mosim check` covers the file's format.
+Daichi lists what would break on some device: items running past a stack, styles and slices that don't exist. `daichi lint ui:<id>` prints the same list, and `daichi check` covers the file's format.
 
 ## For a task
 
 A release task can ask this tab for something: checklist items tagged `[ui]`, listed in the tab as not made yet.
-`mosim task requests ui` lists them as `<task> <n>`; `mosim task show <task> <n>` prints one, and `mosim task show <task>` the whole task with its context. Art the screen needs that the game doesn't have yet (icons, panels, badges) is part of the
-request (see the `mosim-art` skill; the screen's approved mockup is the reference when the task names one). Tick a finished item with what was made (`ui:<id>@<state>`, `art:<id>`):
-`mosim task tick <task> <n> --evidence "…"`. The tick moves the task on and shows the thing as made for it.
+`daichi task requests ui` lists them as `<task> <n>`; `daichi task show <task> <n>` prints one, and `daichi task show <task>` the whole task with its context. Art the screen needs that the game doesn't have yet (icons, panels, badges) is part of the
+request (see the `daichi-art` skill; the screen's approved mockup is the reference when the task names one). Tick a finished item with what was made (`ui:<id>@<state>`, `art:<id>`):
+`daichi task tick <task> <n> --evidence "…"`. The tick moves the task on and shows the thing as made for it.

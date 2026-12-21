@@ -5,14 +5,14 @@
 //! system ("how it works"). `overrides.json` `system` wins over both.
 //!
 //! Digests are capped at [`CAP`] tokens: tables, columns, counts and three sample rows, written
-//! by tools; anything bigger is queried with `mosim ref`, never read whole.
+//! by tools; anything bigger is queried with `daichi ref`, never read whole.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use mosim_engine::util::estimate_tokens;
-use mosim_project::fsutil;
+use daichi_engine::util::estimate_tokens;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -432,7 +432,7 @@ pub fn system_digest(
     let rows: u64 = tables.iter().map(|t| t.rows).sum();
     let _ = writeln!(
         out,
-        "{} tables, {rows} rows. Cite a table as `table:{source_id}/<Table>` with a cell value as the quote. Query more: `mosim ref table <Table>`, `mosim ref sql \"select …\"`.\n",
+        "{} tables, {rows} rows. Cite a table as `table:{source_id}/<Table>` with a cell value as the quote. Query more: `daichi ref table <Table>`, `daichi ref sql \"select …\"`.\n",
         tables.len()
     );
     let mut listed_only = Vec::new();
@@ -595,7 +595,7 @@ pub fn area_digest(
             if let Some(share) = summary.english_share {
                 let _ = writeln!(out, "English: {:.0}% of the narrative text.", share * 100.0);
             }
-            out.push_str("Narrative is big: query it (`mosim ref find <word>`, `mosim ref sql`), don't read it whole.\n");
+            out.push_str("Narrative is big: query it (`daichi ref find <word>`, `daichi ref sql`), don't read it whole.\n");
         }
         _ => return None,
     }

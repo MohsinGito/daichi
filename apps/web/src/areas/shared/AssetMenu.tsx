@@ -11,9 +11,9 @@ const REVEAL = navigator.userAgent.includes("Mac") ? "Reveal in Finder" : "Show 
 /** Reveal (desktop app only) and copy-path items for a project-relative file. */
 export function fileItems(root: string | undefined, path: string): MenuItem[] {
   const out: MenuItem[] = [];
-  if (root && window.mosim) {
+  if (root && window.daichi) {
     const full = `${root}/${path}`;
-    out.push({ label: REVEAL, icon: FolderOpen, onSelect: () => void window.mosim?.reveal(full) });
+    out.push({ label: REVEAL, icon: FolderOpen, onSelect: () => void window.daichi?.reveal(full) });
   }
   out.push({
     label: "Copy path",

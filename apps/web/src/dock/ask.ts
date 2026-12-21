@@ -5,22 +5,22 @@ import { useApp } from "@/stores/app";
 import { chatKey, useDock } from "./store";
 
 /**
- * Opens Ask Mosim with a job picked (a button like "Balance this"): the user says what they want
+ * Opens Ask Daichi with a job picked (a button like "Balance this"): the user says what they want
  * and the dock sends it with the job's task and where they are.
  */
-export function askMosim(job: Job) {
+export function askDaichi(job: Job) {
   useDock.getState().setPreset({ ...job, area: useApp.getState().route.area });
   useApp.getState().toggleDock(true);
   requestAnimationFrame(() => document.getElementById("dock-input")?.focus());
 }
 
 /**
- * Runs a job a button picked (Draw it, Set up live ops) in Ask Mosim: one that asks for words
+ * Runs a job a button picked (Draw it, Set up live ops) in Ask Daichi: one that asks for words
  * waits for them in the input; the rest start now, each in a chat of its own.
  */
 export async function runJob(job: Job) {
   if (job.ask) {
-    askMosim(job);
+    askDaichi(job);
     return;
   }
   const project = useApp.getState().projectId;
@@ -46,7 +46,7 @@ export async function runJob(job: Job) {
 }
 
 /**
- * Shows a chat in Ask Mosim and opens it: the newest session of `ref` (a task, a release's plan,
+ * Shows a chat in Ask Daichi and opens it: the newest session of `ref` (a task, a release's plan,
  * `session:<id>`), live as it works. `record`, when the caller just started one, is that chat's
  * session from now on (a reply there continues it).
  */
@@ -58,7 +58,7 @@ export function showInDock(project: string, ref: string, record?: SessionRecord)
   useApp.getState().toggleDock(true);
 }
 
-/** Shows a task's agent in Ask Mosim: the session it continues, or the one it starts next. */
+/** Shows a task's agent in Ask Daichi: the session it continues, or the one it starts next. */
 export function showTask(project: string, task: string) {
   showInDock(project, `task:${task}`);
 }

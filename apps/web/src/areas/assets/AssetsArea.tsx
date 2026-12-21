@@ -375,7 +375,7 @@ function Preview({ entry }: { entry: Entry }) {
             <Icon className="size-10 text-faint" />
             {entry.kind === "model" ? (
               <p className="text-sm text-faint">
-                {noModel ?? "Mosim shows .glb and .gltf models here."}
+                {noModel ?? "Daichi shows .glb and .gltf models here."}
               </p>
             ) : null}
           </div>
@@ -566,7 +566,7 @@ export default function AssetsArea() {
               query || groups.length > 0 ? (
                 <p className="text-sm text-faint">Nothing matches. Clear the search or groups.</p>
               ) : (
-                <EmptyState art="film" title="Nothing here yet">
+                <EmptyState title="Nothing here yet">
                   Ask the agent below to make one, or drop a file in.
                 </EmptyState>
               )

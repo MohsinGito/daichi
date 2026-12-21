@@ -1,12 +1,12 @@
 # Motion craft
 
-How motion is said in Mosim's files, and what the lint and render tools look at. The bar is a shipped mobile
+How motion is said in Daichi's files, and what the lint and render tools look at. The bar is a shipped mobile
 RPG: snappy pose-to-pose combat, hair and cloth that sway on their own, hits sold by timed flashes and camera punches.
 
 ## Timing and spacing
 
-`snap`, `smooth`, `hold` and `linear` spacing carry the snap, not easing presets. `mosim anim lint` flags
-even gaps (`anim.even-spacing`). `mosim show move:<char>/<move>` shows each pose as a still and draws the
+`snap`, `smooth`, `hold` and `linear` spacing carry the snap, not easing presets. `daichi anim lint` flags
+even gaps (`anim.even-spacing`). `daichi show move:<char>/<move>` shows each pose as a still and draws the
 trails of hands, feet and weapon tips; `--silhouette` shows each pose as a black shape. Overshoot is an extra
 pose, not a curve setting. Picture swaps (`"look": "fist"`) are stepped, so they land exactly on their pose.
 
@@ -19,10 +19,10 @@ The demo rigs look alive because of chains: few parts but many bones (a wing fin
 more), and motion rolls down each chain a little later and a little bigger at each bone. Their moves are a few
 strong key frames (a hit 5–6, a run about 12) on many joints, each joint on its own beat: holds, snaps, an
 overshoot. One way that works: key the big motion (body, head, jaw, the base of each ear, tail and wing) and let
-`mosim anim lag` write the rest of each chain's follow-through as keys. A chain gets `lag` or a dangle, not both:
-both add on top of the keys, so the swing doubles. `mosim show move:<char>/<move> --graph --vs <demo>/<move>`
+`daichi anim lag` write the rest of each chain's follow-through as keys. A chain gets `lag` or a dangle, not both:
+both add on top of the keys, so the swing doubles. `daichi show move:<char>/<move> --graph --vs <demo>/<move>`
 puts your chains' charts beside a demo's of the same body (a flat line is a hold, a steep drop a snap; even waves
-read as even waves). `mosim rig inventory <demo> <move>` lists how far each part of a reference move turns and on
+read as even waves). `daichi rig inventory <demo> <move>` lists how far each part of a reference move turns and on
 which frames.
 
 ## Weight
@@ -37,7 +37,7 @@ gameplay to apply damage, and an `fx` beat spawns an effect.
 ## Reference numbers
 
 From the reference study (30 fps): idle 2.67 s, run 0.67 s, hit 0.5–0.67 s, block 0.5 s, die 1.0 s, stun 1.33 s,
-knock-up 1.5 s, skill median 1.33 s; mixes 0.1 s. `mosim anim lint` notes a length far from it as info only.
+knock-up 1.5 s, skill median 1.33 s; mixes 0.1 s. `daichi anim lint` notes a length far from it as info only.
 
 ## Rig controls
 
@@ -54,4 +54,4 @@ A character at the reference bar uses more than joints and stiff pieces. What ea
   left/right follow is switched on only in the moves where both sides move as one.
 - Snakes, vines and treads slide along a line: a path and one position key do what dozens of joint keys would.
 - Fights need shapes: hurt boxes from the body's outline, points where fx spawn, masks for windows and portals.
-- `mosim anim target` compares with a reference by its numbers: joints, meshes and keys per second.
+- `daichi anim target` compares with a reference by its numbers: joints, meshes and keys per second.

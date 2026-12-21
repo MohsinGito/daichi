@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::{Map, Value};
 
 use super::{PublishStep, StepCtx, StepGroup, StepOutput, arg, need, require, version_line};
@@ -215,8 +215,8 @@ impl PublishStep for Gate {
         "Run the gate".into()
     }
     fn run(&self, ctx: &mut StepCtx<'_>, _args: &Map<String, Value>) -> Result<StepOutput> {
-        use mosim_engine::checks::CheckStatus;
-        let report = mosim_engine::checks::gate::run(ctx.project, Duration::from_secs(600));
+        use daichi_engine::checks::CheckStatus;
+        let report = daichi_engine::checks::gate::run(ctx.project, Duration::from_secs(600));
         for s in &report.steps {
             ctx.say(&format!("{} {}", if s.ok { "✓" } else { "✗" }, s.cmd));
         }
@@ -375,7 +375,7 @@ impl PublishStep for GitTag {
     }
 }
 
-/// `git.require-clean`: no uncommitted changes (Mosim's local files aside).
+/// `git.require-clean`: no uncommitted changes (Daichi's local files aside).
 pub struct GitRequireClean;
 
 impl PublishStep for GitRequireClean {
@@ -396,7 +396,7 @@ impl PublishStep for GitRequireClean {
             .ok_or_else(|| Error::Invalid("the project isn't a git repository".into()))?;
         let dirty: Vec<&str> = status
             .lines()
-            .filter(|l| !l.get(3..).unwrap_or("").starts_with(".mosim/local"))
+            .filter(|l| !l.get(3..).unwrap_or("").starts_with(".daichi/local"))
             .collect();
         if dirty.is_empty() {
             Ok(StepOutput::said("working tree clean"))

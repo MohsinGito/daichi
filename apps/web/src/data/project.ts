@@ -17,7 +17,6 @@ import type { ExportJob } from "@/generated/ExportJob";
 import type { HandEdits } from "@/generated/HandEdits";
 import type { IntakeState } from "@/generated/IntakeState";
 import type { ItemSummary } from "@/generated/ItemSummary";
-import type { Journey } from "@/generated/Journey";
 import type { MissingReport } from "@/generated/MissingReport";
 import type { PlayableState } from "@/generated/PlayableState";
 import type { ProcInfo } from "@/generated/ProcInfo";
@@ -95,7 +94,7 @@ export const useStudio = () => usePart<StudioProject[]>("studio");
 /** Studio's video edits, newest first (plan `studio-video`). */
 export const useStudioEdits = () => usePart<EditSummary[]>("studioEdits");
 export const useStudioExports = () => usePart<ExportJob[]>("studioExports");
-/** Stills of video edits agents asked Mosim's window to draw (`mosim video look`). */
+/** Stills of video edits agents asked Daichi's window to draw (`daichi video look`). */
 export const useStudioStills = () => usePart<StillsAsk[]>("studioStills");
 /** Studio's playable ads, newest first (plan `studio-content`, Phase 6). */
 export const usePlayables = () => usePart<PlayableState[]>("playables");
@@ -110,7 +109,7 @@ export function useBoardOf(key: string | null | undefined): Board | undefined {
   const project = useOpenProjectId();
   return useTopic<Board>(project && key ? topics.part(project, `board/${key}`) : null);
 }
-/** A session's board (`.mosim/boards/<id>/`); `null` id subscribes to nothing. */
+/** A session's board (`.daichi/boards/<id>/`); `null` id subscribes to nothing. */
 export const useSessionBoard = useBoardOf;
 /** One session with its transcript; `null` id subscribes to nothing. */
 export function useSession(id: string | null | undefined): SessionView | undefined {
@@ -124,12 +123,10 @@ export const useIntake = () => usePart<IntakeState>("intake");
 export const useStudy = () => usePart<StudyState>("study");
 /** Start › Design: the board, its frames, comments, approvals and sessions (doc 24). */
 export const useDesign = () => usePart<DesignState>("design");
-/** The game's page in Design: the game from start to end, with the user's marks. */
-export const useJourney = () => usePart<Journey>("journey");
 export const useQueue = () => usePart<QueueState>("queue");
 /** Testing: every test run with its tests, what they found and the round going now. */
 export const useTests = () => usePart<TestsState>("tests");
-/** Values the user set by hand (`.mosim/hand-edits.json`) and the ones an agent changed (doc 25). */
+/** Values the user set by hand (`.daichi/hand-edits.json`) and the ones an agent changed (doc 25). */
 export const useHandEdits = () => usePart<HandEdits>("hand");
 /** Build targets, their Ready rows and builds, and the build running now (doc 16). */
 export const useBuild = () => usePart<BuildState>("build");

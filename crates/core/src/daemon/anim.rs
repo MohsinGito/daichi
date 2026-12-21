@@ -4,17 +4,17 @@
 //! rig is re-baked shortly after its files change, so the game always plays the latest moves.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
-use mosim_engine::anim::{self, AnimState, Library, ReferenceRig};
-use mosim_engine::anim_tool::{self};
-use mosim_engine::characters::{self, CharacterEntry};
-use mosim_engine::demos::{self, Demo};
-use mosim_engine::scene::{self, Scene};
-use mosim_index::Usage;
-use mosim_project::fsutil;
+use daichi_engine::anim::{self, AnimState, Library, ReferenceRig};
+use daichi_engine::anim_tool::{self};
+use daichi_engine::characters::{self, CharacterEntry};
+use daichi_engine::demos::{self, Demo};
+use daichi_engine::scene::{self, Scene};
+use daichi_index::Usage;
+use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -45,7 +45,7 @@ pub struct AnimFromArtParams {
     pub project: String,
     /// The character to animate it as (made when new).
     pub id: String,
-    /// Project path of the picture (`.mosim/art/<id>/results/v2/hero.png`).
+    /// Project path of the picture (`.daichi/art/<id>/results/v2/hero.png`).
     pub image: String,
 }
 
@@ -56,6 +56,25 @@ pub struct AnimBodySaveParams {
     pub id: String,
     #[ts(type = "import(\"./serde_json/JsonValue\").JsonValue")]
     pub body: Value,
+}
+
+/// A piece picture's outline for the Bend tool (`anim.outline`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct AnimOutlineParams {
+    pub project: String,
+    pub id: String,
+    /// The picture, as the piece names it.
+    pub image: String,
+    /// Its opaque box on the canvas (x, y, w, h); measured when left out.
+    #[serde(default, rename = "box")]
+    #[ts(rename = "box", optional)]
+    pub bounds: Option<[f64; 4]>,
+    /// 1–10: fewer or more points (5 matches Make mesh).
+    pub detail: f64,
+    /// Pixels grown around the picture.
+    pub padding: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -140,29 +159,23 @@ pub struct AnimIdParams {
 /// How long a registered rig's files must be quiet before it is re-baked.
 const REBAKE_AFTER: Duration = Duration::from_millis(1500);
 
-/// The latest change per `<project>|<character>`; a bake runs only if it is still the latest.
-fn pending() -> &'static Mutex<HashMap<String, u64>> {
-    static PENDING: OnceLock<Mutex<HashMap<String, u64>>> = OnceLock::new();
-    PENDING.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
 /// A character's `rig/` folder holds the agent's working files (film frames, cut-outs, asks):
 /// nothing the Animation tab or the game reads, and an agent writes hundreds of them, so they
 /// don't refresh the character.
 pub(crate) fn rig_work(rel: &str) -> bool {
-    rel.strip_prefix(".mosim/characters/")
+    rel.strip_prefix(".daichi/characters/")
         .and_then(|r| r.split_once('/'))
         .is_some_and(|(_, rest)| rest.starts_with("rig/"))
 }
 
-/// Characters whose authoring folder (`.mosim/characters/<id>/`) these paths touch.
+/// Characters whose authoring folder (`.daichi/characters/<id>/`) these paths touch.
 pub(crate) fn authored_ids(rels: &[String]) -> Vec<String> {
     let mut ids: Vec<String> = rels
         .iter()
         .filter(|rel| !rig_work(rel))
-        .filter_map(|rel| rel.strip_prefix(".mosim/characters/")?.split_once('/'))
+        .filter_map(|rel| rel.strip_prefix(".daichi/characters/")?.split_once('/'))
         .map(|(id, _)| id.to_owned())
-        .filter(|id| mosim_project::content::is_valid_id(id))
+        .filter(|id| daichi_project::content::is_valid_id(id))
         .collect();
     ids.sort();
     ids.dedup();
@@ -174,7 +187,7 @@ pub(crate) fn authored_ids(rels: &[String]) -> Vec<String> {
 pub(crate) fn scene_ids(rels: &[String]) -> Vec<String> {
     let mut ids: Vec<String> = rels
         .iter()
-        .filter_map(|rel| rel.strip_prefix(".mosim/characters/")?.split_once('/'))
+        .filter_map(|rel| rel.strip_prefix(".daichi/characters/")?.split_once('/'))
         .filter(|(_, rest)| {
             *rest == "scene.json"
                 || rest.starts_with("scene/pieces/")
@@ -183,7 +196,7 @@ pub(crate) fn scene_ids(rels: &[String]) -> Vec<String> {
                     .is_some_and(|f| f.matches('/').count() <= 1)
         })
         .map(|(id, _)| id.to_owned())
-        .filter(|id| mosim_project::content::is_valid_id(id))
+        .filter(|id| daichi_project::content::is_valid_id(id))
         .collect();
     ids.sort();
     ids.dedup();
@@ -192,39 +205,157 @@ pub(crate) fn scene_ids(rels: &[String]) -> Vec<String> {
 
 const APPLY_AFTER: Duration = Duration::from_millis(600);
 
-/// Applies the scenes among `ids` to their rigs (`parts/` and the body's pieces) once they have
-/// been quiet a moment, so the Pose tab's edits and the agent's writes reach the rig.
-pub(crate) fn schedule_scene_apply(handle: &Arc<ProjectHandle>, ids: Vec<String>) {
-    for id in ids {
-        let key = format!("scene|{}|{id}", handle.id);
-        let ticket = {
-            let Ok(mut map) = pending().lock() else {
-                continue;
-            };
-            let t = map.entry(key.clone()).or_insert(0);
-            *t += 1;
-            *t
+/// A slot lives for the entire worker, including while it is blocked packing a rig.
+/// Saves overwrite the deadlines in this slot, never enqueue another worker.
+#[derive(Default)]
+pub(super) struct RigJobs {
+    closed: bool,
+    slots: HashMap<String, Slot>,
+}
+
+#[derive(Default)]
+struct Slot {
+    scene: Option<Instant>,
+    bake: Option<Instant>,
+    wake: Arc<tokio::sync::Notify>,
+}
+
+enum Step {
+    Wait(Instant, Arc<tokio::sync::Notify>),
+    Apply,
+    Bake,
+}
+
+impl RigJobs {
+    pub(super) fn close(&mut self) {
+        self.closed = true;
+        for (_, slot) in self.slots.drain() {
+            slot.wake.notify_one();
+        }
+    }
+
+    fn request(&mut self, id: &str, scene: bool, now: Instant) -> bool {
+        if self.closed {
+            return false;
+        }
+        let start = !self.slots.contains_key(id);
+        let slot = self.slots.entry(id.to_owned()).or_default();
+        if scene {
+            slot.scene = Some(now + APPLY_AFTER);
+        }
+        slot.bake = Some(now + REBAKE_AFTER);
+        if !start {
+            slot.wake.notify_one();
+        }
+        start
+    }
+
+    fn step(&mut self, id: &str, now: Instant) -> Option<Step> {
+        let slot = self.slots.get_mut(id)?;
+        let Some(deadline) = slot.scene.or(slot.bake) else {
+            self.slots.remove(id);
+            return None;
         };
-        let h = Arc::clone(handle);
-        tokio::spawn(async move {
-            tokio::time::sleep(APPLY_AFTER).await;
-            let latest = pending().lock().ok().and_then(|m| m.get(&key).copied());
-            if latest != Some(ticket) {
-                return;
-            }
-            let character = id.clone();
-            let done = tokio::task::spawn_blocking(move || {
-                anim_tool::scene_apply(&h.project(), &character)
-            })
-            .await;
-            match done {
-                Ok(Ok(a)) => {
-                    tracing::debug!(character = id, written = a.written.len(), "applied scene");
+        if deadline > now {
+            return Some(Step::Wait(deadline, Arc::clone(&slot.wake)));
+        }
+        if slot.scene.take().is_some() {
+            return Some(Step::Apply);
+        }
+        slot.bake = None;
+        Some(Step::Bake)
+    }
+
+    fn current(&self, id: &str, applying: bool) -> bool {
+        self.slots
+            .get(id)
+            .is_some_and(|slot| slot.scene.is_none() && (applying || slot.bake.is_none()))
+    }
+}
+
+pub(super) fn schedule(handle: &Arc<ProjectHandle>, rels: &[String]) {
+    let scenes = scene_ids(rels);
+    let now = Instant::now();
+    for id in authored_ids(rels) {
+        let scene = scenes.binary_search(&id).is_ok();
+        if handle
+            .rig_jobs
+            .lock()
+            .expect("rig jobs")
+            .request(&id, scene, now)
+        {
+            tokio::spawn(run_jobs(Arc::clone(handle), id));
+        }
+    }
+}
+
+async fn run_jobs(handle: Arc<ProjectHandle>, id: String) {
+    loop {
+        let step = handle
+            .rig_jobs
+            .lock()
+            .expect("rig jobs")
+            .step(&id, Instant::now());
+        let apply = match step {
+            None => return,
+            Some(Step::Wait(deadline, wake)) => {
+                tokio::select! {
+                    () = tokio::time::sleep_until(deadline.into()) => {},
+                    () = wake.notified() => {},
                 }
-                Ok(Err(e)) => tracing::warn!(character = id, error = %e, "applying scene failed"),
-                Err(e) => tracing::warn!(character = id, error = %e, "scene apply task panicked"),
+                continue;
             }
-        });
+            Some(Step::Apply) => true,
+            Some(Step::Bake) => false,
+        };
+        let h = Arc::clone(&handle);
+        let character = id.clone();
+        let done = tokio::task::spawn_blocking(move || {
+            let current = || {
+                h.rig_jobs
+                    .lock()
+                    .expect("rig jobs")
+                    .current(&character, apply)
+            };
+            let project = h.project();
+            if !current()
+                || !project
+                    .meta_dir()
+                    .join("characters")
+                    .join(&character)
+                    .join("body.json")
+                    .is_file()
+            {
+                return Ok(());
+            }
+            if apply {
+                let start = Instant::now();
+                let result = anim_tool::apply_if_current(&project, &character, current)?;
+                tracing::debug!(
+                    character,
+                    elapsed_ms = start.elapsed().as_millis(),
+                    written = result.written.len(),
+                    "applied scene"
+                );
+            } else if let Some(b) = anim_tool::rebake_if_needed(&project, &character, current)? {
+                tracing::debug!(character, bytes = b.bytes, "re-baked rig");
+            }
+            Ok::<_, daichi_engine::Error>(())
+        })
+        .await;
+        match done {
+            Ok(Err(e))
+                if handle
+                    .rig_jobs
+                    .lock()
+                    .expect("rig jobs")
+                    .current(&id, apply) =>
+            {
+                tracing::warn!(character=id,apply,error=%e,"character update failed");
+            }
+            Ok(_) => {}
+            Err(e) => tracing::warn!(character=id,apply,error=%e,"character worker failed"),
+        }
     }
 }
 
@@ -235,78 +366,22 @@ pub(crate) fn anim_parts(rels: &[String], content: &str) -> Vec<String> {
         .iter()
         .filter(|rel| !rig_work(rel))
         .filter_map(|rel| {
-            if let Some(rest) = rel.strip_prefix(".mosim/characters/") {
+            if let Some(rest) = rel.strip_prefix(".daichi/characters/") {
                 rest.split_once('/').map(|(id, _)| id.to_owned())
             } else if let Some(f) = rel.strip_prefix(&shipped) {
                 f.strip_suffix(".character.json").map(str::to_owned)
             } else {
                 // A game's own copy of a rig (doc 29), wherever the game keeps it.
-                mosim_project::classify_owned(rel)
-                    .filter(|f| f.kind == mosim_project::ContentKind::Rig)
+                daichi_project::classify_owned(rel)
+                    .filter(|f| f.kind == daichi_project::ContentKind::Rig)
                     .and_then(|f| f.id)
             }
         })
-        .filter(|id| mosim_project::content::is_valid_id(id))
+        .filter(|id| daichi_project::content::is_valid_id(id))
         .collect();
     ids.sort();
     ids.dedup();
     ids.into_iter().map(|id| format!("anim/{id}")).collect()
-}
-
-/// Re-bakes the registered rigs among `ids` once their files have been quiet a moment, when the
-/// game's copy is behind its sources. A copy changed in the game is left for the user to decide.
-pub(crate) fn schedule_rebake(handle: &Arc<ProjectHandle>, ids: Vec<String>) {
-    for id in ids {
-        let project = handle.project();
-        let dir = project.meta_dir().join("characters").join(&id);
-        if !dir.join("body.json").is_file() {
-            continue;
-        }
-        let key = format!("{}|{id}", handle.id);
-        let ticket = {
-            let Ok(mut map) = pending().lock() else {
-                continue;
-            };
-            let t = map.entry(key.clone()).or_insert(0);
-            *t += 1;
-            *t
-        };
-        let h = Arc::clone(handle);
-        tokio::spawn(async move {
-            tokio::time::sleep(REBAKE_AFTER).await;
-            let latest = pending().lock().ok().and_then(|m| m.get(&key).copied());
-            if latest != Some(ticket) {
-                return;
-            }
-            let character = id.clone();
-            let done = tokio::task::spawn_blocking(move || {
-                let project = h.project();
-                // Looking for the game's copy reads its source folders: not on the async thread.
-                if !mosim_engine::characters::is_registered(&project, &character) {
-                    return Ok(None);
-                }
-                match mosim_engine::characters::game_copy(&project, &character) {
-                    Some(mosim_engine::game_rig::GameCopy::Behind) => {
-                        anim_tool::bake(&project, &character).map(Some)
-                    }
-                    _ => Ok(None),
-                }
-            })
-            .await;
-            match done {
-                Ok(Ok(Some(b))) => {
-                    tracing::debug!(character = id, bytes = b.bytes, "re-baked rig");
-                }
-                Ok(Ok(None)) => {}
-                Ok(Err(e)) => {
-                    tracing::warn!(character = id, error = %e, "re-baking rig failed");
-                }
-                Err(e) => {
-                    tracing::warn!(character = id, error = %e, "re-bake task panicked");
-                }
-            }
-        });
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -389,6 +464,26 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let h = Arc::clone(&handle);
         blocking(move || Ok(anim::remesh_body(&h.project(), &params.id, &params.body)?)).await
+    }
+
+    /// A piece picture's outline traced from its alpha (canvas px), not saved.
+    pub(crate) async fn anim_outline(
+        self: &Arc<Self>,
+        params: AnimOutlineParams,
+    ) -> RpcResult<Vec<[f64; 2]>> {
+        let handle = self.project(&params.project)?;
+        let h = Arc::clone(&handle);
+        blocking(move || {
+            Ok(anim::outline_piece(
+                &h.project(),
+                &params.id,
+                &params.image,
+                params.bounds,
+                params.detail,
+                params.padding,
+            )?)
+        })
+        .await
     }
 
     pub(crate) async fn anim_move_save(
@@ -494,7 +589,7 @@ impl Daemon {
         Ok(out)
     }
 
-    /// Saves the Pose tab's scene edits: just the file. The watcher applies it to the rig a moment
+    /// Saves Build's scene edits: just the file. The watcher applies it to the rig a moment
     /// later, in the background.
     pub(crate) async fn anim_scene_save(
         self: &Arc<Self>,
@@ -513,7 +608,7 @@ impl Daemon {
         Ok(out)
     }
 
-    /// A piece's picture edited in the Pose tab; returns its character-relative path.
+    /// A piece's picture edited in Build; returns its character-relative path.
     pub(crate) async fn anim_piece_image(
         self: &Arc<Self>,
         params: AnimPieceImageParams,
@@ -570,10 +665,45 @@ mod tests {
 
     #[test]
     fn rig_work_files_do_not_refresh_the_character() {
-        let rels = vec![".mosim/characters/seal/rig/film/idle/f0001.png".to_owned()];
+        let rels = vec![".daichi/characters/seal/rig/film/idle/f0001.png".to_owned()];
         assert_eq!(anim_parts(&rels, "src/content"), Vec::<String>::new());
         assert_eq!(authored_ids(&rels), Vec::<String>::new());
-        let rels = vec![".mosim/characters/seal/parts/body.png".to_owned()];
+        let rels = vec![".daichi/characters/seal/parts/body.png".to_owned()];
         assert_eq!(anim_parts(&rels, "src/content"), ["anim/seal"]);
+    }
+
+    #[test]
+    fn edits_during_a_bake_merge_and_close_drops_outstanding_work() {
+        let mut jobs = RigJobs::default();
+        let t = Instant::now();
+        assert!(jobs.request("bird", false, t));
+        let start = t + REBAKE_AFTER;
+        assert!(matches!(jobs.step("bird", start), Some(Step::Bake)));
+        assert!(jobs.current("bird", false));
+        for i in 0..20 {
+            assert!(!jobs.request("bird", i == 0, start));
+        }
+        assert!(!jobs.current("bird", false));
+        assert!(jobs.request("fox", false, start));
+        assert!(matches!(jobs.step("bird", start), Some(Step::Wait(..))));
+        assert!(matches!(
+            jobs.step("bird", start + APPLY_AFTER),
+            Some(Step::Apply)
+        ));
+        assert!(jobs.current("bird", true));
+        assert!(matches!(
+            jobs.step("bird", start + REBAKE_AFTER),
+            Some(Step::Bake)
+        ));
+        assert!(jobs.step("bird", start + REBAKE_AFTER).is_none());
+        assert!(!jobs.slots.contains_key("bird"));
+        assert!(matches!(
+            jobs.step("fox", start + REBAKE_AFTER),
+            Some(Step::Bake)
+        ));
+        jobs.close();
+        assert!(!jobs.current("fox", false));
+        assert!(!jobs.request("bird", false, start));
+        assert!(jobs.slots.is_empty());
     }
 }

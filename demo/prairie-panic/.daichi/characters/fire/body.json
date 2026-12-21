@@ -1,0 +1,26 @@
+{
+  "template": "prop",
+  "canvas": [1024, 1024],
+  "origin": [512, 960],
+  "joints": [
+    {
+      "name": "fx",
+      "at": [512, 960]
+    },
+    {
+      "name": "fx_fire",
+      "parent": "fx",
+      "at": [512, 944],
+      "tip": [512, 160]
+    }
+  ],
+  "stance": {},
+  "pieces": [
+    {
+      "name": "flame",
+      "image": "parts/flame.png",
+      "joint": "fx_fire"
+    }
+  ],
+  "dangles": []
+}

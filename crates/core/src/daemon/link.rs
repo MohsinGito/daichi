@@ -1,19 +1,22 @@
 //! The live link (plan doc 04): running games connect to `GET /link?project=<id>&session=<s>`
 //! with a small JSON protocol. Each connection is a session (Game view and Scene view each run
 //! the game). What the runtime reports (hello, tree, rects, lint, logs, perf, status) is kept per
-//! session and published on the `project/<id>/link` topic; `link.send` forwards Mosim's commands
+//! session and published on the `project/<id>/link` topic; `link.send` forwards Daichi's commands
 //! (select, patch, play/pause, state, moment…) to the runtime.
 
-use mosim_engine::util::now_ms;
+use daichi_engine::util::now_ms;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mosim_engine::checks::game::{self, GameIssue};
+use daichi_engine::checks::game::{self, GameIssue};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::mpsc;
 use ts_rs::TS;
+
+/// How often what running games report is re-published while they report.
+const LINK_EVERY: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// Log lines kept per session (the Game view console).
 pub const MAX_LOGS: usize = 300;
@@ -468,7 +471,7 @@ pub async fn serve(
             Message::Text(frame) => frame,
             Message::Binary(bytes) => {
                 let Some(tx) = &recorder else { continue };
-                match mosim_media::Chunk::parse(&bytes) {
+                match daichi_media::Chunk::parse(&bytes) {
                     // Never wait on the disk here: a full queue drops the chunk (and says so).
                     Ok(chunk) => {
                         if tx.try_send(super::recorder::SinkCmd::Chunk(chunk)).is_err() {
@@ -565,8 +568,9 @@ pub async fn serve(
             canvas_edit(&daemon, &handle, &session, &value).await;
             continue;
         }
+        // Every game an agent plays reports here (status, logs, perf each second).
         if handle.links.apply(&session, &value) {
-            daemon.publish_parts(&handle, &["link"]).await;
+            daemon.publish_soon(&handle, &["link"], LINK_EVERY);
         }
     }
     writer.abort();
@@ -616,7 +620,7 @@ impl Clip {
         std::path::PathBuf::from(name)
     }
 
-    fn finish(self, project: &mosim_project::Project) -> Value {
+    fn finish(self, project: &daichi_project::Project) -> Value {
         let part = self.part();
         drop(self.file);
         let saved = self.next > 0 && std::fs::rename(&part, &self.path).is_ok();
@@ -634,7 +638,7 @@ impl Clip {
 }
 
 pub(super) fn capture_note(
-    project: &mosim_project::Project,
+    project: &daichi_project::Project,
     name: &str,
     kind: &str,
     path: Option<&std::path::Path>,
@@ -669,8 +673,8 @@ fn capture_message(
             let png = text(msg, "png")
                 .and_then(|d| d.strip_prefix("data:image/png;base64,").and_then(b64));
             let saved = png.and_then(|png| {
-                let path = mosim_engine::studio::capture_path(&project, &name, "png").ok()?;
-                mosim_project::fsutil::write_atomic(&path, &png).ok()?;
+                let path = daichi_engine::studio::capture_path(&project, &name, "png").ok()?;
+                daichi_project::fsutil::write_atomic(&path, &png).ok()?;
                 Some(path)
             });
             Some(capture_note(
@@ -693,7 +697,7 @@ fn capture_message(
                     Some("mp4") => "mp4",
                     _ => "webm",
                 };
-                let path = mosim_engine::studio::capture_path(&project, &name, ext).ok()?;
+                let path = daichi_engine::studio::capture_path(&project, &name, ext).ok()?;
                 let mut part = path.clone().into_os_string();
                 part.push(".part");
                 let file = std::fs::File::create(&part).ok()?;

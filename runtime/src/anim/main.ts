@@ -1,10 +1,10 @@
 /**
- * The bundled animation tool Mosim's core runs under node (doc 19, Agent): one JSON request on
+ * The bundled animation tool Daichi's core runs under node (doc 19, Agent): one JSON request on
  * stdin, one JSON answer on stdout. It reads the character folder itself and writes PNGs and the
  * shipped rig where the request says; nothing else on disk is touched.
  *
  * Requests: `{ op: "render" | "pose" | "lint" | "measure" | "bake" | "parts" | "outfit" |
- * "track" | "skills" | "film" | "import", dir, … }`, see `Request` below. `import` turns a
+ * "track" | "skills" | "film" | "joint" | "import", dir, … }`, see `Request` below. `import` turns a
  * Spine rig the rig kit built (`rig/spine/`) into the character's files; `film` draws every frame
  * of a move at 1:1 on the body's canvas, for close-up review. Fitting, look sheets and the
  * scene plan run in the Rust builder (`crates/engine/src/rig/`).
@@ -17,6 +17,7 @@ import { parseAtlas } from "../core/rig/atlas";
 import { type BodyFile, type BodyJoint, bodyImages, type Template } from "../core/rig/body";
 import { RigConverter } from "../core/rig/convert";
 import { renderGraph } from "../core/rig/graph";
+import { deleteJoint, type Rigging, renameJoint } from "../core/rig/joints";
 import { type LagOptions, lagChains } from "../core/rig/lag";
 import { bakeMove, type MoveFile, scaleMove } from "../core/rig/move";
 import { outfitFromParts, outfitIssues } from "../core/rig/outfit";
@@ -31,7 +32,7 @@ import { fromSpineJson } from "../core/rig/spine-json";
 import { characterNumbers, referenceNumbers } from "../core/rig/target";
 import {
   type AnimIssue,
-  bakeCharacter,
+  bakeForPacking,
   type CharacterInput,
   characterPartsGuide,
   lintFacts,
@@ -50,7 +51,7 @@ const zlib = {
 };
 
 interface Base {
-  /** The character folder (`.mosim/characters/<id>`), absolute. */
+  /** The character folder (`.daichi/characters/<id>`), absolute. */
   dir: string;
   id: string;
   template: Template;
@@ -90,6 +91,8 @@ type Request =
   | (Base & { op: "skills"; table: string; library: MoveFile[] })
   | (Base & { op: "film"; move: string; out: string })
   | (Base & { op: "lag"; move: string; chains: string[]; options?: LagOptions })
+  /** Renames (`to`) or deletes a joint everywhere; answers only the files that changed. */
+  | (Base & { op: "joint"; name: string; to?: string })
   | (Base & {
       op: "graph";
       move: string;
@@ -109,7 +112,7 @@ const readJson = <T>(path: string): T =>
       : readFileSync(path, "utf8"),
   ) as T;
 
-function readInput(req: Base, needImages: boolean): CharacterInput {
+function readInput(req: Base, needImages: boolean | Set<string>): CharacterInput {
   const body = readJson<BodyFile>(join(req.dir, "body.json"));
   const moves: MoveFile[] = [];
   let names: string[] = [];
@@ -134,7 +137,10 @@ function readInput(req: Base, needImages: boolean): CharacterInput {
     for (const rel of bodyImages(body)) {
       if (rel.includes("..")) continue;
       try {
-        images.set(rel, decodePng(new Uint8Array(readFileSync(join(req.dir, rel))), zlib));
+        const bitmap = decodePng(readFileSync(join(req.dir, rel)), zlib);
+        // When baking, validate with the same PNG decoder but keep only the path.
+        if (needImages === true) images.set(rel, bitmap);
+        else needImages.add(rel);
       } catch {
         // a missing part draws nothing; the Body tab shows it
       }
@@ -275,6 +281,29 @@ function handle(req: Request): unknown {
         height: r.image.height,
         cells: r.cells,
         notes: r.notes,
+      };
+    }
+    case "joint": {
+      const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+      const scenePath = join(req.dir, "scene.json");
+      const movesDir = join(req.dir, "moves");
+      const moves: Record<string, MoveFile> = {};
+      for (const f of existsSync(movesDir) ? readdirSync(movesDir) : [])
+        if (f.endsWith(".move.json"))
+          moves[f.slice(0, -".move.json".length)] = read(join(movesDir, f));
+      const r: Rigging = {
+        body: read(join(req.dir, "body.json")),
+        scene: existsSync(scenePath) ? read(scenePath) : null,
+        moves,
+      };
+      const out = req.to
+        ? renameJoint(r, req.name, req.to, req.template)
+        : deleteJoint(r, req.name, req.template);
+      if (typeof out === "string") throw new Error(out);
+      return {
+        body: out.body === r.body ? null : out.body,
+        scene: out.scene === r.scene ? null : out.scene,
+        moves: Object.fromEntries(Object.entries(out.moves).filter(([k, m]) => m !== moves[k])),
       };
     }
     case "lag": {
@@ -424,13 +453,14 @@ function handle(req: Request): unknown {
       return { out: req.out, frames: all.length, width: w, height: h };
     }
     case "bake": {
-      const c = loadCharacter(readInput(req, true));
-      const r = bakeCharacter(c);
+      const available = new Set<string>();
+      const c = loadCharacter(readInput(req, available));
+      const r = bakeForPacking(c, available);
       // The Rust builder packs the page and puts the atlas where the marker is.
       const rig = {
         ...r.rig,
         ...(req.mixes?.length ? { mixes: req.mixes } : {}),
-        atlas: "@mosim-atlas@",
+        atlas: "@daichi-atlas@",
       };
       const text = `${JSON.stringify(rig)}\n`;
       writeFileSync(req.out, text);

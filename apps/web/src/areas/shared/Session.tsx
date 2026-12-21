@@ -86,7 +86,7 @@ export function SessionTerminal({
       setBusy(false);
     }
   };
-  // A session whose agent has closed (done, idle, or Mosim restarted) opens again by itself,
+  // A session whose agent has closed (done, idle, or Daichi restarted) opens again by itself,
   // once per session shown: one that closes again by the idle timer while shown isn't opened
   // over and over, and keeps the Resume button. A failed open falls back to it too.
   const [opened, setOpened] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export function SessionTerminal({
     if (saved.isPending || opening) return <Skeleton lines={4} className={className ?? ""} />;
     return (
       <div className={cn("flex min-h-0 flex-col", className)}>
-        <EmptyState art="agents" title="No terminal output kept" compact>
+        <EmptyState title="No terminal output kept" compact>
           {canResume
             ? "Resume opens its conversation again in a terminal."
             : "This session can't be resumed; start a new one from the dock."}

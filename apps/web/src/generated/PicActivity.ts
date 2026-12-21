@@ -6,6 +6,6 @@ import type { RenderAsk } from "./RenderAsk";
  */
 export type PicActivity = { 
 /**
- * The change number of each picture changed since Mosim started (see `PicState.rev`).
+ * The change number of each picture changed since Daichi started (see `PicState.rev`).
  */
 revs: Record<string, number>, renders: Array<RenderAsk>, };

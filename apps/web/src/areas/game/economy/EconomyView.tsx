@@ -1,4 +1,4 @@
-import type { Amounts, JsonObject } from "@mosim/runtime";
+import type { Amounts, JsonObject } from "@daichi/runtime";
 import { type ReactNode, useState } from "react";
 import { useTabName } from "@/app/gameTabs";
 import { dragRef } from "@/data/attach";
@@ -162,7 +162,7 @@ export function EconomyView() {
       <>
         {header}
         <EmptyState
-          art="coin"
+          coin
           title="No economy yet"
           action={
             <div className="flex flex-wrap justify-center gap-2">
@@ -177,7 +177,7 @@ export function EconomyView() {
                   openJob({
                     job: "balance",
                     title: "Describe the economy",
-                    task: "Write the economy the built game uses into .mosim/content/economy (currencies, sources, sinks, unlocks, curves) from the user's description and the docs; what isn't built yet stays in the docs. Set `per` on every source.",
+                    task: "Write the economy the built game uses into .daichi/content/economy (currencies, sources, sinks, unlocks, curves) from the user's description and the docs; what isn't built yet stays in the docs. Set `per` on every source.",
                     ask: "What do players earn and spend? e.g. “gold from levels, gems from daily login, upgrades cost gold”",
                   })
                 }
@@ -555,7 +555,7 @@ function AllLink({ count, onClick }: { count: number; onClick: () => void }) {
   );
 }
 
-/** An economy file as it drags into Ask Mosim (`file:<content>/economy/tuning.json`). */
+/** An economy file as it drags into Ask Daichi (`file:<content>/economy/tuning.json`). */
 const economyFile = (data: EconomyData, name: string) => `file:${data.content}/economy/${name}`;
 
 /** Rows shown per list on the Overview; the full lists are virtualized grids in their own views. */
@@ -699,7 +699,7 @@ function SimulatedPlayer({ data, onEdit }: { data: EconomyData; onEdit: () => vo
     </div>
   );
 }
-/** The ref kind a list's rows drag into Ask Mosim as. */
+/** The ref kind a list's rows drag into Ask Daichi as. */
 const REF_KIND: Record<ListName, string> = {
   currencies: "currency",
   sources: "source",

@@ -1,6 +1,6 @@
 """Animation clips and Animator controllers (0 tokens).
 
-usage: ~/.mosim/research-venv/bin/python -I tools/anim_extract.py <REF>
+usage: ~/.daichi/research-venv/bin/python -I tools/anim_extract.py <REF>
 AnimationClip / AnimatorController / AnimatorOverrideController / Animator / Animation are Unity built-in types, read with
 UnityPy's type trees for 2022.3. Mecanim clips keep their curves in m_MuscleClip (streamed Hermite keys, dense samples,
 constants) bound by m_ClipBindingConstant; the decode follows AssetStudio's AnimationClipConverter. Legacy clips keep

@@ -7,7 +7,7 @@ import {
   Rig,
   type RigData,
   RigPlayer,
-} from "@mosim/runtime/rig";
+} from "@daichi/runtime/rig";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useAnim, useCharacters } from "@/data/project";
@@ -117,7 +117,7 @@ const sameWear = (a: string[], b: string[]) =>
   a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 /**
- * Plays a Spine rig with Mosim's own runtime: dress it, play any move, x-ray and measure. With
+ * Plays a Spine rig with Daichi's own runtime: dress it, play any move, x-ray and measure. With
  * `looks` it has a showreel; with `onSettings` the dress, move edits and dangle feel are saved.
  */
 export function ImportedRigPlayer({
@@ -138,7 +138,7 @@ export function ImportedRigPlayer({
   showreel?: boolean;
   settings?: ImportedRigSettings;
   onSettings?: (next: ImportedRigSettings) => void;
-  /** What a move row drags into Ask Mosim, when it can be dragged. */
+  /** What a move row drags into Ask Daichi, when it can be dragged. */
   moveRef?: (move: string) => { ref: string; label: string };
 }) {
   const { data, atlas, dangling } = loaded;
@@ -576,8 +576,8 @@ export function ImportedRigPlayer({
           <Section title="X-ray">
             <div className="grid gap-1.5 text-xs text-muted">
               <p>
-                <span className="text-accent">■</span> {posed.size} joints posed by this move (of{" "}
-                {data.joints.length})
+                <span className="text-[var(--accent)]">■</span> {posed.size} joints posed by this
+                move (of {data.joints.length})
               </p>
               <p>
                 <span className="text-iris">■</span> {activeDangles} dangles on the worn outfits (
@@ -766,7 +766,7 @@ function Bars({ a, b }: { a: MoveMeasure; b: MoveMeasure | null }) {
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-/** Timing numbers beside one of our moves (the same numbers `mosim anim measure` prints). */
+/** Timing numbers beside one of our moves (the same numbers `daichi anim measure` prints). */
 function MeasurePanel({ measure }: { measure: MoveMeasure }) {
   const characters = useCharacters();
   const rigs = (characters ?? []).filter((c) => (c.data as { dim?: string } | null)?.dim === "rig");
@@ -796,7 +796,7 @@ function MeasurePanel({ measure }: { measure: MoveMeasure }) {
               <span className="text-muted">{label}</span>
               <span className="text-right font-mono text-fg">
                 {f(measure)}
-                {other ? <span className="block text-accent">{f(other)}</span> : null}
+                {other ? <span className="block text-[var(--accent)]">{f(other)}</span> : null}
               </span>
             </div>
           ))}
@@ -839,8 +839,8 @@ function MeasurePanel({ measure }: { measure: MoveMeasure }) {
             </div>
           )}
           <p className="text-2xs text-faint">
-            Grey is this rig; <span className="text-accent">accent</span> is yours, counted from its
-            poses. Learn from the numbers, never copy keys.
+            Grey is this rig; <span className="text-[var(--accent)]">accent</span> is yours, counted
+            from its poses. Learn from the numbers, never copy keys.
           </p>
         </div>
       </div>

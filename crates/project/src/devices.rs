@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// A screen Mosim previews and lints against. Sizes are CSS pixels in the device's default
+/// A screen Daichi previews and lints against. Sizes are CSS pixels in the device's default
 /// orientation; `dpr` turns them into the real pixels the linter measures text in.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -54,7 +54,7 @@ fn device(
     }
 }
 
-/// Every device Mosim knows by id.
+/// Every device Daichi knows by id.
 #[must_use]
 pub fn builtin_devices() -> Vec<Device> {
     use DeviceKind::{Desktop, Phone, Tablet};

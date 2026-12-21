@@ -68,7 +68,6 @@ class AreaBoundary extends Component<
     if (this.state.error) {
       return (
         <EmptyState
-          art="compass"
           title={`${this.props.area} hit a problem`}
           action={<Button onClick={() => this.setState({ error: null })}>Try again</Button>}
         >

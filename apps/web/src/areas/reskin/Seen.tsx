@@ -57,7 +57,7 @@ const SECTION_ASPECT: Record<string, string> = {
 
 /**
  * What a tile drags into the agent chat as: its own ref (`ui:shop`, `actor:chest`), a folder as
- * that folder, a sound bus as the bus; null for Mosim's own groups (the palette, all the text).
+ * that folder, a sound bus as the bus; null for Daichi's own groups (the palette, all the text).
  */
 function tileRef(id: string): string | null {
   if (id.startsWith("folder:")) return id.length > 7 ? `file:${id.slice(7)}` : null;
@@ -65,7 +65,7 @@ function tileRef(id: string): string | null {
   return /^(ui|scene|actor|character):./.test(id) ? id : null;
 }
 
-/** Starts the agent that sets the game up in Mosim and sorts what the player sees. */
+/** Starts the agent that sets the game up in Daichi and sorts what the player sees. */
 export function getReady(sorted: boolean) {
   void runJob({
     section: "game",
@@ -262,7 +262,7 @@ function ReadyCard({ sorted, unsorted }: { sorted: boolean; unsorted: number }) 
         <span className="text-sm font-medium text-fg">
           {sorted
             ? `${plural(unsorted, "thing")} not sorted yet`
-            : "Mosim hasn't sorted this game yet"}
+            : "Daichi hasn't sorted this game yet"}
         </span>
         <span className="text-xs text-faint">
           One agent sorts everything the player sees so it lands in the right place here. Nothing in

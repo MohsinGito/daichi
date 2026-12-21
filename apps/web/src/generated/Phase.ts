@@ -7,6 +7,6 @@ import type { GateDecision } from "./GateDecision";
  */
 export type Phase = { id: string, name: string, 
 /**
- * Exit lines, from the docs or the user (Mosim never fills numbers itself).
+ * Exit lines, from the docs or the user (Daichi never fills numbers itself).
  */
 gate: Array<ChecklistItem>, decision?: GateDecision, };

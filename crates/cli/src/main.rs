@@ -1,4 +1,4 @@
-//! `mosim` command-line interface: the daemon (`serve`), project setup (`init`), and the
+//! `daichi` command-line interface: the daemon (`serve`), project setup (`init`), and the
 //! commands agents use to pull context and check their work (`where`, `uses`, `missing`, `map`,
 //! `check`, `lint`, `brief`, `direction learn`, `task tick`).
 
@@ -10,7 +10,6 @@ mod build;
 mod configs;
 mod content;
 mod daemon_client;
-mod design;
 mod device;
 mod generate;
 mod model;
@@ -20,6 +19,7 @@ mod playable;
 mod publish;
 mod recipe;
 mod ref_phone;
+mod ref_play;
 mod reference;
 mod release;
 mod retention;
@@ -39,14 +39,14 @@ use std::path::PathBuf;
 use agent::{DirectionCommand, ProjectArgs};
 use anyhow::{Result, bail};
 use clap::{Args, Parser, Subcommand};
-use mosim_core::Config;
-use mosim_core::server::{self, ServerOptions};
-use mosim_engine::checks::CheckKind;
+use daichi_core::Config;
+use daichi_core::server::{self, ServerOptions};
+use daichi_engine::checks::CheckKind;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
 #[derive(Debug, Parser)]
-#[command(name = "mosim", version, about = "Mosim: AI game engine editor")]
+#[command(name = "daichi", version, about = "Daichi: AI game engine editor")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -68,13 +68,14 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Check the tools intake uses; `--install` sets up the research Python (`UnityPy`).
+    /// Check the tools intake uses; `--install` sets up the research Python (`UnityPy`), or
+    /// installs the tool it names (`--install midscene`).
     Doctor {
-        #[arg(long)]
-        install: bool,
+        #[arg(long, num_args = 0..=1, default_missing_value = "unitypy")]
+        install: Option<String>,
     },
 
-    /// Open a project in the running Mosim (and print the browser URL in browser mode).
+    /// Open a project in the running Daichi (and print the browser URL in browser mode).
     Open {
         #[command(flatten)]
         project: ProjectArgs,
@@ -97,7 +98,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Make the current folder (or --project) a Mosim project.
+    /// Make the current folder (or --project) a Daichi project.
     Init {
         /// Project name (default: from the folder name).
         #[arg(long)]
@@ -109,10 +110,10 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Install or refresh Mosim's agent files (section skills, in `.mosim/`).
+    /// Install or refresh Daichi's agent files (section skills, in `.daichi/`).
     Install {
         /// Also write the game's own agent files: skills in .claude/skills and .agents/skills,
-        /// and .claude/settings.json permissions (the Mosim block in CLAUDE.md/AGENTS.md is always written).
+        /// and .claude/settings.json permissions (the Daichi block in CLAUDE.md/AGENTS.md is always written).
         #[arg(long)]
         game_files: bool,
         #[command(flatten)]
@@ -204,7 +205,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// The game player: copies `@mosim/runtime` into `.mosim/runtime/` (or updates it) and
+    /// The game player: copies `@daichi/runtime` into `.daichi/runtime/` (or updates it) and
     /// says whether the game's package.json uses it yet.
     Runtime {
         #[command(flatten)]
@@ -246,7 +247,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Scenarios (doc 29): `.mosim/scenarios/**/<id>.scenario.ts` files and their link check.
+    /// Scenarios (doc 29): `.daichi/scenarios/**/<id>.scenario.ts` files and their link check.
     Scenario {
         #[command(subcommand)]
         command: scenario::ScenarioCommand,
@@ -254,7 +255,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// The programs Mosim runs for the game (`project.json` `run`): list, logs, restart, stop.
+    /// The programs Daichi runs for the game (`project.json` `run`): list, logs, restart, stop.
     Run {
         #[command(subcommand)]
         command: run::RunCommand,
@@ -278,14 +279,6 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Design: the game's page as Mosim draws it (`design page`).
-    Design {
-        #[command(subcommand)]
-        command: design::DesignCommand,
-        #[command(flatten)]
-        project: ProjectArgs,
-    },
-
     /// A release's plan board: what's on it, what changed since its tasks were made, the check, a
     /// mockup drawn to PNG.
     Board {
@@ -304,7 +297,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Video edits in Studio: list them and export them (Mosim's window renders them).
+    /// Video edits in Studio: list them and export them (Daichi's window renders them).
     Video {
         #[command(subcommand)]
         command: video::VideoCommand,
@@ -353,7 +346,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Game-defined sections: `mosim section new seasons`.
+    /// Game-defined sections: `daichi section new seasons`.
     Section {
         #[command(subcommand)]
         command: ops::SectionCommand,
@@ -370,7 +363,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Make a sound, music, voice line (ElevenLabs) or video (Seedance) through Mosim, which
+    /// Make a sound, music, voice line (ElevenLabs) or video (Seedance) through Daichi, which
     /// holds the keys and adds the cost to the session.
     Gen {
         #[command(flatten)]
@@ -385,11 +378,11 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Say your work in this session is finished: when your turn ends, Mosim builds the game and
-    /// marks the work done. End a turn without it and Mosim waits for the user's reply.
+    /// Say your work in this session is finished: when your turn ends, Daichi builds the game and
+    /// marks the work done. End a turn without it and Daichi waits for the user's reply.
     Done,
 
-    /// Hand the rest to a fresh session (after writing the handoff note Mosim asked for).
+    /// Hand the rest to a fresh session (after writing the handoff note Daichi asked for).
     Handoff,
 
     /// Agent sessions: list, show a transcript, wait for, stop or tell the ones you started.
@@ -405,27 +398,27 @@ enum Command {
 #[allow(clippy::doc_markdown)]
 #[derive(Debug, Args)]
 struct ServeArgs {
-    /// Address to bind. Overrides MOSIM_HOST (default 127.0.0.1).
+    /// Address to bind. Overrides DAICHI_HOST (default 127.0.0.1).
     #[arg(long)]
     host: Option<IpAddr>,
 
-    /// Port to listen on; 0 picks a free one. Overrides MOSIM_PORT (default 7420).
+    /// Port to listen on; 0 picks a free one. Overrides DAICHI_PORT (default 7420).
     #[arg(long, short)]
     port: Option<u16>,
 
-    /// Data directory. Overrides MOSIM_DATA_DIR (default ~/.mosim).
+    /// Data directory. Overrides DAICHI_DATA_DIR (default ~/.daichi).
     #[arg(long)]
     data_dir: Option<PathBuf>,
 
     /// Built web UI to serve. Defaults to `web/` next to the binary, then `./apps/web/dist`.
-    #[arg(long, env = "MOSIM_WEB_DIR")]
+    #[arg(long, env = "DAICHI_WEB_DIR")]
     web_dir: Option<PathBuf>,
 
     /// Serve the API only, without the web UI.
     #[arg(long, conflicts_with = "web_dir")]
     no_web: bool,
 
-    /// Require this token on /ws and /f (`?token=`). Overrides MOSIM_TOKEN.
+    /// Require this token on /ws and /f (`?token=`). Overrides DAICHI_TOKEN.
     #[arg(long)]
     token: Option<String>,
 
@@ -471,7 +464,7 @@ fn main() -> Result<()> {
         Command::Ref { command, project } => {
             reference::cmd_ref(&project, command).map(|()| true)?
         }
-        Command::Doctor { install } => reference::cmd_doctor(install).map(|()| true)?,
+        Command::Doctor { install } => reference::cmd_doctor(install.as_deref()).map(|()| true)?,
         Command::Art { command, project } => tools::cmd_art(&project, command)?,
         Command::Show { args, project } => show::cmd_show(&project, &args)?,
         Command::Init {
@@ -514,7 +507,6 @@ fn main() -> Result<()> {
         Command::Run { command, project } => run::cmd_run(&project, command)?,
         Command::Action { command, project } => run::cmd_action(&project, command)?,
         Command::Board { command, project } => board::cmd_board(&project, &command)?,
-        Command::Design { command, project } => design::cmd_design(&project, &command)?,
         Command::Pic { command, project } => pic::cmd_pic(&project, command)?,
         Command::Playable { command, project } => playable::cmd_playable(&project, command)?,
         Command::Video { command, project } => video::cmd_video(&project, command)?,
@@ -528,8 +520,8 @@ fn main() -> Result<()> {
         Command::Gen { args, project } => generate::cmd_gen(&project, &args)?,
         Command::Cost { project } => session::cmd_cost(&project)?,
         Command::Session { command, project } => session::cmd_session(&project, command)?,
-        Command::Done => session::cmd_end(mosim_engine::sessions::Ending::Done)?,
-        Command::Handoff => session::cmd_end(mosim_engine::sessions::Ending::Handoff)?,
+        Command::Done => session::cmd_end(daichi_engine::sessions::Ending::Done)?,
+        Command::Handoff => session::cmd_end(daichi_engine::sessions::Ending::Handoff)?,
     };
     if !ok {
         std::process::exit(1);
@@ -554,18 +546,18 @@ fn init(args: &ProjectArgs, name: Option<String>, engine: Option<&str>) -> Resul
     };
     let engine = match engine {
         None => None,
-        Some("phaser") => Some(mosim_project::Engine::Phaser),
-        Some("three") => Some(mosim_project::Engine::Three),
-        Some("other") => Some(mosim_project::Engine::Other),
+        Some("phaser") => Some(daichi_project::Engine::Phaser),
+        Some("three") => Some(daichi_project::Engine::Three),
+        Some("other") => Some(daichi_project::Engine::Other),
         Some(other) => bail!("unknown engine {other:?} (phaser, three, other)"),
     };
     let project =
-        mosim_project::init::init(&root, mosim_project::init::InitOptions { name, engine })?;
-    let cards = mosim_engine::direction::ensure_default_cards(&project)?;
-    let report = mosim_engine::install::install(
+        daichi_project::init::init(&root, daichi_project::init::InitOptions { name, engine })?;
+    let cards = daichi_engine::direction::ensure_default_cards(&project)?;
+    let report = daichi_engine::install::install(
         &project,
-        &mosim_engine::sections::Registry::load(&project),
-        mosim_engine::install::InstallOptions::default(),
+        &daichi_engine::sections::Registry::load(&project),
+        daichi_engine::install::InstallOptions::default(),
     )?;
     println!(
         "Created {} ({}) with {} Direction cards and {} agent skills.",
@@ -574,16 +566,16 @@ fn init(args: &ProjectArgs, name: Option<String>, engine: Option<&str>) -> Resul
         cards.len(),
         report.skills.len()
     );
-    println!("Next: `mosim serve` and open the folder.");
+    println!("Next: `daichi serve` and open the folder.");
     Ok(true)
 }
 
 fn install(args: &ProjectArgs, game_files: bool) -> Result<bool> {
     let project = agent::open_project(args)?;
-    let report = mosim_engine::install::install(
+    let report = daichi_engine::install::install(
         &project,
-        &mosim_engine::sections::Registry::load(&project),
-        mosim_engine::install::InstallOptions { game_files },
+        &daichi_engine::sections::Registry::load(&project),
+        daichi_engine::install::InstallOptions { game_files },
     )?;
     if !report.changed() {
         println!("agent files are up to date");
@@ -592,13 +584,13 @@ fn install(args: &ProjectArgs, game_files: bool) -> Result<bool> {
         println!("wrote {skill}");
     }
     for file in &report.instructions {
-        println!("updated the Mosim block in {file}");
+        println!("updated the Daichi block in {file}");
     }
     if report.permissions {
         println!("updated .claude/settings.json permissions");
     }
     for dir in &report.removed {
-        println!("removed {dir} (Mosim's skills now live in .mosim/)");
+        println!("removed {dir} (Daichi's skills now live in .daichi/)");
     }
     Ok(true)
 }
@@ -624,7 +616,7 @@ async fn serve(args: ServeArgs) -> Result<()> {
         resolve_web_dir(args.web_dir)
     };
     if static_dir.is_none() && !args.no_web {
-        warn!("web UI not found (build it with `npm run build -w @mosim/web`); serving API only");
+        warn!("web UI not found (build it with `npm run build -w @daichi/web`); serving API only");
     }
 
     server::serve(

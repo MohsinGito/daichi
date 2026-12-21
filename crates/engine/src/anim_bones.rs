@@ -21,7 +21,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil, schema};
+use daichi_project::{Project, fsutil, schema};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -75,7 +75,7 @@ fn dir(project: &Project, id: &str) -> PathBuf {
 }
 
 fn read_json(path: &Path) -> Result<Value> {
-    let text = std::fs::read_to_string(path).map_err(|e| mosim_project::Error::io(path, e))?;
+    let text = std::fs::read_to_string(path).map_err(|e| daichi_project::Error::io(path, e))?;
     serde_json::from_str(&text).map_err(|e| Error::Invalid(format!("{}: {e}", path.display())))
 }
 
@@ -84,7 +84,7 @@ fn source_body(project: &Project, from: &str) -> Result<(PathBuf, Value)> {
     let file = d.join("body.json");
     if !file.is_file() {
         return Err(Error::NotFound(format!(
-            "character {from} has no body.json (a demo comes in with `mosim anim demos <id> --add`)"
+            "character {from} has no body.json (a demo comes in with `daichi anim demos <id> --add`)"
         )));
     }
     let body = read_json(&file)?;
@@ -346,7 +346,7 @@ fn piece_images(p: &Value) -> Vec<String> {
 /// A new character `to` on the bones of `from` named in `keep` (roots always stay).
 #[allow(clippy::too_many_lines)] // one pass per file kind: body, pictures, moves
 pub fn take(project: &Project, from: &str, keep: &[String], to: &str) -> Result<Taken> {
-    if !mosim_project::content::is_valid_id(to) {
+    if !daichi_project::content::is_valid_id(to) {
         return Err(Error::Invalid(format!(
             "{to:?} is not a valid character id"
         )));
@@ -544,7 +544,7 @@ pub fn take(project: &Project, from: &str, keep: &[String], to: &str) -> Result<
     // moves: the kept bones' curves, moves in px at the new size
     let all = moves(&src_dir);
     let moves_dir = out_dir.join("moves");
-    std::fs::create_dir_all(&moves_dir).map_err(|e| mosim_project::Error::io(&moves_dir, e))?;
+    std::fs::create_dir_all(&moves_dir).map_err(|e| daichi_project::Error::io(&moves_dir, e))?;
     for (file, mut m) in all.clone() {
         for layer in m
             .get_mut("layers")

@@ -6,7 +6,7 @@ import { agentOnTask, taskPictures } from "./pictures";
 const item = (text: string, doneWhen: string): ChecklistItem => ({ text, done: false, doneWhen });
 const art = (id: string, images: string[]): ArtRequest => ({
   id,
-  path: `.mosim/art/${id}/request.md`,
+  path: `.daichi/art/${id}/request.md`,
   title: id,
   prompt: "",
   size: [720, 1280],
@@ -17,7 +17,7 @@ const art = (id: string, images: string[]): ArtRequest => ({
   target: null,
   created: null,
   references: [],
-  versions: [{ version: 1, images: images.map((i) => `.mosim/art/${id}/results/v1/${i}`) }],
+  versions: [{ version: 1, images: images.map((i) => `.daichi/art/${id}/results/v1/${i}`) }],
   modified: 0,
 });
 
@@ -42,18 +42,18 @@ describe("taskPictures", () => {
   it("keeps each file's newest picture when a redraw has only some", () => {
     const req = art("mockups/v0-2", ["hud.png"]);
     req.versions = [
-      { version: 2, images: [".mosim/art/mockups/v0-2/results/v2/hud.png"] },
+      { version: 2, images: [".daichi/art/mockups/v0-2/results/v2/hud.png"] },
       {
         version: 1,
         images: [
-          ".mosim/art/mockups/v0-2/results/v1/hud.png",
-          ".mosim/art/mockups/v0-2/results/v1/dialogue.png",
+          ".daichi/art/mockups/v0-2/results/v1/hud.png",
+          ".daichi/art/mockups/v0-2/results/v1/dialogue.png",
         ],
       },
     ];
     expect(taskPictures(checklist, [req]).map((p) => p.image)).toEqual([
-      ".mosim/art/mockups/v0-2/results/v2/hud.png",
-      ".mosim/art/mockups/v0-2/results/v1/dialogue.png",
+      ".daichi/art/mockups/v0-2/results/v2/hud.png",
+      ".daichi/art/mockups/v0-2/results/v1/dialogue.png",
     ]);
   });
 });

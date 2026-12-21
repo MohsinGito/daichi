@@ -1,13 +1,13 @@
 /**
- * Spine 4.2 and 3.8 JSON → Mosim rig, in memory (doc 19, Reference demo; doc 19, engine split
+ * Spine 4.2 and 3.8 JSON → Daichi rig, in memory (doc 19, Reference demo; doc 19, engine split
  * fixtures; later "Import from Spine").
  *
- * Written for Mosim's model; Spine's own runtime is only a learning source (doc 19, engine split).
+ * Written for Daichi's model; Spine's own runtime is only a learning source (doc 19, engine split).
  * Moves are converted on first use, since a reference rig can hold hundreds of them.
  *
  * 3.8 differs in names (`angle`, `rotateMix`…, `color`/`twoColor` keys, `deform` under the
  * move), in curves (one 0..1 bezier `curve, c2, c3, c4` for all of a key's values) and in
- * rotation keys (each step turns the short way). Both become the same Mosim clip.
+ * rotation keys (each step turns the short way). Both become the same Daichi clip.
  */
 
 import {
@@ -424,7 +424,7 @@ function linkMeshes(linked: Linked[], outfits: OutfitData[]): Map<number, Map<st
   return shares;
 }
 
-/** Splits weighted vertex data into Mosim's flat `n, (joint, x, y, w) × n` (already that shape). */
+/** Splits weighted vertex data into Daichi's flat `n, (joint, x, y, w) × n` (already that shape). */
 function vertexData(raw: unknown[], count: number): { vertices?: number[]; weights?: number[] } {
   const values = raw.map((v) => num(v, 0));
   if (values.length === count * 2) return { vertices: values };

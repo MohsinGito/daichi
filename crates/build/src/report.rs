@@ -150,9 +150,9 @@ pub struct RigSize {
 pub const RIG_BUDGET: u64 = 1536 * 1024;
 
 /// Sizes of the baked rigs (doc 19, A5): in `<content>/characters/` for a game on
-/// `@mosim/runtime`, else the game's own `<id>.rig.json` files.
+/// `@daichi/runtime`, else the game's own `<id>.rig.json` files.
 #[must_use]
-pub fn rig_sizes(project: &mosim_project::Project) -> Vec<RigSize> {
+pub fn rig_sizes(project: &daichi_project::Project) -> Vec<RigSize> {
     let dir = project.content_dir().join("characters");
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&dir)
         .into_iter()
@@ -165,7 +165,7 @@ pub fn rig_sizes(project: &mosim_project::Project) -> Vec<RigSize> {
                 .is_some_and(|n| n.ends_with(".rig.json"))
         })
         .collect();
-    files.extend(mosim_engine::game_rig::game_files(project).into_values());
+    files.extend(daichi_engine::game_rig::game_files(project).into_values());
     files.sort();
     files.dedup();
     files
@@ -244,11 +244,11 @@ pub fn measure(dir: &Path) -> Vec<FileSize> {
 }
 
 fn walk(root: &Path, out: &mut Vec<FileSize>) {
-    for path in mosim_project::fsutil::files_under(root, |_| false) {
+    for path in daichi_project::fsutil::files_under(root, |_| false) {
         let Ok(meta) = std::fs::metadata(&path) else {
             continue;
         };
-        let Some(rel) = mosim_project::fsutil::relative_slash(root, &path) else {
+        let Some(rel) = daichi_project::fsutil::relative_slash(root, &path) else {
             continue;
         };
         let bytes = meta.len();

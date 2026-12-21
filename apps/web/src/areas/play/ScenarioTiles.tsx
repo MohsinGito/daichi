@@ -26,7 +26,7 @@ export function scenarioPicture(projectId: string, s: Scenario | undefined): str
   return withQuery(fileUrl(projectId, s.picture), `t=${s.pictureAt ?? 0}`);
 }
 
-/** What to ask the agent for a broken Scenario: what Mosim found, where. */
+/** What to ask the agent for a broken Scenario: what Daichi found, where. */
 export function fixPrompt(s: Scenario): string {
   const lines = [
     ...s.problems.map((p) => `${p.path}${p.line ? `:${p.line}` : ""}: ${p.message}`),

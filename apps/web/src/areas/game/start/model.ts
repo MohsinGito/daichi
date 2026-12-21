@@ -34,9 +34,9 @@ export function sourceStatus(source: Source): {
   if (failed) return { label: failed.detail ?? `${failed.name} failed`, tone: "bad" };
   const waiting = source.steps.find((s) => s.status !== "ok" && s.needs.length > 0);
   if (waiting) return { label: `waiting for ${waiting.needs.join(" and ")}`, tone: "warn" };
-  // Nothing is decoded up front: the agent opens it and decodes what it needs (`mosim ref decode`).
+  // Nothing is decoded up front: the agent opens it and decodes what it needs (`daichi ref decode`).
   if (source.steps.length === 0 && source.kind !== "idea") {
-    return { label: source.path ? "for the agent" : "in .mosim", tone: "ok" };
+    return { label: source.path ? "for the agent" : "in .daichi", tone: "ok" };
   }
   if (source.digests.length === 0 && source.kind !== "image") {
     return { label: "decoded, nothing to read", tone: "warn" };
@@ -79,7 +79,7 @@ export function mb(size: number): string {
   return size >= 1000 ? `about ${(size / 1000).toFixed(1)} GB` : `about ${size} MB`;
 }
 
-/** What "Install all" downloads: the tools Mosim can install that aren't installing yet. */
+/** What "Install all" downloads: the tools Daichi can install that aren't installing yet. */
 export function installableSize(tools: NeededTool[]): number {
   return tools.filter((t) => t.auto && !t.installing).reduce((n, t) => n + t.sizeMb, 0);
 }

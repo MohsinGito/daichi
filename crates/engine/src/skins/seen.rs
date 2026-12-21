@@ -2,9 +2,9 @@
 //! popups, HUD, game pieces, world, effects, words, sounds), one tile per kind
 //! of thing, with a picture.
 //!
-//! Most of it comes from what Mosim already keeps (layouts, actors, scenes, characters, the kit,
-//! audio, feel, icons, Studio) at 0 tokens. What Mosim can't tell by itself (is this layout a
-//! popup? is this folder enemies?) the agent writes once in `.mosim/skins/game.json`, in the
+//! Most of it comes from what Daichi already keeps (layouts, actors, scenes, characters, the kit,
+//! audio, feel, icons, Studio) at 0 tokens. What Daichi can't tell by itself (is this layout a
+//! popup? is this folder enemies?) the agent writes once in `.daichi/skins/game.json`, in the
 //! game's own words:
 //!
 //! ```json
@@ -16,13 +16,13 @@
 //! ] }
 //! ```
 //!
-//! An entry with the id of a tile Mosim found sorts or renames it; any other id adds a tile.
+//! An entry with the id of a tile Daichi found sorts or renames it; any other id adds a tile.
 //! `"section": "hidden"` leaves out what the player never sees.
 
 use std::collections::BTreeMap;
 
-use mosim_index::Index;
-use mosim_project::{Project, fsutil};
+use daichi_index::Index;
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -72,7 +72,7 @@ pub struct SeenItem {
     pub shots: Vec<String>,
     /// The screen or Scenario a Before shot of it is taken from (`ui:shop`).
     pub shot: Option<String>,
-    /// Which part of Mosim opens it: `art`, `characters`, `kit`, `words`, `sounds`, `screens`,
+    /// Which part of Daichi opens it: `art`, `characters`, `kit`, `words`, `sounds`, `screens`,
     /// `actors`, `scenes`, `feel`, `studio`.
     pub opens: Option<String>,
 }
@@ -91,7 +91,7 @@ pub struct SeenSection {
 #[ts(export)]
 pub struct GameSeen {
     pub sections: Vec<SeenSection>,
-    /// Whether the agent has sorted the game (`.mosim/skins/game.json` exists).
+    /// Whether the agent has sorted the game (`.daichi/skins/game.json` exists).
     pub sorted: bool,
 }
 
@@ -114,7 +114,7 @@ struct GameMap {
     items: Vec<MapEntry>,
 }
 
-/// `.mosim/skins/game.json`.
+/// `.daichi/skins/game.json`.
 #[must_use]
 pub fn map_path(project: &Project) -> std::path::PathBuf {
     skins_dir(project).join("game.json")
@@ -175,7 +175,7 @@ fn item(id: String, section: &str, name: String) -> SeenItem {
     }
 }
 
-/// What Mosim finds by itself (0 tokens).
+/// What Daichi finds by itself (0 tokens).
 #[allow(clippy::too_many_lines)] // one block per system
 fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
     let content = project.content_dir();
@@ -296,7 +296,7 @@ fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
         + index
             .hardcoded()?
             .iter()
-            .filter(|h| h.kind == mosim_index::skin::HardcodedKind::Word)
+            .filter(|h| h.kind == daichi_index::skin::HardcodedKind::Word)
             .count();
     if words > 0 {
         let mut it = item("words".into(), "words", "Text".into());
@@ -322,7 +322,8 @@ fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
     }
 
     // Effects: the game's moments of feel (hits, sparkles, shakes).
-    let feel = crate::content_files::list(project, mosim_project::content::ContentKind::Feel).len();
+    let feel =
+        crate::content_files::list(project, daichi_project::content::ContentKind::Feel).len();
     if feel > 0 {
         let mut it = item("feel".into(), "effects", "Feel moments".into());
         it.count = count(feel);
@@ -333,14 +334,14 @@ fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
     Ok(out)
 }
 
-/// What the player sees: what Mosim finds, sorted and named by the agent's `game.json`.
+/// What the player sees: what Daichi finds, sorted and named by the agent's `game.json`.
 pub fn seen(project: &Project, index: &Index) -> Result<GameSeen> {
     let mut items = found(project, index)?;
     let path = map_path(project);
     let sorted = path.is_file();
     let map = if sorted {
         fsutil::read_json::<GameMap>(&path).unwrap_or_else(|err| {
-            tracing::warn!(%err, "can't read .mosim/skins/game.json");
+            tracing::warn!(%err, "can't read .daichi/skins/game.json");
             GameMap::default()
         })
     } else {

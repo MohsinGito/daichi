@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -159,7 +159,7 @@ pub struct AiMade {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub usd: Option<f64>,
-    /// Mosim priced it from the provider's count (see `genRates`).
+    /// Daichi priced it from the provider's count (see `genRates`).
     #[serde(default)]
     pub estimated: bool,
     /// The job that made it (its input is kept, so it can be made again).
@@ -455,11 +455,11 @@ pub fn start(project: &Project, image: &str, ask: &AiAsk) -> Result<(AiJob, AiFi
     let mut all = read_jobs(&file);
     let id = new_id(&all);
     let dir = jobs_dir(&file).join(&id);
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     let canvas_bytes = || -> Result<Vec<u8>> {
         match &ask.canvas {
             Some(b) => Ok(b.clone()),
-            None => std::fs::read(&file).map_err(|e| mosim_project::Error::io(&file, e).into()),
+            None => std::fs::read(&file).map_err(|e| daichi_project::Error::io(&file, e).into()),
         }
     };
     let mut input = None;
@@ -468,7 +468,7 @@ pub fn start(project: &Project, image: &str, ask: &AiAsk) -> Result<(AiJob, AiFi
         (AiTool::Make, _) => {}
         (_, Some(l)) => {
             let from = layer_file(project, &file, l)?;
-            let bytes = std::fs::read(&from).map_err(|e| mosim_project::Error::io(&from, e))?;
+            let bytes = std::fs::read(&from).map_err(|e| daichi_project::Error::io(&from, e))?;
             let ext = kind_of(&bytes)
                 .ok_or_else(|| bad(format!("{}: not a PNG, JPEG or WebP", l.name)))?;
             let at = dir.join(format!("input.{ext}"));
@@ -553,7 +553,7 @@ pub fn again(project: &Project, image: &str, id: &str) -> Result<(AiJob, AiFiles
     let mut all = read_jobs(&file);
     let new = new_id(&all);
     let dir = jobs_dir(&file).join(&new);
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     let mut files = AiFiles {
         dir: dir.clone(),
         input: None,
@@ -566,7 +566,7 @@ pub fn again(project: &Project, image: &str, id: &str) -> Result<(AiJob, AiFiles
             continue;
         }
         let to = dir.join(n);
-        std::fs::copy(e.path(), &to).map_err(|err| mosim_project::Error::io(&to, err))?;
+        std::fs::copy(e.path(), &to).map_err(|err| daichi_project::Error::io(&to, err))?;
         if n == "mask.png" {
             files.mask = Some(to);
         } else {
@@ -707,7 +707,7 @@ pub fn agent_task(
     let rel = |p: &Path| project.relative(p).unwrap_or_default();
     let dir = rel(&files.dir);
     let mut task = format!(
-        "{name} for the picture `{image}` in Mosim's picture editor.\n\n{ask}\n\n",
+        "{name} for the picture `{image}` in Daichi's picture editor.\n\n{ask}\n\n",
         name = job.tool.name(),
         ask = prompt_for(job),
     );
@@ -735,7 +735,7 @@ pub fn agent_task(
     };
     let _ = write!(
         task,
-        "\n\n{save} (PNG; real transparency where the picture has it). Mosim puts it into the picture as a new layer the moment you finish, so put nothing anywhere else. \
+        "\n\n{save} (PNG; real transparency where the picture has it). Daichi puts it into the picture as a new layer the moment you finish, so put nothing anywhere else. \
          Use your image generation with the picture as the base; don't draw with SVG or scripts, and don't resize or fix pictures with code. \
          Say in a line what you made, or what you couldn't and why."
     );
@@ -1037,7 +1037,7 @@ pub fn finish_from_files(
     }
     let mut bytes = Vec::new();
     for f in &files {
-        bytes.push(std::fs::read(f).map_err(|e| mosim_project::Error::io(f, e))?);
+        bytes.push(std::fs::read(f).map_err(|e| daichi_project::Error::io(f, e))?);
     }
     match finish(project, image, id, &bytes, usd, false) {
         Ok(s) => Ok(s),

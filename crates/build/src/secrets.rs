@@ -1,5 +1,5 @@
 //! Secrets Build reads (store credentials, a build host's token): from the OS keychain in the
-//! app (the daemon passes its keychain in), from `MOSIM_SECRET_<NAME>` environment variables in
+//! app (the daemon passes its keychain in), from `DAICHI_SECRET_<NAME>` environment variables in
 //! CI. Never from files in the project, never shown again once set.
 
 /// Where secrets come from.
@@ -8,7 +8,7 @@ pub trait Secrets: Send + Sync {
     fn get(&self, name: &str) -> Option<String>;
 }
 
-/// `MOSIM_SECRET_GOOGLE_PLAY` for `google-play`.
+/// `DAICHI_SECRET_GOOGLE_PLAY` for `google-play`.
 #[must_use]
 pub fn env_name(name: &str) -> String {
     let up: String = name
@@ -21,10 +21,10 @@ pub fn env_name(name: &str) -> String {
             }
         })
         .collect();
-    format!("MOSIM_SECRET_{up}")
+    format!("DAICHI_SECRET_{up}")
 }
 
-/// Secrets from the environment (CI runners, `mosim publish apply --yes`).
+/// Secrets from the environment (CI runners, `daichi publish apply --yes`).
 pub struct EnvSecrets;
 
 impl Secrets for EnvSecrets {

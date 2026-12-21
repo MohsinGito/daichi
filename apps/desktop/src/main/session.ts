@@ -12,7 +12,7 @@ function file(): string {
   return path.join(app.getPath("userData"), "windows.json");
 }
 
-/** The windows open when Mosim last quit, or `undefined` before the first save. */
+/** The windows open when Daichi last quit, or `undefined` before the first save. */
 export function loadWindows(): SavedWindow[] | undefined {
   try {
     const data = JSON.parse(readFileSync(file(), "utf8")) as { windows?: unknown };

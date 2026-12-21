@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mergeInstance, resolveValue, revertOps, setOverrideOps } from "../core/actorOverrides";
 import { contentFromFiles } from "../core/content";
 import type { JsonObject } from "../core/json";
-import { MosimRuntime } from "../core/runtime";
+import { DaichiRuntime } from "../core/runtime";
 
 // A small stand-in for Phaser's game objects: enough of the display list, transform and data.
 class FakeGO {
@@ -202,7 +202,7 @@ const hero = (pos: [number, number], tint?: string): JsonObject => ({
 });
 
 function setup(files: Record<string, JsonObject>) {
-  const runtime = new MosimRuntime(contentFromFiles(files), { dev: false, mode: { mode: "off" } });
+  const runtime = new DaichiRuntime(contentFromFiles(files), { dev: false, mode: { mode: "off" } });
   const scene = fakeScene();
   const assets = {
     texture: (_s: unknown, path: string) => ({ key: path }),

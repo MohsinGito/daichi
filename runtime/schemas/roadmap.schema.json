@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/roadmap.json",
-  "title": "Mosim roadmap",
-  "description": ".mosim/roadmap.json: the game's phases with their gate lines, and the order of its releases (each release is .mosim/releases/<id>/release.md).",
+  "$id": "https://daichi.dev/schema/roadmap.json",
+  "title": "Daichi roadmap",
+  "description": ".daichi/roadmap.json: the game's phases with their gate lines, and the order of its releases (each release is .daichi/releases/<id>/release.md).",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },
@@ -16,12 +16,12 @@
           "name": { "type": "string", "minLength": 1 },
           "gate": {
             "type": "array",
-            "description": "Exit lines the user signs off at the end of the phase. Each comes from the docs or the user; Mosim never invents numbers.",
+            "description": "Exit lines the user signs off at the end of the phase. Each comes from the docs or the user; Daichi never invents numbers.",
             "items": { "$ref": "#/$defs/line" }
           },
           "decision": {
             "type": "object",
-            "description": "The user's call at the gate (Mosim-owned).",
+            "description": "The user's call at the gate (Daichi-owned).",
             "required": ["choice"],
             "properties": {
               "choice": { "enum": ["go", "extend", "stop"] },
@@ -41,7 +41,7 @@
     },
     "accepted": {
       "type": "number",
-      "description": "When the user accepted the plan, in ms since the epoch (Mosim-owned)."
+      "description": "When the user accepted the plan, in ms since the epoch (Daichi-owned)."
     }
   },
   "additionalProperties": false,
@@ -53,7 +53,7 @@
         "text": { "type": "string", "minLength": 1 },
         "doneWhen": {
           "type": "string",
-          "description": "A check Mosim can run (a ref renders, a test passes); else the user ticks it."
+          "description": "A check Daichi can run (a ref renders, a test passes); else the user ticks it."
         },
         "done": { "type": "boolean" },
         "evidence": { "type": "string" }

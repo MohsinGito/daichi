@@ -2,7 +2,7 @@
 //! (developer.apple.com/help/app-store-connect/reference/in-app-event-metadata): event card
 //! 1920×1080 (16:9) and event details 1080×1920 (9:16), JPG or PNG. Google Play promotional
 //! content (support.google.com/googleplay/android-developer/answer/11222009): 1920×1080 (16:9).
-//! The in-game banner is Mosim's own choice; change it to what the game shows.
+//! The in-game banner is Daichi's own choice; change it to what the game shows.
 
 use super::{DesignTemplate, PictureFormat, at, backdrop, blank, button, pin, size, text};
 use crate::picture::{PinScale, PinSide};

@@ -1,4 +1,4 @@
-import targetSchema from "@mosim/runtime/schemas/build-target.schema.json";
+import targetSchema from "@daichi/runtime/schemas/build-target.schema.json";
 import { useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -15,7 +15,7 @@ import { AgentFilled } from "./Agents";
 import { stillAgentFilled, targetFile } from "./model";
 
 const ROOT = targetSchema as unknown as JsonSchema;
-/** Identity without the build number: Mosim writes it, the form only shows it. */
+/** Identity without the build number: Daichi writes it, the form only shows it. */
 const IDENTITY: JsonSchema = (() => {
   const { build: _build, ...properties } = targetSchema.$defs.identity.properties;
   return { ...targetSchema.$defs.identity, properties } as unknown as JsonSchema;
@@ -59,7 +59,7 @@ const SHELL: JsonSchema = {
 
 /**
  * A target's settings as forms from the target schema: identity, the platform's settings and the
- * size budget. The build number is Mosim's and isn't edited here.
+ * size budget. The build number is Daichi's and isn't edited here.
  */
 export function TargetSettings({ target }: { target: Target }) {
   const projectId = useProjectId();
@@ -136,7 +136,7 @@ export function TargetSettings({ target }: { target: Target }) {
         {settingsSchema ? (
           <Section
             title={title("Build", "/settings")}
-            description="How Mosim builds and packages the game."
+            description="How Daichi builds and packages the game."
           >
             <Card className="grid gap-4 p-4">
               {DESKTOP.has(target.platform) ? (
@@ -220,7 +220,7 @@ export function TargetSettings({ target }: { target: Target }) {
         open={deleting}
         onOpenChange={setDeleting}
         title={`Remove ${target.id}?`}
-        description="Deletes the target file. Its past builds stay in .mosim/local/build/ until you delete them."
+        description="Deletes the target file. Its past builds stay in .daichi/local/build/ until you delete them."
         footer={
           <>
             <Button variant="ghost" onClick={() => setDeleting(false)}>

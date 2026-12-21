@@ -80,7 +80,7 @@ interface DockState {
   pinned: string | null;
   seen: string | null;
   pin: (pinned: string | null, seen: string) => void;
-  /** Shows a chat over the place's own (Ask Mosim opens on it). */
+  /** Shows a chat over the place's own (Ask Daichi opens on it). */
   show: (chat: string) => void;
   /** Sessions the dock put in a chat; the records' `item` and `task` find the rest. */
   links: Record<string, { session: string; at: number }>;
@@ -224,7 +224,7 @@ export const useDock = create<DockState>()(
         })),
     }),
     {
-      name: "mosim.dock",
+      name: "daichi.dock",
       // 2: chats are sessions (the dock no longer keeps its own copy of the conversation).
       version: 2,
       migrate: () => ({ links: {}, fresh: {}, asks: [], opened: {}, attached: {} }),

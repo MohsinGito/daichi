@@ -264,7 +264,7 @@ export function previewOf(value: unknown): { summary: string; details: unknown }
   return { summary: "Ready to apply.", details: value ?? undefined };
 }
 
-/** `.mosim/content/ops/events.json` → `.mosim/content/ops/events.schema.json`. */
+/** `.daichi/content/ops/events.json` → `.daichi/content/ops/events.schema.json`. */
 export const schemaBeside = (path: string) => path.replace(/\.json$/, ".schema.json");
 
 export { isObject };

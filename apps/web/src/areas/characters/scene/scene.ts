@@ -1,3 +1,4 @@
+import type { PieceBlend } from "@/generated/PieceBlend";
 import type { Scene } from "@/generated/Scene";
 import type { SceneComment } from "@/generated/SceneComment";
 import type { SceneLook } from "@/generated/SceneLook";
@@ -7,7 +8,7 @@ import type { ScenePiece } from "@/generated/ScenePiece";
 import type { ScenePlacement } from "@/generated/ScenePlacement";
 import type { Job } from "../../shared/JobDialog";
 
-export type { Scene, SceneComment, SceneMaster, SceneOutfit, ScenePiece };
+export type { PieceBlend, Scene, SceneComment, SceneMaster, SceneOutfit, ScenePiece };
 
 /** A change to a piece or comment; a key set to `undefined` leaves the file. */
 export type Change<T> = { [K in keyof T]?: T[K] | undefined };
@@ -17,12 +18,33 @@ export function isPlaced(p: ScenePiece): p is ScenePiece & { image: string; x: n
   return p.image !== undefined && p.x !== undefined && p.y !== undefined;
 }
 
-const PLACEMENT = ["x", "y", "scale", "rotate", "flip"] as const;
+const PLACEMENT = ["x", "y", "scale", "scaleY", "shear", "rotate", "flip"] as const;
 
 function placementOf(p: ScenePiece): ScenePlacement | null {
   if (p.x === undefined || p.y === undefined) return null;
   const q: ScenePlacement = { x: p.x, y: p.y };
-  return withChange(q, { scale: p.scale, rotate: p.rotate, flip: p.flip });
+  return withChange(q, placed(p));
+}
+
+/** A placement's size, lean, turn and mirror (its centre left out). */
+function placed(p: ScenePlacement | ScenePiece | SceneLook) {
+  return {
+    scale: p.scale,
+    scaleY: p.scaleY,
+    shear: p.shear,
+    rotate: p.rotate,
+    flip: p.flip,
+  };
+}
+
+/** Where every placed piece sits on the main canvas: a new pose starts as its own copy of it. */
+export function mainPlacements(scene: Scene): Record<string, ScenePlacement> {
+  const out: Record<string, ScenePlacement> = {};
+  for (const p of scene.pieces) {
+    const at = placementOf(p);
+    if (at) out[p.name] = at;
+  }
+  return out;
 }
 
 function samePlacement(a: ScenePiece, b: ScenePiece): boolean {
@@ -42,9 +64,7 @@ export function canvasView(scene: Scene, canvas: string | null): Scene {
     ...scene,
     pieces: scene.pieces.map((p) => {
       const q = at[p.name];
-      return q
-        ? withChange(p, { x: q.x, y: q.y, scale: q.scale, rotate: q.rotate, flip: q.flip })
-        : p;
+      return q ? withChange(p, { x: q.x, y: q.y, ...placed(q) }) : p;
     }),
   };
 }
@@ -74,13 +94,7 @@ export function editOnCanvas(scene: Scene, canvas: string | null, fn: (s: Scene)
   const pieces = next.pieces.map((p) => {
     const old = main.get(p.name);
     if (!old) return p;
-    return withChange(p, {
-      x: old.x,
-      y: old.y,
-      scale: old.scale,
-      rotate: old.rotate,
-      flip: old.flip,
-    });
+    return withChange(p, { x: old.x, y: old.y, ...placed(old) });
   });
   const masters = (next.masters ?? []).map((x) =>
     x.name === m.name ? withChange(x, { pieces: Object.keys(at).length ? at : undefined }) : x,
@@ -89,20 +103,22 @@ export function editOnCanvas(scene: Scene, canvas: string | null, fn: (s: Scene)
 }
 
 /**
- * The scene as it looks in an outfit (`null`: without one): the outfit's own pieces join, and
- * pieces it redraws show its picture where it puts them. `drawn` are looks the body has from
- * drawn parts (piece → full-canvas picture) the scene doesn't hold yet; they show over the whole
- * `canvas`. Pieces of other outfits are left out.
+ * The scene as it looks in the worn outfits (none: the base look): their own pieces join, and
+ * pieces they redraw show their picture where they put them; a later outfit covers an earlier
+ * one. `drawn` are looks the body has from drawn parts (piece → full-canvas picture) the scene
+ * doesn't hold yet; they show over the whole `canvas`. Pieces of other outfits are left out.
  */
 export function outfitView(
   scene: Scene,
-  outfit: string | null,
+  worn: string[],
   drawn: Record<string, string> = {},
   canvas: [number, number] = [1024, 1024],
 ): Scene {
-  const looks = scene.outfits?.find((o) => o.name === outfit)?.looks ?? {};
-  const pieces = scene.pieces.filter((p) => !p.outfit || p.outfit === outfit);
-  if (outfit === null && pieces.length === scene.pieces.length) return scene;
+  const looks: Record<string, SceneLook | undefined> = {};
+  for (const name of worn)
+    Object.assign(looks, scene.outfits?.find((o) => o.name === name)?.looks ?? {});
+  const pieces = scene.pieces.filter((p) => !p.outfit || worn.includes(p.outfit));
+  if (worn.length === 0 && pieces.length === scene.pieces.length) return scene;
   return {
     ...scene,
     pieces: pieces.map((p) => {
@@ -117,28 +133,27 @@ export function outfitView(
         previous: undefined,
         x: l.x,
         y: l.y,
-        scale: l.scale,
-        rotate: l.rotate,
-        flip: l.flip,
+        ...placed(l),
       });
     }),
   };
 }
 
 /**
- * Runs an edit made in an outfit (`null`: without one). A piece the outfit redraws, or that
- * gets a new picture or place while it is worn, keeps that in the outfit's look (the base stays
- * as it was); new pieces belong to the outfit; order, hiding and locking change for every
- * outfit. Pieces the view left out keep their place after the piece before them.
+ * Runs an edit made in the worn outfits (none: the base look). Edits go to the last worn outfit,
+ * the one on top: a piece it redraws, or that gets a new picture or place while it is worn, keeps
+ * that in its look (the base stays as it was); new pieces belong to it; order, hiding and locking
+ * change for every outfit. Pieces the view left out keep their place after the piece before them.
  */
 export function editInOutfit(
   scene: Scene,
-  outfit: string | null,
+  worn: string[],
   fn: (s: Scene) => Scene,
   drawn: Record<string, string> = {},
   canvas: [number, number] = [1024, 1024],
 ): Scene {
-  const view = outfitView(scene, outfit, drawn, canvas);
+  const outfit = worn.at(-1) ?? null;
+  const view = outfitView(scene, worn, drawn, canvas);
   const next = fn(view);
   if (next === view) return scene;
   if (view === scene) return next;
@@ -153,19 +168,14 @@ export function editInOutfit(
     const before = shown.get(p.name);
     if (outfit === null || old.outfit || !before) return p;
     if (isPlaced(p) && (p.image !== before.image || !samePlacement(p, before) || looks[p.name])) {
-      looks[p.name] = withChange<SceneLook>(
-        { image: p.image, x: p.x, y: p.y },
-        { scale: p.scale, rotate: p.rotate, flip: p.flip },
-      );
+      looks[p.name] = withChange<SceneLook>({ image: p.image, x: p.x, y: p.y }, placed(p));
     }
     return withChange(p, {
       image: old.image,
       previous: old.previous,
       x: old.x,
       y: old.y,
-      scale: old.scale,
-      rotate: old.rotate,
-      flip: old.flip,
+      ...placed(old),
     });
   });
   const out = [...pieces];
@@ -190,17 +200,27 @@ export function editInOutfit(
   return withChange({ ...next, pieces: out }, { outfits });
 }
 
-/** A piece's box on the canvas from its picture's size: centre, size and turn. */
+/** A piece's box on the canvas from its picture's size: centre, size, lean and turn. */
 export function pieceRect(p: ScenePiece, natural: [number, number]) {
   const s = p.scale ?? 1;
   return {
     x: p.x ?? 0,
     y: p.y ?? 0,
     w: natural[0] * s,
-    h: natural[1] * s,
+    h: natural[1] * (p.scaleY ?? s),
     rotate: p.rotate ?? 0,
     flip: p.flip ?? false,
+    shear: p.shear ?? 0,
   };
+}
+
+/** How far a lean moves a point across per pixel down. */
+const leanOf = (deg: number | undefined) => Math.tan(((deg ?? 0) * Math.PI) / 180);
+
+/** A placed picture's CSS transform about its centre, on a box `pieceRect` sized: leaned, turned
+ * and mirrored (the game's order). */
+export function pieceTransform(p: ScenePiece, rotate = p.rotate ?? 0): string {
+  return `rotate(${rotate}deg)${p.shear ? ` skewX(${p.shear}deg)` : ""}${p.flip ? " scaleX(-1)" : ""}`;
 }
 
 /** Where canvas point (`px`, `py`) falls in a turned box (0..1 inside, beyond outside). */
@@ -212,8 +232,8 @@ export function localPoint(
   const a = (-r.rotate * Math.PI) / 180;
   const dx = px - r.x;
   const dy = py - r.y;
-  let lx = dx * Math.cos(a) - dy * Math.sin(a);
   const ly = dx * Math.sin(a) + dy * Math.cos(a);
+  let lx = dx * Math.cos(a) - dy * Math.sin(a) - leanOf(r.shear) * ly;
   if (r.flip) lx = -lx;
   return { u: lx / r.w + 0.5, v: ly / r.h + 0.5 };
 }
@@ -228,10 +248,15 @@ export function inRect(
   return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? { u, v } : null;
 }
 
-/** The canvas offset of a point `lx`, `ly` canvas pixels from a box's centre, before its flip and turn. */
-export function boxOffset(r: { rotate: number; flip: boolean }, lx: number, ly: number): Pt {
+/** The canvas offset of a point `lx`, `ly` canvas pixels from a box's centre, before its flip,
+ * lean and turn. */
+export function boxOffset(
+  r: { rotate: number; flip: boolean; shear?: number | undefined },
+  lx: number,
+  ly: number,
+): Pt {
   const a = (r.rotate * Math.PI) / 180;
-  const x = r.flip ? -lx : lx;
+  const x = (r.flip ? -lx : lx) + leanOf(r.shear) * ly;
   return [x * Math.cos(a) - ly * Math.sin(a), x * Math.sin(a) + ly * Math.cos(a)];
 }
 
@@ -297,6 +322,57 @@ export function duplicatePieces(
     pieces.push(withChange({ ...p, name }, { joint: p.joint ?? joint(p.name) }));
   }
   return { scene: { ...scene, pieces }, added };
+}
+
+/** How a layer mixes with what's under it, as the Blend list shows it (normal is no field). */
+export const BLENDS: { value: PieceBlend | "normal"; label: string; css: string }[] = [
+  { value: "normal", label: "Normal", css: "normal" },
+  { value: "additive", label: "Add", css: "plus-lighter" },
+  { value: "multiply", label: "Multiply", css: "multiply" },
+  { value: "screen", label: "Screen", css: "screen" },
+];
+
+/** The names pasted layers get: their own when free, else `<name>_copy` (then `_copy_2`…). */
+export function pasteNames(clip: ScenePiece[], taken: string[]): string[] {
+  const used = [...taken];
+  return clip.map((p) => {
+    const name = used.includes(p.name) ? partName(`${p.name}_copy`, used) : p.name;
+    used.push(name);
+    return name;
+  });
+}
+
+/**
+ * Pasted layers in front of everything: named by `pasteNames`, keeping a joint only when this
+ * body has it (else they move with the root) and an outfit only when this scene has it. `images`
+ * are the pictures copied into this character (by layer, in order), where they came from another.
+ */
+export function pastePieces(
+  scene: Scene,
+  clip: ScenePiece[],
+  names: string[],
+  joints: string[],
+  images: (string | undefined)[] = [],
+): Scene {
+  const outfits = (scene.outfits ?? []).map((o) => o.name);
+  const added = clip.map((p, i) =>
+    withChange(
+      { ...p, name: names[i] ?? p.name },
+      {
+        image: images[i] ?? p.image,
+        previous: undefined,
+        joint: p.joint && joints.includes(p.joint) ? p.joint : undefined,
+        outfit: p.outfit && outfits.includes(p.outfit) ? p.outfit : undefined,
+      },
+    ),
+  );
+  return { ...scene, pieces: [...scene.pieces, ...added] };
+}
+
+/** The pieces' blend when every one has the same, else `"mixed"`. */
+export function blendOf(pieces: ScenePiece[]): PieceBlend | "normal" | "mixed" {
+  const first = pieces[0]?.blend ?? "normal";
+  return pieces.every((p) => (p.blend ?? "normal") === first) ? first : "mixed";
 }
 
 /**
@@ -386,7 +462,7 @@ export function sceneJob(
     section: "animation",
     job: "scene",
     targets: [`character:${id}`],
-    attachments: [`.mosim/characters/${id}/scene.json`],
+    attachments: [`.daichi/characters/${id}/scene.json`],
   };
   if (!scene || scene.pieces.length === 0) {
     return {
@@ -411,23 +487,11 @@ export function sceneJob(
   const what =
     pieces.length > 0 && lines.length === 0
       ? `Redraw ${pieces.map((p) => `\`${p}\``).join(", ")} in \`${id}\`'s scene${outfit ? ` as the \`${outfit}\` outfit wears it (its look in \`outfits\`; the base stays)` : ""}.`
-      : `Fix what I marked in \`${id}\`'s scene (\`mosim anim scene ${id}\`), then mark each comment done with what changed:`;
+      : `Fix what I marked in \`${id}\`'s scene (\`daichi anim scene ${id}\`), then mark each comment done with what changed:`;
   return {
     ...base,
     title: pieces.length === 1 ? `Redraw ${pieces[0]}` : `Fix ${id}'s scene`,
     task: [what, ...lines].join("\n"),
-  };
-}
-
-/** Asks the agent for another master to animate from, with its own canvas in the Scene tab. */
-export function masterJob(id: string, what: string): Job {
-  return {
-    section: "animation",
-    job: "scene",
-    title: `New master for ${id}`,
-    targets: [`character:${id}`],
-    attachments: [`.mosim/characters/${id}/scene.json`],
-    task: `Make another master for character \`${id}\`: ${what.trim() || "a pose or angle its moves need"}. Draw it in the main master's style, add it with \`mosim anim master ${id} add <name> <file> --note "…"\`, then arrange the scene's pieces over it (its \`pieces\` in \`scene.json\`) so I can see that pose in the Scene tab.`,
   };
 }
 

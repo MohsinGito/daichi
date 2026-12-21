@@ -90,7 +90,7 @@ function Figure({ value, label }: { value: ReactNode; label: string }) {
   );
 }
 
-/** Shows a release's plan session in Ask Mosim, in the release's chat (a reply there continues it). */
+/** Shows a release's plan session in Ask Daichi, in the release's chat (a reply there continues it). */
 export function showPlanner(project: string, release: string, record: SessionRecord) {
   showInDock(project, releaseRef(release), record);
 }
@@ -124,7 +124,7 @@ export function StepButton({
   const show = (l: (typeof live)[number]) => {
     if (projectId) showInDock(projectId, `task:${l.task.id}`, l.session);
   };
-  // After Build or Run, the first session it starts or resumes opens in Ask Mosim.
+  // After Build or Run, the first session it starts or resumes opens in Ask Daichi.
   const [watching, setWatching] = useState(false);
   const first = live[0];
   useEffect(() => {

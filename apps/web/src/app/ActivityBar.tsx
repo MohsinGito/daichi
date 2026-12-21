@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDock } from "@/dock/store";
 import { Resizable, Tooltip } from "@/kit";
-import { ChevronDown, ChevronRight, type IconType } from "@/kit/icons";
+import { ChevronDown, ChevronRight, type IconType, Plus } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useNewAreas } from "@/news";
 import { type AreaId, useApp } from "@/stores/app";
@@ -9,14 +9,14 @@ import { tabShown, usePreferences } from "@/stores/preferences";
 import { type AreaDef, preloadArea, shownAreas } from "./areas";
 import { useGameTabs } from "./gameTabs";
 
-/** Mosim's fixed sections of the rail. `top` has no label. The game's own tabs follow them. */
+/** Daichi's fixed sections of the rail. `top` has no label. The game's own tabs follow them. */
 const GROUPS: { id: AreaDef["group"]; label?: string }[] = [
   { id: "top" },
   { id: "plan", label: "Plan" },
   { id: "make", label: "Make" },
 ];
 
-const COLLAPSED_KEY = "mosim.rail.collapsed";
+const COLLAPSED_KEY = "daichi.rail.collapsed";
 
 /** Which rail sections the user folded, kept across launches. */
 function useCollapsed() {
@@ -129,8 +129,8 @@ function GroupHeader({
 }
 
 /**
- * The labelled rail on the left: Mosim's fixed tools (Play, Code, Build, then Plan and Make), then
- * the game's own tabs under the headings its `.mosim/tabs.json` gives them (one "Grow" heading
+ * The labelled rail on the left: Daichi's fixed tools (Play, Code, Build, then Plan and Make), then
+ * the game's own tabs under the headings its `.daichi/tabs.json` gives them (one "Grow" heading
  * until it says otherwise). Agents and Settings (`system`) live in the header's right end. Sections fold.
  */
 export function ActivityBar({
@@ -213,6 +213,18 @@ export function ActivityBar({
     })),
   ].filter((g) => g.entries.length > 0);
 
+  // Last on the rail: opens Settings · Tabs, where the user turns tabs on or makes a new one.
+  const addTab = (
+    <RailItem
+      icon={Plus}
+      label="Add tab"
+      active={false}
+      iconOnly={iconsOnly}
+      onClick={() => navigate("settings", ["tabs"])}
+      onPreload={() => preloadArea("settings")}
+    />
+  );
+
   // Folded to icons (the logo toggles it): every entry, a thin line between sections.
   if (iconsOnly) {
     return (
@@ -226,6 +238,8 @@ export function ActivityBar({
             {g.entries}
           </section>
         ))}
+        <span className="mx-2 my-2 h-px bg-line" />
+        {addTab}
       </nav>
     );
   }
@@ -259,6 +273,7 @@ export function ActivityBar({
           </section>
         );
       })}
+      <div className="mt-3 grid">{addTab}</div>
     </Resizable>
   );
 }

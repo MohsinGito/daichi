@@ -19,7 +19,7 @@ export function releaseAsk(release: Release, open?: Selection | null): GameAsk {
     job: "plan",
     targets: [],
     attachments: card?.file ? [card.file] : [],
-    note: `Where: Releases › ${where} (\`${release.path}\`, tasks in \`.mosim/releases/${release.id}/tasks/\`).${card ? ` Open: ${card.line}` : ""}`,
+    note: `Where: Releases › ${where} (\`${release.path}\`, tasks in \`.daichi/releases/${release.id}/tasks/\`).${card ? ` Open: ${card.line}` : ""}`,
   };
 }
 

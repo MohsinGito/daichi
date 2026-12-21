@@ -29,7 +29,7 @@ import {
 } from "@/kit";
 import { Copy, FolderOpen, ScrollText } from "@/kit/icons";
 import { ago, cn, plural } from "@/lib/utils";
-import { AskMosimLink } from "./Agents";
+import { AskDaichiLink } from "./Agents";
 import { buildDir, buildTone, buildWord, bytes, delta, duration, share } from "./model";
 
 /** A target's builds, newest first, and the selected one's report (or the live log). */
@@ -50,9 +50,9 @@ export function Builds({
 
   if (builds.length === 0 && !running) {
     return (
-      <EmptyState art="spark" title="No builds yet" className="flex-1">
+      <EmptyState title="No builds yet" className="flex-1">
         {ts.readyOk
-          ? "Press Build: Mosim runs the game's build, packages it, measures every file and checks the size budget."
+          ? "Press Build: Daichi runs the game's build, packages it, measures every file and checks the size budget."
           : "Fix what the Ready card says, then press Build."}
       </EmptyState>
     );
@@ -189,12 +189,12 @@ function BuildDetail({ summary }: { summary: BuildRecord }) {
             {record.commit ? ` · ${record.commit}` : ""} · by {record.by}
           </span>
           <span className="ml-auto flex gap-1.5">
-            {record.status === "failed" ? <AskMosimLink label="Fix build" /> : null}
-            {artifact && window.mosim ? (
+            {record.status === "failed" ? <AskDaichiLink label="Fix build" /> : null}
+            {artifact && window.daichi ? (
               <Button
                 size="sm"
                 icon={FolderOpen}
-                onClick={() => void window.mosim?.reveal(artifact)}
+                onClick={() => void window.daichi?.reveal(artifact)}
               >
                 Reveal
               </Button>

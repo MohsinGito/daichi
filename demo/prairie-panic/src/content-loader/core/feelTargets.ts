@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * Feel `target` names (doc 03): `at` (whatever code passed), `camera`, `screen`, or a node name
  * inside `at`. A name that isn't there makes the layer play on `at` instead, which hides the

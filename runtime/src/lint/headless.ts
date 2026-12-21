@@ -1,7 +1,7 @@
 /**
  * Layout lint with no engine and no DOM (doc 04): every layout × state × device through the same
- * `computeLayout` + `lintLayout` the game and the editor run, so Mosim's lint agrees with them.
- * Text is measured with the glyph estimate. Mosim's core runs this bundled (`main.ts`, built by
+ * `computeLayout` + `lintLayout` the game and the editor run, so Daichi's lint agrees with them.
+ * Text is measured with the glyph estimate. Daichi's core runs this bundled (`main.ts`, built by
  * `scripts/build-lint.ts`) under node and merges the issues into its own lint.
  */
 import type { Design } from "../core/content";

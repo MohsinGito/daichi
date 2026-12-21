@@ -275,7 +275,7 @@ export const MOCKUP_CSP =
 
 /**
  * An HTML mockup as the `srcdoc` of a sandboxed frame. The CSP goes first, before anything in the
- * file, so it covers every script and load the file has. `tail` (Mosim's own script) goes at the
+ * file, so it covers every script and load the file has. `tail` (Daichi's own script) goes at the
  * very end, after everything the file has.
  */
 export function mockupDoc(html: string, tail = ""): string {

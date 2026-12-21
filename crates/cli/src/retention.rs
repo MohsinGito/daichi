@@ -1,9 +1,9 @@
-//! `mosim sim`, `mosim leaks` and `mosim players list` (doc 22): retention in a few lines. Mosim
+//! `daichi sim`, `daichi leaks` and `daichi players list` (doc 22): retention in a few lines. Daichi
 //! runs the simulation itself after every session; these are for when a task is about retention.
 
 use anyhow::Result;
 use clap::Subcommand;
-use mosim_engine::retention;
+use daichi_engine::retention;
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 

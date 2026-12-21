@@ -1,5 +1,5 @@
 //! Free checks (plan doc 02, part 5): gate, schema, refs and UI lint, run with 0 tokens on
-//! demand (`mosim check`, the Checks panel). They report; nothing blocks on them.
+//! demand (`daichi check`, the Checks panel). They report; nothing blocks on them.
 
 use std::fmt::Write as _;
 
@@ -16,8 +16,8 @@ pub mod schema;
 
 use std::time::Instant;
 
-use mosim_index::Index;
-use mosim_project::Project;
+use daichi_index::Index;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -171,7 +171,7 @@ pub fn run_schema(project: &Project) -> CheckReport {
 }
 
 /// Refs check: references with no definition, layouts with no states, calls whose id is built at
-/// run time, what code makes outside Mosim (see [`outside`]) and what the running game reported
+/// run time, what code makes outside Daichi (see [`outside`]) and what the running game reported
 /// (see [`game`]).
 pub fn run_refs(index: &Index, project: &Project) -> crate::Result<CheckReport> {
     let started = Instant::now();
@@ -220,12 +220,12 @@ pub fn run_refs(index: &Index, project: &Project) -> crate::Result<CheckReport> 
     }
     for dynamic in &report.dynamic {
         // A pattern with literal parts that reaches nothing can't play anything; a bare `*`
-        // is only something Mosim can't follow (the runtime still reports what's missing).
+        // is only something Daichi can't follow (the runtime still reports what's missing).
         let (severity, message) = if dynamic.pattern == "*" {
             (
                 Severity::Info,
                 format!(
-                    "the {} id is a variable here, so Mosim can't tell which one plays",
+                    "the {} id is a variable here, so Daichi can't tell which one plays",
                     dynamic.kind
                 ),
             )

@@ -6,7 +6,7 @@
 
 import { TINT_SUFFIX } from "./body";
 import type { Pt } from "./geom";
-import { type CurveKey, type CurveSet, hexColor, keyValue, sortKeys } from "./keys";
+import { atFrame, type CurveKey, type CurveSet, hexColor, keyValue, sortKeys } from "./keys";
 import {
   CH,
   CHANNELS,
@@ -78,6 +78,8 @@ export interface Beat {
   signal?: string;
   flash?: string;
   camera?: number;
+  /** A number or text the game reads with the beat (a hit's damage, a line to say). */
+  data?: number | string;
 }
 
 export interface Feel {
@@ -108,6 +110,11 @@ export type ColorKey =
 
 /** A look key: the look a piece shows from this frame on, or null to hide it. */
 export type LookKey = [number, string | null];
+/**
+ * A bend key: `[frame, offsets]`, how far each point of the piece's mesh moves at that frame
+ * (x, y per vertex, canvas px, y down, from where the body puts it). Linear to the next key.
+ */
+export type DeformKey = [number, number[]];
 
 /** Whether a colour key holds until the next. */
 export function colorHeld(k: ColorKey): boolean {
@@ -168,6 +175,8 @@ export interface MoveFile {
    * the value (0 lets go, 1 copies, -1 mirrors a turn).
    */
   follows?: Record<string, CurveKey[]>;
+  /** Piece → bend keys: its picture bent inside this move (the piece needs a mesh). */
+  deforms?: Record<string, DeformKey[]>;
   beats?: Beat[];
   notes?: string;
 }
@@ -615,13 +624,26 @@ export function bakeMove(poser: Poser, move: MoveFile, options: BakeOptions = {}
       parts: { offsets: number[]; keys: CurveKey[] }[];
     }
   >();
-  for (const [name, list] of Object.entries(move.shapes ?? {})) {
-    const shape = poser.built.shapes.get(name);
-    if (!shape || !list?.length) continue;
+  const addShape = (
+    shape: { piece: number; outfit: string; look: string; offsets: number[] },
+    keys: CurveKey[],
+  ) => {
     const id = `${shape.outfit}|${shape.piece}|${shape.look}`;
     const set = shapeSets.get(id) ?? { ...shape, parts: [] };
-    set.parts.push({ offsets: shape.offsets, keys: timed(list) });
+    set.parts.push({ offsets: shape.offsets, keys });
     shapeSets.set(id, set);
+  };
+  for (const [name, list] of Object.entries(move.shapes ?? {})) {
+    const shape = poser.built.shapes.get(name);
+    if (shape && list?.length) addShape(shape, timed(list));
+  }
+  // Bend keys: each key's offsets at full weight on its own frame, fading linearly to the keys
+  // either side (held before the first and after the last).
+  for (const [name, list] of Object.entries(move.deforms ?? {})) {
+    list?.forEach(([, offsets], i) => {
+      const shape = poser.built.bend(name, offsets);
+      if (shape) addShape(shape, timed(list.map(([f], k): CurveKey => [f, k === i ? 1 : 0])));
+    });
   }
   for (const set of shapeSets.values()) {
     const n = Math.max(...set.parts.map((p) => p.offsets.length));
@@ -692,7 +714,12 @@ export function bakeMove(poser: Poser, move: MoveFile, options: BakeOptions = {}
                 ? "flash"
                 : "camera";
       const value = b.moment ?? b.signal ?? b.sound ?? b.fx ?? b.flash ?? String(b.camera ?? "");
-      return { t: timeOfFrame(b.at, move, timing) / fps, name: kind, string: value };
+      return {
+        t: timeOfFrame(b.at, move, timing) / fps,
+        name: kind,
+        string: value,
+        ...(b.data !== undefined ? { data: b.data } : {}),
+      };
     })
     .sort((a, b) => a.t - b.t);
 
@@ -906,8 +933,9 @@ function orderKeys(
 }
 
 /**
- * Moves pose `index` to frame `at`. Fine curve keys, colour and draw-order keys and beats in the
- * gaps on either side stretch with it, so they stay where they were relative to the poses.
+ * Moves pose `index` to frame `at`. Fine curve keys, colour, draw-order, shape, path, follow and
+ * bend keys and beats in the gaps on either side stretch with it, so they stay where they were
+ * relative to the poses.
  */
 export function retimePose(move: MoveFile, index: number, at: number): MoveFile {
   const pose = move.poses[index];
@@ -963,8 +991,120 @@ export function retimePose(move: MoveFile, index: number, at: number): MoveFile 
       ]),
     );
   }
+  for (const field of ["shapes", "paths", "follows"] as const) {
+    const set = move[field];
+    if (set) {
+      out[field] = Object.fromEntries(
+        Object.entries(set).map(([n, keys]) => [n, keys.map((k) => atFrame(k, r(k[0])))]),
+      );
+    }
+  }
+  if (move.deforms) {
+    out.deforms = Object.fromEntries(
+      Object.entries(move.deforms).map(([n, keys]) => [
+        n,
+        keys.map(([f, offsets]): DeformKey => [r(f), offsets]),
+      ]),
+    );
+  }
   if (move.order) out.order = move.order.map((k) => ({ ...k, at: r(k.at) }));
   if (move.beats) out.beats = move.beats.map((b) => ({ ...b, at: Math.round(map(b.at)) }));
+  return out;
+}
+
+/**
+ * A loop with every key slid `by` frames: poses, fine curves and layers, colour, look, order,
+ * shape, path, follow and bend keys and beats. Keys pushed off one end come round to the other,
+ * so the loop plays the same, only starting at another point (a second walker out of step).
+ * Where two keys of one track land on the same frame (a key on the last frame and one on the
+ * first), the first is kept.
+ */
+export function shiftLoop(move: MoveFile, by: number): MoveFile {
+  const L = move.length;
+  if (!by || L <= 0) return move;
+  const w = (f: number) => {
+    const t = (((f + by) % L) + L) % L;
+    return Math.round(t * 100) / 100;
+  };
+  /** Each item at its wrapped frame, the first one kept per frame, in frame order. */
+  const wrap = <T>(items: T[], at: (x: T) => number, set: (x: T, f: number) => T): T[] => {
+    const seen = new Set<number>();
+    const out: T[] = [];
+    for (const x of items) {
+      const f = w(at(x));
+      if (seen.has(f)) continue;
+      seen.add(f);
+      out.push(set(x, f));
+    }
+    return out.sort((a, b) => at(a) - at(b));
+  };
+  const curveSet = (set: CurveSet): CurveSet =>
+    Object.fromEntries(
+      Object.entries(set).map(([joint, chans]) => [
+        joint,
+        Object.fromEntries(
+          Object.entries(chans).map(([ch, keys]) => [
+            ch,
+            wrap(
+              keys ?? [],
+              (k) => k[0],
+              (k, f) => atFrame(k, f),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  const each = <K>(rec: Record<string, K[]>, at: (k: K) => number, set: (k: K, f: number) => K) =>
+    Object.fromEntries(Object.entries(rec).map(([n, keys]) => [n, wrap(keys, at, set)]));
+  const out: MoveFile = {
+    ...move,
+    poses: wrap(
+      move.poses,
+      (p) => p.at,
+      (p, at) => ({ ...p, at }),
+    ),
+  };
+  if (move.curves) out.curves = curveSet(move.curves);
+  if (move.layers) out.layers = move.layers.map((l) => ({ ...l, curves: curveSet(l.curves) }));
+  if (move.colors)
+    out.colors = each(
+      move.colors,
+      (k) => k[0],
+      (k, f) => colorKey(f, k[1], colorDark(k), colorHeld(k)),
+    );
+  if (move.looks)
+    out.looks = each(
+      move.looks,
+      (k) => k[0],
+      (k, f): LookKey => [f, k[1]],
+    );
+  for (const field of ["shapes", "paths", "follows"] as const) {
+    const set = move[field];
+    if (set)
+      out[field] = each(
+        set,
+        (k) => k[0],
+        (k, f) => atFrame(k, f),
+      );
+  }
+  if (move.deforms)
+    out.deforms = each(
+      move.deforms,
+      (k) => k[0],
+      (k, f): DeformKey => [f, k[1]],
+    );
+  if (move.order)
+    out.order = wrap(
+      move.order,
+      (k) => k.at,
+      (k, at) => ({ ...k, at }),
+    );
+  if (move.beats)
+    out.beats = wrap(
+      move.beats,
+      (b) => b.at,
+      (b, at) => ({ ...b, at: Math.round(at) }),
+    );
   return out;
 }
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/assets.json",
-  "title": "Mosim asset aliases",
-  "description": "mosim/assets.json (optional): logical asset names mapped to files, for games that load assets by alias. Paths are relative to the project root.",
+  "$id": "https://daichi.dev/schema/assets.json",
+  "title": "Daichi asset aliases",
+  "description": "daichi/assets.json (optional): logical asset names mapped to files, for games that load assets by alias. Paths are relative to the project root.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" }

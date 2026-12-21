@@ -1,10 +1,10 @@
-//! `mosim ops` (check and try a section's adapter functions) and `mosim section new` (doc 09).
+//! `daichi ops` (check and try a section's adapter functions) and `daichi section new` (doc 09).
 //! Agents use these; there is deliberately no command that applies an action.
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
-use mosim_engine::run;
-use mosim_engine::sections::Registry;
+use daichi_engine::run;
+use daichi_engine::sections::Registry;
 
 use crate::agent::{ProjectArgs, open_project};
 
@@ -28,7 +28,7 @@ pub enum OpsCommand {
 #[derive(Debug, Subcommand)]
 pub enum SectionCommand {
     /// Create a game-defined section: section.json, an empty view, a skill stub, a schema
-    /// folder and an adapter stub. It shows under Run in Mosim.
+    /// folder and an adapter stub. It shows under Run in Daichi.
     New {
         id: String,
         /// Display name (default: from the id).
@@ -88,17 +88,17 @@ pub fn cmd_section(args: &ProjectArgs, command: SectionCommand) -> Result<bool> 
             for file in &written {
                 println!("wrote {file}");
             }
-            let report = mosim_engine::install::install(
+            let report = daichi_engine::install::install(
                 &project,
                 &Registry::load(&project),
-                mosim_engine::install::InstallOptions::default(),
+                daichi_engine::install::InstallOptions::default(),
             )?;
             for skill in &report.skills {
                 println!("installed {skill}");
             }
             println!(
-                "Next: add widgets to .mosim/sections/{id}/views/main.json and functions to its \
-                 adapter, then `mosim ops check {id}`."
+                "Next: add widgets to .daichi/sections/{id}/views/main.json and functions to its \
+                 adapter, then `daichi ops check {id}`."
             );
             Ok(true)
         }

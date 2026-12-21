@@ -1,7 +1,7 @@
 # audit <move> [--frames 30,90] [--box name=x0,y0,x1,y1 …]: 1:1 close-ups that FOLLOW the part. For every box the
 # crop is found again in each frame by template matching against the rest picture, so what you compare is the joint
 # itself, not the part sliding out of a fixed box. Rows: rest | frame a | frame b. Reads rig/film/<move>/ (from
-# `mosim rig film`). Boxes: `--box`, else plan "audit" boxes, else ~300 px tiles over the whole character.
+# `daichi rig film`). Boxes: `--box`, else plan "audit" boxes, else ~300 px tiles over the whole character.
 # Small contact sheets hide seams, double lines and cut edges; these don't.
 import json
 import os
@@ -15,7 +15,7 @@ import common as C
 
 def main(args):
     if not args:
-        C.die('usage: mosim rig audit <char> <move> [--frames a,b] [--box name=x0,y0,x1,y1]')
+        C.die('usage: daichi rig audit <char> <move> [--frames a,b] [--box name=x0,y0,x1,y1]')
     move = args[0]
     frames, boxes = None, {}
     it = iter(args[1:])
@@ -28,7 +28,7 @@ def main(args):
     plan = C.load_plan(required=False)
     fdir = C.path('film', move)
     if not os.path.isdir(fdir):
-        C.die(f'no frames in rig/film/{move}: run `mosim rig film <char> {move}` first')
+        C.die(f'no frames in rig/film/{move}: run `daichi rig film <char> {move}` first')
     files = sorted(f for f in os.listdir(fdir) if f.startswith('f') and f.endswith('.png'))
     if not files:
         C.die(f'rig/film/{move} is empty')

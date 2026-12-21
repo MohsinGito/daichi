@@ -136,8 +136,8 @@ function verdict(o: ExportOutput): { tone: "ok" | "warn"; text: string } {
 function JobRow({ job, project, root }: { job: ExportJob; project: string; root?: string }) {
   const running = job.state === "rendering" || job.state === "waiting" || job.state === "saving";
   const reveal =
-    root && window.mosim?.reveal
-      ? () => void window.mosim?.reveal(`${root}/${job.path}`)
+    root && window.daichi?.reveal
+      ? () => void window.daichi?.reveal(`${root}/${job.path}`)
       : undefined;
   const failedChecks = job.checks.filter((c) => !c.ok);
   let status: React.ReactNode;
@@ -332,9 +332,7 @@ export function ExportView({
     return (
       <>
         {headBar}
-        <EmptyState art="film" title="Export can't open">
-          {failed}
-        </EmptyState>
+        <EmptyState title="Export can't open">{failed}</EmptyState>
       </>
     );
   }
@@ -424,7 +422,7 @@ export function ExportView({
               })}
             </div>
           ) : (
-            <EmptyState art="film" title="Pick where it's going">
+            <EmptyState title="Pick where it's going">
               Tick a store, a site or a file on the left.
             </EmptyState>
           )}

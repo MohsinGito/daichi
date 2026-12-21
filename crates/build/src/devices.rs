@@ -105,6 +105,44 @@ pub enum DeviceAction {
     Disconnect,
 }
 
+/// A touch on a device's screen, in the pixels of its screenshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Input {
+    Tap {
+        x: u32,
+        y: u32,
+    },
+    /// From one point to another over `ms` (a drag, a scroll).
+    Swipe {
+        from: (u32, u32),
+        to: (u32, u32),
+        ms: u32,
+    },
+    /// Text into the focused field.
+    Text(String),
+}
+
+/// Stops a recording the way it stops when you press Ctrl+C, so it finishes its file; after
+/// `grace` it is killed.
+pub fn interrupt(child: &mut std::process::Child, grace: std::time::Duration) {
+    if matches!(child.try_wait(), Ok(Some(_))) {
+        return;
+    }
+    #[cfg(unix)]
+    let _ = std::process::Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status();
+    let until = std::time::Instant::now() + grace;
+    while std::time::Instant::now() < until {
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// What an action needs.
 pub struct ActionCtx<'a> {
     pub device: &'a Device,
@@ -175,7 +213,7 @@ impl LogLevel {
     }
 }
 
-/// One frame of a stack trace, mapped to the game's source when Mosim could.
+/// One frame of a stack trace, mapped to the game's source when Daichi could.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct LogFrame {
@@ -354,9 +392,9 @@ pub fn all() -> Vec<Device> {
         .collect()
 }
 
-/// `.mosim/studio/device-captures/`: where shots and recordings land, as Studio media.
+/// `.daichi/studio/device-captures/`: where shots and recordings land, as Studio media.
 #[must_use]
-pub fn media_dir(project: &mosim_project::Project) -> PathBuf {
+pub fn media_dir(project: &daichi_project::Project) -> PathBuf {
     project.meta_dir().join("studio").join("device-captures")
 }
 
@@ -399,10 +437,10 @@ pub fn random(len: usize, alphabet: &[u8]) -> String {
         .collect()
 }
 
-/// The token a device build's live link connects with (`.mosim/local/device-link.token`): it
+/// The token a device build's live link connects with (`.daichi/local/device-link.token`): it
 /// opens `/link` for this project only, never the rest of the API.
 #[must_use]
-pub fn link_token(project: &mosim_project::Project) -> String {
+pub fn link_token(project: &daichi_project::Project) -> String {
     let path = project.local_dir().join("device-link.token");
     if let Ok(t) = std::fs::read_to_string(&path) {
         let t = t.trim();

@@ -4,10 +4,16 @@
   "about": "A squashy body with a face (slimes, jellies, ghosts). Moves are squash, stretch and lean.",
   "unit": 100,
   "joints": [
-    { "name": "root", "at": [0, 0] },
-    { "name": "hip", "parent": "root", "at": [0, 0.02] },
-    { "name": "chest", "parent": "hip", "at": [0, 0.5], "tip": [0, 1] },
-    { "name": "head", "parent": "chest", "at": [0.06, 0.55], "tip": [0.06, 0.8] }
+    { "name": "root", "color": "#c4bccf", "at": [0, 0] },
+    { "name": "hip", "color": "#c4bccf", "parent": "root", "at": [0, 0.02] },
+    { "name": "chest", "color": "#c4bccf", "parent": "hip", "at": [0, 0.5], "tip": [0, 1] },
+    {
+      "name": "head",
+      "color": "#f2c94c",
+      "parent": "chest",
+      "at": [0.06, 0.55],
+      "tip": [0.06, 0.8]
+    }
   ],
   "handles": [
     { "name": "hip", "joint": "hip", "body": true },

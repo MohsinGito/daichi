@@ -14,12 +14,12 @@ import common as C
 
 def load(src):
     if not os.path.exists(src):
-        # A demo id: `~/.mosim/demos/<id>/` or, inside a game's folder, `~/.mosim/demos/<game>/<id>/`.
-        root = os.path.expanduser('~/.mosim/demos')
+        # A demo id: `~/.daichi/demos/<id>/` or, inside a game's folder, `~/.daichi/demos/<game>/<id>/`.
+        root = os.path.expanduser('~/.daichi/demos')
         dirs = [os.path.join(root, src)] + sorted(glob.glob(os.path.join(glob.escape(root), '*', glob.escape(src))))
         found = [os.path.join(d, f) for d in dirs for f in ('rig.json.gz', 'rig.json') if os.path.isfile(os.path.join(d, f))]
         if not found:
-            C.die(f'no rig at {src} or in ~/.mosim/demos/')
+            C.die(f'no rig at {src} or in ~/.daichi/demos/')
         src = found[0]
     op = gzip.open if src.endswith('.gz') else open
     with op(src, 'rt') as f:
@@ -28,7 +28,7 @@ def load(src):
 
 def main(args):
     if not args:
-        C.die('usage: mosim rig inventory <rig.json[.gz] | demo id> [move]')
+        C.die('usage: daichi rig inventory <rig.json[.gz] | demo id> [move]')
     d = load(args[0])
     anims = d.get('animations', {})
     if len(args) < 2 or args[1] not in anims:

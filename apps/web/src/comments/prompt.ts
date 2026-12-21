@@ -1,6 +1,6 @@
 /**
- * A comment's tag at the agent CLI's prompt (doc 32): `[Comment 3]` (a reference: `[Ref 3]`), typed by Mosim, read back
- * from the terminal's screen to keep Mosim's list and the prompt the same.
+ * A comment's tag at the agent CLI's prompt (doc 32): `[Comment 3]` (a reference: `[Ref 3]`), typed by Daichi, read back
+ * from the terminal's screen to keep Daichi's list and the prompt the same.
  */
 
 export function tagOf(n: number, ref = false): string {
@@ -18,7 +18,7 @@ const EDGES = /[│┃║|]/g;
 const RULE = /^[─━═╭╮╰╯\-—\s]+$/;
 
 /**
- * The keys that delete a tag Mosim typed at the prompt: to the end of the line, back over what
+ * The keys that delete a tag Daichi typed at the prompt: to the end of the line, back over what
  * follows the tag, then the tag and the space before it. Only when that is certain: the tag is
  * on the prompt's last row and only other comment tags follow it. Null otherwise (the user's own
  * words are after it), so nothing they typed is touched.

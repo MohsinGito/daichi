@@ -11,7 +11,7 @@ import { parseRoute, runDir, runName } from "./model";
 import { RunPage } from "./RunPage";
 
 /** Testing's open tabs, per project: each run opened from Home keeps a tab (key: its id). */
-const useTestingTabs = routeTabs("mosim.testing.tabs");
+const useTestingTabs = routeTabs("daichi.testing.tabs");
 
 /**
  * The Testing area (route `testing`, `docs/plans/testing-tab.md`): agents play the game, often

@@ -1,14 +1,14 @@
 /**
- * `mosimLink()`: Mosim's dev link for a game that doesn't depend on Mosim (doc 29). Mosim starts
- * the game's dev server with its own Vite config (`.mosim/local/link/vite.config.mjs`: the game's
+ * `daichiLink()`: Daichi's dev link for a game that doesn't depend on Daichi (doc 29). Daichi starts
+ * the game's dev server with its own Vite config (`.daichi/local/link/vite.config.mjs`: the game's
  * config plus this plugin), so the game's code, `package.json` and `vite.config` stay plain. It
  * only runs under `vite serve`; the game's own builds never see it.
  *
  * - Adds one module script to the page, the link client (`src/link/client.ts` for Phaser,
  *   `client.three.ts` for Three.js, by the game's `package.json`): it hooks the
  *   running game for trace, picking, takes, seeding and what happened, and loads the Scenario
- *   files in `.mosim/scenarios/`. Game code never imports those, so builds never contain them.
- * - A hand edit Mosim wrote into game code is already shown by the running game: no page reload.
+ *   files in `.daichi/scenarios/`. Game code never imports those, so builds never contain them.
+ * - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
  * - A change to one of the game's content files (doc 30) is sent to the page, which applies it
  *   in place: no page reload either.
  */
@@ -19,9 +19,9 @@ import type { Plugin } from "vite";
 import { isLiveWrite } from "./index";
 
 /** The URL the page loads the client from (after Vite's `base`). */
-const CLIENT_URL = "@mosim-link";
-/** What the client needs from `.mosim/project.json`: where the game's images and sounds are served. */
-const INFO_ID = "virtual:mosim-link";
+const CLIENT_URL = "@daichi-link";
+/** What the client needs from `.daichi/project.json`: where the game's images and sounds are served. */
+const INFO_ID = "virtual:daichi-link";
 
 /** URL base for an asset folder: `public/assets` is served at `/assets/`. */
 function urlBase(folder: string | undefined, publicDir: string, root: string): string {
@@ -40,7 +40,7 @@ function urlBase(folder: string | undefined, publicDir: string, root: string): s
 function linkInfo(root: string, publicDir: string): { assets: Record<string, string> } {
   let assets: Record<string, string | undefined> = {};
   try {
-    const p = JSON.parse(readFileSync(join(root, ".mosim", "project.json"), "utf8")) as {
+    const p = JSON.parse(readFileSync(join(root, ".daichi", "project.json"), "utf8")) as {
       assets?: Record<string, string | undefined>;
     };
     assets = p.assets ?? {};
@@ -56,8 +56,8 @@ function linkInfo(root: string, publicDir: string): { assets: Record<string, str
   };
 }
 
-export interface MosimLinkOptions {
-  /** The game root (holds `.mosim/`). Defaults to Vite's root. */
+export interface DaichiLinkOptions {
+  /** The game root (holds `.daichi/`). Defaults to Vite's root. */
   root?: string;
 }
 
@@ -76,7 +76,7 @@ export function engineOf(root: string): "phaser" | "three" {
   }
 }
 
-/** The client's source: beside the bundle in Mosim's copy, or in the runtime's own sources. */
+/** The client's source: beside the bundle in Daichi's copy, or in the runtime's own sources. */
 function clientFile(engine: "phaser" | "three"): string | undefined {
   const name = engine === "three" ? "client.three.ts" : "client.ts";
   try {
@@ -91,17 +91,17 @@ function clientFile(engine: "phaser" | "three"): string | undefined {
 
 /** Whether a path from the game's root is one of its own content files. */
 export function isOwnedContent(rel: string): boolean {
-  if (rel.startsWith("..") || /(^|\/)(node_modules|dist|public|\.mosim)\//.test(rel)) return false;
+  if (rel.startsWith("..") || /(^|\/)(node_modules|dist|public|\.daichi)\//.test(rel)) return false;
   return /(^|\/)(theme|[^/]+\.(screen|actor|feel|tuning))\.json$/.test(rel);
 }
 
-export function mosimLink(options: MosimLinkOptions = {}): Plugin {
+export function daichiLink(options: DaichiLinkOptions = {}): Plugin {
   let root = options.root ? resolve(options.root) : process.cwd();
   let client = clientFile(engineOf(root));
   let viteRoot = root;
   let publicDir = join(root, "public");
   return {
-    name: "mosim-link",
+    name: "daichi-link",
     apply: "serve",
     enforce: "pre",
 
@@ -110,7 +110,8 @@ export function mosimLink(options: MosimLinkOptions = {}): Plugin {
       if (!options.root) root = config.root;
       publicDir = config.publicDir || join(config.root, "public");
       client = clientFile(engineOf(root));
-      if (!client) config.logger.warn("[mosim] the link client is missing; the game runs unlinked");
+      if (!client)
+        config.logger.warn("[daichi] the link client is missing; the game runs unlinked");
     },
 
     resolveId(id) {
@@ -147,7 +148,7 @@ export function mosimLink(options: MosimLinkOptions = {}): Plugin {
           const json = JSON.parse(await ctx.read()) as unknown;
           ctx.server.ws.send({
             type: "custom",
-            event: "mosim:reload",
+            event: "daichi:reload",
             data: { files: { [`/${rel}`]: json } },
           });
         } catch {

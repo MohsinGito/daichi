@@ -1,14 +1,14 @@
-//! `mosim ref`: how agents decode a source when they need it and read its tables without
-//! reading them whole (doc 15), and `mosim doctor`: the tools intake uses.
+//! `daichi ref`: how agents decode a source when they need it and read its tables without
+//! reading them whole (doc 15), and `daichi doctor`: the tools intake uses.
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use anyhow::{Context as _, Result, bail};
 use clap::Subcommand;
-use mosim_intake::study::catalog::{Catalog, ItemKind, ItemQuery};
-use mosim_intake::study::files::Block;
-use mosim_intake::{fetch, sources, study, tables};
+use daichi_intake::study::catalog::{Catalog, ItemKind, ItemQuery};
+use daichi_intake::study::files::Block;
+use daichi_intake::{fetch, sources, study, tables};
 use serde_json::Value;
 
 use crate::agent::{ProjectArgs, open_project, print_json};
@@ -16,7 +16,7 @@ use crate::agent::{ProjectArgs, open_project, print_json};
 #[derive(Debug, Subcommand)]
 pub enum RefCommand {
     /// Decode a source on demand (free): an app's tables and art, a video's contact sheets, a
-    /// PDF's text, a page's text, a folder's docs. Writes to `.mosim/reference/<source>/`.
+    /// PDF's text, a page's text, a folder's docs. Writes to `.daichi/reference/<source>/`.
     Decode {
         /// The source id.
         source: String,
@@ -109,7 +109,7 @@ pub enum RefCommand {
     },
     /// Unity 2D animated characters (sprites on a `Transform` tree, flipbooks, parts switched on and
     /// off, moved by `AnimationClip`s) to Spine 4.0 JSON, atlas and images, one folder per `Animator` in
-    /// `--out`, which Mosim's rig and the demo packer read. Use it when a Unity game animates its
+    /// `--out`, which Daichi's rig and the demo packer read. Use it when a Unity game animates its
     /// characters without Spine; pass the bundles they use together.
     Unity2d {
         /// Bundles or folders of them.
@@ -128,7 +128,7 @@ pub enum RefCommand {
     },
     /// Unity characters baked into textures (a position texture per character, no skeleton: "GPU
     /// Spine", vertex animation textures) to Spine 4.0 JSON, atlas and images, one folder per prefab
-    /// in `--out`, which Mosim's rig and Study's player read. Give the app's bundles and what the
+    /// in `--out`, which Daichi's rig and Study's player read. Give the app's bundles and what the
     /// game downloaded; a file holding many bundles back to back is read whole.
     Baked {
         /// Bundles, packs or folders of them.
@@ -146,7 +146,7 @@ pub enum RefCommand {
         only: Option<String>,
     },
     /// Spine 3.8 binary skeletons (`.skel`, `.skel.bytes`) to Spine 3.8 JSON beside each one, which
-    /// Mosim's rig and the demo packer read. Use it when a decoded game's Spine files are 3.8
+    /// Daichi's rig and the demo packer read. Use it when a decoded game's Spine files are 3.8
     /// binaries (older Unity games); a folder converts every one in it.
     Spine {
         /// `.skel` files or folders holding them.
@@ -156,10 +156,29 @@ pub enum RefCommand {
     /// A store-style Android phone on this computer, for games that download their art and data
     /// only after they open (most gacha games). `open` installs an app source on it and opens the
     /// game for the user to sign in and download; `pull` copies what it downloaded into
-    /// `.mosim/reference/<source>/device/`.
+    /// `.daichi/reference/<source>/device/`.
     Phone {
         #[command(subcommand)]
         action: crate::ref_phone::PhoneAction,
+    },
+    /// Plays a studied game on a phone (open it first: `ref phone open`) and films it into the
+    /// game's clips, a clip per piece. Who plays is Settings · Agent › Play: you (it prints how),
+    /// or a model through Midscene (Direct: it waits while that plays, and returns when it needs
+    /// you). Again: lets a stuck player carry on, or watches it again.
+    Play {
+        game: String,
+        /// How long it plays (default 60; a player agent's round, 10).
+        #[arg(long)]
+        minutes: Option<u32>,
+        /// The phone or emulator (default: the only one on).
+        #[arg(long)]
+        device: Option<String>,
+        /// What you try next, when you play (Agent): starts a clip, and is its line in the notes.
+        #[arg(long)]
+        note: Option<String>,
+        /// Ends the play: its last clip is cut.
+        #[arg(long)]
+        stop: bool,
     },
     /// A digest by slug (`sys-gacha`, `feel`, `read-look`), or the list of them.
     Digest {
@@ -189,7 +208,7 @@ pub enum RefCommand {
 }
 
 /// The studied game `id` names (it or a part of it), with every source.
-fn studied(project: &mosim_project::Project, id: &str) -> Result<(Vec<sources::Source>, String)> {
+fn studied(project: &daichi_project::Project, id: &str) -> Result<(Vec<sources::Source>, String)> {
     let all = sources::list(project);
     let game = study::game_of(&all, id)
         .map(|g| g.id.clone())
@@ -271,7 +290,10 @@ fn page_text(cat: &Catalog) -> String {
 }
 
 /// The source folder to query: the named one, else the only one with tables.
-fn source_dir(project: &mosim_project::Project, source: Option<&str>) -> Result<(String, PathBuf)> {
+fn source_dir(
+    project: &daichi_project::Project,
+    source: Option<&str>,
+) -> Result<(String, PathBuf)> {
     let all = sources::list(project);
     let with_tables: Vec<&sources::Source> = all
         .iter()
@@ -290,7 +312,7 @@ fn source_dir(project: &mosim_project::Project, source: Option<&str>) -> Result<
         None => match with_tables.as_slice() {
             [one] => one,
             [] => bail!(
-                "no source has tables yet (decode an app or a web game: mosim ref decode <source>)"
+                "no source has tables yet (decode an app or a web game: daichi ref decode <source>)"
             ),
             many => bail!(
                 "several sources have tables; pass --source ({})",
@@ -363,7 +385,7 @@ fn character_folders(
         );
     }
     let refs: Vec<&std::path::Path> = args.iter().map(std::path::Path::new).collect();
-    mosim_intake::app::python::run(script, &refs, std::time::Duration::from_secs(3600))
+    daichi_intake::app::python::run(script, &refs, std::time::Duration::from_secs(3600))
         .map_err(anyhow::Error::msg)
 }
 
@@ -376,7 +398,7 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             let picked: Vec<&sources::Source> =
                 match source.as_deref() {
                     Some(id) => vec![all.iter().find(|s| s.id == id).with_context(|| {
-                        format!("no source {id} (mosim ref status lists them)")
+                        format!("no source {id} (daichi ref status lists them)")
                     })?],
                     None => all.iter().collect(),
                 };
@@ -400,7 +422,7 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             check,
         } => {
             // The user's store accounts, from the keychain (never printed).
-            mosim_intake::fetch::set_accounts(Box::new(mosim_core::keys::Keys::new(
+            daichi_intake::fetch::set_accounts(Box::new(daichi_core::keys::Keys::new(
                 &crate::daemon_client::data_dir(),
             )));
             let cx = fetch::Ctx::system();
@@ -438,13 +460,29 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             print!("{}", fetch_text(&report));
         }
         RefCommand::Phone { action } => crate::ref_phone::cmd_phone(&project, action)?,
+        RefCommand::Play {
+            game,
+            minutes,
+            device,
+            note,
+            stop,
+        } => crate::ref_play::cmd_play(
+            &project,
+            crate::ref_play::PlayArgs {
+                game,
+                minutes,
+                device,
+                note,
+                stop,
+            },
+        )?,
         RefCommand::Spine { paths } => {
             let paths = paths
                 .iter()
                 .map(|p| std::path::absolute(p).with_context(|| p.display().to_string()))
                 .collect::<Result<Vec<_>>>()?;
             let refs: Vec<&std::path::Path> = paths.iter().map(PathBuf::as_path).collect();
-            let out = mosim_intake::app::python::run(
+            let out = daichi_intake::app::python::run(
                 "spine38_json.py",
                 &refs,
                 std::time::Duration::from_secs(3600),
@@ -471,20 +509,20 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             character_folders("unity_baked_spine.py", &paths, &out, unity, only)?
         ),
         RefCommand::Checklist => {
-            print!("{}", mosim_intake::jobs::checklist_text(&project));
+            print!("{}", daichi_intake::jobs::checklist_text(&project));
         }
         RefCommand::Data => {
-            if mosim_intake::datalock::mappings(&project).is_empty() {
-                bail!("no mapping yet: write .mosim/reference/<source>/mapping.json first");
+            if daichi_intake::datalock::mappings(&project).is_empty() {
+                bail!("no mapping yet: write .daichi/reference/<source>/mapping.json first");
             }
-            let (written, mut problems) = mosim_intake::datalock::apply(&project, None);
-            problems.extend(mosim_intake::datalock::verify(&project));
+            let (written, mut problems) = daichi_intake::datalock::apply(&project, None);
+            problems.extend(daichi_intake::datalock::verify(&project));
             print_written(&written, &problems);
         }
         RefCommand::Feel { overwrite } => {
-            let (written, problems) = mosim_intake::feelref::apply(&project, overwrite);
+            let (written, problems) = daichi_intake::feelref::apply(&project, overwrite);
             if written.is_empty() && problems.is_empty() {
-                bail!("no feel map yet: write .mosim/reference/<source>/feel-map.json first");
+                bail!("no feel map yet: write .daichi/reference/<source>/feel-map.json first");
             }
             print_written(&written, &problems);
         }
@@ -542,7 +580,7 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
                 return Ok(());
             };
             let real = tables::resolve_table(&conn, &name)
-                .with_context(|| format!("no table {name} (try: mosim ref find {name})"))?;
+                .with_context(|| format!("no table {name} (try: daichi ref find {name})"))?;
             let total = infos.iter().find(|t| t.name == real).map(|t| t.rows);
             let (cols, rows) = tables::sample(&conn, &real, limit).map_err(anyhow::Error::msg)?;
             if args.json {
@@ -598,7 +636,7 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             }
             // The game's code that names it.
             let code = dir.join("raw/code");
-            for f in mosim_intake::stamp::walk(&code) {
+            for f in daichi_intake::stamp::walk(&code) {
                 if hits.len() >= limit {
                     break;
                 }
@@ -711,7 +749,7 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
                         .iter()
                         .find_map(|s| s.digests.iter().find(|d| d.slug == slug))
                         .with_context(|| {
-                            format!("no digest {slug} (list them: mosim ref digest)")
+                            format!("no digest {slug} (list them: daichi ref digest)")
                         })?;
                     let path = project.resolve(&d.file)?;
                     print!("{}", std::fs::read_to_string(path)?);
@@ -746,7 +784,7 @@ fn fetch_text(r: &fetch::FetchReport) -> String {
         let _ = writeln!(out, "{:<8} {:<13} {detail}", t.platform.as_str(), t.way);
     }
     for id in &r.made {
-        let _ = writeln!(out, "decode it: mosim ref decode {id}");
+        let _ = writeln!(out, "decode it: daichi ref decode {id}");
     }
     let got = r
         .tries
@@ -768,7 +806,7 @@ fn fetch_text(r: &fetch::FetchReport) -> String {
 
 /// `--ways` / `--check`: each way, its tools, its need and its health.
 fn ways_text(ways: &[fetch::WayInfo]) -> String {
-    let now = mosim_engine::sessions::now();
+    let now = daichi_engine::sessions::now();
     let ago = |t: f64| {
         let mins = ((now - t) / 60_000.0).max(0.0);
         if mins < 90.0 {
@@ -813,7 +851,7 @@ fn ways_text(ways: &[fetch::WayInfo]) -> String {
 }
 
 /// What a decode made, in a few lines: its steps, then where to read it.
-fn print_decoded(project: &mosim_project::Project, s: &sources::Source) {
+fn print_decoded(project: &daichi_project::Project, s: &sources::Source) {
     let mut out = String::new();
     for st in &s.steps {
         let status = format!("{:?}", st.status).to_lowercase();
@@ -827,18 +865,22 @@ fn print_decoded(project: &mosim_project::Project, s: &sources::Source) {
                 .unwrap_or_default()
         );
         if !st.needs.is_empty() {
-            let _ = writeln!(out, "         needs {} (mosim doctor)", st.needs.join(", "));
+            let _ = writeln!(
+                out,
+                "         needs {} (daichi doctor)",
+                st.needs.join(", ")
+            );
         }
     }
     if let Some(engine) = &s.engine {
         let _ = writeln!(out, "engine   {engine}");
     }
-    let dir = format!(".mosim/reference/{}", s.id);
+    let dir = format!(".daichi/reference/{}", s.id);
     if !s.digests.is_empty() {
         let tokens: u32 = s.digests.iter().map(|d| d.tokens).sum();
         let _ = writeln!(
             out,
-            "{} sections, ~{tokens} tokens, in {dir}/digests/ (mosim ref digest --source {}; cite {}#<slug>)",
+            "{} sections, ~{tokens} tokens, in {dir}/digests/ (daichi ref digest --source {}; cite {}#<slug>)",
             s.digests.len(),
             s.id,
             s.cite()
@@ -846,7 +888,7 @@ fn print_decoded(project: &mosim_project::Project, s: &sources::Source) {
         warn_big(&mut out, "", tokens);
     }
     if tables::db_path(&sources::reference_dir(project).join(&s.id)).is_file() {
-        let _ = writeln!(out, "tables: mosim ref table --source {}", s.id);
+        let _ = writeln!(out, "tables: daichi ref table --source {}", s.id);
     }
     if !s.media.is_empty() {
         let _ = writeln!(out, "{} images: {}", s.media.len(), s.media.join(", "));
@@ -873,7 +915,7 @@ fn warn_big(out: &mut String, indent: &str, tokens: u32) {
     }
 }
 
-/// What `mosim ref data` and `mosim ref feel` wrote, and what is wrong.
+/// What `daichi ref data` and `daichi ref feel` wrote, and what is wrong.
 fn print_written(written: &[String], problems: &[String]) {
     for f in written {
         println!("wrote {f}");
@@ -886,8 +928,8 @@ fn print_written(written: &[String], problems: &[String]) {
     }
 }
 
-/// One source's block for `mosim ref status`.
-fn status_of(project: &mosim_project::Project, s: &sources::Source, out: &mut String) {
+/// One source's block for `daichi ref status`.
+fn status_of(project: &daichi_project::Project, s: &sources::Source, out: &mut String) {
     let kind = format!("{:?}", s.kind).to_lowercase();
     let at = s
         .path
@@ -942,18 +984,29 @@ fn status_of(project: &mosim_project::Project, s: &sources::Source, out: &mut St
             );
         }
     } else if !matches!(s.kind, sources::SourceKind::Idea) {
-        let _ = writeln!(out, "  not decoded (mosim ref decode {})", s.id);
+        let _ = writeln!(out, "  not decoded (daichi ref decode {})", s.id);
     }
 }
 
-/// `mosim doctor [--install]`: which intake tools are here; `--install` makes the research venv.
-pub fn cmd_doctor(install: bool) -> Result<()> {
-    use mosim_intake::app::python;
-    use mosim_intake::tools;
-    if install {
-        match python::install() {
-            Ok(msg) => println!("{msg}"),
-            Err(e) => bail!("could not set up the research Python: {e}"),
+/// `daichi doctor [--install [tool]]`: which intake tools are here; `--install` makes the research
+/// venv (`unitypy`), or installs the tool it names.
+pub fn cmd_doctor(install: Option<&str>) -> Result<()> {
+    use daichi_intake::tools;
+    if let Some(id) = install {
+        if tools::spec(id).is_none() {
+            bail!(
+                "no tool {id} (tools: {})",
+                tools::TOOLS
+                    .iter()
+                    .map(|t| t.id)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+        let _ = tools::begin(id);
+        match tools::install(id) {
+            Ok(path) => println!("installed {id}: {}", path.display()),
+            Err(e) => bail!("could not install {id}: {e}"),
         }
     }
     for spec in tools::TOOLS {

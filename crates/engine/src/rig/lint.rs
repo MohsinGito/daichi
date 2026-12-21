@@ -1,4 +1,4 @@
-//! Move checks (doc 19, Free checks): advisory, 0 tokens, one line each in `mosim anim lint`.
+//! Move checks (doc 19, Free checks): advisory, 0 tokens, one line each in `daichi anim lint`.
 //! The TypeScript player bakes each move and hands over what it decided (solver notes, the key
 //! poses with their pins, every handle's path frame by frame, the joints the bake moves; see
 //! `lintFacts` in `runtime/src/core/rig/tool.ts`); the judging happens here, against the move
@@ -479,7 +479,7 @@ pub fn lint_move(
             "warning",
             None,
             Some(k),
-            format!("shape keys name {k}, which no meshed piece has (mosim anim shape adds one)"),
+            format!("shape keys name {k}, which no meshed piece has (daichi anim shape adds one)"),
         );
     }
     for k in keys_of(m.get("paths")).filter(|k| !built.paths.contains(k)) {
@@ -488,7 +488,7 @@ pub fn lint_move(
             "warning",
             None,
             Some(k),
-            format!("path keys name {k}, which the body doesn't have (mosim anim path adds one)"),
+            format!("path keys name {k}, which the body doesn't have (daichi anim path adds one)"),
         );
     }
     for k in keys_of(m.get("follows")).filter(|k| !built.follows.contains(k)) {
@@ -498,7 +498,7 @@ pub fn lint_move(
             None,
             Some(k),
             format!(
-                "follow keys name {k}, which the body doesn't have (mosim anim follow adds one)"
+                "follow keys name {k}, which the body doesn't have (daichi anim follow adds one)"
             ),
         );
     }

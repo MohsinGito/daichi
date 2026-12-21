@@ -1,13 +1,13 @@
 //! The game's own content files (doc 30) on a throwaway daemon: a screen in the game's source is
-//! listed, a hand edit is saved to that file (not Mosim's folder), and undo restores it.
+//! listed, a hand edit is saved to that file (not Daichi's folder), and undo restores it.
 
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::rpc::Request;
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::rpc::Request;
 use serde_json::{Value, json};
 
 async fn call(daemon: &Arc<Daemon>, method: &str, params: Value) -> Result<Value, String> {
@@ -48,7 +48,7 @@ async fn open(dir: &Path) -> (Arc<Daemon>, String, std::path::PathBuf) {
     std::fs::write(root.join("src/crit.feel.json"), r#"{ "layers": [] }"#).unwrap();
     std::fs::write(root.join("src/Game.ts"), GAME).unwrap();
     let config =
-        Config::from_lookup(|k| (k == "MOSIM_DATA_DIR").then(|| data.display().to_string()))
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
     let daemon = Daemon::new(config);
     let summary = call(
@@ -113,7 +113,7 @@ async fn a_screen_in_the_games_source_is_listed_edited_saved_and_undone() {
         tokio::time::sleep(Duration::from_millis(50)).await;
         waited += 1;
     }
-    assert!(!root.join(".mosim/content/src").exists());
+    assert!(!root.join(".daichi/content/src").exists());
 
     // Undo puts the value back, in memory and in the file.
     call(&daemon, "content.undo", json!({ "project": project }))

@@ -9,7 +9,7 @@
 //! - Each sheet is a Phaser multi-atlas: `<name>.json` with one or more pages (`<name>.webp`,
 //!   `<name>-2.webp`, …; `"format": "png"` in the manifest for lossless pages), so the game loads it with one key whatever its size. A frame's name is
 //!   its path under the images folder without `.png` (`ui/gem`).
-//! - `.mosim/content/sheets.json` says which image is in which sheet, so Mosim's runtime draws
+//! - `.daichi/content/sheets.json` says which image is in which sheet, so Daichi's runtime draws
 //!   layouts and actors from the sheet, and keeps a hash of each sheet's sources so a stale sheet
 //!   is found without packing.
 
@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -118,7 +118,7 @@ pub struct Plan {
     pub loose: Vec<String>,
 }
 
-/// `.mosim/content/sheets.json`.
+/// `.daichi/content/sheets.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Index {
     /// The sheets folder, relative to the project root.
@@ -248,7 +248,7 @@ pub fn manifest(project: &Project) -> Result<Option<Manifest>> {
 pub fn plan(project: &Project) -> Result<Plan> {
     let images = images_dir(project).ok_or_else(|| {
         Error::Invalid(
-            "no images folder: set `assets.images` in .mosim/project.json (public/assets/PNG)"
+            "no images folder: set `assets.images` in .daichi/project.json (public/assets/PNG)"
                 .into(),
         )
     })?;
@@ -335,7 +335,7 @@ struct Known {
 }
 
 /// Sheet hashes already worked out, by project root and sheet name. Saved under
-/// `.mosim/local/cache/`, so opening a project whose PNGs did not change reads none of them.
+/// `.daichi/local/cache/`, so opening a project whose PNGs did not change reads none of them.
 static HASHES: LazyLock<Mutex<HashMap<PathBuf, BTreeMap<String, Known>>>> =
     LazyLock::new(Mutex::default);
 
@@ -412,7 +412,7 @@ fn hash_files(plan: &Plan, sheet: &SheetPlan) -> Result<String> {
     ));
     for f in &sheet.files {
         let path = plan.images.join(f);
-        let bytes = std::fs::read(&path).map_err(|e| mosim_project::Error::io(&path, e))?;
+        let bytes = std::fs::read(&path).map_err(|e| daichi_project::Error::io(&path, e))?;
         h.update(f.as_bytes());
         h.update([0]);
         h.update((bytes.len() as u64).to_le_bytes());
@@ -484,7 +484,7 @@ pub fn findings(project: &Project) -> Vec<Issue> {
             severity: Severity::Warning,
             code: "sheet.stale".into(),
             message: format!(
-                "sprite sheet {name} is out of date with its PNGs: run `mosim art pack`"
+                "sprite sheet {name} is out of date with its PNGs: run `daichi art pack`"
             ),
             path: project.relative(&project.content_dir().join(INDEX)),
             r#ref: Some(format!("sheet:{name}")),
@@ -658,7 +658,7 @@ fn pack_sheet(plan: &Plan, sheet: &SheetPlan, hash: String) -> Result<(IndexShee
         rest = &rest[lo..];
     }
     std::fs::create_dir_all(&plan.sheets_dir)
-        .map_err(|e| mosim_project::Error::io(&plan.sheets_dir, e))?;
+        .map_err(|e| daichi_project::Error::io(&plan.sheets_dir, e))?;
     let mut textures = Vec::new();
     let mut files = Vec::new();
     let mut frames = Vec::new();
@@ -707,7 +707,7 @@ fn pack_sheet(plan: &Plan, sheet: &SheetPlan, hash: String) -> Result<(IndexShee
     }
     let atlas = json!({
         "textures": textures,
-        "meta": { "app": "mosim", "version": "1", "hash": hash },
+        "meta": { "app": "daichi", "version": "1", "hash": hash },
     });
     fsutil::write_atomic(
         &plan.sheets_dir.join(format!("{}.json", sheet.name)),
@@ -885,10 +885,22 @@ fn weights(from: u32, to: u32) -> Vec<Vec<(usize, f32)>> {
 #[must_use]
 pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
     let (sw, sh) = (img.width as usize, img.height as usize);
-    let src: Vec<[f32; 4]> = img
-        .data
-        .chunks_exact(4)
-        .map(|p| {
+    // Rig parts are painted on full canvases. Leave blank scanlines at their
+    // initial zero values. Reuse one premultiplied row instead of a second image.
+    let blank = vec![0_u8; sw * 4];
+    let mut src = Vec::with_capacity(sw);
+    let mut drawn = vec![false; sh];
+    let (xw, yw) = (weights(img.width, w), weights(img.height, h));
+    let dw = w as usize;
+    let mut across = vec![[0f32; 4]; dw * sh];
+    for y in 0..sh {
+        let row = &img.data[y * sw * 4..(y + 1) * sw * 4];
+        if row == blank {
+            continue;
+        }
+        drawn[y] = true;
+        src.clear();
+        src.extend(row.chunks_exact(4).map(|p| {
             let a = f32::from(p[3]) / 255.0;
             [
                 f32::from(p[0]) * a,
@@ -896,16 +908,11 @@ pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
                 f32::from(p[2]) * a,
                 f32::from(p[3]),
             ]
-        })
-        .collect();
-    let (xw, yw) = (weights(img.width, w), weights(img.height, h));
-    let dw = w as usize;
-    let mut across = vec![[0f32; 4]; dw * sh];
-    for y in 0..sh {
+        }));
         for (dx, ws) in xw.iter().enumerate() {
             let mut acc = [0f32; 4];
             for &(sx, k) in ws {
-                for (a, p) in acc.iter_mut().zip(src[y * sw + sx]) {
+                for (a, p) in acc.iter_mut().zip(src[sx]) {
                     *a += p * k;
                 }
             }
@@ -914,6 +921,9 @@ pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
     }
     let mut out = Bitmap::blank(w, h);
     for (dy, ws) in yw.iter().enumerate() {
+        if !ws.iter().any(|&(sy, _)| drawn[sy]) {
+            continue;
+        }
         for x in 0..dw {
             let mut acc = [0f32; 4];
             for &(sy, k) in ws {
@@ -939,10 +949,30 @@ pub fn resize(img: &Bitmap, w: u32, h: u32) -> Bitmap {
 mod tests {
     use super::*;
 
+    #[test]
+    fn blank_scanlines_preserve_alpha_and_fractional_coverage() {
+        let mut sparse = Bitmap::blank(13, 17);
+        for y in [0, 6, 7, 16] {
+            let i = (y * 13 + 3) * 4;
+            sparse.data[i..i + 4].copy_from_slice(&[20, 150, 240, 127]);
+        }
+        // Nonzero hidden RGB forces all rows through the original averaging path.
+        let mut dense = sparse.clone();
+        for pixel in dense.data.chunks_exact_mut(4) {
+            if pixel[3] == 0 {
+                pixel[0] = 255;
+            }
+        }
+        for (w, h) in [(1, 1), (2, 3), (8, 7), (13, 17), (15, 23)] {
+            assert_eq!(resize(&sparse, w, h), resize(&dense, w, h));
+        }
+        assert_eq!(resize(&Bitmap::blank(5, 7), 2, 3), Bitmap::blank(2, 3));
+    }
+
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let mut project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let mut config = project.config.clone();
         config.assets.images = Some("public/assets/PNG".into());

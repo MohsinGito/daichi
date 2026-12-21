@@ -1,8 +1,8 @@
 //! Agents in Build (doc 16): the four jobs a target offers, as the task text of a `build`
 //! section session, and the notes each one leaves. **Set up target** fills the
 //! target file; **Fix build** gets the first error, the step, the target and the toolchain, and
-//! Mosim rebuilds after it (the daemon runs that build); **Optimize** gets the size report and
-//! budget; **Store listing** writes `.mosim/build/store/<target>/<locale>.json`.
+//! Daichi rebuilds after it (the daemon runs that build); **Optimize** gets the size report and
+//! budget; **Store listing** writes `.daichi/build/store/<target>/<locale>.json`.
 //!
 //! Agents prepare; the user ships: a session that changes `signing` or the build number has it
 //! put back ([`guard`], [`restore`]).
@@ -10,7 +10,7 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -158,10 +158,10 @@ fn failed_build(project: &Project, target: &str, build: Option<&str>) -> Result<
 }
 
 fn rel_target(target: &str) -> String {
-    format!(".mosim/build/targets/{target}.target.json")
+    format!(".daichi/build/targets/{target}.target.json")
 }
 
-/// The target file as the agent should see it (the build number left out: it's Mosim's).
+/// The target file as the agent should see it (the build number left out: it's Daichi's).
 fn target_json(target: &Target) -> String {
     let mut value = serde_json::to_value(target).unwrap_or_default();
     if let Some(identity) = value.get_mut("identity").and_then(Value::as_object_mut) {
@@ -170,14 +170,14 @@ fn target_json(target: &Target) -> String {
     serde_json::to_string_pretty(&value).unwrap_or_default()
 }
 
-const RULES: &str = "Rules: never change `signing` or `identity.build` (Mosim puts them back), never read \
+const RULES: &str = "Rules: never change `signing` or `identity.build` (Daichi puts them back), never read \
 keystores or keychain secrets, never publish or upload. Add every field you fill to `agentFilled` \
 (dotted paths, e.g. `identity.orientation`), so the user sees what you chose.";
 
 fn setup_task(project: &Project, target: &Target, facts: &CodeFacts) -> String {
     let platform = crate::platform::info(target.platform);
     let mut out = format!(
-        "Set up build target `{}` ({}{}). Its file `{}` has Mosim's defaults:\n```json\n{}\n```\n",
+        "Set up build target `{}` ({}{}). Its file `{}` has Daichi's defaults:\n```json\n{}\n```\n",
         target.id,
         platform.label,
         target
@@ -253,9 +253,9 @@ game encrypts data itself; HTTPS doesn't count).\n",
     }
     if target.identity.icon.is_none() {
         out.push_str(
-            "\nThere is no icon. Request one from Art (load the `mosim-art` skill): one 1024 px \
-square app icon from the Look card, then `mosim art start <id>`; set `identity.icon` to \
-`icons/icon.png` once it is packed into `.mosim/build/icons/`.\n",
+            "\nThere is no icon. Follow your brief and the `daichi-art` skill to make one 1024 px \
+square app icon from the Look card. Save it in `.daichi/build/icons/` and set `identity.icon` to \
+`icons/icon.png`.\n",
         );
     }
     out.push('\n');
@@ -315,7 +315,7 @@ fn fix_task(project: &Project, target: &Target, record: &BuildRecord) -> String 
         if !lines.is_empty() {
             let _ = write!(
                 out,
-                "\nThe log around it (`mosim build log {} --build {}` has all of it):\n```\n{}\n```\n",
+                "\nThe log around it (`daichi build log {} --build {}` has all of it):\n```\n{}\n```\n",
                 target.id,
                 record.id,
                 lines.join("\n")
@@ -351,7 +351,7 @@ fn fix_task(project: &Project, target: &Target, record: &BuildRecord) -> String 
     if wrapper.is_dir() {
         let _ = writeln!(
             out,
-            "\nThe native wrapper project is `{}/` (Capacitor). Before every build Mosim writes the \
+            "\nThe native wrapper project is `{}/` (Capacitor). Before every build Daichi writes the \
 id, version, build number, SDK levels, permissions, orientation and name into it from the target \
 file; anything else you change there stays.",
             project.relative(&wrapper).unwrap_or_default()
@@ -371,7 +371,7 @@ file; anything else you change there stays.",
     let _ = write!(
         out,
         "\nFind the cause and make the smallest change that fixes it: the game's code or config, \
-the target file, or the wrapper project. Don't rebuild to check: end with `STATUS: done` and Mosim \
+the target file, or the wrapper project. Don't rebuild to check: end with `STATUS: done` and Daichi \
 rebuilds the {} build and tells you if it still fails.\n\n{RULES}",
         record.profile.as_str()
     );
@@ -499,9 +499,9 @@ fn listing_task(project: &Project, target: &Target) -> Result<String> {
     out.push_str(
         "\nWrite from the pitch, Docs and Direction: what the player does, why it's fun, in the \
 game's voice; no claims the game can't back, no other games' names, no prices. `whatsNew` comes \
-from the current release's done features and tasks (`.mosim/releases/`). Add a \
-`screenshots` list of image paths picked from Studio (`.mosim/studio/`) when there are good ones. \
-Count characters: the limits are hard, and Mosim checks them.\n\n",
+from the current release's done features and tasks (`.daichi/releases/`). Add a \
+`screenshots` list of image paths picked from Studio (`.daichi/studio/`) when there are good ones. \
+Count characters: the limits are hard, and Daichi checks them.\n\n",
     );
     out.push_str(RULES);
     Ok(out)
@@ -570,7 +570,7 @@ fn pipeline_task(project: &Project, target: &Target) -> String {
         .unwrap_or_default();
     let mut out = format!(
         "Write the publish pipeline for target `{}` ({}{}) in `{rel}`: what pressing Publish does for \
-this game. Load the `mosim-build` skill first (Publish section).\n",
+this game. Load the `daichi-build` skill first (Publish section).\n",
         target.id,
         crate::platform::info(target.platform).label,
         target
@@ -631,7 +631,7 @@ this game. Load the `mosim-build` skill first (Publish section).\n",
     let products = crate::publish::steps::services::catalog_products(project);
     let _ = writeln!(
         out,
-        "- Catalog: {products} product(s) in .mosim/content/catalog/monetization.json"
+        "- Catalog: {products} product(s) in .daichi/content/catalog/monetization.json"
     );
     let server = server_code(project);
     let _ = writeln!(
@@ -660,20 +660,20 @@ this game. Load the `mosim-build` skill first (Publish section).\n",
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
             let text = std::fs::read_to_string(e.path()).ok()?;
-            let exports = mosim_engine::run::adapter::exports(&text);
+            let exports = daichi_engine::run::adapter::exports(&text);
             Some(format!("{name} ({})", exports.join(", ")))
         })
         .collect();
     let _ = writeln!(
         out,
-        "- Adapters in .mosim/adapters/: {}",
+        "- Adapters in .daichi/adapters/: {}",
         if adapters.is_empty() {
             "none".to_owned()
         } else {
             adapters.join("; ")
         }
     );
-    out.push_str("\nSteps Mosim knows (`use`, then its arguments):\n");
+    out.push_str("\nSteps Daichi knows (`use`, then its arguments):\n");
     for s in crate::publish::steps::infos() {
         let _ = writeln!(out, "- `{}` ({}): {}", s.id, s.args, s.summary);
     }
@@ -681,13 +681,13 @@ this game. Load the `mosim-build` skill first (Publish section).\n",
         "\nStart from the smallest pipeline that ships and add a step only when the game has the \
 thing: no `catalog.sync` without products, no `remote-config.set` without a remote config, no \
 `symbols.upload` without a crash SDK. Anything game-specific (a server's minimum version, a \
-leaderboard reset) is a `game.fn`: export it from `.mosim/adapters/publish.ts`, take one object \
+leaderboard reset) is a `game.fn`: export it from `.daichi/adapters/publish.ts`, take one object \
 (`dryRun`, `release` with version, build, track…, and the step's `args`), and when `dryRun` is \
 true change nothing and return what you would do as `{ message }`. Never write a step that can't \
 dry-run. Put `ask` fields for what the user picks each time (track, rollout with `when`, notes \
 defaulting to `{release.notes}`), `confirm: true` on the risky step, and `show` for the confirm \
-screen. `mosim publish check` lists problems; `mosim publish plan` shows the plan. Never run \
-`mosim publish apply`.\n\n",
+screen. `daichi publish check` lists problems; `daichi publish plan` shows the plan. Never run \
+`daichi publish apply`.\n\n",
     );
     out.push_str(RULES);
     out
@@ -696,16 +696,16 @@ screen. `mosim publish check` lists problems; `mosim publish plan` shows the pla
 fn ci_task(project: &Project) -> String {
     let mut out = format!(
         "Write the CI workflow `{}` that builds every target headless in the user's own runners \
-(GitHub Actions). Mosim's starting point, from the targets:\n```yaml\n{}```\n",
+(GitHub Actions). Daichi's starting point, from the targets:\n```yaml\n{}```\n",
         crate::ci::PATH,
         crate::ci::workflow(project)
     );
     out.push_str(
         "\nAdapt it to the game: the package manager and Node version it uses, caches (npm, Gradle), \
 and the secrets each Publish job needs (repository secrets \
-named `MOSIM_SECRET_ACCOUNT_<KIND>`, each the account's fields as JSON). Never write a secret's \
-value into the file. iOS and macOS jobs run on macOS runners. Keep `mosim build run <target>` for \
-every target and `mosim publish apply <target> --yes --by ci` for publishing.\n\n",
+named `DAICHI_SECRET_ACCOUNT_<KIND>`, each the account's fields as JSON). Never write a secret's \
+value into the file. iOS and macOS jobs run on macOS runners. Keep `daichi build run <target>` for \
+every target and `daichi publish apply <target> --yes --by ci` for publishing.\n\n",
     );
     out.push_str(RULES);
     out
@@ -806,7 +806,7 @@ pub fn rebuild_problem(record: &BuildRecord) -> Option<String> {
         return None;
     }
     Some(format!(
-        "Mosim rebuilt {} ({}) and it still fails in step \"{}\": {}",
+        "Daichi rebuilt {} ({}) and it still fails in step \"{}\": {}",
         record.target,
         record.profile.as_str(),
         record.step.as_deref().unwrap_or("?"),
@@ -822,7 +822,7 @@ mod tests {
     fn guard_puts_signing_back() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let mut t = target::create(&project, crate::PlatformId::Web, None, None).unwrap();
         t.signing

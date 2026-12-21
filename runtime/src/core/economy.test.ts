@@ -3,7 +3,7 @@ import { classify, contentFromFiles } from "./content";
 import { Curve, Economy, idsDeclaration, parseCsv } from "./economy";
 import type { Json } from "./json";
 import type { IssueDetail } from "./runtime";
-import { MosimRuntime } from "./runtime";
+import { DaichiRuntime } from "./runtime";
 
 const files: Record<string, Json> = {
   "economy/currencies.json": {
@@ -133,7 +133,7 @@ describe("Economy", () => {
   });
 
   it("hot reloads through the runtime and tells listeners", () => {
-    const rt = new MosimRuntime(contentFromFiles(files), { dev: false, mode: { mode: "off" } });
+    const rt = new DaichiRuntime(contentFromFiles(files), { dev: false, mode: { mode: "off" } });
     let changes = 0;
     rt.economy.onChange(() => changes++);
     expect(rt.economy.cost("sword.upgrade", { level: 2 })).toEqual({ gold: 200 });
@@ -181,6 +181,6 @@ describe("idsDeclaration", () => {
     );
     expect(text).toContain('  curve: "chapter-reward" | "player-xp" | "upgrade-cost";');
     expect(text).toContain('  tune: "enemy.hp";');
-    expect(idsDeclaration({}, {})).toContain("interface MosimIds {\n}");
+    expect(idsDeclaration({}, {})).toContain("interface DaichiIds {\n}");
   });
 });

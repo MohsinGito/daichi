@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use mosim_engine::sessions::harness::{self, VersionSource, default_update, is_newer};
+use daichi_engine::sessions::harness::{self, VersionSource, default_update, is_newer};
 
 #[test]
 fn compares_versions() {

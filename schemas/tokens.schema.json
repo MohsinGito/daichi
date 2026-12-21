@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/tokens.json",
-  "title": "Mosim kit tokens",
-  "description": "mosim/kit/tokens.json: colours, fonts, text styles, spacing, radii, touch minimum and safe area. Sizes are at the design width.",
+  "$id": "https://daichi.dev/schema/tokens.json",
+  "title": "Daichi kit tokens",
+  "description": "daichi/kit/tokens.json: colours, fonts, text styles, spacing, radii, touch minimum and safe area. Sizes are at the design width.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },

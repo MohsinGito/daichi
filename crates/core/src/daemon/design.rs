@@ -4,10 +4,9 @@
 
 use std::sync::Arc;
 
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::design::journey::{self, Journey, LookMark};
-use mosim_engine::design::{self, DesignState};
-use mosim_engine::sessions::{SessionRecord, SessionStatus};
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::design::{self, DesignState};
+use daichi_engine::sessions::{SessionRecord, SessionStatus};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -49,21 +48,6 @@ pub struct DesignBringParams {
     pub files: Vec<String>,
 }
 
-/// `design.look`: the user's verdict on a check of the game's page (Looks right, Something's
-/// off), kept in `.mosim/design/looked.json`. No `mark` clears it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, optional_fields)]
-pub struct DesignLookParams {
-    pub project: String,
-    /// The check's key: `<stop>/<check id>`.
-    pub check: String,
-    #[serde(default)]
-    pub mark: Option<LookMark>,
-    /// What's off, in the user's words.
-    #[serde(default)]
-    pub words: Option<String>,
-}
-
 /// The chat item of a design job's session.
 fn item_of(job: &str) -> String {
     format!("design:{job}")
@@ -75,7 +59,7 @@ impl Daemon {
     }
 
     fn art_ready(&self) -> bool {
-        mosim_engine::sessions::harness::art_ready(&self.settings())
+        daichi_engine::sessions::harness::art_ready(&self.settings())
     }
 
     async fn design_state_of(
@@ -86,7 +70,7 @@ impl Daemon {
         blocking(move || Ok(design::state(&project))).await
     }
 
-    /// Types Mosim's note into a design session (resuming its CLI if it was closed).
+    /// Types Daichi's note into a design session (resuming its CLI if it was closed).
     async fn tell_design(
         self: &Arc<Self>,
         handle: &Arc<ProjectHandle>,
@@ -94,7 +78,7 @@ impl Daemon {
         text: &str,
     ) -> RpcResult<()> {
         let live = self.live_or_load(&handle.id, handle, session)?;
-        self.send_input(handle, &live, text, "mosim").await
+        self.send_input(handle, &live, text, "daichi").await
     }
 
     async fn start_design_session(
@@ -142,7 +126,7 @@ impl Daemon {
         let mut task = blocking(move || {
             Ok(design::board_task(
                 &project,
-                &mosim_intake::jobs::design_words(&project),
+                &daichi_intake::jobs::design_words(&project),
                 art,
             ))
         })
@@ -219,7 +203,7 @@ impl Daemon {
                 design::approve(&project)?;
                 task
             } else {
-                design::board_task(&project, &mosim_intake::jobs::design_words(&project), art)
+                design::board_task(&project, &daichi_intake::jobs::design_words(&project), art)
             })
         })
         .await?;
@@ -247,8 +231,8 @@ impl Daemon {
         let (words, files) = (params.words, params.files);
         let said = words.clone();
         let task = blocking(move || {
-            let items = mosim_engine::direction::bring(&project, words.as_deref(), &files)?;
-            Ok(mosim_engine::direction::bring_task(&items))
+            let items = daichi_engine::direction::bring(&project, words.as_deref(), &files)?;
+            Ok(daichi_engine::direction::bring_task(&items))
         })
         .await?;
         self.publish_parts(&handle, &["direction"]).await;
@@ -264,29 +248,6 @@ impl Daemon {
             ..SessionSpec::default()
         };
         Box::pin(self.start_session(&params.project, spec)).await
-    }
-
-    /// Keeps the user's verdict on a check; the page shows it at once.
-    pub(crate) async fn design_look(
-        self: &Arc<Self>,
-        params: DesignLookParams,
-    ) -> RpcResult<Journey> {
-        let handle = self.project(&params.project)?;
-        let project = handle.project();
-        let read = Arc::clone(&handle);
-        let page = blocking(move || {
-            journey::look(
-                &project,
-                &params.check,
-                params.mark,
-                params.words.as_deref(),
-            )?;
-            let index = read.index.lock().expect("index lock poisoned");
-            Ok(journey::read(&project, &index)?)
-        })
-        .await?;
-        self.publish_parts(&handle, &["journey"]).await;
-        Ok(page)
     }
 
     /// A design session settled: the board, docs and data it wrote show everywhere.

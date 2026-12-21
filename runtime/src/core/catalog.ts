@@ -1,5 +1,5 @@
 /**
- * The monetization catalog (`.mosim/content/catalog/monetization.json`, doc 09) as the game sees it:
+ * The monetization catalog (`.daichi/content/catalog/monetization.json`, doc 09) as the game sees it:
  * `catalog.product(id)`, `catalog.placement(id)`, `catalog.offerFor(context)`.
  */
 import type { JsonObject } from "./json";

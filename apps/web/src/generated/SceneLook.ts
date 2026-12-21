@@ -9,6 +9,14 @@ export type SceneLook = {
  */
 image: string, x: number, y: number, scale?: number, 
 /**
+ * Up and down, when it differs from `scale`.
+ */
+scaleY?: number, 
+/**
+ * Lean in degrees.
+ */
+shear?: number, 
+/**
  * Degrees, clockwise on screen.
  */
 rotate?: number, flip?: boolean, };

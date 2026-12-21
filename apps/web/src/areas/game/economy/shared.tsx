@@ -1,5 +1,5 @@
 import { useProjectId } from "@/data/project";
-import { askMosim } from "@/dock/ask";
+import { askDaichi } from "@/dock/ask";
 import type { EconomyFile } from "@/generated/EconomyFile";
 import { Badge, Button } from "@/kit";
 import { Copy } from "@/kit/icons";
@@ -41,7 +41,7 @@ export function CopiedBanner({ file }: { file: EconomyFile | undefined }) {
 }
 
 /**
- * Opens an economy agent job in Ask Mosim, remembering the economy as it is now for the
+ * Opens an economy agent job in Ask Daichi, remembering the economy as it is now for the
  * before/after card.
  */
 export function useEconomyJob(data: EconomyData | undefined) {
@@ -56,6 +56,6 @@ export function useEconomyJob(data: EconomyData | undefined) {
         files: { economyFiles: data.economyFiles, curveFiles: data.curveFiles },
       });
     }
-    askMosim({ section: "economy", ...job });
+    askDaichi({ section: "economy", ...job });
   };
 }

@@ -435,7 +435,7 @@ pub fn suggest_follows(body: &Value) -> Vec<(Value, String)> {
             out.push((
                 Value::Null,
                 format!(
-                    "{} pupils ({}): add a joint named eye.look on the head, then `mosim anim follow add pupils --joints … --target eye.look`",
+                    "{} pupils ({}): add a joint named eye.look on the head, then `daichi anim follow add pupils --joints … --target eye.look`",
                     pupils.len(),
                     pupils.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
                 ),

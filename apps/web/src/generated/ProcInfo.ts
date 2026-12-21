@@ -6,12 +6,12 @@ import type { ProcStatus } from "./ProcStatus";
  */
 export type ProcInfo = { name: string, cmd: string, 
 /**
- * The port this run uses: the one Mosim gave it while running (another when the
+ * The port this run uses: the one Daichi gave it while running (another when the
  * project's was taken), else the project's.
  */
 port: number | null, status: ProcStatus, pid: number | null, started: number | null, exitCode: number | null, 
 /**
- * Something answers on `port` (this process, or one started outside Mosim when this one
+ * Something answers on `port` (this process, or one started outside Daichi when this one
  * isn't running).
  */
 portOpen: boolean, 

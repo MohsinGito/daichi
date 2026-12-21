@@ -3,7 +3,7 @@
 
 use std::process::Command;
 
-use mosim_media::{Chunk, FragmentWriter, TrackConfig, TrackKind};
+use daichi_media::{Chunk, FragmentWriter, TrackConfig, TrackKind};
 
 fn ffmpeg(args: &[&str]) -> bool {
     Command::new("ffmpeg")
@@ -200,7 +200,7 @@ fn ffmpeg_decodes_every_frame() {
         w.push(c).unwrap();
     }
     w.finish().unwrap();
-    if let Ok(keep) = std::env::var("MOSIM_KEEP_CLIP") {
+    if let Ok(keep) = std::env::var("DAICHI_KEEP_CLIP") {
         std::fs::copy(&out, keep).unwrap();
     }
 

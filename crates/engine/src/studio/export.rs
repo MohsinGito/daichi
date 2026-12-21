@@ -3,12 +3,12 @@
 //! checks on the finished file.
 //!
 //! The editor renders and encodes (the machine's video chip, through `WebCodecs`); the core
-//! muxes what it sends into `.mosim/studio/edits/<id>/exports/<name>.mp4` and writes
+//! muxes what it sends into `.daichi/studio/edits/<id>/exports/<name>.mp4` and writes
 //! `<name>.export.json` (the job, with its checks) next to it.
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -122,7 +122,7 @@ pub struct ExportJob {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub save: Option<ExportSave>,
-    /// An agent asked for it (`mosim video export`): Mosim's window renders it on its own.
+    /// An agent asked for it (`daichi video export`): Daichi's window renders it on its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub agent: Option<bool>,
@@ -209,12 +209,12 @@ pub struct ExportTrack {
 
 impl ExportTrack {
     #[must_use]
-    pub fn config(&self) -> mosim_media::TrackConfig {
-        mosim_media::TrackConfig {
+    pub fn config(&self) -> daichi_media::TrackConfig {
+        daichi_media::TrackConfig {
             kind: if self.kind == "video" {
-                mosim_media::TrackKind::Video
+                daichi_media::TrackKind::Video
             } else {
-                mosim_media::TrackKind::Audio
+                daichi_media::TrackKind::Audio
             },
             codec: self.codec.clone(),
             width: self.width,
@@ -329,7 +329,7 @@ pub fn jobs(
     let mut out = Vec::new();
     for (i, r) in requests.iter().enumerate() {
         let d = destinations::get(&r.destination)
-            .ok_or_else(|| bad(format!("{} isn't a place Mosim exports to", r.destination)))?;
+            .ok_or_else(|| bad(format!("{} isn't a place Daichi exports to", r.destination)))?;
         let o = output(&d, &doc, Some(r));
         let stem = format!("{base}-{}", d.id);
         let mut file = dir.join(format!("{stem}.mp4"));
@@ -386,18 +386,18 @@ fn record_path(file: &Path) -> PathBuf {
 /// The destination's checks on a finished file, and its size.
 pub fn check_file(job: &ExportJob, file: &Path) -> Result<(Vec<ExportCheck>, u64)> {
     let bytes = std::fs::metadata(file).map_err(io)?.len();
-    let probe = mosim_media::probe(std::io::BufReader::new(
+    let probe = daichi_media::probe(std::io::BufReader::new(
         std::fs::File::open(file).map_err(io)?,
     ))
     .map_err(|e| bad(format!("the exported file can't be read back: {e}")))?;
-    let index = mosim_media::index(std::io::BufReader::new(
+    let index = daichi_media::index(std::io::BufReader::new(
         std::fs::File::open(file).map_err(io)?,
     ))
     .map_err(|e| bad(format!("the exported file can't be read back: {e}")))?;
     let sound = index
         .tracks
         .iter()
-        .find(|t| t.kind == Some(mosim_media::IndexKind::Audio))
+        .find(|t| t.kind == Some(daichi_media::IndexKind::Audio))
         .map(|t| (t.sample_rate, t.channels));
     let d =
         destinations::get(&job.output.destination).ok_or_else(|| bad("the destination is gone"))?;
@@ -457,8 +457,9 @@ mod tests {
 
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
-        let p = mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
-            .unwrap();
+        let p =
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+                .unwrap();
         (dir, p)
     }
 

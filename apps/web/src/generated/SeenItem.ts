@@ -34,7 +34,7 @@ shots: Array<string>,
  */
 shot: string | null, 
 /**
- * Which part of Mosim opens it: `art`, `characters`, `kit`, `words`, `sounds`, `screens`,
+ * Which part of Daichi opens it: `art`, `characters`, `kit`, `words`, `sounds`, `screens`,
  * `actors`, `scenes`, `feel`, `studio`.
  */
 opens: string | null, };

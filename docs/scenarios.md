@@ -1,11 +1,11 @@
-# Mosim scenarios: what happens when you click
+# Daichi scenarios: what happens when you click
 
-For each tab: a real example of what you ask, what the helper (agent) gets, and what Mosim does behind the scenes.
+For each tab: a real example of what you ask, what the helper (agent) gets, and what Daichi does behind the scenes.
 
-> Some examples predate doc 29/30: `mosim where` and `mosim uses` are gone (the brief says where things live),
+> Some examples predate doc 29/30: `daichi where` and `daichi uses` are gone (the brief says where things live),
 > screens are `<id>.screen.json` in the game (not `.layout.json`), and Scenarios are their own test files.
 
-New to Mosim? Read [mosim-explained.md](mosim-explained.md) first.
+New to Daichi? Read [daichi-explained.md](daichi-explained.md) first.
 
 ---
 
@@ -19,21 +19,21 @@ Every helper gets a short **job note** (under 4,000 tokens) with:
    cards).
 3. **Your words, plus what you selected** (a screen and state, a node, a sound event), and anything you dragged in.
 
-Everything else it **asks for** using Mosim's map: `mosim where shop`, `mosim uses moment:crit`.
+Everything else it **asks for** using Daichi's map: `daichi where shop`, `daichi uses moment:crit`.
 
 ### The loop behind every request
 
 ```mermaid
 flowchart LR
-  A[You ask] --> B[Mosim writes job note]
+  A[You ask] --> B[Daichi writes job note]
   B --> C[Helper works]
   C --> D{Free check passes?}
   D -- yes --> E[Done ✓]
-  D -- no --> F[Mosim nudges helper]
+  D -- no --> F[Daichi nudges helper]
   F --> C
 ```
 
-A nudge is a short note like "text too small on iPhone SE". Mosim nudges up to 2 times. If it's still wrong,
+A nudge is a short note like "text too small on iPhone SE". Daichi nudges up to 2 times. If it's still wrong,
 it tries once with a stronger model, then asks you.
 
 ### Which brain does the work
@@ -57,22 +57,22 @@ You drag the title in **Scene view**.
 
 ```mermaid
 flowchart LR
-  A[You drag title] --> B[Mosim saves file after 150ms]
+  A[You drag title] --> B[Daichi saves file after 150ms]
   B --> C[Game updates live]
 ```
 
 - **Helper:** none. **Cost:** $0.
-- **Behind the scenes:** the drag becomes a tiny change to `shop.layout.json`. Mosim sends it to the running
+- **Behind the scenes:** the drag becomes a tiny change to `shop.layout.json`. Daichi sends it to the running
   game right away, and **Undo** works.
 
 ### Scenario: "The game crashed"
 
-The Console shows a red error, and you click **Ask to fix**. Mosim puts "Fix this error from the game" plus
+The Console shows a red error, and you click **Ask to fix**. Daichi puts "Fix this error from the game" plus
 the error and its stack into the dock. You press send.
 
 - **The helper gets:** the error, the stack (which names the file and line), and the Look, Code and Responsive
   cards. Job: play · tweak (Sonnet).
-- **Mosim:** after the fix, runs the game's own checks (typecheck, tests, build). If they pass, it's done.
+- **Daichi:** after the fix, runs the game's own checks (typecheck, tests, build). If they pass, it's done.
 
 ---
 
@@ -89,10 +89,10 @@ flowchart LR
   E --> F[Direction cards]
 ```
 
-| Step | Helper gets | Helper makes | Mosim does |
+| Step | Helper gets | Helper makes | Daichi does |
 |---|---|---|---|
 | **Bring** | – | – | Only writes down your words and the link. Does no work yet |
-| **Study** (Opus) | Your words, where the link points, a checklist | Notes about *their* game in `.mosim/reference/` | Downloads the app with free tools, checks the tables it copied |
+| **Study** (Opus) | Your words, where the link points, a checklist | Notes about *their* game in `.daichi/reference/` | Downloads the app with free tools, checks the tables it copied |
 | **Design · board** (Opus) | Your words, the study notes | A storyboard: screens, flow, options | Draws it as a canvas. You pin comments and approve |
 | **Design · docs** (Opus) | The **approved** board | Short docs, one page per system | Marks them *decided* |
 | **Direction** (Opus) | The decided docs | Taste cards (Look, UI, Feel…) | Checks each card is short enough |
@@ -115,7 +115,7 @@ flowchart LR
 
 - **The helper gets:** the decided docs, decisions and Direction. Job: game · roadmap (Opus).
 - **It makes:** phases (Prototype → MVP → …), releases (v0.1, v0.2…), and features for each release.
-- **Mosim:** draws the roadmap. You can change it by chatting or editing inline. **Accept** ends the session.
+- **Daichi:** draws the roadmap. You can change it by chatting or editing inline. **Accept** ends the session.
 
 ---
 
@@ -124,12 +124,12 @@ flowchart LR
 ### Scenario: you change "Body text 24 → 28"
 
 - **Helper:** none. It's a kit token, so the change is live, 0 tokens.
-- **Mosim:** lists every screen this changes, plus any that now fail the lint.
+- **Daichi:** lists every screen this changes, plus any that now fail the lint.
 
 ### Scenario: a helper learns something
 
 A helper notices "reward icons look best at 96px or bigger" and runs
-`mosim direction learn ui "Reward icons at least 96 px"`.
+`daichi direction learn ui "Reward icons at least 96 px"`.
 
 ```mermaid
 flowchart LR
@@ -149,9 +149,9 @@ From then on, every UI helper gets that line.
 You change `340 → 250` in the grid.
 
 - **Helper:** none. The game reads prices **by name**, so it updates live.
-- **Mosim:** a free simulator plays a pretend player through their first days (30 by default, a setting) and
+- **Daichi:** a free simulator plays a pretend player through their first days (30 by default, a setting) and
   shows before and after.
-- **If a helper writes `gold += 50` in code:** the free check catches it, and Mosim nudges: "move it to the
+- **If a helper writes `gold += 50` in code:** the free check catches it, and Daichi nudges: "move it to the
   economy file".
 
 ---
@@ -160,7 +160,7 @@ You change `340 → 250` in the grid.
 
 ### Scenario: you edit a *decided* doc
 
-- The Save button reads **Save as decision…**. A decided doc only changes with a decision, so Mosim asks for
+- The Save button reads **Save as decision…**. A decided doc only changes with a decision, so Daichi asks for
   one in a few words (the next id, like G14).
 - **Behind the scenes:** the decision goes into `decisions.md`. The Roadmap then shows "Docs changed since the
   plan", with an **Update the plan** button.
@@ -196,12 +196,12 @@ flowchart LR
 - **The helper gets:** the task's checklist, why the feature exists, the release goal, the last few log lines,
   and only the docs it needs. Job: release · build (Opus).
 - **While it works:** it ticks checklist items, each with **evidence**.
-- **Mosim:** runs the free checks, plays the game headless to take screenshots, then puts the task in **Review**.
+- **Daichi:** runs the free checks, plays the game headless to take screenshots, then puts the task in **Review**.
 - **You:** Accept (adds one line to `log.md`) or comment (the **same** helper continues).
 
 ### Scenario 3: the helper gets stuck — "Needs a store account"
 
-The helper runs `mosim task block … --fix "add Play account"`, finishes everything else, and stops.
+The helper runs `daichi task block … --fix "add Play account"`, finishes everything else, and stops.
 
 ```mermaid
 flowchart LR
@@ -213,7 +213,7 @@ flowchart LR
 
 ### Scenario 4: Ship
 
-- Mosim checks the exit lines it can measure, and you tick the rest.
+- Daichi checks the exit lines it can measure, and you tick the rest.
 - **Ship** opens Build with the version and "What's new" notes already filled in.
 
 ---
@@ -255,8 +255,8 @@ flowchart LR
 ```
 
 - **The helper gets:** the request, its references, the slot it fills (size, what it means), and the Look and
-  UI cards. Job: art · redraw (Sonnet). It sends the request to **Codex** with `mosim art start`.
-- **Mosim:** keeps the old version, so you can compare them side by side.
+  UI cards. Job: art · redraw (Sonnet). It sends the request to **Codex** with `daichi art start`.
+- **Daichi:** keeps the old version, so you can compare them side by side.
 
 ---
 
@@ -277,10 +277,10 @@ flowchart LR
 - **The helper gets:** a target chip `ui:shop@long` (the screen and state you selected), the screen's current
   lint issues, 1–2 starred example screens, and the UI, Look, Responsive and Writing cards. Job: ui · tweak
   (Sonnet).
-- **No helper at all for plain value changes:** "set title size to 48" is done by Mosim directly, for 0 tokens,
+- **No helper at all for plain value changes:** "set title size to 48" is done by Daichi directly, for 0 tokens,
   with Undo.
 - **Behind the scenes:** the lint runs the game's **own layout engine** for every screen × state × device,
-  free. Mosim saves files before the edit, so **Undo** works.
+  free. Daichi saves files before the edit, so **Undo** works.
 - **If you said "*always* make buttons fit their text":** the dock offers to save that to Direction.
 
 ### Scenario: "Make a new settings popup" → ui · create (Opus)
@@ -297,7 +297,7 @@ The helper builds it from kit pieces, with `default` and `long` states, and wire
   Job: feel · tweak (Sonnet).
 - **It changes:** shake, flash and hit-stop numbers on the timeline.
 - **For "less shake everywhere":** it suggests the **global shake knob** instead of editing 40 files.
-- **Free check:** if a helper makes particles directly in code, Mosim nudges: "move it into a feel file so it
+- **Free check:** if a helper makes particles directly in code, Daichi nudges: "move it into a feel file so it
   shows in Play's Scenarios".
 
 ---
@@ -309,14 +309,14 @@ The helper builds it from kit pieces, with `default` and `long` states, and wire
 ```mermaid
 flowchart LR
   A[Your ask] --> B[Opus edits move]
-  B --> C[Mosim draws contact sheet]
+  B --> C[Daichi draws contact sheet]
   C --> D[Helper looks + fixes]
   D --> E[Move checks: foot slide, loop, pop]
 ```
 
 - **The helper gets:** the character's body and moves as short text, and the Look and Feel cards. Job:
   animation · move (Opus), or polish (Sonnet).
-- **Mosim:** draws the poses as pictures so the helper can **see** them, and runs free move checks. These are
+- **Daichi:** draws the poses as pictures so the helper can **see** them, and runs free move checks. These are
   only warnings; they never block.
 
 ---
@@ -326,7 +326,7 @@ flowchart LR
 ### Scenario: "A soft wooden tap for buttons, 3 versions"
 
 - **The helper gets:** the `ui.tap` event and the Audio and Feel cards. Job: audio · create.
-- **It runs** `mosim gen …`. **Mosim** makes the paid ElevenLabs call with **your key**; the helper never sees
+- **It runs** `daichi gen …`. **Daichi** makes the paid ElevenLabs call with **your key**; the helper never sees
   the key.
 - **Behind the scenes:** the cost goes onto the session's bill, and the files land on the sound event.
 - **Free check:** loudness across events, sounds never played, files missing.
@@ -338,7 +338,7 @@ flowchart LR
 ### Scenario: "Make 5 store screenshots for iPhone"
 
 - **The helper gets:** the pitch and the Look and Writing cards. Job: studio · create (Opus).
-- **Mosim:** captures from the real game on the chosen device.
+- **Daichi:** captures from the real game on the chosen device.
 
 ---
 
@@ -358,9 +358,9 @@ flowchart LR
 - **Behind the scenes:** the action runs twice. First as a dry run that only shows what would change, then for
   real when you confirm. Every confirmed action is logged.
 
-- **Helper:** none. The panels are the game's own, described in JSON, and Mosim draws them.
+- **Helper:** none. The panels are the game's own, described in JSON, and Daichi draws them.
 - **To add a panel:** ask "add a panel for today's purchases" → liveops · view (Sonnet). It writes the panel
-  JSON, and Mosim draws it.
+  JSON, and Daichi draws it.
 
 ---
 
@@ -379,7 +379,7 @@ flowchart LR
 - **Free:** fake players (just numbers: skill, patience…) and bots play the game headless, with no AI.
 - **It finds:** "Impatient players leave at level 3."
 - **The fix:** you pick the leak. retention · fix (Opus) fixes **values first, code only if no knob can**. The
-  helper never runs the simulations itself; Mosim runs them and adds the result to its note.
+  helper never runs the simulations itself; Daichi runs them and adds the result to its note.
 - **The rule:** it shows only measured numbers with their source, and "not measured" otherwise.
 
 ---
@@ -397,12 +397,12 @@ flowchart LR
 ```
 
 - **The helper gets:** the target, the failed build log, and the platform's rules. Job: build · fix (Sonnet).
-- **Mosim:** the real check is rebuilding.
+- **Daichi:** the real check is rebuilding.
 
 ### Scenario: Publish to Google Play
 
 - A helper (build · pipeline, Opus) **writes** the publish steps.
-- **Mosim:** dry-runs every step and shows you a preview.
+- **Daichi:** dry-runs every step and shows you a preview.
 - **Only you** press **Apply**. Helpers are blocked from publishing, three times over: the rules, the
   permission settings, and a command guard.
 
@@ -414,7 +414,7 @@ flowchart LR
 
 - Open the session to see every message, tool call and file changed, plus the **job note** it was given.
 - **Cost** is broken down by day, model and job, and counted live as tokens and paid calls happen.
-- **Behind the scenes:** each session is a folder in `.mosim/local/sessions/<id>/` with its record, events
+- **Behind the scenes:** each session is a folder in `.daichi/local/sessions/<id>/` with its record, events
   and before-files for undo.
 
 ---

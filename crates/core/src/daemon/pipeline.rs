@@ -7,12 +7,12 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use mosim_engine::brief::BriefRequest;
-use mosim_engine::prompts;
-use mosim_engine::releases::edit::{self, ReleasePatch, TaskPatch};
-use mosim_engine::releases::{self, Release, ReleaseStatus, Task, TaskStatus};
-use mosim_engine::sessions::{self, SessionRecord, SessionStatus};
-use mosim_project::Project;
+use daichi_engine::brief::BriefRequest;
+use daichi_engine::prompts;
+use daichi_engine::releases::edit::{self, ReleasePatch, TaskPatch};
+use daichi_engine::releases::{self, Release, ReleaseStatus, Task, TaskStatus};
+use daichi_engine::sessions::{self, SessionRecord, SessionStatus};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -140,7 +140,7 @@ fn halted(task: &Task) -> bool {
     matches!(task.step.as_deref(), Some("stopped" | "failed"))
 }
 
-/// The task's newest session that can be picked up again: on disk, not removed from Mosim
+/// The task's newest session that can be picked up again: on disk, not removed from Daichi
 /// (removed sessions are never reused; an older one is), and its CLI conversation started.
 fn reusable(project: &Project, task: &Task) -> Option<SessionRecord> {
     task.sessions.iter().rev().find_map(|id| {
@@ -260,7 +260,7 @@ impl Daemon {
             if record.section == "art"
                 && let Some(item) = &record.item
             {
-                let _ = mosim_engine::art::set_status(&project, item, "queued");
+                let _ = daichi_engine::art::set_status(&project, item, "queued");
                 // Drawn for a request's agent: it waits in the request until approved.
                 if !item.starts_with("ask:")
                     && let Some((task, n)) = edit::session_request(&project, &record.id)
@@ -285,17 +285,17 @@ impl Daemon {
         let _ = blocking(move || {
             Ok(match status {
                 SessionStatus::Failed | SessionStatus::Stopped => {
-                    let _ = mosim_engine::art::set_status(&p, &item, "failed");
+                    let _ = daichi_engine::art::set_status(&p, &item, "failed");
                     false
                 }
                 SessionStatus::Done => {
                     // Results on disk make it done; none means the drawing failed.
-                    let has = mosim_engine::art::get(&p, &item).is_ok_and(|r| {
+                    let has = daichi_engine::art::get(&p, &item).is_ok_and(|r| {
                         r.versions
                             .iter()
                             .any(|v| v.version == r.version && !v.images.is_empty())
                     });
-                    let _ = mosim_engine::art::set_status(
+                    let _ = daichi_engine::art::set_status(
                         &p,
                         &item,
                         if has { "done" } else { "failed" },
@@ -323,7 +323,7 @@ impl Daemon {
             let touched = record.touched.clone();
             let session = record.id.clone();
             if let Err(err) = blocking(move || {
-                Ok(mosim_engine::recipes::note_made(
+                Ok(daichi_engine::recipes::note_made(
                     &p,
                     &touched,
                     Some(&session),
@@ -341,11 +341,11 @@ impl Daemon {
             self.after_intake_session(handle, record).await;
             return;
         }
-        if record.section == mosim_engine::design::SECTION {
+        if record.section == daichi_engine::design::SECTION {
             self.after_design_session(handle, record).await;
             return;
         }
-        if record.section == mosim_engine::testing::SECTION {
+        if record.section == daichi_engine::testing::SECTION {
             self.after_testing_session(handle, record).await;
             return;
         }
@@ -438,7 +438,7 @@ impl Daemon {
         // What the tasks were made from: later edits to the board show as "Plan changed".
         let project = handle.project();
         if let Err(err) = releases::plan_dir(&project, &release)
-            .and_then(|dir| mosim_engine::board::mark_planned(&dir))
+            .and_then(|dir| daichi_engine::board::mark_planned(&dir))
         {
             tracing::warn!(release, %err, "couldn't remember the plan board");
         }
@@ -450,7 +450,7 @@ impl Daemon {
                 id: release,
             };
             if let Err(err) = self.release_build(params).await {
-                sessions::append_mosim(&handle.project(), &record.id, "bad", &err.message).ok();
+                sessions::append_daichi(&handle.project(), &record.id, "bad", &err.message).ok();
             }
         }
     }
@@ -468,7 +468,7 @@ impl Daemon {
         let id = task_id.to_owned();
         let traced = tokio::task::spawn_blocking(move || {
             let report = super::code::measure_trace(&h)?;
-            mosim_engine::releases::trace::save(&h.project(), &id, &report).ok()?;
+            daichi_engine::releases::trace::save(&h.project(), &id, &report).ok()?;
             Some(report)
         })
         .await
@@ -489,7 +489,7 @@ impl Daemon {
                 "Trace: not measured (open the game in Play to measure it)".to_owned(),
             ),
         };
-        sessions::append_mosim(&project, session, trace_note.0, &trace_note.1).ok();
+        sessions::append_daichi(&project, session, trace_note.0, &trace_note.1).ok();
         self.set_task(handle, task_id, TaskStatus::Review, None)
             .await;
         self.publish_session_now(&handle.id, session).await;
@@ -676,7 +676,7 @@ impl Daemon {
         };
         let settings = self.settings();
         let project = handle.project();
-        if let Err(why) = mosim_engine::sessions::cost::check_day_budget(&project, &settings) {
+        if let Err(why) = daichi_engine::sessions::cost::check_day_budget(&project, &settings) {
             self.pause_queue(project_id, &why).await;
             return;
         }
@@ -763,7 +763,7 @@ impl Daemon {
     }
 
     /// Picks a stopped task up again: its last CLI conversation, else (none, removed from
-    /// Mosim, or it won't reopen) a new session.
+    /// Daichi, or it won't reopen) a new session.
     async fn resume_task(self: &Arc<Self>, project_id: &str, task: &Task) -> RpcResult<()> {
         let project = self.project(project_id)?.project();
         if let Some(last) = reusable(&project, task) {
@@ -974,7 +974,7 @@ impl Daemon {
             let notes = release
                 .skin
                 .as_deref()
-                .and_then(|skin| mosim_engine::skins::get(&project, skin).ok())
+                .and_then(|skin| daichi_engine::skins::get(&project, skin).ok())
                 .map(|skin| skin.notes)
                 .unwrap_or_default();
             Ok((release, before, notes))
@@ -1104,7 +1104,7 @@ impl Daemon {
         if !matches!(task.status, TaskStatus::Building | TaskStatus::Review) {
             return;
         }
-        // No conversation to go on (none started, or all removed from Mosim): a new session.
+        // No conversation to go on (none started, or all removed from Daichi): a new session.
         let Some(record) = reusable(&handle.project(), &task) else {
             self.run_task_or_warn(&params.project, &task.id, &text)
                 .await;
@@ -1175,7 +1175,7 @@ fn changed_docs(project: &Project) -> Vec<String> {
     };
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let since = std::time::UNIX_EPOCH + std::time::Duration::from_millis(accepted as u64);
-    mosim_engine::docs::list(project)
+    daichi_engine::docs::list(project)
         .unwrap_or_default()
         .into_iter()
         .filter(|d| d.status == "decided" || d.id == "decisions")
@@ -1200,7 +1200,7 @@ fn capitalize(s: &str) -> String {
 }
 
 /// The task a session spends for: its own, the one another tab made something for, or the
-/// task of the session that started it (`mosim art start` from an art item's session).
+/// task of the session that started it (`daichi art start` from an art item's session).
 fn spend_task(project: &Project, record: &SessionRecord) -> Option<String> {
     record
         .task
@@ -1233,14 +1233,14 @@ pub(crate) fn last_text(project: &Project, id: &str) -> String {
     if let Some(text) = sessions::load(project, id).ok().and_then(|r| r.last_text) {
         return text;
     }
-    let Ok(view) = mosim_engine::sessions::transcript::view(project, id) else {
+    let Ok(view) = daichi_engine::sessions::transcript::view(project, id) else {
         return String::new();
     };
     view.entries
         .iter()
         .rev()
         .find_map(|e| match e {
-            mosim_engine::sessions::transcript::Entry::Text { text, .. } => Some(text.clone()),
+            daichi_engine::sessions::transcript::Entry::Text { text, .. } => Some(text.clone()),
             _ => None,
         })
         .map(|t| t.trim().to_owned())
@@ -1283,7 +1283,7 @@ mod tests {
     fn stalled_tasks_are_building_with_no_one_on_them() {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         let mut save = task("save", &[], &[], TaskStatus::Building);
         // Interrupted or the app restarted: no live session.
@@ -1305,7 +1305,7 @@ mod tests {
         assert!(stalled(&project, &save, &[]));
         waiting.status = SessionStatus::Stopped;
         sessions::save(&project, &waiting).unwrap();
-        // Only a session that's still in Mosim, with a CLI conversation, is reused.
+        // Only a session that's still in Daichi, with a CLI conversation, is reused.
         assert!(reusable(&project, &save).is_some());
         waiting.removed = true;
         sessions::save(&project, &waiting).unwrap();

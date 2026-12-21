@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 
 use crate::app::{self, Listing, Report};
@@ -61,7 +61,7 @@ fn write_digest(
         file: rel(project, &path),
         heading: heading.to_owned(),
         slug: slug.to_owned(),
-        tokens: mosim_engine::util::estimate_tokens(body),
+        tokens: daichi_engine::util::estimate_tokens(body),
         areas,
         questions: Vec::new(),
     })
@@ -512,7 +512,7 @@ pub fn scan_app(project: &Project, source: &mut Source, input: &Path) {
                         inputs: print,
                         ok: true,
                         detail: detail.clone(),
-                        at: mosim_engine::sessions::now(),
+                        at: daichi_engine::sessions::now(),
                     },
                 );
                 steps.push(step("unpack", StepStatus::Ok, detail));
@@ -829,7 +829,7 @@ pub fn read_digests(project: &Project, dir: &Path) -> Vec<Digest> {
                 file: rel(project, &p),
                 heading: format!("Vision read: {area}"),
                 slug: format!("read-{area}"),
-                tokens: mosim_engine::util::estimate_tokens(&body),
+                tokens: daichi_engine::util::estimate_tokens(&body),
                 areas,
                 questions: Vec::new(),
             })

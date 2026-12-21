@@ -1,5 +1,5 @@
-import type { Template } from "@mosim/runtime/rig";
-import { type Bitmap, opaqueBox, type Region } from "@mosim/runtime/rig";
+import type { Template } from "@daichi/runtime/rig";
+import { type Bitmap, opaqueBox, type Region } from "@daichi/runtime/rig";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { topics, useOpenProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
@@ -23,8 +23,9 @@ export function useLibrary(): { templates: Template[]; moves: LibraryMove[] } | 
 export interface LoadedImage {
   url: string;
   /**
-   * The picture cut to its opaque box: what gets uploaded to draw it. Parts are often full-canvas
-   * layers (a hundred 2048² images that are mostly empty), and full uploads swamp the GPU.
+   * The picture cut to its opaque box and a clear border: what gets uploaded to draw it. Parts are
+   * often full-canvas layers (a hundred 2048² images that are mostly empty), and full uploads swamp
+   * the GPU.
    */
   page: TexImageSource;
   /** Pixels (for fit, boxes and meshes). */
@@ -85,7 +86,14 @@ export function loadImage(url: string): Promise<LoadedImage> {
   return p;
 }
 
-/** The image cut to `box` (the whole image when there's no box). */
+/**
+ * Clear pixels kept around a cut picture. Mesh corners often reach past the opaque box; with no
+ * border the texture's edge pixels stretch out there, where the agent's renders (whole pictures)
+ * show the clear margin.
+ */
+const BORDER = 2;
+
+/** The image cut to `box` with a clear `BORDER` (the whole image when there's no box). */
 function cropped(
   image: HTMLImageElement,
   box: [number, number, number, number] | null,
@@ -94,9 +102,9 @@ function cropped(
   const [x, y, w, h] = box;
   if (w >= image.naturalWidth && h >= image.naturalHeight) return image;
   const c = document.createElement("canvas");
-  c.width = Math.max(1, w);
-  c.height = Math.max(1, h);
-  c.getContext("2d")?.drawImage(image, x, y, w, h, 0, 0, w, h);
+  c.width = Math.max(1, w) + BORDER * 2;
+  c.height = Math.max(1, h) + BORDER * 2;
+  c.getContext("2d")?.drawImage(image, x, y, w, h, BORDER, BORDER, w, h);
   return c;
 }
 
@@ -161,12 +169,13 @@ export function croppedRegion(
   box: [number, number, number, number] | null,
 ): Region {
   const r = boxRegion(name, width, height, box);
-  return box ? { ...r, x: 0, y: 0, pageW: r.w, pageH: r.h } : r;
+  if (!box || (box[2] >= width && box[3] >= height)) return r;
+  return { ...r, x: BORDER, y: BORDER, pageW: r.w + BORDER * 2, pageH: r.h + BORDER * 2 };
 }
 
-/** Project path of a character file (`parts/torso.png` → `.mosim/characters/wren/parts/torso.png`). */
+/** Project path of a character file (`parts/torso.png` → `.daichi/characters/wren/parts/torso.png`). */
 export function characterPath(id: string, rel: string): string {
-  return `.mosim/characters/${id}/${rel}`;
+  return `.daichi/characters/${id}/${rel}`;
 }
 
 /** The URL of a character file at a file version (`"0"`: never changed while the core ran). */

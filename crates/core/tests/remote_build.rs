@@ -7,14 +7,14 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use mosim_build::remote::{BuildHost, Remote};
-use mosim_build::run::{Hooks, RunOptions};
-use mosim_build::target::{self, PlatformId};
-use mosim_build::{BuildStatus, Profile};
-use mosim_core::Config;
-use mosim_core::daemon::Daemon;
-use mosim_core::server::{ServerOptions, router};
-use mosim_project::init::{InitOptions, init};
+use daichi_build::remote::{BuildHost, Remote};
+use daichi_build::run::{Hooks, RunOptions};
+use daichi_build::target::{self, PlatformId};
+use daichi_build::{BuildStatus, Profile};
+use daichi_core::Config;
+use daichi_core::daemon::Daemon;
+use daichi_core::server::{ServerOptions, router};
+use daichi_project::init::{InitOptions, init};
 
 #[tokio::test(flavor = "multi_thread")]
 #[allow(clippy::too_many_lines)]
@@ -22,8 +22,8 @@ async fn builds_on_another_daemon_and_downloads_the_artifact() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("host-data");
     let config = Config::from_lookup(|k| match k {
-        "MOSIM_DATA_DIR" => Some(data.display().to_string()),
-        "MOSIM_TOKEN" => Some("secret-token".into()),
+        "DAICHI_DATA_DIR" => Some(data.display().to_string()),
+        "DAICHI_TOKEN" => Some("secret-token".into()),
         _ => None,
     })
     .unwrap();
@@ -84,7 +84,7 @@ async fn builds_on_another_daemon_and_downloads_the_artifact() {
                     on_step: &mut |_, _| {},
                     cancelled: &cancelled,
                 };
-                mosim_build::run::run_with(
+                daichi_build::run::run_with(
                     &project,
                     "web-itch",
                     Profile::Release,
@@ -126,7 +126,7 @@ async fn builds_on_another_daemon_and_downloads_the_artifact() {
     assert!(game.join(artifact).is_file());
     assert!(record.report.is_some(), "the host's report comes back");
     assert_eq!(record.build, 1);
-    let saved = target::load(&mosim_project::Project::open(&game).unwrap(), "web-itch").unwrap();
+    let saved = target::load(&daichi_project::Project::open(&game).unwrap(), "web-itch").unwrap();
     assert_eq!(
         saved.identity.build, 1,
         "a remote release build takes its number here too"

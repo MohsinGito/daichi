@@ -1,0 +1,18 @@
+{
+  "canvas": [1024.0, 1024.0],
+  "reference": "master.png",
+  "pieces": [
+    {
+      "name": "flame",
+      "joint": "fx_fire",
+      "image": "scene/pieces/flame-2.png",
+      "previous": "scene/pieces/flame.png",
+      "x": 512.0,
+      "y": 512.0,
+      "scale": 1.0,
+      "rotate": 14.0,
+      "flip": false
+    }
+  ],
+  "comments": []
+}

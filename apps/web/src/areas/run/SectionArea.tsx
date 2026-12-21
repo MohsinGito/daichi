@@ -46,14 +46,14 @@ function Sections() {
         <div className="grid max-w-[760px] gap-6">
           <p className="text-sm text-muted">
             A game adds its own section (Seasons, Guilds admin, an events calendar) without any
-            change to Mosim: a <code className="font-mono">section.json</code>, view specs, a skill
-            and an adapter in <code className="font-mono">.mosim/sections/&lt;id&gt;/</code>. It
+            change to Daichi: a <code className="font-mono">section.json</code>, view specs, a skill
+            and an adapter in <code className="font-mono">.daichi/sections/&lt;id&gt;/</code>. It
             shows with the game's tabs (placed by{" "}
-            <code className="font-mono">.mosim/tabs.json</code>) with its own dock, checks and
-            brief. Agents run <code className="font-mono">mosim section new &lt;id&gt;</code>.
+            <code className="font-mono">.daichi/tabs.json</code>) with its own dock, checks and
+            brief. Agents run <code className="font-mono">daichi section new &lt;id&gt;</code>.
           </p>
           {sections.length === 0 ? (
-            <EmptyState art="signal" title="No game sections yet" compact>
+            <EmptyState title="No game sections yet" compact>
               Create one below.
             </EmptyState>
           ) : (
@@ -63,7 +63,7 @@ function Sections() {
                 return (
                   <Card
                     key={s.id}
-                    {...dragRef(`file:.mosim/sections/${s.id}`, s.name)}
+                    {...dragRef(`file:.daichi/sections/${s.id}`, s.name)}
                     interactive
                     onClick={() => navigate("section", [s.id])}
                     className="flex items-center gap-3"

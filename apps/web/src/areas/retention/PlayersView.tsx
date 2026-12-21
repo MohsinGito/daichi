@@ -5,7 +5,7 @@ import {
   type PlayerType,
   playerType,
   type Row,
-} from "@mosim/runtime/retention";
+} from "@daichi/runtime/retention";
 import { useState } from "react";
 import { dragRef, spotRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
@@ -233,12 +233,11 @@ export function PlayersView({
     openJob({
       job: "players",
       title: "Propose player types",
-      task: "Propose 2–4 player types for this game as .mosim/content/retention/players/<id>.json files and a set mixing them in sets.json, from the Direction and the docs. Numbers only, never personas.",
+      task: "Propose 2–4 player types for this game as .daichi/content/retention/players/<id>.json files and a set mixing them in sets.json, from the Direction and the docs. Numbers only, never personas.",
     });
   if (rows.length === 0) {
     return (
       <EmptyState
-        art="figure"
         title="No player types yet"
         action={
           <div className="flex flex-wrap justify-center gap-2">

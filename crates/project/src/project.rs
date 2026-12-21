@@ -1,4 +1,4 @@
-//! An opened project: its root, its config and the folders Mosim uses.
+//! An opened project: its root, its config and the folders Daichi uses.
 
 use std::path::{Path, PathBuf};
 
@@ -6,12 +6,12 @@ use crate::config::ProjectConfig;
 use crate::error::{Error, Result};
 use crate::fsutil;
 
-/// `.mosim/`: what Mosim knows (committed, except `local/`).
-pub const META_DIR: &str = ".mosim";
-/// `.mosim/project.json`.
+/// `.daichi/`: what Daichi knows (committed, except `local/`).
+pub const META_DIR: &str = ".daichi";
+/// `.daichi/project.json`.
 pub const CONFIG_FILE: &str = "project.json";
 
-/// A Mosim project on disk.
+/// A Daichi project on disk.
 #[derive(Debug, Clone)]
 pub struct Project {
     root: PathBuf,
@@ -19,7 +19,7 @@ pub struct Project {
 }
 
 impl Project {
-    /// Opens the project whose root is `root` (the folder that holds `.mosim/project.json`).
+    /// Opens the project whose root is `root` (the folder that holds `.daichi/project.json`).
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
         let root = plain_path(root.canonicalize().map_err(|e| Error::io(&root, e))?);
@@ -31,7 +31,7 @@ impl Project {
         Ok(Self { root, config })
     }
 
-    /// Walks up from `start` to the nearest folder with `.mosim/project.json`.
+    /// Walks up from `start` to the nearest folder with `.daichi/project.json`.
     #[must_use]
     pub fn find_root(start: &Path) -> Option<PathBuf> {
         start
@@ -66,7 +66,7 @@ impl Project {
         self.meta_dir().join(CONFIG_FILE)
     }
 
-    /// `.mosim/content/` (or the folder `project.json` names): content the game ships.
+    /// `.daichi/content/` (or the folder `project.json` names): content the game ships.
     #[must_use]
     pub fn content_dir(&self) -> PathBuf {
         self.root.join(&self.config.content)
@@ -81,13 +81,13 @@ impl Project {
         }
     }
 
-    /// `.mosim/`.
+    /// `.daichi/`.
     #[must_use]
     pub fn meta_dir(&self) -> PathBuf {
         self.root.join(META_DIR)
     }
 
-    /// `.mosim/local/`: derived and per-machine state, git-ignored.
+    /// `.daichi/local/`: derived and per-machine state, git-ignored.
     #[must_use]
     pub fn local_dir(&self) -> PathBuf {
         self.meta_dir().join("local")

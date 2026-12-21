@@ -1,11 +1,11 @@
 //! Fetch (doc 21) in the app: Start's "Get the app" (`intake.fetch`), the ways and their check
 //! (Settings › Tools), and the store accounts (Settings › Accounts). Accounts are set only from
 //! the user's window (`rpc::UI_ONLY`) and kept in the OS keychain; agents fetch with
-//! `mosim ref fetch`, which reads them there and never shows them.
+//! `daichi ref fetch`, which reads them there and never shows them.
 
 use std::sync::Arc;
 
-use mosim_intake::fetch::{self, AccountKind, WayInfo};
+use daichi_intake::fetch::{self, AccountKind, WayInfo};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -101,11 +101,11 @@ impl Daemon {
     }
 
     fn fetch_accounts(&self) -> FetchAccounts {
-        use mosim_intake::fetch::Accounts;
+        use daichi_intake::fetch::Accounts;
         FetchAccounts {
             google: Accounts::get(&self.keys, AccountKind::Google).map(|a| a.email),
             apple: Accounts::get(&self.keys, AccountKind::Apple).map(|a| a.email),
-            ipatool: mosim_intake::tools::locate("ipatool").is_some(),
+            ipatool: daichi_intake::tools::locate("ipatool").is_some(),
         }
     }
 
@@ -133,14 +133,14 @@ impl Daemon {
         .await
     }
 
-    /// Signs ipatool in (it keeps the session); Mosim keeps only the Apple ID.
+    /// Signs ipatool in (it keeps the session); Daichi keeps only the Apple ID.
     pub(crate) async fn accounts_apple(
         self: &Arc<Self>,
         params: AppleSignInParams,
     ) -> RpcResult<AppleSignIn> {
         let daemon = Arc::clone(self);
         blocking(move || {
-            let bin = mosim_intake::tools::locate("ipatool")
+            let bin = daichi_intake::tools::locate("ipatool")
                 .ok_or_else(|| invalid("Install ipatool first (Settings › Tools)."))?;
             let email = params.email.trim();
             match fetch::appstore::sign_in(&bin, email, &params.password, params.code.as_deref()) {
@@ -172,7 +172,7 @@ impl Daemon {
         let daemon = Arc::clone(self);
         blocking(move || {
             if params.kind == AccountKind::Apple
-                && let Some(bin) = mosim_intake::tools::locate("ipatool")
+                && let Some(bin) = daichi_intake::tools::locate("ipatool")
                 && let Err(e) = fetch::appstore::sign_out(&bin)
             {
                 tracing::warn!(err = e, "ipatool sign-out failed");

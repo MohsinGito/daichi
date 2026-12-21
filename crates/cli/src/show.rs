@@ -1,4 +1,4 @@
-//! `mosim show <what>`: pictures of a move, a board item, a clip or a device. Prints the picture's
+//! `daichi show <what>`: pictures of a move, a board item, a clip or a device. Prints the picture's
 //! path, then anything else the page said. The game itself agents run and look at their own way;
 //! the app's own views (Frame by frame, board Show cards) still picture it through `show.render`.
 
@@ -6,8 +6,8 @@ use std::fmt::Write as _;
 
 use anyhow::{Context, Result};
 use clap::Args;
-use mosim_build::devices::{ActionCtx, DeviceAction};
-use mosim_engine::show::{self, ShowRequest, Shown};
+use daichi_build::devices::{ActionCtx, DeviceAction};
+use daichi_engine::show::{self, ShowRequest, Shown};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
 
@@ -48,7 +48,7 @@ pub struct ShowArgs {
     #[arg(long)]
     pub graph: bool,
     /// With --graph: another move charted below on the same time scale, `<character>/<move>`
-    /// (a demo comes in with `mosim anim demos <id> --add`).
+    /// (a demo comes in with `daichi anim demos <id> --add`).
     #[arg(long, requires = "graph")]
     pub vs: Option<String>,
     /// With --vs: charts side by side on one scale, `ours=theirs,…` (chain numbers or joint names).
@@ -56,7 +56,7 @@ pub struct ShowArgs {
     pub pair: Option<String>,
 }
 
-/// `mosim show …`.
+/// `daichi show …`.
 pub fn cmd_show(args: &ProjectArgs, a: &ShowArgs) -> Result<bool> {
     let project = open_project(args)?;
     if let Some((kind, _)) = a.what.split_once(':')
@@ -66,7 +66,7 @@ pub fn cmd_show(args: &ProjectArgs, a: &ShowArgs) -> Result<bool> {
         )
     {
         anyhow::bail!(
-            "Mosim doesn't play the game for agents: run it and look your own way (`mosim run list` has its port)"
+            "Daichi doesn't play the game for agents: run it and look your own way (`daichi run list` has its port)"
         );
     }
     let shown = match a.what.strip_prefix("device:") {
@@ -122,10 +122,10 @@ pub fn cmd_show(args: &ProjectArgs, a: &ShowArgs) -> Result<bool> {
 }
 
 /// A real phone or emulator's screen, through its platform plugin.
-fn device_shot(project: &mosim_project::Project, what: &str, id: &str) -> Result<Shown> {
+fn device_shot(project: &daichi_project::Project, what: &str, id: &str) -> Result<Shown> {
     let device = crate::device::resolve(id)?;
-    let plugin = mosim_build::platform::get(device.platform).context("unknown platform")?;
-    let media = mosim_build::devices::media_dir(project);
+    let plugin = daichi_build::platform::get(device.platform).context("unknown platform")?;
+    let media = daichi_build::devices::media_dir(project);
     let ctx = ActionCtx {
         device: &device,
         target: None,
@@ -139,8 +139,8 @@ fn device_shot(project: &mosim_project::Project, what: &str, id: &str) -> Result
 }
 
 /// Copies the picture into the board's media and adds it as an item; returns the item id.
-fn put_on_board(project: &mosim_project::Project, key: &str, shown: &Shown) -> Result<String> {
-    use mosim_engine::board;
+fn put_on_board(project: &daichi_project::Project, key: &str, shown: &Shown) -> Result<String> {
+    use daichi_engine::board;
     let dir = board::dir_of(project, key)?;
     let id = crate::board::new_id("show");
     let item = board::add_picture(

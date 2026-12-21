@@ -1,5 +1,5 @@
 {
-  "$schema": "https://mosim.dev/schema/section.json",
+  "$schema": "https://daichi.dev/schema/section.json",
   "id": "play",
   "name": "Play",
   "description": "Scene view and Game view: scenes, world actors and how they sit in the running game.",
@@ -11,10 +11,10 @@
     "**/*.actor.json",
     "**/*.scene.json",
     "**/*.scene.ts",
-    ".mosim/scenarios/**",
-    ".mosim/actions/**",
-    ".mosim/content/scenes/**/*.scene.json",
-    ".mosim/content/actors/**/*.actor.json"
+    ".daichi/scenarios/**",
+    ".daichi/actions/**",
+    ".daichi/content/scenes/**/*.scene.json",
+    ".daichi/content/actors/**/*.actor.json"
   ],
   "direction": ["look", "code", "responsive"],
   "jobs": {

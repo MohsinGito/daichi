@@ -1,5 +1,5 @@
-import type { LintIssue, TreeNode } from "@mosim/runtime";
-import { fontStack } from "@mosim/runtime";
+import type { LintIssue, TreeNode } from "@daichi/runtime";
+import { fontStack } from "@daichi/runtime";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef, setRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
@@ -239,7 +239,7 @@ function ItemBrowser({
             onOpen={(slice) => onOpenKit({ slice })}
           />
         ) : list.length === 0 && view.folders.length === 0 && groups.length === 0 && !slicesTile ? (
-          <EmptyState compact art="compass" title={`No ${tab} yet`}>
+          <EmptyState compact title={`No ${tab} yet`}>
             Ask the dock to make one.
           </EmptyState>
         ) : (
@@ -272,7 +272,7 @@ function ItemBrowser({
                 onDragStart={(e) => {
                   setRef(e.dataTransfer, i.ref, i.title ?? i.id);
                   if (!draggable) return;
-                  e.dataTransfer.setData("application/x-mosim-actor", i.id);
+                  e.dataTransfer.setData("application/x-daichi-actor", i.id);
                   setDragging(i.id);
                 }}
                 onDragEnd={() => {
@@ -587,7 +587,7 @@ export function Console({
   );
   if (!session) {
     return (
-      <EmptyState compact art="compass" title="No game connected">
+      <EmptyState compact title="No game connected">
         <span className="grid justify-items-center gap-2">
           Press Play to see the game's console.
           <DevServer />

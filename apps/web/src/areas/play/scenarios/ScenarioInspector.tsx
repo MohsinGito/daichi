@@ -1,5 +1,5 @@
-import type { FeelKnobs, Json, JsonObject, PatchOp } from "@mosim/runtime";
-import { pointerSegment, readKnobs } from "@mosim/runtime";
+import type { FeelKnobs, Json, JsonObject, PatchOp } from "@daichi/runtime";
+import { pointerSegment, readKnobs } from "@daichi/runtime";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -154,7 +154,7 @@ function Row({
   picked?: boolean;
   onClick?: () => void;
   end?: ReactNode;
-  /** What the row drags into Ask Mosim as (`dragRef`). */
+  /** What the row drags into Ask Daichi as (`dragRef`). */
   drag?: ReturnType<typeof dragRef>;
 }) {
   return (
@@ -193,7 +193,7 @@ function Section({
   title: string;
   icon: typeof Zap;
   actions?: ReactNode;
-  /** What the heading drags into Ask Mosim as (`dragRef`). */
+  /** What the heading drags into Ask Daichi as (`dragRef`). */
   drag?: ReturnType<typeof dragRef>;
   children: ReactNode;
 }) {
@@ -536,7 +536,7 @@ function EventTile({
         fields.length > 0 && "col-span-2",
       )}
     >
-      {/* aria-disabled, not disabled: a disabled button can't be dragged into Ask Mosim. */}
+      {/* aria-disabled, not disabled: a disabled button can't be dragged into Ask Daichi. */}
       <button
         type="button"
         {...dragRef(
@@ -552,7 +552,7 @@ function EventTile({
       >
         <span
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-full bg-accent/15 text-accent transition-transform duration-[var(--dur-fast)]",
+            "grid size-7 shrink-0 place-items-center rounded-full bg-selected-2 text-accent transition-transform duration-[var(--dur-fast)]",
             can && "group-hover:scale-110 group-active:scale-95",
           )}
         >
@@ -632,7 +632,7 @@ function Settings({ scenario: s, session }: { scenario: Scenario; session: Sessi
                   <span
                     className={cn(
                       "rounded-[var(--radius-small)] px-1.5 py-0.5 font-mono text-xs",
-                      changed ? "bg-warn/15 text-warn" : "bg-accent/10 text-accent",
+                      changed ? "bg-warn/15 text-warn" : "bg-selected text-accent",
                     )}
                   >
                     {formatValue(value, k)}
@@ -927,7 +927,7 @@ function WholeGameKnobs() {
 }
 
 /**
- * The moment frame by frame: Mosim plays the moment's own Scenario with the game's clock held and
+ * The moment frame by frame: Daichi plays the moment's own Scenario with the game's clock held and
  * shoots it at exact times (`show.render`), with what
  * was read from the game.
  */

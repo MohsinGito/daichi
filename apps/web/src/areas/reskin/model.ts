@@ -149,7 +149,7 @@ export const SECTION_INFO: Record<string, string> = {
 
 /** The Get the game ready job's task; the game skill's part of the same name has the rest. */
 export const READY_TASK =
-  "Get the game ready in Mosim: make everything the player sees show, by section, in the Reskin tab and the rest of Mosim, without moving anything out of the game. `mosim skin show` lists what Mosim finds and what isn't sorted yet. The `mosim-game` skill, Get the game ready, has how.";
+  "Get the game ready in Daichi: make everything the player sees show, by section, in the Reskin tab and the rest of Daichi, without moving anything out of the game. `daichi skin show` lists what Daichi finds and what isn't sorted yet. The `daichi-game` skill, Get the game ready, has how.";
 
 /** Art requests drawn for a skin: under `skins/<id>/` or `--for skin:<id>`. */
 export function skinRequests(arts: ArtRequest[], skin: string): ArtRequest[] {
@@ -317,7 +317,7 @@ export function stepTask(skin: Skin, step: StepId, extra = ""): string {
       ? `Write it into \`## ${title}\` of \`${skin.path}\` for the user to read.`
       : `Ask for pictures with ids under \`skins/${skin.id}/${step === "style" ? "look" : step}/\`${info.picks === "sounds" ? " (sounds go in its `options/` folder)" : ""}, so they show in the Reskin tab for the user to pick from. One request per thing to pick (the user picks each on its own), never two things in one request.`;
   return [
-    `Skin "${skin.title}" (\`.mosim/skins/${skin.id}/\`), step ${title}: ${info.ask}.`,
+    `Skin "${skin.title}" (\`.daichi/skins/${skin.id}/\`), step ${title}: ${info.ask}.`,
     where,
     "`skin.md` is the skin's doc: follow what is already decided there.",
     extra.trim(),
@@ -329,7 +329,7 @@ export function stepTask(skin: Skin, step: StepId, extra = ""): string {
 /** What the agent is asked for the Story step's storyboard, drawn from its doc. */
 export function storyboardTask(skin: Skin, extra = ""): string {
   return [
-    `Skin "${skin.title}" (\`.mosim/skins/${skin.id}/\`), step Story: draw a storyboard of the new story in \`## Story\` of \`${skin.path}\`.`,
+    `Skin "${skin.title}" (\`.daichi/skins/${skin.id}/\`), step Story: draw a storyboard of the new story in \`## Story\` of \`${skin.path}\`.`,
     `A few panels in story order, in the chosen style. One picture request per panel, ids \`skins/${skin.id}/words/storyboard/01-<beat>\`, \`02-<beat>\`…, each titled with one short line of what happens, so they show in the Reskin tab.`,
     "`skin.md` is the skin's doc: follow what is already decided there.",
     extra.trim(),
@@ -341,7 +341,7 @@ export function storyboardTask(skin: Skin, extra = ""): string {
 /** The first steps of a new skin: set it up from the user's words and make the style options. */
 export function setupTask(skin: Skin): string {
   return [
-    `The user started a new skin, "${skin.title}" (\`.mosim/skins/${skin.id}/\`): "${skin.sentence}".`,
+    `The user started a new skin, "${skin.title}" (\`.daichi/skins/${skin.id}/\`): "${skin.sentence}".`,
     "Set it up and make its first step ready to pick.",
     stepTask(skin, "style"),
   ].join(" ");
@@ -363,13 +363,13 @@ export function hardcodedSummary(list: Hardcoded[]): string {
 /** What "Fix it" asks: move one colour into the theme, or one line of words into a screen. */
 export function fixTask(h: Hardcoded): string {
   return h.kind === "colour"
-    ? `\`${h.path}:${h.line}\` writes the colour \`${h.text}\` straight in code, so a reskin of the theme won't reach it. Move it into the game's theme (a colour in its \`theme.json\`, or \`kit/tokens.json\` in a game on @mosim/runtime; reuse one that matches) and read it from there.`
+    ? `\`${h.path}:${h.line}\` writes the colour \`${h.text}\` straight in code, so a reskin of the theme won't reach it. Move it into the game's theme (a colour in its \`theme.json\`, or \`kit/tokens.json\` in a game on @daichi/runtime; reuse one that matches) and read it from there.`
     : `\`${h.path}:${h.line}\` writes the words "${h.text}" straight in code, so a reskin won't reach them. Move them into the screen file that shows them (or the theme's text) and read them from there.`;
 }
 
 /** Fix all: one agent moves every colour and word written in code. */
 export const FIX_ALL_TASK =
-  "Colours and words are written straight in the game's code, so a reskin of the theme and screens won't reach them. `mosim skin show` lists them under \"Won't change with a reskin\". Move the colours into the game's theme (its `theme.json`, or `kit/tokens.json` in a game on @mosim/runtime, reusing a colour that matches) and the words into the screen file that shows them (or the theme's text), and read them from there. Nothing may look different afterwards. Leave what isn't seen by the player (editor and debug code).";
+  "Colours and words are written straight in the game's code, so a reskin of the theme and screens won't reach them. `daichi skin show` lists them under \"Won't change with a reskin\". Move the colours into the game's theme (its `theme.json`, or `kit/tokens.json` in a game on @daichi/runtime, reusing a colour that matches) and the words into the screen file that shows them (or the theme's text), and read them from there. Nothing may look different afterwards. Leave what isn't seen by the player (editor and debug code).";
 
 /** Where a whole skin stands. */
 export const STEPS = [

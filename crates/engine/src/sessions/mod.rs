@@ -1,8 +1,8 @@
-//! Agent sessions (plan doc 10): their records in `.mosim/local/sessions/<id>/`, the raw event
+//! Agent sessions (plan doc 10): their records in `.daichi/local/sessions/<id>/`, the raw event
 //! log, the transcript built from it, file snapshots for undo, the command guard and cost.
 //!
 //! The processes themselves are run by the daemon; this module is the part that's plain data
-//! and files, so the CLI (`mosim cost`) and the tests share it. CLI-specific parsing lives in
+//! and files, so the CLI (`daichi cost`) and the tests share it. CLI-specific parsing lives in
 //! [`harness`] implementations.
 
 pub mod antigravity;
@@ -18,7 +18,7 @@ pub mod transcript;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -35,7 +35,7 @@ pub enum SessionStatus {
     Running,
     /// Needs the user: the last message asks.
     Waiting,
-    /// Mosim's free checks are running.
+    /// Daichi's free checks are running.
     Checking,
     Done,
     Failed,
@@ -89,11 +89,11 @@ pub struct SessionRecord {
     pub cli_session: Option<String>,
     /// The session this one continues (handoff).
     pub parent: Option<String>,
-    /// The session whose agent started this one (`mosim art start` from a coding agent's session):
+    /// The session whose agent started this one (`daichi art start` from a coding agent's session):
     /// the dock shows its terminal under that one.
     pub spawned_by: Option<String>,
     pub turns: u32,
-    /// Messages submitted at the CLI's prompt (typed or sent by Mosim): comments waiting at the
+    /// Messages submitted at the CLI's prompt (typed or sent by Daichi): comments waiting at the
     /// prompt went with the last one (doc 32).
     pub prompts: u32,
     /// What the agent asks the user (status `waiting`).
@@ -192,7 +192,7 @@ pub fn new_id() -> String {
     )
 }
 
-/// A random UUID v4 (for CLIs that let Mosim pick the conversation id).
+/// A random UUID v4 (for CLIs that let Daichi pick the conversation id).
 #[must_use]
 pub fn new_uuid() -> String {
     let mut b = random_bytes::<16>();
@@ -292,7 +292,7 @@ pub fn remove_path(path: &std::path::Path) {
     };
 }
 
-/// How long work files stay once nothing writes them: a session's scratch folder, `mosim show`
+/// How long work files stay once nothing writes them: a session's scratch folder, `daichi show`
 /// pictures, a character's film frames. The command that made them makes them again.
 pub const WORK_KEEP: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
 
@@ -311,7 +311,7 @@ pub fn drop_old_work(dir: &Path) {
     }
 }
 
-/// What Mosim adds to the next message out of sight (doc 31): the terminal shows only the short
+/// What Daichi adds to the next message out of sight (doc 31): the terminal shows only the short
 /// line typed, and the CLI's prompt hook hands the agent this file's text on that same Enter.
 pub const PENDING_CONTEXT: &str = "context.pending";
 
@@ -323,15 +323,15 @@ pub fn add_pending_context(project: &Project, id: &str, text: &str) -> Result<()
         return Ok(());
     }
     let dir = session_dir(project, id)?;
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     let path = dir.join(PENDING_CONTEXT);
     let mut file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(&path)
-        .map_err(|e| mosim_project::Error::io(&path, e))?;
+        .map_err(|e| daichi_project::Error::io(&path, e))?;
     file.write_all(format!("{text}\n\n").as_bytes())
-        .map_err(|e| mosim_project::Error::io(&path, e))?;
+        .map_err(|e| daichi_project::Error::io(&path, e))?;
     Ok(())
 }
 
@@ -348,7 +348,7 @@ pub fn comment_tag(n: u32) -> String {
 /// Keeps what comment `n` is about (`None`: it was taken back).
 pub fn set_comment(project: &Project, id: &str, n: u32, text: Option<&str>) -> Result<()> {
     let dir = session_dir(project, id)?;
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     let path = dir.join(COMMENTS);
     let mut all: std::collections::BTreeMap<u32, String> = std::fs::read_to_string(&path)
         .ok()
@@ -369,7 +369,7 @@ pub fn set_comment(project: &Project, id: &str, n: u32, text: Option<&str>) -> R
         let _ = std::fs::remove_file(&path);
         return Ok(());
     }
-    mosim_project::fsutil::write_json(&path, &all)?;
+    daichi_project::fsutil::write_json(&path, &all)?;
     Ok(())
 }
 
@@ -386,13 +386,13 @@ pub fn set_comment_pictures(
     let dir = session_dir(project, id)?;
     remove_comment_pictures(&dir, n);
     let folder = dir.join(COMMENT_PICTURES);
-    std::fs::create_dir_all(&folder).map_err(|e| mosim_project::Error::io(&folder, e))?;
+    std::fs::create_dir_all(&folder).map_err(|e| daichi_project::Error::io(&folder, e))?;
     for (name, bytes) in pictures {
         if name.is_empty() || !name.chars().all(|c| c.is_ascii_lowercase()) {
             return Err(Error::Invalid(format!("bad picture name {name:?}")));
         }
         let path = folder.join(format!("{n}-{name}.jpg"));
-        std::fs::write(&path, bytes).map_err(|e| mosim_project::Error::io(&path, e))?;
+        std::fs::write(&path, bytes).map_err(|e| daichi_project::Error::io(&path, e))?;
     }
     Ok(())
 }
@@ -433,9 +433,9 @@ pub fn set_comment_frame(
     frame: &serde_json::Value,
 ) -> Result<Option<String>> {
     let folder = session_dir(project, id)?.join(COMMENT_PICTURES);
-    std::fs::create_dir_all(&folder).map_err(|e| mosim_project::Error::io(&folder, e))?;
+    std::fs::create_dir_all(&folder).map_err(|e| daichi_project::Error::io(&folder, e))?;
     let path = folder.join(format!("{n}-frame.json"));
-    mosim_project::fsutil::write_json(&path, frame)?;
+    daichi_project::fsutil::write_json(&path, frame)?;
     Ok(project
         .relative(&path)
         .map(|p| crate::prompts::comments::frame_line(&p)))
@@ -475,8 +475,8 @@ pub fn drop_comments(project: &Project, id: &str) {
     }
 }
 
-/// Drops every session's comments and pictures, for when Mosim opens a project: no CLI from
-/// before is still running, so whatever was left (Mosim quit or crashed) can't pile up.
+/// Drops every session's comments and pictures, for when Daichi opens a project: no CLI from
+/// before is still running, so whatever was left (Daichi quit or crashed) can't pile up.
 pub fn drop_all_comments(project: &Project) {
     for e in std::fs::read_dir(sessions_dir(project))
         .into_iter()
@@ -532,7 +532,7 @@ pub fn take_pending_context(session_dir: &Path) -> Option<String> {
     (!text.is_empty()).then(|| text.to_owned())
 }
 
-/// Where the user is in Mosim (`.mosim/local/here.json`, worded by `prompts::here`), for the
+/// Where the user is in Daichi (`.daichi/local/here.json`, worded by `prompts::here`), for the
 /// agent of the session in `session_dir`: the place, then what they point at on a board, unless
 /// that board is another session's own.
 #[must_use]
@@ -558,23 +558,59 @@ pub fn here_line(session_dir: &Path) -> Option<String> {
 
 /// The session's own scratch folder: tries, test renders, downloads and throwaway scripts go
 /// here, the way any agent uses `/tmp`, so the game only gets finished work. [`tidy`] empties it
-/// once the session has been stopped for [`WORK_KEEP`]. It sits in the
-/// session's folder (`.mosim/local/`, out of git) rather than the system temp folder: inside the
+/// once the session has been stopped for [`SCRATCH_KEEP`]. It sits in the
+/// session's folder (`.daichi/local/`, out of git) rather than the system temp folder: inside the
 /// project, the agent CLI already trusts it, so it never asks to add a new folder.
 pub fn scratch_dir(project: &Project, id: &str) -> Result<PathBuf> {
     Ok(session_dir(project, id)?.join("scratch"))
 }
 
-/// Clears what Mosim keeps for things that are gone (removed sessions' files, oversized session
-/// logs, renders of deleted characters) and work files nothing wrote for [`WORK_KEEP`] (the
-/// scratch folders of sessions that stopped, `show` pictures, film frames), and refreshes
-/// `.mosim/.gitignore`. Run when a project opens.
+/// How long a session's scratch folder stays once the session stops: a night of testing leaves
+/// hundreds of thousands of frames there, and the command that made them makes them again.
+pub const SCRATCH_KEEP: std::time::Duration = std::time::Duration::from_secs(3 * 60 * 60);
+
+/// How long a session nothing happened in stays (Claude Code keeps its own for 30 days too).
+pub const SESSION_KEEP: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 60 * 60);
+
+/// Clears what Daichi keeps for things that are gone and what no one needs any more, and
+/// refreshes `.daichi/.gitignore`. Sessions in `live` (their CLI is open) are left alone.
+/// - Removed sessions' files, and oversized session logs.
+/// - A stopped session's scratch folder after [`SCRATCH_KEEP`].
+/// - A linked agent (`daichi art start` from another agent's session) is removed once it
+///   finished, [`SCRATCH_KEEP`] ago, and its starter isn't working: what it made stays in the
+///   game, and hundreds of them filled the lists.
+/// - A session nothing happened in for [`SESSION_KEEP`] is removed, unless it works on a release
+///   task, which shows its sessions as long as it lasts.
+///
+/// Removing keeps `session.json`, so spend still counts. Returns the ids removed.
 #[allow(clippy::cast_precision_loss)]
-pub fn tidy(project: &Project) {
-    let old = now() - WORK_KEEP.as_millis() as f64;
-    for record in list(project) {
+pub fn tidy(project: &Project, live: &[String]) -> Vec<String> {
+    let now = now();
+    let scratch_old = now - SCRATCH_KEEP.as_millis() as f64;
+    let stale = now - SESSION_KEEP.as_millis() as f64;
+    let all = list(project);
+    let working = |r: &SessionRecord| r.status.is_active() || live.contains(&r.id);
+    let mut gone = Vec::new();
+    for record in &all {
         if record.removed {
             drop_files(project, &record.id);
+            continue;
+        }
+        if working(record) {
+            continue;
+        }
+        let finished = matches!(
+            record.status,
+            SessionStatus::Done | SessionStatus::Failed | SessionStatus::Stopped
+        );
+        let linked_done = record.spawned_by.as_ref().is_some_and(|starter| {
+            finished
+                && record.updated < scratch_old
+                && !all.iter().any(|r| &r.id == starter && working(r))
+        });
+        let old = record.task.is_none() && record.updated < stale;
+        if (linked_done || old) && remove(project, &record.id).is_ok() {
+            gone.push(record.id.clone());
             continue;
         }
         if let Ok(saved) = slim_log(project, &record.id)
@@ -582,9 +618,8 @@ pub fn tidy(project: &Project) {
         {
             tracing::info!(id = %record.id, saved, "slimmed a session log");
         }
-        // Emptied, not removed: a CLI still open at its prompt keeps the folder it was given.
-        if !record.status.is_active()
-            && record.updated < old
+        // Emptied, not removed: a CLI opened at its prompt again keeps the folder it was given.
+        if record.updated < scratch_old
             && let Ok(scratch) = scratch_dir(project, &record.id)
         {
             for entry in std::fs::read_dir(scratch).into_iter().flatten().flatten() {
@@ -595,9 +630,10 @@ pub fn tidy(project: &Project) {
     crate::show::tidy(project);
     crate::characters::tidy_renders(project);
     crate::git_ignore::sync(project);
+    gone
 }
 
-/// Marks sessions left running or checking when Mosim last stopped as stopped: their CLI died
+/// Marks sessions left running or checking when Daichi last stopped as stopped: their CLI died
 /// with it. `live` are the ids this process still runs. Returns the ids it settled.
 #[must_use]
 pub fn settle_interrupted(project: &Project, live: &[String]) -> Vec<String> {
@@ -611,11 +647,11 @@ pub fn settle_interrupted(project: &Project, live: &[String]) -> Vec<String> {
             record.ended = Some(record.updated.max(record.started));
         }
         if save(project, &record).is_ok() {
-            let _ = append_mosim(
+            let _ = append_daichi(
                 project,
                 &record.id,
                 "warn",
-                "Mosim closed while it worked. Type in its terminal to go on.",
+                "Daichi closed while it worked. Type in its terminal to go on.",
             );
             settled.push(record.id);
         }
@@ -679,13 +715,13 @@ pub fn list(project: &Project) -> Vec<SessionRecord> {
 
 // ---------------------------------------------------------------------------------------------
 // The event log: `events.jsonl`, one object per line. `k` is `agent` (a raw harness line in
-// `line`), `user`, `mosim` or `brief`.
+// `line`), `user`, `daichi` or `brief`.
 
 /// Appends one entry to the session's log.
 pub fn append(project: &Project, id: &str, mut entry: Value) -> Result<()> {
     use std::io::Write as _;
     let dir = session_dir(project, id)?;
-    std::fs::create_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     if let Some(obj) = entry.as_object_mut() {
         obj.entry("t").or_insert_with(|| json!(now()));
     }
@@ -694,8 +730,8 @@ pub fn append(project: &Project, id: &str, mut entry: Value) -> Result<()> {
         .create(true)
         .append(true)
         .open(&path)
-        .map_err(|e| mosim_project::Error::io(&path, e))?;
-    writeln!(file, "{entry}").map_err(|e| mosim_project::Error::io(&path, e))?;
+        .map_err(|e| daichi_project::Error::io(&path, e))?;
+    writeln!(file, "{entry}").map_err(|e| daichi_project::Error::io(&path, e))?;
     Ok(())
 }
 
@@ -790,12 +826,12 @@ pub fn append_user(project: &Project, id: &str, text: &str) -> Result<()> {
     append(project, id, json!({ "k": "user", "text": text }))
 }
 
-/// A Mosim note in the transcript (`tone`: `info`, `good`, `warn`, `bad`).
-pub fn append_mosim(project: &Project, id: &str, tone: &str, text: &str) -> Result<()> {
+/// A Daichi note in the transcript (`tone`: `info`, `good`, `warn`, `bad`).
+pub fn append_daichi(project: &Project, id: &str, tone: &str, text: &str) -> Result<()> {
     append(
         project,
         id,
-        json!({ "k": "mosim", "tone": tone, "text": text }),
+        json!({ "k": "daichi", "tone": tone, "text": text }),
     )
 }
 
@@ -856,8 +892,8 @@ pub fn read_log(project: &Project, id: &str) -> Vec<Value> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Protocol (core brief): `mosim done` ends the work; ending the turn without it means the agent
-// waits for the user; `mosim handoff` asks for a fresh session with the handoff note. The command
+// Protocol (core brief): `daichi done` ends the work; ending the turn without it means the agent
+// waits for the user; `daichi handoff` asks for a fresh session with the handoff note. The command
 // writes `ending` in the session folder, and the turn end takes it.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -867,7 +903,7 @@ pub enum Ending {
     Waiting,
 }
 
-/// What `mosim done` / `mosim handoff` write into the session folder.
+/// What `daichi done` / `daichi handoff` write into the session folder.
 pub fn mark_ending(dir: &Path, ending: Ending) -> std::io::Result<()> {
     let word = match ending {
         Ending::Done => "done",
@@ -903,12 +939,12 @@ pub fn question(text: &str) -> String {
     harness::clip(&para, 400)
 }
 
-/// Permission rules for a session: Mosim's CLI and the game's own scripts run without asking;
-/// the deny list only keeps agents out of build output and Mosim's own state.
+/// Permission rules for a session: Daichi's CLI and the game's own scripts run without asking;
+/// the deny list only keeps agents out of build output and Daichi's own state.
 #[must_use]
 pub fn permission_rules() -> (Vec<String>, Vec<String>) {
     let allow = [
-        "Bash(mosim:*)",
+        "Bash(daichi:*)",
         "Bash(npm run:*)",
         "Bash(npm test:*)",
         "Bash(npx tsc:*)",
@@ -954,10 +990,10 @@ fn snap_dir(project: &Project, id: &str, turn: u32) -> Result<PathBuf> {
 }
 
 /// Keeps `rel` as it is now for turn `turn`, once per turn. Paths outside the project or under
-/// `.mosim/local` are skipped.
+/// `.daichi/local` are skipped.
 pub fn snapshot(project: &Project, id: &str, turn: u32, rel: &str) -> Result<bool> {
     let rel = rel.trim_start_matches("./").replace('\\', "/");
-    if rel.is_empty() || rel.starts_with(".mosim/local/") || rel.starts_with("..") {
+    if rel.is_empty() || rel.starts_with(".daichi/local/") || rel.starts_with("..") {
         return Ok(false);
     }
     let Ok(abs) = fsutil::join_inside(project.root(), &rel) else {
@@ -973,16 +1009,16 @@ pub fn snapshot(project: &Project, id: &str, turn: u32, rel: &str) -> Result<boo
     if existed {
         let to = dir.join("files").join(&rel);
         if let Some(parent) = to.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| mosim_project::Error::io(parent, e))?;
+            std::fs::create_dir_all(parent).map_err(|e| daichi_project::Error::io(parent, e))?;
         }
-        std::fs::copy(&abs, &to).map_err(|e| mosim_project::Error::io(&abs, e))?;
+        std::fs::copy(&abs, &to).map_err(|e| daichi_project::Error::io(&abs, e))?;
     }
     manifest.files.push((rel, existed));
     fsutil::write_json(&manifest_path, &manifest)?;
     Ok(true)
 }
 
-/// Snapshots `path` for the session's current turn: what `mosim session snapshot` (the
+/// Snapshots `path` for the session's current turn: what `daichi session snapshot` (the
 /// pre-write hook) calls. Returns the project-relative path when it was kept.
 pub fn snapshot_current(project: &Project, id: &str, path: &str) -> Result<Option<String>> {
     let record = load(project, id)?;
@@ -1024,14 +1060,14 @@ pub fn undo(project: &Project, id: &str, from: Option<u32>) -> Result<Vec<String
             let abs = fsutil::join_inside(project.root(), &rel)?;
             let changed = if existed {
                 let bytes = std::fs::read(dir.join("files").join(&rel))
-                    .map_err(|e| mosim_project::Error::io(&abs, e))?;
+                    .map_err(|e| daichi_project::Error::io(&abs, e))?;
                 let differs = std::fs::read(&abs).ok().as_deref() != Some(bytes.as_slice());
                 if differs {
                     fsutil::write_atomic(&abs, &bytes)?;
                 }
                 differs
             } else if abs.is_file() {
-                std::fs::remove_file(&abs).map_err(|e| mosim_project::Error::io(&abs, e))?;
+                std::fs::remove_file(&abs).map_err(|e| daichi_project::Error::io(&abs, e))?;
                 true
             } else {
                 false
@@ -1040,7 +1076,7 @@ pub fn undo(project: &Project, id: &str, from: Option<u32>) -> Result<Vec<String
                 restored.push(rel);
             }
         }
-        std::fs::remove_dir_all(&dir).map_err(|e| mosim_project::Error::io(&dir, e))?;
+        std::fs::remove_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
     }
     Ok(restored)
 }
@@ -1084,7 +1120,7 @@ mod tests {
     }
 
     #[test]
-    fn tidy_empties_the_scratch_of_sessions_stopped_a_day_ago() {
+    fn tidy_empties_the_scratch_of_sessions_stopped_hours_ago() {
         let (_dir, project) = project();
         let two_days = 2.0 * WORK_KEEP.as_secs_f64() * 1000.0;
         let session = |id: &str, status, updated| {
@@ -1117,7 +1153,7 @@ mod tests {
         walk.set_modified(std::time::SystemTime::now() - WORK_KEEP * 2)
             .unwrap();
         drop(walk);
-        tidy(&project);
+        assert_eq!(tidy(&project, &[]), Vec::<String>::new());
         assert!(!film.join("walk.mp4").exists());
         assert!(film.join("idle/f0000.png").is_file());
         assert_eq!(std::fs::read_dir(&old).unwrap().count(), 0);
@@ -1130,6 +1166,51 @@ mod tests {
         );
         assert!(fresh.join("try/shot.png").is_file());
         assert!(working.join("check.py").is_file());
+    }
+
+    #[test]
+    fn tidy_removes_finished_linked_agents_and_month_old_sessions() {
+        let (_dir, project) = project();
+        let hours = 2.0 * SCRATCH_KEEP.as_secs_f64() * 1000.0;
+        let month = 2.0 * SESSION_KEEP.as_secs_f64() * 1000.0;
+        let session = |id: &str, status, ago: f64, edit: &dyn Fn(&mut SessionRecord)| {
+            let mut record = SessionRecord {
+                id: id.to_owned(),
+                status,
+                updated: now() - ago,
+                ..SessionRecord::default()
+            };
+            edit(&mut record);
+            save(&project, &record).unwrap();
+            append_user(&project, id, "hello").unwrap();
+        };
+        let by = |starter: &'static str| {
+            move |r: &mut SessionRecord| r.spawned_by = Some(starter.to_owned())
+        };
+        session("coder", SessionStatus::Done, hours, &|_| {});
+        session("drew", SessionStatus::Done, hours, &by("coder"));
+        session("just-drew", SessionStatus::Done, 0.0, &by("coder"));
+        session("asks", SessionStatus::Waiting, hours, &by("coder"));
+        session("busy", SessionStatus::Running, 0.0, &|_| {});
+        session("drew-for-busy", SessionStatus::Done, hours, &by("busy"));
+        session("stale", SessionStatus::Waiting, month, &|_| {});
+        session("stale-task", SessionStatus::Done, month, &|r| {
+            r.task = Some("t1".into());
+        });
+        session("stale-open", SessionStatus::Done, month, &|_| {});
+
+        let mut gone = tidy(&project, &["stale-open".to_owned()]);
+        gone.sort();
+        assert_eq!(gone, ["drew", "stale"]);
+        let shown: Vec<String> = shown(&project).into_iter().map(|r| r.id).collect();
+        assert!(!shown.contains(&"drew".to_owned()));
+        assert!(load(&project, "drew").unwrap().removed);
+        assert!(
+            !session_dir(&project, "drew")
+                .unwrap()
+                .join("events.jsonl")
+                .exists()
+        );
     }
 
     #[test]
@@ -1150,7 +1231,7 @@ mod tests {
     fn project() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
-            mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default())
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
     }
@@ -1237,24 +1318,24 @@ mod tests {
             "{logged}"
         );
 
-        let file = project.root().join(".mosim/content/ui/a.json");
+        let file = project.root().join(".daichi/content/ui/a.json");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, "old").unwrap();
-        assert!(snapshot(&project, &id, 1, ".mosim/content/ui/a.json").unwrap());
-        assert!(!snapshot(&project, &id, 1, ".mosim/content/ui/a.json").unwrap());
-        assert!(snapshot(&project, &id, 1, ".mosim/content/ui/new.json").unwrap());
+        assert!(snapshot(&project, &id, 1, ".daichi/content/ui/a.json").unwrap());
+        assert!(!snapshot(&project, &id, 1, ".daichi/content/ui/a.json").unwrap());
+        assert!(snapshot(&project, &id, 1, ".daichi/content/ui/new.json").unwrap());
         std::fs::write(&file, "new").unwrap();
-        std::fs::write(project.root().join(".mosim/content/ui/new.json"), "{}").unwrap();
+        std::fs::write(project.root().join(".daichi/content/ui/new.json"), "{}").unwrap();
         // A second turn changes it again.
-        assert!(snapshot(&project, &id, 2, ".mosim/content/ui/a.json").unwrap());
+        assert!(snapshot(&project, &id, 2, ".daichi/content/ui/a.json").unwrap());
         std::fs::write(&file, "newer").unwrap();
 
         let restored = undo(&project, &id, Some(2)).unwrap();
-        assert_eq!(restored, vec![".mosim/content/ui/a.json"]);
+        assert_eq!(restored, vec![".daichi/content/ui/a.json"]);
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
         undo(&project, &id, None).unwrap();
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "old");
-        assert!(!project.root().join(".mosim/content/ui/new.json").exists());
+        assert!(!project.root().join(".daichi/content/ui/new.json").exists());
         assert_eq!(snapshot_turns(&project, &id), Vec::<u32>::new());
     }
 }

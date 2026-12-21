@@ -1,4 +1,4 @@
-import type { JsonObject, PatchOp } from "@mosim/runtime";
+import type { JsonObject, PatchOp } from "@daichi/runtime";
 import { Fragment, useRef, useState } from "react";
 import { AxisField, Input, NumberField, PropGrid, PropLabel, Select, Slider } from "@/kit";
 import type { Field as FieldSpec, LayerType } from "./model";

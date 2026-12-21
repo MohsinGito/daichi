@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Part of this game's content loader (`mosim content update` brings a newer copy).
+// Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
  * The Phaser feel player: plays a `*.feel.json` timeline (doc 03) on a target. Layers start at
  * `t` ms and run for `duration`. Targets: `ctx.at` (an object or a point), a bound node inside it

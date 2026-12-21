@@ -104,6 +104,7 @@ export class Poser {
           const cross = (pl[0] - pu[0]) * (pe[1] - pl[1]) - (pl[1] - pu[1]) * (pe[0] - pl[0]);
           bend = cross >= 0 ? 1 : -1;
         }
+        if (h.flip) bend = -bend;
         return {
           name: h.name,
           joint,

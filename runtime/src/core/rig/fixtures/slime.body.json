@@ -5,24 +5,28 @@
   "joints": [
     {
       "name": "root",
-      "at": [100, 180]
+      "at": [100, 180],
+      "color": "#c4bccf"
     },
     {
       "name": "hip",
       "parent": "root",
-      "at": [100, 178]
+      "at": [100, 178],
+      "color": "#c4bccf"
     },
     {
       "name": "chest",
       "parent": "hip",
       "at": [99.6, 116.4],
-      "tip": [100, 80]
+      "tip": [100, 80],
+      "color": "#c4bccf"
     },
     {
       "name": "head",
       "parent": "chest",
       "at": [99.5, 109.5],
-      "tip": [80, 100]
+      "tip": [80, 100],
+      "color": "#f2c94c"
     }
   ],
   "stance": {},

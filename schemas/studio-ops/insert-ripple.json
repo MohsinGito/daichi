@@ -18,7 +18,7 @@
             "id": "a",
             "source": {
               "kind": "media",
-              "path": ".mosim/studio/captures/run.mp4",
+              "path": ".daichi/studio/captures/run.mp4",
               "duration": 10000000
             },
             "start": 0,
@@ -29,7 +29,7 @@
             "id": "b",
             "source": {
               "kind": "media",
-              "path": ".mosim/studio/captures/run.mp4",
+              "path": ".daichi/studio/captures/run.mp4",
               "duration": 10000000
             },
             "start": 4000000,
@@ -85,7 +85,7 @@
             "id": "a",
             "source": {
               "kind": "media",
-              "path": ".mosim/studio/captures/run.mp4",
+              "path": ".daichi/studio/captures/run.mp4",
               "duration": 10000000
             },
             "start": 0,
@@ -106,7 +106,7 @@
             "id": "b",
             "source": {
               "kind": "media",
-              "path": ".mosim/studio/captures/run.mp4",
+              "path": ".daichi/studio/captures/run.mp4",
               "duration": 10000000
             },
             "start": 6000000,

@@ -3,7 +3,8 @@ use super::*;
 fn project() -> (tempfile::TempDir, Project) {
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     (dir, project)
 }
 
@@ -18,7 +19,7 @@ fn creates_saves_and_refuses_bad_documents() {
     let studio = crate::studio::list(&project);
     let p = studio.iter().find(|p| p.id == "coin-run").unwrap();
     assert_eq!(p.kind, KIND);
-    let src = project.root().join(".mosim/studio/coin-run/src");
+    let src = project.root().join(".daichi/studio/coin-run/src");
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(src.join("hero.png"), b"\x89PNG").unwrap();
     let p = crate::studio::list(&project)
@@ -46,7 +47,7 @@ fn creates_saves_and_refuses_bad_documents() {
 fn packs_one_file_per_network_with_everything_inside() {
     let (_d, project) = project();
     create(&project, Some("Tap")).unwrap();
-    let src = project.root().join(".mosim/studio/tap/src");
+    let src = project.root().join(".daichi/studio/tap/src");
     std::fs::create_dir_all(src.join("art")).unwrap();
     std::fs::write(
         src.join("index.html"),
@@ -61,7 +62,7 @@ fn packs_one_file_per_network_with_everything_inside() {
     .unwrap();
     std::fs::write(
         src.join("game.js"),
-        "var s='</script>';mosimPlayable.install();",
+        "var s='</script>';daichiPlayable.install();",
     )
     .unwrap();
     std::fs::write(
@@ -134,7 +135,7 @@ fn packs_one_file_per_network_with_everything_inside() {
 fn notes_what_loads_from_the_internet_and_fails_the_check() {
     let (_d, project) = project();
     create(&project, Some("Net")).unwrap();
-    let src = project.root().join(".mosim/studio/net/src");
+    let src = project.root().join(".daichi/studio/net/src");
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(
         src.join("index.html"),

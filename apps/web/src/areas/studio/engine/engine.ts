@@ -72,17 +72,17 @@ export class Engine {
     this.worker = new EngineWorker();
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.message(e.data);
     // The benchmark and tests drive the open editor through this.
-    (globalThis as { __mosimStudioEngine?: Engine }).__mosimStudioEngine = this;
+    (globalThis as { __daichiStudioEngine?: Engine }).__daichiStudioEngine = this;
     const off = canvas.transferControlToOffscreen();
     this.post(
       {
         type: "init",
         canvas: off,
         budget: opts.budget ?? 512 * 1024 * 1024,
-        // `localStorage["mosim.studio.renderer"] = "webgl2"` tries the fallback on any machine.
+        // `localStorage["daichi.studio.renderer"] = "webgl2"` tries the fallback on any machine.
         prefer:
           opts.prefer ??
-          (globalThis.localStorage?.getItem("mosim.studio.renderer") === "webgl2"
+          (globalThis.localStorage?.getItem("daichi.studio.renderer") === "webgl2"
             ? "webgl2"
             : "auto"),
       },
@@ -287,7 +287,7 @@ export class Engine {
     try {
       const ctx = new AudioContext({ latencyHint: "interactive" });
       await ctx.audioWorklet.addModule(mixerUrl);
-      const node = new AudioWorkletNode(ctx, "mosim-mixer", { outputChannelCount: [2] });
+      const node = new AudioWorkletNode(ctx, "daichi-mixer", { outputChannelCount: [2] });
       node.port.onmessage = (e: MessageEvent<MixerReport>) => {
         if (e.data.type !== "meters") return;
         this.meters = e.data.meters;
@@ -424,7 +424,7 @@ export function fontFamily(font: string, url: (path: string) => string): Promise
   if (!FONT_FILE.test(font) || typeof FontFace === "undefined") return Promise.resolve(font);
   let hit = loadedFonts.get(font);
   if (!hit) {
-    const family = `mosim-${font.replace(/[^a-z0-9]+/gi, "-")}`;
+    const family = `daichi-${font.replace(/[^a-z0-9]+/gi, "-")}`;
     const face = new FontFace(family, `url(${JSON.stringify(url(font))})`);
     hit = face
       .load()

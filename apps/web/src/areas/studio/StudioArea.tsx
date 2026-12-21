@@ -151,7 +151,6 @@ export default function StudioArea() {
         ) : null
       ) : !studio ? null : !current ? (
         <EmptyState
-          art="film"
           title="This file isn't in Studio anymore"
           action={<Button onClick={() => close(open.path)}>Close it</Button>}
         >
@@ -352,12 +351,12 @@ function PlayerView({ media: m }: { media: StudioMedia }) {
             ))}
           </section>
         ) : null}
-        {project && window.mosim ? (
+        {project && window.daichi ? (
           <Button
             size="sm"
             variant="ghost"
             icon={FolderOpen}
-            onClick={() => void window.mosim?.reveal(`${project.root}/${m.path}`)}
+            onClick={() => void window.daichi?.reveal(`${project.root}/${m.path}`)}
           >
             Show in folder
           </Button>

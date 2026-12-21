@@ -2,6 +2,5 @@
 
 /**
  * `tests.pause`: no new tests start, and the agents playing now stop where they are.
- * `tests.resume`: those agents carry on from there, and new tests start again.
  */
 export type TestsRunRef = { project: string, run: string, };

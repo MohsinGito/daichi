@@ -14,9 +14,9 @@ pub enum FileClass {
     Code,
     /// Image, audio or model file.
     Asset,
-    /// Markdown Mosim reads: cards, docs, direction, folder READMEs.
+    /// Markdown Daichi reads: cards, docs, direction, folder READMEs.
     Doc,
-    /// Mosim's own JSON outside the content folder: characters being made and their moves.
+    /// Daichi's own JSON outside the content folder: characters being made and their moves.
     Studio,
 }
 

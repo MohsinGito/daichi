@@ -4,7 +4,7 @@ import { createIcon } from "./createIcon";
 export const ActivityIcon = createIcon("activity", <path d="M3 12h4l3-8 4 16 3-8h4" />);
 export const AgentsIcon = createIcon(
   "agents",
-  <path d="M8 7H16Q19 7 19 10V17Q19 20 16 20H8Q5 20 5 17V10Q5 7 8 7ZM12 3v4M3 11v5M21 11v5M9 15q3 3 6 0M9 11h.01M15 11h.01" />,
+  <path d="M8.2 9.5H15.8Q20 9.5 20 13.4V16.6Q20 20.5 15.8 20.5H8.2Q4 20.5 4 16.6V13.4Q4 9.5 8.2 9.5ZM12 9.5V7M12 7Q11.6 3.4 6.4 3.6Q7.4 7.4 12 7ZM12 7Q12.2 2.4 18 2.2Q17.4 7 12 7ZM9.3 13.8v2.2M14.7 13.8v2.2" />,
 );
 export const AlertTriangleIcon = createIcon(
   "alert-triangle",
@@ -87,6 +87,10 @@ export const ClapperboardIcon = createIcon(
   "clapperboard",
   <path d="M3.2956 10.1418H20.9V18.944Q20.9 20.9 18.944 20.9H5.2516Q3.2956 20.9 3.2956 18.944ZM3.2956 10.1418L3.1 6.3275Q3.0022 5.3495 4.078 5.1538L18.944 3.1Q19.922 3.0022 20.1176 4.078L20.9 7.7945ZM8.1857 4.567L10.533 9.2615M14.0538 3.7846L16.4011 8.4791" />,
 );
+export const ClipboardPasteIcon = createIcon(
+  "clipboard-paste",
+  <path d="M9 4h6v3H9ZM15 5h2q2 0 2 2v12q0 2-2 2H7q-2 0-2-2V7q0-2 2-2h2M9 14h6M12 11v6" />,
+);
 export const CodeIcon = createIcon(
   "code",
   <path d="M8.44 6.66L3.1 12L8.44 17.34M15.56 6.66L20.9 12L15.56 17.34M13.78 3.99L10.22 20.01" />,
@@ -112,6 +116,9 @@ export const CrosshairIcon = createIcon(
   <path d="M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M12 3v4M12 17v4M3 12h4M17 12h4M12 12h.01" />,
 );
 export const CrownIcon = createIcon("crown", <path d="M4 17 3 6l5 4 4-7 4 7 5-4-1 11ZM5 21h14" />);
+export const CurveBezierIcon = createIcon("curve-bezier", <path d="M3 19C10 19 14 5 21 5" />);
+export const CurveLinearIcon = createIcon("curve-linear", <path d="M3 19 21 5" />);
+export const CurveSteppedIcon = createIcon("curve-stepped", <path d="M3 19h6v-7h6V5h6" />);
 export const EraserIcon = createIcon(
   "eraser",
   <path d="M7 21h13M5.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 20H8.5l-3-3a1 1 0 0 1 0-1.5ZM10 11l5 5" />,
@@ -152,6 +159,7 @@ export const FilmIcon = createIcon(
   "film",
   <path d="M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3ZM7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M7 12h10" />,
 );
+export const FilterIcon = createIcon("filter", <path d="M3 5h18l-7 8.5V19l-4 2v-7.5Z" />);
 export const FlipHorizontalIcon = createIcon(
   "flip-horizontal",
   <path d="M12 3v3M12 9v2M12 14v2M12 19v2M3 7l5 5-5 5ZM21 7l-5 5 5 5Z" />,
@@ -285,6 +293,10 @@ export const MaximizeIcon = createIcon(
 export const MedalIcon = createIcon(
   "medal",
   <path d="M6 15a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M7 11 3 3h6l3 6 3-6h6l-4 8M10 15l1.4 1.4L14 14" />,
+);
+export const MeshIcon = createIcon(
+  "mesh",
+  <path d="M12 3 21 9.5 17.5 20h-11L3 9.5ZM12 3v9M3 9.5 12 12l9-2.5M6.5 20 12 12l5.5 8" />,
 );
 export const MessageQuestionIcon = createIcon(
   "message-question",
@@ -425,6 +437,7 @@ export const ShieldCheckIcon = createIcon(
   "shield-check",
   <path d="M12 3 20 6v6q0 5-8 9-8-4-8-9V6ZM8 12l3 3 5-6" />,
 );
+export const SkipEndIcon = createIcon("skip-end", <path d="M3 6v12l7-6ZM11 6v12l7-6ZM21 5v14" />);
 export const SlidersIcon = createIcon(
   "sliders",
   <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />,
@@ -550,6 +563,7 @@ export const ICON_FILES = [
   "circle-x",
   "circle",
   "clapperboard",
+  "clipboard-paste",
   "code",
   "columns",
   "copy",
@@ -557,6 +571,9 @@ export const ICON_FILES = [
   "crop-frame",
   "crosshair",
   "crown",
+  "curve-bezier",
+  "curve-linear",
+  "curve-stepped",
   "eraser",
   "external-link",
   "eye-off",
@@ -567,6 +584,7 @@ export const ICON_FILES = [
   "file-search",
   "file-text",
   "film",
+  "filter",
   "flip-horizontal",
   "folder-open",
   "folder",
@@ -602,6 +620,7 @@ export const ICON_FILES = [
   "magnet",
   "maximize",
   "medal",
+  "mesh",
   "message-question",
   "message",
   "mic",
@@ -642,6 +661,7 @@ export const ICON_FILES = [
   "settings",
   "shear",
   "shield-check",
+  "skip-end",
   "sliders",
   "smartphone",
   "sparkles",
@@ -670,22 +690,66 @@ export const ICON_FILES = [
   "zap",
 ] as const;
 
-/** The two-colour Mosim mark (brand/logo-color.svg). */
+/** The logo's shapes, back to front: outline, red, orange, amber, visor, eyes, light leaf, dark leaf. */
+export const LOGO_PATHS = [
+  "M584 464 Q573 438 550 443 C393 492 252 423 195 281 Q180 241 218 216 C328 144 513 112 616 255 C652 117 787 63 952 82 Q1004 86 1006 139 C1005 302 912 397 747 405 Q699 409 698 444 C854 435 943 469 979 561 C1008 628 1025 729 1025 795 Q1026 889 941 943 C980 1011 835 1130 766 1130 Q705 1130 705 1030 C625 1054 545 1072 488 1073 Q455 1074 407 1038 C266 1170 224 1109 246 1041 Q262 995 308 963 C250 919 239 900 255 778 Q274 665 296 601 C325 520 461 489 584 464Z",
+  "M593 486 L598 509 Q599 521 617 517 Q657 512 695 503 Q708 501 704 487 L700 470 C870 457 931 505 964 595 Q1000 700 1000 794 Q1004 872 921 927 C866 896 774 982 736 1066 Q727 1040 733 1012 Q736 995 721 1000 C637 1024 546 1049 484 1049 Q468 1049 448 1035 Q365 981 309 930 C276 900 270 884 279 805 Q295 684 319 618 C345 540 444 521 593 486Z",
+  "M593 486 L598 509 Q599 521 617 517 Q657 512 695 503 Q708 501 704 487 L700 470 C870 457 931 505 964 595 L868 801 L526 969 Q445 930 279 805 Q295 684 319 618 C345 540 444 521 593 486Z",
+  "M883 523 Q938 517 952 563 C981 630 1000 724 1000 794 Q1004 872 921 927 Q885 907 833 944 C646 994 540 1016 502 951 C448 855 448 674 552 609 C611 573 717 570 832 534 Q862 525 883 523Z",
+  "M876 580 C940 555 956 630 972 692 C991 785 971 810 931 829 C874 855 689 916 614 915 C548 914 514 878 517 806 Q518 674 634 647 C705 631 784 609 876 580Z",
+  "M674 676 C722 687 745 722 747 771 C749 830 728 878 691 873 C622 863 614 662 674 676Z M904 614 C931 614 942 697 931 746 C921 799 884 838 865 781 C842 710 870 614 904 614Z",
+  "M638 351 L646 390 L645 392 C602 314 505 277 418 289 Q583 323 631 448 Q600 401 540 415 C376 452 271 371 226 264 Q221 250 238 239 C368 156 570 166 638 351Z",
+  "M638 351 C624 158 775 98 945 112 Q975 115 974 143 C975 257 910 350 780 370 Q692 380 671 415 Q705 298 829 212 Q698 256 645 392Z",
+] as const;
+
+/** Daichi's sprout mascot (brand/logo-color.svg), with a cream rim on dark. */
 export function LogoMark({ size = 24 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="46 26 1160 1160"
       fill="none"
-      strokeWidth="5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      className="overflow-visible"
       role="img"
-      aria-label="Mosim"
+      aria-label="Daichi"
     >
-      <path d="M5 26V8Q5 4 8 6L16 13V26" stroke="#b6a0ef" />
-      <path d="M16 13 24 6Q27 4 27 8V26" stroke="#a2efc5" />
+      <path
+        stroke="var(--rim)"
+        strokeWidth="54"
+        strokeLinejoin="round"
+        paintOrder="stroke"
+        fill="#41012b"
+        d="M584 464 Q573 438 550 443 C393 492 252 423 195 281 Q180 241 218 216 C328 144 513 112 616 255 C652 117 787 63 952 82 Q1004 86 1006 139 C1005 302 912 397 747 405 Q699 409 698 444 C854 435 943 469 979 561 C1008 628 1025 729 1025 795 Q1026 889 941 943 C980 1011 835 1130 766 1130 Q705 1130 705 1030 C625 1054 545 1072 488 1073 Q455 1074 407 1038 C266 1170 224 1109 246 1041 Q262 995 308 963 C250 919 239 900 255 778 Q274 665 296 601 C325 520 461 489 584 464Z"
+      />
+      <path
+        fill="#dc2414"
+        d="M593 486 L598 509 Q599 521 617 517 Q657 512 695 503 Q708 501 704 487 L700 470 C870 457 931 505 964 595 Q1000 700 1000 794 Q1004 872 921 927 C866 896 774 982 736 1066 Q727 1040 733 1012 Q736 995 721 1000 C637 1024 546 1049 484 1049 Q468 1049 448 1035 Q365 981 309 930 C276 900 270 884 279 805 Q295 684 319 618 C345 540 444 521 593 486Z"
+      />
+      <path
+        fill="#f55b10"
+        d="M593 486 L598 509 Q599 521 617 517 Q657 512 695 503 Q708 501 704 487 L700 470 C870 457 931 505 964 595 L868 801 L526 969 Q445 930 279 805 Q295 684 319 618 C345 540 444 521 593 486Z"
+      />
+      <path
+        fill="#fcaa39"
+        d="M883 523 Q938 517 952 563 C981 630 1000 724 1000 794 Q1004 872 921 927 Q885 907 833 944 C646 994 540 1016 502 951 C448 855 448 674 552 609 C611 573 717 570 832 534 Q862 525 883 523Z"
+      />
+      <path
+        fill="#41012b"
+        d="M876 580 C940 555 956 630 972 692 C991 785 971 810 931 829 C874 855 689 916 614 915 C548 914 514 878 517 806 Q518 674 634 647 C705 631 784 609 876 580Z"
+      />
+      <path
+        fill="#fdf3d4"
+        d="M674 676 C722 687 745 722 747 771 C749 830 728 878 691 873 C622 863 614 662 674 676Z M904 614 C931 614 942 697 931 746 C921 799 884 838 865 781 C842 710 870 614 904 614Z"
+      />
+      <path
+        fill="#aaf1a6"
+        d="M638 351 L646 390 L645 392 C602 314 505 277 418 289 Q583 323 631 448 Q600 401 540 415 C376 452 271 371 226 264 Q221 250 238 239 C368 156 570 166 638 351Z"
+      />
+      <path
+        fill="#3bc376"
+        d="M638 351 C624 158 775 98 945 112 Q975 115 974 143 C975 257 910 350 780 370 Q692 380 671 415 Q705 298 829 212 Q698 256 645 392Z"
+      />
     </svg>
   );
 }

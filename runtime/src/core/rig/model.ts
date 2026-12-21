@@ -1,7 +1,7 @@
 /**
  * The rig model (doc 19): a small posed body, self-moving dangles and timed beats.
  *
- * Written from Mosim's own format only (clean room). Coordinates are y up, in art pixels.
+ * Written from Daichi's own format only (clean room). Coordinates are y up, in art pixels.
  * Rotations are degrees. Everything is index-based so a pose is a few flat arrays.
  *
  * Words: a **joint** is a posable bone; a **piece** is a place on a joint that draws one
@@ -168,6 +168,8 @@ export interface ReachData {
   compress: boolean;
   stretch: boolean;
   outfit: boolean;
+  /** How strongly a live handle reaches when the game aims it without a mix (0..1, default 1). */
+  strength?: number;
 }
 
 export interface FollowAmounts {
@@ -329,6 +331,8 @@ export interface ClipEvent {
   /** Sound beats: loudness 0..1 and left/right -1..1. */
   volume?: number;
   balance?: number;
+  /** A beat's own number or text for the game (`beats[].data`). */
+  data?: number | string;
 }
 
 export interface ClipData {

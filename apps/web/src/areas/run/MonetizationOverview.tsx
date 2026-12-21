@@ -50,7 +50,7 @@ export function MonetizationOverview({
   if (items === 0 && !measured && pages === 0) {
     return (
       <EmptyState
-        art="coin"
+        coin
         title="See how this game makes money"
         action={
           <div className="flex flex-wrap justify-center gap-2">
@@ -289,7 +289,7 @@ function Lane({
   onOpen,
   children,
 }: {
-  /** What the lane drags into Ask Mosim as (its list in the catalog). */
+  /** What the lane drags into Ask Daichi as (its list in the catalog). */
   drag: ReturnType<typeof dragRef>;
   icon: IconType;
   tone: string;
@@ -395,7 +395,7 @@ function Attention({
     content?.find((i) => i.ref === `${kind}:${String(id)}`)?.codeUses;
   const unusedProducts = products.filter((p) => uses("product", p.id) === 0);
   const unusedAds = placements.filter((p) => uses("placement", p.id) === 0);
-  /** `ref`: what the row drags into Ask Mosim as. */
+  /** `ref`: what the row drags into Ask Daichi as. */
   const rows: { key: string; text: string; ref: string; label: string; go: () => void }[] = [
     ...(unusedProducts.length
       ? [

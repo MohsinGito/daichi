@@ -1,8 +1,8 @@
 /**
- * Screenshots and video from the running game for Studio (doc 08): Mosim's Game view asks with
+ * Screenshots and video from the running game for Studio (doc 08): Daichi's Game view asks with
  * `capture` (a picture) and `record` (start, pause, resume, stop, mark a clip; keep the replay).
  * The picture is the canvas at full size. A clip is encoded by the machine's video chip and
- * streamed to Mosim chunk by chunk (`recorder.ts`), so it's ready the moment it stops. Where the
+ * streamed to Daichi chunk by chunk (`recorder.ts`), so it's ready the moment it stops. Where the
  * page can't encode video, the canvas stream is recorded with `MediaRecorder` and sent in
  * one-second pieces instead.
  */
@@ -52,7 +52,7 @@ function base64(blob: Blob): Promise<string> {
   });
 }
 
-/** Answers Mosim's `capture` and `record` messages for this game. */
+/** Answers Daichi's `capture` and `record` messages for this game. */
 export function forwardCapture(link: Link, host: CaptureHost): void {
   watchPageSound();
   link.on("capture", async (msg) => {
@@ -65,8 +65,8 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
   let starting: Promise<VideoRecorder | undefined> | undefined;
   let replay = false;
   let fallback: ReturnType<typeof legacyRecorder> | undefined;
-  let pausedByMosim = false;
-  /** The clip's name as Mosim gave it; scenes add to it when each scene gets its own clip. */
+  let pausedByDaichi = false;
+  /** The clip's name as Daichi gave it; scenes add to it when each scene gets its own clip. */
   let base = "";
   let offScene: (() => void) | undefined;
 
@@ -111,7 +111,7 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
     switch (msg.action) {
       case "start": {
         base = msg.name;
-        pausedByMosim = false;
+        pausedByDaichi = false;
         const r = canEncode() ? await encoder(settings, msg.name) : undefined;
         if (!r) {
           // No hardware encoder here: the canvas stream, the old way.
@@ -143,12 +143,12 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
         if (!replay) stopAll();
         return;
       case "pause":
-        pausedByMosim = true;
+        pausedByDaichi = true;
         fallback?.pause();
         if (rec?.recording) rec.pause();
         return;
       case "resume":
-        pausedByMosim = false;
+        pausedByDaichi = false;
         if (document.hidden) return;
         fallback?.resume();
         rec?.resume();
@@ -171,7 +171,7 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
       if (document.hidden) {
         rec?.pause();
         fallback?.pause();
-      } else if (!pausedByMosim) {
+      } else if (!pausedByDaichi) {
         rec?.resume();
         fallback?.resume();
       }
@@ -181,7 +181,7 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
 }
 
 function tracing(message: string): void {
-  console.debug(`[mosim] ${message}`);
+  console.debug(`[daichi] ${message}`);
 }
 
 /** The `MediaRecorder` fallback: the canvas stream in one-second base64 pieces. */

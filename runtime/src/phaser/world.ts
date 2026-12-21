@@ -1,5 +1,5 @@
 /**
- * World content in Phaser: `actor(id, x, y)` builds `.mosim/content/actors/<id>.actor.json` as a
+ * World content in Phaser: `actor(id, x, y)` builds `.daichi/content/actors/<id>.actor.json` as a
  * real Phaser object (an Image or Text for a one-part actor, else a Container), and
  * `scene.load(id)` builds a scene file (camera, layers, actor tree) into a Phaser scene. Nodes are
  * positioned by `transform` (pos, rot in degrees, scale). Placed actors take values from their actor file with
@@ -74,7 +74,13 @@ export type ActorObject =
 type Holder = Phaser.GameObjects.Container;
 
 /** Data on a built object that survives a rebuild into it. */
-const KEEP = new Set(["mosim:actor", "mosim:at", "mosim:rootPos", "mosim:look", "mosim:chain"]);
+const KEEP = new Set([
+  "daichi:actor",
+  "daichi:at",
+  "daichi:rootPos",
+  "daichi:look",
+  "daichi:chain",
+]);
 
 function propsFor(decl: Json | undefined, given: JsonObject, outer: JsonObject): JsonObject {
   const out: JsonObject = {};
@@ -100,18 +106,18 @@ function lookupOf(ctx: WorldCtx): ActorLookup {
 
 /**
  * Places an object by a node's transform. An `actor()` root keeps where the game put it
- * (`mosim:at`): its root `pos` is an offset, and a change to it moves the object by the difference,
+ * (`daichi:at`): its root `pos` is an offset, and a change to it moves the object by the difference,
  * so the game's own moves survive.
  */
 function applyTransform(go: ActorObject, node: JsonObject): void {
   const t = obj(node.transform);
   const pos = pair(t?.pos) ?? [0, 0];
-  const at = go.getData("mosim:at") as [number, number] | undefined;
+  const at = go.getData("daichi:at") as [number, number] | undefined;
   if (at) {
-    const last = go.getData("mosim:rootPos") as [number, number] | undefined;
+    const last = go.getData("daichi:rootPos") as [number, number] | undefined;
     if (last) go.setPosition(go.x + pos[0] - last[0], go.y + pos[1] - last[1]);
     else go.setPosition(at[0] + pos[0], at[1] + pos[1]);
-    go.setData("mosim:rootPos", pos);
+    go.setData("daichi:rootPos", pos);
   } else go.setPosition(pos[0], pos[1]);
   go.setAngle(num(t?.rot) ?? 0);
   const s = scale2(t?.scale) ?? [1, 1];
@@ -134,7 +140,7 @@ function merged(ctx: WorldCtx, node: JsonObject): Merged | undefined {
 
 /** The node a built object shows: an instance's actor root gets the instance's look on top. */
 function effective(go: Phaser.GameObjects.GameObject, node: JsonObject): JsonObject {
-  const look = go.getData("mosim:look") as JsonObject | undefined;
+  const look = go.getData("daichi:look") as JsonObject | undefined;
   return look ? innerNode(node, look) : node;
 }
 
@@ -165,16 +171,16 @@ function fillNode(
   const { runtime } = ctx;
   const name = str(node.name) ?? "node";
   holder.setName(name);
-  holder.setData("mosim:name", name);
+  holder.setData("daichi:name", name);
   const bind = str(node.bind);
-  if (bind) holder.setData("mosim:bind", bind);
-  if (origin) holder.setData("mosim:origin", origin);
-  holder.setData("mosim:props", props);
-  holder.setData("mosim:depth", depth);
-  holder.setData("mosim:chain", chain);
+  if (bind) holder.setData("daichi:bind", bind);
+  if (origin) holder.setData("daichi:origin", origin);
+  holder.setData("daichi:props", props);
+  holder.setData("daichi:depth", depth);
+  holder.setData("daichi:chain", chain);
   const m = merged(ctx, node);
   const placed = m?.outer ?? node;
-  holder.setData("mosim:sig", signature(placed));
+  holder.setData("daichi:sig", signature(placed));
   applyPlacement(holder, placed, props);
   if (depth > MAX_DEPTH) {
     runtime.warn(`nodes nest deeper than ${MAX_DEPTH} levels at "${name}"`);
@@ -194,7 +200,7 @@ function fillNode(
       runtime.warn(`no actor "${actorRef}"`);
     } else {
       const inner = ctx.scene.add.container(0, 0);
-      if (m) inner.setData("mosim:look", m.look);
+      if (m) inner.setData("daichi:look", m.look);
       fillNode(
         ctx,
         inner,
@@ -231,7 +237,7 @@ function fillNode(
     const visual: Visual | undefined = createVisual(vctx, spec);
     if (visual) holder.add(visual);
     // Graphics and emitters have no bounds of their own; the editor picks by this box.
-    if (size) holder.setData("mosim:box", size);
+    if (size) holder.setData("daichi:box", size);
   }
 
   const children = Array.isArray(node.children) ? node.children : [];
@@ -247,14 +253,14 @@ function fillNode(
 
 /** Rebuilds a node into the same holder: children and visual are new, the holder stays. */
 function refill(ctx: WorldCtx, holder: Holder, node: JsonObject, origin: NodeOrigin): void {
-  const props = (holder.getData("mosim:props") as JsonObject | undefined) ?? {};
-  const depth = (holder.getData("mosim:depth") as number | undefined) ?? 0;
-  const chain = (holder.getData("mosim:chain") as string[] | undefined) ?? [];
+  const props = (holder.getData("daichi:props") as JsonObject | undefined) ?? {};
+  const depth = (holder.getData("daichi:depth") as number | undefined) ?? 0;
+  const chain = (holder.getData("daichi:chain") as string[] | undefined) ?? [];
   holder.removeAll(true);
   for (const k of Object.keys(holder.data?.getAll() ?? {}))
-    if (k.startsWith("mosim:") && !KEEP.has(k)) holder.data.remove(k);
+    if (k.startsWith("daichi:") && !KEEP.has(k)) holder.data.remove(k);
   fillNode(ctx, holder, node, props, origin, depth, chain);
-  if (holder.getData("mosim:actor") !== undefined) sizeToContent(holder);
+  if (holder.getData("daichi:actor") !== undefined) sizeToContent(holder);
 }
 
 /** What a node's look, transform and child list are, to tell which part a file change touched. */
@@ -285,18 +291,18 @@ function signature(node: JsonObject): Signature {
 }
 
 function isHolder(go: Phaser.GameObjects.GameObject): go is Holder {
-  return Array.isArray((go as Holder).list) && go.getData?.("mosim:name") !== undefined;
+  return Array.isArray((go as Holder).list) && go.getData?.("daichi:name") !== undefined;
 }
 
 /** Whether a node changed: its own file, or (for an instance with overrides) its actor's. */
 function touched(go: Phaser.GameObjects.GameObject, changed: ReadonlySet<string>): boolean {
-  const origin = go.getData("mosim:origin") as NodeOrigin | undefined;
+  const origin = go.getData("daichi:origin") as NodeOrigin | undefined;
   if (!origin) return false;
   if (changed.has(origin.file)) return true;
   const inner = isHolder(go)
-    ? go.list.find((c) => c.getData?.("mosim:look") !== undefined)
+    ? go.list.find((c) => c.getData?.("daichi:look") !== undefined)
     : undefined;
-  const o = inner?.getData("mosim:origin") as NodeOrigin | undefined;
+  const o = inner?.getData("daichi:origin") as NodeOrigin | undefined;
   return o !== undefined && changed.has(o.file);
 }
 
@@ -310,7 +316,7 @@ export function reconcileBuilt(ctx: WorldCtx, root: Holder, changed: ReadonlySet
   const walk = (c: Holder) => {
     for (const child of [...c.list]) {
       if (!isHolder(child)) continue;
-      const origin = child.getData("mosim:origin") as NodeOrigin | undefined;
+      const origin = child.getData("daichi:origin") as NodeOrigin | undefined;
       if (origin && touched(child, changed)) {
         const node = obj(getPointer(ctx.runtime.fileJson(origin.file), origin.pointer));
         if (!node) {
@@ -335,12 +341,12 @@ export function reconcileTree<T extends ActorObject>(
   built: T,
   changed: ReadonlySet<string>,
 ): T {
-  if (built.getData("mosim:leaf") === true) {
+  if (built.getData("daichi:leaf") === true) {
     reconcileLeaf(ctx, built as Phaser.GameObjects.Image | Phaser.GameObjects.Text, changed);
     return built;
   }
   const holder = built as Holder;
-  const origin = holder.getData("mosim:origin") as NodeOrigin | undefined;
+  const origin = holder.getData("daichi:origin") as NodeOrigin | undefined;
   if (origin && touched(holder, changed)) {
     const node = obj(getPointer(ctx.runtime.fileJson(origin.file), origin.pointer));
     if (node && reconcileNode(ctx, holder, node, origin)) return built;
@@ -357,10 +363,10 @@ function reconcileNode(
   origin: NodeOrigin,
 ): boolean {
   const node = effective(holder, raw);
-  const prev = holder.getData("mosim:sig") as Signature | undefined;
+  const prev = holder.getData("daichi:sig") as Signature | undefined;
   const placed = merged(ctx, node)?.outer ?? node;
   const next = signature(placed);
-  const props = (holder.getData("mosim:props") as JsonObject | undefined) ?? {};
+  const props = (holder.getData("daichi:props") as JsonObject | undefined) ?? {};
   const look = !prev || prev.look !== next.look;
   if (!prev || prev.shape !== next.shape || (look && (node.actor !== undefined || node.props))) {
     refill(ctx, holder, node, origin);
@@ -394,14 +400,14 @@ function reconcileNode(
       },
     );
     if (visual) holder.addAt(visual, 0);
-    holder.setData("mosim:box", size);
+    holder.setData("daichi:box", size);
     const bind = str(node.bind);
-    holder.setData("mosim:bind", bind);
-    holder.setData("mosim:name", str(node.name) ?? "node");
+    holder.setData("daichi:bind", bind);
+    holder.setData("daichi:name", str(node.name) ?? "node");
     holder.setName(str(node.name) ?? "node");
     ctx.log?.note("now");
   }
-  holder.setData("mosim:sig", next);
+  holder.setData("daichi:sig", next);
   return false;
 }
 
@@ -478,21 +484,21 @@ function buildLeaf(
   const latest = () => obj(getPointer(ctx.runtime.fileJson(origin.file), origin.pointer)) ?? node;
   const name = str(node.name) ?? "node";
   go.setName(name);
-  go.setData("mosim:leaf", true);
-  go.setData("mosim:name", name);
-  go.setData("mosim:origin", origin);
-  go.setData("mosim:props", props);
-  go.setData("mosim:depth", 0);
-  go.setData("mosim:chain", chain);
-  go.setData("mosim:at", at);
-  go.setData("mosim:sig", signature(node));
+  go.setData("daichi:leaf", true);
+  go.setData("daichi:name", name);
+  go.setData("daichi:origin", origin);
+  go.setData("daichi:props", props);
+  go.setData("daichi:depth", 0);
+  go.setData("daichi:chain", chain);
+  go.setData("daichi:at", at);
+  go.setData("daichi:sig", signature(node));
   applyLeafLook(ctx, go, node, props, latest);
   applyPlacement(go, node, props);
   return go;
 }
 
 function reconcileLeaf(ctx: WorldCtx, go: Leaf, changed: ReadonlySet<string>): void {
-  const origin = go.getData("mosim:origin") as NodeOrigin | undefined;
+  const origin = go.getData("daichi:origin") as NodeOrigin | undefined;
   if (!origin || !changed.has(origin.file)) return;
   const node = obj(getPointer(ctx.runtime.fileJson(origin.file), origin.pointer));
   if (!node) return;
@@ -501,8 +507,8 @@ function reconcileLeaf(ctx: WorldCtx, go: Leaf, changed: ReadonlySet<string>): v
     ctx.log?.note("restart");
     return;
   }
-  const props = (go.getData("mosim:props") as JsonObject | undefined) ?? {};
-  const prev = go.getData("mosim:sig") as Signature | undefined;
+  const props = (go.getData("daichi:props") as JsonObject | undefined) ?? {};
+  const prev = go.getData("daichi:sig") as Signature | undefined;
   const next = signature(node);
   if (prev?.transform !== next.transform) {
     applyPlacement(go, node, props);
@@ -513,7 +519,7 @@ function reconcileLeaf(ctx: WorldCtx, go: Leaf, changed: ReadonlySet<string>): v
     applyLeafLook(ctx, go, node, props, latest);
     ctx.log?.note("now");
   }
-  go.setData("mosim:sig", next);
+  go.setData("daichi:sig", next);
 }
 
 /** Sets a container's input size from its contents, so `setInteractive()` works on it. */
@@ -535,9 +541,9 @@ export function findNode(
   let byName: Phaser.GameObjects.GameObject | undefined;
   while (stack.length > 0) {
     const go = stack.shift() as Phaser.GameObjects.GameObject;
-    const bind = go.getData?.("mosim:bind") as string | undefined;
+    const bind = go.getData?.("daichi:bind") as string | undefined;
     if (bind?.toLowerCase() === want) return go;
-    const n = go.getData?.("mosim:name") as string | undefined;
+    const n = go.getData?.("daichi:name") as string | undefined;
     if (!byName && n?.toLowerCase() === want) byName = go;
     const list = (go as Phaser.GameObjects.Container).list;
     if (Array.isArray(list)) stack.push(...list);
@@ -546,7 +552,7 @@ export function findNode(
 }
 
 /**
- * Builds `.mosim/content/actors/<id>.actor.json` at `at` (doc 25 C2). Returns the root as a real
+ * Builds `.daichi/content/actors/<id>.actor.json` at `at` (doc 25 C2). Returns the root as a real
  * Phaser object: the Image or Text itself for a one-part actor, else a Container. The root's own
  * `pos` is an offset from `at`.
  */
@@ -568,12 +574,12 @@ export function buildActor(
   const given = propsFor(file.props, props, {});
   if (isLeafNode(root)) {
     const go = buildLeaf(ctx, root, given, origin, at, [id]);
-    go.setData("mosim:actor", id);
+    go.setData("daichi:actor", id);
     return go;
   }
   const c = ctx.scene.add.container(0, 0);
-  c.setData("mosim:actor", id);
-  c.setData("mosim:at", at);
+  c.setData("daichi:actor", id);
+  c.setData("daichi:at", at);
   fillNode(ctx, c, root, given, origin, 0, [id]);
   sizeToContent(c);
   return c;
@@ -606,7 +612,7 @@ export class SceneHandle {
       const layers = Array.isArray(rawLayers) ? rawLayers.map(String) : [];
       for (const c of this.root.list) {
         if (!isHolder(c)) continue;
-        const o = c.getData("mosim:origin") as NodeOrigin | undefined;
+        const o = c.getData("daichi:origin") as NodeOrigin | undefined;
         const n = o ? obj(getPointer(ctx.runtime.content.scenes[this.id], o.pointer)) : undefined;
         const layer = layers.indexOf(str(n?.layer) ?? "");
         c.setDepth(layer >= 0 ? layer * LAYER_DEPTH : 0);
@@ -634,7 +640,7 @@ export function loadScene(ctx: WorldCtx, id: string): SceneHandle {
   const root = obj(file?.root);
   if (!file || !root) {
     runtime.warn(
-      `no scene "${id}" (.mosim/content/scenes/${id}.scene.json)${didYouMean(id, Object.keys(runtime.content.scenes))}`,
+      `no scene "${id}" (.daichi/content/scenes/${id}.scene.json)${didYouMean(id, Object.keys(runtime.content.scenes))}`,
     );
     return new SceneHandle(id, scene.add.container(0, 0), () => {});
   }
@@ -665,7 +671,7 @@ export function loadScene(ctx: WorldCtx, id: string): SceneHandle {
     container.sort("depth");
   };
   const container = scene.add.container(0, 0);
-  container.setData("mosim:scene", id);
+  container.setData("daichi:scene", id);
   fill(container);
 
   // Fit the scene's camera view into the canvas, like the UI's canvas scaler.

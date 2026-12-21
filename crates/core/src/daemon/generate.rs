@@ -1,12 +1,12 @@
-//! `gen.run`: paid generation Mosim makes for an agent (`mosim gen`) or the user, with the key
+//! `gen.run`: paid generation Daichi makes for an agent (`daichi gen`) or the user, with the key
 //! from the keychain. Each file's charge goes to the session it was made for, live.
 
 use std::path::Path;
 use std::sync::Arc;
 
-use mosim_build::publish::http::Curl;
-use mosim_engine::sessions::harness::Spend;
-use mosim_engine::settings::{Media, MediaPick, MediaWay};
+use daichi_build::publish::http::Curl;
+use daichi_engine::sessions::harness::Spend;
+use daichi_engine::settings::{Media, MediaPick, MediaWay};
 
 use super::handlers::blocking;
 use super::{Daemon, RpcResult, rpc_error};
@@ -54,7 +54,7 @@ fn agent_job(media: &Media, params: &GenParams) -> Option<String> {
         _ => "Sound",
     };
     Some(format!(
-        "{job} is set to Agent in Settings · Agent, so Mosim makes no paid call: make it with your \
+        "{job} is set to Agent in Settings · Agent, so Daichi makes no paid call: make it with your \
          own tools and save it to {}",
         params.out
     ))
@@ -192,7 +192,7 @@ impl Daemon {
                 if let Some(dir) = path.parent() {
                     std::fs::create_dir_all(dir).map_err(|e| invalid(e.to_string()))?;
                 }
-                mosim_project::fsutil::write_atomic(&path, &made.bytes)
+                daichi_project::fsutil::write_atomic(&path, &made.bytes)
                     .map_err(|e| invalid(e.to_string()))?;
                 Ok((rel, made.charge))
             })
@@ -211,7 +211,7 @@ impl Daemon {
                     &params.project,
                     session,
                     Spend {
-                        key: format!("gen:{rel}:{}", mosim_engine::util::now_ms()),
+                        key: format!("gen:{rel}:{}", daichi_engine::util::now_ms()),
                         source: provider.id().to_owned(),
                         usd: charge.usd,
                         estimated: charge.estimated,
@@ -225,7 +225,11 @@ impl Daemon {
             result.details.push(charge.detail);
             result.files.push(rel);
         }
-        if result.files.iter().any(|f| f.starts_with(".mosim/studio/")) {
+        if result
+            .files
+            .iter()
+            .any(|f| f.starts_with(".daichi/studio/"))
+        {
             self.publish_parts(&handle, &["studio"]).await;
         }
         Ok(result)

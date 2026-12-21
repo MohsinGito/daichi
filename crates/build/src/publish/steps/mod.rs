@@ -5,9 +5,9 @@
 
 pub mod apple;
 pub mod build;
+pub mod daichi;
 pub mod flow;
 pub mod itch;
-pub mod mosim;
 pub mod play;
 pub mod services;
 pub mod steam;
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -37,7 +37,7 @@ pub enum StepGroup {
     Stores,
     WebHosts,
     GameServices,
-    Mosim,
+    Daichi,
     Flow,
 }
 
@@ -146,7 +146,7 @@ impl StepCtx<'_> {
     ) -> Result<Vec<String>> {
         let mut cmd = Command::new(program);
         cmd.args(args)
-            .env_remove("MOSIM_TOKEN")
+            .env_remove("DAICHI_TOKEN")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -275,10 +275,10 @@ pub fn all() -> Vec<&'static dyn PublishStep> {
         &services::SymbolsUpload,
         &services::RemoteConfigSet,
         &services::GameFn,
-        &mosim::ReleaseShip,
-        &mosim::NotesFromRelease,
-        &mosim::StudioAttach,
-        &mosim::Notify,
+        &daichi::ReleaseShip,
+        &daichi::NotesFromRelease,
+        &daichi::StudioAttach,
+        &daichi::Notify,
         &flow::Wait,
         &flow::Confirm,
     ]

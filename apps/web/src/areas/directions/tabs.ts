@@ -4,7 +4,7 @@ import { routeTabs } from "../shared/routeTabs";
  * Directions' open tabs, per project: a recipe opens as a tab beside the home (like Animation's
  * and Studio's). A tab's key is `recipe:<direction>/<recipe>`.
  */
-export const useDirectionsTabs = routeTabs("mosim.directions.tabs");
+export const useDirectionsTabs = routeTabs("daichi.directions.tabs");
 
 /** The tab a route path belongs to; undefined on the home. */
 export function tabKey(path: readonly string[]): string | undefined {

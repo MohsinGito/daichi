@@ -1,6 +1,6 @@
 /**
  * The JSON Schema generated from the property table (`schemas/phaser-props.schema.json`).
- * `props.test.ts` fails when the file is stale; `npm run gen:props -w @mosim/runtime` rewrites it.
+ * `props.test.ts` fails when the file is stale; `npm run gen:props -w @daichi/runtime` rewrites it.
  */
 import type { Json, JsonObject } from "../json";
 import type { PropDef } from "./table";
@@ -46,10 +46,10 @@ export function propsSchema(): JsonObject {
   }
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: "https://mosim.dev/schema/phaser-props.json",
+    $id: "https://daichi.dev/schema/phaser-props.json",
     title: "Phaser properties",
     description:
-      "Generated from runtime/src/core/props/table.ts (doc 25 C1); don't edit by hand. The editable properties of each Phaser type Mosim supports, keyed by `type`.",
+      "Generated from runtime/src/core/props/table.ts (doc 25 C1); don't edit by hand. The editable properties of each Phaser type Daichi supports, keyed by `type`.",
     type: "object",
     required: ["type"],
     properties: { type: { enum: TYPES.map((t) => t.type) as Json[] } },

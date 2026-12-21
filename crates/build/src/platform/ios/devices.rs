@@ -59,7 +59,7 @@ fn json_part(text: &str) -> &str {
 /// Runs `devicectl <args> -j <tmp>` and returns the JSON file's text.
 fn devicectl_json_file(args: &[&str]) -> Option<String> {
     let path = std::env::temp_dir().join(format!(
-        "mosim-devicectl-{}-{}.json",
+        "daichi-devicectl-{}-{}.json",
         std::process::id(),
         now_ms()
     ));
@@ -269,11 +269,11 @@ fn show_simulator(udid: &str) {
         .status();
 }
 
-/// `<tmp>/mosim-ios/<device>-<app>.log`: the app's console, written while it runs.
+/// `<tmp>/daichi-ios/<device>-<app>.log`: the app's console, written while it runs.
 #[must_use]
 pub fn console_path(udid: &str, app_id: &str) -> PathBuf {
     std::env::temp_dir()
-        .join("mosim-ios")
+        .join("daichi-ios")
         .join(format!("{udid}-{app_id}.log"))
 }
 
@@ -372,7 +372,7 @@ pub fn sim_pid(udid: &str, app_id: &str) -> Option<u32> {
     parse_launchctl(&out, app_id)
 }
 
-/// `17165 0 UIKitApplication:com.mosim.test[7ab6][rb-legacy]` (tab-separated) → 17165.
+/// `17165 0 UIKitApplication:com.daichi.test[7ab6][rb-legacy]` (tab-separated) → 17165.
 #[must_use]
 pub fn parse_launchctl(text: &str, app_id: &str) -> Option<u32> {
     let label = format!("UIKitApplication:{app_id}[");
@@ -456,7 +456,7 @@ fn file_name(p: &Path) -> String {
 
 fn recording_path(udid: &str) -> PathBuf {
     std::env::temp_dir()
-        .join("mosim-ios")
+        .join("daichi-ios")
         .join(format!("{udid}-recording.mp4"))
 }
 

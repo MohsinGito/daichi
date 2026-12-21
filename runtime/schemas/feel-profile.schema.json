@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mosim.dev/schema/feel-profile.json",
-  "title": "Mosim feel profile",
-  "description": "mosim/feel/profile.json: global feel knobs. The runtime scales every sequence by them, so one change reaches every moment without editing each file.",
+  "$id": "https://daichi.dev/schema/feel-profile.json",
+  "title": "Daichi feel profile",
+  "description": "daichi/feel/profile.json: global feel knobs. The runtime scales every sequence by them, so one change reaches every moment without editing each file.",
   "type": "object",
   "properties": {
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Mosim upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
     },
     "$schema": { "type": "string" },
     "juice": {

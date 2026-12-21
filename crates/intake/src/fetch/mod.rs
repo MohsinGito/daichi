@@ -2,7 +2,7 @@
 //! every store ([`resolve`]); each platform's copy is fetched by trying the ways in order (a
 //! mirror, anonymous Play, the user's accounts, a phone) until one works, and becomes its own app
 //! source. A web page that names no store app but is a game gets its files saved instead
-//! ([`web`]). The agent drives it (`mosim ref fetch`); the user is asked only when every free way
+//! ([`web`]). The agent drives it (`daichi ref fetch`); the user is asked only when every free way
 //! failed.
 //!
 //! **Ways are plugins** like `Harness` and app decoders: one file here plus one line in
@@ -10,7 +10,7 @@
 //! typed [`FetchError`], so the order skips, waits or asks without parsing text.
 //!
 //! Downloads are untrusted: each fetch writes into its own folder
-//! (`.mosim/reference/<link>/in/fetch/<way>/`), is checked (Google's SHA-256 through goopdl, one
+//! (`.daichi/reference/<link>/in/fetch/<way>/`), is checked (Google's SHA-256 through goopdl, one
 //! signer across the APKs), and moves into a new source only when complete. Nothing fetched is
 //! executed. Accounts come from [`Accounts`] (the OS keychain, set from the UI) and reach a tool
 //! only through its environment, never the agent's.
@@ -33,8 +33,8 @@ use std::process::Command;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use mosim_engine::{Error, Result};
-use mosim_project::Project;
+use daichi_engine::{Error, Result};
+use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -169,7 +169,7 @@ pub fn set_accounts(accounts: Box<dyn Accounts>) {
 pub enum FetchError {
     /// This way has no such app (or not that version).
     Missing { why: String },
-    /// A paid app: Mosim fetches only what an account could install for free.
+    /// A paid app: Daichi fetches only what an account could install for free.
     NotFree,
     /// Not offered in the account's or the device's country.
     Region,
@@ -218,7 +218,7 @@ pub struct Fetched {
     pub what: String,
 }
 
-/// What a way runs with: where tools are, the accounts, HTTP, and `~/.mosim` (health and the
+/// What a way runs with: where tools are, the accounts, HTTP, and `~/.daichi` (health and the
 /// tools' own caches). Tests build their own with fakes.
 pub struct Ctx<'a> {
     pub locate: &'a (dyn Fn(&str) -> Option<PathBuf> + Sync),
@@ -330,7 +330,7 @@ fn order(platform: Platform) -> Vec<&'static dyn Fetcher> {
 // ---------------------------------------------------------------------------------------------
 // Running the order
 
-/// What `mosim ref fetch` was asked.
+/// What `daichi ref fetch` was asked.
 #[derive(Debug, Clone, Default)]
 pub struct Request {
     /// One way by id, instead of the order.
@@ -482,7 +482,7 @@ pub fn resolve_source(project: &Project, id: &str, http: &dyn Http) -> Result<Ap
     Ok(app)
 }
 
-/// `mosim ref fetch <link|source>`: notes a URL as a link source when it isn't one yet, then
+/// `daichi ref fetch <link|source>`: notes a URL as a link source when it isn't one yet, then
 /// fetches every platform it finds and saves the link's record.
 pub fn fetch(project: &Project, target: &str, req: &Request, cx: &Ctx<'_>) -> Result<FetchReport> {
     let target = target.trim();
@@ -662,7 +662,7 @@ fn try_way(
     if req.via.is_none()
         && let Some((at, why)) = health.broken_since(way.id())
     {
-        let mins = ((mosim_engine::sessions::now() - at) / 60_000.0).max(0.0);
+        let mins = ((daichi_engine::sessions::now() - at) / 60_000.0).max(0.0);
         if mins * 60_000.0 < BROKEN_FOR_MS {
             return row(
                 Outcome::Skipped,
@@ -678,7 +678,7 @@ fn try_way(
         if let Err(e) = cx.tool(tool) {
             return row(
                 Outcome::Needs,
-                format!("{tool} is not installed (Start installs it; mosim doctor lists it)"),
+                format!("{tool} is not installed (Start installs it; daichi doctor lists it)"),
                 Some(e),
             );
         }
@@ -953,7 +953,7 @@ pub fn ways(cx: &Ctx<'_>) -> Vec<WayInfo> {
         .collect()
 }
 
-/// `mosim ref fetch --check`: runs each way's cheap probe (where its tools are here and its need
+/// `daichi ref fetch --check`: runs each way's cheap probe (where its tools are here and its need
 /// is met) and records the result in the health file.
 #[must_use]
 pub fn check(cx: &Ctx<'_>) -> Vec<WayInfo> {

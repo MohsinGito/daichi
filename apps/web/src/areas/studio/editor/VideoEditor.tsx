@@ -52,7 +52,7 @@ import { TimelineCanvas } from "./TimelineCanvas";
  * own code chunk.
  */
 
-/** Clips copied with ⌘C (kept while Mosim runs, across edits). */
+/** Clips copied with ⌘C (kept while Daichi runs, across edits). */
 let clipboard: Copied | null = null;
 
 export default function VideoEditor({
@@ -138,7 +138,7 @@ export default function VideoEditor({
     }
   }, []);
 
-  // Changed elsewhere (an agent's `mosim video`, another window): take the core's copy.
+  // Changed elsewhere (an agent's `daichi video`, another window): take the core's copy.
   const modified = useStudioEdits()?.find((e) => e.id === id)?.modified;
   useEffect(() => {
     if (!projectId || modified === undefined) return;
@@ -240,7 +240,7 @@ export default function VideoEditor({
     async (path: string, opts: AddOptions = {}): Promise<string | null> => {
       if (!projectId) return null;
       try {
-        const studioFile = path.startsWith(".mosim/studio/");
+        const studioFile = path.startsWith(".daichi/studio/");
         const src =
           studioFile && !opts.game
             ? await rpc("studio.editSource", { project: projectId, path })
@@ -509,11 +509,7 @@ export default function VideoEditor({
   );
 
   if (failed) {
-    return (
-      <EmptyState art="film" title="This edit couldn't open">
-        {failed}
-      </EmptyState>
-    );
+    return <EmptyState title="This edit couldn't open">{failed}</EmptyState>;
   }
   if (!api) return <Skeleton lines={6} className="p-8" />;
 

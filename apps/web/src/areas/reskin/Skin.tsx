@@ -101,7 +101,7 @@ export function skinPicture(skin: Skin): string | undefined {
   );
 }
 
-/** A skin's folder (`.mosim/skins/<id>`), from its `skin.md`. */
+/** A skin's folder (`.daichi/skins/<id>`), from its `skin.md`. */
 export const skinDir = (skin: Skin) => skin.path.slice(0, skin.path.lastIndexOf("/"));
 
 /** A step of a skin, dragged into the agent chat: its folder (the style's is `look/`). */
@@ -132,7 +132,7 @@ export function IconTile({ icon: Icon, tone = "neutral" }: { icon: IconType; ton
       className={cn(
         "grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)]",
         tone === "accent"
-          ? "bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-accent"
+          ? "bg-selected-2 text-accent"
           : tone === "ok"
             ? "bg-[color-mix(in_srgb,var(--ok)_14%,transparent)] text-ok"
             : tone === "warn"
@@ -148,7 +148,7 @@ export function IconTile({ icon: Icon, tone = "neutral" }: { icon: IconType; ton
 /**
  * Tells the skin's agent something: one chat per skin, so it goes to the agent already on it
  * (typed into its CLI, or resumed), or to a new one (`fresh`) that picks up from the skin's doc.
- * The chat opens in Ask Mosim.
+ * The chat opens in Ask Daichi.
  */
 export async function tellAgent(
   project: string,
@@ -287,7 +287,7 @@ export function NewSkinStart({ onCreated }: { onCreated: (id: string) => void })
             />
             <span className="min-w-0 flex-1 truncate text-2xs text-faint">
               {target === "copy"
-                ? "Mosim copies the game first. A second app can be turned down by Apple as a near-duplicate."
+                ? "Daichi copies the game first. A second app can be turned down by Apple as a near-duplicate."
                 : "Nothing in the game changes until the reskin's release."}
             </span>
             <Button
@@ -844,7 +844,7 @@ function StepPage({
   const sendAsk = () => {
     const text = ask.trim();
     if (!text) return;
-    void tell(`Skin "${skin.title}" (\`.mosim/skins/${skin.id}/\`), step ${card.title}: ${text}`);
+    void tell(`Skin "${skin.title}" (\`.daichi/skins/${skin.id}/\`), step ${card.title}: ${text}`);
   };
   const unpick = (file: string) => run(() => rpc("skin.unpick", { project: p, id: skin.id, file }));
   const keep = (on: boolean) => run(() => rpc("skin.keep", { project: p, id: skin.id, step, on }));

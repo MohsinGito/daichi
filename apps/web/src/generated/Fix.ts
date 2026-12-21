@@ -27,6 +27,12 @@ careful?: string,
  */
 retest?: string, 
 /**
+ * The part of the game it changes, named by the sort agent: fixes in one lane go one after
+ * another, in order; fixes in different lanes touch different things and can go at once.
+ * Fixes without one share a lane.
+ */
+lane?: string, 
+/**
  * What to change and why.
  */
 text: string, 

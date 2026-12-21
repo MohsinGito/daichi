@@ -10,6 +10,6 @@ export type BuildAgentParams = { project: string, target: string, job: AgentJob,
  */
 build?: string, 
 /**
- * What the user typed with it in Ask Mosim, added to the job's task.
+ * What the user typed with it in Ask Daichi, added to the job's task.
  */
 note?: string, };

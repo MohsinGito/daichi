@@ -17,7 +17,7 @@ export function useCharacters(): void {
 }
 
 /** Event a character sprite emits on its scene when a clip event's frame plays. */
-export const CLIP_EVENT = "mosim:clip-event";
+export const CLIP_EVENT = "daichi:clip-event";
 
 /**
  * A registered 2D character (`characters/<id>.character.json`) as an animated sprite: one Phaser
@@ -38,7 +38,7 @@ function characterSprite(
   const fw = num(frame?.w);
   const fh = num(frame?.h);
   if (!ch || !source || !fw || !fh) {
-    if (!ch) console.warn(`[mosim] no character "${id}" (Use in game registers it)`);
+    if (!ch) console.warn(`[daichi] no character "${id}" (Use in game registers it)`);
     return undefined;
   }
   const key = ctx.assets.sheet(scene, source, fw, fh, ctx.retry);
@@ -78,11 +78,11 @@ function characterSprite(
     );
   }
   if (scene.anims.exists(`${id}.${clipName}`)) sprite.play(`${id}.${clipName}`);
-  else console.warn(`[mosim] character "${id}" has no clip "${clipName}"`);
+  else console.warn(`[daichi] character "${id}" has no clip "${clipName}"`);
   const tint = color(content.tokens, node.tint);
   if (tint) sprite.setTint(tint.color);
   sprite.setFlipX(node.flipX === true || node.flip === "x" || node.flip === "xy");
-  sprite.setData("mosim:clip", `${id}.${clipName}`);
+  sprite.setData("daichi:clip", `${id}.${clipName}`);
   if (spec.size) fitImage(sprite, spec.size[0], spec.size[1], str(node.fit) ?? "contain");
   return sprite;
 }
@@ -99,8 +99,8 @@ function rigSprite(ctx: VisualCtx, spec: VisualSpec, id: string): RigSprite | un
   if (!file) {
     console.warn(
       content.rigUrls[id]
-        ? `[mosim] character "${id}": its rig isn't loaded yet (await loadRigs first)`
-        : `[mosim] character "${id}" has no baked rig yet (Use in game bakes it)`,
+        ? `[daichi] character "${id}": its rig isn't loaded yet (await loadRigs first)`
+        : `[daichi] character "${id}" has no baked rig yet (Use in game bakes it)`,
     );
     return undefined;
   }
@@ -111,7 +111,7 @@ function rigSprite(ctx: VisualCtx, spec: VisualSpec, id: string): RigSprite | un
     : [];
   if (outfits.length) rig.wear(outfits);
   const clip = str(node.clip) ?? "idle";
-  if (!rig.play(clip)) console.warn(`[mosim] character "${id}" has no move "${clip}"`);
+  if (!rig.play(clip)) console.warn(`[daichi] character "${id}" has no move "${clip}"`);
   rig.timeScale = num(node.speed) ?? 1;
   const flip = node.flipX === true || node.flip === "x" || node.flip === "xy" ? -1 : 1;
   if (spec.size) {
@@ -120,6 +120,6 @@ function rigSprite(ctx: VisualCtx, spec: VisualSpec, id: string): RigSprite | un
     rig.setScale(k * flip, k);
     rig.setPosition(0, h / 2);
   } else if (flip < 0) rig.setScale(-1, 1);
-  rig.setData("mosim:clip", `${id}.${clip}`);
+  rig.setData("daichi:clip", `${id}.${clip}`);
   return rig;
 }

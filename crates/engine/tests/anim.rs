@@ -1,7 +1,7 @@
 //! Rigged characters (doc 19): create from a template, parts, moves, Use in game.
 
-use mosim_engine::{anim, characters};
-use mosim_project::{fsutil, schema};
+use daichi_engine::{anim, characters};
+use daichi_project::{fsutil, schema};
 use serde_json::{Value, json};
 
 const PNG: &[u8] = &[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0];
@@ -10,14 +10,15 @@ const PNG: &[u8] = &[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0];
 #[allow(clippy::too_many_lines)]
 fn rig_character_round_trip() {
     let dir = tempfile::tempdir().unwrap();
-    // A game on `@mosim/runtime`: Use in game registers it in the content folder.
+    // A game on `@daichi/runtime`: Use in game registers it in the content folder.
     std::fs::write(
         dir.path().join("package.json"),
-        r#"{ "dependencies": { "@mosim/runtime": "file:.mosim/runtime" } }"#,
+        r#"{ "dependencies": { "@daichi/runtime": "file:.daichi/runtime" } }"#,
     )
     .unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
 
     let entry = anim::create(&project, "ronin", "humanoid", Some("Ronin"), None).unwrap();
     assert!(entry.error.is_none(), "{:?}", entry.error);
@@ -89,7 +90,7 @@ fn rig_character_round_trip() {
     assert_eq!(
         knight,
         [(
-            ".mosim/characters/ronin/parts/knight/torso.png",
+            ".daichi/characters/ronin/parts/knight/torso.png",
             Some("knight")
         )]
     );
@@ -187,10 +188,10 @@ fn rig_character_round_trip() {
         r#"{ "name": "other", "kind": "action", "length": 4, "poses": [ { "at": 0 } ] }"#,
     )
     .unwrap();
-    let issues = mosim_engine::checks::schema::check_project(&project);
+    let issues = daichi_engine::checks::schema::check_project(&project);
     assert!(
         issues.iter().any(|i| i.code == "schema.id"
-            && i.path.as_deref() == Some(".mosim/characters/ronin/moves/strike.move.json")),
+            && i.path.as_deref() == Some(".daichi/characters/ronin/moves/strike.move.json")),
         "{issues:?}"
     );
 }
@@ -200,9 +201,10 @@ fn rig_character_round_trip() {
 fn fit_places_the_template_on_the_parts_without_saving() {
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     anim::create(&project, "wren", "blob", None, None).unwrap();
-    let character = dir.path().join(".mosim/characters/wren");
+    let character = dir.path().join(".daichi/characters/wren");
     assert!(anim::fit_body(&project, "wren").is_err(), "no parts yet");
     let fixtures =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/tests/fixtures/wren/parts");
@@ -228,8 +230,8 @@ fn fit_places_the_template_on_the_parts_without_saving() {
 }
 
 /// A `w`×`h` picture with a 40 px square of `rgba` on it.
-fn square_on(w: u32, h: u32, rgba: [u8; 4]) -> mosim_engine::rig::png::Bitmap {
-    let mut img = mosim_engine::rig::png::Bitmap {
+fn square_on(w: u32, h: u32, rgba: [u8; 4]) -> daichi_engine::rig::png::Bitmap {
+    let mut img = daichi_engine::rig::png::Bitmap {
         width: w,
         height: h,
         data: vec![0; (w * h * 4) as usize],
@@ -249,14 +251,15 @@ fn square_on(w: u32, h: u32, rgba: [u8; 4]) -> mosim_engine::rig::png::Bitmap {
 /// it missed once it can.
 #[test]
 fn a_failed_body_step_does_not_apply_again_and_again() {
-    use mosim_engine::rig::png;
-    use mosim_engine::{anim_tool, scene};
+    use daichi_engine::rig::png;
+    use daichi_engine::{anim_tool, scene};
 
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     anim::create(&project, "tansy", "blob", None, None).unwrap();
-    let character = dir.path().join(".mosim/characters/tansy");
+    let character = dir.path().join(".daichi/characters/tansy");
     let (w, h) = (256u32, 256u32);
     let square = |rgba| square_on(w, h, rgba);
     png::write(
@@ -365,14 +368,15 @@ fn a_failed_body_step_does_not_apply_again_and_again() {
 /// file (one from before the apply) doesn't move it again.
 #[test]
 fn scene_piece_on_its_own_part_is_placed_once() {
-    use mosim_engine::rig::png::{self, Bitmap};
-    use mosim_engine::{anim_tool, scene};
+    use daichi_engine::rig::png::{self, Bitmap};
+    use daichi_engine::{anim_tool, scene};
 
     let dir = tempfile::tempdir().unwrap();
     let project =
-        mosim_project::init::init(dir.path(), mosim_project::init::InitOptions::default()).unwrap();
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
     anim::create(&project, "tansy", "blob", None, None).unwrap();
-    let character = dir.path().join(".mosim/characters/tansy");
+    let character = dir.path().join(".daichi/characters/tansy");
     let part = character.join("parts/arm.png");
     // A 40 px square, in place on the canvas.
     let (w, h) = (256u32, 256u32);
@@ -441,4 +445,61 @@ fn scene_piece_on_its_own_part_is_placed_once() {
         "an old save doesn't move it again"
     );
     assert_eq!(image(), kept);
+}
+
+#[test]
+fn bake_tracks_masks_and_does_not_publish_after_cancellation() {
+    use daichi_engine::{anim_tool, game_rig};
+    if !anim_tool::available() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let project =
+        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+            .unwrap();
+    anim::create(&project, "wren", "blob", None, None).unwrap();
+    let character = project.meta_dir().join("characters/wren");
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/tests/fixtures/wren");
+    let mut body: Value = fsutil::read_json(&src.join("body.json")).unwrap();
+    body["pieces"][1]["tint"] = json!("masks/face.png");
+    std::fs::create_dir_all(character.join("masks")).unwrap();
+    std::fs::create_dir_all(character.join("parts")).unwrap();
+    for file in ["body.png", "face.png"] {
+        std::fs::copy(
+            src.join("parts").join(file),
+            character.join("parts").join(file),
+        )
+        .unwrap();
+    }
+    let mask = character.join("masks/face.png");
+    std::fs::copy(src.join("parts/face.png"), &mask).unwrap();
+    fsutil::write_json(&character.join("body.json"), &body).unwrap();
+    characters::register(&project, "wren").unwrap();
+    let path = game_rig::path(&project, "wren");
+    let before = std::fs::read(&path).unwrap();
+    let rig: Value = serde_json::from_slice(&before).unwrap();
+    assert!(rig["atlas"]["regions"]["masks/face.png"].is_array());
+    assert_eq!(
+        characters::game_copy(&project, "wren"),
+        Some(game_rig::GameCopy::Current)
+    );
+    std::fs::copy(src.join("parts/body.png"), &mask).unwrap();
+    assert_eq!(
+        characters::game_copy(&project, "wren"),
+        Some(game_rig::GameCopy::Behind)
+    );
+    let active = std::cell::Cell::new(0);
+    let _ = anim_tool::rebake_if_needed(&project, "wren", || {
+        active.set(active.get() + 1);
+        active.get() <= 2
+    });
+    assert!(active.get() > 2);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    characters::unregister(&project, "wren").unwrap();
+    assert!(
+        anim_tool::rebake_if_needed(&project, "wren", || true)
+            .unwrap()
+            .is_none()
+    );
+    assert!(!path.exists());
 }

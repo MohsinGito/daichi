@@ -7,7 +7,7 @@ pub mod files;
 
 use std::collections::BTreeMap;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -234,7 +234,7 @@ pub fn picks_text(project: &Project) -> String {
                 .collect::<Vec<_>>()
                 .join(", ")
         };
-        let _ = write!(out, "- {} (`.mosim/reference/{}/`):", s.name, s.id);
+        let _ = write!(out, "- {} (`.daichi/reference/{}/`):", s.name, s.id);
         for (label, want) in [
             ("copy exactly", Pick::Copy),
             ("ideas only", Pick::Idea),

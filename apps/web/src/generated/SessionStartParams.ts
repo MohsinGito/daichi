@@ -19,7 +19,7 @@ version?: number,
  */
 forTask?: string, parent?: string, 
 /**
- * The session whose agent asked for this one (its `MOSIM_SESSION`).
+ * The session whose agent asked for this one (its `DAICHI_SESSION`).
  */
 spawnedBy?: string, 
 /**

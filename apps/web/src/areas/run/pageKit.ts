@@ -1,9 +1,9 @@
 /**
- * What every agent-designed page (`views/<id>.html`) gets: Mosim's theme as CSS variables, a few
- * ready classes, and `window.mosim`, the only way out of its closed frame (data, files, actions).
+ * What every agent-designed page (`views/<id>.html`) gets: Daichi's theme as CSS variables, a few
+ * ready classes, and `window.daichi`, the only way out of its closed frame (data, files, actions).
  */
 
-/** No network: data comes only through `mosim.*`. Pictures may come from the core's file server. */
+/** No network: data comes only through `daichi.*`. Pictures may come from the core's file server. */
 const PAGE_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: http://127.0.0.1:*; media-src data: blob: http://127.0.0.1:*; font-src data:";
 
@@ -38,8 +38,8 @@ const TOKENS = [
   "font-mono",
 ];
 
-/** Marks Mosim's messages to and from a page. */
-export const PAGE = "mosim-page";
+/** Marks Daichi's messages to and from a page. */
+export const PAGE = "daichi-page";
 
 function themeCss(): string {
   const style = getComputedStyle(document.documentElement);
@@ -72,9 +72,9 @@ h1{font-size:20px}h2{font-size:16px}h3{font-size:13px}
 .m-table td{font-variant-numeric:tabular-nums}
 `;
 
-/** `window.mosim`: call/act/read/file go to Mosim and resolve with its answer; chart draws an SVG. */
+/** `window.daichi`: call/act/read/file go to Daichi and resolve with its answer; chart draws an SVG. */
 const BRIDGE = `
-window.mosim = (() => {
+window.daichi = (() => {
   let n = 0;
   const wait = new Map();
   addEventListener("message", (e) => {

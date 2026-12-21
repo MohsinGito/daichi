@@ -42,9 +42,9 @@ describe("mockup kit", () => {
       box: { x: 5, y: 6, w: 7, h: 8 },
     };
     expect(partName(t)).toBe('the "Buy now" button');
-    const w = touchWords(t, { file: ".mosim/b/mockups/shop.html", id: "shop", size: [390, 844] });
+    const w = touchWords(t, { file: ".daichi/b/mockups/shop.html", id: "shop", size: [390, 844] });
     expect(w.what).toBe('the "Buy now" button');
-    expect(w.detail.join("\n")).toContain("`.mosim/b/mockups/shop.html`");
+    expect(w.detail.join("\n")).toContain("`.daichi/b/mockups/shop.html`");
     expect(w.detail.join("\n")).toContain("x 5–12, y 6–14 of the 390×844 px mockup");
     const words = touchWords({ ...t, picked: "Gold" }, { file: "f", id: "i", size: [1, 1] });
     expect(words.what).toBe('the words "Gold"');
@@ -52,7 +52,7 @@ describe("mockup kit", () => {
 
   it("makes a script that can't end early inside the page", () => {
     const s = kitScript({ "</script><b>": ["x"] });
-    expect(s.startsWith("<script data-mosim-kit>")).toBe(true);
+    expect(s.startsWith("<script data-daichi-kit>")).toBe(true);
     expect(s.indexOf("</script>")).toBe(s.length - "</script>".length);
   });
 });

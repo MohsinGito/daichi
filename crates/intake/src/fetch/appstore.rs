@@ -1,10 +1,10 @@
 //! `appstore`: the App Store through `ipatool` with the user's Apple ID. Free (or owned) apps
 //! only; old versions by their external version id. The `.ipa` stays `FairPlay` encrypted: only the
-//! main executable's code is, so assets, bundles, tables, audio and text read as they are. Mosim
+//! main executable's code is, so assets, bundles, tables, audio and text read as they are. Daichi
 //! never decrypts it.
 //!
 //! ipatool keeps the session in its own keyring after [`sign_in`] (email, password, then the 2FA
-//! code); Mosim only notes which Apple ID it is. When Apple asks for a new code, a fetch fails as
+//! code); Daichi only notes which Apple ID it is. When Apple asks for a new code, a fetch fails as
 //! `AuthNeeded` and Start asks for it.
 
 use std::path::Path;

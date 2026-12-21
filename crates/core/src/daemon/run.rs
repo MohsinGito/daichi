@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mosim_engine::run::{self, ActionLog, ActionPreview, CallResult};
+use daichi_engine::run::{self, ActionLog, ActionPreview, CallResult};
 use serde_json::Value;
 
 use super::handlers::blocking;
@@ -120,11 +120,11 @@ impl Daemon {
         let written = blocking(move || {
             let project = h.project();
             let written = run::new_section(&project, &params.id, params.name.as_deref())?;
-            let registry = mosim_engine::sections::Registry::load(&project);
-            mosim_engine::install::install(
+            let registry = daichi_engine::sections::Registry::load(&project);
+            daichi_engine::install::install(
                 &project,
                 &registry,
-                mosim_engine::install::InstallOptions::default(),
+                daichi_engine::install::InstallOptions::default(),
             )?;
             *h.registry.write().expect("registry lock poisoned") = registry;
             Ok(written)

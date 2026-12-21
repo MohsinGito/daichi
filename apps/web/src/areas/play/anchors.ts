@@ -2,8 +2,8 @@
  * The Rect panel's anchor math (Unity's RectTransform behaviour): the 4×4 presets, and keeping a
  * node where it is when its anchors or pivot change. Rects are in design pixels, y down.
  */
-import type { Json, JsonObject, Rect } from "@mosim/runtime";
-import { ANCHOR_PRESETS, anchorOf } from "@mosim/runtime";
+import type { Json, JsonObject, Rect } from "@daichi/runtime";
+import { ANCHOR_PRESETS, anchorOf } from "@daichi/runtime";
 
 export const ROWS = ["top", "center", "bottom", "stretch"] as const;
 export const COLS = ["left", "center", "right", "stretch"] as const;

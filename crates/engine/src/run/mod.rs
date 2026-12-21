@@ -1,6 +1,6 @@
-//! Run (plan doc 09): sections the game defines in data. View specs rendered with Mosim's
-//! widgets, adapters Mosim runs (no agent, no tokens), actions that preview before they apply,
-//! `mosim ops check`, `mosim section new`, and the stats figures on the Roadmap.
+//! Run (plan doc 09): sections the game defines in data. View specs rendered with Daichi's
+//! widgets, adapters Daichi runs (no agent, no tokens), actions that preview before they apply,
+//! `daichi ops check`, `daichi section new`, and the stats figures on the Roadmap.
 
 pub mod adapter;
 pub mod view;
@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
 
-use mosim_project::{Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -64,7 +64,7 @@ pub struct RunSection {
     pub icon: String,
     pub group: SectionGroup,
     pub builtin: bool,
-    /// Project-relative folder (`.mosim/sections/liveops`).
+    /// Project-relative folder (`.daichi/sections/liveops`).
     pub dir: String,
     pub adapter: AdapterInfo,
     pub views: Vec<ViewEntry>,
@@ -77,7 +77,7 @@ pub struct RunSection {
     pub refresh: u32,
 }
 
-/// `.mosim/content/ops/<id>.json`: config the game reads, edited as a form when it has a schema.
+/// `.daichi/content/ops/<id>.json`: config the game reads, edited as a form when it has a schema.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct OpsConfig {
@@ -100,7 +100,7 @@ pub struct OpsConfig {
 pub struct RunState {
     pub sections: Vec<RunSection>,
     pub configs: Vec<OpsConfig>,
-    /// `.mosim/adapters/stats.ts`, when the game has one (the Roadmap's figures).
+    /// `.daichi/adapters/stats.ts`, when the game has one (the Roadmap's figures).
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats: Option<AdapterInfo>,
@@ -272,7 +272,7 @@ fn has_views(project: &Project, section: &Section) -> bool {
             .is_dir()
 }
 
-/// The `.mosim/content/ops/*.json` configs and their schemas.
+/// The `.daichi/content/ops/*.json` configs and their schemas.
 #[must_use]
 pub fn configs(project: &Project) -> Vec<OpsConfig> {
     let dir = project.content_dir().join("ops");
@@ -320,7 +320,7 @@ pub fn state(project: &Project, registry: &Registry) -> RunState {
 // Calls, cached.
 
 /// The Roadmap's figures (doc 09 · Stats).
-pub const STATS_ADAPTER: &str = ".mosim/adapters/stats.ts";
+pub const STATS_ADAPTER: &str = ".daichi/adapters/stats.ts";
 
 /// The adapter a section's views call. `stats` is the Roadmap's figures adapter.
 #[must_use]
@@ -328,7 +328,7 @@ pub fn adapter_for(registry: &Registry, section: &str) -> String {
     match registry.get(section) {
         Some(s) => s.manifest.adapter_path(),
         None if section == "stats" => STATS_ADAPTER.to_owned(),
-        None => format!(".mosim/adapters/{section}.ts"),
+        None => format!(".daichi/adapters/{section}.ts"),
     }
 }
 
@@ -431,7 +431,7 @@ pub struct ActionPreview {
     pub logs: Vec<String>,
 }
 
-/// One line of `.mosim/local/ops/actions.jsonl`.
+/// One line of `.daichi/local/ops/actions.jsonl`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ActionLog {
@@ -553,7 +553,7 @@ pub fn recent_actions(project: &Project, limit: usize) -> Vec<ActionLog> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// `mosim ops check`: every view's functions run and return what their widget shows.
+// `daichi ops check`: every view's functions run and return what their widget shows.
 
 /// One function's check.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -572,7 +572,7 @@ pub struct FnCheck {
     pub message: Option<String>,
 }
 
-/// `mosim ops check` for one section.
+/// `daichi ops check` for one section.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct OpsCheck {
@@ -679,7 +679,7 @@ pub fn check(project: &Project, registry: &Registry, section_id: &str) -> Result
     Ok(report)
 }
 
-/// Sections `mosim ops check` covers with no argument: those with views or an adapter.
+/// Sections `daichi ops check` covers with no argument: those with views or an adapter.
 #[must_use]
 pub fn checkable(project: &Project, registry: &Registry) -> Vec<String> {
     registry
@@ -697,7 +697,7 @@ pub fn checkable(project: &Project, registry: &Registry) -> Vec<String> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// `mosim section new <id>`.
+// `daichi section new <id>`.
 
 fn title_case(id: &str) -> String {
     id.split(['-', '_'])
@@ -728,7 +728,7 @@ pub fn new_section(project: &Project, id: &str, name: Option<&str>) -> Result<Ve
     }
     if Registry::builtin().get(id).is_some() {
         return Err(Error::Invalid(format!(
-            "{id} is a built-in section; add views under .mosim/sections/{id}/views/ instead"
+            "{id} is a built-in section; add views under .daichi/sections/{id}/views/ instead"
         )));
     }
     let dir = project.sections_dir().join(id);
@@ -736,15 +736,15 @@ pub fn new_section(project: &Project, id: &str, name: Option<&str>) -> Result<Ve
         return Err(Error::Invalid(format!("section {id} already exists")));
     }
     let name = name.map_or_else(|| title_case(id), str::to_owned);
-    let adapter = format!(".mosim/adapters/{id}.ts");
+    let adapter = format!(".daichi/adapters/{id}.ts");
     let manifest = serde_json::json!({
-        "$schema": "https://mosim.dev/schema/section.json",
+        "$schema": "https://daichi.dev/schema/section.json",
         "id": id,
         "name": name,
         "description": format!("{name}: the game's own panels."),
         "icon": "layout-dashboard",
         "group": "run",
-        "owns": [format!(".mosim/sections/{id}/**"), adapter],
+        "owns": [format!(".daichi/sections/{id}/**"), adapter],
         "direction": ["code"],
         "adapter": adapter,
         "views": ["main"],
@@ -757,7 +757,7 @@ pub fn new_section(project: &Project, id: &str, name: Option<&str>) -> Result<Ve
             },
             "create": {
                 "name": "Add a view",
-                "description": "Add a view spec and the adapter functions it calls, tested with mosim ops check.",
+                "description": "Add a view spec and the adapter functions it calls, tested with daichi ops check.",
                 "brief": ["target", "usages", "docs"]
             },
             "edit": {
@@ -774,17 +774,17 @@ pub fn new_section(project: &Project, id: &str, name: Option<&str>) -> Result<Ve
         "widgets": {}
     });
     let skill = format!(
-        "---\nname: mosim-{id}\ndescription: Load when working on the {name} section: its views in \
-         .mosim/sections/{id}/views and the functions in {adapter}.\n---\n\n# {name}\n\n## Files\n\n\
-         - `.mosim/sections/{id}/section.json`: the views list, adapter path and refresh.\n\
-         - `.mosim/sections/{id}/views/<view>.json`: view specs Mosim renders (the `mosim-liveops` skill has the format).\n\
-         - `.mosim/sections/{id}/schema/`: JSON Schemas for this section's data and forms.\n\
+        "---\nname: daichi-{id}\ndescription: Load when working on the {name} section: its views in \
+         .daichi/sections/{id}/views and the functions in {adapter}.\n---\n\n# {name}\n\n## Files\n\n\
+         - `.daichi/sections/{id}/section.json`: the views list, adapter path and refresh.\n\
+         - `.daichi/sections/{id}/views/<view>.json`: view specs Daichi renders (the `daichi-liveops` skill has the format).\n\
+         - `.daichi/sections/{id}/schema/`: JSON Schemas for this section's data and forms.\n\
          - `{adapter}`: the functions the views call.\n\n## Rules\n\n\
          Never fake data: when it isn't there yet, add a line to `ideas.md`. Actions take `{{ dryRun }}` \
-         and change nothing on a dry run. Test with `mosim ops check {id}`.\n"
+         and change nothing on a dry run. Test with `daichi ops check {id}`.\n"
     );
     let adapter_stub = format!(
-        "// Functions the {name} views call (doc 09). Mosim runs them in a child process with \
+        "// Functions the {name} views call (doc 09). Daichi runs them in a child process with \
          Node or Bun.\n// Each takes one argument object and returns plain JSON. Actions get \
          `dryRun`: on a dry run,\n// return what would change and change nothing.\n"
     );
@@ -824,7 +824,7 @@ pub enum FigureHow {
     Measured,
 }
 
-/// One figure from `.mosim/adapters/stats.ts` `figures()`.
+/// One figure from `.daichi/adapters/stats.ts` `figures()`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Figure {
@@ -849,7 +849,7 @@ pub fn figures(value: &Value) -> Result<Vec<Figure>> {
     })
 }
 
-/// A short text report of a check, as `mosim ops check` prints it.
+/// A short text report of a check, as `daichi ops check` prints it.
 #[must_use]
 pub fn format_check(report: &OpsCheck) -> String {
     let mut out = String::new();

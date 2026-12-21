@@ -10,7 +10,7 @@ pub mod xcode;
 
 use std::path::{Path, PathBuf};
 
-use mosim_project::Project;
+use daichi_project::Project;
 use serde_json::{Map, Value, json};
 
 use super::capacitor;
@@ -91,7 +91,7 @@ fn export_method(target: &Target, profile: Profile) -> &'static str {
     }
 }
 
-/// `com.mosim.wrenhollow` from the game's name.
+/// `com.daichi.wrenhollow` from the game's name.
 fn default_app_id(name: &str) -> String {
     let part: String = name
         .chars()
@@ -99,7 +99,7 @@ fn default_app_id(name: &str) -> String {
         .map(|c| c.to_ascii_lowercase())
         .collect();
     let part = part.trim_start_matches(|c: char| c.is_ascii_digit());
-    format!("com.mosim.{}", if part.is_empty() { "game" } else { part })
+    format!("com.daichi.{}", if part.is_empty() { "game" } else { part })
 }
 
 /// Where `xcodebuild` puts its products, archives and exports.
@@ -195,7 +195,7 @@ impl Platform for IosPlatform {
         let needs = if !cfg!(target_os = "macos") {
             "A Mac with Xcode: iOS apps are only built on macOS".to_owned()
         } else if xcode::xcode().is_some() {
-            "Xcode is installed: Mosim adds the iOS project and signs with your team".to_owned()
+            "Xcode is installed: Daichi adds the iOS project and signs with your team".to_owned()
         } else {
             "Xcode from the App Store (~12 GB, free), plus Node".to_owned()
         };

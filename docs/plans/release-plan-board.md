@@ -33,21 +33,21 @@ to the file and sent to the open session.
 
 ## Files: one place, both write it
 
-Everything lives in the release's folder (it stays inside `.mosim/`):
+Everything lives in the release's folder (it stays inside `.daichi/`):
 
 ```
-.mosim/releases/<id>/plan/
+.daichi/releases/<id>/plan/
   items/<item>.json        one file per item (note, text, mockup, image, sketch, voice, question, arrow)
   mockups/<item>.html|svg  a mockup's source (see "Mockup standard")
   media/<item>.png|webm    grabs, pictures, voice recordings (+ <item>.txt transcript)
   sketches/<item>.svg      a freehand drawing (the user's strokes, saved as SVG paths)
   positions.json           where each item sits (written by the UI only, like design)
-  planned.json             item id → hash at the last Make/Update tasks (written by Mosim)
+  planned.json             item id → hash at the last Make/Update tasks (written by Daichi)
 ```
 
 **Why one file per item:** the agent and the user edit at the same time. With per-item files, the agent never
 overwrites a user's edit on another item, and a watcher reload is exact. Positions stay UI-only, so the agent
-never fights the user's layout. Items without a position are placed by Mosim at the top edge, so the board
+never fights the user's layout. Items without a position are placed by Daichi at the top edge, so the board
 grows upward.
 
 **Item format.** The format extends the design board item (`runtime/schemas/design-board.schema.json`) and
@@ -77,9 +77,9 @@ The goal is to avoid teaching agents differently in each place.
 1. **One board module** in the engine (`crates/engine/src/board/`) holds item loading, per-item files, positions,
    snapshots/diffs ("what changed since"), the free check, and sending user edits to an open session. The Release
    plan board uses it first. The Design board moves onto it after this ships, as a follow-up that keeps
-   `.mosim/design/` files readable.
-2. **One mockup standard**: the `mosim-mockups` skill (`sections/mockup-skill.md`), installed for every
-   agent next to `mosim-content` and `mosim-test`. It covers:
+   `.daichi/design/` files readable.
+2. **One mockup standard**: the `daichi-mockups` skill (`sections/mockup-skill.md`), installed for every
+   agent next to `daichi-content` and `daichi-test`. It covers:
    - picking the format:
 
      | Game or mockup | Best starting point |
@@ -94,11 +94,11 @@ The goal is to avoid teaching agents differently in each place.
    - a storyboard is mockups/frames in order, joined by arrows, and each one shows one moment the player
      lives through.
 
-   It follows "loose agent instructions": it says what a mockup is for, which tool fits, and how Mosim shows
+   It follows "loose agent instructions": it says what a mockup is for, which tool fits, and how Daichi shows
    it, with no style rulebook.
 3. **One skill entry**: `sections/release/skill.md` gets a short "Plan board" part that points to the guide and
-   the `mosim board` commands. It doesn't repeat them.
-4. **One CLI**: `mosim board status|check|shot <release> [item]` (as built). It lists the items, what changed since the
+   the `daichi board` commands. It doesn't repeat them.
+4. **One CLI**: `daichi board status|check|shot <release> [item]` (as built). It lists the items, what changed since the
    last plan, and open questions, and draws a mockup or the whole board to PNG so the agent can see its work
    (reusing the headless runner and `design shot`).
 
@@ -109,7 +109,7 @@ The goal is to avoid teaching agents differently in each place.
 - SVG mockups and sketches render as `<img>` (like `kit/Sketch.tsx`), so they never run.
 - The free check rejects outside URLs, `fetch`/`XMLHttpRequest`/`WebSocket`, and files over a size cap. A
   mockup that fails the check shows its error and doesn't run.
-- `mosim board shot` makes a PNG thumbnail of each mockup. The zoomed-out board uses the PNGs, and live
+- `daichi board shot` makes a PNG thumbnail of each mockup. The zoomed-out board uses the PNGs, and live
   iframes only run for the mockup in focus, so a big board stays fast.
 
 ## Agent jobs (section `release`)
@@ -119,7 +119,7 @@ All three are major edit jobs (Opus, high), and their briefs point to the board 
 | Job | Starts from | Does |
 |---|---|---|
 | `board` (new) | "Lay out what's planned" | Reads `release.md`, its `docs:` and the game, then draws the board: frames/mockups for the key moments, notes for rules, questions for gaps. It makes no tasks. |
-| `plan` (changed) | "Make tasks" | Today's plan, plus: read the whole board first (`mosim board status`), and give each task a `from:` line naming the items it came from. The links are for reference only; the UI doesn't draw them. |
+| `plan` (changed) | "Make tasks" | Today's plan, plus: read the whole board first (`daichi board status`), and give each task a `from:` line naming the items it came from. The links are for reference only; the UI doesn't draw them. |
 | `plan` in update mode | "Update tasks" | Gets "what changed since the last plan" (from `planned.json`). Edits the tasks directly (add, change, drop); a task being built gets a comment instead. |
 
 Rules for update mode, in the skill:
@@ -143,7 +143,7 @@ path. That's how the agent building the boss sees the user's "BOSS HERE, huge" s
 2. **RPC** (one line each in `rpc.rs` plus handlers): `release.board` (read), `release.boardWrite` (create or
    update an item), `release.boardDelete`, `release.boardMove`, `release.boardMedia` (upload a grab, picture,
    voice or sketch), `release.boardSend`, and `release.boardLayout` (starts the `board` job).
-3. **CLI**: `mosim board status|check|shot`.
+3. **CLI**: `daichi board status|check|shot`.
 4. **Guide + skill**: `sections/mockup-guide.md`, the "Plan board" part in `sections/release/skill.md`, and
    the `board` job in `sections/release/section.json`. Add the guide to the Design, Pre-production and UI
    briefs.
@@ -178,14 +178,14 @@ path. That's how the agent building the boss sees the user's "BOSS HERE, huge" s
 - `schemas/plan-board.schema.json`, checked on every item load.
 - The RPCs are tested end to end (`crates/core/tests/release_board.rs`). A board for a release that
   doesn't exist is refused, so a write can't leave a stray release folder.
-- `mosim board status|check|add|place` are tested end to end (`crates/cli/tests/board.rs`); `shot` and
+- `daichi board status|check|add|place` are tested end to end (`crates/cli/tests/board.rs`); `shot` and
   `grab` need Chrome and a running game, so they're checked by hand.
-- The guide shipped as the `mosim-mockups` skill (`sections/mockup-skill.md`). The UI skill and Pre-production
+- The guide shipped as the `daichi-mockups` skill (`sections/mockup-skill.md`). The UI skill and Pre-production
   point to plan-board mockups. The Design brief doesn't yet: the Design board can't show mockups until it moves
   onto the shared module.
-- A task's brief lists its `from:` items, and for each mockup the `mosim board shot` command to see it as a PNG
-  (the agent takes the shot; Mosim does no step before it). `from:`, `after:` and `touches:` read as a YAML list
+- A task's brief lists its `from:` items, and for each mockup the `daichi board shot` command to see it as a PNG
+  (the agent takes the shot; Daichi does no step before it). `from:`, `after:` and `touches:` read as a YAML list
   or a line of words. Before, `from: a, b` made the whole task unreadable.
 - The bridge bar (`Bridge.tsx`) sits between the board and the release. It shows Make tasks (with Lay out what's
-  planned on an empty board of a written release), Plan changed · Update tasks and "Mosim is working on the plan".
+  planned on an empty board of a written release), Plan changed · Update tasks and "Daichi is working on the plan".
 - Not done yet: moving the Design board onto the shared module.

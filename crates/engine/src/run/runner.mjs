@@ -1,4 +1,4 @@
-// Mosim's adapter runner (plan doc 09). Mosim writes this file to .mosim/local/cache/run/ and
+// Daichi's adapter runner (plan doc 09). Daichi writes this file to .daichi/local/cache/run/ and
 // runs it with Bun or Node: `runner.mjs <adapter> <fn>`, the argument object as JSON on stdin.
 // The result is the last stdout line, after a marker; the adapter's logs go to stderr.
 import { readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import * as nodeModule from "node:module";
 import { pathToFileURL } from "node:url";
 import { inspect } from "node:util";
 
-const MARK = "\u001eMOSIM ";
+const MARK = "\u001eDAICHI ";
 const write = process.stdout.write.bind(process.stdout);
 const toErr = (...parts) =>
   process.stderr.write(`${parts.map((p) => (typeof p === "string" ? p : inspect(p))).join(" ")}\n`);
