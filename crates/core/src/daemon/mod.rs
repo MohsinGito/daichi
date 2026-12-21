@@ -21,6 +21,7 @@ pub mod link;
 mod make;
 pub mod picture;
 pub mod pipeline;
+pub mod play;
 pub mod playable;
 pub mod procs;
 mod project;
@@ -117,6 +118,8 @@ pub struct Daemon {
     builds: build::Builds,
     /// Devices, toolchains and device logs (doc 16).
     devices: devices::Devices,
+    /// Games being played and filmed for Study (plan `study-play`).
+    plays: play::Plays,
     /// Publish runs (doc 16).
     publishes: publish::Publishes,
     /// Testing rounds per project: which run plays or fixes, how many at a time.
@@ -143,6 +146,7 @@ impl Daemon {
             keys: crate::keys::Keys::new(&config.data_dir),
             builds: build::Builds::default(),
             devices: devices::Devices::default(),
+            plays: play::Plays::default(),
             publishes: publish::Publishes::default(),
             test_rounds: testing::TestRounds::default(),
             soon: Mutex::default(),
@@ -161,6 +165,7 @@ impl Daemon {
         self.builds.kill_all();
         self.publishes.stop_all();
         self.devices.kill_all();
+        self.plays.stop_all();
     }
 
     pub(crate) fn settings(&self) -> Settings {

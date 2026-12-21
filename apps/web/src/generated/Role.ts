@@ -3,4 +3,4 @@
 /**
  * What a job needs an agent for. Settings says which harness fills each role.
  */
-export type Role = "coding" | "art";
+export type Role = "coding" | "art" | "player";

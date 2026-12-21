@@ -95,7 +95,7 @@
         },
         "agent": {
           "description": "The role that runs the job; Settings says which agent CLI fills it.",
-          "enum": ["coding", "art"],
+          "enum": ["coding", "art", "player"],
           "default": "coding"
         },
         "brief": {

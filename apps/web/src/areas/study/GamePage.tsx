@@ -8,8 +8,9 @@ import type { GameCard } from "@/generated/GameCard";
 import type { GamePage as Page } from "@/generated/GamePage";
 import type { IntakeState } from "@/generated/IntakeState";
 import type { PickRow } from "@/generated/PickRow";
+import type { PlayState } from "@/generated/PlayState";
 import { Button, Skeleton, Spinner } from "@/kit";
-import { MessageSquare, Search, Sparkles } from "@/kit/icons";
+import { Gamepad2, MessageSquare, Search, Sparkles, Square } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { AskBar } from "../directions/Top";
@@ -112,6 +113,9 @@ export function GamePage({
                   </Button>
                 ) : null}
               </div>
+            ) : null}
+            {page.play && (page.play.status === "playing" || page.play.status === "needs-you") ? (
+              <PlayBar project={project ?? ""} game={card.id} play={page.play} />
             ) : null}
             <Hero page={page} />
             <Glance page={page} studying={studying} onGo={go} />
@@ -523,5 +527,47 @@ function Gaps({
         ))}
       </div>
     </section>
+  );
+}
+
+/** The game being played and filmed (`mosim ref play`): how far it is, and Stop. */
+function PlayBar({ project, game, play }: { project: string; game: string; play: PlayState }) {
+  const [stopping, setStopping] = useState(false);
+  const stuck = play.status === "needs-you";
+  const who =
+    play.way !== "agent"
+      ? "A model is playing"
+      : play.playerSession
+        ? "The player agent is playing a round"
+        : "The study agent is playing";
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-[var(--radius-card)] border px-4 py-2.5",
+        stuck ? "border-warn/40 bg-warn/10" : "border-iris/40 bg-iris/10",
+      )}
+    >
+      {stuck ? <Gamepad2 className="size-4 text-warn" /> : <Spinner className="size-4 text-iris" />}
+      <span className="min-w-0 flex-1 truncate text-sm">
+        <b>{stuck ? "The player is stuck; the study agent is helping" : who}</b>
+        <span className="text-muted">
+          {" "}
+          · {play.pieces} {play.pieces === 1 ? "clip" : "clips"} filmed so far
+          {stuck && play.why ? ` · ${play.why}` : ""}
+        </span>
+      </span>
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={Square}
+        disabled={stopping}
+        onClick={() => {
+          setStopping(true);
+          void rpc("play.stop", { project, game }).finally(() => setStopping(false));
+        }}
+      >
+        {stopping ? "Stopping…" : "Stop"}
+      </Button>
+    </div>
   );
 }

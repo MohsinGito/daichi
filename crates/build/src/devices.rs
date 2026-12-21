@@ -105,6 +105,44 @@ pub enum DeviceAction {
     Disconnect,
 }
 
+/// A touch on a device's screen, in the pixels of its screenshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Input {
+    Tap {
+        x: u32,
+        y: u32,
+    },
+    /// From one point to another over `ms` (a drag, a scroll).
+    Swipe {
+        from: (u32, u32),
+        to: (u32, u32),
+        ms: u32,
+    },
+    /// Text into the focused field.
+    Text(String),
+}
+
+/// Stops a recording the way it stops when you press Ctrl+C, so it finishes its file; after
+/// `grace` it is killed.
+pub fn interrupt(child: &mut std::process::Child, grace: std::time::Duration) {
+    if matches!(child.try_wait(), Ok(Some(_))) {
+        return;
+    }
+    #[cfg(unix)]
+    let _ = std::process::Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status();
+    let until = std::time::Instant::now() + grace;
+    while std::time::Instant::now() < until {
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// What an action needs.
 pub struct ActionCtx<'a> {
     pub device: &'a Device,

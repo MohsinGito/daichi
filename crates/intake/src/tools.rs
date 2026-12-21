@@ -53,6 +53,9 @@ pub enum Install {
         assets: &'static [Asset],
         packages: &'static [&'static str],
     },
+    /// `npm install` into a folder of its own, `~/.mosim/tools/<id>` (a Node library a Mosim
+    /// script runs with; the first package is the one that must be there).
+    Npm { packages: &'static [&'static str] },
     /// Only the user can install it (a browser, a runtime); Mosim links to it.
     Manual { url: &'static str },
 }
@@ -351,6 +354,16 @@ pub const TOOLS: &[ToolSpec] = &[
             url: "https://nodejs.org",
         },
     },
+    ToolSpec {
+        id: "midscene",
+        label: "Midscene",
+        purpose: "Plays a game on a phone with a model that reads pictures (Play, Direct)",
+        bins: &[],
+        size_mb: 200,
+        install: Install::Npm {
+            packages: &["@midscene/android@1.20.1"],
+        },
+    },
 ];
 
 #[must_use]
@@ -362,6 +375,20 @@ pub fn spec(id: &str) -> Option<&'static ToolSpec> {
 #[must_use]
 pub fn bin_dir() -> PathBuf {
     python::home().join("tools/bin")
+}
+
+/// `~/.mosim/tools/<id>`: where an npm tool is installed.
+#[must_use]
+pub fn npm_dir(id: &str) -> PathBuf {
+    python::home().join("tools").join(id)
+}
+
+/// The package an npm tool is named by (`@midscene/android@1.20.1` → `@midscene/android`).
+fn package_name(spec: &str) -> &str {
+    match spec.rfind('@') {
+        Some(at) if at > 0 => &spec[..at],
+        _ => spec,
+    }
 }
 
 /// Folders installers put binaries in, beyond `PATH`.
@@ -422,6 +449,16 @@ pub fn locate(id: &str) -> Option<PathBuf> {
     }
     if id == "chrome" {
         return mosim_engine::show::capture::find_chrome();
+    }
+    if let Install::Npm { packages } = spec.install {
+        let dir = npm_dir(id);
+        let first = package_name(packages.first()?);
+        return dir
+            .join("node_modules")
+            .join(first)
+            .join("package.json")
+            .is_file()
+            .then_some(dir);
     }
     spec.bins.iter().find_map(|b| find_bin(b))
 }
@@ -568,6 +605,23 @@ pub fn plan(spec: &ToolSpec) -> Plan {
                 "Not available here.",
             ),
         },
+        Install::Npm { packages } => {
+            let command = format!(
+                "npm install {} (into ~/.mosim/tools/{})",
+                packages.join(" "),
+                spec.id
+            );
+            if find_bin("npm").is_some() {
+                Plan {
+                    command,
+                    auto: true,
+                    size_mb: spec.size_mb,
+                    note: None,
+                }
+            } else {
+                manual(command, "Needs Node.js (nodejs.org) first.")
+            }
+        }
         Install::Manual { url } => manual(format!("Install from {url}"), "Install it yourself."),
     }
 }
@@ -718,6 +772,16 @@ fn run_install(spec: &ToolSpec) -> Result<(), String> {
                     .args(["-I", "-m", "pip", "install"])
                     .args(*packages))
             }
+        }
+        Install::Npm { packages } => {
+            let dir = npm_dir(spec.id);
+            std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            run(Command::new(find_bin("npm").ok_or("npm isn't installed")?)
+                .arg("install")
+                .arg("--prefix")
+                .arg(&dir)
+                .args(["--no-audit", "--no-fund"])
+                .args(*packages))
         }
         Install::Manual { url } => Err(format!("Install it from {url}")),
     }

@@ -313,6 +313,11 @@ impl Sessions {
             .collect()
     }
 
+    /// The session is still working (running or being checked).
+    pub fn is_active(&self, id: &str) -> bool {
+        self.get(id).is_some_and(|l| l.record().status.is_active())
+    }
+
     fn get(&self, id: &str) -> Option<Arc<Live>> {
         self.live
             .lock()

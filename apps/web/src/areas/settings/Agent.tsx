@@ -8,24 +8,68 @@ import type { KeyInfo } from "@/generated/KeyInfo";
 import type { Media } from "@/generated/Media";
 import type { MediaPick } from "@/generated/MediaPick";
 import type { MediaWay } from "@/generated/MediaWay";
+import type { Play } from "@/generated/Play";
+import type { PlayWay } from "@/generated/PlayWay";
 import type { Role } from "@/generated/Role";
 import { Badge, Button, Card, Dialog, HarnessLogo, Input, Segmented, Select } from "@/kit";
 import { Trash2 } from "@/kit/icons";
 import { TextCommit, useSettings } from "./common";
 
-const MEDIA: { job: keyof Media; title: string; kinds: string[]; role: Role }[] = [
+const MEDIA: {
+  job: keyof Media;
+  title: string;
+  kinds: string[];
+  role: Role;
+}[] = [
   { job: "image", title: "Image", kinds: ["image"], role: "art" },
   { job: "video", title: "Video", kinds: ["video"], role: "coding" },
-  { job: "sound", title: "Sound", kinds: ["sfx", "music", "voice"], role: "coding" },
+  {
+    job: "sound",
+    title: "Sound",
+    kinds: ["sfx", "music", "voice"],
+    role: "coding",
+  },
 ];
 
 const WAYS: { value: MediaWay; label: string; hint: string }[] = [
-  { value: "agent", label: "Agent", hint: "An agent makes it with its own tools" },
+  {
+    value: "agent",
+    label: "Agent",
+    hint: "An agent makes it with its own tools",
+  },
   {
     value: "direct",
     label: "Direct",
     hint: "Mosim calls the service with your key (for images, the coding agent asks it)",
   },
+];
+
+const PLAY_WAYS: { value: PlayWay; label: string; hint: string }[] = [
+  {
+    value: "agent",
+    label: "Agent",
+    hint: "The agent picked here plays (its model is set in that agent); another than the coding agent plays in 15-minute rounds the study agent watches",
+  },
+  {
+    value: "direct",
+    label: "Direct",
+    hint: "A model that reads pictures plays it (Midscene); the study agent helps when it is stuck",
+  },
+];
+
+/** The kinds of model Midscene can play with (its `MIDSCENE_MODEL_FAMILY`). */
+const PLAY_KINDS: [string, ...string[]] = [
+  "qwen3.6",
+  "qwen3.5",
+  "qwen3-vl",
+  "qwen2.5-vl",
+  "gemini",
+  "gpt-5",
+  "doubao-seed",
+  "doubao-vision",
+  "vlm-ui-tars",
+  "glm-v",
+  "auto-glm",
 ];
 
 /** One job: its name, Agent or Direct, who does it, the model, and one status or button. */
@@ -59,7 +103,7 @@ export function Agent() {
   const harnesses = useRpc("harness.list", {});
   const providers = useRpc("gen.providers", {});
   const keys = useRpc("keys.state", {});
-  const [keyFor, setKeyFor] = useState<GenProvider | null>(null);
+  const [keyFor, setKeyFor] = useState<KeyFor | null>(null);
   if (!settings) return null;
   const list = harnesses.data ?? [];
   const keyOf = (name: string) => keys.data?.keys.find((k) => k.name === name);
@@ -83,7 +127,10 @@ export function Agent() {
               label={`${title} agent`}
               value={picked.id}
               onChange={onPick}
-              options={harnessList.map((h) => ({ value: h.id, label: h.label }))}
+              options={harnessList.map((h) => ({
+                value: h.id,
+                label: h.label,
+              }))}
               display={
                 <span className="flex items-center gap-2">
                   <HarnessLogo harness={picked.id} size={13} />
@@ -119,6 +166,17 @@ export function Agent() {
       />
     );
   };
+  const setPlay = (patch: Partial<Play>) => void save({ play: { ...settings.play, ...patch } });
+  const playWays = (
+    <Segmented
+      size="sm"
+      label="Player: who plays"
+      value={settings.play.way}
+      onChange={(way) => setPlay(settings.play.family ? { way } : { way, family: PLAY_KINDS[0] })}
+      options={PLAY_WAYS}
+      className="w-full"
+    />
+  );
   return (
     <>
       <Card className="grid divide-y divide-line">
@@ -131,7 +189,9 @@ export function Agent() {
         {MEDIA.map((m) => {
           const pick = settings.media[m.job];
           const set = (patch: Partial<MediaPick>) =>
-            void save({ media: { ...settings.media, [m.job]: { ...pick, ...patch } } });
+            void save({
+              media: { ...settings.media, [m.job]: { ...pick, ...patch } },
+            });
           const ways = (
             <Segmented
               size="sm"
@@ -198,6 +258,23 @@ export function Agent() {
             />
           );
         })}
+        {settings.play.way === "agent" ? (
+          agentRow(
+            "Player",
+            list.filter((h) => h.roles.includes("coding")),
+            settings.play.agent || settings.agents.coding,
+            (agent) => setPlay({ agent }),
+            playWays,
+          )
+        ) : (
+          <PlayRow
+            play={settings.play}
+            ways={playWays}
+            onChange={setPlay}
+            hasKey={keyOf("play")?.set ?? false}
+            onKey={() => setKeyFor({ key: "play", label: "Player model" })}
+          />
+        )}
       </Card>
       <div className="flex justify-end pt-2">
         <Button
@@ -218,6 +295,65 @@ export function Agent() {
     </>
   );
 }
+
+/** Direct play: a model that reads pictures, at an address, plays through Midscene. */
+function PlayRow({
+  play,
+  ways,
+  onChange,
+  hasKey,
+  onKey,
+}: {
+  play: Play;
+  ways: React.ReactNode;
+  onChange: (patch: Partial<Play>) => void;
+  hasKey: boolean;
+  onKey: () => void;
+}) {
+  const kinds =
+    PLAY_KINDS.includes(play.family) || !play.family ? PLAY_KINDS : [play.family, ...PLAY_KINDS];
+  return (
+    <JobRow
+      title="Player"
+      ways={ways}
+      who={
+        <TextCommit
+          mono
+          value={play.address}
+          placeholder="http://localhost:8000/v1"
+          className="w-full"
+          onCommit={(address) => onChange({ address: address.trim() })}
+        />
+      }
+      model={
+        <div className="flex max-w-96 items-center gap-2">
+          <TextCommit
+            value={play.model}
+            placeholder="Model"
+            className="min-w-0 flex-1"
+            onCommit={(model) => onChange({ model: model.trim() })}
+          />
+          <Select
+            size="sm"
+            label="Kind of model"
+            value={play.family || PLAY_KINDS[0]}
+            onChange={(family) => onChange({ family })}
+            options={kinds.map((k) => ({ value: k, label: k }))}
+            className="w-32"
+          />
+        </div>
+      }
+      end={
+        <Button size="sm" variant={hasKey ? "ghost" : "primary"} onClick={onKey}>
+          {hasKey ? "Change key" : "Add key"}
+        </Button>
+      }
+    />
+  );
+}
+
+/** A key the dialog sets: its name and what it is for. */
+type KeyFor = { key: string; label: string };
 
 /** The model a service uses: a dropdown of what its service lists live (OpenRouter's video
  * models), else a typed name with the default as its placeholder. */
@@ -273,7 +409,7 @@ function KeyDialog({
   onClose,
   onSaved,
 }: {
-  provider: GenProvider | null;
+  provider: KeyFor | null;
   info: KeyInfo | undefined;
   onClose: () => void;
   onSaved: () => void;

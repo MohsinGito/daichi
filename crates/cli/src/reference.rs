@@ -161,6 +161,25 @@ pub enum RefCommand {
         #[command(subcommand)]
         action: crate::ref_phone::PhoneAction,
     },
+    /// Plays a studied game on a phone (open it first: `ref phone open`) and films it into the
+    /// game's clips, a clip per piece. Who plays is Settings · Agent › Play: you (it prints how),
+    /// or a model through Midscene (Direct: it waits while that plays, and returns when it needs
+    /// you). Again: lets a stuck player carry on, or watches it again.
+    Play {
+        game: String,
+        /// How long it plays (default 60; a player agent's round, 10).
+        #[arg(long)]
+        minutes: Option<u32>,
+        /// The phone or emulator (default: the only one on).
+        #[arg(long)]
+        device: Option<String>,
+        /// What you try next, when you play (Agent): starts a clip, and is its line in the notes.
+        #[arg(long)]
+        note: Option<String>,
+        /// Ends the play: its last clip is cut.
+        #[arg(long)]
+        stop: bool,
+    },
     /// A digest by slug (`sys-gacha`, `feel`, `read-look`), or the list of them.
     Digest {
         slug: Option<String>,
@@ -438,6 +457,22 @@ pub fn cmd_ref(args: &ProjectArgs, command: RefCommand) -> Result<()> {
             print!("{}", fetch_text(&report));
         }
         RefCommand::Phone { action } => crate::ref_phone::cmd_phone(&project, action)?,
+        RefCommand::Play {
+            game,
+            minutes,
+            device,
+            note,
+            stop,
+        } => crate::ref_play::cmd_play(
+            &project,
+            crate::ref_play::PlayArgs {
+                game,
+                minutes,
+                device,
+                note,
+                stop,
+            },
+        )?,
         RefCommand::Spine { paths } => {
             let paths = paths
                 .iter()
@@ -946,14 +981,25 @@ fn status_of(project: &mosim_project::Project, s: &sources::Source, out: &mut St
     }
 }
 
-/// `mosim doctor [--install]`: which intake tools are here; `--install` makes the research venv.
-pub fn cmd_doctor(install: bool) -> Result<()> {
-    use mosim_intake::app::python;
+/// `mosim doctor [--install [tool]]`: which intake tools are here; `--install` makes the research
+/// venv (`unitypy`), or installs the tool it names.
+pub fn cmd_doctor(install: Option<&str>) -> Result<()> {
     use mosim_intake::tools;
-    if install {
-        match python::install() {
-            Ok(msg) => println!("{msg}"),
-            Err(e) => bail!("could not set up the research Python: {e}"),
+    if let Some(id) = install {
+        if tools::spec(id).is_none() {
+            bail!(
+                "no tool {id} (tools: {})",
+                tools::TOOLS
+                    .iter()
+                    .map(|t| t.id)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+        let _ = tools::begin(id);
+        match tools::install(id) {
+            Ok(path) => println!("installed {id}: {}", path.display()),
+            Err(e) => bail!("could not install {id}: {e}"),
         }
     }
     for spec in tools::TOOLS {

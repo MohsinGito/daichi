@@ -19,7 +19,7 @@ use ts_rs::TS;
 use crate::builder::Step;
 use crate::checks::BuildCheck;
 use crate::devices::{
-    ActionCtx, ActionOutcome, Device, DeviceAction, DeviceStats, LogLine, RunCtx,
+    ActionCtx, ActionOutcome, Device, DeviceAction, DeviceStats, Input, LogLine, RunCtx,
 };
 use crate::doctor::ReadyRow;
 use crate::report::{BuildReport, FileSize};
@@ -203,6 +203,21 @@ pub trait Platform: Send + Sync {
     fn action(&self, _ctx: &ActionCtx<'_>, action: DeviceAction) -> Result<ActionOutcome> {
         Err(Error::Invalid(format!(
             "{} devices can't do {action:?} yet",
+            self.info().label
+        )))
+    }
+    /// A tap, swipe or typing on the device's screen (an agent playing a game).
+    fn input(&self, _device: &Device, _input: &Input) -> Result<()> {
+        Err(Error::Invalid(format!(
+            "{} devices can't be tapped from Mosim yet",
+            self.info().label
+        )))
+    }
+    /// Starts filming the device's screen, with its sound, into `file` (`.mkv`: still readable
+    /// when the recording is cut short). It runs until [`crate::devices::interrupt`]ed.
+    fn record(&self, _device: &Device, _file: &Path) -> Result<std::process::Child> {
+        Err(Error::Invalid(format!(
+            "{} devices can't be filmed from Mosim yet",
             self.info().label
         )))
     }

@@ -19,6 +19,14 @@
       "description": "One agent, in conversation with the user: copies the game they brought (its code, and everything Mosim knew about it when it was a Mosim project) into this project as our game under our name, and sets Mosim up for it: how it runs (Scene and Play open it), its checks, asset folders, docs, Direction, roadmap and releases, content. The user reskins or changes it after.",
       "brief": [],
       "content": false
+    },
+    "play": {
+      "name": "Player plays a round",
+      "description": "The player agent (Settings · Agent › Player) plays a studied game on a phone for a round (10 minutes unless the study agent asks for another length), filmed into the game's clips, and keeps the game's notebook (play/game-sense.md) for the next round. Started by `mosim ref play` when the player is another agent than the study agent, not picked by hand.",
+      "agent": "player",
+      "brief": [],
+      "content": false,
+      "lean": true
     }
   }
 }

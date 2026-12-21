@@ -33,6 +33,9 @@ pub enum Role {
     /// Drawing pictures (`mosim art start`): Settings' Image agent, or the coding agent when
     /// Image is direct.
     Art,
+    /// Playing a studied game in rounds (`mosim ref play`): Settings' Player agent, or the
+    /// coding agent when none is picked.
+    Player,
 }
 
 impl Role {
@@ -41,6 +44,7 @@ impl Role {
         match self {
             Self::Coding => "coding",
             Self::Art => "art",
+            Self::Player => "player",
         }
     }
 
@@ -50,6 +54,7 @@ impl Role {
         match self {
             Self::Coding => "coding agent",
             Self::Art => "art agent",
+            Self::Player => "player agent",
         }
     }
 }
@@ -568,12 +573,16 @@ pub fn get(id: &str) -> Option<&'static dyn Harness> {
 }
 
 /// The harness that fills `role`: the user's pick from Settings when it can, else the first
-/// harness that does. With Image set to direct, the coding agent draws (with `mosim gen image`).
+/// harness that does. With Image set to direct, the coding agent draws (with `mosim gen image`);
+/// any harness that codes can play.
 #[must_use]
 pub fn for_role(role: Role, settings: &Settings) -> &'static dyn Harness {
     let image = &settings.media.image;
     let (role, id) = match role {
         Role::Art if image.way == MediaWay::Agent => (Role::Art, image.agent.as_str()),
+        Role::Player if !settings.play.agent.is_empty() => {
+            (Role::Coding, settings.play.agent.as_str())
+        }
         _ => (Role::Coding, settings.agents.coding.as_str()),
     };
     get(id)
@@ -588,6 +597,13 @@ pub fn for_role(role: Role, settings: &Settings) -> &'static dyn Harness {
 pub fn same_art_agent(settings: &Settings) -> bool {
     settings.media.image.way == MediaWay::Agent
         && for_role(Role::Coding, settings).id() == for_role(Role::Art, settings).id()
+}
+
+/// The coding agent is also the player: it plays a game itself (through its own helpers)
+/// instead of watching a player agent's rounds.
+#[must_use]
+pub fn same_player_agent(settings: &Settings) -> bool {
+    for_role(Role::Coding, settings).id() == for_role(Role::Player, settings).id()
 }
 
 /// Art can be drawn: the harness that draws (see [`for_role`]) is installed (or at its path).

@@ -20,6 +20,7 @@ mod playable;
 mod publish;
 mod recipe;
 mod ref_phone;
+mod ref_play;
 mod reference;
 mod release;
 mod retention;
@@ -68,10 +69,11 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Check the tools intake uses; `--install` sets up the research Python (`UnityPy`).
+    /// Check the tools intake uses; `--install` sets up the research Python (`UnityPy`), or
+    /// installs the tool it names (`--install midscene`).
     Doctor {
-        #[arg(long)]
-        install: bool,
+        #[arg(long, num_args = 0..=1, default_missing_value = "unitypy")]
+        install: Option<String>,
     },
 
     /// Open a project in the running Mosim (and print the browser URL in browser mode).
@@ -471,7 +473,7 @@ fn main() -> Result<()> {
         Command::Ref { command, project } => {
             reference::cmd_ref(&project, command).map(|()| true)?
         }
-        Command::Doctor { install } => reference::cmd_doctor(install).map(|()| true)?,
+        Command::Doctor { install } => reference::cmd_doctor(install.as_deref()).map(|()| true)?,
         Command::Art { command, project } => tools::cmd_art(&project, command)?,
         Command::Show { args, project } => show::cmd_show(&project, &args)?,
         Command::Init {

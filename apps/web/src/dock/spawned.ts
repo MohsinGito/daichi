@@ -20,6 +20,10 @@ export function helperState(r: SessionRecord): HelperState {
   }
 }
 
+/** What a working helper does: the player agent plays a round of a studied game; the rest draw. */
+export const busyWord = (r: SessionRecord) =>
+  r.section === "intake" && r.job === "play" ? "Playing" : "Drawing";
+
 /**
  * The agents a session started (`mosim art start` sets `spawnedBy`), and the ones those
  * started, oldest first. Removed ones are left out.

@@ -161,6 +161,26 @@ their source) are worth a section: Design weighs them.
   downloaded a lot) gives them up only on a rooted phone: `adb exec-out "su 0 tar -cf - -C
   /data/data/<package> files" | tar -xf - -C <source>/device/private/<package>`. A game fetches a
   thing when it first shows it; what it never showed isn't there yet.
+- `mosim ref play <game> [--minutes 60]`: plays the game open on a phone (`ref phone open` first) and
+  films it, sound and all, into the game's clips (`media/clips/play-NN.mp4`, one per thing tried; a
+  strip of each at a frame a second in `play/strips/`, to watch). Settings · Agent › Player says who plays.
+  **Agent**: you do (through your own helper agents, if you can start them); it prints how: look with
+  `mosim device shot <device>`, act with `mosim device tap <device> X Y` or `tap <device> "the red X"`
+  (swipe, type), and before each new thing `--note "what you try"`. **Agent, with another player agent
+  picked**: you coach, it plays; each run of the command is a round that agent plays (10 minutes;
+  `--minutes N` for another length), and the command waits (8 minutes at most: run it again to keep
+  watching) and reports when the round ends, with the player's last words. The player keeps
+  `play/game-sense.md`, how to play this game, and each round starts from it: that is how it gets good at
+  the game. Between rounds that notebook is your part: keep it true about the game (its screens, how
+  things work, how to get stronger), facts rather than orders, so the player decides what to try. When it
+  hits a wall (a fight it keeps losing, a stage it can't pass), find every way the game gives to get past
+  one, in the game's files and the strips, and write them in. A game takes many rounds to learn. A wall
+  isn't "nothing new": how a player gets past it is the game's progress, worth filming. Stop when the game
+  won't let it go on (out of energy or plays), it's finished, or rounds stop finding anything new. **Direct**: a
+  model plays (it reads `play/playbook.md` (write it first: what the game is, how it plays, what not to touch, like
+  purchases) and `play/lessons.md`), and the command waits; it returns when the player is stuck: get it
+  going, add a line to `lessons.md` (the mistake, and what to do instead), and run it again. Notes of
+  what was tried: `play/notes.md`. `--stop` ends it. Never buy or spend real money.
 - Tables: `mosim ref table <T>`, `mosim ref sql "select … from \"TbItem\""`, `mosim ref find <word>`,
   `mosim ref uses <value>`, `mosim ref digest <slug>`.
 - `mosim ref spine <file|folder>`: when a game's Spine skeletons are 3.8 binaries (`.skel` whose first
@@ -179,7 +199,8 @@ their source) are worth a section: Design weighs them.
 - `in/` and `raw/` can be huge. The study keeps one copy of the app (`in/`), what it unpacks to
   (`raw/extracted/`) and what the page shows or cites. Working copies, cut-up files and videos you download
   to look at go in `$MOSIM_SCRATCH`, which Mosim empties a few hours after the session stops.
-- `mosim doctor` checks the tools intake uses; `--install` sets up the research Python.
+- `mosim doctor` checks the tools intake uses; `--install` sets up the research Python, `--install <tool>`
+  installs that one (`midscene`, for Direct play).
 
 ### Finishing
 
