@@ -1,17 +1,20 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Illustration, type IllustrationName } from "./Illustration";
+import { Mascot, type Mood } from "./Mascot";
 
-/** Always says what to do next (doc 13): a line drawing, one sentence, one action. */
+/** Always says what to do next (doc 13): the mascot, one sentence, one action. */
 export function EmptyState({
-  art = "compass",
+  mood = "hello",
+  coin = false,
   title,
   children,
   action,
   className,
   compact,
 }: {
-  art?: IllustrationName;
+  mood?: Mood;
+  /** The mascot holds a coin (the money screens). */
+  coin?: boolean;
   title: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
@@ -26,11 +29,11 @@ export function EmptyState({
         className,
       )}
     >
-      {!compact && <Illustration name={art} className="mb-1 h-24 w-36 text-line-2" />}
+      {!compact && <Mascot mood={mood} coin={coin} className="mb-1" />}
       <h3
         className={cn(
           "text-balance text-fg",
-          compact ? "text-base font-medium" : "font-display text-[22px] leading-7",
+          compact ? "text-base font-medium" : "text-[22px] leading-7 font-semibold",
         )}
       >
         {title}

@@ -566,7 +566,7 @@ export default function AssetsArea() {
               query || groups.length > 0 ? (
                 <p className="text-sm text-faint">Nothing matches. Clear the search or groups.</p>
               ) : (
-                <EmptyState art="film" title="Nothing here yet">
+                <EmptyState title="Nothing here yet">
                   Ask the agent below to make one, or drop a file in.
                 </EmptyState>
               )

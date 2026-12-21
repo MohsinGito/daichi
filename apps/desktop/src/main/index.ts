@@ -214,7 +214,7 @@ function registerIpc() {
 }
 
 /** The header's height and colours (the UI's 48px header and --chrome / --muted tokens). */
-const TITLE_BAR = { color: "#15111a", symbolColor: "#b5abc3", height: 48 };
+const TITLE_BAR = { color: "#111113", symbolColor: "#b0b0b7", height: 48 };
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /**

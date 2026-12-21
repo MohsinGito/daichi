@@ -98,7 +98,7 @@ export function ViewPage({ section, view }: { section: RunSection; view: ViewSpe
             </Button>
           </header>
           {rows.length === 0 ? (
-            <EmptyState art="signal" title="This view is empty" compact>
+            <EmptyState title="This view is empty" compact>
               Ask the dock to add widgets.
             </EmptyState>
           ) : null}
@@ -725,7 +725,7 @@ function TimelineWidget({ widget, data }: WidgetProps & { data: WidgetData }) {
                       className={cn(
                         "absolute flex h-6 items-center gap-2 overflow-hidden rounded-[var(--radius-small)] px-2 text-xs font-medium whitespace-nowrap",
                         live
-                          ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-accent-2"
+                          ? "bg-selected-2 text-accent-2"
                           : past
                             ? "bg-surface-2 text-faint"
                             : "bg-surface-3 text-muted",

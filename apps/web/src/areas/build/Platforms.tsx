@@ -202,9 +202,7 @@ function RailRow({
         <span
           className={cn(
             "relative grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)]",
-            active
-              ? "bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-accent"
-              : "bg-surface-2 text-muted",
+            active ? "bg-selected-2 text-accent" : "bg-surface-2 text-muted",
           )}
         >
           <Icon className="size-4" />

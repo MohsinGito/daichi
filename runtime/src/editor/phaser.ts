@@ -1605,7 +1605,7 @@ export class PhaserEditor {
           fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
           fontSize: "12px",
           color: "#ffffff",
-          backgroundColor: "#1d1825",
+          backgroundColor: "#18181b",
           padding: { x: 6, y: 3 },
         }),
       );

@@ -317,7 +317,6 @@ export default function PlayableEditor({
         <div className="relative grid min-h-0 flex-1 place-items-center p-6 pb-20">
           {!state.made ? (
             <EmptyState
-              art="film"
               title="Not made yet"
               action={
                 <Button

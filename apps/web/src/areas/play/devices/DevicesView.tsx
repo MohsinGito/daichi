@@ -93,11 +93,11 @@ export function DevicesView({ devUrl }: { devUrl: string | null }) {
       <DeviceBar shown={onStage} />
       <div ref={ref} className="relative flex min-h-0 min-w-0 flex-1">
         {devices.length === 0 ? (
-          <EmptyState compact art="compass" title="No devices yet">
+          <EmptyState compact title="No devices yet">
             Press Add device on the left to pick a phone, tablet or your own size.
           </EmptyState>
         ) : onStage.length === 0 ? (
-          <EmptyState compact art="compass" title="Every device is hidden">
+          <EmptyState compact title="Every device is hidden">
             Click a device on the left to show it.
           </EmptyState>
         ) : (

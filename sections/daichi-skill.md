@@ -206,7 +206,7 @@ The rail on the left, top to bottom:
   amounts (`follows`, `paths` in the move). A move's **Bend** tool drags a meshed picture's points at the frame
   (bend keys, `deforms` in the move). A sound beat picks one of the game's sounds (its wave shows on the
   Beats row), and any beat can carry a Value the game reads (`data`). Playback (beside Play) has speed, poses only, and playing into
-  another move to see the blend; Ghosts has options on right-click; Shift-drag the ruler to loop a part; on a loop move, right-click the
+  another move to see the blend; Ghosts has options on right-click; **Build pose** shows the character as Build made it, to match a move's first and last frames to it; Shift-drag the ruler to loop a part; on a loop move, right-click the
   timeline › **Shift loop by…** slides every key N frames, wrapping round (a second walker out of step). One Save writes every
   edit, and every save rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
   edit replaces it. Size goes in `atlasScale` (`character.json`).

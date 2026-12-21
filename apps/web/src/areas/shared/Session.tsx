@@ -119,7 +119,7 @@ export function SessionTerminal({
     if (saved.isPending || opening) return <Skeleton lines={4} className={className ?? ""} />;
     return (
       <div className={cn("flex min-h-0 flex-col", className)}>
-        <EmptyState art="agents" title="No terminal output kept" compact>
+        <EmptyState title="No terminal output kept" compact>
           {canResume
             ? "Resume opens its conversation again in a terminal."
             : "This session can't be resumed; start a new one from the dock."}

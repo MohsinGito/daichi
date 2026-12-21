@@ -117,7 +117,7 @@ export default function CodeArea() {
         {project && active ? (
           <FileView key={`${project}:${active}`} project={project} path={active} />
         ) : (
-          <EmptyState art="compass" title="Pick a file">
+          <EmptyState title="Pick a file">
             Your game's code shows here, just like in VS Code or Cursor.
           </EmptyState>
         )}
@@ -488,9 +488,7 @@ function Editor({
 
   if (file.error) {
     return (
-      <EmptyState art="compass" title="Daichi can't show this kind of file">
-        {file.error.message}
-      </EmptyState>
+      <EmptyState title="Daichi can't show this kind of file">{file.error.message}</EmptyState>
     );
   }
   return (

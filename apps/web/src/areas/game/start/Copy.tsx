@@ -49,7 +49,6 @@ export function CopyStep({ intake, onProceed }: { intake: IntakeState; onProceed
       <div className="flex min-h-0 flex-col">
         {copy ? (
           <EmptyState
-            art="compass"
             title={complete ? "Your game is set up" : "Making it yours"}
             action={
               <Button
@@ -67,7 +66,6 @@ export function CopyStep({ intake, onProceed }: { intake: IntakeState; onProceed
           </EmptyState>
         ) : (
           <EmptyState
-            art="compass"
             title="Make it ours"
             action={
               <Button variant="iris" icon={Copy} loading={busy} onClick={start}>

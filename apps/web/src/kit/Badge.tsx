@@ -8,7 +8,7 @@ const tones: Record<Tone, string> = {
   bad: "text-bad bg-[color-mix(in_srgb,var(--bad)_13%,transparent)]",
   info: "text-info bg-[color-mix(in_srgb,var(--info)_13%,transparent)]",
   iris: "text-iris-2 bg-[color-mix(in_srgb,var(--iris)_16%,transparent)]",
-  accent: "text-accent-2 bg-[color-mix(in_srgb,var(--accent)_14%,transparent)]",
+  accent: "text-accent-2 bg-selected-2",
   neutral: "text-muted bg-surface-3",
 };
 

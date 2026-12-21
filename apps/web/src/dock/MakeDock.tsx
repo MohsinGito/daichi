@@ -7,12 +7,15 @@ import { CommentList, deliver, syncComments, useComments } from "@/comments";
 import { rpc } from "@/data/core";
 import { useArt, useProjectId, useSession, useSessions, useTerminals } from "@/data/project";
 import type { SessionRecord } from "@/generated/SessionRecord";
+import type { SessionStatus } from "@/generated/SessionStatus";
 import {
   Button,
   confirmDelete,
   IconButton,
+  Mascot,
   Menu,
   type MenuItem,
+  type Mood,
   Popover,
   Resizable,
   Skeleton,
@@ -44,6 +47,16 @@ import { type Attached, chatKey, chatSession, useDock } from "./store";
 
 /** No session yet: it wrote nothing. */
 const NO_FILES: readonly string[] = [];
+
+/** The mascot beside an agent's name: what that agent is doing. */
+const MOOD: Record<SessionStatus, Mood> = {
+  running: "work",
+  checking: "work",
+  waiting: "hello",
+  done: "done",
+  failed: "sleep",
+  stopped: "sleep",
+};
 
 /** A plain terminal shown in the dock: its chat key's ref is `pty:<id>`. */
 const ptyOf = (chat: string) => {
@@ -381,6 +394,9 @@ export function MakeDock() {
       className="relative flex flex-col overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-bg shadow-raised"
     >
       <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-2">
+        {(helper ?? record) && !pty ? (
+          <Mascot mood={MOOD[(helper ?? record)?.status ?? "stopped"]} size={24} className="ml-1" />
+        ) : null}
         {helper ? (
           <div className="flex min-w-0 items-center gap-1 text-sm">
             <button
@@ -577,7 +593,7 @@ function Empty({ text }: { text: string }) {
 function Welcome({ where, busy, onStart }: { where: string; busy: boolean; onStart: () => void }) {
   return (
     <div className="grid min-h-0 flex-1 content-center justify-items-center gap-3 overflow-auto px-6 text-center">
-      <Sparkles className="size-5 text-iris" />
+      <Mascot mood="sleep" size={116} />
       <p className="text-sm font-medium text-fg">No agent here yet</p>
       <p className="max-w-[36ch] text-xs text-muted">
         Start one for <span className="text-fg">{where}</span>. It opens right here; type to it like

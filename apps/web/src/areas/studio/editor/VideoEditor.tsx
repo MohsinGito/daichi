@@ -509,11 +509,7 @@ export default function VideoEditor({
   );
 
   if (failed) {
-    return (
-      <EmptyState art="film" title="This edit couldn't open">
-        {failed}
-      </EmptyState>
-    );
+    return <EmptyState title="This edit couldn't open">{failed}</EmptyState>;
   }
   if (!api) return <Skeleton lines={6} className="p-8" />;
 

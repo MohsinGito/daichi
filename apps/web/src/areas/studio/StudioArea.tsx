@@ -151,7 +151,6 @@ export default function StudioArea() {
         ) : null
       ) : !studio ? null : !current ? (
         <EmptyState
-          art="film"
           title="This file isn't in Studio anymore"
           action={<Button onClick={() => close(open.path)}>Close it</Button>}
         >

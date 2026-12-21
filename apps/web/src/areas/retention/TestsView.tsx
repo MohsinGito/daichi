@@ -89,7 +89,6 @@ export function TestsView({ state }: { state: RetentionState }) {
     <div className="grid gap-4">
       {results.length === 0 ? (
         <EmptyState
-          art="compass"
           title="Pick a knob and two values to test with real players"
           action={
             canTest ? undefined : (

@@ -2,39 +2,42 @@
  * Daichi design tokens (plan doc 13). Components never use raw hex: they use these variables,
  * mapped into Tailwind in index.css. Theming swaps the variables.
  */
-/* "Playroom": deep plum chrome, lighter plum panels, mint for the user, blue-violet for AI. */
+/* "Graphite": neutral greys, a soft orange for the user's main buttons, soft green for AI (--iris). */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --chrome: #15111a;
-  --bg: #1d1825;
-  --bg-2: #191520;
-  --surface: #241e2d;
-  --surface-2: #2c2537;
-  --surface-3: #372e44;
-  --line: #2f2839;
-  --line-2: #443a52;
-  --fg: #f3eff8;
-  --muted: #b5abc3;
-  --faint: #807594;
-  --accent: #7ee2a8;
-  --accent-2: #b4f1cd;
-  --accent-fg: #0b2416;
-  --iris: #7d8bff;
-  --iris-2: #b0b9ff;
-  --ok: #4cc38a;
-  --warn: #f5c451;
-  --bad: #ff6b81;
-  --info: #5ba8f5;
+  --chrome: #111113;
+  --bg: #18181b;
+  --bg-2: #141416;
+  --surface: #1f1f23;
+  --surface-2: #28282d;
+  --surface-3: #34343a;
+  --line: #2a2a2f;
+  --line-2: #414148;
+  --fg: #f1f1f2;
+  --muted: #b0b0b7;
+  --faint: #8a8a93;
+  --accent: #e8905c;
+  --accent-2: #ffffff;
+  --accent-fg: #2a1108;
+  --iris: #6cc29a;
+  --iris-2: #a5dcc0;
+  --iris-fg: #0e2018;
+  --ok: #84c56c;
+  --warn: #e0b252;
+  --bad: #ec7480;
+  --info: #7fb0e6;
+  /* The cream edge round the mascot, so its dark outline shows on dark. */
+  --rim: #fdf3d4;
   /* Stage gizmos: bones and sway lines, and the picked one. */
   --bone: #4cd98a;
   --bone-picked: #b57bff;
   /* The dark line round every bone, so it reads on any art (the same in both themes). */
   --bone-line: rgb(12 8 18 / 0.85);
-  --shadow: 0 10px 30px rgb(6 3 10 / 0.45);
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.42);
   --highlight: inset 0 1px 0 rgb(255 255 255 / 0.035);
   --grid-dot: rgb(255 255 255 / 0.05);
-  --scrim: rgb(8 5 12 / 0.6);
+  --scrim: rgb(0 0 0 / 0.58);
   /* The Scene view's stage, as the game's editor draws it in the canvas (same in both themes). */
   --stage: #1b1d24;
   --stage-grid: rgb(255 255 255 / 0.07);
@@ -56,33 +59,35 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --chrome: #ede8f2;
-  --bg: #faf8fc;
-  --bg-2: #f4f0f7;
+  --chrome: #ececee;
+  --bg: #fbfbfc;
+  --bg-2: #f4f4f5;
   --surface: #ffffff;
-  --surface-2: #f6f2f9;
-  --surface-3: #ebe4f1;
-  --line: #e4dcea;
-  --line-2: #d2c7dc;
-  --fg: #1d1724;
-  --muted: #5a4f67;
-  --faint: #8b8098;
-  --accent: #4fd38c;
-  --accent-2: #15794a;
-  --accent-fg: #062012;
-  --iris: #5b69f0;
-  --iris-2: #4150d4;
-  --ok: #1f9d63;
-  --warn: #b7791f;
-  --bad: #d63a55;
-  --info: #2f7fd1;
+  --surface-2: #f3f3f5;
+  --surface-3: #e6e6e9;
+  --line: #e2e2e6;
+  --line-2: #c9c9cf;
+  --fg: #1b1b1f;
+  --muted: #55555e;
+  --faint: #6f6f79;
+  --accent: #e58a54;
+  --accent-2: #1b1b1f;
+  --accent-fg: #2a1108;
+  --iris: #277352;
+  --iris-2: #1f6345;
+  --iris-fg: #ffffff;
+  --ok: #3f7a26;
+  --warn: #8f6410;
+  --bad: #bf3648;
+  --info: #2f6fb3;
+  --rim: transparent;
   --bone: #1f9d63;
   --bone-picked: #8b4fe3;
   --bone-line: rgb(12 8 18 / 0.85);
-  --shadow: 0 10px 30px rgb(40 20 60 / 0.12);
+  --shadow: 0 10px 30px rgb(20 22 30 / 0.12);
   --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
-  --grid-dot: rgb(40 20 60 / 0.07);
-  --scrim: rgb(30 20 40 / 0.25);
+  --grid-dot: rgb(20 22 30 / 0.08);
+  --scrim: rgb(20 22 30 / 0.28);
   /* The Scene view's stage, as the game's editor draws it in the canvas (same in both themes). */
   --stage: #1b1d24;
   --stage-grid: rgb(255 255 255 / 0.07);
@@ -96,13 +101,13 @@
 }
 
 :root {
-  --radius-small: 4px;
-  --radius-control: 6px;
-  --radius-card: 8px;
-  --radius-sheet: 12px;
+  --radius-small: 5px;
+  --radius-control: 8px;
+  --radius-card: 11px;
+  --radius-sheet: 14px;
   --font-ui: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-  --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Rubik Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 120ms;
   --dur-panel: 180ms;
@@ -111,6 +116,9 @@
 :root {
   --control-h: 26px;
   --row-h: 24px;
+  /* The darker bottom edge of the main buttons. */
+  --accent-deep: color-mix(in srgb, var(--accent) 75%, black);
+  --iris-deep: color-mix(in srgb, var(--iris) 75%, black);
   /* Canvas axes (X red, Y green, Z blue), as in every game engine. */
   --axis-x: var(--bad);
   --axis-y: var(--bone);
@@ -122,16 +130,16 @@
   --row-h: 22px;
 }
 
-/* Accent choices (Settings · Appearance). User actions only; AI stays iris. Mint is the default. */
-:root[data-theme="dark"][data-accent="coral"] {
-  --accent: #ff7a59;
-  --accent-2: #ffb38f;
-  --accent-fg: #1a0d08;
+/* Accent choices (Settings · Appearance). User actions only; AI stays iris. Orange is the default. */
+:root[data-theme="dark"][data-accent="mint"] {
+  --accent: #7ee2a8;
+  --accent-2: #b4f1cd;
+  --accent-fg: #0b2416;
 }
-:root[data-theme="light"][data-accent="coral"] {
-  --accent: #ff7a59;
-  --accent-2: #c2451f;
-  --accent-fg: #1a0d08;
+:root[data-theme="light"][data-accent="mint"] {
+  --accent: #4fd38c;
+  --accent-2: #15794a;
+  --accent-fg: #062012;
 }
 :root[data-theme="dark"][data-accent="amber"] {
   --accent: #f5a524;
@@ -189,11 +197,11 @@
 }
 
 /* Accent swatches in Settings · Appearance show each choice's own colour. */
+[data-accent-swatch="orange"] {
+  background: #e8905c;
+}
 [data-accent-swatch="mint"] {
   background: #7ee2a8;
-}
-[data-accent-swatch="coral"] {
-  background: #ff7a59;
 }
 [data-accent-swatch="amber"] {
   background: #f5a524;

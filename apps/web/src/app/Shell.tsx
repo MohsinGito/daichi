@@ -126,7 +126,7 @@ function Body() {
       <main className="flex min-h-0 flex-1 px-2 pb-2">
         <div className={PANEL}>
           <EmptyState
-            art="signal"
+            mood={status === "connecting" ? "work" : "sleep"}
             title={
               status === "connecting"
                 ? "Connecting to the Daichi core…"
@@ -151,7 +151,7 @@ function Body() {
       <main className="flex min-h-0 flex-1 px-2 pb-2">
         <div className={PANEL}>
           {lost ? (
-            <EmptyState art="lantern" title="Reopening your game…" compact>
+            <EmptyState title="Reopening your game…" compact>
               <Spinner />
             </EmptyState>
           ) : (

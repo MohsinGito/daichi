@@ -360,11 +360,7 @@ function ListTab({
         ) : null}
         <div className="grid min-h-0 flex-1 content-start gap-0.5 overflow-auto px-2 pb-2">
           {items.length === 0 ? (
-            <EmptyState
-              art="coin"
-              title={`No ${list === "placements" ? "ad placements" : list} yet`}
-              compact
-            >
+            <EmptyState title={`No ${list === "placements" ? "ad placements" : list} yet`} compact>
               Press New to add one.
             </EmptyState>
           ) : shown.length === 0 ? (
@@ -758,7 +754,7 @@ function ExtraTab({
   if (schema.loading) return <Skeleton lines={4} className="p-8" />;
   if (!schema.data) {
     return (
-      <EmptyState art="coin" title="This schema can't be read" compact>
+      <EmptyState title="This schema can't be read" compact>
         {schema.error ?? path}
       </EmptyState>
     );

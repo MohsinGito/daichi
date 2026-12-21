@@ -86,7 +86,7 @@ export function CostView() {
         ) : null}
         {cost.sessions === 0 ? (
           <Card>
-            <EmptyState art="agents" title="No spend yet" compact>
+            <EmptyState title="No spend yet" compact>
               Costs show once a session runs.
             </EmptyState>
           </Card>

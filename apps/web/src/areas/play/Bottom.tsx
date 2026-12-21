@@ -239,7 +239,7 @@ function ItemBrowser({
             onOpen={(slice) => onOpenKit({ slice })}
           />
         ) : list.length === 0 && view.folders.length === 0 && groups.length === 0 && !slicesTile ? (
-          <EmptyState compact art="compass" title={`No ${tab} yet`}>
+          <EmptyState compact title={`No ${tab} yet`}>
             Ask the dock to make one.
           </EmptyState>
         ) : (
@@ -587,7 +587,7 @@ export function Console({
   );
   if (!session) {
     return (
-      <EmptyState compact art="compass" title="No game connected">
+      <EmptyState compact title="No game connected">
         <span className="grid justify-items-center gap-2">
           Press Play to see the game's console.
           <DevServer />

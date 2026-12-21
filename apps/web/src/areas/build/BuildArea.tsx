@@ -125,7 +125,6 @@ export default function BuildArea() {
       ) : !current ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <EmptyState
-            art="spark"
             title="Pick where your game should run"
             action={
               <div className="w-[min(760px,90vw)] pt-2">
@@ -361,7 +360,7 @@ function TargetView({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-3 px-5 pt-3.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-card)] bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-accent">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-card)] bg-selected-2 text-accent">
           <Icon className="size-5" />
         </span>
         <div

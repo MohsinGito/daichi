@@ -3,6 +3,24 @@
 What changed in each version of Daichi, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/daichi/releases).
 
+## 0.5.0
+
+- Mosim is now Daichi, with a new name, a new logo and a little mascot who greets you, naps when no agent is
+  around and runs while one works.
+- **If you have Mosim installed, download Daichi fresh**: Mosim can't update itself to it. Once Daichi is
+  open you can delete Mosim.
+- Games made in Mosim need their files renamed before Daichi opens them: the game's `.mosim` folder becomes
+  `.daichi`, and "mosim" becomes "daichi" inside its files. Your coding agent can do it for you.
+- A calmer look: neutral greys, soft orange for your main buttons and soft green for everything the agent
+  does. Dark and light.
+- The character screen is now Build and Animate. Build is how the character stands, with all its layers and
+  joints; Animate is where it moves.
+- Much more to animate with: move, add, rename and delete joints, edit curves, bend a picture, key layers,
+  add hit boxes, points and masks, and wear several outfits at once.
+- Design shows every doc as a card, your main design and rules first. Each doc opens as a page or on the
+  board.
+- Study has Play: an agent plays a game you're studying on a real phone and films it into clips.
+
 ## 0.4.5
 
 - A new Testing tab: say what to test (or pick a starter like "Full game check") and agents play your game,

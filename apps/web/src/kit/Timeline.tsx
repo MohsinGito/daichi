@@ -223,7 +223,7 @@ export function Timeline({
                       className={cn(
                         "absolute top-1 bottom-1 z-10 -translate-x-1/2 cursor-grab truncate rounded-[var(--radius-control)] border px-1.5 text-2xs font-medium active:cursor-grabbing",
                         item.selected
-                          ? "border-accent bg-accent/15 text-fg"
+                          ? "border-accent bg-selected-2 text-fg"
                           : "border-line-2 bg-surface-2 text-muted hover:text-fg",
                         item.locked && "cursor-pointer",
                       )}

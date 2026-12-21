@@ -552,7 +552,7 @@ function EventTile({
       >
         <span
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-full bg-accent/15 text-accent transition-transform duration-[var(--dur-fast)]",
+            "grid size-7 shrink-0 place-items-center rounded-full bg-selected-2 text-accent transition-transform duration-[var(--dur-fast)]",
             can && "group-hover:scale-110 group-active:scale-95",
           )}
         >
@@ -632,7 +632,7 @@ function Settings({ scenario: s, session }: { scenario: Scenario; session: Sessi
                   <span
                     className={cn(
                       "rounded-[var(--radius-small)] px-1.5 py-0.5 font-mono text-xs",
-                      changed ? "bg-warn/15 text-warn" : "bg-accent/10 text-accent",
+                      changed ? "bg-warn/15 text-warn" : "bg-selected text-accent",
                     )}
                   >
                     {formatValue(value, k)}

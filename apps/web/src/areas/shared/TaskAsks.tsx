@@ -369,7 +369,7 @@ export function RequestsOnly({
       {has ? (
         <RequestCards area={area} art={art} query={query} mention={mention} />
       ) : (
-        <EmptyState art={art} title="No requests here">
+        <EmptyState title="No requests here">
           A release's tasks ask this tab for things it makes; they show up here as cards.
         </EmptyState>
       )}

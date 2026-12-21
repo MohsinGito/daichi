@@ -30,7 +30,7 @@ export function ReferenceView({ reference }: { reference: ReferenceRig }) {
 
   if (error) {
     return (
-      <EmptyState art="figure" title="Couldn't read this rig" compact>
+      <EmptyState title="Couldn't read this rig" compact>
         {error}. Re-run the reference's Spine export, then reopen it.
       </EmptyState>
     );

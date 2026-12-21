@@ -855,11 +855,7 @@ export function PictureEditor({
   );
 
   if (kit.error) {
-    return (
-      <EmptyState art="brush" title="Can't open this picture">
-        {kit.error}
-      </EmptyState>
-    );
+    return <EmptyState title="Can't open this picture">{kit.error}</EmptyState>;
   }
   if (!doc || !shown || !engine || !kit.state) {
     return (

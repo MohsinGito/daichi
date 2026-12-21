@@ -119,7 +119,9 @@ export function CommentBox({
           size="sm"
           disabled={!text.trim() || busy}
           onClick={() => void send()}
-          className={cn(text.trim() && "bg-accent text-white hover:bg-accent")}
+          className={cn(
+            text.trim() && "bg-accent text-accent-fg hover:bg-accent hover:text-accent-fg",
+          )}
         />
       </div>
       <p className="mt-1 px-1 text-2xs text-faint">{hint} Enter sends.</p>

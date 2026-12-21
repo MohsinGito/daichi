@@ -47,7 +47,6 @@ export function SimulateView({
   if (!sim) {
     return (
       <EmptyState
-        art="compass"
         title="Nothing to simulate yet"
         action={
           <div className="flex flex-wrap justify-center gap-2">

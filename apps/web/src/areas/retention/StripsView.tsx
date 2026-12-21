@@ -118,7 +118,6 @@ export function StripsView({ state }: { state: RetentionState }) {
   if (state.strips.length === 0) {
     return (
       <EmptyState
-        art="film"
         title="No replays yet"
         action={
           <div className="flex flex-wrap justify-center gap-2">

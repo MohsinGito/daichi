@@ -415,11 +415,11 @@ export function DemosGallery({ query }: { query: string }) {
           {demos.isPending ? (
             <Skeleton lines={8} />
           ) : demos.error ? (
-            <EmptyState art="figure" title="Couldn't list the demos" compact>
+            <EmptyState title="Couldn't list the demos" compact>
               {demos.error.message}. Restart Daichi, then open Demos again.
             </EmptyState>
           ) : (
-            <EmptyState art="figure" title="No demos on this machine" compact>
+            <EmptyState title="No demos on this machine" compact>
               Build packs into ~/.daichi/demos with runtime/scripts/demo-pack.ts (--auto for every
               reference rig), then open Demos again.
             </EmptyState>
@@ -458,7 +458,7 @@ export function DemosGallery({ query }: { query: string }) {
               ))}
             </div>
           ) : (
-            <EmptyState art="figure" title="No demo matches" compact>
+            <EmptyState title="No demo matches" compact>
               Nothing is called "{query}". Try "monster", "npc", "pet" or a number.
             </EmptyState>
           )}
@@ -479,7 +479,6 @@ export function DemoShowcase({ id }: { id: string }) {
   if (error || (demos.data && !demo)) {
     return (
       <EmptyState
-        art="figure"
         title="Couldn't open this demo"
         action={<Button onClick={() => navigate("characters", [DEMOS])}>Back to demos</Button>}
       >

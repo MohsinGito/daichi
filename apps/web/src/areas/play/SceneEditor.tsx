@@ -259,9 +259,7 @@ export function SceneView({
       {at.target ? (
         <SceneSlotBox owner={owner} active={active} {...at} />
       ) : (
-        <EmptyState art="compass" title="Nothing to edit yet">
-          Ask the dock to make a scene.
-        </EmptyState>
+        <EmptyState title="Nothing to edit yet">Ask the dock to make a scene.</EmptyState>
       )}
     </div>
   );
@@ -360,7 +358,7 @@ export function SceneInspector({
       </p>
     );
   return (
-    <EmptyState compact art="compass" title="Select a node">
+    <EmptyState compact title="Select a node">
       Click something to edit it.
     </EmptyState>
   );

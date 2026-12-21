@@ -17,11 +17,7 @@ export function ProjectSettings() {
   const [port, setPort] = useState(String(project?.config.run.client?.port ?? ""));
   const [installing, setInstalling] = useState<"daichi" | "game" | null>(null);
   if (!project || !projectId)
-    return (
-      <EmptyState art="compass" title="No project open">
-        Open a game folder (⌘O).
-      </EmptyState>
-    );
+    return <EmptyState title="No project open">Open a game folder (⌘O).</EmptyState>;
   const install = async (which: "daichi" | "game") => {
     setInstalling(which);
     try {
@@ -154,9 +150,9 @@ export function Appearance() {
             ]}
           />
         </SettingRow>
-        <SettingRow title="Accent" hint="The colour of your own actions. Agent work stays iris.">
+        <SettingRow title="Accent" hint="The colour of your own actions. Agent work stays green.">
           <div className="flex items-center gap-1.5">
-            {(["mint", "coral", "amber", "teal", "blue", "rose"] as const).map((a) => (
+            {(["orange", "mint", "amber", "teal", "blue", "rose"] as const).map((a) => (
               <button
                 key={a}
                 type="button"

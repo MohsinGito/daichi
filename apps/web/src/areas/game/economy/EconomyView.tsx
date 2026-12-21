@@ -162,7 +162,7 @@ export function EconomyView() {
       <>
         {header}
         <EmptyState
-          art="coin"
+          coin
           title="No economy yet"
           action={
             <div className="flex flex-wrap justify-center gap-2">
