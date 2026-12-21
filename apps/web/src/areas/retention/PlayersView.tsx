@@ -238,7 +238,6 @@ export function PlayersView({
   if (rows.length === 0) {
     return (
       <EmptyState
-        art="figure"
         title="No player types yet"
         action={
           <div className="flex flex-wrap justify-center gap-2">

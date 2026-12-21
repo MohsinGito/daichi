@@ -206,7 +206,7 @@ export function Hierarchy({
 
   if (tree.length === 0) {
     return (
-      <EmptyState compact art="compass" title="Waiting for the game">
+      <EmptyState compact title="Waiting for the game">
         Fills in once the game runs.
       </EmptyState>
     );

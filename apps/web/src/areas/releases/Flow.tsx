@@ -480,7 +480,7 @@ function ReleaseNode({
             {versionLabel(release)}
           </span>
           {current ? (
-            <span className="rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] px-2 py-px text-2xs font-medium text-accent">
+            <span className="rounded-full bg-selected-2 px-2 py-px text-2xs font-medium text-accent">
               now
             </span>
           ) : null}

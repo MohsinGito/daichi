@@ -2,7 +2,7 @@ import { type ComponentProps, useEffect, useState } from "react";
 import { useComments } from "@/comments";
 import { useProject, useProjectId, useProjects, useSessions } from "@/data/project";
 import { useToolUpdates } from "@/data/queries";
-import { Kbd, Menu, type MenuItem, Popover, Spinner, Tooltip } from "@/kit";
+import { Kbd, Mascot, Menu, type MenuItem, Popover, Spinner, Tooltip } from "@/kit";
 import {
   Bot,
   Check,
@@ -87,11 +87,11 @@ export function TitleBar() {
             onClick={toggleRail}
             className="grid size-[30px] shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors hover:bg-surface-2"
           >
-            <Logo size={20} />
+            <LogoMark size={28} />
           </button>
         </Tooltip>
       ) : (
-        <Logo size={20} />
+        <LogoMark size={28} />
       )}
       <AppMenus />
       <Menu
@@ -126,6 +126,9 @@ export function TitleBar() {
     </header>
   );
 }
+
+/** In place of the agent icon while an agent works: the mascot, running. */
+const Working: IconType = () => <Mascot mood="work" size={20} />;
 
 /**
  * The header's middle and right: search, then buttons for
@@ -179,12 +182,11 @@ function ProjectTools({
         />
         {dockHere ? (
           <TitleIcon
-            icon={Bot}
+            icon={count > 0 ? Working : Bot}
             text="Ask Agent"
             label={dockOpen ? "Hide agents" : "Agents"}
             shortcut={dockCombo}
             on={dockOpen}
-            dot={count > 0}
             iris
             onClick={() => toggleDock()}
           />
@@ -295,9 +297,4 @@ function AppMenus() {
       ))}
     </nav>
   );
-}
-
-/** The Daichi mark (brand/logo-color.svg). */
-export function Logo({ size = 22 }: { size?: number }) {
-  return <LogoMark size={size} />;
 }

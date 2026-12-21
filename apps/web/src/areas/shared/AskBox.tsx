@@ -188,7 +188,7 @@ export const AskBox = forwardRef<
           label="Send to the agent"
           shortcut="↵"
           tooltipSide="top"
-          className="mr-1 mb-1 size-8 shrink-0 self-end bg-iris text-white hover:bg-iris hover:text-white"
+          className="mr-1 mb-1 size-8 shrink-0 self-end bg-iris text-iris-fg shadow-[inset_0_-2px_0_var(--iris-deep)] hover:bg-iris hover:text-iris-fg"
           onClick={send}
         />
       )}

@@ -213,7 +213,7 @@ export function ProgressionView() {
           ) : data.curves.length > 0 ? (
             <AllCurves data={data} ids={shown} query={find} onOpen={go} />
           ) : (
-            <EmptyState art="coin" title="No curves yet">
+            <EmptyState coin title="No curves yet">
               Curves show up here as the features that use them are built. A curve is a CSV in{" "}
               <code className="font-mono">economy/curves/</code>: the level first, then values (XP
               to the next level, upgrade cost). Make one on the left, or ask the agent with “Balance
@@ -746,7 +746,7 @@ function Unlocks({ data }: { data: EconomyData }) {
   if (rows.length === 0) {
     return (
       <EmptyState
-        art="coin"
+        coin
         title="Nothing opens over time yet"
         action={
           projectId ? (

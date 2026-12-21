@@ -53,7 +53,7 @@ function Sections() {
             brief. Agents run <code className="font-mono">daichi section new &lt;id&gt;</code>.
           </p>
           {sections.length === 0 ? (
-            <EmptyState art="signal" title="No game sections yet" compact>
+            <EmptyState title="No game sections yet" compact>
               Create one below.
             </EmptyState>
           ) : (

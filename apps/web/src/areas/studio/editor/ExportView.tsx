@@ -332,9 +332,7 @@ export function ExportView({
     return (
       <>
         {headBar}
-        <EmptyState art="film" title="Export can't open">
-          {failed}
-        </EmptyState>
+        <EmptyState title="Export can't open">{failed}</EmptyState>
       </>
     );
   }
@@ -424,7 +422,7 @@ export function ExportView({
               })}
             </div>
           ) : (
-            <EmptyState art="film" title="Pick where it's going">
+            <EmptyState title="Pick where it's going">
               Tick a store, a site or a file on the left.
             </EmptyState>
           )}

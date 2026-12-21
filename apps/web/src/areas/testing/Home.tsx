@@ -86,7 +86,6 @@ export function Home({ tests }: { tests: TestsState }) {
               <h2 className="font-semibold text-fg text-lg tracking-tight">Test runs</h2>
               {tests.runs.length === 0 ? (
                 <EmptyState
-                  art="compass"
                   title="No test runs yet"
                   action={<Button onClick={() => setPage("start")}>Start a test</Button>}
                 >

@@ -155,7 +155,7 @@ export function Directions({ dir }: { dir: string | undefined }) {
                 );
               })}
               {recipes.length === 0 ? (
-                <EmptyState art="compass" title="No recipes yet">
+                <EmptyState title="No recipes yet">
                   Bring a clip, a picture or a thought, and the agent turns it into recipes every
                   agent follows.
                 </EmptyState>

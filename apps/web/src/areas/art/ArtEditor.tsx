@@ -239,7 +239,6 @@ export function ArtEditor({
           })()
         ) : (
           <EmptyState
-            art="brush"
             title="Not drawn yet"
             action={
               <Button variant="iris" icon={Sparkles} onClick={() => onJob(drawJob(r))}>

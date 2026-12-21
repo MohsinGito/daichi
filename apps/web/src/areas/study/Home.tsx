@@ -64,7 +64,7 @@ export function Home({
           </span>
         </div>
         {study.games.length === 0 ? (
-          <EmptyState art="compass" title={studying ? "Looking for games" : "No games yet"}>
+          <EmptyState title={studying ? "Looking for games" : "No games yet"}>
             {studying
               ? "The agent is finding games to study. Each one shows here as it comes in."
               : "Paste a store link, a web game, a video or the app below, or just say what to look for."}

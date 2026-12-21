@@ -3,7 +3,7 @@ import { create } from "zustand";
 export type Theme = "dark" | "light" | "system";
 export type Density = "comfortable" | "compact";
 /** User-action colour; AI stays iris whatever this is. */
-export type Accent = "mint" | "coral" | "amber" | "teal" | "blue" | "rose";
+export type Accent = "orange" | "mint" | "amber" | "teal" | "blue" | "rose";
 export type FontSize = "small" | "default" | "large" | "larger";
 
 interface Preferences {
@@ -20,15 +20,15 @@ interface Preferences {
 const KEY = "daichi.preferences";
 
 /** Bumped when a default changes; older saves drop the values that were only the old default. */
-const VERSION = 2;
+const VERSION = 3;
 
 function load(): Partial<Preferences> {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Preferences> & {
       v?: number;
     };
-    // v1 saved coral as the default accent with every change; the default is mint now.
-    if ((saved.v ?? 1) < 2 && saved.accent === "coral") delete saved.accent;
+    // Before v3 every change saved the old default accents (coral, mint); the default is orange now.
+    if ((saved.v ?? 1) < 3 && /^(coral|mint)$/.test(saved.accent ?? "")) delete saved.accent;
     delete saved.v;
     return saved;
   } catch {
@@ -41,7 +41,7 @@ export const usePreferences = create<Preferences>()((set, get) => ({
   theme: "dark",
   density: "comfortable",
   reduceMotion: false,
-  accent: "mint",
+  accent: "orange",
   fontSize: "default",
   tabs: {},
   ...load(),
@@ -95,7 +95,7 @@ export function applyPreferences(
   root.classList.toggle("dark", dark);
   root.dataset.density = p.density;
   root.dataset.reduceMotion = String(p.reduceMotion);
-  root.dataset.accent = p.accent ?? "mint";
+  root.dataset.accent = p.accent ?? "orange";
   root.dataset.fontSize = p.fontSize ?? "default";
   // The desktop window's controls are drawn by the OS over the header: match the theme.
   const css = getComputedStyle(root);

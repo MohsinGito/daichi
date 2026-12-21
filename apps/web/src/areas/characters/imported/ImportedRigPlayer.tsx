@@ -576,8 +576,8 @@ export function ImportedRigPlayer({
           <Section title="X-ray">
             <div className="grid gap-1.5 text-xs text-muted">
               <p>
-                <span className="text-accent">■</span> {posed.size} joints posed by this move (of{" "}
-                {data.joints.length})
+                <span className="text-[var(--accent)]">■</span> {posed.size} joints posed by this
+                move (of {data.joints.length})
               </p>
               <p>
                 <span className="text-iris">■</span> {activeDangles} dangles on the worn outfits (
@@ -796,7 +796,7 @@ function MeasurePanel({ measure }: { measure: MoveMeasure }) {
               <span className="text-muted">{label}</span>
               <span className="text-right font-mono text-fg">
                 {f(measure)}
-                {other ? <span className="block text-accent">{f(other)}</span> : null}
+                {other ? <span className="block text-[var(--accent)]">{f(other)}</span> : null}
               </span>
             </div>
           ))}
@@ -839,8 +839,8 @@ function MeasurePanel({ measure }: { measure: MoveMeasure }) {
             </div>
           )}
           <p className="text-2xs text-faint">
-            Grey is this rig; <span className="text-accent">accent</span> is yours, counted from its
-            poses. Learn from the numbers, never copy keys.
+            Grey is this rig; <span className="text-[var(--accent)]">accent</span> is yours, counted
+            from its poses. Learn from the numbers, never copy keys.
           </p>
         </div>
       </div>

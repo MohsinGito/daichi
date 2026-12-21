@@ -66,7 +66,7 @@ export function PinFigure({
                 className={cn(
                   "absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 transition-colors",
                   on
-                    ? "border-accent bg-accent/20 text-accent"
+                    ? "border-accent bg-selected-2 text-accent"
                     : "border-line-2 bg-surface-2 text-muted hover:border-muted hover:text-fg",
                 )}
                 style={{ left: `${s.x}%`, top: `${s.y}%` }}

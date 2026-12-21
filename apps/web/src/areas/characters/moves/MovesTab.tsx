@@ -242,7 +242,12 @@ function useMoveDraft(id: string, entry: MoveEntry) {
   const write = useCallback(
     async (data: MoveFile) => {
       if (project)
-        await rpc("anim.move.save", { project, id, name: entry.name, data: data as never });
+        await rpc("anim.move.save", {
+          project,
+          id,
+          name: entry.name,
+          data: data as never,
+        });
     },
     [project, id, entry.name],
   );
@@ -343,6 +348,7 @@ export function MoveWorkspace({
   const [onion, setOnion] = useStageView("onion");
   const [silhouette, setSilhouette] = useStageView("silhouette");
   const [xray, setXray] = useStageView("xray");
+  const [still, setStill] = useStageView("still");
   const [fit, setFit] = useState(0);
   /** What F framed (rig space); none frames the whole character. */
   const [focus, setFocus] = useState<{ box: ViewBox; n: number } | null>(null);
@@ -372,7 +378,10 @@ export function MoveWorkspace({
   const sheet = useStageViews((s) => s.sheet);
   const [hiddenCurves, setHiddenCurves] = useState<ReadonlySet<string>>(new Set());
   /** The part of the move playback loops over (screen only). */
-  const [loopRange, setLoopRange] = useState<{ from: number; to: number } | null>(null);
+  const [loopRange, setLoopRange] = useState<{
+    from: number;
+    to: number;
+  } | null>(null);
   /** Playback: speed, stepped (key to key), and a move to play into (mix preview). */
   const speed = useStageViews((s) => s.speed);
   const stepped = useStageViews((s) => s.stepped);
@@ -620,7 +629,10 @@ export function MoveWorkspace({
   /** The joints a comment box covers at the frame on screen (a spot: the nearest one). */
   const jointsIn = (box: Box): string[] => {
     if (!rig || !built) return [];
-    const at = built.rig.joints.map((j, i) => ({ name: j.name, p: rig.origin(i) as FeedbackPt }));
+    const at = built.rig.joints.map((j, i) => ({
+      name: j.name,
+      p: rig.origin(i) as FeedbackPt,
+    }));
     if (box.w === 0 && box.h === 0) {
       const d = (p: FeedbackPt) => Math.hypot(p[0] - box.x, p[1] - box.y);
       const near = [...at].sort((a, b) => d(a.p) - d(b.p))[0];
@@ -830,7 +842,12 @@ export function MoveWorkspace({
           };
           for (const c of changedChannels(v, restValues)) chans.add(c);
         }
-        return [{ joint: n, want: Object.fromEntries([...chans].map((c) => [c, v[c]])) }];
+        return [
+          {
+            joint: n,
+            want: Object.fromEntries([...chans].map((c) => [c, v[c]])),
+          },
+        ];
       }),
     );
   };
@@ -893,9 +910,12 @@ export function MoveWorkspace({
     }
   };
   /** Offset drags on the same keys: worked out again from the move before the first. */
-  const offsetBase = useRef<{ base: MoveFile; ids: KeyId[]; by: number; after: MoveFile } | null>(
-    null,
-  );
+  const offsetBase = useRef<{
+    base: MoveFile;
+    ids: KeyId[];
+    by: number;
+    after: MoveFile;
+  } | null>(null);
   const moveKeys = (ids: string[], by: number, done: boolean, mode: SlideMode) => {
     // A plain drag follows the toolbar's Shift or Offset; Alt and Mod+Alt do so without them.
     const plain = !mode.later && !mode.wrap && !mode.copy;
@@ -904,11 +924,19 @@ export function MoveWorkspace({
       const same =
         was && was.after === move && [...ids].sort().join() === [...was.ids].sort().join();
       const o = same ? was : { base: move, ids, by: 0, after: move };
-      const range = loopRange ?? { from: 0, to: Math.max(1, Math.round(total)) };
+      const range = loopRange ?? {
+        from: 0,
+        to: Math.max(1, Math.round(total)),
+      };
       const r = offsetKeys(o.base, o.ids, o.by + by, range);
       commit(r.move, !done);
       if (!done) return;
-      offsetBase.current = { base: o.base, ids: r.ids, by: o.by + by, after: r.move };
+      offsetBase.current = {
+        base: o.base,
+        ids: r.ids,
+        by: o.by + by,
+        after: r.move,
+      };
       setKeySel(new Set(r.ids));
       if (r.uneven.length)
         toast(
@@ -947,8 +975,16 @@ export function MoveWorkspace({
   const presetKeys = (preset: EasePreset) => commit(easeKeys(move, keySel, preset));
 
   const keyMenu: (MenuItem | "separator")[] = [
-    { label: "Smooth", onSelect: () => kindKeys("smooth"), disabled: !keySel.size },
-    { label: "Straight", onSelect: () => kindKeys("linear"), disabled: !keySel.size },
+    {
+      label: "Smooth",
+      onSelect: () => kindKeys("smooth"),
+      disabled: !keySel.size,
+    },
+    {
+      label: "Straight",
+      onSelect: () => kindKeys("linear"),
+      disabled: !keySel.size,
+    },
     { label: "Hold", onSelect: () => kindKeys("step"), disabled: !keySel.size },
     "separator",
     {
@@ -956,9 +992,21 @@ export function MoveWorkspace({
       onSelect: () => presetKeys("easeIn"),
       disabled: !keySel.size,
     },
-    { label: "Ease out (slow end)", onSelect: () => presetKeys("easeOut"), disabled: !keySel.size },
-    { label: "Flat", onSelect: () => presetKeys("flat"), disabled: !keySel.size },
-    { label: "Bounce", onSelect: () => presetKeys("bounce"), disabled: !keySel.size },
+    {
+      label: "Ease out (slow end)",
+      onSelect: () => presetKeys("easeOut"),
+      disabled: !keySel.size,
+    },
+    {
+      label: "Flat",
+      onSelect: () => presetKeys("flat"),
+      disabled: !keySel.size,
+    },
+    {
+      label: "Bounce",
+      onSelect: () => presetKeys("bounce"),
+      disabled: !keySel.size,
+    },
     "separator",
     {
       label: "Copy",
@@ -996,7 +1044,10 @@ export function MoveWorkspace({
   const togglePin = (name: string) => {
     if (!pose || poseIndex === null) return;
     const g = (pose[name] as Goal | undefined) ?? {};
-    setPose(poseIndex, { ...pose, [name]: { ...g, pin: !solved?.state.pins.has(name) } });
+    setPose(poseIndex, {
+      ...pose,
+      [name]: { ...g, pin: !solved?.state.pins.has(name) },
+    });
   };
 
   function addPose(at: number) {
@@ -1194,7 +1245,12 @@ export function MoveWorkspace({
           joint: n,
           ch,
           label: `${partName(n)} · ${word}`,
-          keys: c.keys.map((k) => ({ ...k, value: k.value * u, in: k.in * u, out: k.out * u })),
+          keys: c.keys.map((k) => ({
+            ...k,
+            value: k.value * u,
+            in: k.in * u,
+            out: k.out * u,
+          })),
           line: c.line.map(([f, v]): [number, number] => [f, v * u]),
         };
       }),
@@ -1414,7 +1470,7 @@ export function MoveWorkspace({
         if (!baked) return;
         const length = baked.clip.length;
         rig.dangleWeight = baked.dangleWeight;
-        if (playing && thenBaked) {
+        if (playing && thenBaked && !still) {
           // Mix preview: this move, then into the next one, on the game's player; then again.
           const after = Math.max(thenBaked.clip.length, 1.5);
           if (!mixing.current || mixing.current.t > length + after) {
@@ -1456,7 +1512,7 @@ export function MoveWorkspace({
           t = (at ?? 0) / fps;
         }
         rig.pose();
-        applyClip(rig, baked.clip, t);
+        if (!still) applyClip(rig, baked.clip, t);
         rig.update(dt, playing ? "step" : "hold");
       }}
       layers={() => {
@@ -1514,7 +1570,9 @@ export function MoveWorkspace({
             list: drawList(ghost, kit.resolve, {
               tint: [r, gr, b, alpha],
               ...(shown
-                ? { skip: (p: number) => !shown.has(ghost.data.pieces[p]?.joint ?? -1) }
+                ? {
+                    skip: (p: number) => !shown.has(ghost.data.pieces[p]?.joint ?? -1),
+                  }
                 : {}),
             }),
           });
@@ -1616,6 +1674,12 @@ export function MoveWorkspace({
     ["Trails", "The paths the hands and feet travel", arcs, setArcs],
     ["Joints", "See the joints through the art", xray, setXray],
     ["Silhouette", "The character as one flat shape, to read the pose", silhouette, setSilhouette],
+    [
+      "Build pose",
+      "The character as Build made it, without this move: to match the first and last frames to it",
+      still,
+      setStill,
+    ],
   ] as const;
   // A picked joint or layer leads; the pose at the playhead shows when nothing is picked.
   const heading = beat
@@ -1645,8 +1709,16 @@ export function MoveWorkspace({
   const more: (MenuItem | "separator")[] =
     showing === "move"
       ? [
-          { label: "Rename move…", icon: Pencil, onSelect: () => setNaming("rename") },
-          { label: "Duplicate move…", icon: Copy, onSelect: () => setNaming("copy") },
+          {
+            label: "Rename move…",
+            icon: Pencil,
+            onSelect: () => setNaming("rename"),
+          },
+          {
+            label: "Duplicate move…",
+            icon: Copy,
+            onSelect: () => setNaming("copy"),
+          },
           {
             label: "Clean up keys",
             icon: Sparkles,
@@ -1664,7 +1736,12 @@ export function MoveWorkspace({
             },
           },
           "separator",
-          { label: "Delete move", icon: Trash2, danger: true, onSelect: () => setDeleting(true) },
+          {
+            label: "Delete move",
+            icon: Trash2,
+            danger: true,
+            onSelect: () => setDeleting(true),
+          },
         ]
       : pose && !beat
         ? [
@@ -2072,7 +2149,10 @@ export function MoveWorkspace({
                     }}
                     onRemove={async () => {
                       if (
-                        !(await confirmDelete({ title: "Remove this effect?", action: "Remove" }))
+                        !(await confirmDelete({
+                          title: "Remove this effect?",
+                          action: "Remove",
+                        }))
                       )
                         return;
                       commit({
@@ -2145,7 +2225,10 @@ export function MoveWorkspace({
                       keyedHere={jointKeys.has(frame)}
                       onEdit={(want, live) =>
                         editJoints(
-                          (picked.length ? picked : [joint]).map((n) => ({ joint: n, want })),
+                          (picked.length ? picked : [joint]).map((n) => ({
+                            joint: n,
+                            want,
+                          })),
                           live,
                         )
                       }
@@ -2330,7 +2413,13 @@ export function MoveWorkspace({
             }))}
             onScrub={scrubTo}
             onLength={(f, done) =>
-              commit({ ...move, length: Math.max(1, Math.round((move.length * f) / total)) }, !done)
+              commit(
+                {
+                  ...move,
+                  length: Math.max(1, Math.round((move.length * f) / total)),
+                },
+                !done,
+              )
             }
             onSelectPose={selectPose}
             onRetimePose={(i, t, done) => {
@@ -2507,7 +2596,10 @@ function Playback({
             label="Speed"
             value={String(speed)}
             onChange={(v) => onSpeed(Number(v))}
-            options={SPEEDS.map((v) => ({ value: String(v), label: speedWord(v) }))}
+            options={SPEEDS.map((v) => ({
+              value: String(v),
+              label: speedWord(v),
+            }))}
           />
         </PropGrid>
         <div className="flex items-start gap-3">
@@ -2580,8 +2672,16 @@ function GhostOptions({
         value={value.mode}
         onChange={(mode) => set({ mode })}
         options={[
-          { value: "poses", label: "Poses", hint: "The poses around this frame" },
-          { value: "frames", label: "Frames", hint: "Every few frames around this one" },
+          {
+            value: "poses",
+            label: "Poses",
+            hint: "The poses around this frame",
+          },
+          {
+            value: "frames",
+            label: "Frames",
+            hint: "Every few frames around this one",
+          },
         ]}
         className="grid w-full grid-cols-2"
       />
@@ -2660,7 +2760,10 @@ function usePanels(): [Record<PanelSide, boolean>, (side: PanelSide) => void] {
   const [open, setOpen] = useState<Record<PanelSide, boolean>>(() => {
     const all = { left: true, right: true, bottom: true };
     try {
-      return { ...all, ...JSON.parse(localStorage.getItem(PANELS_KEY) ?? "{}") };
+      return {
+        ...all,
+        ...JSON.parse(localStorage.getItem(PANELS_KEY) ?? "{}"),
+      };
     } catch {
       return all;
     }
@@ -2705,7 +2808,12 @@ function partBox(rig: Rig, resolve: ResolveRegion, name: string, height: number)
   const min = height * 0.1;
   const w = Math.max(b.width, min);
   const h = Math.max(b.height, min);
-  return { x: b.x + (b.width - w) / 2, y: b.y + (b.height - h) / 2, width: w, height: h };
+  return {
+    x: b.x + (b.width - w) / 2,
+    y: b.y + (b.height - h) / 2,
+    width: w,
+    height: h,
+  };
 }
 
 /** Pan moves the view; Pose drags the dots; Bend bends a picture; the rest pick a part and key it. */
@@ -2740,6 +2848,8 @@ type StageViews = {
   autoKey: boolean;
   onion: boolean;
   silhouette: boolean;
+  /** The stage shows the Build pose instead of the move. */
+  still: boolean;
   xray: boolean;
   /** The timeline's filter (null: everything) and the last one set (right-click flips to it). */
   sheetFilter: SheetFilter[] | null;
@@ -2767,13 +2877,14 @@ const useStageViews = create<StageViews>(() => ({
   autoKey: true,
   onion: true,
   silhouette: false,
+  still: false,
   xray: false,
   sheetFilter: null,
   lastFilter: null,
   toggles: [],
 }));
 function useStageView(
-  key: "arcs" | "autoKey" | "onion" | "silhouette" | "xray",
+  key: "arcs" | "autoKey" | "onion" | "silhouette" | "still" | "xray",
 ): [boolean, (on: boolean) => void] {
   const on = useStageViews((s) => s[key]);
   const set = useCallback((v: boolean) => useStageViews.setState({ [key]: v }), [key]);
@@ -2789,12 +2900,36 @@ const TOOLS: {
   /** Left out of the bar on the stage (still on its key). */
   icon?: IconType;
 }[] = [
-  { value: "pan", name: "Pan", label: "Pan: drag to move the view", key: "Q", icon: Hand },
+  {
+    value: "pan",
+    name: "Pan",
+    label: "Pan: drag to move the view",
+    key: "Q",
+    icon: Hand,
+  },
   { value: "move", name: "Move", label: "Move a part", key: "W", icon: Move },
   { value: "pose", name: "Pose", label: "Pose: drag the dots", key: "P" },
-  { value: "rotate", name: "Turn", label: "Turn a part", key: "E", icon: RotateCw },
-  { value: "scale", name: "Size", label: "Size a part", key: "R", icon: ScalingIcon },
-  { value: "shear", name: "Shear", label: "Shear a part", key: "T", icon: ShearIcon },
+  {
+    value: "rotate",
+    name: "Turn",
+    label: "Turn a part",
+    key: "E",
+    icon: RotateCw,
+  },
+  {
+    value: "scale",
+    name: "Size",
+    label: "Size a part",
+    key: "R",
+    icon: ScalingIcon,
+  },
+  {
+    value: "shear",
+    name: "Shear",
+    label: "Shear a part",
+    key: "T",
+    icon: ShearIcon,
+  },
   {
     value: "bend",
     name: "Bend",
@@ -2985,7 +3120,11 @@ function PartBar({
           onChange={onAxes}
           options={[
             { value: "local", label: "Local", hint: "Along the part itself" },
-            { value: "parent", label: "Parent", hint: "Along the part it hangs from" },
+            {
+              value: "parent",
+              label: "Parent",
+              hint: "Along the part it hangs from",
+            },
             { value: "world", label: "World", hint: "Along the screen" },
           ]}
         />
@@ -3362,7 +3501,13 @@ function LayersList({
       </p>
     );
   const set = (i: number, patch: Partial<(typeof layers)[number]>, local = false) =>
-    commit({ ...move, layers: layers.map((l, k) => (k === i ? { ...l, ...patch } : l)) }, local);
+    commit(
+      {
+        ...move,
+        layers: layers.map((l, k) => (k === i ? { ...l, ...patch } : l)),
+      },
+      local,
+    );
   return (
     <div className="grid gap-3">
       {layers.map((l, i) => (
@@ -3459,7 +3604,10 @@ function PosePanel({
             label="Kind of pose"
             value={role}
             onChange={(r) => onChange({ ...pose, role: r })}
-            options={ROLES.map((r) => ({ value: r, label: ROLE_WORDS[r].label }))}
+            options={ROLES.map((r) => ({
+              value: r,
+              label: ROLE_WORDS[r].label,
+            }))}
           />
         </PropGrid>
         <p className="mt-1.5 text-2xs text-faint">{ROLE_WORDS[role].about}</p>
@@ -3745,7 +3893,11 @@ function selectedRange(
   const from = Math.min(pa, pb);
   const to = Math.max(pa, pb);
   const inside = poses.flatMap((p, i) => (p.at >= from && p.at <= to ? [i] : []));
-  return { from, to, poses: inside.sort((x, y) => (poses[x]?.at ?? 0) - (poses[y]?.at ?? 0)) };
+  return {
+    from,
+    to,
+    poses: inside.sort((x, y) => (poses[x]?.at ?? 0) - (poses[y]?.at ?? 0)),
+  };
 }
 
 /** What is selected in a move, in words for the agent (doc 19: "frames 6–12 selected"). */

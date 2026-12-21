@@ -153,7 +153,7 @@ function ModToggle({
       onClick={onToggle}
       className={cn(
         "inline-flex h-5 items-center gap-1 rounded-[var(--radius-small)] border px-1.5 text-2xs",
-        on ? "border-accent/50 bg-accent/15 text-fg" : "border-line-2 text-muted hover:text-fg",
+        on ? "border-accent/50 bg-selected-2 text-fg" : "border-line-2 text-muted hover:text-fg",
       )}
     >
       <span className="font-semibold">{keyName}</span>
@@ -251,7 +251,7 @@ function AnchorPresets({
                       }}
                       className={cn(
                         "grid size-11 place-items-center rounded-[var(--radius-small)] border border-line bg-bg-2 hover:border-line-2 hover:bg-surface-3",
-                        current === preset && "border-accent bg-accent/15 hover:border-accent",
+                        current === preset && "border-accent bg-selected-2 hover:border-accent",
                       )}
                     >
                       <PresetArt
@@ -442,7 +442,7 @@ export function RectPanel({
             className={cn(
               "grid size-5 place-items-center rounded-[var(--radius-small)] border text-2xs font-semibold",
               raw
-                ? "border-accent/50 bg-accent/15 text-fg"
+                ? "border-accent/50 bg-selected-2 text-fg"
                 : "border-line-2 text-faint hover:text-fg",
             )}
           >

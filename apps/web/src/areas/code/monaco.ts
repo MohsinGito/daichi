@@ -41,7 +41,7 @@ export function defineTheme() {
     inherit: true,
     rules: [
       { token: "comment", foreground: rule("faint"), fontStyle: "italic" },
-      { token: "keyword", foreground: rule("iris") },
+      { token: "keyword", foreground: rule("chart-6") },
       { token: "string", foreground: rule("ok") },
       { token: "number", foreground: rule("warn") },
       { token: "type", foreground: rule("info") },

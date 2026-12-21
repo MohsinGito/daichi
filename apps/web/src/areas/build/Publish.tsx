@@ -98,7 +98,6 @@ export function PublishPage({
     return (
       <div className="min-h-0 flex-1 overflow-auto">
         <EmptyState
-          art="spark"
           title="No publish pipeline yet"
           action={
             <div className="flex items-center gap-3">

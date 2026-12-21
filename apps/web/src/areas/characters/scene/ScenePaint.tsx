@@ -646,7 +646,7 @@ export function ScenePaint({
         <svg
           aria-hidden
           viewBox={`0 0 ${natural[0]} ${natural[1]}`}
-          className="pointer-events-none absolute overflow-visible text-accent"
+          className="pointer-events-none absolute overflow-visible text-[var(--accent)]"
           style={box}
         >
           <polyline

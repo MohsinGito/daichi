@@ -32,11 +32,7 @@ export function Recording() {
     invalidate: ["studio.recordSettings"],
   });
   if (!projectId) {
-    return (
-      <EmptyState art="film" title="No game open">
-        Open a game to set how it records.
-      </EmptyState>
-    );
+    return <EmptyState title="No game open">Open a game to set how it records.</EmptyState>;
   }
   if (!settings) return null;
   const set = (patch: Partial<RecordSettings>) =>

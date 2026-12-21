@@ -392,7 +392,7 @@ export function KitView({
   const editingFile = editing ? sliceFiles[editing] : undefined;
   if (!kit || Object.keys(kit).every((k) => k.startsWith("$"))) {
     return (
-      <EmptyState art="screens" title="No kit yet">
+      <EmptyState title="No kit yet">
         The game's colours, text styles, fonts and slices go in a{" "}
         <code className="font-mono">kit</code> folder. Ask the dock to make one.
       </EmptyState>
@@ -664,7 +664,7 @@ export function SliceShelf({
   const items = slices.filter((s) => s.folder === here);
   if (folders.size === 0 && items.length === 0)
     return (
-      <EmptyState compact art="screens" title="No slices yet">
+      <EmptyState compact title="No slices yet">
         A slice is a picture that stretches without warping its corners: panels, buttons, frames.
       </EmptyState>
     );

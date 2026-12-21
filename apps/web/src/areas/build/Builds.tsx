@@ -50,7 +50,7 @@ export function Builds({
 
   if (builds.length === 0 && !running) {
     return (
-      <EmptyState art="spark" title="No builds yet" className="flex-1">
+      <EmptyState title="No builds yet" className="flex-1">
         {ts.readyOk
           ? "Press Build: Daichi runs the game's build, packages it, measures every file and checks the size budget."
           : "Fix what the Ready card says, then press Build."}

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/media/logo.svg" width="64" alt="Daichi"></p>
+<p align="center"><a href="docs/media/logo.png"><img src="docs/media/logo.svg" width="88" alt="Daichi"></a></p>
 
 <h1 align="center">Daichi</h1>
 

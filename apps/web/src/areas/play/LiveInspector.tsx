@@ -182,7 +182,7 @@ export function LiveInspector({
         </>
       ) : (
         <div className="border-b border-line p-3">
-          <EmptyState compact art="compass" title="Pick something in the game">
+          <EmptyState compact title="Pick something in the game">
             Turn on Pick, then click an object to see its live values.
           </EmptyState>
         </div>

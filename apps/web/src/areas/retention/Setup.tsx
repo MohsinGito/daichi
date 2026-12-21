@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useProjectId } from "@/data/project";
 import type { RealSource } from "@/generated/RealSource";
-import { Button, Card, Illustration } from "@/kit";
+import { Button, Card, Mascot } from "@/kit";
 import { RefreshCw, Sparkles } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { pullReal } from "./data";
@@ -45,7 +45,7 @@ export function Setup({
       : "Your game doesn't report how far players get yet.";
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-3 py-12 text-center">
-      <Illustration name="signal" className="mb-1 h-24 w-36 text-line-2" />
+      <Mascot className="mb-1" />
       <h2 className="text-xl font-semibold tracking-[-0.02em]">See where players quit</h2>
       {real.adapter ? (
         <>

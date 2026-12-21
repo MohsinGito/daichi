@@ -1265,7 +1265,7 @@ const JointRows = memo(function JointRows({
                 className={cn(
                   ROW_LABEL,
                   "pl-1",
-                  on ? "bg-[color-mix(in_srgb,var(--accent)_10%,var(--bg))]" : "bg-bg",
+                  on ? "bg-[color-mix(in_srgb,var(--fg)_9%,var(--bg))]" : "bg-bg",
                 )}
                 style={{ width: LABEL }}
               >
@@ -1339,7 +1339,7 @@ const JointRows = memo(function JointRows({
                         ROW_LABEL,
                         "pl-9 text-2xs",
                         on
-                          ? "bg-[color-mix(in_srgb,var(--accent)_10%,var(--bg))] text-fg"
+                          ? "bg-[color-mix(in_srgb,var(--fg)_9%,var(--bg))] text-fg"
                           : "bg-bg text-muted hover:text-fg",
                       )}
                       style={{ width: LABEL }}
@@ -1402,7 +1402,7 @@ function LayerLine({
         onClick={() => onPick(r.id)}
         className={cn(
           ROW_LABEL,
-          on ? "bg-[color-mix(in_srgb,var(--accent)_10%,var(--bg))]" : "bg-bg",
+          on ? "bg-[color-mix(in_srgb,var(--fg)_9%,var(--bg))]" : "bg-bg",
           nested ? "pl-9 text-2xs" : "pl-7 text-xs",
           on ? "text-accent" : nested ? "text-muted hover:text-fg" : "text-fg",
         )}

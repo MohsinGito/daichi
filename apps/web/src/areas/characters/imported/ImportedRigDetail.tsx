@@ -82,7 +82,7 @@ export function ImportedRigDetail({ entry }: { entry: CharacterEntry }) {
 
   if (error) {
     return (
-      <EmptyState art="figure" title="Couldn't read this character" compact>
+      <EmptyState title="Couldn't read this character" compact>
         {error}. Its rig.json, rig.atlas or images/ may have moved; add the demo again from Demos.
       </EmptyState>
     );

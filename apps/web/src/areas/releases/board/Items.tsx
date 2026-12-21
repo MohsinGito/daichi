@@ -832,7 +832,7 @@ function Question({ item, plan }: { item: BoardItem; plan: PlanBoardState }) {
             className={cn(
               "h-6 rounded-full border px-2.5 text-xs transition-colors duration-[var(--dur-fast)]",
               item.answer === a
-                ? "border-iris bg-iris text-white"
+                ? "border-iris bg-iris text-iris-fg"
                 : "border-line-2 bg-surface-2 text-fg hover:border-iris",
             )}
             onClick={() =>

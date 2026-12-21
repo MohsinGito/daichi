@@ -198,7 +198,6 @@ function DocBoard({
   if (id !== MAIN && !focus?.some((i) => there.has(i)))
     return (
       <EmptyState
-        art="compass"
         title="Nothing on the board for this doc yet"
         action={
           <Button

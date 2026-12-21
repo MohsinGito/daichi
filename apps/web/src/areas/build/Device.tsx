@@ -91,14 +91,14 @@ export function DevicePage({
   const device = state?.devices.find((d) => d.id === deviceId);
   if (!deviceId) {
     return (
-      <EmptyState art="compass" title="Pick a device" className="flex-1">
+      <EmptyState title="Pick a device" className="flex-1">
         Choose one under Devices on the left, or press Run: the game opens there with its log.
       </EmptyState>
     );
   }
   if (!device) {
     return (
-      <EmptyState art="compass" title="That device isn't here" className="flex-1">
+      <EmptyState title="That device isn't here" className="flex-1">
         {state?.ready
           ? "Plug it in (USB debugging on), pair it again over Wi-Fi, or pick another device on the left."
           : "Looking for devices…"}

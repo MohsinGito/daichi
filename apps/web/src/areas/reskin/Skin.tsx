@@ -132,7 +132,7 @@ export function IconTile({ icon: Icon, tone = "neutral" }: { icon: IconType; ton
       className={cn(
         "grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)]",
         tone === "accent"
-          ? "bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-accent"
+          ? "bg-selected-2 text-accent"
           : tone === "ok"
             ? "bg-[color-mix(in_srgb,var(--ok)_14%,transparent)] text-ok"
             : tone === "warn"

@@ -35,11 +35,7 @@ export function SectionPage({
 
   if (!run) return <Skeleton lines={6} className="p-8" />;
   if (!section) {
-    return (
-      <EmptyState art="signal" title={`No section ${sectionId}`}>
-        It may have been removed.
-      </EmptyState>
-    );
+    return <EmptyState title={`No section ${sectionId}`}>It may have been removed.</EmptyState>;
   }
   const views = section.views;
   const configList = configs ? run.configs : [];
@@ -87,7 +83,6 @@ export function SectionPage({
       ) : null}
       {nothing ? (
         <EmptyState
-          art="signal"
           title={`${title} isn't set up yet`}
           action={
             setup ? (

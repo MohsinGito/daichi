@@ -193,7 +193,7 @@ export function OthersOverlay({
             const r = ((o.rotate ?? 0) * Math.PI) / 180;
             const tip: Pt = [x + Math.cos(r) * ARROW, y - Math.sin(r) * ARROW];
             return (
-              <g key={`p:${o.name}`} className={on ? "text-accent" : "text-iris"}>
+              <g key={`p:${o.name}`} className={on ? "text-[var(--accent)]" : "text-iris"}>
                 <line
                   x1={x}
                   y1={y}

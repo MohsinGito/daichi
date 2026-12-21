@@ -125,7 +125,7 @@ export default function ReleasesArea() {
           onSelect={select}
         />
       ) : (
-        <EmptyState art="compass" title="No releases yet">
+        <EmptyState title="No releases yet">
           Plan the game: one session turns your docs into releases. Or add one with +.
         </EmptyState>
       )}

@@ -50,7 +50,7 @@ export function MonetizationOverview({
   if (items === 0 && !measured && pages === 0) {
     return (
       <EmptyState
-        art="coin"
+        coin
         title="See how this game makes money"
         action={
           <div className="flex flex-wrap justify-center gap-2">

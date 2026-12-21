@@ -245,7 +245,7 @@ export function SceneTab({ id, onMode }: { id: string; onMode: (mode: CharacterM
   if (anim.sceneError) {
     return (
       <WithBar>
-        <EmptyState art="brush" title="scene.json can't be read">
+        <EmptyState title="scene.json can't be read">
           {anim.sceneError}. Fix the file, or ask the agent to fix it.
         </EmptyState>
       </WithBar>
@@ -255,7 +255,6 @@ export function SceneTab({ id, onMode }: { id: string; onMode: (mode: CharacterM
     return (
       <WithBar>
         <EmptyState
-          art="figure"
           title="No scene yet"
           action={
             <Button variant="iris" icon={Sparkles} onClick={() => void runJob(sceneJob(id, null))}>
@@ -2920,7 +2919,7 @@ function Selection({
         aria-hidden
         viewBox={`0 0 ${natural[0]} ${natural[1]}`}
         preserveAspectRatio="none"
-        className="absolute inset-0 size-full overflow-visible text-accent"
+        className="absolute inset-0 size-full overflow-visible text-[var(--accent)]"
         style={p.flip ? { transform: "scaleX(-1)" } : undefined}
       >
         <filter
