@@ -1,7 +1,8 @@
 //! `mosim ref play` (plan `study-play`): plays a studied game on a phone and films it into the
-//! game's Study folder, a clip per piece. Who plays is Settings · Agent › Play: the agent itself
-//! (it looks and taps with `mosim device`), or Midscene with a model (Direct: this waits while
-//! it plays, and returns when it needs the agent).
+//! game's Study folder, a clip per piece. Who plays is Settings · Agent › Player: the agent itself
+//! (it looks and taps with `mosim device`), another agent in rounds of 10 minutes (this
+//! waits while the round plays and reports when it ends), or Midscene with a model (Direct: this
+//! waits while it plays, and returns when it needs the agent).
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -110,20 +111,34 @@ pub fn cmd_play(project: &Project, args: PlayArgs) -> Result<()> {
     if let Some(m) = args.minutes {
         params["minutes"] = json!(m);
     }
+    if let Ok(by) = std::env::var("MOSIM_SESSION") {
+        params["by"] = json!(by);
+    }
     let s = state_of(daemon_client::call("play.start", &params)?)?
         .ok_or_else(|| anyhow!("the play didn't start"))?;
     let folder = play::dir(&dir);
+    if let Some(session) = &s.player_session {
+        println!(
+            "The player agent plays a round of {} min on {} (session {session}); Mosim films it and \
+             the round ends with it. Watching its notes:",
+            s.minutes, s.device
+        );
+        return watch(&id, &args.game, &dir, seen);
+    }
     if s.way == mosim_engine::settings::PlayWay::Agent {
         println!(
             "Filming {} for {} min (until you stop). You play: look with `mosim device shot {device}`, act \
              with `mosim device tap {device} X Y` (swipe, type). Before each new thing you try: \
              `mosim ref play {} --note \"what you try\"`: each note starts a clip and is a line in {}. \
-             Done: `mosim ref play {} --stop`.",
+             Done: `mosim ref play {} --stop`. If you can start helper agents (subagents), let one \
+             play in rounds of about 10 minutes, keeping {} (how to play this game, for the next \
+             round), and coach it through that notebook, so your own conversation stays light.",
             s.device,
             s.minutes,
             args.game,
             folder.join("notes.md").display(),
             args.game,
+            play::notebook(&dir).display(),
         );
         return Ok(());
     }
@@ -161,6 +176,10 @@ fn watch(id: &str, game: &str, dir: &Path, mut seen: usize) -> Result<()> {
             }
             PlayStage::Done => {
                 println!("done: {}", summary(dir, &s));
+                if let Some(words) = s.why.as_deref().filter(|_| s.player_session.is_some()) {
+                    println!("The player's last words:\n{words}");
+                }
+                round_over(game, dir, &s);
                 return Ok(());
             }
             PlayStage::Stopped => {
@@ -172,6 +191,7 @@ fn watch(id: &str, game: &str, dir: &Path, mut seen: usize) -> Result<()> {
                         .unwrap_or_default(),
                     summary(dir, &s)
                 );
+                round_over(game, dir, &s);
                 return Ok(());
             }
             PlayStage::Playing if Instant::now() >= until => {
@@ -184,4 +204,24 @@ fn watch(id: &str, game: &str, dir: &Path, mut seen: usize) -> Result<()> {
             PlayStage::Playing => std::thread::sleep(Duration::from_secs(3)),
         }
     }
+}
+
+/// After a player agent's round: where its notebook is and how the next round starts.
+fn round_over(game: &str, dir: &Path, s: &PlayState) {
+    if s.player_session.is_none() {
+        return;
+    }
+    println!(
+        "Round over. You coach, the player plays: your part is its notebook (how to play this \
+         game), {}. See how the round went (its notes above, a strip in {} when you need one) and \
+         keep the notebook true about the game: its screens, how things work, how to get stronger. \
+         Facts, not orders: the player decides what to try. When it hit a wall (a fight it keeps \
+         losing, a stage it can't pass), find every way the game gives to get past one, in the \
+         game's own files and the strips, and write them in. A wall isn't \"nothing new\": how a \
+         player gets past it is the game's progress, worth filming. `mosim ref play {game}` starts \
+         the next round (10 min; `--minutes N` for another length). Stop when the game won't let \
+         it go on (out of energy or plays), it's finished, or rounds stop finding anything new.",
+        play::notebook(dir).display(),
+        play::dir(dir).join("strips").display(),
+    );
 }

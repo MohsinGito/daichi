@@ -257,13 +257,13 @@ fn harness_path(h: &dyn Harness, custom: &BTreeMap<String, String>) -> Option<Pa
     which::which(program).ok()
 }
 
-/// The agent CLIs Settings picks (for coding and for art) with a newer version out (blocking:
+/// The agent CLIs Settings picks (for coding, art and playing) with a newer version out (blocking:
 /// runs `--version` and asks npm or Homebrew).
 #[must_use]
 pub fn updates(settings: &Settings) -> Vec<ToolUpdate> {
     let custom = &settings.harness_paths;
     let mut picked: Vec<&'static dyn Harness> = Vec::new();
-    for role in [Role::Coding, Role::Art] {
+    for role in [Role::Coding, Role::Art, Role::Player] {
         let h = harness::for_role(role, settings);
         if !picked.iter().any(|p| p.id() == h.id()) {
             picked.push(h);

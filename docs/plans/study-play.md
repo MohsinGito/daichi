@@ -27,7 +27,7 @@ The lesson: **don't direct the cheap player step by step.** Let it explore, and 
 it's stuck. In free 1 about 25 of the 56 minutes went into loops (a tutorial lock, one dialogue line tapped 43
 times, back and forth between two screens). The "nothing new" check below is aimed at those.
 
-## The choice: Settings · Agent › Play
+## The choice: Settings · Agent › Player
 
 One row on Settings · Agent, under Image, Video and Sound, with two ways:
 
@@ -79,6 +79,39 @@ play. The agent looks with `mosim device shot <device>` (a screenshot; it prints
 and acts with `mosim device tap|swipe|type`. Before each new thing it tries it runs `mosim ref play <game> --note
 "what I try"`: the note is a line in `notes.md` and starts a new clip. It ends with `--stop`, or the time runs out.
 There are no checks: it sees its own mistakes, as everywhere else in Mosim.
+
+## A player agent, in rounds
+
+21 December 2026. With Agent picked, Settings · Agent › Player also says **which agent plays** (any that can
+code: Claude Code, Codex, OMP…; empty is the study agent). A test the same day had Qwen3.8-27B in OMP play
+Sword x Staff for 10 minutes with a screenshot, a tap by words (Midscene aiming, 15 of 17 hit), the game's
+study to look things up in (it read the tutorial scripts to learn how fights start) and its own notebook: it
+never got stuck, and the notebook it wrote was true and tidy. It was slow (about 25 moves in 10 minutes).
+
+- **Same agent as the study agent**: it plays itself, as above; `mosim ref play` also tells it to let a helper
+  agent (a subagent) play in rounds when it can, so its own conversation stays light.
+- **Another agent**: the study agent watches. Each `mosim ref play <game>` is a round of 10 minutes
+  (`ROUND_MINUTES`; `--minutes` for another length): the daemon starts filming and a session of the player agent (job `intake.play`, role
+  `player`, a lean brief from `sections/play-brief.md`, shown under the study agent's session), and the
+  command waits and prints the player's notes. The round ends when the player's session ends its turn, or when
+  its time is up, when the daemon stops it. The command reports, with the player's last words, and the study
+  agent coaches: it keeps the notebook true about the game (facts, not orders: the player decides what to
+  try), and when the player hits a wall it finds in the game's files and the strips every way past one and
+  writes them in. It doesn't take the phone itself: it would keep playing on the expensive model.
+- **The notebook**, `play/game-sense.md`: how to play this game (screens and the ways between them, how
+  popups and tutorials close, what works, where the limits are). Each round reads it first and keeps it, so
+  the next one starts where the last one got to: the game sense lives there, not in the model.
+- **When to stop** is the study agent's call: the game won't let it go on (out of energy or plays), it is
+  finished, or rounds stop finding anything new. Nothing stops it automatically. A wall isn't "nothing
+  new": getting past it is the game's progress, worth filming. The first overnight study (Clash of Critters,
+  11 rounds) stopped at a boss it kept losing: the study agent had written "just press Battle" into the
+  notebook to save time, so the player never changed its team, and Mosim's words ("a light look", "nothing
+  new") read as a reason to stop. The words now say the above, with no check added.
+- **Tap by words**: `mosim device tap <device> "the red X"` asks the Player model's address (the Direct
+  fields, optional with Agent) where the thing is (`play.aim`, `play-aim.mjs`: Midscene's locate), then taps
+  there. `mosim device tap <device> X Y` works as before.
+
+Not tested yet end to end inside Mosim (the test above ran by hand); the first overnight study is that test.
 
 ## The Direct way
 

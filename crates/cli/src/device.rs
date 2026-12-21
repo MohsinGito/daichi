@@ -34,8 +34,14 @@ pub enum DeviceCommand {
         #[arg(long)]
         out: Option<std::path::PathBuf>,
     },
-    /// Taps the screen at x, y (pixels of a shot).
-    Tap { device: String, x: u32, y: u32 },
+    /// Taps the screen at x, y (pixels of a shot), or a thing described in words ("the gold
+    /// chest at the bottom right"), found by the model in Settings · Agent › Player.
+    Tap {
+        device: String,
+        /// `X Y`, or the words.
+        #[arg(required = true, num_args = 1..)]
+        at: Vec<String>,
+    },
     /// Drags from x1, y1 to x2, y2 (pixels of a shot): scrolls, swipes, drags.
     Swipe {
         device: String,
@@ -185,7 +191,28 @@ pub fn cmd_device(args: &ProjectArgs, command: DeviceCommand) -> Result<bool> {
             }
             Ok(true)
         }
-        DeviceCommand::Tap { device, x, y } => touch(&device, &devices::Input::Tap { x, y }),
+        DeviceCommand::Tap { device, at } => {
+            if let [x, y] = at.as_slice()
+                && let (Ok(x), Ok(y)) = (x.parse(), y.parse())
+            {
+                return touch(&device, &devices::Input::Tap { x, y });
+            }
+            let what = at.join(" ");
+            let id = resolve(&device)?.id;
+            let found = daemon_client::call("play.aim", &json!({ "device": id, "what": what }))?;
+            let (x, y) = (
+                found["x"].as_u64().unwrap_or(0),
+                found["y"].as_u64().unwrap_or(0),
+            );
+            println!("found {what:?} at {x}, {y}");
+            touch(
+                &device,
+                &devices::Input::Tap {
+                    x: u32::try_from(x)?,
+                    y: u32::try_from(y)?,
+                },
+            )
+        }
         DeviceCommand::Swipe {
             device,
             x1,

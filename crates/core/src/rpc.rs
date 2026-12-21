@@ -437,6 +437,7 @@ rpc_table! {
     "play.state" => play_state(crate::daemon::play::PlayGameParams) -> Option<mosim_intake::play::PlayState>;
     "play.note" => play_note(crate::daemon::play::PlayNoteParams) -> mosim_intake::play::PlayState;
     "play.stop" => play_stop(crate::daemon::play::PlayGameParams) -> Option<mosim_intake::play::PlayState>;
+    "play.aim" => play_aim(crate::daemon::play::PlayAimParams) -> crate::daemon::play::PlayAim;
     "study.items" => study_items(StudyItemsParams) -> mosim_intake::study::catalog::ItemPage;
     "fetch.ways" => fetch_ways(Empty) -> Vec<mosim_intake::fetch::WayInfo>;
     "fetch.check" => fetch_check(Empty) -> Vec<mosim_intake::fetch::WayInfo>;

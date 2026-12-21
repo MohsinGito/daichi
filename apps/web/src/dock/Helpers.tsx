@@ -8,7 +8,7 @@ import { Button, Dot, Popover, Spinner, type Tone } from "@/kit";
 import { ArrowLeft, ImageIcon, StopIcon } from "@/kit/icons";
 import { previewUrl } from "@/lib/core";
 import { cn, plural } from "@/lib/utils";
-import { type HelperPicture, type HelperState, helperState } from "./spawned";
+import { busyWord, type HelperPicture, type HelperState, helperState } from "./spawned";
 
 const TONE: Record<HelperState, Tone> = {
   drawing: "warn",
@@ -18,8 +18,7 @@ const TONE: Record<HelperState, Tone> = {
   stopped: "neutral",
 };
 
-const WORD: Record<HelperState, string> = {
-  drawing: "Drawing",
+const WORD: Record<Exclude<HelperState, "drawing">, string> = {
   waiting: "Waiting",
   done: "Done",
   failed: "Failed",
@@ -74,22 +73,22 @@ function Thumb({
   );
 }
 
-/** Where a helper is and for how long: `● Drawing · 0:42`. */
+/** Where a helper is and for how long: `● Drawing · 0:42` (a player: `● Playing`). */
 function HelperStatus({ record }: { record: SessionRecord }) {
   const state = helperState(record);
   return (
     <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap tabular-nums">
       <Dot tone={TONE[state]} live={state === "drawing"} />
       <span className={state === "stopped" ? "text-faint" : "text-muted"}>
-        {WORD[state]} · {duration(record)}
+        {state === "drawing" ? busyWord(record) : WORD[state]} · {duration(record)}
       </span>
     </span>
   );
 }
 
 /**
- * The art helpers a session started, as a row of their pictures in the header; the popover lists
- * each one's state, time and cost, and opens its terminal.
+ * The helpers a session started (art helpers, the player agent), as a row of their pictures in the
+ * header; the popover lists each one's state, time and cost, and opens its terminal.
  */
 export function HelpersButton({
   project,
@@ -104,7 +103,7 @@ export function HelpersButton({
 }) {
   const [open, setOpen] = useState(false);
   const agentName = useAgentName();
-  const drawing = helpers.filter((h) => helperState(h) === "drawing").length;
+  const busy = helpers.filter((h) => helperState(h) === "drawing");
   const first = (id: string) => pictures.find((p) => p.helper === id)?.path;
   return (
     <Popover
@@ -115,7 +114,7 @@ export function HelpersButton({
       trigger={
         <button
           type="button"
-          aria-label="Art helpers this agent started"
+          aria-label="Helpers this agent started"
           className={cn(
             "flex h-7 shrink-0 items-center gap-2 rounded-[var(--radius-control)] px-1.5 text-xs text-muted hover:bg-surface-2 hover:text-fg",
             open && "bg-surface-2 text-fg",
@@ -132,8 +131,10 @@ export function HelpersButton({
               />
             ))}
           </span>
-          {drawing ? (
-            <span className="text-warn">{drawing} drawing</span>
+          {busy[0] ? (
+            <span className="text-warn">
+              {busy.length} {busyWord(busy[0]).toLowerCase()}
+            </span>
           ) : (
             plural(helpers.length, "helper")
           )}
@@ -141,7 +142,7 @@ export function HelpersButton({
       }
     >
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-1.5">
-        <span className="text-sm font-semibold text-fg">Art helpers</span>
+        <span className="text-sm font-semibold text-fg">Helpers</span>
         <span className="text-xs text-faint">started by this agent</span>
       </div>
       <div className="grid gap-px px-1 pb-1">

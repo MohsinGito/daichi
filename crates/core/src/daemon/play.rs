@@ -1,9 +1,12 @@
 //! Play (plan `study-play`): a game the user brought, played on a phone and filmed into its
 //! Study folder. One recording (scrcpy) runs for the whole play; each piece is cut out of it as
 //! `media/clips/play-<nn>.mp4`, with a strip of it in `play/strips/` for the agent to watch.
-//! Settings · Agent › Play says who plays: the study agent itself (Agent: it looks and taps with
-//! `mosim device`, and each `mosim ref play --note` starts a piece), or Midscene with a model at
-//! an address (Direct: `play-player.mjs`; when it is stuck the play waits for the agent).
+//! Settings · Agent › Player says who plays: an agent (Agent: it looks and taps with `mosim
+//! device`, and each `mosim ref play --note` starts a piece), or Midscene with a model at an
+//! address (Direct: `play-player.mjs`; when it is stuck the play waits for the agent). With
+//! another agent than the study agent picked as the player, each play is a round of
+//! [`ROUND_MINUTES`] (or the minutes asked for): the player agent's session plays it and the round
+//! ends with that session.
 
 use std::collections::HashMap;
 use std::io::{BufRead as _, BufReader, Write as _};
@@ -16,7 +19,9 @@ use std::time::{Duration, Instant};
 
 use mosim_build::devices::{self, Device, DeviceState};
 use mosim_build::{PlatformId, platform};
-use mosim_engine::settings::{Play, PlayWay};
+use mosim_engine::prompts::brief::BriefRequest;
+use mosim_engine::sessions::harness;
+use mosim_engine::settings::{Play, PlayWay, Settings};
 use mosim_intake::play::{self, PlayStage, PlayState};
 use mosim_intake::{sources, study, tools};
 use mosim_project::Project;
@@ -24,11 +29,18 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::handlers::blocking;
+use super::sessions::SessionSpec;
 use super::{Daemon, RpcResult, rpc_error};
-use crate::api::RpcErrorCode;
+use crate::api::{RpcErrorCode, SessionIdParams};
 
 /// The Direct player, written next to Midscene and run with node there.
 const PLAYER: &str = include_str!("play-player.mjs");
+
+/// Finds a thing described in words on a phone's screen with Midscene (aimed taps).
+const AIM: &str = include_str!("play-aim.mjs");
+
+/// How long a player agent's round is, unless the study agent asks for another length.
+pub const ROUND_MINUTES: u32 = 10;
 
 /// `play.start`: plays a studied game, or lets a stuck Direct play carry on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -39,10 +51,33 @@ pub struct PlayStartParams {
     pub game: String,
     /// The device's id (`android:emulator-5554`).
     pub device: String,
-    /// How long it plays (default 60).
+    /// How long it plays (default 60; a player agent's round, at most 15).
     #[serde(default)]
     #[ts(optional)]
     pub minutes: Option<u32>,
+    /// The agent session that runs the command (`MOSIM_SESSION`): a player agent's session
+    /// shows under it.
+    #[serde(default)]
+    #[ts(optional)]
+    pub by: Option<String>,
+}
+
+/// `play.aim`: where a thing described in words is on a phone's screen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlayAimParams {
+    /// The device's id (`android:emulator-5554`).
+    pub device: String,
+    /// What to find: "the gold chest at the bottom right".
+    pub what: String,
+}
+
+/// Its centre, in pixels of the screen (as `mosim device tap` takes them).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlayAim {
+    pub x: u32,
+    pub y: u32,
 }
 
 /// `play.state`, `play.stop`: one game's play.
@@ -315,7 +350,9 @@ impl Plays {
         }
         let _ = std::fs::remove_dir_all(&run.tmp);
         run.update(|s| {
-            if s.way == PlayWay::Agent {
+            if s.player_session.is_some() {
+                s.player_seconds = run.began.elapsed().as_secs();
+            } else if s.way == PlayWay::Agent {
                 s.agent_seconds = run.began.elapsed().as_secs();
             }
             s.status = status;
@@ -353,7 +390,7 @@ fn player_command(
 ) -> RpcResult<Command> {
     if device.platform != PlatformId::Android {
         return Err(invalid(
-            "Direct play runs on Android phones for now: pick Agent in Settings · Agent › Play",
+            "Direct play runs on Android phones for now: pick Agent in Settings · Agent › Player",
         ));
     }
     if [&pick.address, &pick.model, &pick.family]
@@ -361,27 +398,40 @@ fn player_command(
         .any(|v| v.trim().is_empty())
     {
         return Err(invalid(
-            "Direct play needs its model: set the address, model and kind in Settings · Agent › Play (or pick Agent there)",
+            "Direct play needs its model: set the address, model and kind in Settings · Agent › Player (or pick Agent there)",
         ));
     }
-    let node = tools::locate("node")
-        .ok_or_else(|| invalid("Direct play runs on Node.js: install it from nodejs.org"))?;
-    let midscene = tools::locate("midscene").ok_or_else(|| {
-        invalid(
-            "Direct play needs Midscene (about 200 MB): `mosim doctor --install midscene`, or pick Agent in Settings · Agent › Play",
-        )
-    })?;
-    let script = midscene.join("player.mjs");
-    std::fs::write(&script, PLAYER).map_err(super::internal)?;
+    let mut cmd = midscene(daemon, pick, "player.mjs", PLAYER, &tmp.join("midscene"))?;
     let log =
         std::fs::File::create(play::dir(game_dir).join("player.log")).map_err(super::internal)?;
-    let mut cmd = Command::new(node);
-    cmd.current_dir(&midscene)
-        .arg(&script)
-        .arg(format!("--dir={}", play::dir(game_dir).display()))
+    cmd.arg(format!("--dir={}", play::dir(game_dir).display()))
         .arg(format!("--serial={}", device.handle()))
         .arg(format!("--tmp={}", tmp.join("player").display()))
         .arg(format!("--ffmpeg={}", ffmpeg.display()))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(log);
+    Ok(cmd)
+}
+
+/// Node running `script` (written next to Midscene as `name`) with the model from Settings.
+fn midscene(
+    daemon: &Daemon,
+    pick: &Play,
+    name: &str,
+    script: &str,
+    run_dir: &Path,
+) -> RpcResult<Command> {
+    let node = tools::locate("node")
+        .ok_or_else(|| invalid("Midscene runs on Node.js: install it from nodejs.org"))?;
+    let midscene = tools::locate("midscene").ok_or_else(|| {
+        invalid("Midscene isn't installed (about 200 MB): `mosim doctor --install midscene`")
+    })?;
+    let path = midscene.join(name);
+    std::fs::write(&path, script).map_err(super::internal)?;
+    let mut cmd = Command::new(node);
+    cmd.current_dir(&midscene)
+        .arg(&path)
         .env("MIDSCENE_MODEL_BASE_URL", pick.address.trim())
         .env("MIDSCENE_MODEL_NAME", pick.model.trim())
         .env("MIDSCENE_MODEL_FAMILY", pick.family.trim())
@@ -390,14 +440,44 @@ fn player_command(
             daemon.keys.get("play").unwrap_or_else(|| "none".into()),
         )
         .env("MIDSCENE_MODEL_REASONING_ENABLED", "false")
-        .env("MIDSCENE_RUN_DIR", tmp.join("midscene"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(log);
+        .env("MIDSCENE_RUN_DIR", run_dir);
     if let Some(adb) = mosim_build::platform::android::sdk::adb() {
         cmd.env("MIDSCENE_ADB_PATH", adb);
     }
     Ok(cmd)
+}
+
+/// Another agent than the study agent plays (Settings · Agent › Player), in rounds.
+fn player_rounds(settings: &Settings) -> bool {
+    settings.play.way == PlayWay::Agent && !harness::same_player_agent(settings)
+}
+
+/// What a player agent's round is told: the game, the phone, its notebook and the study.
+fn round_task(game_dir: &Path, state: &PlayState) -> String {
+    let game = game_dir
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let notebook = play::notebook(game_dir);
+    let fresh = std::fs::read_to_string(&notebook).map_or(true, |t| t.trim().is_empty());
+    format!(
+        "Play the game `{game}` on the phone `{device}` for this round ({minutes} min; Mosim ends it).\n\n\
+         - Your notebook: {notebook}{first}\n\
+         - What was tried so far, a line each: {notes}\n\
+         - The game's study (read only): {study}: its `notes.md` or `README.md` says what is where.\n\
+         - Look: `mosim device shot {device}`. Tap: `mosim device tap {device} \"<what it looks like>\"` \
+         or `mosim device tap {device} X Y`.\n\
+         - Before each new thing: `mosim ref play {game} --note \"what you try\"`.",
+        device = state.device,
+        minutes = state.minutes,
+        notebook = notebook.display(),
+        first = if fresh {
+            " (empty: this is the first round; start it)"
+        } else {
+            " (read it first)"
+        },
+        notes = play::dir(game_dir).join("notes.md").display(),
+        study = game_dir.display(),
+    )
 }
 
 /// Starts filming and the player (Direct) or the clock (Agent).
@@ -416,7 +496,11 @@ fn start(daemon: &Arc<Daemon>, game_dir: &Path, params: &PlayStartParams) -> Rpc
     let ffmpeg = tools::locate("ffmpeg").ok_or_else(|| {
         invalid("Play cuts its pieces with ffmpeg: `mosim doctor --install ffmpeg`")
     })?;
-    let minutes = params.minutes.unwrap_or(60).clamp(1, 600);
+    let rounds = player_rounds(&settings);
+    let minutes = params
+        .minutes
+        .unwrap_or(if rounds { ROUND_MINUTES } else { 60 })
+        .clamp(1, 600);
     let tmp = std::env::temp_dir()
         .join("mosim-play")
         .join(mosim_engine::util::ascii_slug(
@@ -552,13 +636,133 @@ impl Daemon {
     ) -> RpcResult<PlayState> {
         let handle = self.project(&params.project)?;
         let daemon = Arc::clone(self);
-        blocking(move || {
-            let dir = game_dir(&handle.project(), &params.game)?;
+        let p = params.clone();
+        let (run, new) = blocking(move || {
+            let dir = game_dir(&handle.project(), &p.game)?;
             if let Some(run) = daemon.plays.get(&dir) {
                 run.resume();
-                return Ok(run.state());
+                return Ok((run, false));
             }
-            Ok(start(&daemon, &dir, &params)?.state())
+            Ok((start(&daemon, &dir, &p)?, true))
+        })
+        .await?;
+        if new && player_rounds(&self.settings()) {
+            self.start_round(&params, &run).await?;
+        }
+        Ok(run.state())
+    }
+
+    /// A player agent's round: its session plays, and the round ends with it (or with the
+    /// clock, which stops it).
+    async fn start_round(
+        self: &Arc<Self>,
+        params: &PlayStartParams,
+        run: &Arc<Run>,
+    ) -> RpcResult<()> {
+        let state = run.state();
+        let spec = SessionSpec {
+            request: BriefRequest {
+                section: "intake".into(),
+                job: "play".into(),
+                task: round_task(&run.game_dir, &state),
+                ..BriefRequest::default()
+            },
+            title: Some(format!("Player · {}", params.game)),
+            spawned_by: params.by.clone(),
+            ..SessionSpec::default()
+        };
+        let record = match self.start_session(&params.project, spec).await {
+            Ok(r) => r,
+            Err(e) => {
+                let (daemon, r, why) = (Arc::clone(self), Arc::clone(run), e.message.clone());
+                blocking(move || {
+                    daemon.plays.finish(&r, PlayStage::Stopped, Some(why));
+                    Ok(())
+                })
+                .await?;
+                return Err(e);
+            }
+        };
+        let id = record.id;
+        run.update(|s| s.player_session = Some(id.clone()));
+        let (daemon, run, project, by) = (
+            Arc::clone(self),
+            Arc::clone(run),
+            params.project.clone(),
+            params.by.clone(),
+        );
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                let playing = daemon.sessions.is_active(&id);
+                if run.ended.load(Ordering::Acquire) {
+                    if playing {
+                        let stop = SessionIdParams { project, id, by };
+                        if let Err(err) = daemon.session_stop(stop).await {
+                            tracing::warn!(?err, "could not stop the player's session");
+                        }
+                    }
+                    return;
+                }
+                if !playing {
+                    // The player's own last words go to the study agent with the round's end.
+                    let d = Arc::clone(&daemon);
+                    let r = Arc::clone(&run);
+                    let _ = blocking(move || {
+                        let words = d
+                            .project(&project)
+                            .map(|h| super::pipeline::last_text(&h.project(), &id))
+                            .unwrap_or_default();
+                        let why = (!words.is_empty()).then_some(words);
+                        d.plays.finish(&r, PlayStage::Done, why);
+                        Ok(())
+                    })
+                    .await;
+                    return;
+                }
+            }
+        });
+        Ok(())
+    }
+
+    /// Where a thing described in words is on a phone's screen (Midscene with the model in
+    /// Settings · Agent › Player), for `mosim device tap <device> "<what>"`.
+    pub(crate) async fn play_aim(self: &Arc<Self>, params: PlayAimParams) -> RpcResult<PlayAim> {
+        let daemon = Arc::clone(self);
+        blocking(move || {
+            let pick = daemon.settings().play;
+            if [&pick.address, &pick.model, &pick.family]
+                .iter()
+                .any(|v| v.trim().is_empty())
+            {
+                return Err(invalid(
+                    "tapping by words needs a model that reads pictures (the Direct one in Settings · Agent › Player: address, model and kind): tap at X Y instead",
+                ));
+            }
+            let device = devices::all()
+                .into_iter()
+                .find(|d| d.id == params.device)
+                .ok_or_else(|| invalid(format!("no device {}", params.device)))?;
+            if device.platform != PlatformId::Android {
+                return Err(invalid("tapping by words works on Android phones for now: tap at X Y"));
+            }
+            let run_dir = std::env::temp_dir().join("mosim-aim");
+            let out = midscene(&daemon, &pick, "aim.mjs", AIM, &run_dir)?
+                .arg(format!("--serial={}", device.handle()))
+                .arg(&params.what)
+                .stdin(Stdio::null())
+                .output()
+                .map_err(|e| invalid(format!("Midscene didn't run: {e}")))?;
+            let said = String::from_utf8_lossy(&out.stdout);
+            let line = said.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("");
+            serde_json::from_str::<PlayAim>(line).map_err(|_| {
+                let why = if line.is_empty() {
+                    String::from_utf8_lossy(&out.stderr).trim().chars().take(300).collect()
+                } else {
+                    line.chars().take(300).collect::<String>()
+                };
+                invalid(format!("couldn't find {:?}: {why}", params.what))
+            })
         })
         .await
     }

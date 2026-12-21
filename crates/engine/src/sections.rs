@@ -298,6 +298,13 @@ pub const DRAW_BRIEF: &str = include_str!(concat!(
     "/../../sections/draw-brief.md"
 ));
 
+/// Block 1 of the player agent's brief (a round of `mosim ref play`): how to play and keep the
+/// game's notebook.
+pub const PLAY_BRIEF: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../sections/play-brief.md"
+));
+
 /// What Mosim shows and what it needs from the agent (scenes, actors, screens, feel, theme,
 /// Scenarios): part of every content job's brief.
 pub const MAKE_BRIEF: &str = include_str!(concat!(
@@ -468,6 +475,13 @@ mod tests {
                 let art = s.manifest.id == "art"
                     && ["generate", "change", "picture"].contains(&name.as_str());
                 assert_eq!(job.agent == Role::Art, art, "{}.{name}", s.manifest.id);
+                let player = s.manifest.id == "intake" && name == "play";
+                assert_eq!(
+                    job.agent == Role::Player,
+                    player,
+                    "{}.{name}",
+                    s.manifest.id
+                );
             }
         }
         assert!(registry.job("ui", "nope").is_err());

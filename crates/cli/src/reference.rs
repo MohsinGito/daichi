@@ -167,7 +167,7 @@ pub enum RefCommand {
     /// you). Again: lets a stuck player carry on, or watches it again.
     Play {
         game: String,
-        /// How long it plays (default 60).
+        /// How long it plays (default 60; a player agent's round, 10).
         #[arg(long)]
         minutes: Option<u32>,
         /// The phone or emulator (default: the only one on).

@@ -48,6 +48,11 @@ pub struct PlayState {
     /// The agent's: all of an Agent play; the stuck times of a Direct one.
     #[ts(type = "number")]
     pub agent_seconds: u64,
+    /// The player agent's session playing this round, when another agent than the study agent
+    /// plays (Settings · Agent › Player).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub player_session: Option<String>,
 }
 
 impl PlayState {
@@ -56,6 +61,12 @@ impl PlayState {
     pub fn live(&self) -> bool {
         matches!(self.status, PlayStage::Playing | PlayStage::NeedsYou)
     }
+}
+
+/// The player agent's notebook, read and kept by each round: `<game>/play/game-sense.md`.
+#[must_use]
+pub fn notebook(game_dir: &Path) -> PathBuf {
+    dir(game_dir).join("game-sense.md")
 }
 
 /// `<game>/play/`.
@@ -108,6 +119,7 @@ mod tests {
             started: 1,
             player_seconds: 420,
             agent_seconds: 50,
+            player_session: Some("s-player".into()),
         };
         write(game.path(), &state).unwrap();
         assert_eq!(read(game.path()), Some(state.clone()));

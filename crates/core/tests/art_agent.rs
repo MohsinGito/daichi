@@ -126,7 +126,7 @@ async fn the_coding_agent_sends_a_request_and_the_art_agent_draws_it() {
     let project_id = summary["id"].as_str().unwrap().to_owned();
 
     // Every job a user can pick runs on the coding agent; the art agent only draws and changes art
-    // (and runs the picture editor's AI tools).
+    // (and runs the picture editor's AI tools), and the player agent only plays a studied game.
     let sections = daemon
         .snapshot(&format!("project/{project_id}/sections"))
         .await
@@ -135,7 +135,14 @@ async fn the_coding_agent_sends_a_request_and_the_art_agent_draws_it() {
         let m = s;
         for (job, spec) in m["jobs"].as_object().into_iter().flatten() {
             let art = m["id"] == "art" && ["generate", "change", "picture"].contains(&job.as_str());
-            let agent = if art { "art" } else { "coding" };
+            let player = m["id"] == "intake" && job == "play";
+            let agent = if art {
+                "art"
+            } else if player {
+                "player"
+            } else {
+                "coding"
+            };
             assert_eq!(spec["agent"], agent, "{}.{job}", m["id"]);
             assert!(spec.get("model").is_none() && spec.get("effort").is_none());
         }

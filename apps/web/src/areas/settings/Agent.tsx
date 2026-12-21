@@ -15,14 +15,28 @@ import { Badge, Button, Card, Dialog, HarnessLogo, Input, Segmented, Select } fr
 import { Trash2 } from "@/kit/icons";
 import { TextCommit, useSettings } from "./common";
 
-const MEDIA: { job: keyof Media; title: string; kinds: string[]; role: Role }[] = [
+const MEDIA: {
+  job: keyof Media;
+  title: string;
+  kinds: string[];
+  role: Role;
+}[] = [
   { job: "image", title: "Image", kinds: ["image"], role: "art" },
   { job: "video", title: "Video", kinds: ["video"], role: "coding" },
-  { job: "sound", title: "Sound", kinds: ["sfx", "music", "voice"], role: "coding" },
+  {
+    job: "sound",
+    title: "Sound",
+    kinds: ["sfx", "music", "voice"],
+    role: "coding",
+  },
 ];
 
 const WAYS: { value: MediaWay; label: string; hint: string }[] = [
-  { value: "agent", label: "Agent", hint: "An agent makes it with its own tools" },
+  {
+    value: "agent",
+    label: "Agent",
+    hint: "An agent makes it with its own tools",
+  },
   {
     value: "direct",
     label: "Direct",
@@ -31,7 +45,11 @@ const WAYS: { value: MediaWay; label: string; hint: string }[] = [
 ];
 
 const PLAY_WAYS: { value: PlayWay; label: string; hint: string }[] = [
-  { value: "agent", label: "Agent", hint: "The study agent plays the game itself" },
+  {
+    value: "agent",
+    label: "Agent",
+    hint: "The agent picked here plays (its model is set in that agent); another than the coding agent plays in 15-minute rounds the study agent watches",
+  },
   {
     value: "direct",
     label: "Direct",
@@ -109,7 +127,10 @@ export function Agent() {
               label={`${title} agent`}
               value={picked.id}
               onChange={onPick}
-              options={harnessList.map((h) => ({ value: h.id, label: h.label }))}
+              options={harnessList.map((h) => ({
+                value: h.id,
+                label: h.label,
+              }))}
               display={
                 <span className="flex items-center gap-2">
                   <HarnessLogo harness={picked.id} size={13} />
@@ -145,6 +166,17 @@ export function Agent() {
       />
     );
   };
+  const setPlay = (patch: Partial<Play>) => void save({ play: { ...settings.play, ...patch } });
+  const playWays = (
+    <Segmented
+      size="sm"
+      label="Player: who plays"
+      value={settings.play.way}
+      onChange={(way) => setPlay(settings.play.family ? { way } : { way, family: PLAY_KINDS[0] })}
+      options={PLAY_WAYS}
+      className="w-full"
+    />
+  );
   return (
     <>
       <Card className="grid divide-y divide-line">
@@ -157,7 +189,9 @@ export function Agent() {
         {MEDIA.map((m) => {
           const pick = settings.media[m.job];
           const set = (patch: Partial<MediaPick>) =>
-            void save({ media: { ...settings.media, [m.job]: { ...pick, ...patch } } });
+            void save({
+              media: { ...settings.media, [m.job]: { ...pick, ...patch } },
+            });
           const ways = (
             <Segmented
               size="sm"
@@ -224,12 +258,23 @@ export function Agent() {
             />
           );
         })}
-        <PlayRow
-          play={settings.play}
-          onChange={(patch) => void save({ play: { ...settings.play, ...patch } })}
-          hasKey={keyOf("play")?.set ?? false}
-          onKey={() => setKeyFor({ key: "play", label: "Play model" })}
-        />
+        {settings.play.way === "agent" ? (
+          agentRow(
+            "Player",
+            list.filter((h) => h.roles.includes("coding")),
+            settings.play.agent || settings.agents.coding,
+            (agent) => setPlay({ agent }),
+            playWays,
+          )
+        ) : (
+          <PlayRow
+            play={settings.play}
+            ways={playWays}
+            onChange={setPlay}
+            hasKey={keyOf("play")?.set ?? false}
+            onKey={() => setKeyFor({ key: "play", label: "Player model" })}
+          />
+        )}
       </Card>
       <div className="flex justify-end pt-2">
         <Button
@@ -251,42 +296,25 @@ export function Agent() {
   );
 }
 
-/** Who plays a game Study films: the study agent, or a model at an address through Midscene. */
+/** Direct play: a model that reads pictures, at an address, plays through Midscene. */
 function PlayRow({
   play,
+  ways,
   onChange,
   hasKey,
   onKey,
 }: {
   play: Play;
+  ways: React.ReactNode;
   onChange: (patch: Partial<Play>) => void;
   hasKey: boolean;
   onKey: () => void;
 }) {
-  const ways = (
-    <Segmented
-      size="sm"
-      label="Play: who plays"
-      value={play.way}
-      onChange={(way) => onChange(play.family ? { way } : { way, family: PLAY_KINDS[0] })}
-      options={PLAY_WAYS}
-      className="w-full"
-    />
-  );
-  if (play.way === "agent") {
-    return (
-      <JobRow
-        title="Play"
-        ways={ways}
-        who={<span className="text-xs text-faint">The study agent plays</span>}
-      />
-    );
-  }
   const kinds =
     PLAY_KINDS.includes(play.family) || !play.family ? PLAY_KINDS : [play.family, ...PLAY_KINDS];
   return (
     <JobRow
-      title="Play"
+      title="Player"
       ways={ways}
       who={
         <TextCommit

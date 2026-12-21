@@ -192,6 +192,8 @@ import type { PictureSaveParams } from "./PictureSaveParams";
 import type { PictureUndoParams } from "./PictureUndoParams";
 import type { Pipeline } from "./Pipeline";
 import type { Plan } from "./Plan";
+import type { PlayAim } from "./PlayAim";
+import type { PlayAimParams } from "./PlayAimParams";
 import type { PlayGameParams } from "./PlayGameParams";
 import type { PlayNoteParams } from "./PlayNoteParams";
 import type { PlayStartParams } from "./PlayStartParams";
@@ -563,6 +565,7 @@ export interface RpcMethods {
   "play.state": { params: PlayGameParams; result: PlayState | null };
   "play.note": { params: PlayNoteParams; result: PlayState };
   "play.stop": { params: PlayGameParams; result: PlayState | null };
+  "play.aim": { params: PlayAimParams; result: PlayAim };
   "study.items": { params: StudyItemsParams; result: ItemPage };
   "fetch.ways": { params: Empty; result: Array<WayInfo> };
   "fetch.check": { params: Empty; result: Array<WayInfo> };

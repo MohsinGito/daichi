@@ -29,4 +29,9 @@ playerSeconds: number,
 /**
  * The agent's: all of an Agent play; the stuck times of a Direct one.
  */
-agentSeconds: number, };
+agentSeconds: number, 
+/**
+ * The player agent's session playing this round, when another agent than the study agent
+ * plays (Settings · Agent › Player).
+ */
+playerSession?: string, };

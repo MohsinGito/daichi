@@ -534,7 +534,12 @@ function Gaps({
 function PlayBar({ project, game, play }: { project: string; game: string; play: PlayState }) {
   const [stopping, setStopping] = useState(false);
   const stuck = play.status === "needs-you";
-  const who = play.way === "agent" ? "The study agent is playing" : "A model is playing";
+  const who =
+    play.way !== "agent"
+      ? "A model is playing"
+      : play.playerSession
+        ? "The player agent is playing a round"
+        : "The study agent is playing";
   return (
     <div
       className={cn(

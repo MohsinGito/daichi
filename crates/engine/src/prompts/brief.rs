@@ -13,7 +13,8 @@ use crate::direction;
 use crate::error::Result;
 use crate::recipes;
 use crate::sections::{
-    AUTHORING_PLUGIN_FIRST_BRIEF, BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, Registry,
+    AUTHORING_PLUGIN_FIRST_BRIEF, BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, PLAY_BRIEF,
+    Registry,
 };
 use crate::sessions::harness::{self, Role};
 use crate::settings::{AuthoringStyle, MediaWay, Settings};
@@ -33,7 +34,7 @@ fn image_instructions(role: Role, settings: &Settings) -> &'static str {
         Role::Art => DRAW_WITH_AGENT,
         Role::Coding if harness::same_art_agent(settings) => DRAW_IN_SESSION,
         Role::Coding if harness::art_ready(settings) => ART_READY,
-        Role::Coding => "",
+        Role::Coding | Role::Player => "",
     }
 }
 
@@ -224,12 +225,17 @@ pub fn compile(cx: &BriefContext<'_>, request: &BriefRequest) -> Result<Brief> {
     })
 }
 
-/// A lean job's brief: the drawing note and the game's name, then the task. The request it
-/// follows carries the style and references, so no Direction, section or attachment list.
+/// A lean job's brief: the drawing (or playing) note and the game's name, then the task. The
+/// request it follows carries the rest, so no Direction, section or attachment list.
 fn lean(cx: &BriefContext<'_>, request: &BriefRequest, agent: Role, skill: String) -> Brief {
+    let note = if agent == Role::Player {
+        PLAY_BRIEF
+    } else {
+        DRAW_BRIEF
+    };
     let system = format!(
         "{}{}\n\n# Game: {}",
-        DRAW_BRIEF.trim(),
+        note.trim(),
         image_instructions(agent, cx.settings),
         cx.project.config.name
     );

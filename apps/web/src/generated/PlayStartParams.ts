@@ -13,6 +13,11 @@ game: string,
  */
 device: string, 
 /**
- * How long it plays (default 60).
+ * How long it plays (default 60; a player agent's round, at most 15).
  */
-minutes?: number, };
+minutes?: number, 
+/**
+ * The agent session that runs the command (`MOSIM_SESSION`): a player agent's session
+ * shows under it.
+ */
+by?: string, };

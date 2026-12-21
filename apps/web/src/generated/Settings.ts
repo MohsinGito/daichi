@@ -18,7 +18,7 @@ agents: Agents,
  */
 media: Media, 
 /**
- * Who plays a game Study films (Settings · Agent › Play).
+ * Who plays a game Study films (Settings · Agent › Player).
  */
 play: Play, budgets: Budgets, 
 /**
