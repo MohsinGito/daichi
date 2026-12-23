@@ -571,6 +571,10 @@ pub struct TaskUnblockParams {
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// The agent session answering for the user (`daichi task answer`); unset is the user.
+    #[ts(optional)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// Ticks a checklist item (task), exit line (release) or gate line (phase `id`).
@@ -610,6 +614,10 @@ pub struct TaskCommentParams {
     pub project: String,
     pub id: String,
     pub text: String,
+    /// The agent session speaking for the user (`daichi task answer`); unset is the user.
+    #[ts(optional)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// The result of accepting a Review task.

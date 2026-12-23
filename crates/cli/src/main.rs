@@ -157,7 +157,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Releases on the roadmap: list them, add a new one.
+    /// Releases on the roadmap: list them, add a new one, run one's tasks and watch them.
     Release {
         #[command(subcommand)]
         command: release::ReleaseCommand,
@@ -165,7 +165,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// Release tasks: list, show, new, tick, move, replay, comment.
+    /// Release tasks: list, show, new, tick, move, comment; run, stop, answer and accept them.
     #[command(alias = "card")]
     Task {
         #[command(subcommand)]

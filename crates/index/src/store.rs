@@ -8,7 +8,7 @@ use rusqlite::{Connection, Transaction, params};
 use crate::facts::{FileEntry, FileFacts};
 
 /// Bump when the schema or what analyzers extract changes; the index then rebuilds itself.
-pub const SCHEMA_VERSION: i32 = 24;
+pub const SCHEMA_VERSION: i32 = 25;
 
 const SCHEMA: &str = "
 CREATE TABLE files (
@@ -43,6 +43,7 @@ CREATE TABLE refs (
 );
 CREATE INDEX refs_to ON refs(to_ref);
 CREATE INDEX refs_path ON refs(from_path);
+CREATE INDEX refs_from ON refs(from_ref);
 CREATE TABLE symbols (
   path TEXT NOT NULL,
   name TEXT NOT NULL,

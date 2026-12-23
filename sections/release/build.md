@@ -17,5 +17,9 @@ recipe:<card>/<id>`), build next to the reference (`daichi show clip:<file>` has
 you build (`"recipe": "feel/run-attack"`, a layer's `"step"`), so Daichi knows what was made from what. Keep the
 recipe's `made` (how it's built) true to what you built.
 
+Other agents may be building other tasks of the release in this same folder (`daichi task list --status building`
+names them). Keep to your task's part, leave their half-done files alone, and read a shared file again right before
+you change it.
+
 The task ends with a short note in everyday words (2–3 lines) on what changed for the game; Daichi puts it in `log.md`.
 

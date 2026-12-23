@@ -15,12 +15,13 @@ import type {
 } from "@daichi/runtime";
 import { getPointer } from "@daichi/runtime";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { rpc } from "@/data/core";
 import {
   topics,
   useContent,
   useOpenProjectId,
+  usePartPush,
   useProcs,
   useProject,
   useProjectId,
@@ -239,14 +240,10 @@ export function orient(d: Device, landscape: boolean): Device {
 /** A content file's JSON through the daemon (in-memory edits included), kept current. */
 export function useContentFile(file: string | null): JsonObject | undefined {
   const project = useProjectId();
-  const edits = useEdits();
   const client = useQueryClient();
   const q = useRpc("content.get", project && file ? { project, file } : null);
   // Every edit (ours, the canvas's, an agent's) bumps the edits topic.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the topic is the trigger
-  useEffect(() => {
-    void client.invalidateQueries({ queryKey: ["content.get"] });
-  }, [client, edits]);
+  usePartPush("edits", () => void client.invalidateQueries({ queryKey: ["content.get"] }));
   return q.data?.value as JsonObject | undefined;
 }
 

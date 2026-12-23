@@ -9,6 +9,7 @@ const PROJECT_ARG = "--daichi-project=";
 const IPC = {
   pickFolder: "daichi:pick-folder",
   reveal: "daichi:reveal",
+  saveDoc: "daichi:save-doc",
   titleBar: "daichi:title-bar",
   menus: "daichi:menus",
   openMenu: "daichi:open-menu",
@@ -43,6 +44,8 @@ const bridge: DaichiBridge = {
   pickFolder: () => ipcRenderer.invoke(IPC.pickFolder) as Promise<string | null>,
   pathForFile: (file: File) => webUtils.getPathForFile(file),
   reveal: (path: string) => ipcRenderer.invoke(IPC.reveal, String(path)) as Promise<void>,
+  saveDoc: (name: string, data: string | Uint8Array) =>
+    ipcRenderer.invoke(IPC.saveDoc, String(name), data) as Promise<string | null>,
   setTitleBar: (color: string, symbolColor: string) =>
     ipcRenderer.invoke(IPC.titleBar, String(color), String(symbolColor)) as Promise<void>,
   menus: () => ipcRenderer.invoke(IPC.menus) as Promise<string[]>,

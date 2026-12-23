@@ -230,7 +230,10 @@ impl ProjectHandle {
         let files = configs::load_all(&project)
             .into_iter()
             .map(|f| match self.edits.current(&content_dir, &f.file) {
-                Ok(json) if f.problem.is_none() => configs::parse(&f.id, &json),
+                Ok(json) if f.problem.is_none() => ConfigFile {
+                    file: f.file,
+                    ..configs::parse(&f.id, &json)
+                },
                 _ => f,
             })
             .collect();

@@ -214,6 +214,8 @@ pub struct Release {
     pub log: Vec<String>,
     /// Spend of its tasks, in US dollars.
     pub cost: f64,
+    /// The most of its tasks still to build that its plan lets run at once ([`dag::rounds`]).
+    pub parallel: u32,
     pub path: String,
     /// The plan board above its tasks (`plan/`): what the user and the agent drew and wrote.
     pub plan: crate::board::Board,
@@ -361,6 +363,7 @@ pub fn parse_release(dir_id: &str, text: &str, path: String) -> Release {
         tasks: Vec::new(),
         log: Vec::new(),
         cost: 0.0,
+        parallel: 0,
         path,
         plan: crate::board::Board::default(),
     }
@@ -411,7 +414,7 @@ pub fn load_release(project: &Project, id: &str) -> Result<Release> {
     Ok(release)
 }
 
-/// Feature progress and cost from the release's tasks.
+/// Feature progress, cost and how many can run at once, from the release's tasks.
 fn fill(release: &mut Release) {
     for f in &mut release.features {
         let mine: Vec<&Task> = release
@@ -435,6 +438,8 @@ fn fill(release: &mut Release) {
         .iter()
         .filter_map(|t| t.cost)
         .fold(0.0, |a, b| a + b);
+    let widest = dag::rounds(&release.tasks).iter().map(Vec::len).max();
+    release.parallel = u32::try_from(widest.unwrap_or(0)).unwrap_or(u32::MAX);
 }
 
 /// Release ids on disk (folders with a `release.md`).

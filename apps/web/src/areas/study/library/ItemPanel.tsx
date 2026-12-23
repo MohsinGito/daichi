@@ -22,6 +22,7 @@ import {
 } from "@/kit";
 import { MaximizeIcon, PlayIcon, XIcon } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
+import { fileDoc, SaveAs } from "@/saveas";
 import { ReferenceThumb } from "../../characters/reference/ReferenceThumb";
 import { ReferenceView } from "../../characters/reference/ReferenceView";
 import { bytes, isClip, isPicture, KINDS, useLightbox } from "../model";
@@ -180,7 +181,14 @@ function Body({ item, game, project }: { item: StudyItem; game: string; project:
         ) : null}
       </dl>
 
-      {item.kind === "doc" && path ? <DocText project={project} path={path} /> : null}
+      {item.kind === "doc" && path ? (
+        <>
+          <span className="justify-self-start">
+            <SaveAs doc={studyDoc(project, path, item.title)} />
+          </span>
+          <DocText project={project} path={path} />
+        </>
+      ) : null}
       {item.kind === "table" ? <TableRows project={project} item={item} /> : null}
 
       {rig ? (
@@ -197,6 +205,13 @@ function Body({ item, game, project }: { item: StudyItem; game: string; project:
       ) : null}
     </div>
   );
+}
+
+/** The doc for Save as: markdown as it is, anything else as the plain lines it shows as. */
+function studyDoc(project: string, path: string, title: string) {
+  const doc = fileDoc(project, path, title);
+  if (path.toLowerCase().endsWith(".md")) return doc;
+  return { ...doc, read: async () => `~~~~~~~~\n${await doc.read()}\n~~~~~~~~` };
 }
 
 /** A doc's text: markdown read as a page, anything else as it is. */

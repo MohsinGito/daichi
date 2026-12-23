@@ -11,6 +11,7 @@ import { Button, EmptyState, Segmented, Skeleton } from "@/kit";
 import { Check, FileText, LayoutGrid, Sparkles } from "@/kit/icons";
 import { cn, plural } from "@/lib/utils";
 import { useSeen } from "@/news";
+import { fileDoc, SaveAs } from "@/saveas";
 import { useApp } from "@/stores/app";
 import { openInDock } from "../game/start/dock";
 import { boardDrawing } from "../game/start/model";
@@ -95,6 +96,7 @@ export function DocView({ id, view }: { id: string; view: "page" | "board" }) {
               {editable ? SAVED[save] : "Written in Reskin"}
             </span>
           ) : null}
+          {doc && project && !onBoard ? <SaveAs doc={fileDoc(project, doc.path, title)} /> : null}
           <Segmented<"page" | "board">
             size="sm"
             label="Show the doc as"

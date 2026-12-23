@@ -61,3 +61,38 @@ fn finds_plans_art_and_content_by_id_and_title() {
     assert_eq!(refs(&index, "zzz"), Vec::<String>::new());
     assert_eq!(refs(&index, "").len(), 6);
 }
+
+#[test]
+fn items_say_which_scenario_shows_them_without_reading_every_ref() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(root, "src/ui/shop.screen.json", r#"{ "see": "shop-open" }"#);
+    write(root, "src/ui/menu.screen.json", "{}");
+    let db = root.join("index.db");
+    let mut index = Index::open_at(root, "daichi", &db).unwrap();
+    index.refresh().unwrap();
+    let see: Vec<_> = index
+        .items(&["ui"])
+        .unwrap()
+        .into_iter()
+        .map(|i| (i.item.id, i.see))
+        .collect();
+    assert_eq!(
+        see,
+        [
+            ("menu".to_owned(), None),
+            ("shop".to_owned(), Some("shop-open".to_owned())),
+        ]
+    );
+
+    // A big game has 100,000s of refs, and this runs for every item each time a file is saved.
+    let plan: String = rusqlite::Connection::open(&db)
+        .unwrap()
+        .query_row(
+            "EXPLAIN QUERY PLAN SELECT id FROM refs WHERE from_ref = 'ui:shop' AND kind = 'scenario'",
+            [],
+            |r| r.get(3),
+        )
+        .unwrap();
+    assert!(plan.contains("refs_from"), "{plan}");
+}

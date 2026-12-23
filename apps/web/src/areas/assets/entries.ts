@@ -5,6 +5,7 @@ import { useRpc } from "@/data/queries";
 import type { Asset } from "@/generated/Asset";
 import type { Usage } from "@/generated/Usage";
 import { fileName } from "@/lib/utils";
+import { usesByFile } from "./uses";
 
 /*
  * What the Assets tab lists: every file the game shows or plays (the index's asset list, outside
@@ -50,8 +51,6 @@ function folderOf(path: string): string {
   return parts.length > 1 ? (parts[parts.length - 2] ?? "") : "Top folder";
 }
 
-const clean = (p: string) => p.replace(/^\.?\/+/, "");
-
 function usesOf(list: Usage[], labels: Map<string, string>): Use[] {
   const seen = new Set<string>();
   const out: Use[] = [];
@@ -78,16 +77,10 @@ export function useEntries(): Entry[] | undefined {
   return useMemo(() => {
     if (!assets.data) return undefined;
     const labels = new Map((content ?? []).map((i) => [i.ref, i.title ?? i.id]));
-    // A content file names a picture as the game loads it: the file whose path ends with it.
     const files = assets.data.filter(
       (a) => !a.path.startsWith(".daichi/") || a.path.startsWith(".daichi/content/"),
     );
-    const byFile = new Map<string, Usage[]>();
-    for (const u of assetRefs.data ?? []) {
-      const id = clean(u.toRef.slice("asset:".length));
-      const file = files.find((a) => a.path === id || a.path.endsWith(`/${id}`));
-      if (file) byFile.set(file.path, [...(byFile.get(file.path) ?? []), u]);
-    }
+    const byFile = usesByFile(files, assetRefs.data ?? []);
     const entries: Entry[] = files.map((a) => ({
       key: a.path,
       kind: a.kind,

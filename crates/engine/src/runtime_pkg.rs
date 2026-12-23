@@ -251,6 +251,28 @@ pub struct DevCommand {
     pub game_config: Option<String>,
 }
 
+/// The `package.json` script a run command starts, and what the command adds to it.
+fn script_of<'a>(project: &Project, words: &[&'a str]) -> Option<(String, Vec<&'a str>)> {
+    let (["npm" | "pnpm" | "yarn" | "bun", "run", script, rest @ ..]
+    | ["pnpm" | "yarn" | "bun", script, rest @ ..]
+    | ["npm", script @ ("start" | "dev"), rest @ ..]) = words
+    else {
+        return None;
+    };
+    let pkg: Value = fsutil::read_json(&project.root().join("package.json")).ok()?;
+    let body = pkg.get("scripts")?.get(*script)?.as_str()?.to_owned();
+    Some((body, rest.strip_prefix(&["--"]).unwrap_or(rest).to_vec()))
+}
+
+/// Whether a run command takes its port from `PORT`, which Daichi sets
+/// (`vite --port ${PORT:-5173}`), itself or in the script it starts.
+#[must_use]
+pub fn takes_port(project: &Project, cmd: &str) -> bool {
+    let reads = |s: &str| ["$PORT", "${PORT", "%PORT%"].iter().any(|p| s.contains(p));
+    let words: Vec<&str> = cmd.split_whitespace().collect();
+    reads(cmd) || script_of(project, &words).is_some_and(|(body, _)| reads(&body))
+}
+
 /// The linked form of a run command, when it starts Vite (`npm run dev` whose script is
 /// `vite --port 5173`, `pnpm dev`, `bun run dev`, `npx vite`, `vite`). Anything else (several
 /// commands, another dev server) runs as written, unlinked.
@@ -264,17 +286,9 @@ pub fn dev_command(project: &Project, cmd: &str, config: &str) -> Option<DevComm
         .find(|b| b.join("vite").exists() || b.join("vite.cmd").exists())?;
     let words: Vec<&str> = cmd.split_whitespace().collect();
     let (body, extra): (String, Vec<&str>) = match words.as_slice() {
-        ["npm" | "pnpm" | "yarn" | "bun", "run", script, rest @ ..]
-        | ["pnpm" | "yarn" | "bun", script, rest @ ..]
-        | ["npm", script @ ("start" | "dev"), rest @ ..] => {
-            let pkg: Value = fsutil::read_json(&root.join("package.json")).ok()?;
-            let body = pkg.get("scripts")?.get(*script)?.as_str()?.to_owned();
-            let rest = rest.strip_prefix(&["--"]).unwrap_or(rest);
-            (body, rest.to_vec())
-        }
         ["npx" | "bunx" | "pnpx", "vite", ..] => (words[1..].join(" "), Vec::new()),
         ["vite", ..] => (cmd.to_owned(), Vec::new()),
-        _ => return None,
+        words => script_of(project, words)?,
     };
     if body.contains(['&', ';', '|', '>', '<', '`', '$']) {
         return None;
@@ -461,5 +475,19 @@ mod tests {
         assert_eq!(cmd("npm run both"), None);
         assert_eq!(cmd("npm start"), None);
         assert_eq!(cmd("python -m http.server"), None);
+    }
+
+    #[test]
+    fn knows_a_command_that_takes_its_port_from_daichi() {
+        let (_dir, project) = project();
+        std::fs::write(
+            project.root().join("package.json"),
+            r#"{ "scripts": { "dev": "vite --port ${PORT:-5173} --strictPort", "fixed": "vite --port 5173" } }"#,
+        )
+        .unwrap();
+        assert!(takes_port(&project, "npm run dev"));
+        assert!(takes_port(&project, "python serve.py $PORT"));
+        assert!(!takes_port(&project, "npm run fixed"));
+        assert!(!takes_port(&project, "python serve.py"));
     }
 }

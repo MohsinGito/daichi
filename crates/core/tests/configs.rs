@@ -83,3 +83,48 @@ async fn configs_topic_presets_and_knobs_for() {
     assert_eq!(reads["reads"], json!(["player.jump.height"]));
     daemon.shutdown();
 }
+
+/// A game that keeps its numbers in its own source: the topic names that very file, so a slider's
+/// change reaches it.
+#[tokio::test]
+async fn a_games_own_tuning_file_keeps_its_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let root = dir.path().join("game");
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    let path = root.join("src/hero.tuning.json");
+    std::fs::write(
+        &path,
+        r#"{ "values": { "run": { "speed": 240 } }, "knobs": { "run.speed": { "name": "Run speed" } } }"#,
+    )
+    .unwrap();
+    let config =
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
+            .unwrap();
+    let daemon = Daemon::new(config);
+    let summary = call(
+        &daemon,
+        "project.init",
+        json!({ "path": root.display().to_string(), "name": "Run" }),
+    )
+    .await
+    .unwrap();
+    let project = summary["id"].as_str().unwrap().to_owned();
+
+    let topic = format!("project/{project}/configs");
+    let state = daemon.snapshot(&topic).await.unwrap();
+    let file = state["files"][0]["file"].as_str().unwrap().to_owned();
+    assert_eq!(file, "/src/hero.tuning.json");
+    call(
+        &daemon,
+        "content.patch",
+        json!({ "project": project, "file": file, "draft": true,
+                "ops": [{ "op": "replace", "path": "/values/run/speed", "value": 300 }] }),
+    )
+    .await
+    .unwrap();
+    let state = daemon.snapshot(&topic).await.unwrap();
+    assert_eq!(state["files"][0]["file"], file.as_str());
+    assert_eq!(state["files"][0]["knobs"][0]["value"], 300);
+    daemon.shutdown();
+}

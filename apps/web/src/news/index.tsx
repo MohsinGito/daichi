@@ -11,7 +11,7 @@ import {
   usePlayables,
   useProject,
   useProjectId,
-  useSessions,
+  useSessionLinks,
   useSkins,
   useStudioEdits,
 } from "@/data/project";
@@ -282,7 +282,7 @@ export function NewsWatch() {
   const projectId = useProjectId();
   const opened = useNewsStore((s) => s.project);
   const working =
-    useSessions()?.some((r) => r.status === "running" || r.status === "checking") ?? false;
+    useSessionLinks()?.some((r) => r.status === "running" || r.status === "checking") ?? false;
   useEffect(() => {
     if (projectId) useNewsStore.getState().open(projectId);
   }, [projectId]);

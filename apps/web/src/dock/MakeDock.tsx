@@ -97,7 +97,8 @@ export function MakeDock() {
   const chat = pinned ?? seen ?? here;
   const pty = ptyOf(chat);
   const current = pty ? undefined : chatSession(chat, sessions, links, fresh);
-  const view = useSession(current?.id);
+  // Its own topic (the whole transcript) only until the list has it: one started a moment ago.
+  const view = useSession(current?.record ? null : current?.id);
   const record = current?.record ?? view?.record;
   const [starting, setStarting] = useState(false);
 

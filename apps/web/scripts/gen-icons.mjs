@@ -1,7 +1,7 @@
 // Turns Daichi's SVGs into React components (run `npm run gen:icons -w @daichi/web`).
 //   src/kit/icons/svg/*.svg        -> src/kit/icons/generated.tsx       (one `<Name>Icon` each)
 //   src/kit/illustrations/*.svg    -> src/kit/illustrations.generated.tsx (ART by name)
-//   src/kit/brand/logo-color.svg   -> LogoMark, the favicon and the README logo
+//   src/kit/brand/logo-color.svg   -> LOGO_PATHS (the mascot), the favicon and the README logo
 // The SVGs are the source of truth: edit or add a file, then re-run. Only <path> elements with
 // the attributes listed in ATTRS are supported.
 import { execFileSync } from "node:child_process";
@@ -69,12 +69,7 @@ for (const i of icons) {
 }
 out += `\n/** Every icon file name, in order (a test keeps this in step with svg/). */\nexport const ICON_FILES = [${icons.map((i) => `"${i.name}"`).join(", ")}] as const;\n`;
 const logoPaths = [...logo.raw.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
-const rimmed = logo.raw.replace(
-  "<path ",
-  '<path stroke="var(--rim)" strokeWidth="54" strokeLinejoin="round" paintOrder="stroke" ',
-);
 out += `\n/** The logo's shapes, back to front: outline, red, orange, amber, visor, eyes, light leaf, dark leaf. */\nexport const LOGO_PATHS = ${JSON.stringify(logoPaths)} as const;\n`;
-out += `\n/** Daichi's sprout mascot (brand/logo-color.svg), with a cream rim on dark. */\nexport function LogoMark({ size = 24 }: { size?: number }) {\n  return (\n    <svg width={size} height={size} viewBox="${logo.viewBox}" fill="none" className="overflow-visible" role="img" aria-label="Daichi">${rimmed}</svg>\n  );\n}\n`;
 writeFileSync(path.join(kit, "icons/generated.tsx"), out);
 
 // Illustrations.

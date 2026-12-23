@@ -1,6 +1,6 @@
+import type { SessionLink } from "@/data/project";
 import type { Feature } from "@/generated/Feature";
 import type { Release } from "@/generated/Release";
-import type { SessionRecord } from "@/generated/SessionRecord";
 import type { Task } from "@/generated/Task";
 import type { TaskStatus } from "@/generated/TaskStatus";
 import type { TraceReport } from "@/generated/TraceReport";
@@ -173,12 +173,12 @@ export function byFeature(
 const LIVE = new Set(["running", "checking"]);
 
 /** The open (running, checking or waiting) session of `section.job` for `item`, newest first. */
-export function openSession(
-  sessions: readonly SessionRecord[],
+export function openSession<S extends SessionLink>(
+  sessions: readonly S[],
   section: string,
   job: string,
   item: string,
-): SessionRecord | undefined {
+): S | undefined {
   return sessions
     .filter(
       (s) =>
@@ -195,7 +195,10 @@ export function openSession(
  * Review and Done never do: opening a finished session's terminal reopens its CLI idle
  * (`waiting`), but nothing was asked.
  */
-export function needsYou(task: Task, sessions: readonly SessionRecord[]): boolean {
+export function needsYou(
+  task: Task,
+  sessions: readonly Pick<SessionLink, "id" | "status">[],
+): boolean {
   if (task.status !== "building") return false;
   if (task.needsYou) return true;
   // Stopped or failed: its CLI may sit open (`waiting`), but nothing was asked; Run goes on.

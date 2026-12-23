@@ -15,10 +15,20 @@ import { useRpc } from "@/data/queries";
 import { runJob } from "@/dock/ask";
 import type { DocEntry } from "@/generated/DocEntry";
 import type { Release } from "@/generated/Release";
-import { AreaBar, Button, Dialog, Input, SearchInput, Segmented, Skeleton } from "@/kit";
+import {
+  AreaBar,
+  Button,
+  ContextMenu,
+  Dialog,
+  Input,
+  SearchInput,
+  Segmented,
+  Skeleton,
+} from "@/kit";
 import { LayoutGrid, Mic, Pencil, Plus, ScrollText, Sparkles } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
 import { NewDot } from "@/news";
+import { fileDoc, saveAsItems } from "@/saveas";
 import { useApp } from "@/stores/app";
 import { BringBar } from "../directions/Top";
 import { matches } from "../game/NavGroups";
@@ -193,7 +203,7 @@ function MainCard({ doc, state }: { doc: DocEntry; state: DocState }) {
   const project = useProjectId();
   const name = useProject()?.config.name;
   const navigate = useApp((s) => s.navigate);
-  return (
+  const card = (
     <button
       type="button"
       {...dragRef(`doc:${doc.id}`, "Main design")}
@@ -225,6 +235,11 @@ function MainCard({ doc, state }: { doc: DocEntry; state: DocState }) {
         <StateChip state={state} />
       </span>
     </button>
+  );
+  return project ? (
+    <ContextMenu items={saveAsItems(fileDoc(project, doc.path, "Main design"))}>{card}</ContextMenu>
+  ) : (
+    card
   );
 }
 
@@ -448,7 +463,7 @@ function DocCard({
   onOpen: (id: string) => void;
 }) {
   const project = useProjectId();
-  return (
+  const card = (
     <button
       type="button"
       // Dragged into an agent chat, the doc goes in as itself.
@@ -483,5 +498,10 @@ function DocCard({
         </span>
       </div>
     </button>
+  );
+  return project ? (
+    <ContextMenu items={saveAsItems(fileDoc(project, doc.path, doc.title))}>{card}</ContextMenu>
+  ) : (
+    card
   );
 }

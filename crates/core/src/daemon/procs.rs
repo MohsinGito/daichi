@@ -255,6 +255,52 @@ fn listeners(port: u16) -> Vec<u32> {
     .unwrap_or_default()
 }
 
+/// Whether `pid` runs in `root` or a folder inside it. When that can't be told: no.
+fn runs_in(pid: u32, root: &std::path::Path) -> bool {
+    #[cfg(target_os = "linux")]
+    let cwd = std::fs::read_link(format!("/proc/{pid}/cwd")).ok();
+    #[cfg(all(unix, not(target_os = "linux")))]
+    let cwd = std::process::Command::new("lsof")
+        .args(["-a", "-p", &pid.to_string(), "-d", "cwd", "-Fn"])
+        .stderr(Stdio::null())
+        .output()
+        .ok()
+        .and_then(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .find_map(|l| l.strip_prefix('n').map(std::path::PathBuf::from))
+        });
+    #[cfg(windows)]
+    let cwd: Option<std::path::PathBuf> = {
+        let _ = pid;
+        None
+    };
+    cwd.is_some_and(|dir| dir.starts_with(root))
+}
+
+/// Stops the processes on `port` that `which` picks, and waits for them to let go of it.
+fn free_port(port: u16, which: impl Fn(u32) -> bool) {
+    let found: Vec<u32> = listeners(port)
+        .into_iter()
+        .filter(|&pid| which(pid))
+        .collect();
+    if found.is_empty() {
+        return;
+    }
+    for pid in found {
+        tracing::info!(
+            pid,
+            port,
+            "stopping a process Daichi didn't start on the port"
+        );
+        kill_one(pid);
+    }
+    let deadline = std::time::Instant::now() + RELEASE;
+    while !port_free(port) && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 /// Stops one process (not its group: a copy started outside Daichi may share a terminal's).
 fn kill_one(pid: u32) {
     #[cfg(unix)]
@@ -608,10 +654,11 @@ impl Daemon {
         key: &(String, String),
         wanted: u16,
         linked: &mut Option<daichi_engine::runtime_pkg::DevCommand>,
+        takes_port: bool,
         released: bool,
     ) -> RpcResult<u16> {
         let taken = self.procs.ports_taken(key);
-        let movable = linked.is_some();
+        let movable = linked.is_some() || takes_port;
         let port =
             tokio::task::spawn_blocking(move || pick_port(wanted, &taken, movable, released))
                 .await
@@ -644,15 +691,23 @@ impl Daemon {
         })?;
         let key = (project.to_owned(), name.to_owned());
         let released = self.procs.stop(project, name);
+        if let Some(port) = run.port {
+            self.end_stray_copy(&key, port, handle.root().clone())
+                .await?;
+        }
         // A plain game (doc 29) gets Daichi's dev link from Daichi's own Vite config; the game's
         // files stay as they are.
         let mut linked = (!runtime.wired)
             .then(|| linked_command(&game, &run.cmd))
             .flatten();
         // Daichi hands out the port: the project's, or the next free one when it is taken and the
-        // command takes Daichi's (a linked Vite does). Others keep theirs (`PORT` is a hint).
+        // command takes Daichi's (a linked Vite does, and one that reads `PORT`). Others keep theirs.
+        let takes_port = daichi_engine::runtime_pkg::takes_port(&game, &run.cmd);
         let port = match run.port {
-            Some(wanted) => Some(self.run_port(&key, wanted, &mut linked, released).await?),
+            Some(wanted) => Some(
+                self.run_port(&key, wanted, &mut linked, takes_port, released)
+                    .await?,
+            ),
             None => None,
         };
         let mut cmd = shell_command(linked.as_ref().map_or(&run.cmd, |l| &l.cmd));
@@ -737,6 +792,27 @@ impl Daemon {
         Ok(Ack { ok: stopped })
     }
 
+    /// A copy of the game in `root` started outside Daichi gives its port to Daichi's own. Another
+    /// program (another project's server) keeps it.
+    async fn end_stray_copy(
+        &self,
+        key: &(String, String),
+        port: u16,
+        root: std::path::PathBuf,
+    ) -> RpcResult<()> {
+        if self.procs.ports_taken(key).contains(&port) {
+            return Ok(());
+        }
+        blocking(move || {
+            if port_open(port) {
+                let root = root.canonicalize().unwrap_or(root);
+                free_port(port, |pid| runs_in(pid, &root));
+            }
+            Ok(())
+        })
+        .await
+    }
+
     pub(crate) async fn proc_restart(self: &Arc<Self>, params: ProcParams) -> RpcResult<Ack> {
         // Starting stops the old process and waits for it to let go of its port.
         self.start_proc(&params.project, &params.name).await?;
@@ -744,7 +820,7 @@ impl Daemon {
     }
 
     /// Stops whatever Daichi didn't start that listens on a run command's port, then starts
-    /// Daichi's own.
+    /// Daichi's own. Only for the user's own "stop the other one": it may be another project's.
     pub(crate) async fn proc_free(self: &Arc<Self>, params: ProcParams) -> RpcResult<Ack> {
         let handle = self.project(&params.project)?;
         let port = handle
@@ -756,18 +832,7 @@ impl Daemon {
         self.procs.stop(&params.project, &params.name);
         if let Some(port) = port {
             blocking(move || {
-                for pid in listeners(port) {
-                    tracing::info!(
-                        pid,
-                        port,
-                        "stopping a process Daichi didn't start on the port"
-                    );
-                    kill_one(pid);
-                }
-                let deadline = std::time::Instant::now() + RELEASE;
-                while !port_free(port) && std::time::Instant::now() < deadline {
-                    std::thread::sleep(Duration::from_millis(100));
-                }
+                free_port(port, |_| true);
                 Ok(())
             })
             .await?;
@@ -780,6 +845,29 @@ impl Daemon {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn only_a_copy_of_the_game_gives_up_its_port() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let (game, other) = (root.join("game"), root.join("game-two"));
+        std::fs::create_dir_all(game.join("client")).unwrap();
+        std::fs::create_dir_all(&other).unwrap();
+        let run = |dir: &std::path::Path| {
+            tokio::process::Command::new("sleep")
+                .arg("30")
+                .current_dir(dir)
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap()
+        };
+        let (own, inside, stranger) = (run(&game), run(&game.join("client")), run(&other));
+        assert!(runs_in(own.id().unwrap(), &game));
+        assert!(runs_in(inside.id().unwrap(), &game));
+        assert!(!runs_in(stranger.id().unwrap(), &game));
+        // One that is gone can't be told: left alone.
+        assert!(!runs_in(u32::MAX - 1, &game));
+    }
 
     #[tokio::test]
     async fn a_new_daemon_stops_servers_the_last_one_left() {

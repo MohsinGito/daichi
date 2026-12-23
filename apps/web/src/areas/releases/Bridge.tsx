@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
-import { useProjectId } from "@/data/project";
+import { type SessionLink, useProjectId } from "@/data/project";
 import type { Board } from "@/generated/Board";
 import type { Release } from "@/generated/Release";
 import type { SessionRecord } from "@/generated/SessionRecord";
@@ -24,7 +24,7 @@ export function Bridge({
 }: {
   release: Release;
   board: Board;
-  sessions: SessionRecord[];
+  sessions: SessionLink[];
   /** The flow's width: the bar centres over the release. */
   width: number;
 }) {
