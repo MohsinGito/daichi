@@ -1,0 +1,1652 @@
+{
+  "files": {
+    "content list": [
+      "actor   boarlet              src/content/actors/boarlet.actor.json  used 1×",
+      "actor   boss-shadow          src/content/actors/boss-shadow.actor.json  used 1×",
+      "actor   coin                 src/content/actors/coin.actor.json  used 2×",
+      "actor   heart-icon           src/content/actors/heart-icon.actor.json  used 1×",
+      "actor   mothqueen            src/content/actors/mothqueen.actor.json  used 2×",
+      "actor   pangolin             src/content/actors/pangolin.actor.json  used 1×",
+      "actor   shockwave            src/content/actors/shockwave.actor.json  used 2×",
+      "feel    boss-rage            src/content/feel/boss-rage.feel.json  used 2×",
+      "feel    boss-slam            src/content/feel/boss-slam.feel.json  used 3×",
+      "feel    coin-pickup          src/content/feel/coin-pickup.feel.json  used 2×",
+      "feel    crit                 src/content/feel/crit.feel.json  used 1×",
+      "feel    dodge                src/content/feel/dodge.feel.json  used 1×",
+      "feel    enemy-defeat         src/content/feel/enemy-defeat.feel.json  used 2×",
+      "feel    hero-defeat          src/content/feel/hero-defeat.feel.json  used 1×",
+      "feel    hero-hurt            src/content/feel/hero-hurt.feel.json  used 1×",
+      "feel    hero-thud            src/content/feel/hero-thud.feel.json  used 1×",
+      "feel    hit                  src/content/feel/hit.feel.json  used 1×",
+      "feel    jump                 src/content/feel/jump.feel.json  used 1×",
+      "feel    land                 src/content/feel/land.feel.json  used 1×",
+      "feel    swing                src/content/feel/swing.feel.json  used 0×",
+      "feel    swing-left           src/content/feel/swing-left.feel.json  used 0×",
+      "feel    wave-clear           src/content/feel/wave-clear.feel.json  used 2×",
+      "screen  hud                  src/content/screens/hud.screen.json  used 2×",
+      "screen  shop                 src/content/screens/shop.screen.json  used 2×",
+      "screen  wave-clear           src/content/screens/wave-clear.screen.json  used 3×"
+    ],
+    "config list": [
+      "# Backdrop (/src/content/tuning/backdrop.tuning.json)",
+      "backdrop.wind = 22 (0–120 px/s) ★ · How fast the clouds drift across the sky. Near clouds go a bit faster than far ones.  → boss-low",
+      "backdrop.windmillSpin = 0.25 (0–1.5 turns/s) ★ · How many turns a second the windmill wheels make.  → boss-low",
+      "# Eclipse Moth Queen (/src/content/tuning/boss.tuning.json)",
+      "boss.hp = 600 (100–3000) ★ · How much damage the Moth Queen takes to defeat.  → boss-full",
+      "boss.slamEveryMs = 4200 (1500–9000 ms) · Time between her ground slams.  → boss-full.slam",
+      "boss.waveSpeed = 520 (200–1200 px/s) · How fast her slam's shockwave rolls along the ground.  → boss-full.slam",
+      "boss.rageAt = 0.35 (0–1) · Health share where she turns angry and speeds up.  → boss-low",
+      "# Critters (/src/content/tuning/enemies.tuning.json) · presets: Easy, Swarm",
+      "enemies.speed = 1.0 (0.4–2.5 ×) ★ · Scales how fast every critter charges.  → wave-3",
+      "enemies.boarlet.hp = 30 (10–150) · Damage a Boarlet takes before it pops.  → wave-3",
+      "enemies.pangolin.hp = 55 (10–200) · Damage a Pangolin takes before it pops.  → wave-3",
+      "enemies.coinValue = 10 (1–100) · How much each dropped coin is worth.  → hits.coin-pickup",
+      "# Cowgirl (/src/content/tuning/hero.tuning.json) · presets: Arcade, Heavy",
+      "hero.run.speed = 360 (180–600 px/s) ★ · How fast she runs across the arena.  → first-wave",
+      "hero.jump.height = 200 (80–400 px) ★ · How high her jump goes.  → first-wave",
+      "hero.jump.gravity = 2400 (1200–4200) · How hard she is pulled back down; higher makes the jump quicker and snappier.  → first-wave",
+      "hero.dodge.distance = 230 (80–420 px) · How far her dodge dash carries her.  → first-wave",
+      "hero.attack.damage = 10 (2–40) · Damage of one pitchfork swing before upgrades.  → hits.hit",
+      "hero.attack.critChance = 0.18 (0–1) · Chance that a swing is a critical hit.  → hits.crit",
+      "hero.maxHearts = 5 (1–10) · Hearts she starts each run with.  → first-wave",
+      "# Shop (/src/content/tuning/shop.tuning.json)",
+      "shop.fork.price = 120 (10–1000) · First price of the damage upgrade.  → shop-1000",
+      "shop.fork.damage = 6 (1–30) · Damage each Sharp Fork level adds.  → shop-1000",
+      "shop.boots.price = 100 (10–1000) · First price of the extra-heart upgrade (also heals her).  → shop-1000",
+      "# Waves (/src/content/tuning/waves.tuning.json)",
+      "waves.size = 4 (1–20) ★ · How many critters the first wave has.  → first-wave",
+      "waves.growth = 2 (0–8) · How many more critters each later wave brings.  → wave-3",
+      "waves.spawnGapMs = 1100 (200–3000 ms) · Time between critters entering the arena.  → wave-3",
+      "waves.bossWave = 4 (1–9) · Which wave the Eclipse Moth Queen arrives on.  → boss-full",
+      "waves.clearBonus = 50 (0–500) · Coins paid for clearing a wave.  → wave-clear"
+    ],
+    "scenario list": [
+      "air-attack  Jump and air attack  link ok · play not checked",
+      "boss-full  Boss fight, full health  link ok · play not checked",
+      "boss-full.slam  Her ground slam  link ok · play not checked",
+      "boss-low  Boss at low health  link ok · play not checked",
+      "first-wave  First wave  link ok · play not checked",
+      "hero-death  Her last heart  link ok · play not checked",
+      "hits  Hits and pops  link ok · play not checked",
+      "hits.coin-pickup  Coins fly to her  link ok · play not checked",
+      "hits.crit  A critical hit  link ok · play not checked",
+      "hits.enemy-defeat  A Boarlet pops  link ok · play not checked",
+      "hits.hit  A normal hit  link ok · play not checked",
+      "shop-1000  Shop with 1,000 coins  link ok · play not checked",
+      "wave-3  Wave 3  link ok · play not checked",
+      "wave-clear  Wave clear  link ok · play not checked"
+    ],
+    "action list": [
+      "give-coins  \"Give coins\"  needs the game  (.daichi/actions/player/give-coins.action.ts)",
+      "  inputs: amount",
+      "clear-wave  \"Clear the wave\"  needs the game  (.daichi/actions/waves/clear-wave.action.ts)",
+      "spawn-boss  \"Spawn boss\"  needs the game  (.daichi/actions/waves/spawn-boss.action.ts)",
+      "  inputs: health"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "warn Refs     82 warnings",
+      "     warn  .daichi/characters/boarlet/body.json leg_hind_far: leg_hind_far folds in \"crouch\" (16% of the mesh turns over): move thigh.bl or soften its weights",
+      "     warn  .daichi/characters/boarlet/body.json leg_front_far: leg_front_far folds in \"crouch\" (7% of the mesh turns over): move shoulder.fl or soften its weights",
+      "     warn  .daichi/characters/boarlet/body.json leg_hind_near: leg_hind_near folds in \"crouch\" (18% of the mesh turns over): move thigh.br or soften its weights",
+      "     warn  .daichi/characters/boarlet/body.json leg_front_far: leg_front_far folds in \"rear\" (7% of the mesh turns over): move shoulder.fl or soften its weights",
+      "     warn  .daichi/characters/boarlet/body.json foot.br: foot.br can't reach its pin (60 px short)",
+      "     warn  .daichi/characters/boarlet/body.json leg_hind_near: leg_hind_near folds in \"stride\" (5% of the mesh turns over): move thigh.br or soften its weights",
+      "     warn  move:boarlet/run foot.br: foot.br changes speed at the loop seam (26 px/frame)",
+      "     warn  .daichi/characters/cowgirl-hero/body.json elbow.l: elbow.l sits outside its piece: drag it onto the joint in the art",
+      "     warn  .daichi/characters/cowgirl-hero/body.json hand.l: hand.l sits outside its piece: drag it onto the joint in the art",
+      "     warn  .daichi/characters/cowgirl-hero/body.json elbow.r: elbow.r sits outside its piece: drag it onto the joint in the art",
+      "     warn  .daichi/characters/cowgirl-hero/body.json knee.r: knee.r sits outside its piece: drag it onto the joint in the art",
+      "     warn  .daichi/characters/cowgirl-hero/body.json foot.l: foot.l can't reach its pin (30 px short)",
+      "     warn  .daichi/characters/cowgirl-hero/body.json foot.r: foot.r can't reach its pin (102 px short)",
+      "     warn  .daichi/characters/cowgirl-hero/body.json thigh_f: thigh_f folds in \"squat\" (11% of the mesh turns over): move thigh.l or soften its weights",
+      "     warn  .daichi/characters/cowgirl-hero/body.json thigh_n: thigh_n folds in \"squat\" (6% of the mesh turns over): move thigh.r or soften its weights",
+      "     warn  .daichi/characters/cowgirl-hero/body.json foot.l: foot.l can't reach its pin (14 px short)",
+      "     warn  .daichi/characters/cowgirl-hero/body.json thigh_n: thigh_n folds in \"kick\" (6% of the mesh turns over): move thigh.r or soften its weights",
+      "     warn  .daichi/characters/cowgirl-hero/body.json hand.r: hand.r out of reach by 42 px",
+      "     warn  .daichi/characters/cowgirl-hero/body.json thigh_f: thigh_f folds in \"jump\" (7% of the mesh turns over): move thigh.l or soften its weights",
+      "     warn  .daichi/characters/cowgirl-hero/body.json hand.r: hand.r out of reach by 62 px",
+      "     warn  .daichi/characters/cowgirl-hero/body.json thigh_n: thigh_n folds in \"swing\" (12% of the mesh turns over): move thigh.r or soften its weights",
+      "     warn  .daichi/characters/pangolin/body.json bnt: bnt can't reach its pin (16 px short)",
+      "     warn  .daichi/characters/pangolin/body.json bft: bft can't reach its pin (15 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fnt: fnt can't reach its pin (20 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fft: fft can't reach its pin (23 px short)",
+      "     warn  .daichi/characters/pangolin/body.json leg_bf: leg_bf folds in \"squash\" (5% of the mesh turns over): move root or soften its weights",
+      "     warn  .daichi/characters/pangolin/body.json bft: bft can't reach its pin (7 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fnt: fnt can't reach its pin (21 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fft: fft can't reach its pin (42 px short)",
+      "     warn  .daichi/characters/pangolin/body.json leg_bf: leg_bf folds in \"tilt\" (5% of the mesh turns over): move root or soften its weights",
+      "     warn  .daichi/characters/pangolin/body.json bnt: bnt can't reach its pin (55 px short)",
+      "     warn  .daichi/characters/pangolin/body.json bft: bft can't reach its pin (57 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fnt: fnt can't reach its pin (55 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fft: fft can't reach its pin (55 px short)",
+      "     warn  .daichi/characters/pangolin/body.json leg_bf: leg_bf folds in \"hop\" (5% of the mesh turns over): move root or soften its weights",
+      "     warn  move:pangolin/attack bnt: pose at 12: bnt can't reach its pin (17 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 12: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 12: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 13: bnt can't reach its pin (13 px short)",
+      "     warn  move:pangolin/attack bft: pose at 13: bft can't reach its pin (5 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 13: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 13: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 14: bnt can't reach its pin (13 px short)",
+      "     warn  move:pangolin/attack bft: pose at 14: bft can't reach its pin (7 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 14: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 14: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 15: bnt can't reach its pin (12 px short)",
+      "     warn  move:pangolin/attack bft: pose at 15: bft can't reach its pin (2 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 15: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 15: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 16: bnt can't reach its pin (11 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 16: fnt can't reach its pin (9 px short)",
+      "     warn  move:pangolin/attack fft: pose at 16: fft can't reach its pin (13 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 17: bnt can't reach its pin (6 px short)",
+      "     warn  move:pangolin/attack bft: pose at 17: bft can't reach its pin (3 px short)",
+      "     warn  move:pangolin/attack bft: pose at 18: bft can't reach its pin (5 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 18: fnt can't reach its pin (8 px short)",
+      "     warn  move:pangolin/attack fft: pose at 18: fft can't reach its pin (11 px short)",
+      "     warn  move:pangolin/attack bft: pose at 19: bft can't reach its pin (4 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 19: fnt can't reach its pin (10 px short)",
+      "     warn  move:pangolin/attack fft: pose at 19: fft can't reach its pin (18 px short)",
+      "     warn  move:pangolin/attack bft: pose at 20: bft can't reach its pin (3 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 20: fnt can't reach its pin (8 px short)",
+      "     warn  move:pangolin/attack fft: pose at 20: fft can't reach its pin (14 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 21: fnt can't reach its pin (5 px short)",
+      "     warn  move:pangolin/attack fft: pose at 21: fft can't reach its pin (9 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 22: fnt can't reach its pin (3 px short)",
+      "     warn  move:pangolin/attack fft: pose at 22: fft can't reach its pin (4 px short)",
+      "     warn  move:pangolin/attack bft: bft is pinned but slides 4 px around frame 19",
+      "     warn  move:pangolin/attack fnt: fnt is pinned but slides 10 px around frame 19",
+      "     warn  move:pangolin/attack fft: fft is pinned but slides 18 px around frame 19",
+      "     warn  move:pangolin/attack: every joint moves on the same frames: add Overlap (feel.overlap) or offsets so the chest leads and the hands follow",
+      "     warn  move:pangolin/hit bnt: pose at 0: bnt can't reach its pin (2 px short)",
+      "     warn  move:pangolin/hit bft: pose at 10: bft can't reach its pin (5 px short)",
+      "     warn  move:pangolin/hit bnt: pose at 12: bnt can't reach its pin (4 px short)",
+      "     warn  move:pangolin/hit bnt: bnt is pinned but slides 4 px around frame 12",
+      "     warn  move:pangolin/hit: every joint moves on the same frames: add Overlap (feel.overlap) or offsets so the chest leads and the hands follow",
+      "     warn  move:pangolin/run fnt: fnt changes speed at the loop seam (7 px/frame)",
+      "     warn  sheet:backgrounds: sprite sheet backgrounds is out of date with its PNGs: run `daichi art pack`",
+      "     warn  sheet:effects: sprite sheet effects is out of date with its PNGs: run `daichi art pack`",
+      "     warn  sheet:props: sprite sheet props is out of date with its PNGs: run `daichi art pack`",
+      "     warn  sheet:ui: sprite sheet ui is out of date with its PNGs: run `daichi art pack`",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with its link": false,
+    "joined": true,
+    "hello": {
+      "engine": "phaser",
+      "version": "4.3.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "layouts": [
+        "hud"
+      ],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "air-attack",
+        "name": "Jump and air attack"
+      },
+      {
+        "id": "boss-full",
+        "name": "Boss fight, full health"
+      },
+      {
+        "id": "boss-full.slam",
+        "name": "Her ground slam"
+      },
+      {
+        "id": "boss-low",
+        "name": "Boss at low health"
+      },
+      {
+        "id": "first-wave",
+        "name": "First wave"
+      },
+      {
+        "id": "hero-death",
+        "name": "Her last heart"
+      },
+      {
+        "id": "hits",
+        "name": "Hits and pops"
+      },
+      {
+        "id": "hits.coin-pickup",
+        "name": "Coins fly to her"
+      },
+      {
+        "id": "hits.crit",
+        "name": "A critical hit"
+      },
+      {
+        "id": "hits.enemy-defeat",
+        "name": "A Boarlet pops"
+      },
+      {
+        "id": "hits.hit",
+        "name": "A normal hit"
+      },
+      {
+        "id": "shop-1000",
+        "name": "Shop with 1,000 coins"
+      },
+      {
+        "id": "wave-3",
+        "name": "Wave 3"
+      },
+      {
+        "id": "wave-clear",
+        "name": "Wave clear"
+      }
+    ],
+    "live numbers": [],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "shop-1000": {
+      "things": [
+        "HUD | group | /src/content/screens/hud.screen.json#/root | 0,0 667x375",
+        "  Hearts | stack | /src/content/screens/hud.screen.json#/root/children/0 | 13,9 198x26",
+        "    Hearts[0] | actor | repeat in /src/content/screens/hud.screen.json | 13,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 13,10 24x24",
+        "    Hearts[1] | actor | repeat in /src/content/screens/hud.screen.json | 36,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 36,10 24x24",
+        "    Hearts[2] | actor | repeat in /src/content/screens/hud.screen.json | 60,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 60,10 24x24",
+        "    Hearts[3] | actor | repeat in /src/content/screens/hud.screen.json | 84,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 84,10 24x24",
+        "    Hearts[4] | actor | repeat in /src/content/screens/hud.screen.json | 108,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 108,10 24x24",
+        "  Coins | slice | /src/content/screens/hud.screen.json#/root/children/1 | 550,10 104x32",
+        "    CoinIcon | sprite | /src/content/screens/hud.screen.json#/root/children/1/children/0 | 568,15 24x24",
+        "    CoinCount | text | /src/content/screens/hud.screen.json#/root/children/1/children/1 | 581,14 63x26",
+        "  Wave | slice | /src/content/screens/hud.screen.json#/root/children/2 | 13,40 99x30",
+        "    WaveLabel | text | /src/content/screens/hud.screen.json#/root/children/2/children/0 | 15,42 94x26",
+        "  BossBar | group | /src/content/screens/hud.screen.json#/root/children/3 | hidden",
+        "    BossName | text | /src/content/screens/hud.screen.json#/root/children/3/children/0 | hidden",
+        "    BarFrame | slice | /src/content/screens/hud.screen.json#/root/children/3/children/1 | hidden",
+        "    BossFill | shape | /src/content/screens/hud.screen.json#/root/children/3/children/2 | hidden",
+        "  Touch | group | /src/content/screens/hud.screen.json#/root/children/4 | hidden",
+        "    Left | shape | /src/content/screens/hud.screen.json#/root/children/4/children/0 | hidden",
+        "      LeftArrow | text | /src/content/screens/hud.screen.json#/root/children/4/children/0/children/0 | hidden",
+        "    Right | shape | /src/content/screens/hud.screen.json#/root/children/4/children/1 | hidden",
+        "      RightArrow | text | /src/content/screens/hud.screen.json#/root/children/4/children/1/children/0 | hidden",
+        "    Attack | shape | /src/content/screens/hud.screen.json#/root/children/4/children/2 | hidden",
+        "      AttackIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/2/children/0 | hidden",
+        "    Jump | shape | /src/content/screens/hud.screen.json#/root/children/4/children/3 | hidden",
+        "      JumpLabel | text | /src/content/screens/hud.screen.json#/root/children/4/children/3/children/0 | hidden",
+        "    Dodge | shape | /src/content/screens/hud.screen.json#/root/children/4/children/4 | hidden",
+        "      DodgeIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/4/children/0 | hidden",
+        "Shop | group | /src/content/screens/shop.screen.json#/root | 0,0 667x375",
+        "  Dim | shape | /src/content/screens/shop.screen.json#/root/children/0 | 0,0 667x375",
+        "  Panel | slice | /src/content/screens/shop.screen.json#/root/children/1 | 136,57 396x271",
+        "    Sign | slice | /src/content/screens/shop.screen.json#/root/children/1/children/0 | 188,36 292x54",
+        "      Title | text | /src/content/screens/shop.screen.json#/root/children/1/children/0/children/0 | 235,45 198x31",
+        "    Wallet | slice | /src/content/screens/shop.screen.json#/root/children/1/children/1 | 276,99 115x31",
+        "      WalletIcon | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/1/children/0 | 293,103 23x23",
+        "      WalletCount | text | /src/content/screens/shop.screen.json#/root/children/1/children/1/children/1 | 306,102 73x25",
+        "    Items | stack | /src/content/screens/shop.screen.json#/root/children/1/children/2 | 162,143 344x130",
+        "      Fork | shape | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0 | 169,143 156x130",
+        "        ForkIcon | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/0 | 176,148 50x50",
+        "        ForkName | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/1 | 230,155 89x18",
+        "        ForkLevel | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/2 | 230,174 89x16",
+        "        ForkInfo | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/3 | 177,204 141x16",
+        "        ForkBuy | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/4 | 185,223 125x43",
+        "          ForkCoin | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/4/children/0 | 207,233 20x20",
+        "          ForkPrice | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/4/children/1 | 221,231 73x23",
+        "        ForkLocked | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/5 | hidden",
+        "          ForkCoinDim | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/5/children/0 | hidden",
+        "          ForkPriceDim | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/5/children/1 | hidden",
+        "      Boots | shape | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1 | 342,143 156x130",
+        "        BootsIcon | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/0 | 349,148 50x50",
+        "        BootsName | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/1 | 403,155 89x18",
+        "        BootsLevel | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/2 | 403,174 89x16",
+        "        BootsInfo | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/3 | 350,204 141x16",
+        "        BootsBuy | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/4 | 357,223 125x43",
+        "          BootsCoin | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/4/children/0 | 380,233 20x20",
+        "          BootsPrice | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/4/children/1 | 394,231 73x23",
+        "        BootsLocked | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5 | hidden",
+        "          BootsCoinDim | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5/children/0 | hidden",
+        "          BootsPriceDim | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5/children/1 | hidden",
+        "    Next | slice | /src/content/screens/shop.screen.json#/root/children/1/children/3 | 250,294 167x50",
+        "      NextLabel | text | /src/content/screens/shop.screen.json#/root/children/1/children/3/children/0 | 266,303 135x26",
+        "Sky | Container | scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
+        "Cloud | Container | scenes/arena.scene.json#/root/children/1 | -45,-2 234x104",
+        "Cloud2 | Container | scenes/arena.scene.json#/root/children/2 | 282,91 122x53",
+        "Cloud3 | Container | scenes/arena.scene.json#/root/children/3 | 488,-7 178x84",
+        "Cloud4 | Container | scenes/arena.scene.json#/root/children/4 | 732,85 159x24",
+        "Cloud5 | Container | scenes/arena.scene.json#/root/children/5 | 1028,35 141x61",
+        "Cloud6 | Container | scenes/arena.scene.json#/root/children/6 | -274,74 141x66",
+        "Barnyard | Container | scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
+        "Barnyard2 | Container | scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
+        "Barnyard3 | Container | scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
+        "Windmill | Container | scenes/arena.scene.json#/root/children/10 | 293,153 69x69",
+        "Windmill2 | Container | scenes/arena.scene.json#/root/children/11 | 677,153 69x69",
+        "Windmill3 | Container | scenes/arena.scene.json#/root/children/12 | 1061,153 69x69",
+        "Fence | Container | scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
+        "Fence2 | Container | scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
+        "Fence3 | Container | scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
+        "Fence4 | Container | scenes/arena.scene.json#/root/children/16 | 779,252 267x55",
+        "Fence5 | Container | scenes/arena.scene.json#/root/children/17 | 1046,252 267x55",
+        "Dirt | Container | scenes/arena.scene.json#/root/children/18 | -646,326 2292x833",
+        "Ground | Container | scenes/arena.scene.json#/root/children/19 | -287,268 533x98",
+        "Ground2 | Container | scenes/arena.scene.json#/root/children/20 | 245,268 533x98",
+        "Ground3 | Container | scenes/arena.scene.json#/root/children/21 | 777,268 533x98",
+        "SpawnLeft | Container | scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
+        "SpawnRight | Container | scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
+        "BossPerch | Container | scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
+        "Hero | Container | scenes/arena.scene.json#/root/children/22 | 301,298 3x3"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Title": {
+          "gives": "Title",
+          "its values": null
+        },
+        "ForkIcon": {
+          "gives": "ForkIcon",
+          "its values": null
+        }
+      }
+    },
+    "first-wave": {
+      "things": [
+        "HUD | group | /src/content/screens/hud.screen.json#/root | 0,0 667x375",
+        "  Hearts | stack | /src/content/screens/hud.screen.json#/root/children/0 | 13,9 198x26",
+        "    Hearts[0] | actor | repeat in /src/content/screens/hud.screen.json | 13,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 13,10 24x24",
+        "    Hearts[1] | actor | repeat in /src/content/screens/hud.screen.json | 36,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 36,10 24x24",
+        "    Hearts[2] | actor | repeat in /src/content/screens/hud.screen.json | 60,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 60,10 24x24",
+        "    Hearts[3] | actor | repeat in /src/content/screens/hud.screen.json | 84,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 84,10 24x24",
+        "    Hearts[4] | actor | repeat in /src/content/screens/hud.screen.json | 108,10 24x24",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 108,10 24x24",
+        "  Coins | slice | /src/content/screens/hud.screen.json#/root/children/1 | 550,10 104x32",
+        "    CoinIcon | sprite | /src/content/screens/hud.screen.json#/root/children/1/children/0 | 568,15 24x24",
+        "    CoinCount | text | /src/content/screens/hud.screen.json#/root/children/1/children/1 | 581,14 63x26",
+        "  Wave | slice | /src/content/screens/hud.screen.json#/root/children/2 | 13,40 99x30",
+        "    WaveLabel | text | /src/content/screens/hud.screen.json#/root/children/2/children/0 | 15,42 94x26",
+        "  BossBar | group | /src/content/screens/hud.screen.json#/root/children/3 | hidden",
+        "    BossName | text | /src/content/screens/hud.screen.json#/root/children/3/children/0 | hidden",
+        "    BarFrame | slice | /src/content/screens/hud.screen.json#/root/children/3/children/1 | hidden",
+        "    BossFill | shape | /src/content/screens/hud.screen.json#/root/children/3/children/2 | hidden",
+        "  Touch | group | /src/content/screens/hud.screen.json#/root/children/4 | hidden",
+        "    Left | shape | /src/content/screens/hud.screen.json#/root/children/4/children/0 | hidden",
+        "      LeftArrow | text | /src/content/screens/hud.screen.json#/root/children/4/children/0/children/0 | hidden",
+        "    Right | shape | /src/content/screens/hud.screen.json#/root/children/4/children/1 | hidden",
+        "      RightArrow | text | /src/content/screens/hud.screen.json#/root/children/4/children/1/children/0 | hidden",
+        "    Attack | shape | /src/content/screens/hud.screen.json#/root/children/4/children/2 | hidden",
+        "      AttackIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/2/children/0 | hidden",
+        "    Jump | shape | /src/content/screens/hud.screen.json#/root/children/4/children/3 | hidden",
+        "      JumpLabel | text | /src/content/screens/hud.screen.json#/root/children/4/children/3/children/0 | hidden",
+        "    Dodge | shape | /src/content/screens/hud.screen.json#/root/children/4/children/4 | hidden",
+        "      DodgeIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/4/children/0 | hidden",
+        "Sky | Container | scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
+        "Cloud | Container | scenes/arena.scene.json#/root/children/1 | -51,-2 234x104",
+        "Cloud2 | Container | scenes/arena.scene.json#/root/children/2 | 278,91 122x53",
+        "Cloud3 | Container | scenes/arena.scene.json#/root/children/3 | 483,-7 178x84",
+        "Cloud4 | Container | scenes/arena.scene.json#/root/children/4 | 727,85 159x24",
+        "Cloud5 | Container | scenes/arena.scene.json#/root/children/5 | 1023,35 141x61",
+        "Cloud6 | Container | scenes/arena.scene.json#/root/children/6 | -279,74 141x66",
+        "Barnyard | Container | scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
+        "Barnyard2 | Container | scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
+        "Barnyard3 | Container | scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
+        "Windmill | Container | scenes/arena.scene.json#/root/children/10 | 283,143 88x88",
+        "Windmill2 | Container | scenes/arena.scene.json#/root/children/11 | 667,143 88x88",
+        "Windmill3 | Container | scenes/arena.scene.json#/root/children/12 | 1051,143 88x88",
+        "Fence | Container | scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
+        "Fence2 | Container | scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
+        "Fence3 | Container | scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
+        "Fence4 | Container | scenes/arena.scene.json#/root/children/16 | 779,252 267x55",
+        "Fence5 | Container | scenes/arena.scene.json#/root/children/17 | 1046,252 267x55",
+        "Dirt | Container | scenes/arena.scene.json#/root/children/18 | -646,326 2292x833",
+        "Ground | Container | scenes/arena.scene.json#/root/children/19 | -287,268 533x98",
+        "Ground2 | Container | scenes/arena.scene.json#/root/children/20 | 245,268 533x98",
+        "Ground3 | Container | scenes/arena.scene.json#/root/children/21 | 777,268 533x98",
+        "SpawnLeft | Container | scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
+        "SpawnRight | Container | scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
+        "BossPerch | Container | scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
+        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 1028,295 50x10",
+        "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | 1028,295 50x10",
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 1052,299 3x3",
+        "Hero | Container | scenes/arena.scene.json#/root/children/22 | 301,298 3x3"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Hero": {
+          "gives": "Hero",
+          "its values": null
+        },
+        "Ground2": {
+          "gives": "Ground2",
+          "its values": null
+        },
+        "WaveLabel": {
+          "gives": "WaveLabel",
+          "its values": null
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "air-attack": {
+      "name": "Jump and air attack",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "air-attack"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 29,
+          "Graphics from code": 1,
+          "group from file": 3,
+          "Image from code": 1,
+          "ParticleEmitter from code": 6,
+          "shape from file": 6,
+          "site from code": 1,
+          "slice from file": 3,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "Text from code": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "boss-full": {
+      "name": "Boss fight, full health",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "boss-full"
+        },
+        "things": {
+          "actor from code": 6,
+          "Container from file": 29,
+          "group from file": 3,
+          "shape from file": 6,
+          "slice from file": 3,
+          "sprite from file": 9,
+          "stack from file": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "boss-full.slam": {
+      "name": "Her ground slam",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "boss-full",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "boss-full.slam"
+        },
+        "things": {
+          "actor from code": 6,
+          "Container from file": 29,
+          "Graphics from code": 3,
+          "group from file": 3,
+          "Image from code": 4,
+          "Image from file": 2,
+          "ParticleEmitter from code": 2,
+          "Rectangle from code": 2,
+          "shape from file": 6,
+          "site from code": 4,
+          "slice from file": 3,
+          "sprite from file": 9,
+          "stack from file": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "boss-low": {
+      "name": "Boss at low health",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "health"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "boss-low"
+        },
+        "things": {
+          "actor from code": 6,
+          "Container from file": 29,
+          "Graphics from code": 1,
+          "group from file": 3,
+          "Image from code": 2,
+          "ParticleEmitter from code": 1,
+          "Rectangle from code": 1,
+          "shape from file": 6,
+          "site from code": 1,
+          "slice from file": 3,
+          "sprite from file": 9,
+          "stack from file": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "first-wave": {
+      "name": "First wave",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "coins"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "first-wave"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 26,
+          "group from file": 3,
+          "shape from file": 6,
+          "slice from file": 3,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "hero-death": {
+      "name": "Her last heart",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "hero-death"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 29,
+          "Graphics from code": 1,
+          "group from file": 3,
+          "Image from code": 1,
+          "ParticleEmitter from code": 2,
+          "Rectangle from code": 1,
+          "shape from file": 6,
+          "site from code": 1,
+          "slice from file": 3,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud",
+          "wave-clear"
+        ]
+      }
+    },
+    "hits": {
+      "name": "Hits and pops",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "hits"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 29,
+          "group from file": 3,
+          "Image from code": 3,
+          "ParticleEmitter from code": 2,
+          "shape from file": 6,
+          "site from code": 2,
+          "slice from file": 3,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "Text from code": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "hits.coin-pickup": {
+      "name": "Coins fly to her",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "hits",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud",
+            "wave-clear"
+          ],
+          "paused": true,
+          "scenario": "hits.coin-pickup"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 26,
+          "Graphics from code": 1,
+          "group from file": 4,
+          "Image from code": 6,
+          "ParticleEmitter from code": 10,
+          "shape from file": 6,
+          "site from code": 3,
+          "slice from file": 5,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "Text from code": 3,
+          "text from file": 9
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud",
+          "shop"
+        ]
+      }
+    },
+    "hits.crit": {
+      "name": "A critical hit",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "hits",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "hits.crit"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 29,
+          "Graphics from code": 1,
+          "group from file": 3,
+          "Image from code": 3,
+          "ParticleEmitter from code": 1,
+          "Rectangle from code": 1,
+          "shape from file": 6,
+          "site from code": 1,
+          "slice from file": 3,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "Text from code": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "hits.enemy-defeat": {
+      "name": "A Boarlet pops",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "hits",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud",
+            "wave-clear"
+          ],
+          "paused": true,
+          "scenario": "hits.enemy-defeat"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 26,
+          "Graphics from code": 1,
+          "group from file": 4,
+          "Image from code": 6,
+          "ParticleEmitter from code": 10,
+          "shape from file": 6,
+          "site from code": 3,
+          "slice from file": 5,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "Text from code": 3,
+          "text from file": 9
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud",
+          "wave-clear"
+        ]
+      }
+    },
+    "hits.hit": {
+      "name": "A normal hit",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "hits",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "hits.hit"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 29,
+          "group from file": 3,
+          "Image from code": 3,
+          "ParticleEmitter from code": 2,
+          "shape from file": 6,
+          "site from code": 2,
+          "slice from file": 3,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "Text from code": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "shop-1000": {
+      "name": "Shop with 1,000 coins",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "coins"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud",
+            "shop"
+          ],
+          "paused": true,
+          "scenario": "shop-1000"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 26,
+          "group from file": 4,
+          "shape from file": 9,
+          "slice from file": 11,
+          "sprite from file": 15,
+          "stack from file": 2,
+          "text from file": 19
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "wave-3": {
+      "name": "Wave 3",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "hearts",
+        "fork"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud"
+          ],
+          "paused": true,
+          "scenario": "wave-3"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 26,
+          "group from file": 3,
+          "shape from file": 6,
+          "slice from file": 3,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "text from file": 6
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud"
+        ]
+      }
+    },
+    "wave-clear": {
+      "name": "Wave clear",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [
+            "hud",
+            "wave-clear"
+          ],
+          "paused": true,
+          "scenario": "wave-clear"
+        },
+        "things": {
+          "actor from code": 5,
+          "Container from file": 26,
+          "Graphics from code": 1,
+          "group from file": 4,
+          "Image from code": 6,
+          "ParticleEmitter from code": 10,
+          "shape from file": 6,
+          "site from code": 3,
+          "slice from file": 5,
+          "sprite from file": 8,
+          "stack from file": 1,
+          "Text from code": 3,
+          "text from file": 9
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": [
+          "hud",
+          "shop"
+        ]
+      }
+    },
+    "with inputs": {
+      "set": {
+        "coins": 77
+      },
+      "the game has": 77
+    },
+    "one that isn't there": {
+      "ok": null
+    }
+  },
+  "actions": {
+    "give-coins": {
+      "name": "Give coins",
+      "with its boxes filled in": "Coins: 2000",
+      "with nothing filled in": "Coins: NaN"
+    },
+    "clear-wave": {
+      "name": "Clear the wave",
+      "answered": "Wave cleared"
+    },
+    "spawn-boss": {
+      "name": "Spawn boss",
+      "with its boxes filled in": "The Moth Queen is here",
+      "with nothing filled in": "The Moth Queen is here"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {
+      "backdrop": [
+        "wind",
+        "windmillSpin"
+      ],
+      "boss": [
+        "hp",
+        "speed",
+        "slamEveryMs",
+        "swipeEveryMs",
+        "waveSpeed",
+        "rageAt",
+        "rageSpeedUp",
+        "coins"
+      ],
+      "enemies": [
+        "speed",
+        "boarlet.speed",
+        "boarlet.hp",
+        "boarlet.coins",
+        "boarlet.pauseMs",
+        "pangolin.speed",
+        "pangolin.hp",
+        "pangolin.coins",
+        "pangolin.reach",
+        "pangolin.swingEveryMs",
+        "coinValue"
+      ],
+      "hero": [
+        "run.speed",
+        "run.accel",
+        "jump.height",
+        "jump.gravity",
+        "dodge.distance",
+        "dodge.safeMs",
+        "dodge.cooldownMs",
+        "attack.damage",
+        "attack.reach",
+        "attack.critChance",
+        "attack.critTimes",
+        "attack.knockback",
+        "maxHearts",
+        "hurtSafeMs"
+      ],
+      "shop": [
+        "fork.price",
+        "fork.priceStep",
+        "fork.damage",
+        "boots.price",
+        "boots.priceStep",
+        "boots.hearts"
+      ],
+      "waves": [
+        "size",
+        "growth",
+        "spawnGapMs",
+        "pangolinFrom",
+        "bossWave",
+        "clearBonus",
+        "shopDelayMs"
+      ]
+    },
+    "knob": {
+      "path": "run.speed",
+      "pointer": "/values/run/speed",
+      "name": "Run speed",
+      "says": "How fast she runs across the arena.",
+      "low": "plodding",
+      "high": "zippy",
+      "min": 180,
+      "max": 600,
+      "step": 10,
+      "unit": "px/s",
+      "view": "slider",
+      "options": [],
+      "key": true,
+      "advanced": false,
+      "see": "first-wave",
+      "apply": "live",
+      "tags": [],
+      "ranged": true,
+      "needsWords": false,
+      "columns": []
+    },
+    "at first": 360,
+    "dragged": {
+      "the game uses": 500,
+      "it said": {
+        "level": "now",
+        "files": [
+          "/src/content/tuning/hero.tuning.json"
+        ]
+      },
+      "on disk": 500,
+      "unsaved": [
+        "/src/content/tuning/hero.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Reset": {
+      "the game uses": 360,
+      "it said": {
+        "level": "now",
+        "files": [
+          "/src/content/tuning/hero.tuning.json"
+        ]
+      },
+      "on disk": 360,
+      "unsaved": [],
+      "same page": true
+    },
+    "dragged again": {
+      "the game uses": 500,
+      "it said": {
+        "level": "now",
+        "files": [
+          "/src/content/tuning/hero.tuning.json"
+        ]
+      },
+      "on disk": 500,
+      "unsaved": [
+        "/src/content/tuning/hero.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Save": {
+      "the game uses": 500,
+      "it said": null,
+      "on disk": 500,
+      "unsaved": [],
+      "same page": true
+    },
+    "after undo": {
+      "the game uses": 360,
+      "it said": {
+        "level": "now",
+        "files": [
+          "/src/content/tuning/hero.tuning.json"
+        ]
+      },
+      "on disk": 360,
+      "unsaved": [],
+      "same page": true
+    },
+    "after redo": {
+      "the game uses": 500,
+      "it said": {
+        "level": "now",
+        "files": [
+          "/src/content/tuning/hero.tuning.json"
+        ]
+      },
+      "on disk": 500,
+      "unsaved": [],
+      "same page": true
+    },
+    "its file changed on disk": {
+      "the game uses": 360,
+      "it said": {
+        "level": "now",
+        "files": [
+          "/src/content/tuning/hero.tuning.json"
+        ]
+      },
+      "on disk": 360,
+      "unsaved": [],
+      "same page": true
+    }
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "error": "couldn't read the canvas"
+    },
+    "Scenario pictures it sent": [
+      "air-attack.live.png",
+      "boss-full.live.png",
+      "boss-full.slam.live.png",
+      "boss-low.live.png",
+      "first-wave.live.png",
+      "hero-death.live.png",
+      "hits.coin-pickup.live.png",
+      "hits.crit.live.png",
+      "hits.enemy-defeat.live.png",
+      "hits.hit.live.png",
+      "hits.live.png",
+      "shop-1000.live.png",
+      "wave-3.live.png",
+      "wave-clear.live.png"
+    ]
+  },
+  "more": {
+    "take": {
+      "scenario": "shop-1000",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "a moment played": {
+      "the take notes": [
+        "scene:arena",
+        "effect:particles:assets/effects/particles/star.png"
+      ],
+      "things more in the picture": 0
+    },
+    "restart-scene": {
+      "starts its time over": true,
+      "in the same page": true
+    },
+    "a click after it": {
+      "selects something": true,
+      "that the list has": true,
+      "objects its line has made": null
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "scene:arena": {
+      "joined": true,
+      "mode": "scene",
+      "things": [
+        "Sky | Container | scenes/arena.scene.json#/root/children/0 | 403,204 22x22",
+        "Cloud | Container | scenes/arena.scene.json#/root/children/1 | 101,169 7x7",
+        "Cloud2 | Container | scenes/arena.scene.json#/root/children/2 | 326,226 4x4",
+        "Cloud3 | Container | scenes/arena.scene.json#/root/children/3 | 518,157 5x5",
+        "Cloud4 | Container | scenes/arena.scene.json#/root/children/4 | 711,208 5x5",
+        "Cloud5 | Container | scenes/arena.scene.json#/root/children/5 | 948,183 4x4",
+        "Cloud6 | Container | scenes/arena.scene.json#/root/children/6 | -125,217 4x4",
+        "Barnyard | Container | scenes/arena.scene.json#/root/children/7 | 188,309 5x5",
+        "Barnyard2 | Container | scenes/arena.scene.json#/root/children/8 | 504,309 5x5",
+        "Barnyard3 | Container | scenes/arena.scene.json#/root/children/9 | 820,309 5x5",
+        "Windmill | Container | scenes/arena.scene.json#/root/children/10 | 312,283 4x4",
+        "Windmill2 | Container | scenes/arena.scene.json#/root/children/11 | 628,283 4x4",
+        "Windmill3 | Container | scenes/arena.scene.json#/root/children/12 | 944,283 4x4",
+        "Fence | Container | scenes/arena.scene.json#/root/children/13 | 136,359 3x3",
+        "Fence2 | Container | scenes/arena.scene.json#/root/children/14 | 355,359 3x3",
+        "Fence3 | Container | scenes/arena.scene.json#/root/children/15 | 575,359 3x3",
+        "Fence4 | Container | scenes/arena.scene.json#/root/children/16 | 794,359 3x3",
+        "Fence5 | Container | scenes/arena.scene.json#/root/children/17 | 1014,359 3x3",
+        "Dirt | Container | scenes/arena.scene.json#/root/children/18 | -487,399 1887x686",
+        "Ground | Container | scenes/arena.scene.json#/root/children/19 | 24,388 7x7",
+        "Ground2 | Container | scenes/arena.scene.json#/root/children/20 | 462,388 7x7",
+        "Ground3 | Container | scenes/arena.scene.json#/root/children/21 | 901,388 7x7",
+        "Hero | Container | scenes/arena.scene.json#/root/children/22 | 292,377 2x2",
+        "SpawnLeft | Container | scenes/arena.scene.json#/root/children/23 | -18,371 14x14",
+        "SpawnRight | Container | scenes/arena.scene.json#/root/children/24 | 917,371 14x14",
+        "BossPerch | Container | scenes/arena.scene.json#/root/children/25 | 643,277 14x14"
+      ],
+      "errors": [],
+      "file": "scenes/arena.scene.json",
+      "at first": "-487,399 1887x686",
+      "clicked": {
+        "selects": "Dirt",
+        "the Inspector shows": {
+          "says": [
+            "Inspector",
+            "This node isn't in its file any more."
+          ]
+        }
+      },
+      "dragged": {
+        "changes": {},
+        "outline": "-439,433 1887x686",
+        "unsaved": [],
+        "label": "Changed outside Daichi"
+      },
+      "after Reset": {
+        "changes": {},
+        "outline": "-439,433 1887x686",
+        "unsaved": []
+      },
+      "dragged again, then Ctrl+Z": {
+        "changes": {},
+        "outline": "-391,464 1887x686",
+        "unsaved": []
+      },
+      "after redo": {
+        "changes": {},
+        "outline": "-391,464 1887x686",
+        "unsaved": []
+      },
+      "after Save, on disk": {},
+      "tools by key": {
+        "e": "rotate",
+        "r": "scale",
+        "t": "rect",
+        "q": "hand",
+        "w": "move"
+      },
+      "dropped": {
+        "adds": [
+          "Coin",
+          "Coin"
+        ],
+        "undo": "Changed outside Daichi",
+        "after Reset": 28
+      }
+    },
+    "actor:boarlet": {
+      "joined": true,
+      "mode": "actor",
+      "things": [
+        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 281,271 41x9",
+        "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | 281,271 41x9",
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 301,274 2x2"
+      ],
+      "errors": []
+    },
+    "actor:mothqueen": {
+      "joined": true,
+      "mode": "actor",
+      "things": [
+        "MothQueen | Container | /src/content/actors/mothqueen.actor.json#/root | 299,272 6x6",
+        "  Body | Container | /src/content/actors/mothqueen.actor.json#/root/children/0 | 299,272 6x6"
+      ],
+      "errors": []
+    },
+    "ui:hud": {
+      "joined": true,
+      "mode": "layout",
+      "things": [
+        "HUD | group | /src/content/screens/hud.screen.json#/root | 27,121 549x309",
+        "  Hearts | stack | /src/content/screens/hud.screen.json#/root/children/0 | 38,128 163x21",
+        "    Hearts[0] | actor | repeat in /src/content/screens/hud.screen.json | 38,129 20x20",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 38,129 20x20",
+        "    Hearts[1] | actor | repeat in /src/content/screens/hud.screen.json | 57,129 20x20",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 57,129 20x20",
+        "    Hearts[2] | actor | repeat in /src/content/screens/hud.screen.json | 77,129 20x20",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 77,129 20x20",
+        "    Hearts[3] | actor | repeat in /src/content/screens/hud.screen.json | 97,129 20x20",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 97,129 20x20",
+        "    Hearts[4] | actor | repeat in /src/content/screens/hud.screen.json | 117,129 20x20",
+        "      Heart | sprite | /src/content/actors/heart-icon.actor.json#/root | 117,129 20x20",
+        "  Coins | slice | /src/content/screens/hud.screen.json#/root/children/1 | 480,129 86x27",
+        "    CoinIcon | sprite | /src/content/screens/hud.screen.json#/root/children/1/children/0 | 495,133 20x20",
+        "    CoinCount | text | /src/content/screens/hud.screen.json#/root/children/1/children/1 | 505,132 51x21",
+        "  Wave | slice | /src/content/screens/hud.screen.json#/root/children/2 | 38,153 81x25",
+        "    WaveLabel | text | /src/content/screens/hud.screen.json#/root/children/2/children/0 | 40,155 77x21",
+        "  BossBar | group | /src/content/screens/hud.screen.json#/root/children/3 | hidden",
+        "    BossName | text | /src/content/screens/hud.screen.json#/root/children/3/children/0 | hidden",
+        "    BarFrame | slice | /src/content/screens/hud.screen.json#/root/children/3/children/1 | hidden",
+        "    BossFill | shape | /src/content/screens/hud.screen.json#/root/children/3/children/2 | hidden",
+        "  Touch | group | /src/content/screens/hud.screen.json#/root/children/4 | hidden",
+        "    Left | shape | /src/content/screens/hud.screen.json#/root/children/4/children/0 | hidden",
+        "      LeftArrow | text | /src/content/screens/hud.screen.json#/root/children/4/children/0/children/0 | hidden",
+        "    Right | shape | /src/content/screens/hud.screen.json#/root/children/4/children/1 | hidden",
+        "      RightArrow | text | /src/content/screens/hud.screen.json#/root/children/4/children/1/children/0 | hidden",
+        "    Attack | shape | /src/content/screens/hud.screen.json#/root/children/4/children/2 | hidden",
+        "      AttackIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/2/children/0 | hidden",
+        "    Jump | shape | /src/content/screens/hud.screen.json#/root/children/4/children/3 | hidden",
+        "      JumpLabel | text | /src/content/screens/hud.screen.json#/root/children/4/children/3/children/0 | hidden",
+        "    Dodge | shape | /src/content/screens/hud.screen.json#/root/children/4/children/4 | hidden",
+        "      DodgeIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/4/children/0 | hidden"
+      ],
+      "errors": [],
+      "file": "/src/content/screens/hud.screen.json",
+      "at first": "40,155 77x21",
+      "clicked": {
+        "selects": "WaveLabel",
+        "the Inspector shows": {
+          "boxes": [
+            "Name: WaveLabel",
+            "Pos X: 0",
+            "Pos Y: 0",
+            "Width: 180",
+            "Height: 50",
+            "X: 0.5",
+            "Y: 0.5",
+            "Keep inside the safe area: false",
+            "Style: ",
+            "Text: @wave",
+            "Fit: ",
+            "Overflow: ",
+            "Bind: ",
+            "Visible: ",
+            "Moment: "
+          ],
+          "locked": []
+        }
+      },
+      "dragged": {
+        "changes": {
+          "/root/children/2/children/0/rect/offset": [
+            null,
+            [
+              112,
+              72
+            ]
+          ]
+        },
+        "outline": "88,186 77x21",
+        "unsaved": [
+          "/src/content/screens/hud.screen.json"
+        ],
+        "label": "Edit in canvas"
+      },
+      "after Reset": {
+        "changes": {},
+        "outline": "40,155 77x21",
+        "unsaved": []
+      },
+      "dragged again, then Ctrl+Z": {
+        "changes": {},
+        "outline": "40,155 77x21",
+        "unsaved": []
+      },
+      "after redo": {
+        "changes": {
+          "/root/children/2/children/0/rect/offset": [
+            null,
+            [
+              112,
+              72
+            ]
+          ]
+        },
+        "outline": "88,186 77x21",
+        "unsaved": []
+      },
+      "after Save, on disk": {
+        "/root/children/2/children/0/rect/offset": [
+          null,
+          [
+            112,
+            72
+          ]
+        ]
+      },
+      "tools by key": {
+        "e": "rotate",
+        "r": "scale",
+        "t": "rect",
+        "q": "hand",
+        "w": "move"
+      }
+    },
+    "ui:shop": {
+      "joined": true,
+      "mode": "layout",
+      "things": [
+        "Shop | group | /src/content/screens/shop.screen.json#/root | 27,121 549x309",
+        "  Dim | shape | /src/content/screens/shop.screen.json#/root/children/0 | 27,121 549x309",
+        "  Panel | slice | /src/content/screens/shop.screen.json#/root/children/1 | 139,168 326x223",
+        "    Sign | slice | /src/content/screens/shop.screen.json#/root/children/1/children/0 | 182,151 240x45",
+        "      Title | text | /src/content/screens/shop.screen.json#/root/children/1/children/0/children/0 | 221,157 163x26",
+        "    Wallet | slice | /src/content/screens/shop.screen.json#/root/children/1/children/1 | 255,202 94x26",
+        "      WalletIcon | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/1/children/0 | 269,206 19x19",
+        "      WalletCount | text | /src/content/screens/shop.screen.json#/root/children/1/children/1/children/1 | 280,205 60x21",
+        "    Items | stack | /src/content/screens/shop.screen.json#/root/children/1/children/2 | 160,239 283x107",
+        "      Fork | shape | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0 | 166,239 129x107",
+        "        ForkIcon | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/0 | 172,243 41x41",
+        "        ForkName | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/1 | 217,248 73x15",
+        "        ForkLevel | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/2 | 217,264 73x13",
+        "        ForkInfo | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/3 | 173,288 116x13",
+        "        ForkBuy | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/4 | 179,305 103x35",
+        "          ForkCoin | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/4/children/0 | 198,312 16x16",
+        "          ForkPrice | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/4/children/1 | 209,311 60x19",
+        "        ForkLocked | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/5 | hidden",
+        "          ForkCoinDim | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/5/children/0 | hidden",
+        "          ForkPriceDim | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/0/children/5/children/1 | hidden",
+        "      Boots | shape | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1 | 309,239 129x107",
+        "        BootsIcon | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/0 | 315,243 41x41",
+        "        BootsName | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/1 | 359,248 73x15",
+        "        BootsLevel | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/2 | 359,264 73x13",
+        "        BootsInfo | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/3 | 315,288 116x13",
+        "        BootsBuy | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/4 | 322,305 103x35",
+        "          BootsCoin | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/4/children/0 | 341,312 16x16",
+        "          BootsPrice | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/4/children/1 | 352,311 60x19",
+        "        BootsLocked | slice | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5 | hidden",
+        "          BootsCoinDim | sprite | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5/children/0 | hidden",
+        "          BootsPriceDim | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5/children/1 | hidden",
+        "    Next | slice | /src/content/screens/shop.screen.json#/root/children/1/children/3 | 233,362 137x41",
+        "      NextLabel | text | /src/content/screens/shop.screen.json#/root/children/1/children/3/children/0 | 246,370 112x21"
+      ],
+      "errors": [],
+      "file": "/src/content/screens/shop.screen.json",
+      "at first": "221,157 163x26",
+      "clicked": {
+        "selects": "Title",
+        "the Inspector shows": {
+          "boxes": [
+            "Name: Title",
+            "Pos X: 0",
+            "Pos Y: -6",
+            "Width: 380",
+            "Height: 60",
+            "X: 0.5",
+            "Y: 0.5",
+            "Keep inside the safe area: false",
+            "Style: ",
+            "Text: General Store",
+            "Fit: ",
+            "Overflow: ",
+            "Bind: ",
+            "Visible: ",
+            "Moment: "
+          ],
+          "locked": []
+        }
+      },
+      "dragged": {
+        "changes": {
+          "/root/children/1/children/0/children/0/rect/anchor": [
+            "center",
+            [
+              0.7,
+              1,
+              0.7,
+              1
+            ]
+          ],
+          "/root/children/1/children/0/children/0/rect/offset/0": [
+            0,
+            -36
+          ],
+          "/root/children/1/children/0/children/0/rect/offset/1": [
+            -6,
+            -28
+          ]
+        },
+        "outline": "221,158 163x26",
+        "unsaved": [
+          "/src/content/screens/shop.screen.json"
+        ],
+        "label": "Edit in canvas"
+      },
+      "after Reset": {
+        "changes": {},
+        "outline": "221,158 163x26",
+        "unsaved": []
+      },
+      "dragged again, then Ctrl+Z": {
+        "changes": {},
+        "outline": "221,158 163x26",
+        "unsaved": []
+      },
+      "after redo": {
+        "changes": {
+          "/root/children/1/children/0/children/0/rect/anchor": [
+            "center",
+            [
+              0.7,
+              1,
+              0.7,
+              1
+            ]
+          ],
+          "/root/children/1/children/0/children/0/rect/offset/0": [
+            0,
+            -36
+          ],
+          "/root/children/1/children/0/children/0/rect/offset/1": [
+            -6,
+            -28
+          ]
+        },
+        "outline": "221,158 163x26",
+        "unsaved": []
+      },
+      "after Save, on disk": {
+        "/root/children/1/children/0/children/0/rect/anchor": [
+          "center",
+          [
+            0.7,
+            1,
+            0.7,
+            1
+          ]
+        ],
+        "/root/children/1/children/0/children/0/rect/offset/0": [
+          0,
+          -36
+        ],
+        "/root/children/1/children/0/children/0/rect/offset/1": [
+          -6,
+          -28
+        ]
+      },
+      "tools by key": {
+        "e": "rotate",
+        "r": "scale",
+        "t": "rect",
+        "q": "hand",
+        "w": "move"
+      },
+      "state rich changes": [
+        "      Title | text | /src/content/screens/shop.screen.json#/root/children/1/children/0/children/0 | 221,158 163x26"
+      ]
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-arena",
+    "scene-actor",
+    "scene-screen",
+    "scene-scenario"
+  ],
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": true
+  }
+}

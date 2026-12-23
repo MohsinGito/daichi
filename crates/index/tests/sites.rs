@@ -107,3 +107,83 @@ fn a_drag_rewrites_only_the_literals_and_undoes_exactly() {
     assert!(coin.text.contains("const COIN_Y = 0x12c;"));
     assert_eq!(coin.refused.len(), 1);
 }
+
+/// Every way Phaser code makes an object, and what a drag to 7 and a new scale write there.
+#[test]
+fn each_way_to_make_an_object_can_be_edited() {
+    let mut p = props();
+    p.insert(
+        "x".into(),
+        code(json!({ "ctorArg": 0, "config": "x",
+            "setters": [{ "name": "setPosition", "arg": 0 }], "assign": "x" })),
+    );
+    let change = |prop: &str, value: Value| Change {
+        prop: prop.into(),
+        code: p[prop].clone(),
+        value,
+    };
+    let edited = |line: &str, prop: &str| {
+        let src = format!("function create() {{\n  {line}\n}}\n");
+        let site = sites::scan(Lang::TypeScript, &src).remove(0);
+        let to = [change(prop, json!(7))];
+        let out = sites::edit(Lang::TypeScript, &src, site.line, site.col, &to).unwrap();
+        assert_eq!(out.written, vec![prop], "{line}");
+        out.text.lines().nth(1).unwrap().trim().to_owned()
+    };
+    for (line, x, scaled) in [
+        (
+            r#"this.add.image(1, 2, "a");"#,
+            r#"this.add.image(7, 2, "a");"#,
+            r#"this.add.image(1, 2, "a").setScale(7);"#,
+        ),
+        (
+            r#"const hero = this.physics.add.sprite(1, 2, "a").setScale(3);"#,
+            r#"const hero = this.physics.add.sprite(7, 2, "a").setScale(3);"#,
+            r#"const hero = this.physics.add.sprite(1, 2, "a").setScale(7);"#,
+        ),
+        (
+            r#"this.make.image({ x: 1, y: 2, key: "a" });"#,
+            r#"this.make.image({ x: 7, y: 2, key: "a" });"#,
+            r#"this.make.image({ x: 1, y: 2, key: "a" }).setScale(7);"#,
+        ),
+        (
+            "const sun = new Phaser.GameObjects.Star(this, 1, 2, 5);",
+            "const sun = new Phaser.GameObjects.Star(this, 7, 2, 5);",
+            "const sun = new Phaser.GameObjects.Star(this, 1, 2, 5).setScale(7);",
+        ),
+        (
+            r#"this.add.existing(new Image(this, 1, 2, "a"));"#,
+            r#"this.add.existing(new Image(this, 7, 2, "a"));"#,
+            r#"this.add.existing(new Image(this, 1, 2, "a").setScale(7));"#,
+        ),
+    ] {
+        assert_eq!(edited(line, "x"), x);
+        assert_eq!(edited(line, "scaleX"), scaled);
+    }
+}
+
+/// "Make it a number" and "Make it a config" on a value the code works out.
+#[test]
+fn a_worked_out_value_becomes_a_number_or_a_config() {
+    let src = "import { content } from \"./content-loader\";\nfunction create(w: number) {\n  this.add.image(w / 2, 2, \"a\");\n}\n";
+    let site = sites::scan(Lang::TypeScript, src).remove(0);
+    let x = &props()["x"];
+    let kind = sites::Kind::Object;
+    let line = |to: &sites::Rewrite| {
+        let out = sites::rewrite(Lang::TypeScript, src, site.line, site.col, x, to, kind).unwrap();
+        assert_eq!(out.was, "w / 2");
+        out.text.lines().nth(2).unwrap().trim().to_owned()
+    };
+    assert_eq!(
+        line(&sites::Rewrite::Number(json!(320))),
+        r#"this.add.image(320, 2, "a");"#
+    );
+    assert_eq!(
+        line(&sites::Rewrite::Config {
+            id: "level".into(),
+            path: vec!["hero".into(), "x".into()],
+            loader: Some("./content-loader".into()),
+        }),
+        r#"this.add.image(content.config("level").hero.x, 2, "a");"#
+    );
+}

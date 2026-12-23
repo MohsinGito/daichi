@@ -1,0 +1,144 @@
+/** The real app in a browser window, with a game in its Play tab or Scene view. */
+import type { Chrome, Page } from "./chrome.ts";
+import type { Daichi } from "./daichi.ts";
+import { sleep, until } from "./wait.ts";
+import { nodesOf, rectOf } from "./words.ts";
+
+const WINDOW = { width: 1440, height: 900, scale: 1 };
+/** Where a session's game is on screen, by its frame's name. */
+const FRAME = { game: "Game view", scene: "Scene view" };
+
+type Session = keyof typeof FRAME;
+
+/** JS: the Inspector, found by its heading. */
+const INSPECTOR = `(() => {
+  let e = [...document.querySelectorAll("*")].find(
+    (e) => !e.children.length && e.textContent === "Inspector",
+  );
+  while (e.offsetHeight < 200) e = e.parentElement;
+  return e;
+})()`;
+
+export class App {
+  readonly page: Page;
+  private readonly daichi: Daichi;
+  /** What the app was last sent to, and when. */
+  private at = "";
+  private since = 0;
+
+  private constructor(page: Page, daichi: Daichi) {
+    this.page = page;
+    this.daichi = daichi;
+  }
+
+  static async open(chrome: Chrome, daichi: Daichi): Promise<App> {
+    const page = await chrome.page(WINDOW);
+    const { id, root } = daichi.project;
+    // The project this window shows, as if it had been opened here before.
+    await page.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `if (location.host === ${JSON.stringify(daichi.host)}) {
+        sessionStorage.setItem("daichi.project", ${JSON.stringify(id)});
+        sessionStorage.setItem("daichi.projectPath", ${JSON.stringify(root)});
+      }`,
+    });
+    return new App(page, daichi);
+  }
+
+  /** Loads the app afresh at an address after `#/`. */
+  async go(at: string): Promise<void> {
+    await this.page.leave();
+    for (const session of ["game", "scene"] as const)
+      await until(() => !this.daichi.session(session)?.connected, 3000);
+    this.at = at;
+    this.since = Date.now();
+    await this.page.goto(`http://${this.daichi.host}/#/${at}`);
+  }
+
+  /** Waits until a session's game has joined, its Scenario if any is on, and it had time to draw. */
+  async joined(session: Session): Promise<boolean> {
+    const ok = await until(() => {
+      const s = this.daichi.session(session);
+      const opened = s?.opened as { at: number } | null | undefined;
+      const on = !this.at.includes("scenario") || (opened && opened.at >= this.since);
+      return s?.connected && s.engine && nodesOf(s).length > 0 && on;
+    }, 20_000);
+    await sleep(2000);
+    return Boolean(ok);
+  }
+
+  /** A point on what can be seen of a thing (its middle, or this far along it), in the window. */
+  async point(session: Session, name: string, along = 0.5): Promise<[number, number]> {
+    const s = this.daichi.session(session);
+    const node = nodesOf(s).find((n) => n.name.includes(name) && n.visible && rectOf(s, n.id));
+    const r = node && rectOf(s, node.id);
+    if (!r) throw new Error(`${name} isn't drawn`);
+    const frame = await this.page.eval<{ x: number; y: number; w: number; h: number; k: number }>(
+      `(() => {
+        const frame = document.querySelector('iframe[title="${FRAME[session]}"]');
+        const r = frame.getBoundingClientRect();
+        const { clientWidth: w, clientHeight: h } = frame;
+        return { x: r.x, y: r.y, w, h, k: r.width / w };
+      })()`,
+    );
+    const on = (from: number, size: number, all: number, share: number) => {
+      const start = Math.max(0, from);
+      return start + (Math.min(all, from + size) - start) * share;
+    };
+    return [
+      frame.x + on(r.x, r.w, frame.w, along) * frame.k,
+      frame.y + on(r.y, r.h, frame.h, 0.5) * frame.k,
+    ];
+  }
+
+  /** Clicks a thing in Scene view; the name of what got selected. */
+  async click(name: string): Promise<string | null> {
+    await this.page.click(...(await this.point("scene", name)));
+    await sleep(900);
+    return this.selected();
+  }
+
+  selected(): string | null {
+    const s = this.daichi.session("scene");
+    return nodesOf(s).find((n) => n.id === s?.selected)?.name ?? null;
+  }
+
+  /** What the Inspector shows for the selected thing: its boxes and what is locked, or its words. */
+  async inspector(): Promise<object> {
+    return this.page.eval(`(() => {
+      const panel = ${INSPECTOR};
+      const boxes = [...panel.querySelectorAll("input, [role=switch], [role=combobox]")].map((e) => {
+        const label = e.getAttribute("aria-label") ?? e.getAttribute("placeholder");
+        return label + ": " + (e.getAttribute("aria-checked") ?? e.value ?? e.textContent);
+      });
+      const locked = [...panel.querySelectorAll("button.border-dashed")].map(
+        (e) => e.textContent + ": " + e.getAttribute("aria-label"),
+      );
+      if (boxes.length || locked.length) return { boxes, locked };
+      return { says: panel.innerText.split("\\n").filter((t) => t.trim()) };
+    })()`);
+  }
+
+  /** Types into a box of an Inspector row, as a user does; whether there is such a box. */
+  async type(row: string, label: string, text: string): Promise<boolean> {
+    const found = await this.page.eval<boolean>(`(() => {
+      const name = [...${INSPECTOR}.querySelectorAll("*")].find(
+        (e) => !e.children.length && e.textContent === "${row}",
+      );
+      const box = name?.parentElement.querySelector('input[aria-label="${label}"]');
+      box?.focus();
+      box?.select();
+      return Boolean(box);
+    })()`);
+    if (!found) return false;
+    await this.page.send("Input.insertText", { text });
+    await this.page.key("Enter", "Enter", 13);
+    await sleep(1800);
+    return true;
+  }
+
+  async drag(name: string, by: [number, number], along?: number): Promise<void> {
+    const [x, y] = await this.point("scene", name, along);
+    await this.page.drag([x, y], [x + by[0], y + by[1]]);
+    await sleep(1200);
+  }
+}

@@ -17,7 +17,11 @@ schemas/         JSON Schemas for every content file (embedded in the binary)
 sections/        Built-in section manifests, agent skills and the core brief
 runtime/         The game-side code: the content loader games copy in, the dev link, the 2D rig, and the
                  legacy @daichi/runtime
+engines/         For each game engine: a demo game (Three.js) and the games the engines' test plays
+tests/engines/   Plays those games through a real Daichi and compares what it answers
 ```
+
+The code for each engine moves into `engines/` too: [the plan](plans/engines/refactor.md).
 
 ## The engine in one minute
 
@@ -94,6 +98,7 @@ hasn't already.
 | `npm run format` | Applies rustfmt and Biome fixes |
 | `npm run typecheck` | `tsc` in every workspace |
 | `npm test` | `cargo nextest run` + Vitest |
+| `npm run test:engines` | Plays real games through a real Daichi (below). Not part of `npm test`: it takes about 20 minutes |
 | `npm run gen:types` | Regenerates TS types from Rust (`apps/web/src/generated/`) |
 
 The CLI can also run on its own:
@@ -102,6 +107,36 @@ The CLI can also run on its own:
 cargo run -p daichi-cli -- --version
 cargo run -p daichi-cli -- serve            # API + built web UI from apps/web/dist on :7420
 ```
+
+### Test the engines
+
+`npm run test:engines` builds Daichi, starts one of its own (its own port and data folder), and plays every game in
+`engines/*/test/*.game.ts`: each one copied to a temporary folder, started by Daichi, joined through the link, and opened in
+the real app in a headless Chrome. It goes through everything Play and Scene view do with a running game and writes down what
+came back: pause, step and speed, every Scenario on a fresh page and as a jump, Actions, a config dragged, reset, saved and
+undone, pictures and clips, the console, clicking things, values, dragging in Scene view, hand edits written into code, and
+that a build of the game holds nothing of Daichi.
+
+```sh
+npm run test:engines                        # every game, compared with the answers in the repo
+npm run test:engines -- phaser              # one engine, or one game: phaser/plain
+npm run test:engines -- --write             # keeps the new answers: engines/<id>/test/<name>.answers.json
+npm run test:engines -- --pictures <folder> # also compares the app's pictures with the ones in a folder
+```
+
+- It says each answer that changed, and ends with an error when one did. **A change you didn't mean is a feature lost.** One you
+  meant: look at it, then `--write`, so the diff shows it.
+- The answers record what Daichi does, faults too ([the known ones](plans/engines/refactor.md#6-broken-today)). Repairing one changes an
+  answer.
+- New answers and the app's pictures of each run are in `target/test-engines/<engine>-<game>/`. Before a change, run it and copy the
+  `pictures/` folders to one place as `<engine>-<game>/`; that place is what `--pictures` wants. Always look at them yourself too: an
+  animated thing may differ by a frame.
+- The page gets an even clock, a fixed date and the same random numbers each time (`tests/engines/clock.js`), so two runs on the
+  same code give the same answers.
+- To add a game: `engines/<id>/test/<name>.game.ts` says where it is and what to click, press and drag (`GameTest` in
+  `tests/engines/game.ts`).
+- It needs Google Chrome (`google-chrome`, or set `CHROME` to its path) and, the first time, the internet for the games'
+  packages.
 
 ### Configuration
 

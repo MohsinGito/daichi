@@ -1,0 +1,55 @@
+{
+  "id": "round",
+  "name": "Round",
+  "says": "How long the light lasts, how hard the drones press and what a crystal pays.",
+  "see": "last-seconds",
+  "values": { "seconds": 35, "hull": 3, "droneSpeed": 3.4, "points": 100 },
+  "knobs": {
+    "seconds": {
+      "name": "Daylight",
+      "says": "How long you have to find every crystal.",
+      "min": 10,
+      "max": 120,
+      "step": 1,
+      "unit": "s",
+      "low": "rushed",
+      "high": "relaxed",
+      "key": true,
+      "see": "fresh-round"
+    },
+    "hull": {
+      "name": "Hull",
+      "says": "How many drone hits the skiff can take.",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "hits",
+      "low": "fragile",
+      "high": "tough",
+      "key": true
+    },
+    "droneSpeed": {
+      "name": "Drone speed",
+      "says": "How fast the drones fly their rounds.",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "unit": "m/s",
+      "low": "sleepy",
+      "high": "frantic",
+      "key": true
+    },
+    "points": {
+      "name": "Crystal points",
+      "says": "What one crystal pays before the chain.",
+      "min": 10,
+      "max": 500,
+      "step": 10,
+      "see": "moments.pickup"
+    }
+  },
+  "presets": {
+    "Calm evening": { "seconds": 60, "droneSpeed": 2 },
+    "Storm watch": { "seconds": 25, "droneSpeed": 5 }
+  }
+}

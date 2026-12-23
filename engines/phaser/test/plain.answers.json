@@ -1,0 +1,538 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "yard  The yard  link ok · play not checked"
+    ],
+    "action list": [
+      "add-score  \"Add score\"  needs the game, no picture  (.daichi/actions/add-score.action.ts)",
+      "  inputs: points"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with its link": "[daichi] with the dev link: vite --config .daichi/local/link/vite.config.mjs --port <port> --strictPort",
+    "joined": true,
+    "hello": {
+      "engine": "phaser",
+      "version": "4.3.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "yard",
+        "name": "The yard"
+      }
+    ],
+    "live numbers": [],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "yard": {
+      "things": [
+        "yard.ts:17 · Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
+        "yard.ts:18 · Score | Text | src/yard.ts:18:14 | 25,21 105x26",
+        "yard.ts:19 · Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
+        "yard.ts:20 · Ball ×3 | site | src/yard.ts:20:42 | no outline",
+        "  Ball #1 | Image | src/yard.ts:20:42 | 100,236 50x50",
+        "  Ball #2 | Image | src/yard.ts:20:42 | 183,236 50x50",
+        "  Ball #3 | Image | src/yard.ts:20:42 | 267,236 50x50",
+        "yard.ts:21 · Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
+        "yard.ts:23 · Star | Star | src/yard.ts:23:14 | 233,67 54x54",
+        "yard.ts:43 · Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Score": {
+          "gives": "yard.ts:18 · Score",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "alpha",
+            "depth",
+            "visible",
+            "originX",
+            "originY",
+            "flipX",
+            "flipY",
+            "text",
+            "fontSize",
+            "fontFamily",
+            "color"
+          ]
+        },
+        "Hero": {
+          "gives": "yard.ts:43 · Hero",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "alpha",
+            "depth",
+            "visible",
+            "originX",
+            "originY",
+            "flipX",
+            "flipY",
+            "tint",
+            "texture",
+            "frame"
+          ]
+        },
+        "Ball": {
+          "gives": "Ball #1",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "alpha",
+            "depth",
+            "visible",
+            "originX",
+            "originY",
+            "flipX",
+            "flipY",
+            "tint",
+            "texture",
+            "frame"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "yard": {
+      "name": "The yard",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "score"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "layouts": [],
+          "paused": true,
+          "scenario": "yard"
+        },
+        "things": {
+          "Arc from code": 1,
+          "Image from code": 4,
+          "Rectangle from code": 1,
+          "site from code": 1,
+          "Sprite from code": 1,
+          "Star from code": 1,
+          "Text from code": 1
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "set": {
+        "score": 42
+      },
+      "the game has": 42
+    },
+    "one that isn't there": {
+      "ok": null
+    }
+  },
+  "actions": {
+    "add-score": {
+      "name": "Add score",
+      "with its boxes filled in": "Score: 15",
+      "with nothing filled in": "Score: NaN"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 640x360",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "error": "couldn't read the canvas"
+    },
+    "Scenario pictures it sent": [
+      "yard.live.png"
+    ]
+  },
+  "more": {
+    "take": {
+      "scenario": "yard",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "restart-scene": {
+      "starts its time over": true,
+      "in the same page": true
+    },
+    "a click after it": {
+      "selects something": true,
+      "that the list has": false,
+      "objects its line has made": 2
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "made by code": {
+      "Score": {
+        "selected": "yard.ts:18 · Score",
+        "shows": {
+          "boxes": [
+            "X: 24",
+            "Y: 20",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0",
+            "Y: 0",
+            "text: Score 5",
+            "fontSize: 24px",
+            "fontFamily: Courier",
+            "color: #ffffff",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true",
+            "flipX: false",
+            "flipY: false"
+          ],
+          "locked": []
+        },
+        "X set to 200": {
+          "code": [
+            "- this.add.text(24, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");",
+            "+ this.add.text(200, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");"
+          ],
+          "outline": [
+            "25,21 105x26",
+            "208,21 105x26"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "25,21 105x26"
+        },
+        "dragged": {
+          "code": [
+            "- this.add.text(24, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");",
+            "+ this.add.text(72, 48, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");"
+          ],
+          "outline": [
+            "25,21 105x26",
+            "75,50 105x26"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "25,21 105x26"
+        }
+      },
+      "Sun": {
+        "selected": "yard.ts:19 · Sun",
+        "shows": {
+          "boxes": [
+            "X: 560",
+            "Y: 70",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "radius: 34",
+            "fillColor: 0xffd34d",
+            "fillAlpha: 1",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true"
+          ],
+          "locked": []
+        },
+        "X set to 200": {
+          "code": [
+            "- this.add.circle(560, 70, 34, 0xffd34d).setName(\"Sun\");",
+            "+ this.add.circle(200, 70, 34, 0xffd34d).setName(\"Sun\");"
+          ],
+          "outline": [
+            "548,38 71x71",
+            "173,38 71x71"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "548,38 71x71"
+        },
+        "dragged": {
+          "code": [
+            "- this.add.circle(560, 70, 34, 0xffd34d).setName(\"Sun\");",
+            "+ this.add.circle(608, 96, 34, 0xffd34d).setName(\"Sun\");"
+          ],
+          "outline": [
+            "548,38 71x71",
+            "598,65 71x71"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "548,38 71x71"
+        }
+      },
+      "Ball": {
+        "selected": "Ball #1",
+        "shows": {
+          "boxes": [
+            "Y: 250",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "texture: ball",
+            "frame: __BASE",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true",
+            "flipX: false",
+            "flipY: false",
+            "tint: 0xffffff"
+          ],
+          "locked": [
+            "X120: Worked out in the code from 120 + i * 80. Click for options"
+          ]
+        },
+        "dragged": {
+          "code": [
+            "- for (let i = 0; i < 3; i++) this.add.image(120 + i * 80, 250, \"ball\").setName(\"Ball\");",
+            "+ for (let i = 0; i < 3; i++) this.add.image(120 + i * 80, 280, \"ball\").setName(\"Ball\");"
+          ],
+          "outline": [
+            "100,236 50x50",
+            "100,267 50x50"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "100,236 50x50"
+        }
+      },
+      "Kite": {
+        "selected": "yard.ts:21 · Kite",
+        "shows": {
+          "boxes": [
+            "X: 420",
+            "Y: 120",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "texture: ball",
+            "frame: __BASE",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true",
+            "flipX: false",
+            "flipY: false",
+            "tint: 0xffffff"
+          ],
+          "locked": []
+        },
+        "X set to 200": {
+          "code": [
+            "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+            "+ this.make.sprite({ x: 200, y: 120, key: \"ball\", add: true }).setName(\"Kite\");"
+          ],
+          "outline": [
+            "413,100 50x50",
+            "183,100 50x50"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "413,100 50x50"
+        },
+        "dragged": {
+          "code": [
+            "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+            "+ this.make.sprite({ x: 464, y: 144, key: \"ball\", add: true }).setName(\"Kite\");"
+          ],
+          "outline": [
+            "413,100 50x50",
+            "459,125 50x50"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "413,100 50x50"
+        }
+      },
+      "Star": {
+        "selected": "yard.ts:23 · Star",
+        "shows": {
+          "says": [
+            "Inspector",
+            "Star",
+            "Star",
+            "·",
+            "yard.ts:23:14",
+            "Daichi can't edit a Star by hand yet.",
+            "Ask the agent"
+          ]
+        },
+        "dragged": {
+          "code": [],
+          "outline": [
+            "233,67 54x54",
+            "281,98 54x54"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "281,98 54x54"
+        }
+      },
+      "Hero": {
+        "selected": "yard.ts:43 · Hero",
+        "shows": {
+          "boxes": [],
+          "locked": [
+            "X480: Daichi couldn't find it in the code",
+            "Y280: Daichi couldn't find it in the code",
+            "0: Daichi couldn't find it in the code",
+            "X1.5: Daichi couldn't find it in the code",
+            "Y1.5: Daichi couldn't find it in the code",
+            "X0.5: Daichi couldn't find it in the code",
+            "Y0.5: Daichi couldn't find it in the code",
+            "ball: Daichi couldn't find it in the code",
+            "__BASE: Daichi couldn't find it in the code",
+            "1: Daichi couldn't find it in the code",
+            "0: Daichi couldn't find it in the code",
+            "true: Daichi couldn't find it in the code",
+            "false: Daichi couldn't find it in the code",
+            "false: Daichi couldn't find it in the code",
+            "0xff8866: Daichi couldn't find it in the code"
+          ]
+        },
+        "dragged": {
+          "code": [],
+          "outline": [
+            "463,254 75x75",
+            "513,279 75x75"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "513,279 75x75"
+        }
+      }
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-code-made"
+  ],
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  }
+}

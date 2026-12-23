@@ -1,0 +1,27 @@
+{
+  "id": "crash",
+  "see": "moments.crash",
+  "description": "A drone hits the skiff.",
+  "layers": [
+    { "t": 0, "type": "hitstop", "duration": 90, "label": "freeze" },
+    {
+      "t": 0,
+      "type": "flash",
+      "color": "danger",
+      "alpha": 0.35,
+      "duration": 260,
+      "label": "red flash"
+    },
+    { "t": 0, "type": "shake", "amount": 11, "duration": 320, "label": "shake" },
+    {
+      "t": 60,
+      "type": "ring",
+      "color": "danger",
+      "radius": [20, 120],
+      "width": 9,
+      "duration": 300,
+      "label": "shock ring"
+    },
+    { "t": 60, "type": "particles", "preset": "embers", "count": 22, "label": "embers" }
+  ]
+}

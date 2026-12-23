@@ -2,8 +2,9 @@
 
 23 December 2026 · plan only, nothing here is built.
 
-**Start with [phases.md](phases.md)**: what we build, in what order, and what we need for it. [pattern.md](pattern.md) says how every engine joins Daichi; it wins over
-everything else here. [bring-an-engine.md](bring-an-engine.md) is the draft guide an agent uses to bring an engine of the user's own.
+**Start with [refactor.md](refactor.md)**: the folders, the contract and the phases we work by. It wins over every other page here, also over rules 1 and 2 below: Phaser
+and Three.js move into folders of their own. [phases.md](phases.md) is the plan before it, still good for the why. [pattern.md](pattern.md) says how every engine joins Daichi; it wins over
+the engines' own pages. [bring-an-engine.md](bring-an-engine.md) is the draft guide an agent uses to bring an engine of the user's own.
 
 This page says how Play works today. One file per engine sits beside it, with what we found out about that engine.
 

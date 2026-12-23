@@ -1,0 +1,136 @@
+/**
+ * Plays real games through a real Daichi and writes down everything it answers, so a change to
+ * Daichi can be compared with what it did before (docs/DEVELOPING.md, "Test the engines").
+ *
+ *   npm run test:engines                       every game, compared with its answers in the repo
+ *   npm run test:engines -- phaser three/demo  only these
+ *   … --write                                  keeps the new answers in the repo
+ *   … --pictures <folder>                      compares the pictures with the ones there
+ *
+ * New answers and pictures go to `target/test-engines/<game>/`.
+ */
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { App } from "./app.ts";
+import { Chrome } from "./chrome.ts";
+import { Server } from "./daichi.ts";
+import { edits } from "./edit.ts";
+import { Game, type GameTest, PHONE } from "./game.ts";
+import { differ, pictures } from "./pictures.ts";
+import * as play from "./play.ts";
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const OUT = join(REPO, "target/test-engines");
+
+const { values: flags, positionals: wanted } = parseArgs({
+  allowPositionals: true,
+  options: { write: { type: "boolean" }, pictures: { type: "string" } },
+});
+
+/** Every `engines/<id>/test/<name>.game.ts`, as `<id>/<name>`. */
+const games = readdirSync(join(REPO, "engines"))
+  .flatMap((id) => {
+    const dir = join(REPO, "engines", id, "test");
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
+      .filter((f) => f.endsWith(".game.ts"))
+      .map((f) => ({ name: `${id}/${basename(f, ".game.ts")}`, file: join(dir, f) }));
+  })
+  .filter(({ name }) => !wanted.length || wanted.some((w) => `${name}/`.startsWith(`${w}/`)));
+
+/** Every question, in order. Each opens the game afresh, so one that fails doesn't touch the next. */
+const PLAY = {
+  joins: play.joins,
+  console: play.consoleLines,
+  transport: play.transport,
+  look: play.look,
+  scenarios: play.scenarios,
+  actions: play.actions,
+  configs: play.configs,
+  captures: play.captures,
+  more: play.more,
+};
+
+async function ask(server: Server, chrome: Chrome, test: GameTest, out: string): Promise<object> {
+  const answers: Record<string, unknown> = {};
+  const note = async (name: string, answer: () => Promise<unknown>) => {
+    const start = performance.now();
+    answers[name] = await answer().catch((e: Error) => ({ failed: e.message }));
+    console.log(`  ${name} (${((performance.now() - start) / 1000).toFixed(1)} s)`);
+  };
+  const game = await Game.start(REPO, join(out, "game"), server.host, chrome, test);
+  try {
+    if (!(await game.serve()))
+      throw new Error(`its server didn't start:\n${game.daichi.proc.lines.join("\n")}`);
+    await note("files", () => play.files(game, server));
+    // The first page makes the dev server prepare the game's packages, which reloads it.
+    await game.open();
+    await game.frames(120);
+    for (const [name, question] of Object.entries(PLAY)) await note(name, () => question(game));
+    // From here the app shows the game; two pages in one session would answer for each other.
+    await game.page.leave();
+    const app = await App.open(chrome, game.daichi);
+    await note("scene view", () => edits(game, app));
+    await note("pictures", () => pictures(game, app, join(out, "pictures")));
+    await note("changes", () => play.changes(game));
+    await app.page.close();
+  } finally {
+    await game.stop();
+  }
+  return answers;
+}
+
+/** What differs between two answers, one line each. */
+function differences(was: unknown, now: unknown, at: string): string[] {
+  if (JSON.stringify(was) === JSON.stringify(now)) return [];
+  if (!was || !now || typeof was !== "object" || typeof now !== "object")
+    return [`${at}\n      was ${JSON.stringify(was)}\n      now ${JSON.stringify(now)}`];
+  if (Array.isArray(was) && Array.isArray(now) && was.every((v) => typeof v === "string"))
+    return [
+      ...was.filter((v) => !now.includes(v)).map((v) => `${at}\n      - ${v}`),
+      ...now.filter((v) => !was.includes(v)).map((v) => `${at}\n      + ${v}`),
+    ];
+  const [a, b] = [was as Record<string, unknown>, now as Record<string, unknown>];
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((k) =>
+    differences(a[k], b[k], at ? `${at} › ${k}` : k),
+  );
+}
+
+mkdirSync(OUT, { recursive: true });
+const server = await Server.start(REPO, OUT);
+const chrome = await Chrome.start();
+let changed = 0;
+try {
+  for (const { name, file } of games) {
+    console.log(name);
+    const { game: test } = (await import(pathToFileURL(file).href)) as { game: GameTest };
+    const out = join(OUT, name.replace("/", "-"));
+    rmSync(join(out, "pictures"), { recursive: true, force: true });
+    const answers = await ask(server, chrome, test, out);
+    const text = `${JSON.stringify(answers, null, 2)}\n`;
+    writeFileSync(join(out, "answers.json"), text);
+    const kept = file.replace(/\.game\.ts$/, ".answers.json");
+    const was = existsSync(kept) ? JSON.parse(readFileSync(kept, "utf8")) : {};
+    const list = differences(was, answers, "");
+    for (const line of list) console.log(`    ${line}`);
+    console.log(list.length ? `  ${list.length} answers changed` : "  the same answers");
+    changed += list.length;
+    if (flags.write) writeFileSync(kept, text);
+    if (!flags.pictures) continue;
+    const page = await chrome.page(PHONE);
+    for (const picture of Object.keys(test.pictures)) {
+      const [a, b] = [join(flags.pictures, name.replace("/", "-")), join(out, "pictures")].map(
+        (d) => join(d, `${picture}.png`),
+      ) as [string, string];
+      const share = existsSync(a) && existsSync(b) ? await differ(page, a, b) : Number.NaN;
+      if (share !== 0) console.log(`    picture ${picture}: ${share}% differs`);
+    }
+    await page.close();
+  }
+} finally {
+  await chrome.stop();
+  await server.stop();
+}
+process.exit(changed && !flags.write ? 1 : 0);

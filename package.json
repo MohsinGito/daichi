@@ -17,9 +17,10 @@
     "build": "npm run build -w @daichi/web && cargo build --release -p daichi-cli && npm run build -w @daichi/desktop",
     "dist": "npm run build && npm run dist -w @daichi/desktop",
     "test": "cargo nextest run --workspace && npm run test --workspaces --if-present",
+    "test:engines": "cargo build -p daichi-cli && npm run build -w @daichi/web && node --no-warnings tests/engines/run.ts",
     "lint": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && biome check .",
     "format": "cargo fmt --all && biome check --write .",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests/engines",
     "gen:types": "cargo test --workspace --lib export_bindings"
   },
   "devDependencies": {

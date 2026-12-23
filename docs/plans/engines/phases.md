@@ -1,5 +1,7 @@
 # Any engine: the phases
 
+**[refactor.md](refactor.md) wins over this page**: other phases, in another order. Read this one for the why.
+
 23 December 2026 · plan only; nothing here is built. [pattern.md](pattern.md) says **how** engines join Daichi. This page says **in what
 order** we build it, what each phase needs, and how we know it is done. [bring-an-engine.md](bring-an-engine.md) is the guide an agent reads.
 

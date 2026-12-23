@@ -1,0 +1,30 @@
+{
+  "see": "fresh-round",
+  "props": { "on": { "type": "boolean", "default": true } },
+  "root": {
+    "name": "Pip",
+    "type": "group",
+    "rect": { "size": [34, 34] },
+    "children": [
+      {
+        "name": "Empty",
+        "type": "shape",
+        "shape": "circle",
+        "fill": "chip",
+        "stroke": "mist",
+        "strokeWidth": 3,
+        "rect": { "anchor": "stretch" }
+      },
+      {
+        "name": "Full",
+        "type": "shape",
+        "shape": "circle",
+        "fill": "coral",
+        "stroke": "cream",
+        "strokeWidth": 3,
+        "visible": "@on",
+        "rect": { "anchor": "stretch" }
+      }
+    ]
+  }
+}
