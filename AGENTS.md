@@ -89,7 +89,8 @@ Run `npm run lint && npm run typecheck && npm test` before you consider a change
   state says what to do next. Lists that can grow use `VirtualList`. Dark is the default; light mirrors it.
   Kit components wrap `radix-ui`; if you start from a shadcn component, move it into `src/kit` and import
   `cn` from `@/lib/utils` (never install `cn`).
-- **Live data:** topics via `useTopic` (`src/data/project.ts`). **Lookups:** `useRpc` (TanStack Query, never
+- **Live data:** topics via `useTopic` (`src/data/project.ts`); a view that shows a little of a busy topic
+  reads only that (`useSessionLinks`). **Lookups:** `useRpc` (TanStack Query, never
   polled). **Client state:** Zustand stores in `apps/web/src/stores` (routes live in the hash: `#/ui/shop?state=long`).
 - **Electron security:** keep `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`.
   The preload may only `require("electron")` (sandbox), so it can import types but not values from

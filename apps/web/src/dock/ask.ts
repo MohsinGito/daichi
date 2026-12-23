@@ -50,7 +50,7 @@ export async function runJob(job: Job) {
  * `session:<id>`), live as it works. `record`, when the caller just started one, is that chat's
  * session from now on (a reply there continues it).
  */
-export function showInDock(project: string, ref: string, record?: SessionRecord) {
+export function showInDock(project: string, ref: string, record?: Pick<SessionRecord, "id">) {
   const dock = useDock.getState();
   const chat = chatKey(project, ref, "");
   if (record) dock.link(chat, record.id);

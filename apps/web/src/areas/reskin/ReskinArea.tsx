@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { dragRef, spotRef } from "@/data/attach";
-import { useContent, useProject, useProjectId, useSkins } from "@/data/project";
+import { usePartPush, useProject, useProjectId, useSkins } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { runJob } from "@/dock/ask";
 import type { Hardcoded } from "@/generated/Hardcoded";
@@ -448,13 +448,11 @@ function Inventory({
   onOpen: (id?: string) => void;
 }) {
   const projectId = useProjectId();
-  const content = useContent();
   const seen = useSeen();
   const inventory = useRpc("skin.inventory", projectId ? { project: projectId } : null);
   const { refetch } = inventory;
   // Content or code changed: the counts did too.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the content list is the trigger
-  useEffect(() => void refetch(), [content, refetch]);
+  usePartPush("content", () => void refetch());
   const data = inventory.data;
   if (inventory.error) {
     return (

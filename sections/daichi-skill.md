@@ -102,7 +102,9 @@ The rail on the left, top to bottom:
   **New doc** (write it, ask an agent, or sketch it on the board first). Each card shows where the doc stands:
   **Draft**, **Decided** (`status: decided`; the user's **This is it** sets it) or **In the game** (a done
   feature of a release names it in `docs:`). A doc opens in its own tab as a page with its pictures in it,
-  typed on like a Google Doc; its **Page / Board** switch shows it on the game's one design board instead,
+  typed on like a Google Doc; **Save as** (top right, or a right-click on its card) saves a copy anywhere on the
+  PC as PDF, Word, a web page, plain text or Markdown (directions, release plans and Study's docs have it too);
+  its **Page / Board** switch shows it on the game's one design board instead,
   zoomed in on the items its `**Board:**` line names (the main design's is the whole board, with **Draw my
   game**, **This is my game** and **Update the docs**). A new rule is `.daichi/direction/<id>.md` with
   `rule: true` in its frontmatter and a `# Title`; the user can add one there too.
@@ -118,6 +120,10 @@ The rail on the left, top to bottom:
   thought; a fresh session sorts it into the right recipe or doc and asks on its board when it can't tell.
   Study's takes a game to study.
 - **Releases**: the plan, one release at a time: Release → Feature → Task → Build, with a board per release.
+  Top right: **Auto-run** (Run keeps starting the next tasks) and **Parallel**, the most tasks to build at once (1 is one
+  by one); beside it, the most this release's plan has room for, so a release may run fewer. The user can also ask any
+  agent to run a task, or to run the whole release for them: it starts the tasks, answers their agents, checks and
+  accepts them (`drive.md` beside the `daichi-release` skill). What it answered shows in each task's comments.
   A task opens in a side panel with three tabs (four when blocked: Questions comes first, one answer box per
   blocker; "Fixed, continue" sends them once all are answered): Plan (a page to scroll, never a board: the
   task's `page.md` its agent writes, with its pictures from that board drawn in place; without one, a page

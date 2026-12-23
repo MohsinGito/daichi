@@ -229,6 +229,14 @@ const BUILTIN_EXTRAS: &[(&str, &str, &str)] = &[
         )),
     ),
     (
+        "release",
+        "drive.md",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../sections/release/drive.md"
+        )),
+    ),
+    (
         "game",
         "recipes.md",
         include_str!(concat!(

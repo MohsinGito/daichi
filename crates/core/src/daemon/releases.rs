@@ -112,11 +112,17 @@ impl Daemon {
             id: params.id.clone(),
         };
         let text = params.text.clone();
+        let for_user = params.by.is_some();
+        let author = if for_user {
+            super::pipeline::AGENT
+        } else {
+            "you"
+        };
         let task = blocking(move || {
             Ok(edit::comment(
                 &handle.project(),
                 &params.id,
-                "you",
+                author,
                 &params.text,
             )?)
         })
@@ -124,7 +130,9 @@ impl Daemon {
         self.releases_changed(&project).await;
         // The comment goes to the task's session, which resumes with it.
         let daemon = Arc::clone(self);
-        tokio::spawn(async move { daemon.resume_task_with_comment(&ids, &text).await });
+        tokio::spawn(async move {
+            daemon.resume_task_with_comment(&ids, &text, for_user).await;
+        });
         Ok(task)
     }
 

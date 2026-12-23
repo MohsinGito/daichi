@@ -72,7 +72,7 @@ pub fn cmd_run(args: &ProjectArgs, command: RunCommand) -> Result<bool> {
                 println!("{}  {status}{port}{since}  ({})", text("name"), text("cmd"));
                 if status != "running" && p["portOpen"].as_bool() == Some(true) {
                     println!(
-                        "  its port is held by a program Daichi didn't start (`daichi run restart {}` replaces it)",
+                        "  its port is held by a program Daichi didn't start (`daichi run restart {}` replaces only a copy of this game)",
                         text("name")
                     );
                 }
@@ -102,7 +102,7 @@ pub fn cmd_run(args: &ProjectArgs, command: RunCommand) -> Result<bool> {
             Ok(true)
         }
         RunCommand::Restart { name } => {
-            daemon_client::call("proc.free", &json!({ "project": id, "name": name }))?;
+            daemon_client::call("proc.restart", &json!({ "project": id, "name": name }))?;
             println!("{name} started");
             Ok(true)
         }

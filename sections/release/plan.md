@@ -10,7 +10,7 @@ is written into the release's folder:
    A number in an exit line needs its source (the docs or the user); without one, name the open question.
 2. One task file per session of work under `tasks/`, each with `feature`, a checklist and `touches`
    (content refs: `ui:daily`, `moment:daily.claim`, `actor:chest`, `catalog:gems_100`). Add `after:` only when
-   a task really needs another first. Add the Done card's items to the checklists. Add `directions:` and
+   a task really needs another first (Side by side, below). Add the Done card's items to the checklists. Add `directions:` and
    `recipes:` (Directions and recipes, below). A task with something to see also gets its plan page
    (Task sub-plans).
 3. A first **Pre-production** task when the release has new things to look at (`preproduction.md`).
@@ -58,6 +58,26 @@ Checklist lines:
 Checkable evidence: a layout renders its states, a test passes, a catalog entry exists, a file exists. A feel
 line is ticked with a Show card of the moment (beside its reference clip) on the task's corner of the board,
 so the user plays it there and reviews a picture, not a claim.
+
+## Side by side
+
+Daichi builds as many tasks at once as the plan has room for, up to the number the user set. Two things hold a task
+back: its `after:`, and sharing a `touches` with a task being built. So the plan decides how fast the release goes.
+Most plans come out as one long line without needing to; shape yours wide where the game allows it:
+
+- **Groundwork first, and small.** What many tasks stand on (shared rules, data shapes, a screen's layout with a place
+  for each part) goes in one or two early tasks, so the rest can start together after them.
+- **Cut by part of the game, not by layer.** The shop, the journal and the map can build together; "all the rules,
+  then all the screens" can't. When several tasks would each change the same screen or config, give each its own
+  piece (its own component, its own file), made ready by the groundwork, and name that piece in `touches`.
+- **`after:` is for what a task can't start without**, a thing the other one makes. A nicer order is `order:`. Name the
+  nearest task only, not everything before it.
+- **`touches` on every task**, all it changes. Code with no content ref is named by its folder (`src/server`). A task
+  with none builds alone, which is right for Tidy and for little else.
+
+`daichi task list --release <release>` ends with the rounds your plan makes and the most that build at once. Look at it before you finish:
+for each long line, ask whether the later task really needs the earlier one. Work that truly is one line stays one;
+don't split a task thinner than something the player could see just to fill a round.
 
 ## Directions and recipes
 

@@ -91,7 +91,7 @@ function Figure({ value, label }: { value: ReactNode; label: string }) {
 }
 
 /** Shows a release's plan session in Ask Daichi, in the release's chat (a reply there continues it). */
-export function showPlanner(project: string, release: string, record: SessionRecord) {
+export function showPlanner(project: string, release: string, record: Pick<SessionRecord, "id">) {
   showInDock(project, releaseRef(release), record);
 }
 

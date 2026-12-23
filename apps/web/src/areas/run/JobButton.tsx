@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { useSessions } from "@/data/project";
+import { useSessionLinks } from "@/data/project";
 import { runJob } from "@/dock/ask";
 import { Button } from "@/kit";
 import { Sparkles } from "@/kit/icons";
@@ -24,7 +24,7 @@ export function JobButton({
   size?: "sm";
 }) {
   const [starting, setStarting] = useState(false);
-  const working = (useSessions() ?? []).some(
+  const working = (useSessionLinks() ?? []).some(
     (s) =>
       !s.removed &&
       s.section === section &&

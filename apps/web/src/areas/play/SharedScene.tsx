@@ -1,6 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { topics, useContent, useProject, useProjectId, useThumbs } from "@/data/project";
+import {
+  topics,
+  useContent,
+  usePartPush,
+  useProject,
+  useProjectId,
+  useThumbs,
+} from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { useTopic } from "@/data/topics";
 import { runJob } from "@/dock/ask";
@@ -122,10 +129,10 @@ export function SharedScene() {
   // Asked again when the file names another Scenario, and when the Scenarios change.
   const named = useContentFile(ownFile)?.see;
   const client = useQueryClient();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: these are the triggers
-  useEffect(() => {
-    void client.invalidateQueries({ queryKey: ["content.see"] });
-  }, [client, named, scenarios]);
+  const askSee = () => void client.invalidateQueries({ queryKey: ["content.see"] });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `named` is the trigger
+  useEffect(askSee, [named]);
+  usePartPush("scenarios", askSee);
   const stateNames = (layout ? items?.find((i) => i.ref === at?.target)?.states : undefined) ?? [];
   const state = at?.state && stateNames.includes(at.state) ? at.state : undefined;
 

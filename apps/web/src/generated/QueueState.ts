@@ -10,7 +10,7 @@ export type QueueState = { running: boolean,
  */
 paused: string | null, 
 /**
- * Build feature: only this feature's tasks start, all that can at once (no parallel cap,
+ * Build feature: only this feature's tasks start, all that can at once (whatever Parallel says,
  * Auto-run or not), still in `after:` order and never two touching the same content.
  */
 feature: QueueFeature | null, };

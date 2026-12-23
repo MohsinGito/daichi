@@ -7,4 +7,8 @@ export type TaskUnblockParams = { project: string, id: string,
 /**
  * The user's answer or what they did; without it the agent checks for the fix itself.
  */
-note?: string, };
+note?: string, 
+/**
+ * The agent session answering for the user (`daichi task answer`); unset is the user.
+ */
+by?: string, };

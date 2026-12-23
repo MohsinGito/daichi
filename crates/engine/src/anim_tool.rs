@@ -712,7 +712,7 @@ fn build_draft(
     })
 }
 
-/// WebP quality of a baked rig's page.
+/// WebP quality of a baked rig's page, when it isn't kept exact ([`crate::sheets::page_webp`]).
 const PAGE_QUALITY: f32 = 90.0;
 
 /// How big the parts' pictures ship, as a share of their painted size: `atlasScale` in the
@@ -797,9 +797,7 @@ fn pack_page(
     // The page holds the parts' own (straight alpha) pixels, as WebP: a few times smaller than
     // PNG, which matters since the rig ships whole. WebP can't go past 16383 px a side.
     let (kind, page) = if packed.page.width.max(packed.page.height) <= 16383 {
-        let p = &packed.page;
-        let webp = webp::Encoder::from_rgba(&p.data, p.width, p.height).encode(PAGE_QUALITY);
-        ("webp", webp.to_vec())
+        ("webp", crate::sheets::page_webp(&packed.page, PAGE_QUALITY))
     } else {
         ("png", crate::rig::png::encode(&packed.page)?)
     };

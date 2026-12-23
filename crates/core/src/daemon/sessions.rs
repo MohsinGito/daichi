@@ -1888,7 +1888,12 @@ impl Daemon {
             } else {
                 let task =
                     is_build_task(&record).then(|| record.task.as_deref().unwrap_or_default());
-                prompts::checks::fix(&problems, task)
+                let beside: Vec<String> = self
+                    .building_beside(&live.project, &handle.project(), task.unwrap_or_default())
+                    .into_iter()
+                    .map(|t| t.title)
+                    .collect();
+                prompts::checks::fix(&problems, task, &beside)
             };
             live.nudged.store(true, Ordering::SeqCst);
             if let Err(err) = self.send_input(handle, live, &text, "daichi").await {
@@ -2447,7 +2452,7 @@ impl Daemon {
         let running = live.running();
         if running {
             let who = if params.by.is_some() {
-                "the agent that started it"
+                "an agent"
             } else {
                 "you"
             };

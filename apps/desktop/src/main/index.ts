@@ -15,6 +15,7 @@ import {
 import { type AppCommand, CORE_TOKEN_ARG, CORE_URL_ARG, IPC, PROJECT_ARG } from "../shared/bridge";
 import { googleSignIn } from "./google";
 import { setAppMenu } from "./menu";
+import { saveDoc } from "./saveDoc";
 import { loadWindows, type SavedWindow, saveWindows } from "./session";
 import { type CoreSidecar, startCore } from "./sidecar";
 import { startAutoUpdates } from "./updater";
@@ -146,6 +147,12 @@ function registerIpc() {
   });
   ipcMain.handle(IPC.reveal, (_event, target: unknown) => {
     if (typeof target === "string" && path.isAbsolute(target)) shell.showItemInFolder(target);
+  });
+  ipcMain.handle(IPC.saveDoc, (event, name: unknown, data: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || !windows.has(win) || typeof name !== "string") return null;
+    if (typeof data !== "string" && !(data instanceof Uint8Array)) return null;
+    return saveDoc(win, name, data);
   });
   // Without a native title bar (Windows, Linux) the menu bar is hidden: the UI's header shows
   // the top-level menus and opens the real application menu under them.

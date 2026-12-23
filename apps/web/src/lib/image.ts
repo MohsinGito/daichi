@@ -9,6 +9,15 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** An image (or a video's frame) as a PNG `data:` URL. */
+export function pngUrl(from: CanvasImageSource, width: number, height: number): string {
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  c.getContext("2d")?.drawImage(from, 0, 0, width, height);
+  return c.toDataURL("image/png");
+}
+
 /** Bytes as base64 (no `data:` prefix). */
 export function bytesBase64(bytes: Uint8Array): string {
   let bin = "";

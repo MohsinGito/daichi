@@ -1,6 +1,6 @@
 ---
 name: daichi-release
-description: Load when adding a new release, planning a release into tasks, or building, fixing or reviewing a task (.daichi/releases/<id>/tasks).
+description: Load when adding a new release, planning a release into tasks, building, fixing or reviewing a task (.daichi/releases/<id>/tasks), or when the user asks you to start tasks or run (drive) a release for them.
 ---
 
 # Releases
@@ -40,6 +40,9 @@ them into tasks; each task is one session of work with its own checklist.
 then fill its `release.md` and its plan board. `daichi task list` lists a release's tasks. `daichi task new "<sentence>"` adds a task, `daichi task untick` undoes a tick,
 `daichi task comment` leaves a note on a task.
 
+When the user asks, you can start and look after tasks yourself: `daichi task run <task>…` puts an agent on each,
+`daichi release run <release>` builds the whole release, and `daichi release status` says what it needs (`drive.md`).
+
 ## Plan board
 
 Above a release's tasks sits its plan board, where the user and you think about the release before (and while)
@@ -56,6 +59,7 @@ Beside this skill. Open every guide that fits your job before you start; one job
 | `preproduction.md` | the release has new things to look at (screens, characters, effects), or you're building its Pre-production task |
 | `reskin.md` | the release has `skin:` in its frontmatter |
 | `build.md` | building or fixing a task |
+| `drive.md` | the user asks you to run a release for them: start its tasks, answer their agents, review and accept |
 
 ## Checks
 

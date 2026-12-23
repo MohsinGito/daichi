@@ -35,7 +35,8 @@ autoBuild: boolean,
  */
 autoRun: boolean, 
 /**
- * Tasks the Board builds side by side (1-4); above 1 only when their `touches` don't overlap.
+ * The most tasks a release runs at once (Releases · Parallel). Fewer run when its plan has no
+ * room for more: a task waits for its `after:`, and two that share `touches` never overlap.
  */
 queueParallel: number, 
 /**

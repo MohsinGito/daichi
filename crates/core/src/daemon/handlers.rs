@@ -690,10 +690,15 @@ impl Daemon {
         let path = self.config.data_dir.join("settings.json");
         let to_save = settings.clone();
         blocking(move || Ok(to_save.save(&path)?)).await?;
-        let auto_run_on = settings.auto_run && !self.settings().auto_run;
+        let before = self.settings();
+        let auto_run_on = settings.auto_run && !before.auto_run;
+        let parallel_raised = settings.queue_parallel > before.queue_parallel;
         *self.settings.write().expect("settings lock poisoned") = settings.clone();
         if auto_run_on {
             self.on_auto_run().await;
+        }
+        if parallel_raised {
+            self.on_parallel_raised().await;
         }
         Ok(settings)
     }

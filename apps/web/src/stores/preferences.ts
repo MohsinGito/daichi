@@ -36,7 +36,7 @@ function load(): Partial<Preferences> {
   }
 }
 
-/** Appearance preferences: per machine, kept in local storage. */
+/** Appearance and tab preferences: one set for every project, kept in local storage. */
 export const usePreferences = create<Preferences>()((set, get) => ({
   theme: "dark",
   density: "comfortable",
@@ -58,6 +58,14 @@ export const usePreferences = create<Preferences>()((set, get) => ({
     }
   },
 }));
+
+// Each open project is its own window with its own copy: take in what another window saves, so a
+// change shows everywhere and an old copy never gets saved over it.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY) usePreferences.setState(load());
+  });
+}
 
 /** Tabs that start off (Settings · Tabs turns them on): all but Play, Assets, Releases and Animation. */
 const OFF_AT_FIRST = new Set([

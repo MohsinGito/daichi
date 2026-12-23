@@ -124,16 +124,15 @@ export function useStartServer() {
  * The one way the game's server starts on its own, for the shared game and the Scene view alike:
  * each time a view that needs it is on screen, if Daichi's server isn't
  * running (never started, stopped, exited or failed), start it; one try each time, so a failing server
- * doesn't loop (the view's progress card offers Try again). A copy Daichi didn't start that holds
- * its port is stopped first, so Daichi's own takes the port.
+ * doesn't loop (the view's progress card offers Try again). The daemon stops a copy of this game that
+ * was started outside Daichi, so Daichi's own takes the port; another program on it is left alone.
  */
 export function useAutoServer(shown: boolean) {
   const project = useProjectId();
   const proc = useDevProc();
-  const { start, free } = useStartServer();
+  const { start } = useStartServer();
   const tried = useRef<string | null>(null);
   const off = !!proc && proc.status !== "running";
-  const taken = !!proc?.portOpen;
   // Coming on screen may try again (one try each time, so a failing server doesn't loop).
   useEffect(() => {
     if (shown) tried.current = null;
@@ -142,8 +141,7 @@ export function useAutoServer(shown: boolean) {
   useEffect(() => {
     if (!shown || !project || !off || tried.current === project) return;
     tried.current = project;
-    if (taken) free();
-    else start();
+    start();
   }, [project, off, shown]);
 }
 

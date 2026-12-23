@@ -23,6 +23,13 @@ export interface DaichiBridge {
   pathForFile(file: File): string;
   /** Reveals a file or folder in the system file manager. */
   reveal(path: string): Promise<void>;
+  /**
+   * Saves a copy of a doc where the user picks in the system's save window. `name` is the file name
+   * it offers; its ending says the type (`.pdf`, `.docx`, `.html`, `.txt`, `.md`). A PDF is printed
+   * from `data`, a web page that stands on its own. Resolves to the saved file, or `null` when
+   * cancelled.
+   */
+  saveDoc(name: string, data: string | Uint8Array): Promise<string | null>;
   /** Colours the window controls drawn over the header (`#rrggbb`; Windows and Linux only). */
   setTitleBar(color: string, symbolColor: string): Promise<void>;
   /** Top-level application menus (File, Edit, View…) to show in the header; empty on macOS. */
@@ -93,6 +100,7 @@ export const PROJECT_ARG = "--daichi-project=";
 export const IPC = {
   pickFolder: "daichi:pick-folder",
   reveal: "daichi:reveal",
+  saveDoc: "daichi:save-doc",
   titleBar: "daichi:title-bar",
   menus: "daichi:menus",
   openMenu: "daichi:open-menu",

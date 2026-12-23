@@ -10,6 +10,8 @@ const INK = "#41012b";
 /** The body without the notch the logo cuts for its front leg, so the legs can move. */
 const BODY =
   "M593 486 C680 470 700 470 700 470 C870 457 931 505 964 595 Q1000 700 1000 794 Q1004 872 921 927 Q850 975 721 1000 C637 1024 546 1049 484 1049 Q468 1049 448 1035 Q365 981 309 930 C276 900 270 884 279 805 Q295 684 319 618 C345 540 444 521 593 486Z";
+/** Fills the same notch in the amber, for when no leg sits over it. */
+const AMBER_FILL = "M825 946 Q885 900 925 924 Q885 942 825 946Z";
 const STEM = "M600 420 L700 405 L706 492 Q708 501 695 503 L617 517 Q599 521 598 509Z";
 
 function BackLeg({ color, rim = 0 }: { color: string; rim?: number }) {
@@ -40,6 +42,23 @@ function FrontLeg({ color, rim = 0 }: { color: string; rim?: number }) {
   );
 }
 
+/** A leg that bends at the hip and knee, for running. The near leg is drawn over the body, the far one behind. */
+function RunLeg({ side, color, rim = 0 }: { side: "near" | "far"; color: string; rim?: number }) {
+  return (
+    <g transform={side === "near" ? "translate(622 1008)" : "translate(668 990)"}>
+      <g className={`thigh ${side}`} fill={color} stroke={color} strokeWidth={104 + rim * 2}>
+        <path d="M0 0V115" />
+        <g transform="translate(0 115)">
+          <g className={`shin ${side}`}>
+            <path d="M0 0V90" />
+            <ellipse cx="42" cy="106" rx={118 + rim} ry={70 + rim} stroke="none" />
+          </g>
+        </g>
+      </g>
+    </g>
+  );
+}
+
 function Eyes({ mood }: { mood: Mood }) {
   if (mood === "sleep")
     return <path d="M632 776 Q690 836 748 752M862 716 Q902 762 936 690" strokeWidth="32" />;
@@ -63,6 +82,7 @@ export function Mascot({
   coin?: boolean;
   className?: string;
 }) {
+  const runs = mood === "work";
   return (
     <svg
       width={size}
@@ -83,14 +103,29 @@ export function Mascot({
           <path d="M1211 645v114" stroke={INK} strokeWidth="34" />
         </g>
       ) : null}
+      {runs ? (
+        <g fill="var(--faint)">
+          <circle className="dust" cx="330" cy="1180" r="62" />
+          <circle className="dust" cx="330" cy="1180" r="46" />
+        </g>
+      ) : null}
       <g className="all">
         <g stroke="var(--rim)">
-          <BackLeg color="var(--rim)" rim={24} />
+          {runs ? (
+            <>
+              <RunLeg side="far" color="var(--rim)" rim={24} />
+              <RunLeg side="near" color="var(--rim)" rim={24} />
+            </>
+          ) : (
+            <>
+              <BackLeg color="var(--rim)" rim={24} />
+              <FrontLeg color="var(--rim)" rim={24} />
+            </>
+          )}
           <path className="leaves" d={LEAF_LIGHT + LEAF_DARK} fill="var(--rim)" strokeWidth="106" />
           <path d={BODY} fill="var(--rim)" strokeWidth="98" />
-          <FrontLeg color="var(--rim)" rim={24} />
         </g>
-        <BackLeg color={INK} />
+        {runs ? <RunLeg side="far" color={INK} /> : <BackLeg color={INK} />}
         <g className="leaves">
           <path d={LEAF_LIGHT + LEAF_DARK} fill={INK} stroke={INK} strokeWidth="58" />
           <path d={LEAF_LIGHT} fill="#aaf1a6" />
@@ -101,11 +136,12 @@ export function Mascot({
         <path d={ORANGE} fill="#f55b10" />
         <path d={STEM} fill={INK} />
         <path d={AMBER} fill="#fcaa39" />
+        {runs ? <path d={AMBER_FILL} fill="#fcaa39" /> : null}
         <path d={VISOR} fill={INK} />
         <g className="eyes" fill="none" stroke="#fdf3d4">
           <Eyes mood={mood} />
         </g>
-        <FrontLeg color={INK} />
+        {runs ? <RunLeg side="near" color={INK} /> : <FrontLeg color={INK} />}
       </g>
       {mood === "sleep" ? (
         <g fill="none" stroke="var(--faint)" strokeWidth="26">

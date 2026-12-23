@@ -47,6 +47,8 @@ linux:
   # The .desktop file is named after desktopName (package.json), the id Electron gives its windows,
   # so the dock matches the running window to it and shows the Daichi icon.
   syncDesktopName: true
+  # Linux looks for app icons up to 512x512, so a lone 1024x1024 icon.png is never found.
+  icon: icons
   target: [AppImage, deb, rpm]
   category: Development
   maintainer: Daichi <maintainers@daichi.dev>

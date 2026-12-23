@@ -40,6 +40,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "docx": "^9.16.2",
     "monaco-editor": "^0.57.0",
     "phaser": "^4.2.1",
     "radix-ui": "^1.8.1",
