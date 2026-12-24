@@ -57,14 +57,14 @@ export function pickScope({
 
 /**
  * The knobs a scope reads: what the code that builds it reads (`config.knobsFor`), and the
- * config file named like it. `null` while asking.
+ * config file named like it. `null` while asking; `undefined` when nobody knows its code.
  */
 export function useScopeKnobs(
   projectId: string | null,
   scope: Scope | undefined,
   files: readonly ConfigFile[],
-): Knob[] | null {
-  const [reads, setReads] = useState<{ key: string; reads: string[] } | null>(null);
+): Knob[] | null | undefined {
+  const [reads, setReads] = useState<{ key: string; reads: string[]; code: string[] } | null>(null);
   const key = scope?.key;
   const code = scope?.code;
   // Asked again when knobs come or go (an agent made one), not on every value change.
@@ -77,15 +77,16 @@ export function useScopeKnobs(
       project: projectId,
       ...(code ? { code } : { item: key }),
     })
-      .then((res) => live && setReads({ key, reads: res.reads }))
-      .catch(() => live && setReads({ key, reads: [] }));
+      .then((res) => live && setReads({ key, ...res }))
+      .catch(() => live && setReads({ key, reads: [], code: [] }));
     return () => {
       live = false;
     };
   }, [projectId, key, code, shape]);
-  if (!scope) return [];
+  if (!scope) return undefined;
   if (reads?.key !== scope.key) return null;
   const named = scope.id ? files.filter((f) => f.id === scope.id).map((f) => f.id) : [];
+  if (reads.code.length === 0 && named.length === 0) return undefined;
   return knobsForReads(files, [...reads.reads, ...named]).filter((k) => !isCell(k));
 }
 

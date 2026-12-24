@@ -1,7 +1,16 @@
 import type { TreeNode } from "@daichi/kit/messages";
 import { describe, expect, it } from "vitest";
 import type { SiteValue } from "@/generated/SiteValue";
-import { dragNote, lineOf, nameOf, type Site, whyNot, writableKeys } from "./site";
+import {
+  dragNote,
+  inPlace,
+  lineOf,
+  nameOf,
+  placeOf,
+  type Site,
+  whyNot,
+  writableKeys,
+} from "./site";
 
 const ball: TreeNode = {
   id: "a",
@@ -72,5 +81,25 @@ describe("what Daichi can write of a thing made in code", () => {
     expect(dragNote(ball, site(undefined), props, "move")).toBeUndefined();
     expect(dragNote(ball, half, props, "hand")).toBeUndefined();
     expect(dragNote({ ...ball, id: "b" }, half, props, "move")).toBeUndefined();
+  });
+
+  it("writes what the engine says can be written of a thing in one of its own files", () => {
+    const player = { ...ball, source: { code: "levels/main.level#Player" } };
+    expect(placeOf(player)).toBe("levels/main.level#Player");
+    expect(lineOf(player)).toBeUndefined();
+    expect(placeOf(ball)).toBeUndefined();
+    const at = inPlace("levels/main.level#Player", [
+      { key: "x", value: 4 },
+      { key: "score", value: 0, fixed: "The game's code sets it" },
+    ]);
+    expect(writableKeys(at)).toEqual(["x"]);
+    expect(whyNot(at, "score")).toBe("The game's code sets it");
+    const inBox = inPlace(
+      "levels/main.level#Player",
+      props.fields.map((f) => ({ ...f, fixed: "Lines places it" })),
+    );
+    expect(dragNote(player, inBox, props, "move")?.says).toBe(
+      "Lines places it, so it can't be dragged",
+    );
   });
 });

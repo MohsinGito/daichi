@@ -1,6 +1,5 @@
 import { type CSSProperties, type ReactNode, useMemo } from "react";
 import { dragRef } from "@/data/attach";
-import { useContent } from "@/data/project";
 import { TileZoom, TreeRow } from "@/kit";
 import {
   Box,
@@ -14,7 +13,7 @@ import {
 import { usePlay } from "@/stores/play";
 import { commonParts, dirParts, openFolder, relativeDirs } from "../shared/folders";
 import { useKitSlices } from "../ui/KitView";
-import { type ContentTab, inPlay, KINDS, useContentTabs } from "./Bottom";
+import { type ContentTab, KINDS, useContentKinds, useContentTabs, usePlayItems } from "./Bottom";
 
 /** A Content section: a kind of game content. Pictures and sounds live in Assets. */
 export type Section = ContentTab;
@@ -40,11 +39,11 @@ export function sectionLabel(s: Section): string {
 /** How many items each section has, and the folders of the open one's items. */
 function useLibrary(section: Section) {
   const tabs = useContentTabs();
-  const items = useContent();
+  const items = usePlayItems();
   const slices = useKitSlices();
   const counts = Object.fromEntries(tabs.map((t) => [t.value, t.count])) as Record<Section, number>;
   const dirs = useMemo((): string[][] => {
-    const all = (items ?? []).filter((i) => KINDS[section].includes(i.kind) && inPlay(i));
+    const all = items.filter((i) => KINDS[section].includes(i.kind));
     const files = [...relativeDirs(all, (i) => i.path).values()];
     // Kits › Slices and the folders the slices are arranged in.
     if (section === "kits")
@@ -68,18 +67,14 @@ export function ContentDrawer({
   children: ReactNode;
 }) {
   const { counts, dirs } = useLibrary(section);
-  const items = useContent();
+  const items = usePlayItems();
   // The folder each section's files share: rows drag as real folders (Kits' are the kit's own).
   const tops = useMemo(
     () =>
       Object.fromEntries(
         (["scenes", "actors", "screens"] as const).map((s) => [
           s,
-          commonParts(
-            (items ?? [])
-              .filter((i) => KINDS[s].includes(i.kind) && inPlay(i))
-              .map((i) => dirParts(i.path)),
-          ),
+          commonParts(items.filter((i) => KINDS[s].includes(i.kind)).map((i) => dirParts(i.path))),
         ]),
       ) as Partial<Record<Section, string[]>>,
     [items],
@@ -150,7 +145,7 @@ export function ContentDrawer({
         aria-label="Content library"
         className="w-44 shrink-0 overflow-auto border-r border-line px-1 py-1.5"
       >
-        {(["scenes", "actors", "screens", "kits"] as const).map(row)}
+        {useContentKinds().map(row)}
       </nav>
       <div
         className="flex min-w-0 flex-1 flex-col"

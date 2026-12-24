@@ -38,7 +38,7 @@ Scenarios. You never send a message yourself.
 | Play › Actions | presses "Give 1000 coins" | a file for each |
 | Play, live numbers; Console | sees values, errors, frames a second | `watch`; the rest comes with the kit |
 | Play › Scene, Pick | sees what is on screen, clicks a thing, reads its values | `tree`, `rects`, `pick`, `props` |
-| the same | changes a value, which Daichi writes into the game's code | `set`, `source`, `code.json`: JavaScript engines only |
+| the same | changes a value, which Daichi writes into the game's code | `set`, `source`, `code.json`: JavaScript engines only. For scenes in files of the engine's own: `other-engines.md` |
 | Studio | pictures and clips of the game | `canvas`, or `picture` |
 | Build | a release to give to players | a command, and the folder it fills |
 
@@ -88,6 +88,7 @@ only what it can't do yet.
 | `unit` | what a distance is counted in: `px`, `m`, `units` |
 | `run` | how such a game's page starts, for an engine with no Vite: `{ "cmd": "… $PORT", "port": 5190 }` |
 | `build` | `{ "cmd", "out" }`: how a release is made, and the folder it fills. Left out: the `build` script in `package.json` |
+| `program`, `scenes`, `write` | only for an engine with a program to install, or with scene files of its own: `other-engines.md` |
 | `copies` | `1` when a game can't be open twice at once |
 | `from` | the game this pack was copied from. `daichi engine use` writes it |
 | `can` | what works **today**. The app offers only these: `pause`, `step`, `speed`, `scenario`, `action`, `config`, `watch`, `capture`, `record`, `tree`, `pick`, `props`. Add a word when you have seen it work; the commands below work without it, so don't forget it. `daichi link` shows the list |
@@ -239,7 +240,7 @@ You have a hidden copy of the game of your own. The user's is never touched.
 | `daichi link click 200 300`, `daichi link key ArrowRight 500` | plays, and says what changed in the list and the numbers. Movement it doesn't tell while the game runs: look at a shot |
 | `daichi link send '{"type":"pause"}'` | what the app's buttons send: also `play`, `step`, `{"type":"timescale","scale":0.25}`, `{"type":"scenario","id":"boss"}`, `{"type":"action","id":"give-coins","inputs":{}}`, `{"type":"pick","x":200,"y":300}`, `{"type":"select","id":"…"}`, `{"type":"capture","name":"a"}`, `{"type":"record","action":"start","name":"a"}` and `"stop"` (into `.daichi/studio/captures/`) |
 | `daichi link things` | everything in it: id, name, the line that made it; its outline too while it stands still |
-| `daichi link set 17 x 120` | changes a value in your copy, and says whether the user can change it in the app: where it stands in the game's code. The code stays as it is |
+| `daichi link set 17 x 120` | changes a value in your copy, and says whether the user can change it in the app: where it stands in the game's code, or in one of the engine's own files. The files stay as they are |
 | `daichi link eval "__daichiHead.game.score"` | JavaScript in its page; `__daichiHead.game` is what your `game` hook gives. Don't import the game's modules there: a second game may start, and you measure that one |
 | `daichi config list`, `daichi config set hero.run.speed 400` | a number, as the slider changes it; the game has it a moment later. It is saved in the file: set it back |
 | `daichi run list`, `daichi run logs client`, `daichi run restart client` | the port; what the page's program printed; start it again after you changed that program |

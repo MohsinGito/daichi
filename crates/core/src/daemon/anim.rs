@@ -1,7 +1,8 @@
 //! Rigged characters (doc 19): topic `project/<id>/anim/<character>` (body, moves, parts) and
 //! the RPCs that create a rig, save its body and moves, add part images, render, check and
 //! bake it. Also the animation library and the decoded reference rigs (study only). A registered
-//! rig is re-baked shortly after its files change, so the game always plays the latest moves.
+//! rig is re-baked (or its pictures drawn again) shortly after its files change, so the game always
+//! plays the latest moves.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -9,12 +10,13 @@ use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use daichi_engine::anim::{self, AnimState, Library, ReferenceRig};
+use daichi_engine::anim_sheet;
 use daichi_engine::anim_tool::{self};
 use daichi_engine::characters::{self, CharacterEntry};
 use daichi_engine::demos::{self, Demo};
 use daichi_engine::scene::{self, Scene};
 use daichi_index::Usage;
-use daichi_project::fsutil;
+use daichi_project::{ContentKind, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -337,8 +339,13 @@ async fn run_jobs(handle: Arc<ProjectHandle>, id: String) {
                     written = result.written.len(),
                     "applied scene"
                 );
-            } else if let Some(b) = anim_tool::rebake_if_needed(&project, &character, current)? {
-                tracing::debug!(character, bytes = b.bytes, "re-baked rig");
+            } else {
+                if let Some(b) = anim_tool::rebake_if_needed(&project, &character, current)? {
+                    tracing::debug!(character, bytes = b.bytes, "re-baked rig");
+                }
+                if let Some(s) = anim_sheet::export_if_needed(&project, &character, current)? {
+                    tracing::debug!(character, pictures = s.pictures, "exported again");
+                }
             }
             Ok::<_, daichi_engine::Error>(())
         })
@@ -370,7 +377,7 @@ pub(crate) fn anim_parts(rels: &[String]) -> Vec<String> {
             } else {
                 // The game's copy of a rig, wherever it keeps it.
                 daichi_project::content::classify(rel)
-                    .filter(|f| f.kind == daichi_project::ContentKind::Rig)
+                    .filter(|f| matches!(f.kind, ContentKind::Rig | ContentKind::Sheet))
                     .and_then(|f| f.id)
             }
         })

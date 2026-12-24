@@ -570,9 +570,10 @@ fn init(args: &ProjectArgs, name: Option<String>, engine: Option<String>) -> Res
     if let Some(pick) = engine {
         daichi_engine::engine_pack::change(&mut project, &pick)?;
     }
-    let report = daichi_engine::install::install(
+    let sections = daichi_engine::sections::Registry::load(&project);
+    daichi_engine::install::install(
         &project,
-        &daichi_engine::sections::Registry::load(&project),
+        &sections,
         daichi_engine::install::InstallOptions::default(),
     )?;
     println!(
@@ -580,7 +581,7 @@ fn init(args: &ProjectArgs, name: Option<String>, engine: Option<String>) -> Res
         project.config.name,
         project.engine().label,
         cards.len(),
-        report.skills.len()
+        daichi_engine::skills::all(&project, &sections).len()
     );
     println!("Next: `daichi serve` and open the folder.");
     Ok(true)

@@ -26,8 +26,9 @@ Everything you build gets a **Scenario** so the user can jump to it, and inside 
 | **Action** | a button that changes the running game ("give 1000 coins") | `.daichi/actions/<group>/<id>.action.ts` (`daichi-test`) |
 
 <!-- no loader -->
-This game's engine has no content loader, so its scenes, actors, screens and moments aren't files but made the engine's
-own way (`daichi-engine`); the user sees them in the running game.
+Daichi has no content loader for this game's engine, so scenes, actors, screens and moments are made the engine's own way
+(`daichi-engine`), not in Daichi's files; the user sees them in the running game. Scene files the engine has itself are in
+Play › Scenes too, where the user opens each one alone and changes it by hand.
 
 <!-- end -->
 `daichi-content` has the file formats; each tab's skill (`daichi-<tab>`) has the details. This game's own look
@@ -60,8 +61,9 @@ its own is out of Daichi's sight and goes stale. Daichi sets `PORT` for each one
 - `daichi link open [--scenario <id>]`: your own hidden copy of the running game, as the app opens it. Then `daichi link shot` for a
   picture, `click`, `key`, `send` (pause, an action…), `things`, `set`, `eval`; `daichi link` says what the game tells Daichi. The
   user's game isn't touched. Another way of your own is fine too: `daichi run list` has the game's port.
-- `daichi show <what>`: pictures of `move:<char>/<move>`, `board:<board>/<item>`, `clip:<file>` and
-  `device:<id>` (a real phone); `--board <board>` puts the picture on a board.
+- `daichi show <what>`: pictures of `move:<char>/<move>`, `board:<board>/<item>`, `clip:<file>`,
+  `device:<id>` (a real phone), and `scene:<id>` alone where the engine keeps its scenes in files of its own; `--board <board>`
+  puts the picture on a board.
 
 ## What a user expects after you build something
 
@@ -95,7 +97,8 @@ The rail on the left, top to bottom:
     tools, Inspector on the right (its **Moments** section previews effects). A game without such files shows
     here too: the game itself, standing still at its start or at a Scenario, with its things in the list. The
     library at the bottom lists **Scenes, Actors, Screens, Kits** (Slices, Colors, Text, Fonts: each opens its
-    own panel).
+    own panel). Scene files of the engine's own, if it has them, are Scenes: what the user moves or types there is
+    written into that file at once.
 - **Assets**: every picture, video, 3D model, sound and font the game has, in one grid with a big preview and
   where each is used, biggest first (or A–Z). Effects are in Play › Scenarios › VFX instead. A tile's
   pencil opens a picture or video in Studio on its copy there (the game's file stays as it is). Any tile drags
@@ -232,7 +235,7 @@ The rail on the left, top to bottom:
   Beats row), and any beat can carry a Value the game reads (`data`). Playback (beside Play) has speed, poses only, and playing into
   another move to see the blend; Ghosts has options on right-click; **Build pose** shows the character as Build made it, to match a move's first and last frames to it; Shift-drag the ruler to loop a part; on a loop move, right-click the
   timeline › **Shift loop by…** slides every key N frames, wrapping round (a second walker out of step). One Save writes every
-  edit, and every save rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
+  edit, and every save rebakes the game's copy (`<id>.rig.json`, or the pictures of `<id>.sheet.json`) by itself, so never edit or post-process that file: the user's next
   edit replaces it. Size goes in `atlasScale` (`character.json`).
 - **Studio**: videos, ads and screenshots. **Reskin**: a new look, story or pace for the game.
 - **The game's tabs** (below Daichi's fixed ones): **Economy** and **Progression** (currencies, prices, curves,

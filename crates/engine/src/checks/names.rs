@@ -18,6 +18,7 @@ fn noun(kind: ContentKind) -> &'static str {
         ContentKind::Feel => "effects",
         ContentKind::Config => "settings files",
         ContentKind::Rig => "characters",
+        ContentKind::Sheet => "character sheets",
         ContentKind::Tokens => "colour and font files",
         ContentKind::Slice => "slices",
         ContentKind::Scene => "scenes",

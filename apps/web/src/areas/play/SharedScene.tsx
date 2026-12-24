@@ -560,7 +560,7 @@ function useCanvasSync(projectId: string | null, joined: number | undefined) {
   const selected = usePlay((s) => s.selected);
   const node = scene?.tree.find((n) => n.id === selected);
   // The editor has handles only for what Daichi can write where code made the thing.
-  const keys = writableKeys(useSite(node));
+  const keys = writableKeys(useSite(node, scene?.props));
   const id = node && "code" in node.source ? node.id : undefined;
   const writable = id && keys ? JSON.stringify({ type: "writable", id, keys }) : undefined;
   useEffect(() => {
@@ -597,7 +597,7 @@ function DragNote() {
   const selected = usePlay((s) => s.selected);
   const tool = usePlay((s) => s.tool);
   const node = scene?.tree.find((n) => n.id === selected);
-  const site = useSite(node);
+  const site = useSite(node, scene?.props);
   const ask = useAsk();
   const edits = useCan()("edit");
   const note = edits ? dragNote(node, site, scene?.props ?? null, tool) : undefined;

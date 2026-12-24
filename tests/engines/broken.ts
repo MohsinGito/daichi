@@ -64,6 +64,7 @@ export async function stopped(game: Game, app: App): Promise<object> {
  * engine Daichi has no folder for. What the app says and shows then.
  */
 export async function unlinked(game: Game, app: App): Promise<object> {
+  if (!game.test.end) return { skipped: "its page is made by its engine's folder" };
   const file = game.file(".daichi/project.json");
   const text = readFileSync(file, "utf8");
   const own = JSON.parse(text);

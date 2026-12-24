@@ -284,6 +284,13 @@ mod tests {
     const SERVED: &str = r#"{ "id": "stage", "label": "Stage",
         "run": { "cmd": "node .daichi/engine/serve.mjs $PORT", "port": 8060 } }"#;
 
+    /// An engine Daichi knows by its package, in games that have their own way to start.
+    fn from_npm() -> &'static EnginePack {
+        let mut all = EnginePack::all().iter();
+        all.find(|p| !p.packages.is_empty() && p.run.is_none())
+            .unwrap()
+    }
+
     fn labels(list: &EngineList) -> Vec<(&str, Option<&str>)> {
         let choices = list.choices.iter();
         choices
@@ -321,7 +328,7 @@ mod tests {
     fn a_folder_that_is_no_project_says_what_its_files_show() {
         let dir = tempfile::tempdir().unwrap();
         assert_eq!(list(dir.path(), &[]).engine.id, "");
-        let known = &EnginePack::all()[0];
+        let known = from_npm();
         let package = format!(
             r#"{{ "dependencies": {{ "{}": "1" }} }}"#,
             known.packages[0]
@@ -357,7 +364,7 @@ mod tests {
         change(&mut project, &stage.display().to_string()).unwrap();
         assert_eq!(project.config.run["client"].port(), Some(8060));
         assert_eq!(list(&root, &[]).before.unwrap().label, "Paper");
-        let known = &EnginePack::all()[0];
+        let known = from_npm();
         change(&mut project, &known.label.to_uppercase()).unwrap();
         assert_eq!(project.engine().id, known.id);
         assert!(!root.join(".daichi/engine").exists());
@@ -377,8 +384,8 @@ mod tests {
     fn a_name_nobody_knows_is_a_name() {
         let dir = tempfile::tempdir().unwrap();
         let mut project = Project::open(game(dir.path(), "Mine", None)).unwrap();
-        change(&mut project, " Godot ").unwrap();
-        assert_eq!(project.engine().label, "Godot");
+        change(&mut project, " Rubber Duck ").unwrap();
+        assert_eq!(project.engine().label, "Rubber Duck");
         assert_eq!(project.engine().can, Vec::<String>::new());
         // The game's own way to start stays with a change of name.
         write(project.root(), "index.html", "");
@@ -386,11 +393,11 @@ mod tests {
         let run: RunCommand = serde_json::from_str(r#"{ "cmd": "own $PORT" }"#).unwrap();
         config.run.insert("client".to_owned(), run.clone());
         project.save_config(config).unwrap();
-        change(&mut project, "Defold").unwrap();
+        change(&mut project, "Tin Soldier").unwrap();
         assert_eq!(project.config.run["client"], run);
 
         let wrong = change(&mut project, "/nowhere/at/all").unwrap_err();
         assert_eq!(wrong.to_string(), "There is no engine in /nowhere/at/all.");
-        assert_eq!(project.engine().label, "Defold");
+        assert_eq!(project.engine().label, "Tin Soldier");
     }
 }

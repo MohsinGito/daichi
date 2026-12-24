@@ -7,6 +7,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use daichi_engine::show::capture::page_is_at;
 use daichi_project::{RunCommand, Start};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
@@ -50,7 +51,12 @@ pub struct ProcInfo {
     pub port_open: bool,
     /// The last lines of output.
     pub lines: Vec<String>,
+    /// What isn't on this PC and must be, in words, when that ended it: an engine's own page
+    /// server says so in a line that starts with [`MISSING`].
+    pub missing: Option<String>,
 }
+
+const MISSING: &str = "[daichi] missing: ";
 
 #[derive(Default)]
 struct Proc {
@@ -403,6 +409,14 @@ impl Procs {
                     started: p.and_then(|p| p.started),
                     exit_code: p.and_then(|p| p.exit_code),
                     port_open: port.is_some_and(port_open),
+                    missing: p
+                        .filter(|p| p.status == ProcStatus::Failed)
+                        .and_then(|p| {
+                            let this_run =
+                                p.lines.iter().rev().take_while(|l| !l.starts_with("$ "));
+                            this_run.into_iter().find_map(|l| l.strip_prefix(MISSING))
+                        })
+                        .map(str::to_owned),
                     lines: p
                         .map(|p| {
                             p.lines
@@ -507,7 +521,7 @@ pub(crate) fn watch_ports(daemon: &Arc<Daemon>) {
                         .is_some_and(|old| old != ports)
                 };
                 if changed {
-                    daemon.publish_procs(id).await;
+                    daemon.publish_ports(id).await;
                 }
             }
         }
@@ -524,7 +538,7 @@ fn watch_port(daemon: Arc<Daemon>, key: (String, String), generation: u64, port:
                 .await
                 .unwrap_or(false)
             {
-                daemon.publish_procs(&key.0).await;
+                daemon.publish_ports(&key.0).await;
                 return;
             }
             tokio::time::sleep(Duration::from_millis(250)).await;
@@ -641,6 +655,13 @@ impl Daemon {
         }
     }
 
+    /// A server answers now, or no more: the pictures of the game's scenes need one too.
+    async fn publish_ports(self: &Arc<Self>, project: &str) {
+        if let Ok(handle) = self.project(project) {
+            self.publish_parts(&handle, &["procs", "thumbs"]).await;
+        }
+    }
+
     /// Starts a run command (stops its old process first).
     pub(crate) async fn start_proc(self: &Arc<Self>, project: &str, name: &str) -> RpcResult<()> {
         let handle = self.project(project)?;
@@ -671,14 +692,20 @@ impl Daemon {
             );
         }
         let folder = game.root().join(run.folder());
+        let engine = game.engine().clone();
+        let page = port.filter(|_| name == "client");
         blocking(move || {
-            daichi_engine::kit_copy::ensure(&game)
-                .map_err(|e| rpc_error(RpcErrorCode::Internal, e.to_string()))
+            let failed = |e: String| rpc_error(RpcErrorCode::Internal, e);
+            if let Some(port) = page {
+                page_is_at(&game, port).map_err(|e| failed(e.to_string()))?;
+            }
+            daichi_engine::kit_copy::ensure(&game).map_err(|e| failed(e.to_string()))
         })
         .await?;
         let line = command_line(&run, port);
         let mut cmd = shell_command(&line);
         daichi_engine::util::game_env(cmd.as_std_mut());
+        daichi_engine::program::env(cmd.as_std_mut(), &engine, &self.settings());
         cmd.current_dir(folder)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

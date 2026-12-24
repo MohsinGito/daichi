@@ -19,7 +19,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { classify } from "@daichi/runtime/content/content";
-import { gameOf, modulesIn, packIn } from "./inPage";
+import { gameOf, isLiveWrite, modulesIn, packIn } from "./inPage";
 
 export interface FolderPage {
   /** The folder with the page's `index.html`, from the game's folder. */
@@ -31,6 +31,8 @@ export interface FolderPage {
    * is shown in the page.
    */
   build?: () => unknown;
+  /** Sent with every file, for a page that needs more of the browser, as threads. */
+  headers?: Record<string, string>;
 }
 
 /** Daichi's copy in the game: this file's folder there. */
@@ -74,6 +76,8 @@ process.emitWarning = ((warning: string | Error, ...rest: []) => {
 /** What a page may load of `.daichi/`. Its other files are Daichi's, and some are secret. */
 const OF_DAICHI = /^\.daichi\/(?:engine|game|scenarios|actions|local\/kit)\//;
 const KIT_URL = "/.daichi/local/kit/";
+/** The pack of an engine Daichi comes with, in its copy. */
+const BUILT_IN_URL = `${KIT_URL}engine/`;
 /** Where the kit looks for the game's files (`files.ts` finds them on Vite). */
 const FILES_URL = `${KIT_URL}files`;
 /** Says when the page is out of date. */
@@ -112,7 +116,7 @@ async function filesIn(dir: string, skip: (path: string, name: string) => boolea
   return out;
 }
 
-export function serveFolder({ folder, port, build }: FolderPage): Server {
+export function serveFolder({ folder, port, build, headers = {} }: FolderPage): Server {
   const served = resolve(ROOT, folder);
 
   /** The game's files as they are now. */
@@ -158,8 +162,9 @@ export function serveFolder({ folder, port, build }: FolderPage): Server {
     });
     return making;
   };
-  /** Daichi sends its pages the content files itself. */
-  const needsReload = (file: string) => !classify(`/${file}`);
+  /** Daichi sends its pages the content files and the user's hand edits itself. */
+  const needsReload = (file: string) =>
+    !classify(`/${file}`) && !isLiveWrite(ROOT, join(ROOT, file));
   /** Only while a page is open, and once the files are quiet: a tool may still be writing. */
   const watch = async () => {
     let last = made;
@@ -180,6 +185,7 @@ export function serveFolder({ folder, port, build }: FolderPage): Server {
   });
 
   async function answer(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
     const url = new URL(req.url ?? "/", "http://page");
     const path = decodeURIComponent(url.pathname);
     const send = (type: string, text: string, status = 200) => {
@@ -212,17 +218,17 @@ export function serveFolder({ folder, port, build }: FolderPage): Server {
     }
     const found = await stat(page).catch(() => undefined);
     if (!found?.isFile()) return send(".txt", `no ${rel || "index.html"} in ${folder}`, 404);
-    // Of the pack, not of Daichi's copy.
-    if (inDaichi && !path.startsWith(KIT_URL) && /\.[jt]s$/.test(page))
-      return send(".js", forPage(page, rel, served));
+    // Of the pack, or this game's side of it. The rest of Daichi's copy is made for a page already.
+    const isKit = path.startsWith(KIT_URL) && !path.startsWith(BUILT_IN_URL);
+    if (inDaichi && !isKit && /\.[jt]s$/.test(page)) return send(".js", forPage(page, rel, served));
     const etag = `"${found.mtimeMs}-${found.size}"`;
-    const headers = { etag, "cache-control": "no-cache" };
+    const kept = { etag, "cache-control": "no-cache" };
     if (req.headers["if-none-match"] === etag) {
-      res.writeHead(304, headers).end();
+      res.writeHead(304, kept).end();
       return;
     }
     res.writeHead(200, {
-      ...headers,
+      ...kept,
       "content-type": TYPES[extname(page).toLowerCase()] ?? "application/octet-stream",
       "content-length": found.size,
     });

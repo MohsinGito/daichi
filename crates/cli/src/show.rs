@@ -14,7 +14,8 @@ use crate::agent::{ProjectArgs, open_project, print_json};
 #[allow(clippy::struct_excessive_bools)] // one per flag
 #[derive(Debug, Args)]
 pub struct ShowArgs {
-    /// What to show: `move:hero/slash`, `board:v0-3/pic-1`, `clip:<file>`, `device:pixel-8`.
+    /// What to show: `move:hero/slash`, `board:v0-3/pic-1`, `clip:<file>`, `device:pixel-8`, and alone,
+    /// `scene:levels.first` when the engine keeps its scenes in files of its own.
     pub what: String,
     /// One frame this many seconds in.
     #[arg(long, conflicts_with_all = ["from", "to"])]
@@ -61,6 +62,7 @@ pub fn cmd_show(args: &ProjectArgs, a: &ShowArgs) -> Result<bool> {
     let project = open_project(args)?;
     if let Some((kind, _)) = a.what.split_once(':')
         && matches!(kind, "ui" | "actor" | "scene" | "scenario" | "moment")
+        && (kind != "scene" || project.engine().scenes.is_empty())
     {
         anyhow::bail!(
             "that is in the running game: open your own copy with `daichi link open` (`--scenario <id>`), \

@@ -23,6 +23,6 @@ pub mod states;
 pub use config::{Design, ProjectConfig, RunCommand, Start};
 pub use content::{ContentKind, ContentRef};
 pub use devices::{Device, builtin_devices};
-pub use engine::EnginePack;
+pub use engine::{EnginePack, EngineProgram};
 pub use error::{Error, Result};
 pub use project::Project;

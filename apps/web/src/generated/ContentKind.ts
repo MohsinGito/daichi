@@ -3,4 +3,4 @@
 /**
  * What a content file is, decided by its path alone.
  */
-export type ContentKind = "tokens" | "layout" | "actor" | "scene" | "feel" | "feel-profile" | "audio-events" | "audio-buses" | "catalog" | "economy" | "curve" | "config" | "rig" | "retention" | "retention-player" | "split-tests" | "kit-colors" | "kit-texts" | "kit-fonts" | "kit-sizes" | "slice";
+export type ContentKind = "tokens" | "layout" | "actor" | "scene" | "feel" | "feel-profile" | "audio-events" | "audio-buses" | "catalog" | "economy" | "curve" | "config" | "rig" | "sheet" | "retention" | "retention-player" | "split-tests" | "kit-colors" | "kit-texts" | "kit-fonts" | "kit-sizes" | "slice";

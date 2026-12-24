@@ -13,9 +13,9 @@ shows in Daichi and can't be tuned by hand; motion, effects and what changes dur
 <!-- end -->
 <!-- no loader -->
 Daichi has no content loader for this game's engine: places, characters, objects, screens and effects are made the
-engine's own way, and the user sees them in the running game. What the user can do there without you is **tune
-numbers in Configs, jump to any moment with a Scenario, and press an Action**. So those three are what make your
-work something they can open, try and change.
+engine's own way, and the user sees them in the running game (and in Play › Scenes, when the engine keeps scenes in files
+of its own). What the user can do in every game without you is **tune numbers in Configs, jump to any moment with a
+Scenario, and press an Action**. So those three are what make your work something they can open, try and change.
 <!-- end -->
 
 | Part | What it is | How you make it | Where the user sees it |

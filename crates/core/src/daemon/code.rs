@@ -75,6 +75,10 @@ pub struct CodeEditParams {
     /// The object edited (a refused change is put back on it alone).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    /// For a site in one of the engine's own files: the change as its side in the page says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "unknown")]
+    pub write: Option<Value>,
     /// Edits with the same group make one undo step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
@@ -194,7 +198,66 @@ struct Applied {
     noted: Vec<super::hand::HandEdit>,
 }
 
+/// Writes values into one of the engine's own files (`main.level#Player`), with the engine's command.
+fn apply_in_file(
+    handle: &ProjectHandle,
+    params: &CodeEditParams,
+    change: &Value,
+) -> RpcResult<Applied> {
+    let project = handle.project();
+    let engine = project.engine();
+    let bad = || invalid(format!("bad site {:?}", params.site));
+    let (rel, place) = params.site.split_once('#').ok_or_else(bad)?;
+    let write = engine.write.as_ref().ok_or_else(bad)?;
+    if !engine.is_scene(rel) {
+        return Err(bad());
+    }
+    let wrong = |why: String| invalid(format!("{rel}: {why}"));
+    let abs = fsutil::join_inside(project.root(), rel).map_err(|e| wrong(e.to_string()))?;
+    let before = std::fs::read_to_string(&abs).map_err(|e| wrong(e.to_string()))?;
+    let asked = json!({ "text": before, "place": place, "change": change }).to_string();
+    let after = daichi_engine::util::pipe(project.root(), &write.cmd, asked).map_err(wrong)?;
+    let values = |of: fn(&CodeChange) -> &Value| -> Map<String, Value> {
+        (params.changes.iter())
+            .map(|c| (c.prop.clone(), of(c).clone()))
+            .collect()
+    };
+    let written = values(|c| &c.after);
+    if after != before {
+        write_code(&project.local_dir(), &abs, rel, &after, true).map_err(invalid)?;
+        let live = LiveSet {
+            site: params.site.clone(),
+            before: values(|c| &c.before),
+            after: written.clone(),
+        };
+        handle
+            .edits
+            .record_code(rel, before, after, note_of(params), Some(live));
+    }
+    Ok(Applied {
+        result: CodeEditResult {
+            file: rel.to_owned(),
+            written: written.keys().cloned().collect(),
+            refused: Vec::new(),
+        },
+        written,
+        put_back: Map::new(),
+        noted: Vec::new(),
+    })
+}
+
+fn note_of(params: &CodeEditParams) -> Note<'_> {
+    Note {
+        label: params.label.as_deref().unwrap_or("Edit code"),
+        group: params.group.as_deref(),
+        draft: params.draft == Some(true),
+    }
+}
+
 fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> {
+    if let Some(change) = &params.write {
+        return apply_in_file(handle, params, change);
+    }
     let (path, line, col) =
         split_site(&params.site).ok_or_else(|| invalid(format!("bad site {:?}", params.site)))?;
     let root = handle.root();
@@ -247,11 +310,7 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
             &rel,
             before,
             out.text,
-            Note {
-                label: params.label.as_deref().unwrap_or("Edit code"),
-                group: params.group.as_deref(),
-                draft: params.draft == Some(true),
-            },
+            note_of(params),
             Some(LiveSet {
                 site: params.site.clone(),
                 before: was,

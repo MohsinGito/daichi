@@ -7,7 +7,7 @@ description: Load when creating or changing a screen, popup or HUD piece, or the
 
 <!-- no loader -->
 Daichi has no content loader for this game's engine, so a screen is made the engine's own way (the `daichi-engine`
-skill): no screen files, no kit. To keep it easy to change: a Scenario for each screen, with a chapter for each state
+skill): none of Daichi's screen files, no kit. To keep it easy to change: a Scenario for each screen, with a chapter for each state
 worth looking at (empty, full, the longest text, locked; `daichi-test`); its colours, text styles and spacing in one file
 that every screen uses; and buttons that stay tappable on a small phone. This game's UI direction and recipes are at the
 end of this skill.

@@ -10,7 +10,7 @@ export type CharacterEntry = { id: string,
  */
 path: string, 
 /**
- * Whether the game has it: an `<id>.rig.json` among its files.
+ * Whether the game has it: an `<id>.rig.json` or `<id>.sheet.json` among its files.
  */
 registered: boolean, 
 /**

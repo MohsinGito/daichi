@@ -61,7 +61,7 @@ pub fn parse_key(key: &str) -> Option<(&str, &str, &str)> {
 pub const STAGE_STATE: &str = "cut";
 
 /// The files actor and scene tiles show, by tile id (`actor~chest`, `scene~forest`): the game's
-/// `<id>.actor.json`, `<id>.scene.json` and `<id>.scene.ts` files.
+/// `<id>.actor.json`, `<id>.scene.json` and `<id>.scene.ts` files, and the engine's own scenes.
 fn stage_files(project: &Project) -> BTreeMap<String, PathBuf> {
     let mut out = BTreeMap::new();
     for (kind, tile) in [(ContentKind::Actor, "actor"), (ContentKind::Scene, "scene")] {
@@ -69,11 +69,9 @@ fn stage_files(project: &Project) -> BTreeMap<String, PathBuf> {
             out.insert(format!("{tile}~{id}"), project.root().join(path));
         }
     }
-    for path in daichi_index::scene_files(project) {
-        if let Some(id) = daichi_index::scene_file_id(&path) {
-            out.entry(format!("scene~{id}"))
-                .or_insert_with(|| project.root().join(path));
-        }
+    for (id, path) in daichi_index::scene_files(project) {
+        out.entry(format!("scene~{id}"))
+            .or_insert_with(|| project.root().join(path));
     }
     out
 }

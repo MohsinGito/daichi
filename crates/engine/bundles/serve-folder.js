@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 // runtime/src/content/content.ts
 /** Folders content files are never read from. */
 var NOT_CONTENT = /\/(?:node_modules|dist|public|docs|\.daichi)\//;
@@ -65,6 +66,21 @@ function modulesIn(copy) {
 	const game = join(gameOf(copy), ".daichi", "game", "link.ts");
 	return existsSync(link) ? [link, game].filter(existsSync) : [];
 }
+/**
+* Whether Daichi wrote this exact text as a hand edit the running game already applied
+* (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text). `text` is what is in
+* the file, unless somebody has read it already.
+*/
+function isLiveWrite(root, file, text) {
+	try {
+		const notes = JSON.parse(readFileSync(join(root, ".daichi", "local", "live-writes.json"), "utf8"));
+		const rel = relative(root, file).split(sep).join("/");
+		const now = text ?? readFileSync(file, "utf8");
+		return notes[rel] === createHash("sha256").update(now).digest("hex");
+	} catch {
+		return false;
+	}
+}
 // kit/src/serveFolder.ts
 /**
 * Serves the page of a game that isn't on Vite: a folder with an `index.html` that is there
@@ -117,6 +133,8 @@ process.emitWarning = ((warning, ...rest) => {
 /** What a page may load of `.daichi/`. Its other files are Daichi's, and some are secret. */
 var OF_DAICHI = /^\.daichi\/(?:engine|game|scenarios|actions|local\/kit)\//;
 var KIT_URL = "/.daichi/local/kit/";
+/** The pack of an engine Daichi comes with, in its copy. */
+var BUILT_IN_URL = `${KIT_URL}engine/`;
 /** Where the kit looks for the game's files (`files.ts` finds them on Vite). */
 var FILES_URL = `${KIT_URL}files`;
 /** Says when the page is out of date. */
@@ -158,7 +176,7 @@ async function filesIn(dir, skip = () => false) {
 	await walk(dir);
 	return out;
 }
-function serveFolder({ folder, port, build }) {
+function serveFolder({ folder, port, build, headers = {} }) {
 	const served = resolve(ROOT, folder);
 	/** The game's files as they are now. */
 	const look = async () => {
@@ -200,8 +218,8 @@ function serveFolder({ folder, port, build }) {
 		});
 		return making;
 	};
-	/** Daichi sends its pages the content files itself. */
-	const needsReload = (file) => !classify(`/${file}`);
+	/** Daichi sends its pages the content files and the user's hand edits itself. */
+	const needsReload = (file) => !classify(`/${file}`) && !isLiveWrite(ROOT, join(ROOT, file));
 	/** Only while a page is open, and once the files are quiet: a tool may still be writing. */
 	const watch = async () => {
 		let last = made;
@@ -220,6 +238,7 @@ function serveFolder({ folder, port, build }) {
 		});
 	});
 	async function answer(req, res) {
+		for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
 		const url = new URL(req.url ?? "/", "http://page");
 		const path = decodeURIComponent(url.pathname);
 		const send = (type, text, status = 200) => {
@@ -255,18 +274,19 @@ function serveFolder({ folder, port, build }) {
 		}
 		const found = await stat(page).catch(() => void 0);
 		if (!found?.isFile()) return send(".txt", `no ${rel || "index.html"} in ${folder}`, 404);
-		if (inDaichi && !path.startsWith(KIT_URL) && /\.[jt]s$/.test(page)) return send(".js", forPage(page, rel, served));
+		const isKit = path.startsWith(KIT_URL) && !path.startsWith(BUILT_IN_URL);
+		if (inDaichi && !isKit && /\.[jt]s$/.test(page)) return send(".js", forPage(page, rel, served));
 		const etag = `"${found.mtimeMs}-${found.size}"`;
-		const headers = {
+		const kept = {
 			etag,
 			"cache-control": "no-cache"
 		};
 		if (req.headers["if-none-match"] === etag) {
-			res.writeHead(304, headers).end();
+			res.writeHead(304, kept).end();
 			return;
 		}
 		res.writeHead(200, {
-			...headers,
+			...kept,
 			"content-type": TYPES[extname(page).toLowerCase()] ?? "application/octet-stream",
 			"content-length": found.size
 		});

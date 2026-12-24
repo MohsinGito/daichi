@@ -7,7 +7,8 @@ description: Load when making or changing a place (a level, a hall, a map), or a
 
 <!-- no loader -->
 Daichi has no content loader for this game's engine, so places and characters are made the engine's own way (the
-`daichi-engine` skill) and the user sees them in the running game. Three things keep them easy to change:
+`daichi-engine` skill) and the user sees them in the running game, and in Play › Scenes when the engine keeps scenes in
+files of its own. Three things keep them easy to change:
 
 - A Scenario for each place and each kind of character, so the user can stand in front of it in one click
   (`daichi-test`).

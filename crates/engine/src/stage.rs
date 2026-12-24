@@ -40,6 +40,7 @@ pub fn content(project: &Project) -> StageContent {
                 rigs.push(rel);
                 continue;
             }
+            Some(ContentKind::Sheet) => continue,
             Some(_) if path.extension().is_some_and(|e| e == "csv") => {
                 std::fs::read_to_string(&path).ok().map(Value::String)
             }

@@ -12,6 +12,7 @@ test("a thing that code made is called by its line, and a line's things are toge
     { id: "part", name: "hat", parent: "b", ...at(5) },
     { id: "c", name: "coin", ...at(9) },
     { id: "chest", name: "Chest", source: { file: "/src/chest.actor.json", pointer: "/root" } },
+    { id: "door", name: "Door", source: { code: "scenes/room.level#Door" } },
     { id: "cube", name: "Cube" },
   ]);
   expect(names(list)).toEqual([
@@ -21,6 +22,7 @@ test("a thing that code made is called by its line, and a line's things are toge
     "b > Level.ts:5 · hat",
     "site:src/scenes/Level.ts:9:14 > coin #2",
     "Chest",
+    "Door",
     "Cube",
   ]);
   expect(list.at(-1)).toEqual({

@@ -1,0 +1,19 @@
+{
+  "name": "Dodge the Creeps",
+  "run": {
+    "client": {
+      "cmd": "node .daichi/local/kit/engine/page/serve.mjs $PORT",
+      "port": 5190
+    }
+  },
+  "gate": [],
+  "design": {
+    "width": 480,
+    "height": 720,
+    "match": 0.5
+  },
+  "devices": ["iphone-se", "iphone-15", "pixel-8", "ipad-mini", "desktop-1080"],
+  "assets": {},
+  "docs": [],
+  "engine": "godot"
+}

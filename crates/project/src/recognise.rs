@@ -151,19 +151,12 @@ fn uses(dir: &Path, pack: &EnginePack) -> bool {
         })
 }
 
-/// Whether the last names of `path` are `pattern`; one `*` in a name stands for anything.
+/// Whether the last names of `path` are `pattern`; `*` in a name stands for anything.
 fn matches(pattern: &str, path: &str) -> bool {
     let mut path = path.rsplit('/');
     pattern.rsplit('/').all(|wanted| {
         path.next()
-            .is_some_and(|name| match wanted.split_once('*') {
-                Some((start, end)) => {
-                    name.len() >= start.len() + end.len()
-                        && name.starts_with(start)
-                        && name.ends_with(end)
-                }
-                None => name == wanted,
-            })
+            .is_some_and(|name| fsutil::is_like(name, wanted))
     })
 }
 

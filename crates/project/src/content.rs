@@ -41,6 +41,8 @@ pub enum ContentKind {
     Config,
     /// `<id>.rig.json`: a rigged character made for the game (doc 19, Use in game).
     Rig,
+    /// `<id>.sheet.json`: a rigged character as pictures, for a game that can't play the rig.
+    Sheet,
     /// `.daichi/retention/steps.json`, `levels.json`, `sets.json`: the funnel, levels and player sets.
     Retention,
     /// `.daichi/retention/players/<id>.json`: one player type as numbers.
@@ -79,6 +81,7 @@ impl ContentKind {
             Self::RetentionPlayer => "retention-player",
             // Curves are CSV, checked for shape, not by a JSON Schema.
             Self::Curve
+            | Self::Sheet
             | Self::SplitTests
             | Self::KitColors
             | Self::KitTexts
@@ -120,10 +123,10 @@ pub const RETENTION_DIR: &str = ".daichi/retention";
 
 /// What the file at `rel` (its path from the game's root) is: `<id>.screen.json`,
 /// `<id>.actor.json`, `<id>.feel.json`, `<id>.tuning.json` (the numbers the game is tuned by),
-/// `<id>.rig.json` (a rigged character Daichi made for the game), `theme.json`, and the files with
-/// a folder of their own (`kit/colors.json`, `economy/sources.json`, `audio/events.json`…), in any
-/// folder of the game's source. The file name is the id. The [`RETENTION_DIR`] files count too:
-/// they are edited the same way.
+/// `<id>.rig.json` and `<id>.sheet.json` (a rigged character Daichi made for the game, as a rig or
+/// as pictures), `theme.json`, and the files with a folder of their own (`kit/colors.json`,
+/// `economy/sources.json`, `audio/events.json`…), in any folder of the game's source. The file name
+/// is the id. The [`RETENTION_DIR`] files count too: they are edited the same way.
 #[must_use]
 pub fn classify(rel: &str) -> Option<ContentFile> {
     if let Some(inner) = rel
@@ -159,6 +162,7 @@ pub fn classify(rel: &str) -> Option<ContentFile> {
         (ContentKind::Feel, ".feel.json"),
         (ContentKind::Config, ".tuning.json"),
         (ContentKind::Rig, ".rig.json"),
+        (ContentKind::Sheet, ".sheet.json"),
         (ContentKind::Scene, ".scene.json"),
     ]
     .into_iter()
@@ -527,6 +531,10 @@ mod tests {
         assert_eq!(
             kind("src/fx/crit.feel.json"),
             Some((ContentKind::Feel, Some("crit".into())))
+        );
+        assert_eq!(
+            kind("characters/hero.sheet.json"),
+            Some((ContentKind::Sheet, Some("hero".into())))
         );
         assert_eq!(kind("src/theme.json"), Some((ContentKind::Tokens, None)));
         assert_eq!(

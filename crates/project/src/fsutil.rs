@@ -158,6 +158,20 @@ fn write_value(out: &mut String, value: &serde_json::Value, indent: usize, used:
     }
 }
 
+/// Whether a file's name is like `pattern`, where `*` stands for anything.
+#[must_use]
+pub fn is_like(name: &str, pattern: &str) -> bool {
+    let Some((start, rest)) = pattern.split_once('*') else {
+        return name == pattern;
+    };
+    name.strip_prefix(start).is_some_and(|left| {
+        left.char_indices()
+            .map(|(at, _)| &left[at..])
+            .chain([""])
+            .any(|end| is_like(end, rest))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,5 +184,17 @@ mod tests {
         assert!(join_inside(root, "/etc/passwd").is_err());
         assert!(join_inside(root, "src/../../x").is_err());
         assert!(join_inside(root, "").is_err());
+    }
+    #[test]
+    fn a_star_is_anything() {
+        assert!(is_like(
+            "Engine_v4.8-stable_linux.x86_64",
+            "Engine_v4*linux*"
+        ));
+        assert!(is_like("game.uproject", "*.uproject"));
+        assert!(is_like("a.b.a.b", "*a.b"));
+        assert!(!is_like("Engine_v3.6", "Engine_v4*"));
+        assert!(!is_like("aa", "aa*a"));
+        assert!(is_like("project.engine", "project.engine"));
     }
 }

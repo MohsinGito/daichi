@@ -6,7 +6,7 @@ import { useProcs, useProject, useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { ProcInfo } from "@/generated/ProcInfo";
 import { Button, Spinner } from "@/kit";
-import { CircleAlert, RotateCw, ScrollText } from "@/kit/icons";
+import { CircleAlert, ExternalLink, RotateCw, ScrollText } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { type GameSession, useGame } from "@/stores/game";
@@ -343,6 +343,7 @@ export function RunProgress({
 }) {
   const { phase, proc } = state;
   const { free } = useStartServer();
+  const engine = useProject()?.engine;
   if (phase === "idle" || phase === "running" || phase === "alone") return null;
   if (phase === "loading") return <Waiting className={className}>Loading the game…</Waiting>;
   const log = (
@@ -361,6 +362,27 @@ export function RunProgress({
         {log}
       </RunNote>
     );
+  if (proc?.missing && engine?.program) {
+    const { page } = engine.program;
+    return (
+      <RunNote title={`This game needs ${engine.label}`} says={proc.missing} className={className}>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={ExternalLink}
+          onClick={() => window.open(page, "_blank", "noopener")}
+        >
+          Get {engine.label}
+        </Button>
+        <Button size="sm" variant="ghost" icon={RotateCw} onClick={onRetry}>
+          Try again
+        </Button>
+      </RunNote>
+    );
+  }
+  // A server that couldn't start and knows why says so in a line for Daichi.
+  const last = proc?.lines.findLast((line) => /^(\[daichi\]|\$) /.test(line));
+  const why = phase === "failed" ? /^\[daichi\] (.+)/.exec(last ?? "")?.[1] : undefined;
   // Something Daichi didn't start holds the port Daichi's server would use.
   const taken = phase === "off" && !!proc?.portOpen;
   return (
@@ -372,6 +394,7 @@ export function RunProgress({
             ? "The game's server is off"
             : "The game's server stopped"
       }
+      says={why}
       className={className}
     >
       <Button size="sm" variant="primary" icon={RotateCw} onClick={onRetry}>

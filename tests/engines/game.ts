@@ -29,8 +29,11 @@ export interface GameTest {
   clock: string;
   /** A Scenario where things stand still, to look at them. */
   still: string;
-  /** JS that ends the running game, so another can start in the same page. */
-  end: string;
+  /**
+   * JS that ends the running game, so another can start in the same page. Left out: its page is
+   * made for it by its engine's folder, holds one game, and is nothing without Daichi.
+   */
+  end?: string;
   /** Its engine's time isn't the page's (it has the hook `pause`): the test can't hold it. */
   ownTime?: boolean;
   /** The file its page loads. Left out: `src/main.ts`. */
@@ -54,6 +57,10 @@ export interface GameTest {
   parts?: { add: string[]; uses?: Record<string, string> };
   /** A code file of the game to touch. */
   code: string;
+  /** A remark to add there. Left out: `// changed`. */
+  remark?: string;
+  /** Where its own build is. Left out: `dist`. */
+  out?: string;
   /** A picture its content names, one to put in its place, and JS that reads its width in the game. */
   image?: { file: string; by: string; read: string };
   /** Pictures of the app: a name and the address after `#/`. */
@@ -66,7 +73,8 @@ export interface EditTest {
    * `along`: where to take hold of it, from its left (0) to its right (1). A screen's thing has its
    * anchor's handle in the middle, so there a drag moves the anchor and not the thing. A 3D thing is
    * held by its red arrow, which starts in the middle and ends beside it (more than 1). `also`: a
-   * second thing to click and drag.
+   * second thing to click and drag. In a scene file of the engine's own the dragged thing is written
+   * there.
    */
   views: Record<string, { thing?: string; along?: number; also?: string }>;
   /** A thing to pick in the running game, in a Scenario, and an X to type in. */

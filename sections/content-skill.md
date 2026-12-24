@@ -6,10 +6,11 @@ description: Load before making or changing anything the user will want to open 
 # Content
 
 <!-- no loader -->
-Daichi has no content loader for this game's engine, so it has no scene, screen, actor or effect files, and
+Daichi has no content loader for this game's engine, so it has none of Daichi's scene, screen, actor or effect files, and
 `daichi content add` says so. Make those things the engine's own way (the `daichi-engine` skill). What the user can
 still open and change by hand:
 
+- **The engine's own scene files**, when it has them: each is in Play › Scenes, alone.
 - **Numbers**: a tuning file, `<id>.tuning.json`, with words for each (the `daichi-config` skill).
 - **Any moment of the game**: a Scenario that jumps there, and Actions that change it while it runs (`daichi-test`).
 - **A literal in code**, often, in JavaScript and TypeScript: a number or a text written in the line that makes a thing.
