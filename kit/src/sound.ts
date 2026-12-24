@@ -3,7 +3,8 @@
  * Daichi can stop it where it is, make it silent, and put it in a clip.
  *
  * What a game connects to its speakers goes through one volume of ours first. Contexts that make
- * no sound (`OfflineAudioContext`) are left alone.
+ * no sound (`OfflineAudioContext`) are left alone. A game isn't told that Daichi stopped its sound:
+ * it would try to start it again, or show the player a button for it.
  */
 
 export interface PageSound {
@@ -45,6 +46,10 @@ export function installSound(): PageSound {
       connect.call(volume, context.destination);
       s = { volume, goesOn: false, resumed: [] };
       speakers.set(context, s);
+      const stoppedByUs = (e: Event) => {
+        if (held && s?.goesOn) e.stopImmediatePropagation();
+      };
+      context.addEventListener("statechange", stoppedByUs, true);
       if (held) stop(context, s);
       mix?.add(volume);
     }
@@ -68,6 +73,14 @@ export function installSound(): PageSound {
     disconnect(this: AudioNode, to?: unknown, ...rest: unknown[]) {
       if (to === undefined) return disconnect.call(this);
       return disconnect.call(this, through(this, to), ...rest);
+    },
+  });
+  const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state")?.get;
+  Object.defineProperty(AudioContext.prototype, "state", {
+    configurable: true,
+    enumerable: true,
+    get(this: AudioContext) {
+      return held && speakers.get(this)?.goesOn ? "running" : state?.call(this);
     },
   });
   AudioContext.prototype.suspend = function () {

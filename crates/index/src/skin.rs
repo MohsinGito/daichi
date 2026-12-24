@@ -107,7 +107,7 @@ pub fn scan(rules: &CodeRules, lang: Lang, src: &str) -> Vec<(HardcodedKind, u32
             "call_expression" | "new_expression" | "assignment_expression" => {
                 for (_, word) in named(rules, node, src)
                     .into_iter()
-                    .filter(|(n, _)| *n == "text")
+                    .filter(|(n, _)| n == "text")
                 {
                     if let Some(v) = string_value(word, src).filter(|v| is_words(v)) {
                         let at = u32::try_from(word.start_position().row + 1).unwrap_or(line);

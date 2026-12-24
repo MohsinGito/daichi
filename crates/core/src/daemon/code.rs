@@ -213,7 +213,8 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
             value: c.after.clone(),
         })
         .collect();
-    let out = sites::edit(rules, lang, &before, line, col, &changes).map_err(invalid)?;
+    let now = (params.id.as_deref()).map_or_else(Map::new, |id| handle.links.values_of(id));
+    let out = sites::edit(rules, lang, &before, line, col, &changes, &now).map_err(invalid)?;
     let mut written = Map::new();
     let mut was = Map::new();
     for prop in &out.written {
@@ -300,7 +301,7 @@ pub(super) fn write_back(
         prop: prop.clone(),
         value: entry.value.clone(),
     };
-    let out = sites::edit(rules, lang, &before, line, col, &[change])?;
+    let out = sites::edit(rules, lang, &before, line, col, &[change], &Map::new())?;
     if let Some((_, why)) = out.refused.first() {
         return Err(why.clone());
     }

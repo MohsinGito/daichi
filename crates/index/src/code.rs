@@ -11,7 +11,7 @@ use daichi_project::code_rules::{CodeRules, Line};
 
 use crate::facts::{CapFact, FileFacts, ItemFact, RefFact, SuperFact, SymbolFact};
 use crate::model::RefSource;
-use crate::rules::{Call, args_of, name_of, named};
+use crate::rules::{Call, args_of, name_of, named, values_in};
 
 /// Source languages the scanner understands, by file extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -884,7 +884,7 @@ impl Names<'_> {
     }
 
     fn values<'t>(&self, call: &Call<'t, '_>, line: &Line) -> Vec<(&'static str, Node<'t>)> {
-        of_kind(call.values(line, self.text))
+        of_kind(values_in(call, line, self.text))
     }
 
     /// Records what a call, a `new` or an assignment defines or uses; true when a line of `loads`
@@ -895,7 +895,7 @@ impl Names<'_> {
         let line = u32::try_from(row + 1).ok();
         let call = Call::at(node, self.text);
         if let Some(call) = &call
-            && let Some(rule) = call.line(&self.rules.loads)
+            && let Some(rule) = call.line(&self.rules.loads, self.text)
         {
             let mut define = |kind, id| {
                 facts.items.push(ItemFact {
@@ -923,7 +923,7 @@ impl Names<'_> {
         }
         let uses = call
             .as_ref()
-            .and_then(|call| Some(self.values(call, call.line(&self.rules.uses)?)));
+            .and_then(|call| Some(self.values(call, call.line(&self.rules.uses, self.text)?)));
         let known = uses.is_some();
         for (kind, value) in uses.unwrap_or_else(|| of_kind(named(self.rules, node, self.text))) {
             // `scene.get(this)` and the like name nothing.
@@ -954,6 +954,7 @@ impl Names<'_> {
         let call = Call {
             new: true,
             name: Vec::new(),
+            node,
             args: args_of(node),
         };
         for rule in self.rules.loads.iter().filter(|line| line.new) {
@@ -973,7 +974,7 @@ impl Names<'_> {
     }
 }
 
-fn of_kind<'t>(values: Vec<(&str, Node<'t>)>) -> Vec<(&'static str, Node<'t>)> {
+fn of_kind(values: Vec<(String, Node<'_>)>) -> Vec<(&'static str, Node<'_>)> {
     values
         .into_iter()
         .filter_map(|(name, node)| Some((*NAMED.iter().find(|k| **k == name)?, node)))

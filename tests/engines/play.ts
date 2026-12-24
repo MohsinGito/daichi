@@ -495,8 +495,9 @@ export async function anotherGame(game: Game): Promise<object> {
   const first = things(game.daichi.session("game"));
   await game.page.eval(game.test.end);
   const main = game.test.main ?? "src/main.ts";
-  await game.page.eval(`import("/${main}?again").then(() => undefined)`);
+  // A game may wait for its files before it is there: time runs meanwhile.
   await game.go();
+  await game.page.eval(`import("/${main}?again").then(() => undefined)`);
   await game.frames(120);
   const done = await jump(game, game.test.still);
   const again = things(game.daichi.session("game"));

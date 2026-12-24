@@ -146,7 +146,16 @@ fn objects_and_what_an_edit_writes() {
                 prop: prop.to_owned(),
                 value: to,
             };
-            let done = sites::edit(&rules, Lang::TypeScript, &src, at, col, &[change]).unwrap();
+            let done = sites::edit(
+                &rules,
+                Lang::TypeScript,
+                &src,
+                at,
+                col,
+                &[change],
+                &sites::Values::new(),
+            )
+            .unwrap();
             let wrote = done.refused.first().map_or_else(
                 || changed(&src, &done.text),
                 |(_, why)| format!("refused: {why}"),

@@ -51,6 +51,13 @@ describe("what Daichi can write of a thing made in code", () => {
     expect(writableKeys(site(undefined))).toBeUndefined();
   });
 
+  it("writes what can be added to a part of it, by any name", () => {
+    const lamp = site({ "light.*": value("absent"), "light.color": value("computed", "tint") });
+    expect(whyNot(lamp, "light.range")).toBeUndefined();
+    expect(whyNot(lamp, "light.color")).toContain("tint");
+    expect(whyNot(lamp, "camera.fov")).toBeDefined();
+  });
+
   it("says before a drag what can't be dragged", () => {
     const free = site({ x: value("literal"), y: value("literal"), angle: value("computed") });
     expect(dragNote(ball, free, props, "move")).toBeUndefined();

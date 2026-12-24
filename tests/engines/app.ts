@@ -176,6 +176,8 @@ export class App {
   async over(session: Session): Promise<string | null> {
     return this.page.eval(`(() => {
       const frame = document.querySelector('iframe[title="${FRAME[session]}"]');
+      // The app's page may only just be loading.
+      if (!document.body) return null;
       const { left, right } = (frame ?? document.body).getBoundingClientRect();
       const says = [...document.querySelectorAll("[role=status], [role=alert]")].filter((e) => {
         const at = e.getBoundingClientRect();

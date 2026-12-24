@@ -7,38 +7,24 @@
  *   holds the page's time, sound and console; the link of the game's engine, which joins the
  *   running game and loads the Scenario files in `.daichi/scenarios/`; and this game's side of it
  *   (`inPage.ts`). Any other page gets nothing.
- * - Finds `@daichi/kit` and `@daichi/runtime/…` in the copy: a game has no such packages.
+ * - Finds `@daichi/kit` and `@daichi/runtime/…` in the copy: a game has no such packages. Another
+ *   package that a link imports is the game's own; one the game doesn't have is an empty module.
  * - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
  * - Neither for one of the game's content files: Daichi sends it to its pages itself. Only a page
  *   Daichi didn't open loads again.
  */
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { classify } from "@daichi/runtime/content/content";
 import type { Plugin } from "vite";
-import { gameOf, modulesIn } from "./inPage";
+import { gameOf, isLiveWrite, modulesIn } from "./inPage";
 
 /** What a page with the link tells the dev server (`index.ts`). */
 const JOINED = "daichi:joined";
 
-/**
- * Whether Daichi wrote this exact text as a hand edit the running game already applied
- * (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text).
- */
-function isLiveWrite(root: string, file: string, text: string): boolean {
-  try {
-    const notes = JSON.parse(
-      readFileSync(join(root, ".daichi", "local", "live-writes.json"), "utf8"),
-    ) as Record<string, string>;
-    const rel = relative(root, file).split(sep).join("/");
-    return notes[rel] === createHash("sha256").update(text).digest("hex");
-  } catch {
-    // No hand edit yet.
-    return false;
-  }
-}
+/** What a link gets for a package that isn't in this game: `import * as gui from "…"` is empty then. */
+const NOT_HERE = "\0daichi:not-in-this-game:";
 
 /** `client/` for the folder `client` in `root`; empty for `root` itself. */
 function folder(root: string, inner: string): string {
@@ -50,6 +36,8 @@ function folder(root: string, inner: string): string {
 export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plugin {
   /** The project's folder. */
   const root = gameOf(copy);
+  /** Where links are: Daichi's copy, the game's own pack and its own side. */
+  const daichi = `${join(root, ".daichi").split(sep).join("/")}/`;
   /** The page's folder: the project's own, or one in it (`client/`). */
   let viteRoot = root;
   /** The pages Daichi opened, as far as they said so (`join`). */
@@ -78,10 +66,16 @@ export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plug
       server.ws.on(JOINED, (_, client) => joined.add(client));
     },
 
-    resolveId(id) {
+    async resolveId(id, importer) {
       const [, folder, path = "index"] = /^@daichi\/(kit|runtime)(?:\/(.+))?$/.exec(id) ?? [];
-      return folder && join(copy, folder, `${path}.ts`);
+      if (folder) return join(copy, folder, `${path}.ts`);
+      if (!/^[\w@]/.test(id) || !importer?.startsWith(daichi)) return undefined;
+      // As the page itself would import it: its packages may be in a folder of the project's.
+      const from = join(viteRoot, "index.html");
+      return (await this.resolve(id, from, { skipSelf: true })) ?? NOT_HERE + id;
     },
+
+    load: (id) => (id.startsWith(NOT_HERE) ? "export {}" : undefined),
 
     transformIndexHtml: {
       order: "pre",

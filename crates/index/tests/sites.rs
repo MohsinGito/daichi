@@ -40,6 +40,7 @@ fn a_drag_rewrites_only_the_literals_and_undoes_exactly() {
         line,
         col,
         &[change("x", json!(700)), change("y", json!(300))],
+        &sites::Values::new(),
     )
     .unwrap();
     assert_eq!(out.written, vec!["x", "y"]);
@@ -64,6 +65,7 @@ fn a_drag_rewrites_only_the_literals_and_undoes_exactly() {
         line,
         col,
         &[change("x", json!(640)), change("y", json!(288))],
+        &sites::Values::new(),
     )
     .unwrap();
     assert_eq!(back.text, LEVEL);
@@ -77,6 +79,7 @@ fn a_drag_rewrites_only_the_literals_and_undoes_exactly() {
         line,
         col,
         &[change("x", json!(1)), change("y", json!(300))],
+        &sites::Values::new(),
     )
     .unwrap();
     assert!(coin.text.contains("const COIN_Y = 0x12c;"));
@@ -90,7 +93,16 @@ fn each_way_to_make_an_object_can_be_edited() {
         let src = format!("function create() {{\n  {line}\n}}\n");
         let site = sites::scan(&rules(), Lang::TypeScript, &src).remove(0);
         let to = [change(prop, json!(7))];
-        let out = sites::edit(&rules(), Lang::TypeScript, &src, site.line, site.col, &to).unwrap();
+        let out = sites::edit(
+            &rules(),
+            Lang::TypeScript,
+            &src,
+            site.line,
+            site.col,
+            &to,
+            &sites::Values::new(),
+        )
+        .unwrap();
         assert_eq!(out.written, vec![prop], "{line}");
         out.text.lines().nth(1).unwrap().trim().to_owned()
     };
@@ -182,7 +194,16 @@ fn reads_the_code_of_other_engines() {
             u32::try_from(col).unwrap() + 1,
         );
         let to = [change(prop, json!(7))];
-        let out = sites::edit(rules, Lang::TypeScript, code, line, col, &to).unwrap();
+        let out = sites::edit(
+            rules,
+            Lang::TypeScript,
+            code,
+            line,
+            col,
+            &to,
+            &sites::Values::new(),
+        )
+        .unwrap();
         let changed = code.lines().zip(out.text.lines()).find(|(a, b)| a != b);
         match changed {
             Some((_, now)) => now.trim().to_owned(),

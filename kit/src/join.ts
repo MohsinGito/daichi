@@ -30,6 +30,7 @@ import { onPart } from "./parts";
 import { reportPerf } from "./perf";
 import { attempt, Running } from "./running";
 import { type ScenarioFiles, Scenarios } from "./scenarios";
+import { noteFile } from "./soundFiles";
 import { happened, played } from "./take";
 import { GameTime } from "./time";
 import { makeKit } from "./toolkit";
@@ -195,10 +196,7 @@ function keepFiles(
  * (`jump` for `/sfx/jump.ogg?v=2`): the same in every engine.
  */
 function noteWhatPlays(): void {
-  sound.onPlay((address) => {
-    const [name] = /[^/]+(?=\.\w+$)/.exec(address.replace(/[?#].*/, "")) ?? ["?"];
-    happened.note(`sound:${name}`);
-  });
+  sound.onPlay(noteFile);
   addEventListener(BUILT_EVENT, (e) => {
     const { kind, id, object } = (e as CustomEvent<Built>).detail;
     if (kind === "sound") happened.note(`sound:${id}`);
