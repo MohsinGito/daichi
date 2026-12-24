@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/feel-reference.json",
   "title": "Daichi feel reference",
-  "description": "feel/reference.json: a reference game's moments with measured timings (from decoded clips and video frames), and its quality bar. The Feel tab shows ours next to it.",
+  "description": ".daichi/reference/<source>/feel.json: a reference game's moments with measured timings (from decoded clips and video frames), and its quality bar. The Feel tab shows ours next to it.",
   "type": "object",
   "required": ["moments"],
   "properties": {

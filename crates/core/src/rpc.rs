@@ -275,6 +275,7 @@ rpc_table! {
     "content.get" => content_get(ContentFileParams) -> ContentDoc;
     "stage.content" => stage_content(ProjectRef) -> daichi_engine::stage::StageContent;
     "content.patch" => content_patch(ContentPatchParams) -> ContentDoc;
+    "content.places" => content_places(ProjectRef) -> daichi_engine::content_files::ContentPlaces;
     "content.see" => content_see(ContentFileParams) -> ContentSee;
     "content.undo" => content_undo(ProjectRef) -> EditStepResult;
     "content.redo" => content_redo(ProjectRef) -> EditStepResult;

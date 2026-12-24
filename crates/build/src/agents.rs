@@ -628,11 +628,8 @@ this game. Load the `daichi-build` skill first (Publish section).\n",
             connected.join(", ")
         }
     );
-    let products = crate::publish::steps::services::catalog_products(project);
-    let _ = writeln!(
-        out,
-        "- Catalog: {products} product(s) in .daichi/content/catalog/monetization.json"
-    );
+    let (catalog, products) = crate::rules::catalog_products(project);
+    let _ = writeln!(out, "- Catalog: {} product(s) in {catalog}", products.len());
     let server = server_code(project);
     let _ = writeln!(
         out,

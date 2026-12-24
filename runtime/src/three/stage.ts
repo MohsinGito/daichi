@@ -62,6 +62,8 @@ export class Stage {
   /** The scene view's `target` (orbit point), set by framing. */
   target = new Vector3();
   private render: (scene: Object3D, camera: Camera) => unknown;
+  /** What is shown has no size yet (its model or character still loads). */
+  private unseen = false;
 
   constructor(
     private readonly m: DaichiThree,
@@ -88,6 +90,7 @@ export class Stage {
         this.camera.updateProjectionMatrix();
       }
     }
+    if (this.unseen) this.reframe();
     this.render(this.scene, this.camera);
   }
 
@@ -119,6 +122,7 @@ export class Stage {
     const root = this.actor ?? this.handle?.root;
     if (!root) return;
     const c = frame(this.camera, root);
+    this.unseen = !c;
     if (c) this.target.copy(c);
   }
 }

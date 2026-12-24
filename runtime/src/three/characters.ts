@@ -4,9 +4,11 @@
  * so only games that use characters carry the rig player.
  */
 import { AnimationMixer, Group, LoopOnce, LoopRepeat } from "three";
+import { beat } from "../core/beats";
 import type { JsonObject } from "../core/json";
 import { num, obj, str } from "../core/json";
-import { rigHolder } from "./rig";
+import { asShippedRig } from "../core/rig/live";
+import { rigVisual } from "./rig";
 import type { WorldCtx } from "./world";
 import { setCharacterHolder } from "./world";
 
@@ -32,7 +34,12 @@ function characterHolder(ctx: WorldCtx, node: JsonObject): Group {
   const holder = new Group();
   holder.name = "character";
   const ch = ctx.runtime.content.characters[id];
-  if (ch?.dim === "rig") return rigHolder(ctx, node, id, ch);
+  if (ch?.dim === "rig") {
+    const file = asShippedRig(ctx.runtime.content.rigs[id]);
+    if (file) holder.add(rigVisual(ctx, node, id, file, num(ch.scale)));
+    else ctx.runtime.warn(`character "${id}" has no baked rig yet (Use in game bakes it)`);
+    return holder;
+  }
   const source = str(ch?.source);
   if (!ch || !source) {
     ctx.runtime.warn(`no character "${id}" (Use in game registers it)`);
@@ -75,7 +82,7 @@ function characterHolder(ctx: WorldCtx, node: JsonObject): Group {
         const moment = str(e.moment);
         // Fires when the playhead crosses the event (also across a loop wrap).
         if (at !== undefined && moment && (last <= t ? at > last && at <= t : at > last || at <= t))
-          ctx.moment?.(moment, holder);
+          beat({ moment, at: holder });
       }
       last = t;
     });

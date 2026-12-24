@@ -70,12 +70,10 @@ export type {
   Amounts,
   Currency,
   EconomyContext,
-  EconomyId,
-  EconomyKind,
   Progress,
   Unlock,
 } from "./core/economy";
-export { Curve, Economy, idsDeclaration, parseCsv } from "./core/economy";
+export { Curve, Economy, parseCsv } from "./core/economy";
 export type { SpriteSpec } from "./core/feelArt";
 export { artImages, spriteAt, spriteSpec } from "./core/feelArt";
 export type { FeelKnobs, NumberStyle } from "./core/feelProfile";

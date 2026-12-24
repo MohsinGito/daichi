@@ -1,5 +1,5 @@
 /**
- * Global feel knobs (`.daichi/content/feel/profile.json`, doc 08): one change scales every sequence at play
+ * Global feel knobs (`feel/profile.json`): one change scales every sequence at play
  * time, without editing each `*.feel.json`. Both feel players run each layer through `scaleLayer`.
  */
 import type { Json, JsonObject } from "./json";

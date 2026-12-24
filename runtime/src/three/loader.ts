@@ -1,16 +1,18 @@
 /**
- * The content loader for Three.js (doc 30): builds the game's own content files into real
+ * The content loader for Three.js: builds the game's own content files into real
  * objects. Actors become `Object3D` trees, screens become DOM over the canvas, feel plays on the
  * camera, the canvas and the objects. Logic stays in the game's code; these files hold what a
- * person tweaks by hand. In dev an editor can replace a file while the game runs (`FILE_EVENT`)
+ * person tweaks by hand. In dev an editor can replace a file while the game runs
  * and what was built from it updates in place, so references the game holds stay valid.
  */
 import type { Camera, Object3D, Scene } from "three";
+import { playBeats } from "../core/beats";
 import type { Config, ConfigId } from "../core/config";
 import { affects, contentFromFiles, fileOf } from "../core/content";
+import { built, keepCurrent, onPlay } from "../core/dev";
 import { didYouMean } from "../core/ids";
 import type { Json, JsonObject } from "../core/json";
-import { BUILT_EVENT, ContentStore, FILE_EVENT } from "../core/store";
+import { ContentStore } from "../core/store";
 import { tuningFor } from "../core/tuning";
 import type { DomLayout } from "../dom/ui";
 import { coverOf, DomUi, layerIn } from "../dom/ui";
@@ -34,8 +36,11 @@ export interface View {
   uiRoot?: HTMLElement;
   /** Pixels per world unit, for sizes given in pixels (images, feel offsets). Default 100. */
   unit?: number;
-  /** Plays a sound a feel names. Sound stays the game's own; without this, such layers are silent. */
-  sound?: (key: string) => void;
+  /**
+   * Plays a sound that a feel or a character's move names: `(id) => sound.play(id)` with the
+   * `sound` part, or the game's own. Without it, those are silent.
+   */
+  sound?: (id: string) => void;
 }
 
 export class ContentLoader {
@@ -68,12 +73,19 @@ export class ContentLoader {
         else this.actors.delete(ref);
       }
     });
-    if (this.store.dev && typeof window !== "undefined") {
-      window.addEventListener(FILE_EVENT, (e) => {
-        const d = (e as CustomEvent<{ file?: string; json?: Json | null }>).detail;
-        if (d?.file) this.store.reload({ [d.file]: d.json ?? null });
-      });
-    }
+    // The beats of a character's moves name feel files and sounds of the game.
+    playBeats(({ at, moment, sound }) => {
+      if (moment && this.has(moment)) this.feel(moment, at as Object3D);
+      if (sound) this.sound(sound);
+    });
+    keepCurrent(files, (file) =>
+      this.store.reload({ [file]: (files[file] as Json | undefined) ?? null }),
+    );
+    onPlay(({ id, at }) => {
+      if (!this.has(id)) return false;
+      this.feel(id, at as At | undefined);
+      return true;
+    });
     this.loop.start();
   }
 
@@ -101,6 +113,16 @@ export class ContentLoader {
   /** Calls `fn` after a tuning file changes: re-read values copied at boot (a pool size). */
   onConfigChange(fn: (id: string) => void): () => void {
     return this.tuning.onChange(fn);
+  }
+
+  /** Uses a preset of `<config>.tuning.json` from now on (a difficulty); `null` goes back. */
+  preset(config: string, name: string | null): boolean {
+    return this.tuning.preset(config as ConfigId, name);
+  }
+
+  /** The presets in use, by tuning file. */
+  presets(): Record<string, string> {
+    return this.tuning.activePresets();
   }
 
   /**
@@ -174,12 +196,21 @@ export class ContentLoader {
         return this.fx;
       },
       world: () => view.scene,
-      sound: (key) => {
-        if (view.sound) view.sound(key);
-        else this.store.warn(`a feel plays sound "${key}", but attach() was given no sound`);
-      },
+      sound: (id) => this.sound(id),
     });
     return this.player;
+  }
+
+  private sound(id: string): void {
+    if (this.view?.sound) this.view.sound(id);
+    else this.store.warn(`sound "${id}" plays, but attach() was given no sound`);
+  }
+
+  /** Whether the game has this feel file; it isn't worth stopping a move for. */
+  private has(feel: string): boolean {
+    const known = feel in this.store.content.feel;
+    if (!known) this.store.warn(`"${feel}" should play, but the game has no ${feel}.feel.json`);
+    return known;
   }
 
   /** The file's JSON, or an error that names the closest id. */
@@ -195,8 +226,6 @@ export class ContentLoader {
   }
 
   private built(kind: Kind, id: string, object: unknown): void {
-    if (!this.store.dev || typeof window === "undefined") return;
-    const file = fileOf(this.store.content, kind, id);
-    window.dispatchEvent(new CustomEvent(BUILT_EVENT, { detail: { kind, id, file, object } }));
+    built({ kind, id, file: fileOf(this.store.content, kind, id), object });
   }
 }

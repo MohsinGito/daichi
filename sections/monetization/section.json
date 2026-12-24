@@ -7,14 +7,14 @@
   "shows": "Monetization tab",
   "icon": "gem",
   "group": "run",
-  "owns": [".daichi/content/catalog/monetization.json", ".daichi/sections/monetization/**"],
+  "owns": ["**/catalog/monetization.json", ".daichi/sections/monetization/**"],
   "direction": ["pitch", "ui", "writing"],
   "jobs": {
     "setup": {
       "name": "Set up",
       "description": "Find how the game makes money (purchases, ads, offers) and build this tab for it.",
       "brief": ["target", "usages", "docs"],
-      "task": "Set up Monetization for this game. First look at how it makes money today: in-app purchases, ads, offers, a store screen, and any sales or ad numbers it records. If it has some: on @daichi/runtime, fill the catalog from the code; otherwise write .daichi/adapters/monetization.ts over the game's own files and backend, with actions for what the user may change, and add a view or two (view specs, see the daichi-liveops skill) that show it at a glance. If the game records sales or ad numbers, export `overview()` from the adapter with the headline numbers. Behaviour must not change. If it has none, don't build anything yet: tell the user in plain words what's missing and ask whether they want to add it."
+      "task": "Set up Monetization for this game. First look at how it makes money today: in-app purchases, ads, offers, a store screen, and any sales or ad numbers it records. If it sells or shows ads from its own code, move the products and placements into the catalog (the daichi-monetization skill) and read them from there. If they live in its own files or on a backend, write .daichi/adapters/monetization.ts over those instead, with actions for what the user may change, and add a view or two (view specs, see the daichi-liveops skill) that show it at a glance. If the game records sales or ad numbers, export `overview()` from the adapter with the headline numbers. Behaviour must not change. If it has none, don't build anything yet: tell the user in plain words what's missing and ask whether they want to add it."
     },
     "page": {
       "name": "Custom page",

@@ -1,6 +1,6 @@
 ---
 name: daichi-liveops
-description: Load when setting up live ops, writing the liveops adapter, adding a view spec, or editing ops config in .daichi/content/ops.
+description: Load when setting up live ops, writing the liveops adapter, adding a view spec, or changing config the game ships for events, flags and offers.
 ---
 
 # Live ops
@@ -12,8 +12,8 @@ description: Load when setting up live ops, writing the liveops adapter, adding 
 - `.daichi/sections/liveops/views/<id>.json`: view specs Daichi renders.
 - `.daichi/sections/liveops/views/<id>.html`: pages you design yourself (see Pages).
 - `.daichi/sections/liveops/ideas.md`: panels the game wants but has no data for yet.
-- `.daichi/content/ops/`: in a game on `@daichi/runtime`, shipped config the game reads (event calendar, flags,
-  offer rotations), each with a schema. Other games keep this in their own files.
+- Config that ships with the game (event calendar, flags, offer rotations) is a tuning file of the game,
+  `<id>.tuning.json` (the `daichi-config` skill); a `form` widget with that file edits it here too.
 
 ## Views
 

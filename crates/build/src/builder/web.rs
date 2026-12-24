@@ -228,17 +228,10 @@ impl Builder for WebBuilder {
             "development"
         };
         let mut build = Step::shell("Build", cmd, root).env("NODE_ENV", node_env);
-        // A playtest build (doc 22): retention records real players and keeps quit strips; with
-        // `collect` the runtime posts them there (the game's own backend or collector).
-        if target
-            .setting(profile, "playtest")
-            .and_then(serde_json::Value::as_bool)
-            .unwrap_or(false)
-        {
-            build = build.env("DAICHI_PLAYTEST", "1");
-            if let Some(url) = target.setting_str(profile, "collect") {
-                build = build.env("DAICHI_COLLECT", url);
-            }
+        // A playtest build: the game's `content-loader/retention` records its players and sends what
+        // they did there.
+        if let Some(url) = target.setting_str(profile, "collect") {
+            build = build.env("VITE_PLAYTEST_URL", url);
         }
         steps.push(build);
         Ok(steps)

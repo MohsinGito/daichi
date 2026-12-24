@@ -1,26 +1,31 @@
 //! What Daichi's own stage needs to draw a scene, actor or screen without the game's dev server:
-//! every content file by the name the runtime reads it under, and the folders assets load from.
+//! every content file by the name edits and the live link use for it, and the characters to load.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
+use daichi_project::content::{ContentKind, classify_owned};
 use daichi_project::{Engine, Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-/// The content bundle's files and where its assets are, for `contentFromFiles` on the stage.
+use crate::content_files;
+
+/// The game's content for `contentFromFiles` on the stage.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct StageContent {
     pub engine: Engine,
-    /// By the name the runtime uses: inside the content folder relative to it
-    /// (`ui/title.layout.json`), the game's own files from its root (`/src/hero.actor.json`).
+    /// By name (`/src/hero.actor.json`): a file's JSON, or a CSV's text.
     #[ts(type = "Record<string, unknown>")]
     pub files: BTreeMap<String, Value>,
+    /// The rigged characters' files (`src/characters/wren.rig.json`), from the project's folder.
+    /// They are big, so the stage loads the ones it draws.
+    pub rigs: Vec<String>,
+    /// The folder the files name pictures from (`public/`).
+    pub served: String,
     pub design: StageDesign,
-    pub assets: StageAssets,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -31,78 +36,38 @@ pub struct StageDesign {
     pub r#match: f64,
 }
 
-/// Project-relative asset folders, each ending in `/` (empty: the project root).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct StageAssets {
-    pub images: String,
-    pub audio: String,
-    pub models: String,
-}
-
 /// Reads the project's content for the stage.
 #[must_use]
 pub fn content(project: &Project) -> StageContent {
     let mut files = BTreeMap::new();
-    let dir = project.content_dir();
-    walk(&dir, &mut files);
-    for rel in crate::content_files::owned(project) {
-        if let Ok(v) = fsutil::read_json::<Value>(&project.root().join(&rel)) {
-            files.insert(format!("/{rel}"), v);
+    let mut rigs = Vec::new();
+    for rel in content_files::owned(project) {
+        let path = project.root().join(&rel);
+        let value = match classify_owned(&rel).map(|f| f.kind) {
+            Some(ContentKind::Rig) => {
+                rigs.push(rel);
+                continue;
+            }
+            Some(_) if path.extension().is_some_and(|e| e == "csv") => {
+                std::fs::read_to_string(&path).ok().map(Value::String)
+            }
+            _ => fsutil::read_json(&path).ok(),
+        };
+        if let Some(value) = value {
+            files.insert(content_files::name(project, &rel), value);
         }
     }
     let c = &project.config;
-    let folder = |f: &Option<String>| {
-        f.as_deref()
-            .map(|s| s.trim_matches('/'))
-            .filter(|s| !s.is_empty())
-            .map_or_else(String::new, |s| format!("{s}/"))
-    };
     StageContent {
         engine: c.engine,
         files,
+        rigs,
+        served: content_files::served(project),
         design: StageDesign {
             width: c.design.width,
             height: c.design.height,
             r#match: c.design.r#match,
         },
-        assets: StageAssets {
-            images: folder(&c.assets.images),
-            audio: folder(&c.assets.audio),
-            models: folder(&c.assets.models),
-        },
-    }
-}
-
-/// Every JSON file (and economy CSV) under the content folder, as the runtime's Vite plugin
-/// reads it.
-fn walk(root: &Path, out: &mut BTreeMap<String, Value>) {
-    for path in fsutil::files_under(root, |_| false) {
-        let Some(rel) = path
-            .strip_prefix(root)
-            .ok()
-            .map(|p| p.to_string_lossy().replace('\\', "/"))
-        else {
-            continue;
-        };
-        // As the runtime reads them: names as written (`.json`, never `.JSON`).
-        let ext = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or_default();
-        if rel.ends_with(".schema.json") {
-            continue;
-        }
-        if ext == "json" {
-            if let Ok(v) = fsutil::read_json::<Value>(&path) {
-                out.insert(rel, v);
-            }
-        } else if rel.starts_with("economy/")
-            && ext == "csv"
-            && let Ok(text) = std::fs::read_to_string(&path)
-        {
-            out.insert(rel, Value::String(text));
-        }
     }
 }
 
@@ -111,29 +76,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_content_folder_and_owned_files() {
+    fn reads_the_games_files() {
         let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        std::fs::create_dir_all(root.join(".daichi/content/ui")).unwrap();
-        std::fs::write(
-            root.join(".daichi/project.json"),
-            r#"{"name":"t","engine":"phaser","content":".daichi/content","assets":{"images":"public/assets"}}"#,
-        )
-        .unwrap();
-        std::fs::write(
-            root.join(".daichi/content/ui/a.layout.json"),
-            "{\"root\":{}}",
-        )
-        .unwrap();
-        std::fs::write(root.join(".daichi/content/x.schema.json"), "{}").unwrap();
-        std::fs::create_dir_all(root.join("src")).unwrap();
-        std::fs::write(root.join("src/hero.actor.json"), "{\"root\":{}}").unwrap();
-        let project = Project::open(root).unwrap();
+        let project =
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+                .unwrap();
+        for (file, text) in [
+            ("src/hero.actor.json", r#"{"root":{}}"#),
+            ("src/wren.rig.json", "{}"),
+            ("src/economy/curves/xp.csv", "level,xp\n1,5\n"),
+            ("src/data.json", "{}"),
+        ] {
+            let path = dir.path().join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
         let c = content(&project);
-        assert!(c.files.contains_key("ui/a.layout.json"));
-        assert!(c.files.contains_key("/src/hero.actor.json"));
-        assert!(!c.files.contains_key("x.schema.json"));
-        assert_eq!(c.assets.images, "public/assets/");
-        assert_eq!(c.engine, Engine::Phaser);
+        let names: Vec<_> = c.files.keys().map(String::as_str).collect();
+        assert_eq!(
+            names,
+            ["/src/economy/curves/xp.csv", "/src/hero.actor.json"]
+        );
+        assert_eq!(c.files["/src/economy/curves/xp.csv"], "level,xp\n1,5\n");
+        assert_eq!(c.rigs, ["src/wren.rig.json"]);
     }
 }

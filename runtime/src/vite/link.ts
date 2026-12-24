@@ -1,5 +1,5 @@
 /**
- * `daichiLink()`: Daichi's dev link for a game that doesn't depend on Daichi (doc 29). Daichi starts
+ * `daichiLink()`: Daichi's dev link for a game that doesn't depend on Daichi. Daichi starts
  * the game's dev server with its own Vite config (`.daichi/local/link/vite.config.mjs`: the game's
  * config plus this plugin), so the game's code, `package.json` and `vite.config` stay plain. It
  * only runs under `vite serve`; the game's own builds never see it.
@@ -9,52 +9,18 @@
  *   running game for trace, picking, takes, seeding and what happened, and loads the Scenario
  *   files in `.daichi/scenarios/`. Game code never imports those, so builds never contain them.
  * - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
- * - A change to one of the game's content files (doc 30) is sent to the page, which applies it
+ * - A change to one of the game's content files is sent to the page, which applies it
  *   in place: no page reload either.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { classify } from "../core/content";
 import { isLiveWrite } from "./index";
 
 /** The URL the page loads the client from (after Vite's `base`). */
 const CLIENT_URL = "@daichi-link";
-/** What the client needs from `.daichi/project.json`: where the game's images and sounds are served. */
-const INFO_ID = "virtual:daichi-link";
-
-/** URL base for an asset folder: `public/assets` is served at `/assets/`. */
-function urlBase(folder: string | undefined, publicDir: string, root: string): string {
-  if (!folder) return "/";
-  const rel = relative(publicDir, resolve(root, folder));
-  const path =
-    !rel.startsWith("..") && !rel.startsWith(sep) ? rel : relative(root, resolve(root, folder));
-  const clean = path
-    .split(sep)
-    .join("/")
-    .replace(/^\/+|\/+$/g, "");
-  return clean ? `/${clean}/` : "/";
-}
-
-/** The asset folders the game's content files name images and sounds from. */
-function linkInfo(root: string, publicDir: string): { assets: Record<string, string> } {
-  let assets: Record<string, string | undefined> = {};
-  try {
-    const p = JSON.parse(readFileSync(join(root, ".daichi", "project.json"), "utf8")) as {
-      assets?: Record<string, string | undefined>;
-    };
-    assets = p.assets ?? {};
-  } catch {
-    // No project file: images resolve from the site root.
-  }
-  return {
-    assets: {
-      images: urlBase(assets.images, publicDir, root),
-      audio: urlBase(assets.audio, publicDir, root),
-      models: urlBase(assets.models, publicDir, root),
-    },
-  };
-}
 
 export interface DaichiLinkOptions {
   /** The game root (holds `.daichi/`). Defaults to Vite's root. */
@@ -89,17 +55,10 @@ function clientFile(engine: "phaser" | "three"): string | undefined {
   }
 }
 
-/** Whether a path from the game's root is one of its own content files. */
-export function isOwnedContent(rel: string): boolean {
-  if (rel.startsWith("..") || /(^|\/)(node_modules|dist|public|\.daichi)\//.test(rel)) return false;
-  return /(^|\/)(theme|[^/]+\.(screen|actor|feel|tuning))\.json$/.test(rel);
-}
-
 export function daichiLink(options: DaichiLinkOptions = {}): Plugin {
   let root = options.root ? resolve(options.root) : process.cwd();
   let client = clientFile(engineOf(root));
   let viteRoot = root;
-  let publicDir = join(root, "public");
   return {
     name: "daichi-link",
     apply: "serve",
@@ -108,21 +67,14 @@ export function daichiLink(options: DaichiLinkOptions = {}): Plugin {
     configResolved(config) {
       viteRoot = config.root;
       if (!options.root) root = config.root;
-      publicDir = config.publicDir || join(config.root, "public");
       client = clientFile(engineOf(root));
       if (!client)
         config.logger.warn("[daichi] the link client is missing; the game runs unlinked");
     },
 
     resolveId(id) {
-      if (id === INFO_ID) return `\0${INFO_ID}`;
       if (!client) return undefined;
       return id === `/${CLIENT_URL}` || id === CLIENT_URL ? client : undefined;
-    },
-
-    load(id) {
-      if (id !== `\0${INFO_ID}`) return undefined;
-      return `export default ${JSON.stringify(linkInfo(root, publicDir))};`;
     },
 
     transformIndexHtml: {
@@ -141,16 +93,13 @@ export function daichiLink(options: DaichiLinkOptions = {}): Plugin {
     },
 
     async handleHotUpdate(ctx) {
-      // One of the game's content files (doc 30): the running game takes it in place.
-      const rel = relative(viteRoot, ctx.file).split(sep).join("/");
-      if (isOwnedContent(rel)) {
+      // One of the game's content files: the running game takes it in place.
+      const rel = `/${relative(viteRoot, ctx.file).split(sep).join("/")}`;
+      if (!rel.startsWith("/..") && classify(rel)) {
         try {
-          const json = JSON.parse(await ctx.read()) as unknown;
-          ctx.server.ws.send({
-            type: "custom",
-            event: "daichi:reload",
-            data: { files: { [`/${rel}`]: json } },
-          });
+          const text = await ctx.read();
+          const files = { [rel]: rel.endsWith(".csv") ? text : (JSON.parse(text) as unknown) };
+          ctx.server.ws.send({ type: "custom", event: "daichi:reload", data: { files } });
         } catch {
           // Mid-write or not JSON yet: the next save sends it.
         }

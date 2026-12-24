@@ -670,6 +670,7 @@ fn loader_kind(chain: &[&str]) -> Option<&'static str> {
     Some(match *last {
         "screen" => "ui",
         "actor" => "actor",
+        "scene" => "scene",
         "feel" => "moment",
         "config" => "config",
         _ => return None,
@@ -690,7 +691,7 @@ fn runtime_kind(chain: &[&str]) -> Option<&'static str> {
         (Some("catalog"), "placement") => "placement",
         (Some(p), "use" | "get" | "onChange" | "preset") if p.ends_with("config") => "config",
         (Some(p), "step") if p.ends_with("retention") => "step",
-        (Some(p), "level" | "driver") if p.ends_with("retention") => "level",
+        (Some(p), "level") if p.ends_with("retention") => "level",
         (Some(p), _) if p.ends_with("economy") => match last {
             "currency" => "currency",
             "reward" => "source",
@@ -896,7 +897,7 @@ fn phaser_key(chain: &[&str]) -> Option<(bool, &'static str, u32)> {
             "start" | "launch" | "switch" | "run" | "get" | "stop" | "pause" | "resume" | "wake"
             | "sleep" | "isActive" | "bringToTop",
         ) => (false, "scene", 0),
-        ("sound", "play" | "add") => (false, "sound", 0),
+        ("sound", "play" | "playMusic" | "add") => (false, "sound", 0),
         ("add" | "make", "image" | "sprite" | "nineslice" | "particles" | "plane") => {
             (false, "texture", 2)
         }

@@ -31,6 +31,7 @@ import {
   targetOf,
   useContentFile,
   useEdits,
+  useFileOf,
   useSession,
 } from "./link";
 import { TOOLS } from "./SharedScene";
@@ -320,7 +321,8 @@ export function SceneInspector({
   const scene = useSession("scene");
   const selected = usePlay((s) => s.selected);
   const target = targetOf(ref);
-  const sceneFile = useContentFile(target?.mode === "scene" ? target.file : null);
+  const fileOf = useFileOf();
+  const sceneFile = useContentFile(target?.mode === "scene" ? fileOf("scene", target.id) : null);
   const layers = Array.isArray(sceneFile?.layers) ? sceneFile.layers.map(String) : [];
   const node = scene?.tree.find((n) => n.id === selected);
   const source = node && "file" in node.source ? node.source : undefined;

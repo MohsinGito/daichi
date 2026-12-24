@@ -7,10 +7,10 @@ import type { AnimationClip, Object3D } from "three";
 import { CanvasTexture, Group, SRGBColorSpace, Texture } from "three";
 import type { Content } from "../core/content";
 import { imageUrl } from "../core/content";
+import type { IssueDetail } from "../core/dev";
 import type { JsonObject } from "../core/json";
 import { num, obj, str } from "../core/json";
 import { fontStack } from "../core/measure";
-import type { IssueDetail } from "../core/store";
 import { color, modelUrl } from "./util";
 
 type Gltf = { scene: Object3D; animations: AnimationClip[] };

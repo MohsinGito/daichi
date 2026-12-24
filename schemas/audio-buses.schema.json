@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/audio-buses.json",
   "title": "Daichi audio buses",
-  "description": "daichi/audio/buses.json: mix buses (music, sfx, ui, voice, master) with default volumes and ducking.",
+  "description": "audio/buses.json: mix buses (music, sfx, ui, voice, master) with default volumes and ducking.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" }
@@ -29,7 +29,7 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1,
-              "description": "Fraction removed."
+              "description": "How loud it is meanwhile: 0.4 is 40% of its volume."
             },
             "fade": { "type": "number", "minimum": 0 }
           },

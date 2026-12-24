@@ -1,23 +1,23 @@
 /**
  * `daichi.create(content, { renderer, scene, camera, uiRoot })`: Daichi content in a Three.js game.
  * The same API shape as the Phaser adapter: `ui.open/close`, `actor`, `scene.load`, `moment`,
- * `sound`, `music`, `volume`, `catalog`, `economy`, `config`, `retention`, `scenario`, `watch`, plus `update(dt)` /
+ * `sound`, `music`, `volume`, `catalog`, `economy`, `config`, `scenario`, `watch`, plus `update(dt)` /
  * `run()` for the clock.
  */
 import type { Camera, Object3D, Scene } from "three";
+import { playBeats } from "../core/beats";
 import type { ScenarioOptions, WatchOptions } from "../core/config";
 import type { Content } from "../core/content";
-import { affects } from "../core/content";
+import { affects, audioUrl, classify } from "../core/content";
 import type { JsonObject } from "../core/json";
 import type { RuntimeOptions } from "../core/runtime";
 import { DaichiRuntime } from "../core/runtime";
+import { SoundPlayer } from "../core/sound";
 import { coverOf, DomUi, layerIn } from "../dom/ui";
 import { Assets } from "./assets";
-import { useCharacters } from "./characters";
 import type { MomentCtx } from "./feel";
 import { FeelPlayer } from "./feel";
 import { Loop } from "./loop";
-import { SoundPlayer } from "./sound";
 import { Stage } from "./stage";
 import type { RendererLike } from "./util";
 import type { SceneHandle, WorldCtx } from "./world";
@@ -60,18 +60,24 @@ export class DaichiThree {
     readonly options: ThreeOptions,
   ) {
     this.runtime = content instanceof DaichiRuntime ? content : new DaichiRuntime(content, options);
-    useCharacters();
     this.assets = new Assets(
       () => this.runtime.content,
       (m, d) => this.runtime.warn(m, d),
     );
-    this.sounds = new SoundPlayer(this.runtime);
+    this.sounds = new SoundPlayer(this.runtime.sounds, {
+      url: (clip) => audioUrl(this.runtime.content, clip),
+      warn: (m) => this.runtime.warn(m),
+    });
+    // The beats of a character's moves play their moment and sound where the character is.
+    playBeats(({ at, moment, sound }) => {
+      if (moment) this.moment(moment, { at: at as Object3D });
+      if (sound) this.sound(sound);
+    });
     this.world = {
       runtime: this.runtime,
       assets: this.assets,
       loop: this.loop,
       unit: options.unit ?? 100,
-      moment: (id, at) => this.moment(id, { at }),
     };
     this.feel = new FeelPlayer(this.world, {
       camera: () => this.view.camera,
@@ -162,11 +168,6 @@ export class DaichiThree {
     return this.runtime.config;
   }
 
-  /** Steps and levels for Retention (doc 22): `game.retention.step("first-kill")`. */
-  get retention() {
-    return this.runtime.retention;
-  }
-
   /** A situation Daichi's "Show me" can jump to (dev only): `scenario("boss", { name }, () => …)`. */
   scenario(id: string, options: ScenarioOptions, run: () => void): void {
     this.runtime.probes.scenario(id, options, run);
@@ -228,8 +229,7 @@ export class DaichiThree {
 
   /** Bus volume (settings sliders): `m.volume('music', 0.5)`. */
   volume(bus: string, level: number): void {
-    this.runtime.sounds.setBusVolume(bus, level);
-    this.sounds.refreshMusic();
+    this.sounds.volume(bus, level);
   }
 
   /**
@@ -257,7 +257,6 @@ export class DaichiThree {
       const dt = this.update(raw);
       frame?.(dt);
       renderer?.render(this.options.scene, this.options.camera);
-      if (this.runtime.retention.strips) this.runtime.retention.stripFrame(renderer?.domElement);
     };
     if (renderer?.setAnimationLoop) renderer.setAnimationLoop(step);
     else {
@@ -292,7 +291,7 @@ export class DaichiThree {
   /** Rebuilds what a content change touches: the scene file itself, or any actor it uses. */
   private onContentChange(changed: string[]): void {
     if (this.quiet > 0) return;
-    const actorsChanged = changed.some((f) => affects(f, "world") && !f.startsWith("scenes/"));
+    const actorsChanged = changed.some((f) => affects(f, "world") && classify(f)?.kind !== "scene");
     let any = false;
     for (const h of this.loaded) {
       if (actorsChanged || changed.includes(h.file)) {

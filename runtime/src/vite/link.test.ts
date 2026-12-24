@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer, type Plugin, resolveConfig, type ViteDevServer } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
-import { daichiLink, isOwnedContent } from "./link";
+import { daichiLink } from "./link";
 
 const SCREEN = "src/content/screens/hud.screen.json";
 const PAGE = `<html><head><title>Game</title></head><body>
@@ -83,18 +83,6 @@ describe("daichiLink", () => {
     expect(await names("build")).not.toContain("daichi-link");
   });
 
-  it("says where the game's pictures, sounds and models are served", async () => {
-    const assets = { images: "public/art", audio: "sounds" };
-    const { server } = await serve("phaser", {
-      ".daichi/project.json": JSON.stringify({ name: "Game", engine: "phaser", assets }),
-    });
-    const id = await server.pluginContainer.resolveId("virtual:daichi-link");
-    const loaded = await server.pluginContainer.load(id?.id ?? "");
-    const code = typeof loaded === "string" ? loaded : loaded?.code;
-    const info = JSON.parse(code?.replace("export default ", "").replace(/;$/, "") ?? "");
-    expect(info.assets).toEqual({ images: "/art/", audio: "/sounds/", models: "/" });
-  });
-
   it("sends a changed content file to the page, which stays as it is", async () => {
     const game = await serve("phaser");
     const { sent, reloads } = await changed(game, SCREEN, '{ "root": {} }');
@@ -117,15 +105,23 @@ describe("daichiLink", () => {
   });
 });
 
-describe("isOwnedContent", () => {
+describe("content files the page takes in place", () => {
   it.each([
-    SCREEN,
-    "src/content/actors/coin.actor.json",
-    "src/content/feel/hit.feel.json",
-    "src/content/tuning/hero.tuning.json",
-    "src/content/theme.json",
-    "client/src/content/theme.json",
-  ])("%s is the game's own content", (path) => expect(isOwnedContent(path)).toBe(true));
+    "src/content/scenes/arena.scene.json",
+    "src/content/kit/colors.json",
+    "src/content/kit/slices/ui/panel.slice.json",
+    "src/economy/sources.json",
+    "client/src/audio/events.json",
+  ])("%s", async (path) => {
+    const { sent, reloads } = await changed(await serve("phaser"), path, "{}");
+    expect(sent).toHaveLength(1);
+    expect(reloads).toBe(false);
+  });
+
+  it("sends a CSV as its text", async () => {
+    const { sent } = await changed(await serve("phaser"), "src/economy/curves/xp.csv", "level,xp");
+    expect(sent).toMatchObject([{ data: { files: { "/src/economy/curves/xp.csv": "level,xp" } } }]);
+  });
 
   it.each([
     "package.json",
@@ -134,6 +130,8 @@ describe("isOwnedContent", () => {
     "dist/content/hud.screen.json",
     "public/hud.screen.json",
     "node_modules/some/theme.json",
-    ".daichi/content/hud.screen.json",
-  ])("%s isn't", (path) => expect(isOwnedContent(path)).toBe(false));
+    ".daichi/content/ui/hud.layout.json",
+  ])("not %s", async (path) => {
+    expect((await changed(await serve("phaser"), path, "{}")).sent).toEqual([]);
+  });
 });

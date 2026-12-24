@@ -75,7 +75,6 @@ export function SharedScene() {
   const projectId = useProjectId();
   const devUrl = useDevUrl();
   const project = useProject();
-  const _contentDir = project?.config.content ?? "daichi";
   const slots = useScene((s) => s.slots);
   const overlays = usePlay((s) => s.overlays);
   const session = useSession("scene");
@@ -118,8 +117,8 @@ export function SharedScene() {
   // One of the game's own content files may name the Scenario that shows it in the game.
   const fileOf = useFileOf();
   const own =
-    target?.mode === "layout" || target?.mode === "actor"
-      ? fileOf(target.mode === "layout" ? "ui" : "actor", target.id)
+    target && target.mode !== "scenario"
+      ? fileOf(target.mode === "layout" ? "ui" : target.mode, target.id)
       : null;
   const ownFile = own && isOwnedFile(own) ? own : null;
   const see = useRpc(

@@ -37,7 +37,7 @@ import { useApp } from "@/stores/app";
 
 export { isOwnedFile, newContentFile, refOfFile } from "./refs";
 
-import { newContentFile } from "./refs";
+import { type FileKind, newContentFile } from "./refs";
 
 /** A session as Play reads it (the generated type keeps JSON values loose). */
 export interface Session {
@@ -280,19 +280,12 @@ export function patchContent(
  */
 export function targetOf(
   ref: string | undefined,
-):
-  | { mode: "scene"; id: string; file: string }
-  | { mode: "actor"; id: string; file: string }
-  | { mode: "layout"; id: string; file: string }
-  | { mode: "scenario"; id: string }
-  | undefined {
+): { mode: "scene" | "actor" | "layout" | "scenario"; id: string } | undefined {
   if (!ref) return undefined;
   const [kind, id] = ref.split(":");
   if (!id) return undefined;
-  if (kind === "scene") return { mode: "scene", id, file: `scenes/${id}.scene.json` };
-  if (kind === "actor") return { mode: "actor", id, file: `actors/${id}.actor.json` };
-  if (kind === "ui") return { mode: "layout", id, file: `ui/${id}.layout.json` };
-  if (kind === "scenario") return { mode: "scenario", id };
+  if (kind === "ui") return { mode: "layout", id };
+  if (kind === "scene" || kind === "actor" || kind === "scenario") return { mode: kind, id };
   return undefined;
 }
 
@@ -318,11 +311,9 @@ export function useProjectPath(): (file: string) => string {
  * How to name an item's file for edits: where the index found it, else (not made yet) where a
  * new one goes ([`newContentFile`]).
  */
-export function useFileOf(): (kind: "ui" | "actor" | "component" | "moment", id: string) => string {
+export function useFileOf(): (kind: FileKind, id: string) => string {
   const items = useContent();
-  const project = useProject();
-  const contentDir = project?.config.content ?? "daichi";
-  const runtime = project?.runtime ?? false;
+  const contentDir = useProject()?.config.content ?? "daichi";
   return useCallback(
     (kind, id) => {
       const found = items?.find((i) => i.kind === kind && i.id === id);
@@ -330,8 +321,8 @@ export function useFileOf(): (kind: "ui" | "actor" | "component" | "moment", id:
       const paths = (items ?? [])
         .filter((i) => !i.path.startsWith(`${contentDir}/`))
         .map((i) => i.path);
-      return newContentFile(kind, id, { runtime, paths });
+      return newContentFile(kind, id, paths);
     },
-    [items, contentDir, runtime],
+    [items, contentDir],
   );
 }

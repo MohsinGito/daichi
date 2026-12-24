@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/retention-player.json",
   "title": "Daichi player type",
-  "description": "retention/players/<id>.json (doc 22): one kind of player as a few numbers. Every number is optional; the defaults below apply. Player types are numbers, never prompts: the fast model and bots play by them.",
+  "description": ".daichi/retention/players/<id>.json: one kind of player as a few numbers. Every number is optional; the defaults below apply. Player types are numbers, never prompts: the fast model and bots play by them.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },

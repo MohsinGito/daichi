@@ -3,4 +3,4 @@
 /**
  * What a file under the content folder is, decided by its path alone.
  */
-export type ContentKind = "tokens" | "slices" | "component" | "layout" | "states" | "actor" | "scene" | "feel" | "feel-profile" | "flows" | "character" | "audio-events" | "audio-buses" | "catalog" | "ops" | "ops-schema" | "asset-aliases" | "sprite-sheets" | "economy" | "curve" | "feel-reference" | "config" | "rig" | "retention" | "retention-player" | "kit-colors" | "kit-texts" | "kit-fonts" | "kit-sizes" | "slice";
+export type ContentKind = "tokens" | "slices" | "component" | "layout" | "states" | "actor" | "scene" | "feel" | "feel-profile" | "flows" | "character" | "audio-events" | "audio-buses" | "catalog" | "ops" | "ops-schema" | "asset-aliases" | "sprite-sheets" | "economy" | "curve" | "config" | "rig" | "retention" | "retention-player" | "split-tests" | "kit-colors" | "kit-texts" | "kit-fonts" | "kit-sizes" | "slice";

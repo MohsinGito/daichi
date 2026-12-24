@@ -16,7 +16,7 @@
         "image": {
           "type": "string",
           "minLength": 1,
-          "description": "Image path relative to the project's images folder."
+          "description": "Image path from the folder the game is served from (assets/ui/panel.png)."
         },
         "insets": {
           "type": "array",

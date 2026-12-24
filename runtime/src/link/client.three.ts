@@ -1,5 +1,5 @@
 /**
- * The dev link for a plain Three.js game (doc 29, doc 30), added to the page by `daichiLink()`
+ * The dev link for a plain Three.js game, added to the page by `daichiLink()`
  * and never part of the game's code or build. It finds what the game draws (its renderer, scene
  * and camera) from the first frame it renders, so the hierarchy, picking, hand edits and the
  * live link work with nothing added to the game; it notes what happened (sounds, the game's feel
@@ -11,12 +11,14 @@
  */
 import type { Camera } from "three";
 import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
-import { BUILT_EVENT } from "../core/store";
+import { BUILT_EVENT } from "../core/dev";
 import type { DomLayout } from "../dom/ui";
 import { DaichiThree } from "../three/game";
+import { GameCharacters } from "../three/gameCharacters";
 import { installHappened } from "../three/happened";
 import type { RendererLike } from "../three/util";
 import { registerActions } from "./actions";
+import { installBot } from "./bot";
 import { installCheck } from "./check";
 import { makeKit } from "./kit";
 import { registerScenarios } from "./scenarios";
@@ -25,6 +27,7 @@ import {
   alone,
   content,
   forwardFiles,
+  rigFiles,
   scenarioFiles,
   stageElement,
   whenLoaded,
@@ -107,6 +110,7 @@ const link = (made: DaichiThree) => {
 
 if (alone) {
   // One screen or actor alone: Daichi's own renderer shows it over the page.
+  new GameCharacters(rigFiles);
   whenLoaded(() => {
     const parent = stageElement();
     const renderer = new WebGLRenderer({ antialias: true });
@@ -120,7 +124,7 @@ if (alone) {
     );
   });
 } else {
-  installHappened(BUILT_EVENT);
+  installHappened();
   // Three calls a scene's `onBeforeRender` with what draws it: the first frame drawn to the
   // canvas (not to a texture) tells which renderer, scene and camera are the game's.
   type Before = (renderer: RendererLike, scene: Scene, camera: Camera, target: unknown) => void;
@@ -158,6 +162,7 @@ if (alone) {
         },
       );
       registerActions(probes, actionFiles, game, kit);
+      if (made.runtime.mode.bot) installBot(probes, scenarioFiles);
     }
     before.call(this, renderer, scene, camera, target);
   };

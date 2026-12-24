@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 
 use super::{PublishStep, StepCtx, StepGroup, StepOutput, arg, need, require};
 use crate::publish::http::{Request, encode};
+use crate::rules::catalog_products;
 use crate::target::Target;
 use crate::{Error, Result};
 
@@ -18,21 +19,6 @@ use crate::{Error, Result};
 pub const ADAPTER: &str = ".daichi/adapters/publish.ts";
 /// How long a game function may take.
 const FN_TIMEOUT: Duration = Duration::from_secs(180);
-
-fn catalog(project: &Project) -> Vec<Value> {
-    daichi_project::fsutil::read_json::<Value>(
-        &project.content_dir().join("catalog/monetization.json"),
-    )
-    .ok()
-    .and_then(|c| c.get("products").and_then(Value::as_array).cloned())
-    .unwrap_or_default()
-}
-
-/// How many products the catalog sells.
-#[must_use]
-pub fn catalog_products(project: &Project) -> usize {
-    catalog(project).len()
-}
 
 /// A product's id in a store (`store.google-play`, or the keys B5's catalog check accepts).
 fn store_id(p: &Value, store: &str) -> Option<String> {
@@ -48,7 +34,7 @@ fn store_id(p: &Value, store: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-/// `catalog.sync`: in-app products and prices from `.daichi/content/catalog/monetization.json` into the
+/// `catalog.sync`: in-app products and prices from the game's `monetization.json` into the
 /// store. Play gets new products and changed prices and titles; App Store Connect gets new
 /// products (prices are set there, Apple prices by tier per country).
 pub struct CatalogSync;
@@ -82,7 +68,7 @@ impl PublishStep for CatalogSync {
                 "store {s:?}: catalog.sync knows google-play and app-store"
             ));
         }
-        if catalog_products(project) == 0 {
+        if catalog_products(project).1.is_empty() {
             out.push("the catalog has no products to sync".into());
         }
         out
@@ -95,7 +81,7 @@ impl PublishStep for CatalogSync {
     }
     fn run(&self, ctx: &mut StepCtx<'_>, args: &Map<String, Value>) -> Result<StepOutput> {
         let store = need(args, "store")?.to_owned();
-        let products = catalog(ctx.project);
+        let (_, products) = catalog_products(ctx.project);
         let mut missing_ids = Vec::new();
         let wanted: Vec<(String, Value)> = products
             .into_iter()

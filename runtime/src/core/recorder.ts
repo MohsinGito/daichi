@@ -9,7 +9,8 @@
  */
 
 import type { Link } from "./link";
-import type { Retention, RetentionEvent } from "./retention";
+import { onPart } from "./parts";
+import type { RetentionEvent } from "./retention";
 
 /** Recording settings Daichi sends with `record` (Studio's recording settings). */
 export interface RecordSettings {
@@ -522,15 +523,14 @@ export function momentLabel(e: RetentionEvent): string | undefined {
   return undefined;
 }
 
-/** `onMoment` from the game's own retention events. */
-export function retentionMoments(
-  retention: Retention,
-): (cb: (label: string) => void) => () => void {
-  return (cb) =>
+/** `onMoment` from what the game marks (its `retention` part, when it has one). */
+export function retentionMoments(cb: (label: string) => void): () => void {
+  return onPart("retention", (retention) =>
     retention.onEvents((_player, events) => {
       for (const e of events) {
         const label = momentLabel(e);
         if (label) cb(label);
       }
-    });
+    }),
+  );
 }

@@ -18,6 +18,7 @@ export const game: GameTest = {
       x: 200,
     },
   },
+  parts: { add: ["economy", "catalog", "sound", "retention"] },
   code: "src/yard.ts",
   pictures: {
     play: { at: "play/game?scenario=yard&device=iphone-se&land=1", session: "game", pause: true },

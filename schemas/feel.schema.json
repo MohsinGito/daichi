@@ -65,7 +65,7 @@
         "target": { "type": "string" },
         "ease": { "type": "string" },
         "image": {
-          "description": "Effect art from the game's images folder (`effects/spark.png`), or a list. `particles` bursts it instead of dots; `sprite` shows it.",
+          "description": "Effect art, by its path from the folder the game is served from (`assets/effects/spark.png`), or a list. `particles` bursts it instead of dots; `sprite` shows it.",
           "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
         },
         "frames": {

@@ -38,8 +38,15 @@ export interface GameTest {
   moment?: string;
   /** Edits in Scene view. */
   edit: EditTest;
+  /**
+   * Parts of the content loader to add to this copy of the game (one with no economy or catalog
+   * yet) and use there; `uses`: more to try with them, as JS that gives an answer.
+   */
+  parts?: { add: string[]; uses?: Record<string, string> };
   /** A code file of the game to touch. */
   code: string;
+  /** A picture its content names, one to put in its place, and JS that reads its width in the game. */
+  image?: { file: string; by: string; read: string };
   /** Pictures of the app: a name and the address after `#/`. */
   pictures: Record<string, AppPicture>;
 }
@@ -49,9 +56,10 @@ export interface EditTest {
    * What Scene view opens alone, as the app names it (`scene:arena`), and a thing to drag there.
    * `along`: where to take hold of it, from its left (0) to its right (1). A screen's thing has its
    * anchor's handle in the middle, so there a drag moves the anchor and not the thing. A 3D thing is
-   * held by its red arrow, which starts in the middle and ends beside it (more than 1).
+   * held by its red arrow, which starts in the middle and ends beside it (more than 1). `also`: a
+   * second thing to click and drag.
    */
-  views: Record<string, { thing?: string; along?: number }>;
+  views: Record<string, { thing?: string; along?: number; also?: string }>;
   /** An actor dropped in the first view, by its content name. */
   drop?: { view: string; actor: string };
   /** A screen's sample state to show. */

@@ -7,7 +7,7 @@
  * stage is what it looks like when the game opens it.
  */
 import { contentFromFiles, kitFontFiles, readMode } from "@daichi/runtime";
-import { daichi } from "@daichi/runtime/phaser";
+import { daichi, GameCharacters } from "@daichi/runtime/phaser";
 import Phaser from "phaser";
 import type { StageContent } from "@/generated/StageContent";
 
@@ -56,25 +56,27 @@ async function start(): Promise<void> {
     return fail("The stage shows a scene, actor or screen");
   const got = await rpc<StageContent>("stage.content", { project });
   if (got.engine !== "phaser") return fail("Daichi's stage draws Phaser games for now");
+  const served = files + got.served;
   const content = contentFromFiles(got.files as Parameters<typeof contentFromFiles>[0], {
     design: got.design,
-    assets: {
-      images: `${files}${got.assets.images}`,
-      audio: `${files}${got.assets.audio}`,
-      models: `${files}${got.assets.models}`,
-      files,
-    },
+    assets: { images: served, audio: served, models: served, files },
   });
   await loadFonts(kitFontFiles(content));
   const parent = document.getElementById("stage") as HTMLElement;
   const size = () => [parent.clientWidth * DPR, parent.clientHeight * DPR] as const;
+  const plugin = daichi.plugin(content, { dev: true, mode });
+  new GameCharacters(
+    Object.fromEntries(
+      got.rigs.map((path) => [path, () => fetch(files + path).then((res) => res.json())]),
+    ),
+  );
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent,
     backgroundColor: "#1b1d24",
     render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
     scale: { mode: Phaser.Scale.NONE, width: size()[0], height: size()[1], zoom: 1 / DPR },
-    plugins: { global: [daichi.plugin(content, { dev: true, mode })] },
+    plugins: { global: [plugin] },
     scene: [],
     banner: false,
     audio: { noAudio: true },

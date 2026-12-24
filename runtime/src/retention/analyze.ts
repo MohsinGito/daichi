@@ -90,14 +90,14 @@ export interface BotLevel {
   timeouts: number;
   /** Mean minutes of the attempts that passed or failed; null when none did. */
   minutes: number | null;
-  /** Runs that got the level running, and that found its driver. */
+  /** Runs that got the level running, and that found what a bot can do. */
   reached: number;
-  driver: number;
+  playable: number;
   scenario: boolean;
   /** Passes of attempts. */
   pass: Share;
   byType: { id: string; attempts: number; passes: number }[];
-  /** Why there is no number: "no driver", "not reached", "never ended". */
+  /** Why there is no number: "its Scenario has no `bot`", "not reached", "never ended". */
   notMeasured?: string;
 }
 
@@ -141,7 +141,7 @@ export function botLevels(input: RetentionInput): BotLevel[] {
       timeouts: 0,
       minutes: null,
       reached: 0,
-      driver: 0,
+      playable: 0,
       scenario: false,
       pass: share(0, 0),
       byType: [],
@@ -159,7 +159,7 @@ export function botLevels(input: RetentionInput): BotLevel[] {
       lv.deadEnds += l.deadEnds;
       lv.timeouts += l.timeouts;
       if (l.reached) lv.reached++;
-      if (l.driver) lv.driver++;
+      if (l.playable) lv.playable++;
       if (l.scenario) lv.scenario = true;
       ms += l.attemptMs;
       timed += l.timed;
@@ -173,7 +173,7 @@ export function botLevels(input: RetentionInput): BotLevel[] {
     lv.pass = share(lv.passes, lv.attempts);
     lv.byType = [...byType].map(([type, t]) => ({ id: type, ...t }));
     if (lv.reached === 0) lv.notMeasured = "not reached (add a scenario with the level's id)";
-    else if (lv.driver === 0) lv.notMeasured = "no driver";
+    else if (lv.playable === 0) lv.notMeasured = "its Scenario has no `bot`";
     else if (lv.passes + lv.fails + lv.deadEnds === 0) lv.notMeasured = "never ended";
     return [lv];
   });

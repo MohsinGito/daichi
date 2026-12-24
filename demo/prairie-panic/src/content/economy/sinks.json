@@ -1,0 +1,7 @@
+{
+  "$schema": "https://daichi.dev/schema/economy.json",
+  "sinks": [
+    { "id": "fork", "name": "Sharp Fork", "currency": "coins", "curve": "fork-price" },
+    { "id": "boots", "name": "Tough Boots", "currency": "coins", "curve": "boots-price" }
+  ]
+}

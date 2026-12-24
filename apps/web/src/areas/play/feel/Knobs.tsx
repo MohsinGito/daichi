@@ -8,22 +8,23 @@ import { RotateCcw } from "@/kit/icons";
 import { KNOBS, NUMBER_STYLES } from "./knobSpecs";
 import { SliderField } from "./LayerPanel";
 
-export const PROFILE_FILE = "feel/profile.json";
-
 /** The profile file's content when it doesn't exist yet. */
 export function newProfile(k: FeelKnobs): Record<string, unknown> {
   return { $schema: "https://daichi.dev/schema/feel-profile.json", ...k };
 }
 
 /**
- * Global feel knobs (doc 08): juice, shake scale, hit-stop scale, number style. Saved to
- * `.daichi/content/feel/profile.json`; the runtime scales every sequence by them, no file edits.
+ * Global feel knobs (doc 08): juice, shake scale, hit-stop scale, number style. Saved to the game's
+ * `feel/profile.json`; the content loader scales every sequence by them, no file edits.
  */
 export function KnobsPanel({
+  file,
   profile,
   exists,
   save,
 }: {
+  /** The profile file, project-relative. */
+  file: string;
   profile: unknown;
   /** Whether `feel/profile.json` exists (edits need it). */
   exists: boolean;
@@ -79,9 +80,7 @@ export function KnobsPanel({
           Reset to 1×
         </Button>
         <span className="min-w-0 truncate font-mono text-2xs text-faint">
-          {exists
-            ? ".daichi/content/feel/profile.json"
-            : "Saving creates .daichi/content/feel/profile.json"}
+          {exists ? file : `Saving creates ${file}`}
         </span>
       </div>
       {profileLines.length > 0 ? (

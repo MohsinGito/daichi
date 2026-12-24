@@ -780,6 +780,14 @@ impl Daemon {
         .await
     }
 
+    pub(crate) async fn content_places(
+        self: &Arc<Self>,
+        params: ProjectRef,
+    ) -> RpcResult<daichi_engine::content_files::ContentPlaces> {
+        let handle = self.project(&params.project)?;
+        blocking(move || Ok(daichi_engine::content_files::places(&handle.project()))).await
+    }
+
     pub(crate) async fn content_see(
         self: &Arc<Self>,
         params: ContentFileParams,
@@ -845,12 +853,14 @@ impl Daemon {
             let h = Arc::clone(handle);
             let step = blocking(move || {
                 let write = |r: &super::edits::Restored| super::code::restore(&h, r);
-                if back {
+                let step = if back {
                     h.edits.undo(write)
                 } else {
                     h.edits.redo(write)
                 }
-                .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))
+                .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))?;
+                super::drafts::persist(&h);
+                Ok(step)
             })
             .await?;
             let done = self.after_step(handle, step).await?;
@@ -979,14 +989,16 @@ impl Daemon {
         origin: Option<&str>,
         draft: bool,
     ) -> RpcResult<Value> {
-        let content_dir = handle.project().content_dir();
-        let paths = handle.project().content_paths();
+        let project = handle.project();
+        let paths = project.content_paths();
         // Nested actors may not loop (doc 25 C2): refuse the save and name the loop.
         if daichi_engine::checks::nesting::actor_key(file).is_some()
             && let Ok(current) = handle.edits.current(&paths, file)
             && let Ok(candidate) = super::edits::apply_patch(&current, &ops)
+            && daichi_engine::checks::nesting::refs_in(&candidate)
+                != daichi_engine::checks::nesting::refs_in(&current)
             && let Some(path) =
-                daichi_engine::checks::nesting::would_loop(&content_dir, file, &candidate)
+                daichi_engine::checks::nesting::would_loop(&project, file, &candidate)
         {
             return Err(rpc_error(
                 RpcErrorCode::Invalid,
@@ -999,10 +1011,18 @@ impl Daemon {
         let before = handle.edits.current(&paths, file).ok();
         let value = handle
             .edits
-            .patch(&paths, file, &ops, group.as_deref(), label)
+            .patch(
+                &paths,
+                file,
+                &ops,
+                super::edits::Note {
+                    label,
+                    group: group.as_deref(),
+                    draft,
+                },
+            )
             .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))?;
-        if draft && let Some(before) = before.clone() {
-            handle.edits.draft_json(file, before, value.clone());
+        if draft {
             let h = Arc::clone(handle);
             let _ = blocking(move || {
                 super::drafts::persist(&h);
@@ -1052,11 +1072,7 @@ impl Daemon {
         if changes.is_empty() {
             return;
         }
-        // The game's own files are named by their path from the root already.
-        let rel = file.strip_prefix('/').map_or_else(
-            || format!("{}/{file}", handle.project().config.content),
-            str::to_owned,
-        );
+        let rel = daichi_engine::content_files::path_of(&handle.project(), file);
         let root = handle.root();
         let noted = {
             let rel = rel.clone();

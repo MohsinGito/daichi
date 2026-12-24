@@ -104,7 +104,7 @@ export function BeforeAfter({ data }: { data: EconomyData }) {
     changes[0] ?? `The simulated player's first ${data.sim.settings.days} days look the same.`;
   return (
     <div
-      {...dragRef(`file:${data.content}/economy`, "Economy before / after")}
+      {...dragRef(`file:${data.folder.slice(1)}`, "Economy before / after")}
       className="grid gap-2 rounded-[var(--radius-card)] border border-iris/30 bg-iris/10 px-3 py-2.5"
     >
       <div className="flex items-center gap-3">

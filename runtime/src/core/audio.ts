@@ -1,6 +1,6 @@
 /**
- * Sound events (`.daichi/content/audio/events.json`) and buses (`audio/buses.json`). Engine-free: this
- * picks the clip, volume and rate for a play, honouring cooldowns; adapters do the playing.
+ * Sound events (`audio/events.json`) and their buses (`audio/buses.json`): picks the clip, volume
+ * and pitch for one play. What plays it is `sound.ts` or the engine.
  */
 import type { JsonObject } from "./json";
 import { num, obj, pair, str } from "./json";
@@ -9,7 +9,7 @@ export interface SoundPlay {
   event: string;
   clip: string;
   bus: string;
-  /** Event volume × bus volume × master. */
+  /** The event's own volume, without the buses (`busLevel`). */
   volume: number;
   /** Playback rate from the event's pitch range. */
   rate: number;
@@ -64,7 +64,7 @@ export class SoundEvents {
       event: id,
       clip,
       bus,
-      volume: (num(e.volume) ?? 1) * this.busLevel(bus) * this.busLevel("master"),
+      volume: num(e.volume) ?? 1,
       rate: lo + (hi - lo) * this.random(),
       loop: e.loop === true,
       fade: num(e.fade) ?? 0,
@@ -76,7 +76,7 @@ export class SoundEvents {
     const out: { bus: string; amount: number; fade: number }[] = [];
     for (const [name, def] of Object.entries(this.buses())) {
       const duck = obj(def.duck);
-      const by = Array.isArray(duck?.by) ? duck.by : [];
+      const by = [duck?.by].flat();
       if (by.includes(bus)) {
         out.push({ bus: name, amount: num(duck?.amount) ?? 0.5, fade: num(duck?.fade) ?? 200 });
       }

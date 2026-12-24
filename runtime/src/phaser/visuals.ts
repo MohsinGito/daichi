@@ -109,6 +109,7 @@ export function textStyle(
     fontFamily: fontStack(family),
     fontSize: `${size}px`,
     ...(style.weight !== undefined ? { fontStyle: String(style.weight) } : {}),
+    letterSpacing: num(style.letterSpacing) ?? 0,
     color: fill?.css ?? "#ffffff",
     ...(strokeWidth > 0 && stroke ? { stroke: stroke.css, strokeThickness: strokeWidth } : {}),
     align,

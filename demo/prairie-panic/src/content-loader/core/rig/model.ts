@@ -170,6 +170,8 @@ export interface ReachData {
   compress: boolean;
   stretch: boolean;
   outfit: boolean;
+  /** How strongly a live handle reaches when the game aims it without a mix (0..1, default 1). */
+  strength?: number;
 }
 
 export interface FollowAmounts {
@@ -331,6 +333,8 @@ export interface ClipEvent {
   /** Sound beats: loudness 0..1 and left/right -1..1. */
   volume?: number;
   balance?: number;
+  /** A beat's own number or text for the game (`beats[].data`). */
+  data?: number | string;
 }
 
 export interface ClipData {

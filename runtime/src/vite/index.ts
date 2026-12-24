@@ -26,7 +26,6 @@ import { fileURLToPath } from "node:url";
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite";
 import { configDeclaration, shippedConfig } from "../core/config";
 import { contentFromFiles } from "../core/content";
-import { idsDeclaration } from "../core/economy";
 import { contentDeclaration } from "../core/ids";
 import type { Json } from "../core/json";
 import { daichiLink } from "./link";
@@ -209,28 +208,6 @@ function readContent(dir: string): Record<string, unknown> {
 }
 
 /**
- * Writes `.daichi/types/daichi-ids.d.ts` (the economy, step and level ids as types, docs 17 and 22)
- * when the game has an economy or retention files and the text changed.
- */
-function writeIds(info: ProjectInfo): void {
-  if (
-    !existsSync(join(info.contentDir, "economy")) &&
-    !existsSync(join(info.contentDir, "retention"))
-  )
-    return;
-  const content = contentFromFiles(readContent(info.contentDir) as Record<string, Json>);
-  const text = idsDeclaration(content.economy, content.curves, content.retention);
-  const out = join(info.root, ".daichi", "types", "daichi-ids.d.ts");
-  if (readText(out) === text) return;
-  try {
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, text);
-  } catch {
-    // a read-only checkout: ids stay plain strings
-  }
-}
-
-/**
  * Writes `.daichi/types/daichi-config.d.ts` (each config's values as a type, doc 18) when the game
  * has configs and the text changed.
  */
@@ -288,16 +265,6 @@ function forBuild(files: Record<string, unknown>): Record<string, unknown> {
   for (const [rel, v] of Object.entries(files))
     out[rel] = /^config\/[^/]+\.json$/.test(rel) ? shippedConfig(v as Json) : v;
   return out;
-}
-
-/**
- * A playtest build (doc 22): Daichi's web builder sets `DAICHI_PLAYTEST=1` (and `DAICHI_COLLECT` to
- * the target's collector) for a target with `playtest`, so retention records for real players.
- */
-function playtestBase(): { playtest?: { collect?: string } } {
-  if (process.env.DAICHI_PLAYTEST !== "1") return {};
-  const collect = process.env.DAICHI_COLLECT;
-  return { playtest: collect && /^https?:\/\//.test(collect) ? { collect } : {} };
 }
 
 /** The `.daichi-stamp` Daichi writes beside a game's runtime copy (`vite.js` sits at its root). */
@@ -393,7 +360,7 @@ function gamePlugin(options: DaichiPluginOptions): Plugin {
           });
           rigUrls.push(`${JSON.stringify(rigId)}: import.meta.ROLLUP_FILE_URL_${ref}`);
         }
-      const base = info ? { design: info.design, assets: info.assets, ...playtestBase() } : {};
+      const base = info ? { design: info.design, assets: info.assets } : {};
       // A game with a custom boot declares `daichi.boot.ts` next to its project.json folder.
       const bootFile = info
         ? ["daichi.boot.ts", "daichi.boot.js", "src/daichi.boot.ts"]
@@ -433,7 +400,6 @@ ${boot}export default content;${hot}
       if (!info) return;
       const dir = info.contentDir;
       const project = info;
-      writeIds(project);
       writeConfigTypes(project);
       writeContentTypes(project);
       s.watcher.add(dir);
@@ -447,7 +413,7 @@ ${boot}export default content;${hot}
         const mod = s.moduleGraph.getModuleById(RESOLVED_ID);
         if (mod) s.moduleGraph.invalidateModule(mod);
         s.ws.send({ type: "custom", event: RELOAD_EVENT, data: { files: { [key]: json } } });
-        if (key.startsWith("economy/") || key.startsWith("retention/")) writeIds(project);
+
         if (key.startsWith("config/")) writeConfigTypes(project);
         if (ID_FOLDERS.test(key)) writeContentTypes(project);
       };

@@ -1,8 +1,6 @@
 /**
- * Quit strips (doc 22): the last 30 s before a session ended without the player moving on, kept by
- * the runtime itself because canvas games defeat DOM session replay. A ring buffer of inputs, marks
- * and a small frame every 0.5 s (the canvas downscaled). Only dev and playtest builds record;
- * production never keeps frames.
+ * The last 30 seconds before a player left without getting further: small pictures of the game,
+ * what they pressed and what they marked. Part of recording a player (`playtest.ts`).
  */
 
 /** How far back a strip reaches. */
@@ -30,12 +28,12 @@ export interface StripInput {
 
 export interface StripMark {
   t: number;
-  type: "step" | "level";
+  type: string;
   id: string;
   outcome?: "start" | "fail" | "done";
 }
 
-/** What a session's last seconds looked like (`.daichi/local/retention/strips/`). */
+/** What a session's last seconds looked like. */
 export interface QuitStrip {
   session: string;
   /** When the session ended, Unix ms. */
@@ -49,14 +47,9 @@ export interface QuitStrip {
   marks: StripMark[];
 }
 
-/** Something that draws a small copy of the game (a canvas in the browser). */
-export type FrameGrabber = (source: unknown) => string | undefined;
-
 /** Downscales a canvas into a small JPEG; undefined when the canvas can't be read. */
-export function grabCanvas(source: unknown): string | undefined {
-  if (typeof document === "undefined") return undefined;
-  const canvas = source as HTMLCanvasElement | undefined;
-  if (!canvas?.width || !canvas.height) return undefined;
+function smallCopy(canvas: HTMLCanvasElement): string | undefined {
+  if (!canvas.width || !canvas.height) return undefined;
   try {
     const scale = Math.min(1, STRIP_FRAME_WIDTH / canvas.width);
     const out = document.createElement("canvas");
@@ -76,20 +69,17 @@ export class StripRecorder {
   private frames: StripFrame[] = [];
   private inputs: StripInput[] = [];
   private marks: StripMark[] = [];
-  private lastFrame = Number.NEGATIVE_INFINITY;
   private at: string | undefined;
 
   constructor(
-    private readonly now: () => number = () => Date.now(),
-    private readonly grab: FrameGrabber = grabCanvas,
+    private readonly now: () => number = Date.now,
+    private readonly copy: (canvas: HTMLCanvasElement) => string | undefined = smallCopy,
   ) {}
 
-  /** Offers a frame (call after the game rendered); kept at most every 0.5 s. */
-  frame(source: unknown): void {
+  /** Keeps a small picture of the game (call it every `STRIP_FRAME_MS`). */
+  frame(canvas: HTMLCanvasElement | null): void {
     const t = this.now();
-    if (t - this.lastFrame < STRIP_FRAME_MS) return;
-    this.lastFrame = t;
-    const data = this.grab(source);
+    const data = canvas ? this.copy(canvas) : undefined;
     if (data) this.frames.push({ t, data });
     this.trim(t);
   }
@@ -97,14 +87,13 @@ export class StripRecorder {
   input(input: Omit<StripInput, "t">): void {
     const t = this.now();
     this.inputs.push({ ...input, t });
-    if (this.inputs.length > 600) this.inputs.splice(0, this.inputs.length - 600);
     this.trim(t);
   }
 
-  mark(mark: Omit<StripMark, "t">): void {
+  mark(type: string, id: string, outcome?: StripMark["outcome"]): void {
     const t = this.now();
-    this.marks.push({ ...mark, t });
-    this.at = `${mark.type}:${mark.id}`;
+    this.marks.push({ t, type, id, ...(outcome ? { outcome } : {}) });
+    this.at = `${type}:${id}`;
     this.trim(t);
   }
 

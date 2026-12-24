@@ -6,7 +6,7 @@ description: Load when creating or changing a screen, popup or HUD piece, or the
 # UI
 
 A screen is a content file in the game's own source, `<id>.screen.json`, with the look in the game's kit
-(`kit/colors.json`, `texts.json`, `fonts.json`, `sizes.json`, `slices/`). Load `daichi-content` first: it says where the files go and how code opens them. This skill covers the screen formats. (A game on `@daichi/runtime` keeps the same formats under `.daichi/content/ui` and `kit`.)
+(`kit/colors.json`, `texts.json`, `fonts.json`, `sizes.json`, `slices/`). Load `daichi-content` first: it says where the files go and how code opens them. This skill covers the screen formats.
 
 Daichi draws a screen from its file and the kit, with each sample state, without the game running. So what the
 screen shows when it opens comes from the file: a picture, a character (`"character": "hero"` on a sprite node)

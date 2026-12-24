@@ -34,7 +34,9 @@ pub struct ScanConfig {
     pub content: String,
 }
 
-fn asset_kind(rel: &str) -> Option<AssetKind> {
+/// What an asset file is, by its ending.
+#[must_use]
+pub fn asset_kind(rel: &str) -> Option<AssetKind> {
     let ext = rel.rsplit_once('.')?.1.to_ascii_lowercase();
     Some(match ext.as_str() {
         "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg" | "avif" => AssetKind::Image,
@@ -66,13 +68,12 @@ pub fn classify(rel: &str, cfg: &ScanConfig) -> Option<FileClass> {
     }
     let content_prefix = format!("{}/", cfg.content);
     if let Some(inner) = rel.strip_prefix(&content_prefix) {
-        // Economy tables and curves are CSV (doc 17).
-        if has_ext(inner, "json") || (inner.starts_with("economy/") && has_ext(inner, "csv")) {
+        if has_ext(inner, "json") {
             return classify_content(inner).map(|_| FileClass::Content);
         }
     }
-    // The game's own content files, anywhere in its source (doc 30).
-    if has_ext(rel, "json") && classify_owned(rel).is_some() {
+    // The game's own content files, anywhere in its source.
+    if classify_owned(rel).is_some() {
         return Some(FileClass::Content);
     }
     if crate::studio::classify(rel).is_some() {

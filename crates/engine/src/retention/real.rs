@@ -10,8 +10,8 @@
 //! - **Calibration**: when the user keeps a fit, `.daichi/retention.json` remembers the player count
 //!   and a hash of the player and level files; the label says "calibrated on N players" only while
 //!   the files are unchanged.
-//! - **Split tests** live in `.daichi/content/ops/split-tests.json`; the runtime assigns players by
-//!   a stable hash and applies the variant's config preset. Applying a winner writes the preset's
+//! - **Split tests** live in the game's `split-tests.json`; the game assigns players by a stable
+//!   hash and plays the variant's preset of the tuning file (`content-loader/retention`). Applying a winner writes the preset's
 //!   values into the config file (UI only; agents never apply).
 
 use std::collections::BTreeMap;
@@ -19,6 +19,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use base64::Engine as _;
+use daichi_project::content::ContentKind;
 use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -370,10 +371,11 @@ pub fn calibration(project: &Project, files: &RetentionFiles) -> Option<Calibrat
 // --- Split tests -------------------------------------------------------------------------------
 
 fn tests_path(project: &Project) -> PathBuf {
-    project.content_dir().join("ops/split-tests.json")
+    let file = crate::content_files::place(project, ContentKind::SplitTests, "");
+    project.root().join(file)
 }
 
-/// The rows of `ops/split-tests.json`.
+/// The rows of `split-tests.json`.
 #[must_use]
 pub fn tests(project: &Project) -> Vec<Value> {
     fsutil::read_json::<Value>(&tests_path(project))
@@ -529,10 +531,10 @@ mod tests {
     #[test]
     fn split_tests_start_stop_and_apply_a_preset() {
         let (_d, p) = project();
-        let cfg = p.content_dir().join("config");
-        std::fs::create_dir_all(&cfg).unwrap();
+        let tuning = p.root().join("src/player.tuning.json");
+        std::fs::create_dir_all(tuning.parent().unwrap()).unwrap();
         std::fs::write(
-            cfg.join("player.json"),
+            &tuning,
             r#"{ "values": { "jump": { "height": 400 } }, "presets": { "floaty": { "jump.height": 520 } } }"#,
         )
         .unwrap();
@@ -558,8 +560,9 @@ mod tests {
             },
         )
         .unwrap();
-        let file: Value = fsutil::read_json(&cfg.join("player.json")).unwrap();
+        let file: Value = fsutil::read_json(&tuning).unwrap();
         assert_eq!(file["values"]["jump"]["height"], 520);
         assert_eq!(tests(&p)[0]["winner"], "floaty");
+        assert!(p.root().join("src/split-tests.json").is_file());
     }
 }

@@ -60,7 +60,9 @@ export class SoundPlayer {
     const go = () => {
       const s = scene.sound;
       if (!s || !scene.cache.audio.exists(play.clip)) return;
-      const volume = play.volume * (this.ducked.get(play.bus) ?? 1);
+      const { sounds } = this.runtime;
+      const bus = sounds.busLevel(play.bus) * sounds.busLevel("master");
+      const volume = play.volume * bus * (this.ducked.get(play.bus) ?? 1);
       const sound = s.add(play.clip, {
         volume: play.fade > 0 ? 0 : volume,
         rate: play.rate,

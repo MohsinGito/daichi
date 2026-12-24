@@ -66,6 +66,39 @@ export class App {
     return Boolean(ok);
   }
 
+  /** Clicks a button by its words, once it is there. */
+  async press(words: string): Promise<void> {
+    const at = await until(
+      () =>
+        this.page.eval<[number, number] | null>(`(() => {
+          const button = [...document.querySelectorAll("button")].find(
+            (b) => b.innerText.trim() === ${JSON.stringify(words)},
+          );
+          const r = button?.getBoundingClientRect();
+          return r ? [r.x + r.width / 2, r.y + r.height / 2] : null;
+        })()`),
+      10_000,
+    );
+    if (!at) throw new Error(`the app has no button "${words}"`);
+    await this.page.click(...at);
+    await sleep(900);
+  }
+
+  /** Types into a box, found by what it says while it is empty, once it is there. */
+  async fill(placeholder: string, text: string): Promise<void> {
+    const found = await until(
+      () =>
+        this.page.eval<boolean>(`(() => {
+          const box = document.querySelector('input[placeholder="${placeholder}"]');
+          box?.focus();
+          return Boolean(box);
+        })()`),
+      10_000,
+    );
+    if (!found) throw new Error(`the app has no box "${placeholder}"`);
+    await this.page.send("Input.insertText", { text });
+  }
+
   /** A point on what can be seen of a thing (its middle, or this far along it), in the window. */
   async point(session: Session, name: string, along = 0.5): Promise<[number, number]> {
     const s = this.daichi.session(session);

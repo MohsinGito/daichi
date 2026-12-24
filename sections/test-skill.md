@@ -74,6 +74,9 @@ so Play shows its effects. Configs name the Scenario they show in themselves (`"
 file, the `daichi-config` skill), so a Scenario that really plays the thing (jumps, gets hit, buys) inside `run`
 is the one to name; one that only teleports into the end state shows nothing changing.
 
+A Scenario with a level's id can also say what a bot does there (`export const bot`), so Daichi's player types can
+play that level (the `daichi-retention` skill, Bots).
+
 ### VFX: effects on their own
 
 Each visual effect (a slash, a hit spark, an explosion, a heal glow) is one whole piece in the game's code that
@@ -217,7 +220,7 @@ export function run(game: Phaser.Game, { amount, currency }: { amount: number; c
   Daichi reads them from the file, so the button shows even when the game isn't running.
 - By default an action needs the running game: `run(game, inputs, daichi)` gets the game as a Scenario's `run`
   does, and the same toolkit, and the button can't be clicked until the game runs. Decide per action: one
-  that doesn't need the game (edit a save file on disk, reset `.daichi/content` data, write a test file) says
+  that doesn't need the game (edit a save file on disk, reset a data file, write a test file) says
   `export const needsGame = false;` and its `run(inputs, { root })` runs in Node in the game's folder, any time.
 - What `run` returns (or a promise of it) shows under the button; an error it throws shows as why it failed.
 - Give each action a picture: `<id>.svg` beside its file (`.daichi/actions/player/give-coins.svg`), a small

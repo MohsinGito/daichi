@@ -22,14 +22,14 @@
 use std::collections::BTreeMap;
 
 use daichi_index::Index;
+use daichi_project::content::ContentKind;
 use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::{
-    game_images, images_under, kit_palette, layout_words, object_keys, read_json_value, skins_dir,
-};
+use super::{game_images, images_under, kit_palette, layout_words, object_keys, skins_dir, sounds};
+use crate::content_files;
 use crate::error::Result;
 
 /// The sections, in the order the tab shows them. `unsorted` holds what isn't sorted yet.
@@ -178,7 +178,6 @@ fn item(id: String, section: &str, name: String) -> SeenItem {
 /// What Daichi finds by itself (0 tokens).
 #[allow(clippy::too_many_lines)] // one block per system
 fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
-    let content = project.content_dir();
     let thumbs = thumb_names(project);
     let mut out = Vec::new();
 
@@ -306,13 +305,10 @@ fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
     }
 
     // Sounds, one tile per bus (music, UI, game…).
-    let events = read_json_value(&content.join("audio/events.json"));
     let mut buses: BTreeMap<String, usize> = BTreeMap::new();
-    if let Some(map) = events.as_object() {
-        for (_, event) in map.iter().filter(|(k, _)| !k.starts_with('$')) {
-            let bus = event.get("bus").and_then(Value::as_str).unwrap_or("other");
-            *buses.entry(bus.to_owned()).or_default() += 1;
-        }
+    for event in sounds(project).values() {
+        let bus = event.get("bus").and_then(Value::as_str).unwrap_or("other");
+        *buses.entry(bus.to_owned()).or_default() += 1;
     }
     for (bus, n) in buses {
         let mut it = item(format!("sounds:{bus}"), "sounds", bus.clone());
@@ -322,8 +318,7 @@ fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
     }
 
     // Effects: the game's moments of feel (hits, sparkles, shakes).
-    let feel =
-        crate::content_files::list(project, daichi_project::content::ContentKind::Feel).len();
+    let feel = content_files::list(project, ContentKind::Feel).len();
     if feel > 0 {
         let mut it = item("feel".into(), "effects", "Feel moments".into());
         it.count = count(feel);

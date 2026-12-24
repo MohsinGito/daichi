@@ -68,7 +68,7 @@ pub enum RefCommand {
     /// Generates the data files every `mapping.json` names from the source's tables, then
     /// checks them cell for cell.
     Data,
-    /// Writes `feel/reference.json` and the mapped feel files from every `feel-map.json`.
+    /// Writes the measured moments and the mapped feel files from every `feel-map.json`.
     Feel {
         /// Replace feel files that already exist.
         #[arg(long)]

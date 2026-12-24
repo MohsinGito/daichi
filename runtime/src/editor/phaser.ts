@@ -1195,7 +1195,7 @@ export class PhaserEditor {
         ...(layers.includes("world") ? { layer: "world" } : {}),
         transform: { pos: [snapTo(wx, this.snap), snapTo(wy, this.snap)] },
       };
-      this.addChild(`scenes/${scene}.scene.json`, "/root", node);
+      this.addChild(fileOf(this.g.runtime.content, "scene", scene), "/root", node);
     } else if (mode === "actor" && id) {
       const root = this.stage()?.builtActors()[0];
       if (root?.parentContainer) {

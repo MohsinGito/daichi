@@ -3,11 +3,13 @@ import { join } from "node:path";
 import type { GameTest } from "../../../tests/engines/game.ts";
 import { game as plain } from "./plain.game.ts";
 
+// The loader looks for the engine in the project's own `package.json`, so there are no parts here.
+const { parts: _, ...same } = plain;
 const made = plain.edit.codeMade;
 
 /** The plain game with its page in `client/`, Daichi's folder beside it, and the link added by hand. */
 export const game: GameTest = {
-  ...plain,
+  ...same,
   prepare(dir) {
     const client = join(dir, "client");
     mkdirSync(client, { recursive: true });

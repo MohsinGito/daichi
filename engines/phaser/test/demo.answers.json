@@ -23,6 +23,7 @@
       "feel    swing                src/content/feel/swing.feel.json  used 0×",
       "feel    swing-left           src/content/feel/swing-left.feel.json  used 0×",
       "feel    wave-clear           src/content/feel/wave-clear.feel.json  used 2×",
+      "scene   arena                src/content/scenes/arena.scene.json  used 3×",
       "screen  hud                  src/content/screens/hud.screen.json  used 2×",
       "screen  shop                 src/content/screens/shop.screen.json  used 2×",
       "screen  wave-clear           src/content/screens/wave-clear.screen.json  used 3×"
@@ -40,7 +41,6 @@
       "enemies.speed = 1.0 (0.4–2.5 ×) ★ · Scales how fast every critter charges.  → wave-3",
       "enemies.boarlet.hp = 30 (10–150) · Damage a Boarlet takes before it pops.  → wave-3",
       "enemies.pangolin.hp = 55 (10–200) · Damage a Pangolin takes before it pops.  → wave-3",
-      "enemies.coinValue = 10 (1–100) · How much each dropped coin is worth.  → hits.coin-pickup",
       "# Cowgirl (/src/content/tuning/hero.tuning.json) · presets: Arcade, Heavy",
       "hero.run.speed = 360 (180–600 px/s) ★ · How fast she runs across the arena.  → first-wave",
       "hero.jump.height = 200 (80–400 px) ★ · How high her jump goes.  → first-wave",
@@ -50,15 +50,12 @@
       "hero.attack.critChance = 0.18 (0–1) · Chance that a swing is a critical hit.  → hits.crit",
       "hero.maxHearts = 5 (1–10) · Hearts she starts each run with.  → first-wave",
       "# Shop (/src/content/tuning/shop.tuning.json)",
-      "shop.fork.price = 120 (10–1000) · First price of the damage upgrade.  → shop-1000",
       "shop.fork.damage = 6 (1–30) · Damage each Sharp Fork level adds.  → shop-1000",
-      "shop.boots.price = 100 (10–1000) · First price of the extra-heart upgrade (also heals her).  → shop-1000",
       "# Waves (/src/content/tuning/waves.tuning.json)",
       "waves.size = 4 (1–20) ★ · How many critters the first wave has.  → first-wave",
       "waves.growth = 2 (0–8) · How many more critters each later wave brings.  → wave-3",
       "waves.spawnGapMs = 1100 (200–3000 ms) · Time between critters entering the arena.  → wave-3",
-      "waves.bossWave = 4 (1–9) · Which wave the Eclipse Moth Queen arrives on.  → boss-full",
-      "waves.clearBonus = 50 (0–500) · Coins paid for clearing a wave.  → wave-clear"
+      "waves.bossWave = 4 (1–9) · Which wave the Eclipse Moth Queen arrives on.  → boss-full"
     ],
     "scenario list": [
       "air-attack  Jump and air attack  link ok · play not checked",
@@ -368,32 +365,32 @@
         "          BootsPriceDim | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5/children/1 | hidden",
         "    Next | slice | /src/content/screens/shop.screen.json#/root/children/1/children/3 | 250,294 167x50",
         "      NextLabel | text | /src/content/screens/shop.screen.json#/root/children/1/children/3/children/0 | 266,303 135x26",
-        "Sky | Container | scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
-        "Cloud | Container | scenes/arena.scene.json#/root/children/1 | -45,-2 234x104",
-        "Cloud2 | Container | scenes/arena.scene.json#/root/children/2 | 282,91 122x53",
-        "Cloud3 | Container | scenes/arena.scene.json#/root/children/3 | 488,-7 178x84",
-        "Cloud4 | Container | scenes/arena.scene.json#/root/children/4 | 732,85 159x24",
-        "Cloud5 | Container | scenes/arena.scene.json#/root/children/5 | 1028,35 141x61",
-        "Cloud6 | Container | scenes/arena.scene.json#/root/children/6 | -274,74 141x66",
-        "Barnyard | Container | scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
-        "Barnyard2 | Container | scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
-        "Barnyard3 | Container | scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
-        "Windmill | Container | scenes/arena.scene.json#/root/children/10 | 293,153 69x69",
-        "Windmill2 | Container | scenes/arena.scene.json#/root/children/11 | 677,153 69x69",
-        "Windmill3 | Container | scenes/arena.scene.json#/root/children/12 | 1061,153 69x69",
-        "Fence | Container | scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
-        "Fence2 | Container | scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
-        "Fence3 | Container | scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
-        "Fence4 | Container | scenes/arena.scene.json#/root/children/16 | 779,252 267x55",
-        "Fence5 | Container | scenes/arena.scene.json#/root/children/17 | 1046,252 267x55",
-        "Dirt | Container | scenes/arena.scene.json#/root/children/18 | -646,326 2292x833",
-        "Ground | Container | scenes/arena.scene.json#/root/children/19 | -287,268 533x98",
-        "Ground2 | Container | scenes/arena.scene.json#/root/children/20 | 245,268 533x98",
-        "Ground3 | Container | scenes/arena.scene.json#/root/children/21 | 777,268 533x98",
-        "SpawnLeft | Container | scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
-        "SpawnRight | Container | scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
-        "BossPerch | Container | scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
-        "Hero | Container | scenes/arena.scene.json#/root/children/22 | 301,298 3x3"
+        "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
+        "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | -45,-2 234x104",
+        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 283,91 122x53",
+        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 489,-7 178x84",
+        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 732,85 159x24",
+        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 1028,35 141x61",
+        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -274,74 141x66",
+        "Barnyard | Container | /src/content/scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
+        "Barnyard2 | Container | /src/content/scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
+        "Barnyard3 | Container | /src/content/scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
+        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 294,154 67x67",
+        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 677,154 67x67",
+        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1061,154 67x67",
+        "Fence | Container | /src/content/scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
+        "Fence2 | Container | /src/content/scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
+        "Fence3 | Container | /src/content/scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
+        "Fence4 | Container | /src/content/scenes/arena.scene.json#/root/children/16 | 779,252 267x55",
+        "Fence5 | Container | /src/content/scenes/arena.scene.json#/root/children/17 | 1046,252 267x55",
+        "Dirt | Container | /src/content/scenes/arena.scene.json#/root/children/18 | -646,326 2292x833",
+        "Ground | Container | /src/content/scenes/arena.scene.json#/root/children/19 | -287,268 533x98",
+        "Ground2 | Container | /src/content/scenes/arena.scene.json#/root/children/20 | 245,268 533x98",
+        "Ground3 | Container | /src/content/scenes/arena.scene.json#/root/children/21 | 777,268 533x98",
+        "SpawnLeft | Container | /src/content/scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
+        "SpawnRight | Container | /src/content/scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
+        "BossPerch | Container | /src/content/scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
+        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | 243,189 120x113"
       ],
       "lint": [],
       "clicking on": {
@@ -441,35 +438,35 @@
         "      JumpLabel | text | /src/content/screens/hud.screen.json#/root/children/4/children/3/children/0 | hidden",
         "    Dodge | shape | /src/content/screens/hud.screen.json#/root/children/4/children/4 | hidden",
         "      DodgeIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/4/children/0 | hidden",
-        "Sky | Container | scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
-        "Cloud | Container | scenes/arena.scene.json#/root/children/1 | -51,-2 234x104",
-        "Cloud2 | Container | scenes/arena.scene.json#/root/children/2 | 278,91 122x53",
-        "Cloud3 | Container | scenes/arena.scene.json#/root/children/3 | 483,-7 178x84",
-        "Cloud4 | Container | scenes/arena.scene.json#/root/children/4 | 727,85 159x24",
-        "Cloud5 | Container | scenes/arena.scene.json#/root/children/5 | 1023,35 141x61",
-        "Cloud6 | Container | scenes/arena.scene.json#/root/children/6 | -279,74 141x66",
-        "Barnyard | Container | scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
-        "Barnyard2 | Container | scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
-        "Barnyard3 | Container | scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
-        "Windmill | Container | scenes/arena.scene.json#/root/children/10 | 283,143 88x88",
-        "Windmill2 | Container | scenes/arena.scene.json#/root/children/11 | 667,143 88x88",
-        "Windmill3 | Container | scenes/arena.scene.json#/root/children/12 | 1051,143 88x88",
-        "Fence | Container | scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
-        "Fence2 | Container | scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
-        "Fence3 | Container | scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
-        "Fence4 | Container | scenes/arena.scene.json#/root/children/16 | 779,252 267x55",
-        "Fence5 | Container | scenes/arena.scene.json#/root/children/17 | 1046,252 267x55",
-        "Dirt | Container | scenes/arena.scene.json#/root/children/18 | -646,326 2292x833",
-        "Ground | Container | scenes/arena.scene.json#/root/children/19 | -287,268 533x98",
-        "Ground2 | Container | scenes/arena.scene.json#/root/children/20 | 245,268 533x98",
-        "Ground3 | Container | scenes/arena.scene.json#/root/children/21 | 777,268 533x98",
-        "SpawnLeft | Container | scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
-        "SpawnRight | Container | scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
-        "BossPerch | Container | scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
-        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 1028,295 50x10",
+        "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
+        "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | -51,-2 234x104",
+        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 278,91 122x53",
+        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 483,-7 178x84",
+        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 727,85 159x24",
+        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 1023,35 141x61",
+        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -279,74 141x66",
+        "Barnyard | Container | /src/content/scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
+        "Barnyard2 | Container | /src/content/scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
+        "Barnyard3 | Container | /src/content/scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
+        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 283,143 88x88",
+        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 667,143 88x88",
+        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1051,143 88x88",
+        "Fence | Container | /src/content/scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
+        "Fence2 | Container | /src/content/scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
+        "Fence3 | Container | /src/content/scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
+        "Fence4 | Container | /src/content/scenes/arena.scene.json#/root/children/16 | 779,252 267x55",
+        "Fence5 | Container | /src/content/scenes/arena.scene.json#/root/children/17 | 1046,252 267x55",
+        "Dirt | Container | /src/content/scenes/arena.scene.json#/root/children/18 | -646,326 2292x833",
+        "Ground | Container | /src/content/scenes/arena.scene.json#/root/children/19 | -287,268 533x98",
+        "Ground2 | Container | /src/content/scenes/arena.scene.json#/root/children/20 | 245,268 533x98",
+        "Ground3 | Container | /src/content/scenes/arena.scene.json#/root/children/21 | 777,268 533x98",
+        "SpawnLeft | Container | /src/content/scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
+        "SpawnRight | Container | /src/content/scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
+        "BossPerch | Container | /src/content/scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
+        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 1028,260 50x46",
         "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | 1028,295 50x10",
-        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 1052,299 3x3",
-        "Hero | Container | scenes/arena.scene.json#/root/children/22 | 301,298 3x3"
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 1028,260 48x44",
+        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | 244,188 117x113"
       ],
       "lint": [],
       "clicking on": {
@@ -1055,8 +1052,7 @@
         "pangolin.hp",
         "pangolin.coins",
         "pangolin.reach",
-        "pangolin.swingEveryMs",
-        "coinValue"
+        "pangolin.swingEveryMs"
       ],
       "hero": [
         "run.speed",
@@ -1075,11 +1071,7 @@
         "hurtSafeMs"
       ],
       "shop": [
-        "fork.price",
-        "fork.priceStep",
         "fork.damage",
-        "boots.price",
-        "boots.priceStep",
         "boots.hearts"
       ],
       "waves": [
@@ -1088,7 +1080,6 @@
         "spawnGapMs",
         "pangolinFrom",
         "bossWave",
-        "clearBonus",
         "shopDelayMs"
       ]
     },
@@ -1171,7 +1162,9 @@
         ]
       },
       "on disk": 360,
-      "unsaved": [],
+      "unsaved": [
+        "/src/content/tuning/hero.tuning.json"
+      ],
       "same page": true
     },
     "after redo": {
@@ -1245,9 +1238,11 @@
     "a moment played": {
       "the take notes": [
         "scene:arena",
+        "sound:coin",
         "effect:particles:assets/effects/particles/star.png"
       ],
-      "things more in the picture": 0
+      "things more in the picture": 5,
+      "sounds heard": 1
     },
     "restart-scene": {
       "starts its time over": true,
@@ -1265,67 +1260,108 @@
       "joined": true,
       "mode": "scene",
       "things": [
-        "Sky | Container | scenes/arena.scene.json#/root/children/0 | 403,204 22x22",
-        "Cloud | Container | scenes/arena.scene.json#/root/children/1 | 101,169 7x7",
-        "Cloud2 | Container | scenes/arena.scene.json#/root/children/2 | 326,226 4x4",
-        "Cloud3 | Container | scenes/arena.scene.json#/root/children/3 | 518,157 5x5",
-        "Cloud4 | Container | scenes/arena.scene.json#/root/children/4 | 711,208 5x5",
-        "Cloud5 | Container | scenes/arena.scene.json#/root/children/5 | 948,183 4x4",
-        "Cloud6 | Container | scenes/arena.scene.json#/root/children/6 | -125,217 4x4",
-        "Barnyard | Container | scenes/arena.scene.json#/root/children/7 | 188,309 5x5",
-        "Barnyard2 | Container | scenes/arena.scene.json#/root/children/8 | 504,309 5x5",
-        "Barnyard3 | Container | scenes/arena.scene.json#/root/children/9 | 820,309 5x5",
-        "Windmill | Container | scenes/arena.scene.json#/root/children/10 | 312,283 4x4",
-        "Windmill2 | Container | scenes/arena.scene.json#/root/children/11 | 628,283 4x4",
-        "Windmill3 | Container | scenes/arena.scene.json#/root/children/12 | 944,283 4x4",
-        "Fence | Container | scenes/arena.scene.json#/root/children/13 | 136,359 3x3",
-        "Fence2 | Container | scenes/arena.scene.json#/root/children/14 | 355,359 3x3",
-        "Fence3 | Container | scenes/arena.scene.json#/root/children/15 | 575,359 3x3",
-        "Fence4 | Container | scenes/arena.scene.json#/root/children/16 | 794,359 3x3",
-        "Fence5 | Container | scenes/arena.scene.json#/root/children/17 | 1014,359 3x3",
-        "Dirt | Container | scenes/arena.scene.json#/root/children/18 | -487,399 1887x686",
-        "Ground | Container | scenes/arena.scene.json#/root/children/19 | 24,388 7x7",
-        "Ground2 | Container | scenes/arena.scene.json#/root/children/20 | 462,388 7x7",
-        "Ground3 | Container | scenes/arena.scene.json#/root/children/21 | 901,388 7x7",
-        "Hero | Container | scenes/arena.scene.json#/root/children/22 | 292,377 2x2",
-        "SpawnLeft | Container | scenes/arena.scene.json#/root/children/23 | -18,371 14x14",
-        "SpawnRight | Container | scenes/arena.scene.json#/root/children/24 | 917,371 14x14",
-        "BossPerch | Container | scenes/arena.scene.json#/root/children/25 | 643,277 14x14"
+        "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -195,-89 1217x609",
+        "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | 8,129 193x86",
+        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 278,206 100x44",
+        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 447,125 147x69",
+        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 648,201 131x20",
+        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 892,160 116x50",
+        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -180,192 116x54",
+        "Barnyard | Container | /src/content/scenes/arena.scene.json#/root/children/7 | 32,260 316x105",
+        "Barnyard2 | Container | /src/content/scenes/arena.scene.json#/root/children/8 | 348,260 316x105",
+        "Barnyard3 | Container | /src/content/scenes/arena.scene.json#/root/children/9 | 665,260 316x105",
+        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 288,260 51x51",
+        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 604,260 51x51",
+        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 920,260 51x51",
+        "Fence | Container | /src/content/scenes/arena.scene.json#/root/children/13 | 28,338 220x45",
+        "Fence2 | Container | /src/content/scenes/arena.scene.json#/root/children/14 | 247,338 220x45",
+        "Fence3 | Container | /src/content/scenes/arena.scene.json#/root/children/15 | 467,338 220x45",
+        "Fence4 | Container | /src/content/scenes/arena.scene.json#/root/children/16 | 686,338 220x45",
+        "Fence5 | Container | /src/content/scenes/arena.scene.json#/root/children/17 | 906,338 220x45",
+        "Dirt | Container | /src/content/scenes/arena.scene.json#/root/children/18 | -487,399 1887x686",
+        "Ground | Container | /src/content/scenes/arena.scene.json#/root/children/19 | -192,351 439x81",
+        "Ground2 | Container | /src/content/scenes/arena.scene.json#/root/children/20 | 246,351 439x81",
+        "Ground3 | Container | /src/content/scenes/arena.scene.json#/root/children/21 | 685,351 439x81",
+        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | 245,286 98x93",
+        "SpawnLeft | Container | /src/content/scenes/arena.scene.json#/root/children/23 | -18,371 14x14",
+        "SpawnRight | Container | /src/content/scenes/arena.scene.json#/root/children/24 | 917,371 14x14",
+        "BossPerch | Container | /src/content/scenes/arena.scene.json#/root/children/25 | 643,277 14x14"
       ],
       "errors": [],
-      "file": "scenes/arena.scene.json",
-      "at first": "-487,399 1887x686",
+      "file": "/src/content/scenes/arena.scene.json",
+      "at first": "246,351 439x81",
       "clicked": {
-        "selects": "Dirt",
+        "selects": "Ground2",
         "the Inspector shows": {
-          "says": [
-            "Inspector",
-            "This node isn't in its file any more."
-          ]
+          "boxes": [
+            "Name: Ground2",
+            "X: 1022",
+            "Y: 632",
+            "deg: 0",
+            "X: 0.5",
+            "Y: 0.5",
+            "Layer: ",
+            "Image: assets/backgrounds/ground.png",
+            "Bind: ",
+            "Visible: ",
+            "Moment: "
+          ],
+          "locked": []
         }
       },
       "dragged": {
-        "changes": {},
-        "outline": "-439,433 1887x686",
-        "unsaved": [],
-        "label": "Changed outside Daichi"
+        "changes": {
+          "/root/children/20/transform/pos/0": [
+            1022,
+            1136
+          ],
+          "/root/children/20/transform/pos/1": [
+            632,
+            704
+          ]
+        },
+        "outline": "295,382 439x81",
+        "unsaved": [
+          "/src/content/scenes/arena.scene.json"
+        ],
+        "label": "Edit in canvas"
       },
       "after Reset": {
         "changes": {},
-        "outline": "-439,433 1887x686",
+        "outline": "246,351 439x81",
         "unsaved": []
       },
       "dragged again, then Ctrl+Z": {
         "changes": {},
-        "outline": "-391,464 1887x686",
+        "outline": "246,351 439x81",
         "unsaved": []
       },
       "after redo": {
-        "changes": {},
-        "outline": "-391,464 1887x686",
-        "unsaved": []
+        "changes": {
+          "/root/children/20/transform/pos/0": [
+            1022,
+            1136
+          ],
+          "/root/children/20/transform/pos/1": [
+            632,
+            704
+          ]
+        },
+        "outline": "295,382 439x81",
+        "unsaved": [
+          "/src/content/scenes/arena.scene.json"
+        ]
       },
-      "after Save, on disk": {},
+      "after Save, on disk": {
+        "/root/children/20/transform/pos/0": [
+          1022,
+          1136
+        ],
+        "/root/children/20/transform/pos/1": [
+          632,
+          704
+        ]
+      },
       "tools by key": {
         "e": "rotate",
         "r": "scale",
@@ -1333,22 +1369,31 @@
         "q": "hand",
         "w": "move"
       },
+      "Hero": {
+        "selects": "Hero",
+        "changes": {
+          "/root/children/22/transform/pos/1": [
+            600,
+            672
+          ]
+        }
+      },
       "dropped": {
         "adds": [
           "Coin",
           "Coin"
         ],
-        "undo": "Changed outside Daichi",
-        "after Reset": 28
+        "undo": "Edit in canvas",
+        "after Reset": 26
       }
     },
     "actor:boarlet": {
       "joined": true,
       "mode": "actor",
       "things": [
-        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 281,271 41x9",
+        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 281,242 41x37",
         "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | 281,271 41x9",
-        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 301,274 2x2"
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 284,242 39x36"
       ],
       "errors": []
     },
@@ -1356,8 +1401,8 @@
       "joined": true,
       "mode": "actor",
       "things": [
-        "MothQueen | Container | /src/content/actors/mothqueen.actor.json#/root | 299,272 6x6",
-        "  Body | Container | /src/content/actors/mothqueen.actor.json#/root/children/0 | 299,272 6x6"
+        "MothQueen | Container | /src/content/actors/mothqueen.actor.json#/root | 214,125 140x140",
+        "  Body | Container | /src/content/actors/mothqueen.actor.json#/root/children/0 | 214,125 140x140"
       ],
       "errors": []
     },
@@ -1461,7 +1506,9 @@
           ]
         },
         "outline": "88,186 77x21",
-        "unsaved": []
+        "unsaved": [
+          "/src/content/screens/hud.screen.json"
+        ]
       },
       "after Save, on disk": {
         "/root/children/2/children/0/rect/offset": [
@@ -1601,7 +1648,9 @@
           ]
         },
         "outline": "221,158 163x26",
-        "unsaved": []
+        "unsaved": [
+          "/src/content/screens/shop.screen.json"
+        ]
       },
       "after Save, on disk": {
         "/root/children/1/children/0/children/0/rect/anchor": [
@@ -1642,6 +1691,13 @@
     "scene-scenario"
   ],
   "changes": {
+    "a picture changed": {
+      "its width": [
+        256,
+        720
+      ],
+      "in the same page": true
+    },
     "code changed": {
       "the page reloads": true,
       "it joins again": true

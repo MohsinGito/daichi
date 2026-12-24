@@ -17,10 +17,10 @@ import {
   inputOf,
   keepCalibration,
   playsDir,
+  RETENTION_DIR,
   round2,
   setPlayerField,
   setRowField,
-  useContentDir,
   type useRetentionJob,
 } from "./data";
 
@@ -227,13 +227,12 @@ export function PlayersView({
   openJob: ReturnType<typeof useRetentionJob>;
 }) {
   const projectId = useProjectId() ?? "";
-  const content = useContentDir();
   const rows = state.files.players as Row[];
   const propose = () =>
     openJob({
       job: "players",
       title: "Propose player types",
-      task: "Propose 2–4 player types for this game as .daichi/content/retention/players/<id>.json files and a set mixing them in sets.json, from the Direction and the docs. Numbers only, never personas.",
+      task: "Propose 2–4 player types for this game as .daichi/retention/players/<id>.json files and a set mixing them in sets.json, from the Direction and the docs. Numbers only, never personas.",
     });
   if (rows.length === 0) {
     return (
@@ -291,7 +290,7 @@ export function PlayersView({
               <Card key={String(set.id)} className="grid gap-2 p-3">
                 <div
                   {...dragRef(
-                    spotRef(`${content}/retention/sets.json`, `/sets/${si}`),
+                    spotRef(`${RETENTION_DIR}/sets.json`, `/sets/${si}`),
                     `Set ${String(set.name ?? set.id)}`,
                   )}
                   className="flex items-center gap-2"

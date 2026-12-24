@@ -3,6 +3,7 @@
   "see": "moments.pickup",
   "description": "A crystal comes aboard.",
   "layers": [
+    { "t": 0, "type": "sound", "sound": "pickup", "label": "chime" },
     {
       "t": 0,
       "type": "ring",

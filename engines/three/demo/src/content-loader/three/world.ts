@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * World content in Three: `actor(id, props)` builds `.daichi/content/actors/<id>.actor.json` into an
+ * World content in Three: `actor(id, props)` builds `<id>.actor.json` into an
  * Object3D tree, and `scene.load(id)` builds a scene file (background, fog, camera, node tree)
  * into a `THREE.Scene`. Nodes are placed by `transform` (pos, rot in degrees, scale; 2 or 3
  * components). Every built node is a `Group` holder carrying its name, bind and origin in
@@ -54,8 +54,6 @@ export interface WorldCtx {
   loop: Loop;
   /** Pixels per world unit, for px-sized things (image sizes, feel offsets). Default 100. */
   unit: number;
-  /** Plays a moment at an object (character clip events). */
-  moment?: (id: string, at: Object3D) => void;
 }
 
 /** Where a built node came from, for the editor's hierarchy and patches. */
@@ -191,10 +189,9 @@ export function buildNode(
   return holder;
 }
 
-/** Builds a `mesh` node that names a `character`; set by `useCharacters()`. */
+/** Builds a `mesh` node that names a `character`; set by the game's characters. */
 let characterHolder: ((ctx: WorldCtx, node: JsonObject) => Group) | undefined;
 
-/** Turns registered characters (glTF models and rigs) on for content built in this page. */
 export function setCharacterHolder(fn: (ctx: WorldCtx, node: JsonObject) => Group): void {
   characterHolder = fn;
 }
@@ -463,7 +460,7 @@ export class SceneHandle {
   ) {}
 
   get file(): string {
-    return `scenes/${this.id}.scene.json`;
+    return fileOf(this.ctx.runtime.content, "scene", this.id);
   }
 
   /** A node by `bind` or name. */
@@ -477,7 +474,7 @@ export class SceneHandle {
     const file = this.ctx.runtime.content.scenes[this.id];
     const root = obj(file?.root);
     if (!file || !root) {
-      this.ctx.runtime.warn(`no scene "${this.id}" (.daichi/content/scenes/${this.id}.scene.json)`);
+      this.ctx.runtime.warn(`no scene "${this.id}" (${this.file})`);
       return;
     }
     const tokens = this.ctx.runtime.content.tokens;

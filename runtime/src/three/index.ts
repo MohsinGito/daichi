@@ -13,6 +13,7 @@
  */
 import type { Content } from "../core/content";
 import type { DaichiRuntime } from "../core/runtime";
+import { useCharacters } from "./characters";
 import type { ThreeOptions } from "./game";
 import { DaichiThree } from "./game";
 
@@ -22,8 +23,7 @@ export type { RendererLike, ThreeOptions } from "./game";
 export { DaichiThree } from "./game";
 export type { TweenSpec } from "./loop";
 export { Loop } from "./loop";
-export { rigHolder, rigOf } from "./rig";
-export { SoundPlayer } from "./sound";
+export { RigObject, rigOf } from "./rig";
 export { ensureLight, frame, Stage } from "./stage";
 export type { DaichiUserData, NodeOrigin, WorldCtx } from "./world";
 export {
@@ -39,6 +39,7 @@ export {
 export const daichi = {
   /** Wraps a Three.js game: scene files, actors, DOM UI, moments, sound and the live link. */
   create(content: Content | DaichiRuntime, options: ThreeOptions): DaichiThree {
+    useCharacters();
     return new DaichiThree(content, options);
   },
 };

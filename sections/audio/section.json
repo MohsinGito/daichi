@@ -7,7 +7,7 @@
   "shows": "Assets tab",
   "icon": "audio-lines",
   "group": "make",
-  "owns": [".daichi/content/audio/events.json", ".daichi/content/audio/buses.json"],
+  "owns": ["**/audio/events.json", "**/audio/buses.json"],
   "direction": ["audio", "feel"],
   "jobs": {
     "tweak": {
@@ -22,7 +22,7 @@
     },
     "edit": {
       "name": "Data edit",
-      "description": "A schema-checked change to the sound events or mix (a game on @daichi/runtime).",
+      "description": "A schema-checked change to the sound events or the mix.",
       "brief": ["target"]
     }
   }

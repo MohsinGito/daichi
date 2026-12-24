@@ -20,7 +20,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-use super::edits::{LiveSet, Restored};
+use super::edits::{LiveSet, Note, Restored};
 use super::hand::split_site;
 use super::handlers::blocking;
 use super::{Daemon, ProjectHandle, RpcResult, rpc_error};
@@ -348,17 +348,15 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
                 .collect();
             noted = super::hand::note_code(&root, &rel, &params.site, &info.site, &values);
         }
-        if params.draft == Some(true) {
-            handle
-                .edits
-                .draft_code(&rel, before.clone(), out.text.clone());
-        }
         handle.edits.record_code(
             &rel,
             before,
             out.text,
-            params.label.as_deref().unwrap_or("Edit code"),
-            params.group.as_deref(),
+            Note {
+                label: params.label.as_deref().unwrap_or("Edit code"),
+                group: params.group.as_deref(),
+                draft: params.draft == Some(true),
+            },
             Some(LiveSet {
                 site: params.site.clone(),
                 before: was,
@@ -422,9 +420,13 @@ pub(super) fn write_back(
             &out.text,
             false,
         )?;
+        let note = Note {
+            label: "Keep my value",
+            ..Note::default()
+        };
         handle
             .edits
-            .record_code(&entry.file, before, out.text, "Keep my value", None, None);
+            .record_code(&entry.file, before, out.text, note, None);
     }
     Ok(())
 }
@@ -598,14 +600,12 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
         format!("Make {} a number", params.prop)
     };
     // The config is added right after with the same group: one undo takes back both.
-    if params.draft == Some(true) {
-        handle
-            .edits
-            .draft_code(&rel, before.clone(), out.text.clone());
-    }
-    handle
-        .edits
-        .record_code(&rel, before, out.text, &label, Some(&group), None);
+    let note = Note {
+        label: &label,
+        group: Some(&group),
+        draft: params.draft == Some(true),
+    };
+    handle.edits.record_code(&rel, before, out.text, note, None);
     Ok(Rewrote {
         result: CodeRewriteResult {
             file: rel,
@@ -628,7 +628,7 @@ fn loader_import(project: &daichi_project::Project, code: &str) -> RpcResult<Opt
     let dir = if let Some(dir) = daichi_engine::loader::find(project) {
         dir
     } else {
-        daichi_engine::loader::add(project, None).map_err(|e| invalid(e.to_string()))?;
+        daichi_engine::loader::add(project, &[], None).map_err(|e| invalid(e.to_string()))?;
         daichi_engine::loader::find(project)
             .ok_or_else(|| invalid("the content loader couldn't be added"))?
     };

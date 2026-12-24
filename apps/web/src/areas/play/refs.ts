@@ -8,8 +8,8 @@ export function isOwnedFile(file: string): boolean {
 /** The content ref for a node's file, for opening it in Scene view. */
 export function refOfFile(file: string): string | undefined {
   if (isOwnedFile(file)) {
-    const own = /([^/]+)\.(screen|actor)\.json$/.exec(file);
-    return own ? `${own[2] === "screen" ? "ui" : "actor"}:${own[1]}` : undefined;
+    const own = /([^/]+)\.(screen|actor|scene)\.json$/.exec(file);
+    return own ? `${own[2] === "screen" ? "ui" : own[2]}:${own[1]}` : undefined;
   }
   const m = /^(scenes|actors|ui)\/(.+?)\.(scene|actor|layout)\.json$/.exec(file);
   if (!m) return undefined;
@@ -27,24 +27,24 @@ export function refOfNode(source: { file: string; pointer: string } | { code: st
   return (whole && refOfFile(source.file)) || `node:${source.file}#${source.pointer}`;
 }
 
+/** The files Scene view and the moment editor open, by the kind the index gives their items. */
+const OWN_FILES = {
+  ui: { folder: "ui", suffix: "screen" },
+  scene: { folder: "scenes", suffix: "scene" },
+  actor: { folder: "actors", suffix: "actor" },
+  component: { folder: "actors", suffix: "actor" },
+  moment: { folder: "feel", suffix: "feel" },
+} as const;
+
+export type FileKind = keyof typeof OWN_FILES;
+
 /**
  * Where a new content file goes when the game has none of that id yet: beside the game's other
- * files of the kind (doc 30), else in `src/<folder>/`; in a game on the runtime, its place in
- * the content folder.
+ * files of the kind, else in `src/<folder>/`. `paths` are the game's content files.
  */
-export function newContentFile(
-  kind: "ui" | "actor" | "component" | "moment",
-  id: string,
-  options: { runtime: boolean; paths: readonly string[] },
-): string {
-  if (options.runtime) {
-    if (kind === "ui") return `ui/${id}.layout.json`;
-    if (kind === "component") return `kit/components/${id}.actor.json`;
-    return kind === "actor" ? `actors/${id}.actor.json` : `feel/${id}.feel.json`;
-  }
-  const suffix = kind === "ui" ? "screen" : kind === "moment" ? "feel" : "actor";
-  const folder = kind === "ui" ? "ui" : kind === "moment" ? "feel" : "actors";
-  const sibling = options.paths.find((p) => p.endsWith(`.${suffix}.json`));
+export function newContentFile(kind: FileKind, id: string, paths: readonly string[]): string {
+  const { folder, suffix } = OWN_FILES[kind];
+  const sibling = paths.find((p) => p.endsWith(`.${suffix}.json`));
   const dir = sibling ? sibling.slice(0, sibling.lastIndexOf("/")) : `src/${folder}`;
   return `/${dir}/${id}.${suffix}.json`;
 }

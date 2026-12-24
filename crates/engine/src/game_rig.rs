@@ -360,15 +360,13 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let player =
-        crate::loader::find(project).is_some_and(|dir| dir.join("characters.ts").is_file());
-    if !player {
+    if !crate::loader::parts(project).contains(&"characters") {
         out.push(Issue {
             severity: Severity::Error,
             code: "character.no-player".into(),
-            message: "the game has character files but no player for them: `daichi content add` \
-                      (or `daichi content update` for an older loader) brings it, then play them \
-                      with `characters` from the loader's `characters.ts`"
+            message: "the game has character files but no player for them: `daichi content add \
+                      characters` brings it, then play them with `characters` from the loader's \
+                      `characters.ts`"
                 .into(),
             r#ref: Some(format!("character:{first}")),
             ..Issue::default()
@@ -455,8 +453,11 @@ mod tests {
         assert_eq!(codes(&project), ["character.no-player"]);
         let loader = project.root().join("src/content-loader");
         std::fs::create_dir_all(&loader).unwrap();
-        std::fs::write(loader.join(crate::loader::MANIFEST), "{}").unwrap();
-        std::fs::write(loader.join("characters.ts"), "").unwrap();
+        std::fs::write(
+            loader.join(crate::loader::MANIFEST),
+            r#"{ "engine": "phaser", "files": { "characters.ts": "" } }"#,
+        )
+        .unwrap();
         assert_eq!(codes(&project), Vec::<String>::new());
     }
 }

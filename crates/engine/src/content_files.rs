@@ -1,5 +1,5 @@
-//! The game's content files by id, wherever they live (doc 30): its own files anywhere in its
-//! source (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `theme.json`) first, then the
+//! The game's content files by id, wherever they live: its own files anywhere in its source
+//! (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `economy/sources.json`…) first, then the
 //! content folder a game on `@daichi/runtime` keeps (`ui/<id>.layout.json`, `kit/tokens.json`…).
 //! Paths are project-relative; [`name`] gives the name edits and the live link use.
 
@@ -7,7 +7,11 @@ use std::collections::BTreeMap;
 
 use daichi_project::content::{ContentKind, classify_content, classify_owned};
 use daichi_project::{Project, fsutil};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use ts_rs::TS;
+
+use crate::loader;
 
 /// Project-relative paths of the game's own content files.
 #[must_use]
@@ -68,6 +72,7 @@ fn legacy_dirs(kind: ContentKind) -> &'static [&'static str] {
         ContentKind::Actor => &["actors"],
         ContentKind::Component => &["kit/components"],
         ContentKind::Feel => &["feel"],
+        ContentKind::Scene => &["scenes"],
         _ => &[],
     }
 }
@@ -127,20 +132,110 @@ pub fn theme_in(project: &Project, owned: &[String]) -> Option<String> {
         })
 }
 
-/// Where a theme edit goes when the game has none yet: the content folder for a game on the
-/// runtime, else `theme.json` in the game's source folder.
+/// Where a theme edit goes: the theme the game has, else a new one (the content folder's for a
+/// game on the runtime).
 #[must_use]
 pub fn theme_to_write(project: &Project) -> String {
-    if let Some(found) = theme(project) {
-        return found;
+    theme(project).unwrap_or_else(|| {
+        if on_runtime(project) {
+            format!("{}/kit/tokens.json", project.config.content)
+        } else {
+            place(project, ContentKind::Tokens, "")
+        }
+    })
+}
+
+/// Where a content file is, or goes when the game has none yet (`economy/sources.json`,
+/// `feel/<id>.feel.json`, `catalog/monetization.json`, `split-tests.json`…): the game's own, else
+/// beside its other files of the kind, else in the folder of that name it already has content in,
+/// else in its source folder.
+#[must_use]
+pub fn place(project: &Project, kind: ContentKind, id: &str) -> String {
+    let owned = owned(project);
+    let of_kind: Vec<(&String, Option<String>)> = owned
+        .iter()
+        .filter_map(|rel| Some((rel, classify_owned(rel).filter(|f| f.kind == kind)?.id)))
+        .collect();
+    let same = |found: &&(&String, Option<String>)| found.1.as_deref().unwrap_or("") == id;
+    if let Some((found, _)) = of_kind.iter().find(same) {
+        return (*found).clone();
     }
-    if on_runtime(project) {
-        return format!("{}/kit/tokens.json", project.config.content);
+    let file = match kind {
+        ContentKind::Economy => format!("economy/{id}.json"),
+        ContentKind::Curve => format!("economy/curves/{id}.csv"),
+        ContentKind::Catalog => "catalog/monetization.json".to_owned(),
+        ContentKind::AudioEvents => "audio/events.json".to_owned(),
+        ContentKind::AudioBuses => "audio/buses.json".to_owned(),
+        ContentKind::Feel => format!("feel/{id}.feel.json"),
+        ContentKind::FeelProfile => "feel/profile.json".to_owned(),
+        ContentKind::SplitTests => "split-tests.json".to_owned(),
+        _ => "theme.json".to_owned(),
+    };
+    if let Some((sibling, _)) = of_kind.first() {
+        let name = file.rsplit('/').next().unwrap_or_default();
+        let at = sibling.rfind('/').map_or(0, |i| i + 1);
+        return format!("{}{name}", &sibling[..at]);
     }
-    if project.root().join("src").is_dir() {
-        "src/theme.json".to_owned()
-    } else {
-        "theme.json".to_owned()
+    let folder = file.split_once('/').map(|(folder, _)| format!("{folder}/"));
+    let beside = folder.and_then(|folder| {
+        owned.iter().find_map(|rel| {
+            let at = rel
+                .match_indices(&folder)
+                .map(|(at, _)| at)
+                .find(|&at| at == 0 || rel[..at].ends_with('/'))?;
+            Some(rel[..at].to_owned())
+        })
+    });
+    let above = beside.unwrap_or_else(|| source_folder(project));
+    format!("{above}{file}")
+}
+
+/// Where the game's source is, from the project's root with a trailing `/`: beside its content
+/// loader, else `src/` when there is one.
+fn source_folder(project: &Project) -> String {
+    if let Some(folder) = loader::find(project)
+        .and_then(|dir| project.relative(dir.parent()?))
+        .filter(|folder| !folder.is_empty())
+    {
+        return format!("{folder}/");
+    }
+    let src = project.root().join("src").is_dir();
+    if src { "src/" } else { "" }.to_owned()
+}
+
+/// The folder the game is served from (`public/`, or `client/public/` when its page is in
+/// `client/`), with a trailing `/`: content files name pictures, sounds and models from here.
+#[must_use]
+pub fn served(project: &Project) -> String {
+    let source = source_folder(project);
+    let page = source
+        .match_indices('/')
+        .map(|(at, _)| &source[..=at])
+        .rfind(|folder| project.root().join(folder).join("index.html").is_file())
+        .unwrap_or("");
+    format!("{page}public/")
+}
+
+/// Where the files a tab edits are, or go when the game has none yet, by the name edits use.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ContentPlaces {
+    /// `monetization.json`: products, placements, offers.
+    pub catalog: String,
+    /// `profile.json`: how strong every moment is.
+    pub feel_profile: String,
+    /// `split-tests.json`: presets compared on real players.
+    pub split_tests: String,
+}
+
+#[must_use]
+pub fn places(project: &Project) -> ContentPlaces {
+    let at = |kind| name(project, &place(project, kind, ""));
+    ContentPlaces {
+        catalog: at(ContentKind::Catalog),
+        feel_profile: at(ContentKind::FeelProfile),
+        split_tests: at(ContentKind::SplitTests),
     }
 }
 
@@ -225,6 +320,51 @@ mod tests {
         let (states, at) = screen_states(&project, &screens["old"]);
         assert!(states.unwrap().contains_key("default"));
         assert_eq!(at, ".daichi/content/ui/old.states.json");
+    }
+
+    #[test]
+    fn a_new_file_goes_where_the_game_keeps_its_kind() {
+        let (dir, project) = game();
+        let root = dir.path();
+        let sources = |p: &Project| place(p, ContentKind::Economy, "sources");
+        assert_eq!(sources(&project), "src/economy/sources.json");
+        assert_eq!(place(&project, ContentKind::Tokens, ""), "src/theme.json");
+        std::fs::create_dir_all(root.join("src/data/economy/curves")).unwrap();
+        std::fs::write(
+            root.join("src/data/economy/curves/xp.csv"),
+            "level,xp\n1,5\n",
+        )
+        .unwrap();
+        assert_eq!(sources(&project), "src/data/economy/sources.json");
+        assert_eq!(
+            place(&project, ContentKind::Curve, "xp"),
+            "src/data/economy/curves/xp.csv"
+        );
+        assert_eq!(
+            place(&project, ContentKind::SplitTests, ""),
+            "src/split-tests.json"
+        );
+    }
+
+    #[test]
+    fn a_game_in_a_folder_keeps_its_files_and_pictures_there() {
+        let (dir, project) = game();
+        let root = dir.path();
+        assert_eq!(served(&project), "public/");
+        // The plan's own tables say nothing about where the game keeps its.
+        std::fs::create_dir_all(root.join("docs/economy")).unwrap();
+        std::fs::write(root.join("docs/economy/prices.csv"), "id,gold\n").unwrap();
+        std::fs::create_dir_all(root.join("client/src/content-loader")).unwrap();
+        std::fs::write(root.join("client/index.html"), "").unwrap();
+        let manifest = root
+            .join("client/src/content-loader")
+            .join(loader::MANIFEST);
+        std::fs::write(manifest, "{}").unwrap();
+        assert_eq!(
+            place(&project, ContentKind::Economy, "currencies"),
+            "client/src/economy/currencies.json"
+        );
+        assert_eq!(served(&project), "client/public/");
     }
 }
 

@@ -23,7 +23,6 @@ export function MonetizationOverview({
   file,
   catalog,
   section,
-  runtime,
   open,
   createCatalog,
 }: {
@@ -31,7 +30,6 @@ export function MonetizationOverview({
   file: string;
   catalog: Obj | undefined;
   section: RunSection | undefined;
-  runtime: boolean;
   open: (tab: string, id?: string) => void;
   createCatalog: () => void;
 }) {
@@ -47,7 +45,7 @@ export function MonetizationOverview({
   const pages = section?.views.length ?? 0;
   const items = products.length + placements.length + triggers.length;
 
-  if (items === 0 && !measured && pages === 0) {
+  if (!catalog && !measured && pages === 0) {
     return (
       <EmptyState
         coin
@@ -57,7 +55,7 @@ export function MonetizationOverview({
             <JobButton section="monetization" job="setup" title="Set up monetization">
               Set up
             </JobButton>
-            {runtime && !catalog ? <Button onClick={createCatalog}>Start empty</Button> : null}
+            {catalog ? null : <Button onClick={createCatalog}>Create the catalog</Button>}
           </div>
         }
       >
@@ -76,7 +74,7 @@ export function MonetizationOverview({
     <div className="min-h-0 flex-1 overflow-auto bg-bg-2">
       <div className="mx-auto grid max-w-[1260px] gap-7 px-7 pt-8 pb-16">
         {section ? <Numbers section={section} measured={measured} currency={currency} /> : null}
-        {items > 0 || runtime ? (
+        {items > 0 || catalog ? (
           <section className="grid gap-3">
             <Heading>How it makes money</Heading>
             <div className="grid gap-3 lg:grid-cols-3">

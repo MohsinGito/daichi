@@ -44,6 +44,7 @@ export async function edits(game: Game, app: App): Promise<object> {
         .map((l) => l.message.split("\n")[0]),
     };
     if (joined && view.thing) Object.assign(seen, await change(game, app, view.thing, view.along));
+    if (joined && view.also) seen[view.also] = await move(game, app, view.also);
     if (joined && edit.drop?.view === ref) seen.dropped = await drop(game, edit.drop.actor);
     if (joined && edit.state && ref === `ui:${edit.state.layout}`) {
       const before = things(s);
@@ -64,7 +65,7 @@ async function change(game: Game, app: App, name: string, along?: number): Promi
   const node = nodesOf(game.daichi.session("scene")).find((n) => n.name === name);
   if (!node || !("file" in node.source)) return { [name]: "isn't a thing of a file" };
   const { file } = node.source;
-  const disk = game.file(file.startsWith("/") ? file : await placeOf(game, file));
+  const disk = game.file(file);
   const text = readFileSync(disk, "utf8");
   const content = async () => (await game.daichi.rpc("content.get", { project, file })).value;
   const first = await content();
@@ -110,11 +111,19 @@ async function change(game: Game, app: App, name: string, along?: number): Promi
   return out;
 }
 
-/** The path of a content file the link names in the old way (`scenes/arena.scene.json`). */
-async function placeOf(game: Game, file: string): Promise<string> {
-  const name = file.split("/").at(-1);
-  const { files } = await game.daichi.rpc("code.files", { project: game.daichi.project.id });
-  return files.find((f) => f.split("/").at(-1) === name) ?? file;
+/** Clicks another thing and drags it: what that selects and changes, until Reset. */
+async function move(game: Game, app: App, name: string): Promise<object> {
+  const project = game.daichi.project.id;
+  const node = nodesOf(game.daichi.session("scene")).find((n) => n.name === name);
+  if (!node || !("file" in node.source)) return { [name]: "isn't a thing of a file" };
+  const { file } = node.source;
+  const first = (await game.daichi.rpc("content.get", { project, file })).value;
+  const selects = await app.click(name);
+  await app.drag(name, [48, 32]);
+  const { value } = await game.daichi.rpc("content.get", { project, file });
+  await game.daichi.rpc("edits.reset", { project });
+  await sleep(700);
+  return { selects, changes: changed(first, value) };
 }
 
 /** Drops an actor in the middle of the view, as the shelf does. */

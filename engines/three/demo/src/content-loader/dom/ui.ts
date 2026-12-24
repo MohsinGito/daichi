@@ -12,7 +12,7 @@ import { affects, imageUrl } from "../core/content";
 import type { Json, JsonObject } from "../core/json";
 import { num, obj, quad, str } from "../core/json";
 import type { LaidNode } from "../core/layout";
-import { computeLayout, resolveBinding, uiScale } from "../core/layout";
+import { bindNode, computeLayout, resolveBinding, uiScale } from "../core/layout";
 import { canvasMeasure, fontStack, readSafeArea } from "../core/measure";
 import type { ContentStore } from "../core/store";
 
@@ -179,7 +179,7 @@ export class DomLayout {
   private paint(el: HTMLElement, n: LaidNode): void {
     const content = this.ui.runtime.content;
     const tokens = content.tokens;
-    const node = n.node;
+    const node = bindNode(n.node, this.state, n.props);
     const st = el.style;
     st.cssText = "";
     st.position = "absolute";
@@ -206,6 +206,8 @@ export class DomLayout {
         st.whiteSpace = "pre";
         st.fontFamily = fontStack(family);
         st.fontSize = `${n.fontSize ?? 24}px`;
+        if (style.weight !== undefined) st.fontWeight = String(style.weight);
+        st.letterSpacing = `${num(style.letterSpacing) ?? 0}px`;
         st.lineHeight = String(n.lineHeight ?? 1.2);
         st.color = cssColor(tokens, style.color) ?? cssColor(tokens, node.color) ?? "#fff";
         const stroke = num(style.stroke);

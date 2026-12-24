@@ -12,7 +12,7 @@ import type { StripInfo } from "./StripInfo";
  */
 export type RetentionState = { 
 /**
- * Whether `.daichi/content/retention/` exists.
+ * Whether `.daichi/retention/` exists.
  */
 present: boolean, files: RetentionFiles, 
 /**
@@ -32,7 +32,7 @@ strips: Array<StripInfo>,
  */
 real: RealSource, calibrated?: CalibrationInfo, 
 /**
- * `ops/split-tests.json` rows.
+ * The rows of the game's `split-tests.json`.
  */
 tests: Array<Record<string, unknown>>, 
 /**

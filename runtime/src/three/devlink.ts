@@ -8,11 +8,13 @@ import type { Object3D } from "three";
 import { Box3, Plane, Raycaster, REVISION, Vector2, Vector3 } from "three";
 import { forwardCapture } from "../core/capture";
 import { fileOf } from "../core/content";
+import { PLAY_EVENT, type PlayAsk } from "../core/dev";
 import type { JsonObject } from "../core/json";
 import type { Rect } from "../core/layout";
 import type { LintIssue, MomentAt, TreeNode } from "../core/link";
 import { captureConsole, forwardIssues, forwardProbes, forwardRetention, Link } from "../core/link";
 import { lintLayout } from "../core/lint";
+import { onPart } from "../core/parts";
 import { retentionMoments } from "../core/recorder";
 import { shrinkShot } from "../core/shot";
 import type { DomLayout } from "../dom/ui";
@@ -59,9 +61,10 @@ export function connect(m: DaichiThree): Link | undefined {
     (id) => void new Promise((r) => setTimeout(r, SETTLE_MS)).then(() => sendShot(m, link, id)),
     m.runtime.ready,
   );
-  if (m.runtime.retention.recording) forwardRetention(link, m.runtime.retention);
+  if (m.runtime.mode.mode === "game" && !m.runtime.mode.bot)
+    onPart("retention", (r) => forwardRetention(link, r));
   forwardCapture(link, {
-    onMoment: retentionMoments(m.runtime.retention),
+    onMoment: retentionMoments,
     canvas: () => {
       const c = m.options.renderer?.domElement;
       return c instanceof HTMLCanvasElement ? c : undefined;
@@ -418,14 +421,20 @@ export function connect(m: DaichiThree): Link | undefined {
   link.on("timescale", (msg) => m.loop.timescale(msg.scale));
   link.on("moment", (msg) => {
     const at = resolveAt(msg.at);
-    m.moment(msg.id, at ? { at } : {});
+    // The game plays it itself, with its own sound; on a stage there is only this.
+    const detail: PlayAsk = { id: msg.id, at };
+    const ask = new CustomEvent(PLAY_EVENT, { detail, cancelable: true });
+    if (window.dispatchEvent(ask)) m.moment(msg.id, at ? { at } : {});
   });
   link.on("restart-scene", () => {
     // Three has no scene manager: the game's own restart (`game.onSceneRestart`), else a reload.
     if (!m.runtime.probes.restartScene()) location.reload();
   });
   // The Scene view of a Scenario never plays the game's sound (only Play does).
-  if (m.runtime.mode.edit) m.sounds.mute(true);
+  if (m.runtime.mode.edit) {
+    m.sounds.mute(true);
+    onPart("sound", (sound) => sound.mute(true));
+  }
   link.on("safe", (msg) => m.ui.setSafeArea(msg.insets));
   link.on("pick", (msg) => {
     const ui = pickUi(msg.x, msg.y);

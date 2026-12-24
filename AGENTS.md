@@ -31,6 +31,10 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
 - `apps/web` (`@daichi/web`): `src/app/` shell (areas registry, palette, title/status bars), `src/areas/` one
   folder per area, `src/dock/` the Make dock, `src/kit/` Daichi's components and `tokens.css`, `src/data/`
   the core client (`client.ts`), topics (`useTopic`) and RPC hooks. `src/generated/` is written by ts-rs.
+- `runtime/` (`@daichi/runtime`): the game's side. The content loader (`loader.*.ts`) and its parts (`economy.ts`,
+  `catalog.ts`, `sound.ts`, `retention.ts`, `characters.*.ts`) are copied into games by `daichi content add`
+  (`crates/engine/src/loader.rs`) and ship to players: they read as the game's own code and need nothing of Daichi.
+  `link/` is what joins a running game to Daichi, in dev only.
 - `apps/desktop` (`@daichi/desktop`): Electron. `sidecar.ts` spawns the core with a per-launch token;
   `src/shared/bridge.ts` is the `DaichiBridge` type (core URL and token, folder picker, reveal).
 

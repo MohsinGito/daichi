@@ -5,6 +5,7 @@
  * compares.
  */
 import { Audio } from "three";
+import { BUILT_EVENT, type Built } from "../core/dev";
 import { happened } from "../core/take";
 
 let installed = false;
@@ -31,7 +32,7 @@ function before<T extends object>(proto: T, name: string, note: (self: T) => voi
   };
 }
 
-export function installHappened(builtEvent: string): void {
+export function installHappened(): void {
   if (installed) return;
   installed = true;
   // Three's own audio: its name when the game gave it one.
@@ -44,8 +45,8 @@ export function installHappened(builtEvent: string): void {
     });
   }
   // The game's own loader announces each feel file it plays.
-  window.addEventListener(builtEvent, (e) => {
-    const d = (e as CustomEvent<{ kind?: string; id?: string }>).detail;
-    if (d?.kind === "feel" && d.id) happened.note(`effect:${d.id}`);
+  window.addEventListener(BUILT_EVENT, (e) => {
+    const { kind, id } = (e as CustomEvent<Built>).detail;
+    if (kind === "feel") happened.note(`effect:${id}`);
   });
 }

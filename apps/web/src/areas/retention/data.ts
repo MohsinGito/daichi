@@ -10,7 +10,7 @@ import { useDeferredValue, useMemo } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { rpc } from "@/data/core";
-import { useProject, useProjectId } from "@/data/project";
+import { useProjectId } from "@/data/project";
 import { askDaichi } from "@/dock/ask";
 import type { RetentionFiles } from "@/generated/RetentionFiles";
 import type { RetentionState } from "@/generated/RetentionState";
@@ -20,10 +20,8 @@ import type { Job } from "../shared/JobDialog";
 export const SCHEMA = "https://daichi.dev/schema/retention.json";
 export const PLAYER_SCHEMA = "https://daichi.dev/schema/retention-player.json";
 
-/** The content folder (`.daichi/content`): the retention files are in its `retention/`. */
-export function useContentDir(): string {
-  return useProject()?.config.content ?? "daichi";
-}
+/** Where Daichi keeps the game's steps, levels, player types and mixes. */
+export const RETENTION_DIR = ".daichi/retention";
 
 /** Where the plays the numbers come from are kept: real players' or your own. */
 export const playsDir = (origin: string) =>
@@ -96,14 +94,21 @@ export const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** A live edit to one retention file (undo per file, like every content edit). */
 export function patch(project: string, file: string, ops: Op[], label: string) {
-  return call(rpc("content.patch", { project, file, ops: ops as never, label }));
+  return call(
+    rpc("content.patch", {
+      project,
+      file: `/${RETENTION_DIR}/${file}`,
+      ops: ops as never,
+      label,
+    }),
+  );
 }
 
 /** Sets one number of a player type (`players/<id>.json`). */
 export function setPlayerField(project: string, id: string, field: string, value: unknown) {
   return patch(
     project,
-    `retention/players/${id}.json`,
+    `players/${id}.json`,
     [{ op: "add", path: `/${field}`, value }],
     `Change ${id} ${field}`,
   );
@@ -120,7 +125,7 @@ export function setRowField(
   const pointer = `/${list}/${index}/${path.map((k) => k.replace(/~/g, "~0").replace(/\//g, "~1")).join("/")}`;
   return patch(
     project,
-    `retention/${list}.json`,
+    `${list}.json`,
     [{ op: "add", path: pointer, value }],
     `Change ${list} ${path.join(".")}`,
   );
@@ -140,13 +145,13 @@ export function addRow(
         { op: "add", path: "/$schema", value: SCHEMA },
         { op: "add", path: `/${list}`, value: [row] },
       ];
-  return patch(project, `retention/${list}.json`, ops, `Add ${String(row.id ?? list)}`);
+  return patch(project, `${list}.json`, ops, `Add ${String(row.id ?? list)}`);
 }
 
 export function removeRow(project: string, list: "steps" | "levels" | "sets", index: number) {
   return patch(
     project,
-    `retention/${list}.json`,
+    `${list}.json`,
     [{ op: "remove", path: `/${list}/${index}` }],
     `Remove ${list} row`,
   );
@@ -199,7 +204,7 @@ export async function addStarters(project: string, files: RetentionFiles) {
     if (have.has(id)) continue;
     await patch(
       project,
-      `retention/players/${String(id)}.json`,
+      `players/${String(id)}.json`,
       [
         { op: "add", path: "/$schema", value: PLAYER_SCHEMA },
         ...Object.entries(rest).map(([k, v]) => ({ op: "add" as const, path: `/${k}`, value: v })),
@@ -257,7 +262,7 @@ export async function keepCalibration(
     if (t.changes.length === 0) continue;
     await patch(
       project,
-      `retention/players/${t.id}.json`,
+      `players/${t.id}.json`,
       t.changes.map((c) => ({ op: "add" as const, path: `/${c.field}`, value: c.to })),
       `Calibrate ${t.id}`,
     );
@@ -267,7 +272,7 @@ export async function keepCalibration(
     const i = levels.findIndex((r) => r.id === l.id);
     return i >= 0 ? [{ op: "add" as const, path: `/levels/${i}/difficulty`, value: l.to }] : [];
   });
-  if (ops.length > 0) await patch(project, "retention/levels.json", ops, "Calibrate levels");
+  if (ops.length > 0) await patch(project, "levels.json", ops, "Calibrate levels");
   return call(
     rpc("retention.calibrate", { project, players: proposal.players }),
     `Calibrated on ${proposal.players} players`,

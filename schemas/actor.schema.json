@@ -228,7 +228,7 @@
 
         "image": {
           "type": "string",
-          "description": "Sprite: image path relative to the images folder, or a binding."
+          "description": "Sprite: image path from the folder the game is served from (assets/ui/gem.png), or a binding."
         },
         "frame": { "anyOf": [{ "type": "string" }, { "type": "integer", "minimum": 0 }] },
         "tint": { "$ref": "#/$defs/color" },

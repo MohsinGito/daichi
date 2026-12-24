@@ -1,18 +1,20 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * The content loader for Phaser (doc 30): builds the game's own content files (screens, actors,
+ * The content loader for Phaser: builds the game's own content files (screens, actors,
  * feel) into real Phaser objects. Logic stays in the game's code; these files hold what a person
- * tweaks by hand. In dev an editor can replace a file while the game runs (`FILE_EVENT`) and
+ * tweaks by hand. In dev an editor can replace a file while the game runs and
  * what was built from it updates in place, so references the game holds stay valid.
  */
 import type Phaser from "phaser";
+import { playBeats } from "../core/beats";
 import type { Config, ConfigId } from "../core/config";
 import { affects, contentFromFiles, fileOf } from "../core/content";
+import { built, keepCurrent, onPlay } from "../core/dev";
 import type { ContentId } from "../core/ids";
 import { didYouMean } from "../core/ids";
 import type { Json, JsonObject } from "../core/json";
-import { BUILT_EVENT, ContentStore, FILE_EVENT } from "../core/store";
+import { ContentStore } from "../core/store";
 import { tuningFor } from "../core/tuning";
 import { Assets } from "./assets";
 import type { At } from "./feel";
@@ -41,6 +43,7 @@ export class ContentLoader {
   readonly store: ContentStore;
   private readonly assets: Assets;
   private readonly tuning: Config;
+  private playSound: ((id: string) => void) | undefined;
   private scenes = new WeakMap<Phaser.Scene, InScene>();
 
   /** `files`: the content files by path from the game's root (an eager `import.meta.glob`). */
@@ -51,12 +54,34 @@ export class ContentLoader {
       () => this.store.content,
       (m, d) => this.store.warn(m, d),
     );
-    if (this.store.dev && typeof window !== "undefined") {
-      window.addEventListener(FILE_EVENT, (e) => {
-        const d = (e as CustomEvent<{ file?: string; json?: Json | null }>).detail;
-        if (d?.file) this.store.reload({ [d.file]: d.json ?? null });
-      });
-    }
+    // The beats of a character's moves name feel files and sounds of the game.
+    playBeats(({ at, moment, sound }) => {
+      const object = at as Phaser.GameObjects.GameObject;
+      if (moment && this.has(moment)) this.feel(object.scene, moment, object);
+      if (sound) this.sound(object.scene, sound);
+    });
+    keepCurrent(files, (file) =>
+      this.store.reload({ [file]: (files[file] as Json | undefined) ?? null }),
+    );
+    onPlay(({ id, at, scene }) => {
+      if (!this.has(id)) return false;
+      this.feel(scene as Phaser.Scene, id, at as At | undefined);
+      return true;
+    });
+  }
+
+  /**
+   * How a sound that a feel or a character's move names is played: `content.sounds((id) =>
+   * sound.play(id))`. Without it, it is a key the game loaded, on Phaser's own sound.
+   */
+  sounds(play: (id: string) => void): void {
+    this.playSound = play;
+  }
+
+  private sound(scene: Phaser.Scene, id: string): void {
+    if (this.playSound) this.playSound(id);
+    else if (scene.cache.audio.exists(id)) scene.sound.play(id);
+    else this.store.warn(`sound "${id}" plays, but the game hasn't loaded it`);
   }
 
   /** `theme.json`: colours, fonts, text styles and slices. The game's code may read it too. */
@@ -76,6 +101,16 @@ export class ContentLoader {
   /** Calls `fn` after a tuning file changes: re-read values copied at boot (a pool size). */
   onConfigChange(fn: (id: string) => void): () => void {
     return this.tuning.onChange(fn);
+  }
+
+  /** Uses a preset of `<config>.tuning.json` from now on (a difficulty); `null` goes back. */
+  preset(config: string, name: string | null): boolean {
+    return this.tuning.preset(config as ConfigId, name);
+  }
+
+  /** The presets in use, by tuning file. */
+  presets(): Record<string, string> {
+    return this.tuning.activePresets();
   }
 
   /**
@@ -127,6 +162,13 @@ export class ContentLoader {
     this.built("feel", id, target);
   }
 
+  /** Whether the game has this feel file; it isn't worth stopping a move for. */
+  private has(feel: string): boolean {
+    const known = feel in this.store.content.feel;
+    if (!known) this.store.warn(`"${feel}" should play, but the game has no ${feel}.feel.json`);
+    return known;
+  }
+
   /** The file's JSON, or an error that names the closest id. */
   private need(kind: Kind, id: string): JsonObject {
     const { content } = this.store;
@@ -154,11 +196,7 @@ export class ContentLoader {
     const feel = new FeelPlayer(
       scene,
       this.store,
-      // A `sound` layer plays a key the game loaded; sound itself stays the game's.
-      (key) => {
-        if (scene.cache.audio.exists(key)) scene.sound.play(key);
-        else this.store.warn(`a feel plays sound "${key}", which the game hasn't loaded`);
-      },
+      (id) => this.sound(scene, id),
       (make) => ui.overlay(make),
       this.assets,
     );
@@ -185,8 +223,6 @@ export class ContentLoader {
   }
 
   private built(kind: Kind, id: string, object: unknown): void {
-    if (!this.store.dev || typeof window === "undefined") return;
-    const file = fileOf(this.store.content, kind, id);
-    window.dispatchEvent(new CustomEvent(BUILT_EVENT, { detail: { kind, id, file, object } }));
+    built({ kind, id, file: fileOf(this.store.content, kind, id), object });
   }
 }

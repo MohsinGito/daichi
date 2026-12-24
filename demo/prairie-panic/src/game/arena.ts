@@ -1,8 +1,8 @@
 import Phaser from "phaser";
 import { content, type LayoutHandle, type SceneHandle } from "../content-loader";
 import { characters, RIG_SIGNAL, type RigSprite } from "../content-loader/characters";
+import { economy } from "../content-loader/economy";
 import { arenaReady } from "./api";
-import { heroCharacter } from "./boot";
 import { ARENA, type EnemyKind, type RunState, type StartOptions } from "./state";
 
 // ---- tuning (Play › Configs) -------------------------------------------------------------------
@@ -19,7 +19,6 @@ interface EnemyTuning {
   speed: number;
   boarlet: { speed: number; hp: number; coins: number; pauseMs: number };
   pangolin: { speed: number; hp: number; coins: number; reach: number; swingEveryMs: number };
-  coinValue: number;
 }
 interface WaveTuning {
   size: number;
@@ -27,7 +26,6 @@ interface WaveTuning {
   spawnGapMs: number;
   pangolinFrom: number;
   bossWave: number;
-  clearBonus: number;
   shopDelayMs: number;
 }
 interface BossTuning {
@@ -41,8 +39,8 @@ interface BossTuning {
   coins: number;
 }
 interface ShopTuning {
-  fork: { price: number; priceStep: number; damage: number };
-  boots: { price: number; priceStep: number; hearts: number };
+  fork: { damage: number };
+  boots: { hearts: number };
 }
 
 const hero = () => content.config<HeroTuning & Record<string, never>>("hero");
@@ -305,11 +303,7 @@ export class ArenaScene extends Phaser.Scene {
       holder.setPosition(x, y);
     }
     holder.setDepth(1000);
-    let rig = holder.list.find((c) => (c as RigSprite).live !== undefined) as RigSprite | undefined;
-    if (!rig) {
-      rig = characters.add(this, heroCharacter(), 0, 0);
-      holder.add(rig);
-    }
+    const rig = characters.of(holder) as RigSprite;
     bodyBox(holder, 90, HERO_HEIGHT);
     this.hero = {
       holder,
@@ -400,19 +394,19 @@ export class ArenaScene extends Phaser.Scene {
   private waveCleared(): void {
     if (this.phase !== "fight") return;
     this.phase = "clear";
-    const w = waves();
-    this.run.coins += w.clearBonus;
+    const bonus = economy.reward("wave.clear").coins ?? 0;
+    this.run.coins += bonus;
     content.feel(this, "wave-clear", this.hero.holder);
     this.playHero("cheer");
     this.hero.action = "free";
     for (const c of this.coins) c.ageMs = Math.max(c.ageMs, 400);
     this.banner = content.screen(this, "wave-clear", {
       title: `Wave ${this.run.wave} Clear!`,
-      sub: `+${w.clearBonus} coins`,
+      sub: `+${bonus} coins`,
       retry: false,
     });
     this.popIn(this.banner);
-    this.time.delayedCall(w.shopDelayMs, () => {
+    this.time.delayedCall(waves().shopDelayMs, () => {
       if (this.phase !== "clear") return;
       this.banner?.close();
       this.banner = undefined;
@@ -422,9 +416,9 @@ export class ArenaScene extends Phaser.Scene {
 
   // ---- shop -------------------------------------------------------------------------------------
 
+  /** What an upgrade's next level costs. */
   private price(item: "fork" | "boots"): number {
-    const s = shopT()[item];
-    return s.price + s.priceStep * this.run[item];
+    return economy.cost(item, { level: this.run[item] + 1 }).coins ?? 0;
   }
 
   private shopData() {
@@ -488,11 +482,7 @@ export class ArenaScene extends Phaser.Scene {
     const obj = content.actor(this, kind, startX, ARENA.ground) as Phaser.GameObjects.Container;
     obj.setDepth(this.unitDepth() - 1);
     const body = obj.getByName("Body") as Phaser.GameObjects.Container;
-    let rig = body.list.find((c) => (c as RigSprite).live !== undefined) as RigSprite | undefined;
-    if (!rig) {
-      rig = characters.add(this, kind, 0, 0);
-      body.add(rig);
-    }
+    const rig = characters.of(body) as RigSprite;
     bodyBox(obj, kind === "pangolin" ? 130 : 90, kind === "pangolin" ? 80 : 90);
     const t = foes()[kind];
     const maxHp = t.hp;
@@ -527,11 +517,7 @@ export class ArenaScene extends Phaser.Scene {
     obj.setDepth(this.unitDepth() - 1);
     bodyBox(obj, 220, BOSS_HEIGHT * 0.8, 20);
     const body = obj.getByName("Body") as Phaser.GameObjects.Container;
-    let rig = body.list.find((c) => (c as RigSprite).live !== undefined) as RigSprite | undefined;
-    if (!rig) {
-      rig = characters.add(this, "mothqueen", 0, 0);
-      body.add(rig);
-    }
+    const rig = characters.of(body) as RigSprite;
     this.boss = {
       obj,
       body,
@@ -1152,7 +1138,6 @@ export class ArenaScene extends Phaser.Scene {
 
   private updateCoins(dt: number, ms: number): void {
     const h = this.hero;
-    const value = foes().coinValue;
     for (const c of [...this.coins]) {
       c.ageMs += ms;
       const hx = h.x;
@@ -1176,6 +1161,7 @@ export class ArenaScene extends Phaser.Scene {
       c.obj.setPosition(c.x, c.y);
       c.obj.scaleX = Math.abs(c.obj.scaleY) * Math.cos(c.ageMs / 90);
       if (c.ageMs > 650 && Phaser.Math.Distance.Between(c.x, c.y, hx, hy) < 40) {
+        const value = economy.reward("coin").coins ?? 0;
         this.run.coins += value;
         content.feel(this, "coin-pickup", { x: hx, y: hy - 70 }, { amount: value });
         c.obj.destroy();

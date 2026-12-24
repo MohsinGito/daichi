@@ -1,6 +1,7 @@
 {
   "files": {
     "content list": [
+      "actor   boar                 src/content/actors/boar.actor.json  used 0×",
       "actor   buoy                 src/content/actors/buoy.actor.json  used 2×",
       "actor   button               src/content/actors/button.actor.json  used 2×",
       "actor   crystal              src/content/actors/crystal.actor.json  used 1×",
@@ -49,7 +50,8 @@
     ],
     "check": [
       "ok   Schema   No schema issues",
-      "ok   Refs     No reference issues",
+      "FAIL Refs     1 error",
+      "     error character:boarlet: the game has character files but no player for them: `daichi content add characters` brings it, then play them with `characters` from the loader's `characters.ts`",
       "ok   UI lint  No lint issues"
     ]
   },
@@ -960,7 +962,9 @@
       "the game uses": 35,
       "it said": null,
       "on disk": 35,
-      "unsaved": [],
+      "unsaved": [
+        "/src/content/tuning/round.tuning.json"
+      ],
       "same page": true
     },
     "after redo": {
@@ -1021,9 +1025,12 @@
     "replay presses": "ArrowRight",
     "a moment played": {
       "the take notes": [
-        "sound:start"
+        "sound:start",
+        "sound:crash",
+        "effect:crash"
       ],
-      "things more in the picture": 1
+      "things more in the picture": 1,
+      "sounds heard": 1
     },
     "restart-scene": {
       "starts its time over": true,
@@ -1122,6 +1129,15 @@
         "      Top | mesh | /src/content/actors/tree.actor.json#/root/children/2 | 247,246 26x29",
         "  RockA | mesh | /src/content/actors/island.actor.json#/root/children/6 | 319,299 48x55",
         "  RockB | mesh | /src/content/actors/island.actor.json#/root/children/7 | 366,313 33x40"
+      ],
+      "errors": []
+    },
+    "actor:boar": {
+      "joined": true,
+      "mode": "actor",
+      "things": [
+        "Root | group | /src/content/actors/boar.actor.json#/root | 172,139 263x248",
+        "  Boar | mesh | /src/content/actors/boar.actor.json#/root/children/0 | 172,139 263x248"
       ],
       "errors": []
     },
@@ -1263,6 +1279,7 @@
     }
   },
   "pictures": [
+    "scene-character",
     "play",
     "scene-actor",
     "scene-screen",
@@ -1275,5 +1292,160 @@
     },
     "the game's own build holds Daichi's link": false,
     "the game's own build names .daichi": false
+  },
+  "parts": {
+    "the command says": [
+      "src/content-loader · three · added",
+      "  wrote    catalog.ts",
+      "  wrote    characters.ts",
+      "  wrote    core/catalog.ts",
+      "  wrote    core/economy.ts",
+      "  wrote    core/playtest.ts",
+      "  wrote    core/retention.ts",
+      "  wrote    core/rig/apply.ts",
+      "  wrote    core/rig/atlas.ts",
+      "  wrote    core/rig/body.ts",
+      "  wrote    core/rig/curve.ts",
+      "  wrote    core/rig/draw.ts",
+      "  wrote    core/rig/effects.ts",
+      "  wrote    core/rig/geom.ts",
+      "  wrote    core/rig/hit.ts",
+      "  wrote    core/rig/keys.ts",
+      "  wrote    core/rig/live.ts",
+      "  wrote    core/rig/model.ts",
+      "  wrote    core/rig/player.ts",
+      "  wrote    core/rig/pose.ts",
+      "  wrote    core/rig/raster.ts",
+      "  wrote    core/rig/rules.ts",
+      "  wrote    core/rig/shipped.ts",
+      "  wrote    core/rig/webgl.ts",
+      "  wrote    core/rigFiles.ts",
+      "  wrote    core/splitTests.ts",
+      "  wrote    core/strip.ts",
+      "  wrote    economy.ts",
+      "  wrote    retention.ts",
+      "  wrote    three/gameCharacters.ts",
+      "  wrote    three/rig.ts",
+      "the game imports it: import { content } from \"<path to>/src/content-loader\"",
+      "and the part: import { economy } from \"<path to>/src/content-loader/economy\"",
+      "and the part: import { catalog } from \"<path to>/src/content-loader/catalog\"",
+      "and the part: import { retention } from \"<path to>/src/content-loader/retention\"",
+      "and the part: import { characters } from \"<path to>/src/content-loader/characters\"",
+      "the `daichi-content` skill says what the files are and how code uses them"
+    ],
+    "Add a currency": {
+      "src/economy/currencies.json": {
+        "$schema": "https://daichi.dev/schema/economy.json",
+        "currencies": [
+          {
+            "id": "gold",
+            "name": "Gold",
+            "kind": "soft",
+            "start": 100
+          }
+        ]
+      }
+    },
+    "Create the catalog": {
+      "src/catalog/monetization.json": {
+        "$schema": "https://daichi.dev/schema/monetization.json",
+        "products": [],
+        "placements": [],
+        "triggers": [],
+        "rules": {}
+      }
+    },
+    "a step added by hand": {
+      ".daichi/retention/steps.json": {
+        "$schema": "https://daichi.dev/schema/retention.json",
+        "steps": [
+          {
+            "id": "start",
+            "says": "Opens the game"
+          }
+        ]
+      }
+    },
+    "prices and products": {
+      "first": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      },
+      "dragged": {
+        "to start with": {
+          "gold": 25
+        },
+        "products": 0
+      },
+      "in the same page": true,
+      "after Reset": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      }
+    },
+    "how strong every moment is": {
+      "first": {
+        "shake": 2
+      },
+      "dragged": {
+        "shake": 0.5
+      },
+      "in the same page": true,
+      "after Reset": {
+        "shake": 2
+      }
+    },
+    "marks reach Daichi": {
+      "steps": [
+        {
+          "id": "start",
+          "says": "Opens the game"
+        }
+      ],
+      "levels": [
+        {
+          "id": "one",
+          "name": "One"
+        }
+      ],
+      "player": {
+        "steps": [
+          "start"
+        ],
+        "one": {
+          "starts": 2,
+          "fails": 1,
+          "dones": 1
+        },
+        "origin": "dev"
+      }
+    },
+    "a sound event": {
+      "heard": 1,
+      "with its bus at a half": 0.5
+    },
+    "a character placed in an actor": {
+      "is": "boarlet",
+      "runs": true
+    },
+    "page errors": [],
+    "the game's build": {
+      "for players": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": true,
+        "sends what players do": false
+      },
+      "as a playtest": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": true,
+        "sends what players do": true
+      }
+    }
   }
 }

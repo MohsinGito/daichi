@@ -118,7 +118,7 @@ export function TileImage({
         components={data.components}
         design={project.config.design}
         device={device}
-        imagesDir={project.config.assets.images}
+        served={project.served}
         issues={new Set()}
         selected={null}
         onSelect={() => {}}

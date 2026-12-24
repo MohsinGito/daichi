@@ -47,6 +47,8 @@ import {
   type EconomyData,
   economyOf,
   fileOf,
+  fileRef,
+  nameOf,
   rawRows,
   removeRow,
   setField,
@@ -134,7 +136,7 @@ export function ProgressionView() {
       badge={
         id === xp ? (
           <Badge className="ml-auto">xp</Badge>
-        ) : fileOf(data, `economy/curves/${id}.csv`)?.generated ? (
+        ) : fileOf(data, "curve", id)?.generated ? (
           <Badge className="ml-auto">copied</Badge>
         ) : null
       }
@@ -325,7 +327,7 @@ function NewCurve({ data, onMade }: { data: EconomyData; onMade: (id: string) =>
         const column = clean.includes("xp") ? "xp" : "value";
         void writeCsv(
           projectId,
-          `economy/curves/${clean}.csv`,
+          nameOf(data, "curve", clean),
           writeCurve(newCurve(column, 20, 100, 10_000)),
         );
         setId("");
@@ -440,7 +442,7 @@ function LevelTimes({ sim, before, last }: { sim: SimResult; before?: SimResult;
 
 function CurvePage({ data, id }: { data: EconomyData; id: string }) {
   const projectId = useProjectId();
-  const file = fileOf(data, `economy/curves/${id}.csv`);
+  const file = fileOf(data, "curve", id);
   const text = data.curveFiles[id] ?? "";
   const table = useMemo(() => readCurve(text), [text]);
   const [column, setColumn] = useState(0);
@@ -454,7 +456,7 @@ function CurvePage({ data, id }: { data: EconomyData; id: string }) {
   const usage = useItems("curve")?.find((i) => i.id === id);
   const reference = useRpc(
     "economy.reference",
-    projectId ? { project: projectId, file: `economy/curves/${id}.csv` } : null,
+    projectId ? { project: projectId, file: nameOf(data, "curve", id) } : null,
   );
   const ghost = useMemo(() => {
     const ref = reference.data;
@@ -481,7 +483,7 @@ function CurvePage({ data, id }: { data: EconomyData; id: string }) {
   }, [old, id, text, table, col]);
 
   const save = (next: CurveTable) =>
-    projectId && void writeCsv(projectId, `economy/curves/${id}.csv`, writeCurve(next));
+    projectId && void writeCsv(projectId, nameOf(data, "curve", id), writeCurve(next));
   const withColumn = (vals: number[]): CurveTable => ({
     ...table,
     values: table.values.map((v, i) => (i === col ? vals : v)),
@@ -683,12 +685,12 @@ function resize(t: CurveTable, n: number, shape: Shape): CurveTable {
 function UnlocksCard({ data }: { data: EconomyData }) {
   const projectId = useProjectId();
   const rows = rawRows(data, "unlocks");
-  const file = fileOf(data, "economy/unlocks.json");
+  const file = fileOf(data, "list", "unlocks");
   const tracks = [...new Set(rows.map((r) => (typeof r.track === "string" ? r.track : "level")))];
   const editable = Boolean(projectId);
   return (
     <Card className="overflow-hidden">
-      <div {...dragRef(`file:${data.content}/economy/unlocks.json`, "Unlocks")}>
+      <div {...dragRef(fileRef(data, "list", "unlocks"), "Unlocks")}>
         <CardHead
           title="Unlocks"
           description={`What opens when${editable ? " · drag a marker to move it" : ""}`}
@@ -742,7 +744,7 @@ function UnlocksCard({ data }: { data: EconomyData }) {
 function Unlocks({ data }: { data: EconomyData }) {
   const projectId = useProjectId();
   const rows = rawRows(data, "unlocks");
-  const file = fileOf(data, "economy/unlocks.json");
+  const file = fileOf(data, "list", "unlocks");
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -790,7 +792,7 @@ function Unlocks({ data }: { data: EconomyData }) {
           onRemove={
             file?.generated || !projectId
               ? undefined
-              : (i) => void removeRow(projectId, "unlocks", i, String(rows[i]?.id ?? ""))
+              : (i) => void removeRow(projectId, data, "unlocks", i, String(rows[i]?.id ?? ""))
           }
         />
       </div>

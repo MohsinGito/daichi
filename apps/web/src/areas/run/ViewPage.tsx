@@ -1,3 +1,4 @@
+import { classify } from "@daichi/runtime";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -37,6 +38,7 @@ import {
 } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
+import { contentFile, isOwnedFile } from "../play/link";
 import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { Chart, Sparkline } from "./Chart";
 import { ago, useSchema, useWidgetData, type WidgetData } from "./data";
@@ -812,7 +814,7 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new file value resets the draft
   useEffect(() => setDraft(undefined), [JSON.stringify(data.value)]);
   const content = project?.config.content ?? "daichi";
-  const inContent = widget.file?.startsWith(`${content}/`) ?? false;
+  const name = widget.file === undefined ? undefined : contentFile(widget.file, content);
   const value = (draft ?? data.value ?? {}) as Json;
   const dirty = draft !== undefined && JSON.stringify(draft) !== JSON.stringify(data.value);
 
@@ -827,7 +829,7 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
   }
   const problems = requiredProblems(schema.schema, value, schema.root);
   const save = async () => {
-    if (!projectId || !widget.file) return;
+    if (!projectId || !name) return;
     if (widget.fn) {
       props.onAction({
         section: section.id,
@@ -843,7 +845,7 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
     try {
       await rpc("content.patch", {
         project: projectId,
-        file: widget.file.slice(content.length + 1),
+        file: name,
         ops: patchOps(data.value, value, widget.pointer ?? ""),
         label: `Edit ${widget.label ?? widget.file}`,
       });
@@ -855,7 +857,9 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
       setSaving(false);
     }
   };
-  const editable = widget.fn !== undefined || inContent;
+  const editable =
+    widget.fn !== undefined ||
+    (name !== undefined && (!isOwnedFile(name) || classify(name) !== undefined));
   return (
     <div className="grid gap-3">
       <SchemaForm
@@ -872,7 +876,8 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
           </span>
         ) : !editable ? (
           <span className="text-xs text-faint">
-            Only files under {content}/ are edited here; use an action for others.
+            Only the game's content files (like a config's <code>.tuning.json</code>) are edited
+            here; use an action for others.
           </span>
         ) : null}
         <Button

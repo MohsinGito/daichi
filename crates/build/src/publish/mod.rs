@@ -331,7 +331,7 @@ pub fn stale(project: &Project, target: &Target, pipeline: &Pipeline) -> Vec<Str
     let has = |uses: &str| pipeline.steps.iter().any(|s| s.uses == uses);
     let mut out = Vec::new();
     let sells = matches!(target.store.as_deref(), Some("google-play" | "app-store"));
-    if sells && !has("catalog.sync") && steps::services::catalog_products(project) > 0 {
+    if sells && !has("catalog.sync") && !crate::rules::catalog_products(project).1.is_empty() {
         out.push("Pipeline may be out of date: the catalog has products, no `catalog.sync`".into());
     }
     if !has("build") {

@@ -178,7 +178,7 @@ async fn web_build_to_generated_economy() {
     };
     assert_eq!(docs["docsJob"]["status"], "done", "{:#}", docs["docsJob"]);
     let data: Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join(".daichi/content/economy/currencies.json")).unwrap(),
+        &std::fs::read_to_string(root.join("src/economy/currencies.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(data["source"], id.as_str());

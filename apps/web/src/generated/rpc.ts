@@ -84,6 +84,7 @@ import type { ConfigPresetParams } from "./ConfigPresetParams";
 import type { ContentDoc } from "./ContentDoc";
 import type { ContentFileParams } from "./ContentFileParams";
 import type { ContentPatchParams } from "./ContentPatchParams";
+import type { ContentPlaces } from "./ContentPlaces";
 import type { ContentSee } from "./ContentSee";
 import type { CostReport } from "./CostReport";
 import type { Demo } from "./Demo";
@@ -402,6 +403,7 @@ export interface RpcMethods {
   "content.get": { params: ContentFileParams; result: ContentDoc };
   "stage.content": { params: ProjectRef; result: StageContent };
   "content.patch": { params: ContentPatchParams; result: ContentDoc };
+  "content.places": { params: ProjectRef; result: ContentPlaces };
   "content.see": { params: ContentFileParams; result: ContentSee };
   "content.undo": { params: ProjectRef; result: EditStepResult };
   "content.redo": { params: ProjectRef; result: EditStepResult };

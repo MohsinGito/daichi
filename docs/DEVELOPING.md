@@ -15,7 +15,7 @@ apps/web         React UI (browser + desktop): app shell, areas, Make dock, kit
 apps/desktop     Electron main + preload; runs the core as a sidecar with a per-launch token
 schemas/         JSON Schemas for every content file (embedded in the binary)
 sections/        Built-in section manifests, agent skills and the core brief
-runtime/         The game-side code: the content loader games copy in, the dev link, the 2D rig, and the
+runtime/         The game-side code: the content loader and its parts games copy in, the dev link, the 2D rig, and the
                  legacy @daichi/runtime
 engines/         For each game engine: a demo game (Three.js) and the games the engines' test plays
 tests/engines/   Plays those games through a real Daichi and compares what it answers
@@ -26,7 +26,8 @@ The code for each engine moves into `engines/` too: [the plan](plans/engines/ref
 ## The engine in one minute
 
 Daichi reads a game as it is: its own code and the content files it ships (`<id>.screen.json`,
-`<id>.actor.json`, `<id>.feel.json`, `<id>.tuning.json`, `theme.json`, read by a loader the game owns), and
+`<id>.actor.json`, `<id>.feel.json`, `<id>.tuning.json`, `kit/`, and with a part of the loader `economy/`, `catalog/`,
+`audio/`, read by a loader the game owns), and
 `.daichi/` (what Daichi knows: Direction, docs, board, Scenarios; `local/` is git-ignored). Games made before
 that keep their content in `.daichi/content/` and import `@daichi/runtime`.
 
@@ -114,8 +115,8 @@ cargo run -p daichi-cli -- serve            # API + built web UI from apps/web/d
 `engines/*/test/*.game.ts`: each one copied to a temporary folder, started by Daichi, joined through the link, and opened in
 the real app in a headless Chrome. It goes through everything Play and Scene view do with a running game and writes down what
 came back: pause, step and speed, every Scenario on a fresh page and as a jump, Actions, a config dragged, reset, saved and
-undone, pictures and clips, the console, clicking things, values, dragging in Scene view, hand edits written into code, and
-that a build of the game holds nothing of Daichi.
+undone, pictures and clips, the console, clicking things, values, dragging in Scene view, hand edits written into code, the
+content loader's parts (prices, products, sounds, marks) added and used, and that a build of the game holds nothing of Daichi.
 
 ```sh
 npm run test:engines                        # every game, compared with the answers in the repo

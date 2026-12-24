@@ -92,6 +92,8 @@ struct Step {
     at: u64,
     /// Patches with the same group (one drag) extend one step.
     group: Option<String>,
+    /// A Play edit, so undoing or redoing it is one too.
+    draft: bool,
 }
 
 #[derive(Debug, Default)]
@@ -114,11 +116,25 @@ pub enum Draft {
 }
 
 impl Draft {
-    fn settle(&mut self, now: DraftNow) {
-        match (self, now) {
-            (Self::Json { after, .. }, DraftNow::Json(v)) => *after = v,
-            (Self::Text { after, .. }, DraftNow::Text(t)) => *after = t,
-            _ => {}
+    /// The same unsaved file after one more edit: how it was at the last Save, how it is now.
+    fn then(self, next: Self) -> Self {
+        match (self, next) {
+            (Self::Json { before, .. }, Self::Json { after, .. }) => Self::Json { before, after },
+            (Self::Text { before, .. }, Self::Text { after, .. }) => Self::Text { before, after },
+            (_, next) => next,
+        }
+    }
+
+    fn reversed(self) -> Self {
+        match self {
+            Self::Json { before, after } => Self::Json {
+                before: after,
+                after: before,
+            },
+            Self::Text { before, after } => Self::Text {
+                before: after,
+                after: before,
+            },
         }
     }
 
@@ -130,9 +146,14 @@ impl Draft {
     }
 }
 
-enum DraftNow {
-    Json(Value),
-    Text(String),
+/// How an edit is kept in the history.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Note<'a> {
+    pub label: &'a str,
+    /// Edits with the same group as the newest step (one drag) extend it.
+    pub group: Option<&'a str>,
+    /// A Play edit: unsaved until Save (Reset puts it back).
+    pub draft: bool,
 }
 
 #[derive(Debug, Default)]
@@ -199,14 +220,15 @@ pub struct Edits {
 /// content files, named by their `/`-led path from the game's root (doc 30).
 #[must_use]
 pub fn is_editable(file: &str) -> bool {
+    let json = Path::new(file)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("json"));
     if let Some(rel) = file.strip_prefix('/') {
-        return daichi_project::classify_owned(rel).is_some()
+        return json
+            && daichi_project::classify_owned(rel).is_some()
             && fsutil::join_inside(Path::new("/"), rel).is_ok();
     }
-    let path = Path::new(file);
-    path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("json"))
-        && !file.to_ascii_lowercase().ends_with(".schema.json")
+    json && !file.to_ascii_lowercase().ends_with(".schema.json")
         && fsutil::join_inside(Path::new("/"), file).is_ok()
 }
 
@@ -215,10 +237,17 @@ impl Edits {
         self.inner.lock().expect("edits lock poisoned")
     }
 
-    /// Reads every JSON file in the content folder, so the first agent edit to any of them can
-    /// be undone.
-    pub fn prime(&self, paths: &ContentPaths) {
-        let mut found = Vec::new();
+    /// Reads the content files, so the first agent edit to any of them can be undone: `files` by
+    /// name, and every JSON file in the content folder.
+    pub fn prime(&self, paths: &ContentPaths, files: &[String]) {
+        let mut found: Vec<(String, Value)> = files
+            .iter()
+            .filter(|file| is_editable(file))
+            .filter_map(|file| {
+                let value = fsutil::read_json(&paths.file(file).ok()?).ok()?;
+                Some((file.clone(), value))
+            })
+            .collect();
         collect_json(&paths.content, &paths.content, &mut found, 0);
         let mut inner = self.lock();
         for (file, value) in found {
@@ -240,15 +269,13 @@ impl Edits {
         Ok(load(&mut inner, paths, file)?.value.clone())
     }
 
-    /// Applies a patch in memory. Patches with the same `group` as the newest step extend it,
-    /// so one drag is one undo.
+    /// Applies a patch in memory.
     pub fn patch(
         &self,
         paths: &ContentPaths,
         file: &str,
         ops: &[Value],
-        group: Option<&str>,
-        label: &str,
+        note: Note<'_>,
     ) -> Result<Value, String> {
         let mut inner = self.lock();
         let doc = load(&mut inner, paths, file)?;
@@ -261,9 +288,21 @@ impl Edits {
         doc.dirty = true;
         inner.generation += 1;
         inner.redo.clear();
-        let extend = group.is_some()
+        if note.draft {
+            draft(
+                &mut inner,
+                file,
+                Draft::Json {
+                    before: before.clone(),
+                    after: after.clone(),
+                },
+            );
+        }
+        let extend = note.group.is_some()
             && inner.undo.last().is_some_and(|s| {
-                s.file == file && s.group.as_deref() == group && matches!(s.body, Body::Json { .. })
+                s.file == file
+                    && s.group.as_deref() == note.group
+                    && matches!(s.body, Body::Json { .. })
             });
         if extend {
             if let Some(step) = inner.undo.last_mut() {
@@ -281,35 +320,44 @@ impl Edits {
                         before,
                         after: after.clone(),
                     },
-                    label: label.to_owned(),
+                    label: note.label.to_owned(),
                     source: "user",
                     at: now_ms(),
-                    group: group.map(str::to_owned),
+                    group: note.group.map(str::to_owned),
+                    draft: note.draft,
                 },
             );
         }
         Ok(after)
     }
 
-    /// Records a hand edit Daichi wrote into a game code file (doc 25). Edits with the same
-    /// `group` as the newest step (arrow-key nudges) extend it.
+    /// Records a hand edit Daichi wrote into a game code file.
     pub fn record_code(
         &self,
         file: &str,
         before: String,
         after: String,
-        label: &str,
-        group: Option<&str>,
+        note: Note<'_>,
         live: Option<LiveSet>,
     ) {
         let mut inner = self.lock();
         inner.generation += 1;
         inner.redo.clear();
+        if note.draft {
+            draft(
+                &mut inner,
+                file,
+                Draft::Text {
+                    before: before.clone(),
+                    after: after.clone(),
+                },
+            );
+        }
         inner.code.insert(file.to_owned(), after.clone());
         if let Some(step) = inner
             .undo
             .last_mut()
-            .filter(|s| group.is_some() && s.file == file && s.group.as_deref() == group)
+            .filter(|s| note.group.is_some() && s.file == file && s.group.as_deref() == note.group)
         {
             if let Body::Text {
                 after: a, live: l, ..
@@ -340,45 +388,13 @@ impl Edits {
                     after,
                     live,
                 },
-                label: label.to_owned(),
+                label: note.label.to_owned(),
                 source: "user",
                 at: now_ms(),
-                group: group.map(str::to_owned),
+                group: note.group.map(str::to_owned),
+                draft: note.draft,
             },
         );
-    }
-
-    /// Notes a Play edit to a content file: `before` is kept from the first edit since Save.
-    pub fn draft_json(&self, file: &str, before: Value, after: Value) {
-        self.draft(
-            file,
-            Draft::Json {
-                before,
-                after: after.clone(),
-            },
-            DraftNow::Json(after),
-        );
-    }
-
-    /// Notes a Play edit to a code file (see [`Edits::draft_json`]).
-    pub fn draft_code(&self, file: &str, before: String, after: String) {
-        self.draft(
-            file,
-            Draft::Text {
-                before,
-                after: after.clone(),
-            },
-            DraftNow::Text(after),
-        );
-    }
-
-    fn draft(&self, file: &str, first: Draft, now: DraftNow) {
-        let mut inner = self.lock();
-        let d = inner.drafts.entry(file.to_owned()).or_insert(first);
-        d.settle(now);
-        if d.unchanged() {
-            inner.drafts.remove(file);
-        }
     }
 
     /// Save: the unsaved edits are kept as they are.
@@ -386,13 +402,12 @@ impl Edits {
         self.lock().drafts.clear();
     }
 
-    /// Reset: the unsaved files, each with the state it had at the last Save. They are forgotten.
-    #[must_use]
-    pub fn take_drafts(&self) -> BTreeMap<String, Draft> {
-        std::mem::take(&mut self.lock().drafts)
+    /// An unsaved file that Reset left as it is: something else changed it since.
+    pub fn forget_draft(&self, file: &str) {
+        self.lock().drafts.remove(file);
     }
 
-    /// The unsaved files, to remember across restarts.
+    /// The unsaved files, each with the state it had at the last Save.
     #[must_use]
     pub fn drafts(&self) -> BTreeMap<String, Draft> {
         self.lock().drafts.clone()
@@ -424,9 +439,8 @@ impl Edits {
             || inner.code.get(file).is_some_and(|t| t == text)
     }
 
-    /// Whether a content file has edits in memory not yet written.
-    #[must_use]
     /// Files changed in memory and not yet written, with their current value.
+    #[must_use]
     pub fn unsaved(&self) -> Vec<(String, Value)> {
         self.lock()
             .docs
@@ -436,6 +450,8 @@ impl Edits {
             .collect()
     }
 
+    /// Whether a content file has edits in memory not yet written.
+    #[must_use]
     pub fn is_dirty(&self, file: &str) -> bool {
         self.lock().docs.get(file).is_some_and(|d| d.dirty)
     }
@@ -471,6 +487,7 @@ impl Edits {
                 source,
                 at: now_ms(),
                 group: None,
+                draft: false,
             },
         );
         true
@@ -561,16 +578,14 @@ impl Edits {
                 inner.code.insert(file.clone(), text.clone());
             }
         }
-        // An undo or redo of a Play edit moves its draft with it.
-        let file = restored.file().to_owned();
-        if let Some(d) = inner.drafts.get_mut(&file) {
-            d.settle(match &restored {
-                Restored::Json { value, .. } => DraftNow::Json(value.clone()),
-                Restored::Code { text, .. } => DraftNow::Text(text.clone()),
-            });
-            if d.unchanged() {
-                inner.drafts.remove(&file);
-            }
+        // Undoing or redoing a Play edit is a Play edit; any other step moves the draft its file has.
+        if step.draft || inner.drafts.contains_key(&step.file) {
+            let edit = match step.body.clone() {
+                Body::Json { before, after } => Draft::Json { before, after },
+                Body::Text { before, after, .. } => Draft::Text { before, after },
+            };
+            let edit = if back { edit.reversed() } else { edit };
+            draft(&mut inner, &step.file, edit);
         }
         if back {
             inner.undo.pop();
@@ -656,6 +671,7 @@ impl Edits {
                 source,
                 at: now_ms(),
                 group: None,
+                draft: false,
             },
         );
         true
@@ -705,6 +721,18 @@ fn push(list: &mut Vec<Step>, step: Step) {
     list.push(step);
     if list.len() > MAX_HISTORY {
         list.remove(0);
+    }
+}
+
+/// Notes a Play edit: the file is unsaved from how it was before the first one since Save, and
+/// saved again once it is back there.
+fn draft(inner: &mut Inner, file: &str, edit: Draft) {
+    let now = match inner.drafts.remove(file) {
+        Some(earlier) => earlier.then(edit),
+        None => edit,
+    };
+    if !now.unchanged() {
+        inner.drafts.insert(file.to_owned(), now);
     }
 }
 
@@ -981,16 +1009,19 @@ mod tests {
             root: dir.path().to_owned(),
             content: dir.path().to_owned(),
         };
-        edits.prime(&paths);
+        edits.prime(&paths, &[]);
         let file = "ui/a.layout.json";
+        let drag = Note {
+            label: "Move",
+            group: Some("drag-1"),
+            ..Note::default()
+        };
         for x in 1..=3 {
             let op = json!({ "op": "replace", "path": "/x", "value": x });
-            edits
-                .patch(&paths, file, &[op], Some("drag-1"), "Move")
-                .unwrap();
+            edits.patch(&paths, file, &[op], drag).unwrap();
         }
         let op = json!({ "op": "replace", "path": "/x", "value": 10 });
-        edits.patch(&paths, file, &[op], None, "Field").unwrap();
+        edits.patch(&paths, file, &[op], Note::default()).unwrap();
         assert_eq!(edits.state().undo.len(), 2);
         assert_eq!(edits.state().dirty, vec![file.to_owned()]);
 
@@ -1013,7 +1044,7 @@ mod tests {
 
         assert!(
             edits
-                .patch(&paths, "../etc/passwd.json", &[], None, "x")
+                .patch(&paths, "../etc/passwd.json", &[], Note::default())
                 .is_err()
         );
         assert!(!is_editable("ops/events.schema.json"));
@@ -1022,10 +1053,75 @@ mod tests {
         let new = "feel/pop.feel.json";
         let op = json!({ "op": "add", "path": "/id", "value": "pop" });
         assert_eq!(
-            edits.patch(&paths, new, &[op], None, "New").unwrap(),
+            edits.patch(&paths, new, &[op], Note::default()).unwrap(),
             json!({ "id": "pop" })
         );
         // Other missing JSON is still an error.
-        assert!(edits.patch(&paths, "notes/x.json", &[], None, "x").is_err());
+        assert!(
+            edits
+                .patch(&paths, "notes/x.json", &[], Note::default())
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn a_play_edit_is_unsaved_until_save_or_back_where_it_was() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.actor.json"), r#"{ "x": 0 }"#).unwrap();
+        let edits = Edits::default();
+        let paths = ContentPaths {
+            root: dir.path().to_owned(),
+            content: dir.path().join(".daichi/content"),
+        };
+        let file = "/a.actor.json";
+        let play = |x: i32| {
+            let op = json!({ "op": "add", "path": "/x", "value": x });
+            let note = Note {
+                draft: true,
+                ..Note::default()
+            };
+            edits.patch(&paths, file, &[op], note).unwrap();
+        };
+        let unsaved = || {
+            edits.drafts().remove(file).map(|d| match d {
+                Draft::Json { before, after } => (before["x"].clone(), after["x"].clone()),
+                Draft::Text { .. } => unreachable!("a content file"),
+            })
+        };
+        play(1);
+        play(2);
+        assert_eq!(unsaved(), Some((json!(0), json!(2))));
+        // Undone all the way there is nothing to save, and redone it is unsaved again.
+        undo(&edits);
+        assert_eq!(unsaved(), Some((json!(0), json!(1))));
+        undo(&edits);
+        assert_eq!(unsaved(), None);
+        redo(&edits);
+        assert_eq!(unsaved(), Some((json!(0), json!(1))));
+        // So is Reset, a Play edit back to the last Save.
+        play(0);
+        assert_eq!(unsaved(), None);
+        undo(&edits);
+        assert_eq!(unsaved(), Some((json!(0), json!(1))));
+        undo(&edits);
+        assert_eq!(unsaved(), None);
+        redo(&edits);
+        // An undo after Save leaves the file other than it was saved.
+        edits.keep_drafts();
+        assert_eq!(unsaved(), None);
+        undo(&edits);
+        assert_eq!(unsaved(), Some((json!(1), json!(0))));
+
+        edits.record_code(
+            "src/a.ts",
+            "a".into(),
+            "b".into(),
+            Note {
+                draft: true,
+                ..Note::default()
+            },
+            None,
+        );
+        assert!(edits.state().unsaved.contains(&"src/a.ts".to_owned()));
     }
 }

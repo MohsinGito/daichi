@@ -1,30 +1,11 @@
 /**
- * The economy and progression data (`.daichi/content/economy/`, doc 17) as the game sees it. The game never
+ * The game's economy and progression, read from its data files. Game code never
  * holds a balance number; it asks by id: `economy.reward(id)`, `economy.cost(id, { level })`,
  * `economy.curve(id).at(level)`, `economy.unlocked(id, { level })`, `economy.tune(id, fallback)`.
  */
+import type { IssueDetail } from "./dev";
 import type { Json, JsonObject } from "./json";
 import { num, obj, str } from "./json";
-import { type RetentionKind, retentionIds } from "./retention";
-import type { IssueDetail } from "./runtime";
-
-declare global {
-  /**
-   * The game's economy ids by ref kind (`source: "level.complete" | …`), written by the Vite plugin
-   * to `.daichi/types/daichi-ids.d.ts` (doc 17). Until that file is included every id is a string.
-   */
-  interface DaichiIds {}
-}
-
-/** The ref kinds an economy id can be. */
-export type EconomyKind = "currency" | "source" | "sink" | "curve" | "unlock" | "tune";
-
-/** An id of one kind: the game's own ids once `daichi-ids.d.ts` is included, else any string. */
-export type EconomyId<K extends EconomyKind> = DaichiIds extends {
-  [P in K]: infer U extends string;
-}
-  ? U
-  : string;
 
 /** Currency id → amount. */
 export type Amounts = Record<string, number>;
@@ -255,7 +236,7 @@ export class Economy {
     return () => this.listeners.delete(fn);
   }
 
-  /** Called with every reward the game asks for (bot runs time the first reward, doc 22). */
+  /** Called with every reward the game asks for (a bot run times the first one). */
   onReward(fn: (id: string, amounts: Amounts) => void): () => void {
     this.rewardListeners.add(fn);
     return () => this.rewardListeners.delete(fn);
@@ -269,7 +250,7 @@ export class Economy {
     });
   }
 
-  currency(id: EconomyId<"currency">): Currency | undefined {
+  currency(id: string): Currency | undefined {
     const c = this.currencyById.get(id);
     if (!c) this.missing("currency", id, "currency");
     return c;
@@ -290,7 +271,7 @@ export class Economy {
   }
 
   /** What a source gives (`{ gold: 50, xp: 120 }`); empty when the id is unknown. */
-  reward(id: EconomyId<"source">, context: EconomyContext = {}): Amounts {
+  reward(id: string, context: EconomyContext = {}): Amounts {
     const rows = this.sources.get(id);
     if (!rows) {
       this.missing("source", id, "source");
@@ -302,7 +283,7 @@ export class Economy {
   }
 
   /** What a sink costs (`{ gold: 340 }`); empty when the id is unknown. */
-  cost(id: EconomyId<"sink">, context: EconomyContext = {}): Amounts {
+  cost(id: string, context: EconomyContext = {}): Amounts {
     const rows = this.sinks.get(id);
     if (!rows) {
       this.missing("sink", id, "sink");
@@ -312,7 +293,7 @@ export class Economy {
   }
 
   /** Whether `balance` covers the sink's cost (false when the sink is unknown). */
-  afford(id: EconomyId<"sink">, balance: Amounts, context: EconomyContext = {}): boolean {
+  afford(id: string, balance: Amounts, context: EconomyContext = {}): boolean {
     if (!this.sinks.has(id)) {
       this.missing("sink", id, "sink");
       return false;
@@ -321,7 +302,7 @@ export class Economy {
   }
 
   /** A curve; an unknown id gives a flat zero curve (and warns). */
-  curve(id: EconomyId<"curve">): Curve {
+  curve(id: string): Curve {
     let c = this.curves.get(id);
     if (c) return c;
     const text = this.curveFiles()[id];
@@ -339,14 +320,14 @@ export class Economy {
     return c;
   }
 
-  unlock(id: EconomyId<"unlock">): Unlock | undefined {
+  unlock(id: string): Unlock | undefined {
     const u = this.unlocks.get(id);
     if (!u) this.missing("unlock", id, "unlock");
     return u;
   }
 
   /** Whether the unlock is open for this progress (`{ level: 12 }`); false when unknown. */
-  unlocked(id: EconomyId<"unlock">, progress: Progress): boolean {
+  unlocked(id: string, progress: Progress): boolean {
     const u = this.unlock(id);
     if (!u) return false;
     const v = progress[u.track];
@@ -363,7 +344,7 @@ export class Economy {
   }
 
   /** A knob from `tuning.json`; the fallback when it's missing or of another type. */
-  tune<T extends number | boolean | string>(id: EconomyId<"tune">, fallback: T): T {
+  tune<T extends number | boolean | string>(id: string, fallback: T): T {
     const row = this.tuning.get(id);
     if (!row) {
       this.missing("tune", id, "tuning knob");
@@ -388,9 +369,9 @@ export class Economy {
   rows(file: string): JsonObject[] {
     const list = this.lists.get(file);
     if (!list) {
-      this.warn(`economy has no file "${file}" (economy/${file}.json or .csv)`, {
+      this.warn(`economy has no file "${file}" (economy/${file}.csv)`, {
         code: "economy.missing",
-        file: `economy/${file}.json`,
+        file: `economy/${file}.csv`,
       });
     }
     return list ?? [];
@@ -401,7 +382,7 @@ export class Economy {
     if (!r) {
       this.warn(`economy/${file} has no row "${id}"`, {
         code: "economy.missing",
-        file: `economy/${file}.json`,
+        file: `economy/${file}.csv`,
       });
     }
     return r;
@@ -425,8 +406,7 @@ export class Economy {
       }
       const curveId = str(row.curve);
       if (curveId) {
-        // A row may name any curve, typed ids or not.
-        const curve = this.curve(curveId as EconomyId<"curve">);
+        const curve = this.curve(curveId);
         const level = context.level ?? curve.first;
         const cols = curve.columns.filter((c) => this.currencyById.has(c));
         if (cols.length > 0) for (const c of cols) add(c, curve.at(level, c));
@@ -463,46 +443,4 @@ function grouped(rows: JsonObject[] | undefined): Map<string, JsonObject[]> {
     else out.set(id, [row]);
   }
   return out;
-}
-
-/**
- * `daichi-ids.d.ts` for a game's economy files: one union of ids per kind, so a misspelt id in
- * `economy.reward("levle.complete")` is a type error. Kinds with no ids stay plain strings.
- */
-export function idsDeclaration(
-  files: Record<string, Json>,
-  curves: Record<string, string>,
-  retention: Record<string, Json> = {},
-): string {
-  const ids = (file: string) => [
-    ...new Set(listOf(file, files[file] ?? null).flatMap((r) => idOf(r) ?? [])),
-  ];
-  const marks = (list: "steps" | "levels") => [...retentionIds(retention[list], list)];
-  const kinds: [EconomyKind | RetentionKind, string[]][] = [
-    ["currency", ids("currencies")],
-    ["source", ids("sources")],
-    ["sink", ids("sinks")],
-    ["curve", Object.keys(curves)],
-    ["unlock", ids("unlocks")],
-    ["tune", ids("tuning")],
-    ["step", marks("steps")],
-    ["level", marks("levels")],
-  ];
-  const lines = kinds
-    .filter(([, list]) => list.length > 0)
-    .map(
-      ([kind, list]) =>
-        `  ${kind}: ${list
-          .sort()
-          .map((id) => JSON.stringify(id))
-          .join(" | ")};`,
-    );
-  return [
-    "// Generated by @daichi/runtime/vite from .daichi/content/economy and retention (docs 17, 22). Do not edit.",
-    '// Add ".daichi/types" to tsconfig "include" so economy and retention ids are checked.',
-    "interface DaichiIds {",
-    ...lines,
-    "}",
-    "",
-  ].join("\n");
 }

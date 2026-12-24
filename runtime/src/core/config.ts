@@ -11,10 +11,10 @@
  * no-ops, so the shipped game never runs them.
  */
 
+import type { IssueDetail } from "./dev";
 import { didYouMean } from "./ids";
 import type { Json, JsonObject } from "./json";
 import { obj } from "./json";
-import type { IssueDetail } from "./store";
 
 declare global {
   /**

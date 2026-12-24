@@ -8,9 +8,9 @@
 import type Phaser from "phaser";
 import type { Content } from "../core/content";
 import { audioUrl, imageUrl, sheetFrame, sheetsUrl } from "../core/content";
+import type { IssueDetail } from "../core/dev";
 import type { Json, JsonObject } from "../core/json";
 import { obj, str } from "../core/json";
-import type { IssueDetail } from "../core/store";
 
 export interface Color {
   color: number;
@@ -63,15 +63,17 @@ export function loadSheets(scene: Phaser.Scene, content: Content, names?: string
 /** Sheets asked for and not loaded yet, per game. */
 const loadingSheets = new WeakMap<Phaser.Textures.TextureManager, Set<string>>();
 
-/** The frame `ui/gem` in a texture the game already loaded as `ui`, for `ui/gem.png`. */
+/**
+ * An image's frame in a sheet the game loaded itself, named after one of the image's folders:
+ * `assets/PNG/ui/gem.png` is the frame `ui/gem` of `ui`.
+ */
 export function loadedFrame(scene: Phaser.Scene, path: string): TextureRef | undefined {
-  const slash = path.indexOf("/");
-  if (slash <= 0) return undefined;
-  const key = path.slice(0, slash);
-  const frame = path.replace(/\.png$/i, "");
-  return scene.textures.exists(key) && scene.textures.get(key).has(frame)
-    ? { key, frame }
-    : undefined;
+  const parts = path.replace(/\.png$/i, "").split("/");
+  for (const [i, key] of parts.slice(0, -1).entries()) {
+    const frame = parts.slice(i).join("/");
+    if (scene.textures.exists(key) && scene.textures.get(key).has(frame)) return { key, frame };
+  }
+  return undefined;
 }
 
 /** Loads textures and audio the first time content asks for them. */
@@ -107,7 +109,6 @@ export class Assets {
       }
       if (scene.textures.get(sheet).has(frame)) return { key: sheet, frame };
     }
-    // A sheet the game loaded itself, named after the image's folder (`ui/gem.png` → `ui`, `ui/gem`).
     const own = loadedFrame(scene, path);
     if (own) return own;
     this.queue(scene, `image:${path}`, onReady, () => {
@@ -152,24 +153,36 @@ export class Assets {
     }
     this.waiting.set(id, [onReady]);
     const [type, key] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
-    const done = () => {
+    const complete = `filecomplete-${type}-${key}`;
+    const end = (): Array<() => void> => {
+      scene.load.off(complete, done).off("loaderror", failed);
+      scene.events.off("shutdown", gone);
       const cbs = this.waiting.get(id) ?? [];
       this.waiting.delete(id);
-      for (const cb of cbs) cb();
+      return cbs;
     };
-    scene.load.once(`filecomplete-${type}-${key}`, done);
-    const onError = (file: Phaser.Loader.File) => {
+    const done = () => {
+      for (const cb of end()) cb();
+    };
+    const failed = (file: Phaser.Loader.File) => {
       if (file.key !== key) return;
-      scene.load.off("loaderror", onError);
+      end();
       this.report(`could not load ${type} ${key} (${String(file.url)})`, {
         code: "asset.load",
         node: key,
       });
-      this.waiting.delete(id);
       this.failed.add(id);
     };
-    scene.load.on("loaderror", onError);
-    scene.load.once(`filecomplete-${type}-${key}`, () => scene.load.off("loaderror", onError));
+    // A scene that ends forgets what it was loading: who still wants it (another scene) asks again,
+    // once this one's objects are gone.
+    const gone = () => {
+      const cbs = end();
+      queueMicrotask(() => {
+        for (const cb of cbs) cb();
+      });
+    };
+    scene.load.once(complete, done).on("loaderror", failed);
+    scene.events.once("shutdown", gone);
     add();
     if (!scene.load.isLoading()) scene.load.start();
   }

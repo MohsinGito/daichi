@@ -7,8 +7,7 @@ description: Load when creating or editing scenes (a game's `<id>.scene.json` pl
 
 A character or object that is placed or reused is a content file in the game's own source, `<id>.actor.json`.
 Load `daichi-content` first: it says where the files go and how code builds them. A place laid out by hand is a
-scene file (below). Behaviour stays in code; placement and look live in the files. (A game on
-`@daichi/runtime` keeps the same formats under `.daichi/content/actors` and `scenes`.)
+scene file (below). Behaviour stays in code; placement and look live in the files.
 
 Daichi draws scenes and actors from their files on its own stage, without the game running; the game's code
 doesn't run there. What a scene or actor looks like when the game opens it should be what its file says.

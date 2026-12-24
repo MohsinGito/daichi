@@ -3,6 +3,7 @@
   "see": "moments.crash",
   "description": "A drone hits the skiff.",
   "layers": [
+    { "t": 0, "type": "sound", "sound": "crash", "label": "crash" },
     { "t": 0, "type": "hitstop", "duration": 90, "label": "freeze" },
     {
       "t": 0,

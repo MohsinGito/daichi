@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { classify, contentFromFiles } from "./content";
-import { Curve, Economy, idsDeclaration, parseCsv } from "./economy";
+import type { IssueDetail } from "./dev";
+import { Curve, Economy, parseCsv } from "./economy";
 import type { Json } from "./json";
-import type { IssueDetail } from "./runtime";
 import { DaichiRuntime } from "./runtime";
 
 const files: Record<string, Json> = {
@@ -168,19 +168,5 @@ describe("parseCsv and Curve", () => {
     expect(c.at(2, "zzz")).toBe(20);
     expect(warned).toHaveLength(1);
     expect(new Curve("empty", "").at(4)).toBe(0);
-  });
-});
-
-describe("idsDeclaration", () => {
-  it("lists each kind's ids and leaves empty kinds out", () => {
-    const c = contentFromFiles(files);
-    const text = idsDeclaration(c.economy, c.curves);
-    expect(text).toContain('  currency: "gems" | "gold" | "xp";');
-    expect(text).toContain(
-      '  source: "boss" | "chapter.chest" | "daily.login" | "level.complete";',
-    );
-    expect(text).toContain('  curve: "chapter-reward" | "player-xp" | "upgrade-cost";');
-    expect(text).toContain('  tune: "enemy.hp";');
-    expect(idsDeclaration({}, {})).toContain("interface DaichiIds {\n}");
   });
 });

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useHandConflicts } from "@/areas/shared/HandConflicts";
 import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
-import { useProject, useProjectId } from "@/data/project";
+import { useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { useDock } from "@/dock/store";
 import type { CodeMap } from "@/generated/CodeMap";
@@ -338,8 +338,6 @@ function MakeItDialog({
   onClose: () => void;
 }) {
   const client = useQueryClient();
-  // A plain game keeps its numbers in its own `<id>.tuning.json`, read with `content.config`.
-  const runtime = useProject()?.runtime ?? false;
   const [config, setConfig] = useState("");
   const [path, setPath] = useState("");
   const [busy, setBusy] = useState(false);
@@ -415,11 +413,7 @@ function MakeItDialog({
           <>
             <Field
               label="Config"
-              hint={
-                runtime
-                  ? `.daichi/content/config/${config || "…"}.json`
-                  : `${config || "…"}.tuning.json in the game, read with content.config("${config || "…"}")`
-              }
+              hint={`${config || "…"}.tuning.json in the game, read with content.config("${config || "…"}")`}
             >
               <Input mono value={config} onChange={(e) => setConfig(e.target.value)} />
             </Field>

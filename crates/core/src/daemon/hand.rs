@@ -589,12 +589,7 @@ impl super::Daemon {
                     })
                     .await?;
                 } else {
-                    let content = format!("{}/", handle.project().config.content);
-                    let file = entry
-                        .file
-                        .strip_prefix(&content)
-                        .ok_or_else(|| invalid(format!("{} isn't content", entry.file)))?
-                        .to_owned();
+                    let file = daichi_engine::content_files::name(&handle.project(), &entry.file);
                     let op = serde_json::json!({
                         "op": "add",
                         "path": entry.pointer.clone().unwrap_or_default(),

@@ -377,9 +377,10 @@ fn print_sheets(
     project: &daichi_project::Project,
     (plan, states): &(sheets::Plan, Vec<sheets::SheetState>),
 ) {
-    // The URL the game loads them from: `public/` is served at the root.
+    // The URL the game loads them from.
     let rel = project.relative(&plan.sheets_dir).unwrap_or_default();
-    let url = rel.strip_prefix("public/").unwrap_or(&rel);
+    let served = daichi_engine::content_files::served(project);
+    let url = rel.strip_prefix(&served).unwrap_or(&rel);
     if states.is_empty() {
         println!(
             "no sheets: put PNGs in folders by kind under {} (ui/, icons/, …)",

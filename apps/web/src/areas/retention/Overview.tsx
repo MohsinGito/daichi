@@ -14,7 +14,7 @@ import { Film, Sparkles } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
-import { inputOf, playsDir, stripDir, useContentDir, type useRetentionJob } from "./data";
+import { inputOf, playsDir, RETENTION_DIR, stripDir, type useRetentionJob } from "./data";
 
 type OpenJob = ReturnType<typeof useRetentionJob>;
 
@@ -150,14 +150,13 @@ function Numbers({ state, analysis }: { state: RetentionState; analysis: Analysi
 function Funnel({ analysis, top }: { analysis: Analysis; top: string | null }) {
   const navigate = useApp((s) => s.navigate);
   const { measured } = analysis;
-  const content = useContentDir();
   const points: FunnelPoint[] = measured.steps.length > 0 ? measured.steps : measured.levels;
   const players = measured.players;
   return (
     <Card className="overflow-hidden p-0">
       <div
         {...dragRef(
-          `file:${content}/retention/${measured.steps.length > 0 ? "steps" : "levels"}.json`,
+          `file:${RETENTION_DIR}/${measured.steps.length > 0 ? "steps" : "levels"}.json`,
           "How far new players get",
         )}
       >
@@ -262,14 +261,13 @@ function Replay({ state, top }: { state: RetentionState; top: string | null }) {
 
 /** Levels by lowest win rate first, from plays only. */
 function Levels({ analysis }: { analysis: Analysis }) {
-  const content = useContentDir();
   const rates = analysis.measured.rates
     .filter((r) => r.attempts > 0)
     .sort((a, b) => a.pass.value - b.pass.value);
   if (rates.length === 0) return null;
   return (
     <Card className="overflow-hidden p-0">
-      <div {...dragRef(`file:${content}/retention/levels.json`, "Levels")}>
+      <div {...dragRef(`file:${RETENTION_DIR}/levels.json`, "Levels")}>
         <CardHead title="Levels" description="lowest win rate first" />
       </div>
       <Table

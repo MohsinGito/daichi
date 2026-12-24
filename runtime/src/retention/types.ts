@@ -39,7 +39,7 @@ export interface PlayerTrace {
   variants?: { [test: string]: string | undefined };
 }
 
-/** One level as one bot run played it (`BotLevelResult` in `core/bot.ts`). */
+/** One level as one bot run played it (`BotLevelResult` in `link/bot.ts`). */
 export interface BotLevelRun {
   attempts: number;
   passes: number;
@@ -49,7 +49,7 @@ export interface BotLevelRun {
   attemptMs: number;
   timed: number;
   reached: boolean;
-  driver: boolean;
+  playable: boolean;
   scenario: boolean;
 }
 

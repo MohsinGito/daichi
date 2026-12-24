@@ -7,12 +7,12 @@ description: Load when changing what players earn or spend, prices, rewards, XP 
 
 ## The rule
 
-In most games balance numbers sit in the game's own economy/tuning JSON. The rest of this guide is for a game on `@daichi/runtime`: it asks for each number by id
-through `this.daichi.economy` (Three: `game.economy`), and the numbers live in `.daichi/content/economy/` so the
-Economy tab can show and tune them.
+A game's prices, rewards and curves are data files in its own source, and its code asks for each number by id. So
+the Economy and Progression tabs can show and tune them. `daichi content add economy` copies the small part that reads them
+into the game's content loader (the `daichi-content` skill).
 
 ```ts
-const economy = this.daichi.economy;            // keep the name: Daichi reads `economy.*('id')` calls
+import { economy } from "./content-loader/economy";   // keep the name: Daichi reads `economy.*("id")` calls
 economy.reward("level.complete", { level })     // { gold: 50, xp: 120 }
 economy.cost("sword.upgrade", { level })        // { gold: 340 }
 economy.afford("sword.upgrade", balance, { level })
@@ -23,16 +23,18 @@ economy.rows("skus")                            // any other economy table
 economy.onChange(() => …)                       // re-read values cached at boot
 ```
 
+A game that already keeps its numbers in files of another shape can stay that way; the tabs just don't show them.
+
 ## What's in the game, not the plan
 
-`.daichi/content/economy/` holds only what the built game reads, and the Economy and Progression tabs show it as
+The files hold only what the built game reads, and the Economy and Progression tabs show it as
 the game so far. The plan's numbers stay in `docs/economy/`. Each feature adds its own currencies, rows,
 unlocks and curves when it is built; rows that come from a reference game's table are mapped in its
 `mapping.json` and generated with `daichi ref data`.
 
-## Files (`.daichi/content/economy/`)
+## Files
 
-Each JSON file holds one list named for the file. Extra columns are fine.
+In a folder named `economy` anywhere in the game's source (`src/economy/`). Each JSON file holds one list named for the file. Extra columns are fine.
 
 - `currencies.json`: `{ id, name, kind: soft|hard|energy|xp|token, start, cap }`.
 - `sources.json` (earn) and `sinks.json` (spend): `{ id, name, … }` with amounts as `gives`/`costs`

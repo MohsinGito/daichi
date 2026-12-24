@@ -146,7 +146,17 @@ impl ProjectHandle {
         index.refresh()?;
         let registry = Registry::load(&project);
         let edits = super::edits::Edits::default();
-        edits.prime(&project.content_paths());
+        let own: Vec<String> = daichi_engine::content_files::owned(&project)
+            .iter()
+            .filter(|rel| {
+                // Characters are big and nobody edits them by hand: Daichi makes them.
+                daichi_project::classify_owned(rel)
+                    .is_none_or(|f| f.kind != daichi_project::ContentKind::Rig)
+            })
+            .map(|rel| daichi_engine::content_files::name(&project, rel))
+            .chain(daichi_engine::retention::edit_names(&project))
+            .collect();
+        edits.prime(&project.content_paths(), &own);
         // Play edits left unsaved before a restart stay unsaved.
         let drafts = super::drafts::load(&project.local_dir());
         for (file, d) in &drafts {
@@ -208,6 +218,7 @@ impl ProjectHandle {
             stats,
             health: self.health(&project),
             runtime: daichi_engine::content_files::on_runtime(&project),
+            served: daichi_engine::content_files::served(&project),
         })
     }
 
@@ -485,17 +496,16 @@ impl ProjectHandle {
         let project = self.project();
         let content = project.config.content.clone();
         let content_prefix = format!("{content}/");
-        let asset_dirs = asset_dirs(&project);
+        let served = daichi_engine::content_files::served(&project);
         for rel in &rels {
             if let Some(file) = content_name(rel, &content_prefix) {
                 batch.content.push(file);
             } else if is_code(rel) && !rel.starts_with(".daichi/") {
                 batch.code.push(rel.clone());
-            } else if let Some(asset) = asset_dirs.iter().find_map(|(kind, dir)| {
-                rel.strip_prefix(dir.as_str())
-                    .map(|p| (*kind, p.to_owned()))
-            }) {
-                batch.assets.push(asset);
+            } else if let Some(name) = rel.strip_prefix(&served)
+                && let Some(kind) = daichi_index::asset_kind(name)
+            {
+                batch.assets.push((kind.as_str(), name.to_owned()));
             }
         }
         let mut parts = BTreeSet::new();
@@ -522,7 +532,10 @@ impl ProjectHandle {
         if rels.iter().any(|r| {
             r.starts_with(".daichi/adapters/")
                 || r.starts_with(&format!("{content}/ops/"))
-                || r.starts_with(&format!("{content}/catalog/"))
+                || daichi_project::classify_owned(r).is_some_and(|f| {
+                    use daichi_project::ContentKind as K;
+                    matches!(f.kind, K::Catalog | K::SplitTests)
+                })
         }) {
             parts.insert("run");
         }
@@ -696,8 +709,9 @@ impl ProjectHandle {
                     ids.push(format!("scene~{id}"));
                 }
                 match owned.map(|f| (f.kind, f.id)) {
-                    Some((K::Tokens, _)) => return Some(Vec::new()),
+                    Some((kind, _)) if kind.is_kit() => return Some(Vec::new()),
                     Some((K::Actor, Some(id))) => ids.push(format!("actor~{id}")),
+                    Some((K::Scene, Some(id))) => ids.push(format!("scene~{id}")),
                     Some((K::Layout, Some(id))) => ids.push(id),
                     _ => {}
                 }
@@ -803,18 +817,23 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
     {
         parts.insert("characters");
     }
-    // The game's own `theme.json` (doc 30) is its kit.
     if any(&format!("{content}/kit/"))
         || rels
             .iter()
-            .any(|r| daichi_project::content::classify_owned(r).is_some_and(|f| f.id.is_none()))
+            .any(|r| daichi_project::classify_owned(r).is_some_and(|f| f.kind.is_kit()))
     {
         parts.insert("kit");
     }
     if any(".daichi/config/") {
         parts.insert("configs");
     }
-    if any(&format!("{content}/retention/")) || rels.iter().any(|r| r == ".daichi/retention.json") {
+    if any(&format!("{}/", daichi_project::content::RETENTION_DIR))
+        || rels.iter().any(|r| r == ".daichi/retention.json")
+        || rels.iter().any(|r| {
+            daichi_project::classify_owned(r)
+                .is_some_and(|f| f.kind == daichi_project::ContentKind::SplitTests)
+        })
+    {
         parts.insert("retention");
     }
     parts
@@ -891,22 +910,6 @@ fn relevant(rel: &str) -> bool {
             .split('/')
             .next_back()
             .is_some_and(|n| n.ends_with('~') || n.starts_with(".#")))
-}
-
-/// The asset folders (relative to the root, with a trailing `/`) by kind.
-fn asset_dirs(project: &Project) -> Vec<(&'static str, String)> {
-    let a = &project.config.assets;
-    [
-        ("image", &a.images),
-        ("audio", &a.audio),
-        ("model", &a.models),
-    ]
-    .into_iter()
-    .filter_map(|(kind, dir)| {
-        let dir = dir.as_deref()?.trim_matches('/');
-        (!dir.is_empty()).then(|| (kind, format!("{dir}/")))
-    })
-    .collect()
 }
 
 /// Content that uses the changed files (relative to the content folder), directly or through

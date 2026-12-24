@@ -16,7 +16,7 @@ shows in Daichi and can't be tuned by hand; motion, effects and what changes dur
 | **Actor** | a character or object that's placed or reused (an enemy, a chest, a button) | `<id>.actor.json`, built with `content.actor(...)` | Play › Actors |
 | **Screen** | a screen, popup or HUD piece | `<id>.screen.json`, shown with `content.screen(...)` | Play › Screens, with a state picker |
 | **Kit** | the game's colours, text styles, fonts, sizes and slices | a `kit/` folder: `colors.json`, `texts.json`, `fonts.json`, `sizes.json`, `slices/<folder>/<id>.slice.json` | Play › Kits |
-| **Moment** (feel) | the moment's punch: shake, flash, squash, particles, a floating number | `<id>.feel.json`, played with `content.feel(...)` | Play › Scenarios, as the effects of the moment a Scenario plays |
+| **Moment** (feel) | the moment's punch: shake, flash, squash, particles, a sound, a floating number | `<id>.feel.json`, played with `content.feel(...)` | Play › Scenarios, as the effects of the moment a Scenario plays |
 | **Config** | what the game is tuned by: speeds, health, timers, rewards | `<id>.tuning.json`, read with `content.config(...)` | Play › Configs, one section per file, each number with its words |
 | **Scenario** | the real game played to one moment ("boss fight, full health"); chapters jump to each moment of a longer one | `.daichi/scenarios/<group>/<id>.scenario.ts`, never in the game's code | Play › Game view, one click to jump there |
 | **Action** | a button the user clicks while the game runs to change it ("give 1000 coins", "clear save", "unlock every level") | `.daichi/actions/<group>/<id>.action.ts`, never in the game's code | Play › Actions |
@@ -42,11 +42,11 @@ let the user tune it:
 - Each screen, popup, place and gameplay beat you make or change gets a Scenario (or a chapter of one) that jumps
   there, so the user can open it in one click (`daichi-test`). A tuning file names the Scenario its numbers show
   in with `"see"` (`daichi-config`).
+- Prices and rewards, products and ads, sounds, and marks for how far players get each have a small part the
+  loader can bring (`daichi content add economy`, `catalog`, `sound`, `retention`), whose files the user edits in
+  that tab (`daichi-economy`, `daichi-monetization`, `daichi-audio`, `daichi-retention`).
 - A thing loaded and used by a plain name (`this.load.audio("jump", …)`, `this.sound.play("jump")`) is linked
   to where it's loaded and used.
 
 Only what the game loads ships; raw art and rig sources live in `.daichi/`, tries in the scratch folder. Daichi
 runs the game (for Scenarios) with `.daichi/project.json` `run.client` (start command and port).
-
-A game that already uses `@daichi/runtime` keeps its files in `.daichi/content/` (`scenes/`, `actors/`, `ui/`,
-`kit/`) and its `this.daichi` calls; same formats, same rule.

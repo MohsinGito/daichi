@@ -13,10 +13,10 @@
  * no-ops, so the shipped game never runs them.
  */
 
+import type { IssueDetail } from "./dev";
 import { didYouMean } from "./ids";
 import type { Json, JsonObject } from "./json";
 import { obj } from "./json";
-import type { IssueDetail } from "./store";
 
 declare global {
   /**
@@ -28,7 +28,9 @@ declare global {
 }
 
 /** A config id: the game's own once `daichi-config.d.ts` is included, else any string. */
-export type ConfigId = [keyof DaichiConfigs] extends [never] ? string : keyof DaichiConfigs & string;
+export type ConfigId = [keyof DaichiConfigs] extends [never]
+  ? string
+  : keyof DaichiConfigs & string;
 
 /** The values of one config. */
 export type ConfigValues<K extends string> = K extends keyof DaichiConfigs
@@ -315,11 +317,12 @@ export class Probes {
   jump(id: string, inputs?: Record<string, unknown>): boolean {
     const w = this.scenarios.get(id);
     if (!w) return false;
+    const failed = (err: unknown) => console.error(`[daichi] scenario "${id}" failed`, err);
     try {
-      w.run(inputs);
+      void Promise.resolve(w.run(inputs)).catch(failed);
       return true;
     } catch (err) {
-      console.error(`[daichi] scenario "${id}" failed`, err);
+      failed(err);
       return false;
     }
   }

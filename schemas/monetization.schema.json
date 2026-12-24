@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/monetization.json",
   "title": "Daichi monetization catalog",
-  "description": "daichi/catalog/monetization.json: products, ad placements, triggers and rules. The game reads it through catalog.product(id), catalog.placement(id) and catalog.offerFor(context).",
+  "description": "catalog/monetization.json: products, ad placements, triggers and rules. The game reads it through the content loader's `catalog` part: catalog.product(id), catalog.placement(id) and catalog.offerFor(context).",
   "type": "object",
   "properties": {
     "version": {

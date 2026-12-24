@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { DaichiMessage } from "../../runtime/src/core/link";
 import type { Server } from "./daichi.ts";
 import type { Game } from "./game.ts";
+import { HEARD } from "./parts.ts";
 import { sleep, until } from "./wait.ts";
 import { count, nodesOf, pictureKind, plain, rectOf, things } from "./words.ts";
 
@@ -374,6 +375,7 @@ export async function more(game: Game): Promise<object> {
     await game.settle();
     const shown = () => things(game.daichi.session("game")).length;
     const was = shown();
+    await game.read(HEARD);
     await send(game, { type: "moment", id: game.test.moment });
     await game.frames(12);
     const now = await answer(game, "take", () => send(game, { type: "take" }));
@@ -381,6 +383,7 @@ export async function more(game: Game): Promise<object> {
     out["a moment played"] = {
       "the take notes": now?.happened ?? null,
       "things more in the picture": shown() - was,
+      "sounds heard": await game.read("window.__heard"),
     };
     await send(game, { type: "play" });
   }
@@ -414,7 +417,25 @@ export async function more(game: Game): Promise<object> {
   return out;
 }
 
-/** The game's code changes on disk, and the game is built. */
+/** A picture is drawn again on disk while the game shows it. */
+async function repainted(
+  game: Game,
+  { file, by, read }: NonNullable<Game["test"]["image"]>,
+): Promise<object> {
+  const picture = readFileSync(game.file(file));
+  await game.page.eval("window.__same = true");
+  const was = await game.read(read);
+  writeFileSync(game.file(file), readFileSync(game.file(by)));
+  const now = await until(async () => {
+    const width = await game.read(read);
+    return width !== was && width;
+  }, 10_000);
+  const same = (await game.read("window.__same")) === true;
+  writeFileSync(game.file(file), picture);
+  return { "its width": [was, now ?? was], "in the same page": same };
+}
+
+/** The game's code and pictures change on disk, and the game is built. */
 export async function changes(game: Game): Promise<object> {
   await game.open({ scenario: game.test.still });
   const code = game.file(game.test.code);
@@ -431,6 +452,8 @@ export async function changes(game: Game): Promise<object> {
     await game.settle();
     return { "the page reloads": Boolean(fresh), "it joins again": Boolean(connected && engine) };
   };
+  const { image } = game.test;
+  const painted = image && (await repainted(game, image));
   const changed = await write(`${text}\n// changed\n`);
   await write(text);
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -443,6 +466,7 @@ export async function changes(game: Game): Promise<object> {
         readFileSync(join(game.web, "dist", f), "utf8").includes(word),
     );
   return {
+    ...(painted && { "a picture changed": painted }),
     "code changed": changed,
     "the game's own build holds Daichi's link": holds("__daichi_live_link__"),
     "the game's own build names .daichi": holds(".daichi/"),

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useTabName } from "@/app/gameTabs";
 import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
-import { useJsonFile } from "@/data/files";
+import { useContentPlaces, useJsonFile } from "@/data/files";
 import { useContent, useItems, useMissing, useProject, useProjectId, useRun } from "@/data/project";
 import type { RunSection } from "@/generated/RunSection";
 import {
@@ -76,19 +76,14 @@ export default function MonetizationArea() {
   const run = useRun();
   const path = useApp((s) => s.route.path);
   const navigate = useApp((s) => s.navigate);
-  const file = useCatalogFile();
-  const catalog = useJsonFile<Obj>(file);
+  const places = useContentPlaces();
+  const file = places?.catalog.slice(1);
+  const catalog = useJsonFile<Obj>(file ?? null);
   const section = run?.sections.find((s) => s.id === "monetization");
   const title = useTabName("monetization", "Monetization");
   const views = (section?.views ?? []).filter((v) => v.spec || v.page);
   const extras = section?.schemas ?? [];
-  const runtime = project?.runtime ?? false;
-  // A game off the runtime keeps purchases and ads in its own files: the catalog tabs show
-  // only once its catalog has something (its pages show the rest).
-  const hasCatalog =
-    catalog.data !== undefined &&
-    (runtime ||
-      (["products", "placements", "triggers"] as const).some((k) => count(catalog.data, k)));
+  const hasCatalog = catalog.data !== undefined;
   const tabs = [
     { value: "overview", label: "Overview" },
     ...(hasCatalog
@@ -123,13 +118,13 @@ export default function MonetizationArea() {
   ];
   const [tab = "overview", item] = path;
 
-  if (catalog.loading) return <Skeleton lines={6} className="p-8" />;
+  if (!file || catalog.loading) return <Skeleton lines={6} className="p-8" />;
   const save = async (ops: object[], label: string) => {
     if (!project || ops.length === 0) return;
     try {
       await rpc("content.patch", {
         project: project.id,
-        file: "catalog/monetization.json",
+        file: `/${file}`,
         ops: ops as never[],
         label,
       });
@@ -143,7 +138,7 @@ export default function MonetizationArea() {
     project &&
     void rpc("content.patch", {
       project: project.id,
-      file: "catalog/monetization.json",
+      file: `/${file}`,
       ops: [
         { op: "add", path: "/$schema", value: "https://daichi.dev/schema/monetization.json" },
         { op: "add", path: "/products", value: [] },
@@ -153,7 +148,6 @@ export default function MonetizationArea() {
       ],
       label: "Create the catalog",
     }).then(() => navigate("monetization", ["products"]));
-  const onCatalog = hasCatalog && catalog.data !== undefined;
 
   return (
     <>
@@ -181,18 +175,18 @@ export default function MonetizationArea() {
         }
       />
       {tab === "overview" ||
-      (!onCatalog && ["products", "placements", "triggers", "rules"].includes(tab)) ? (
+      (!hasCatalog && ["products", "placements", "triggers", "rules"].includes(tab)) ? (
         <MonetizationOverview
           file={file}
           catalog={catalog.data}
           section={section}
-          runtime={runtime}
           open={(t, id) => navigate("monetization", id ? [t, id] : [t])}
           createCatalog={createCatalog}
         />
       ) : catalog.data && (tab === "products" || tab === "placements" || tab === "triggers") ? (
         <ListTab
           list={tab}
+          file={file}
           catalog={catalog.data}
           selected={item}
           onSelect={(id) => navigate("monetization", [tab, id])}
@@ -201,6 +195,7 @@ export default function MonetizationArea() {
       ) : catalog.data && tab === "rules" ? (
         <FormPane
           title="Rules"
+          file={file}
           description="Global caps and first-buy logic the game applies to every offer."
           schema={{ $ref: "#/properties/rules" }}
           root={ROOT}
@@ -209,17 +204,12 @@ export default function MonetizationArea() {
           save={save}
         />
       ) : catalog.data && tab.startsWith("extra:") ? (
-        <ExtraTab path={tab.slice(6)} catalog={catalog.data} save={save} />
+        <ExtraTab path={tab.slice(6)} file={file} catalog={catalog.data} save={save} />
       ) : section && tab.startsWith("view:") ? (
         <ViewTab section={section} id={tab.slice(5)} />
       ) : null}
     </>
   );
-}
-
-/** The catalog file, project-relative (`.daichi/content/catalog/monetization.json`). */
-function useCatalogFile(): string {
-  return `${useProject()?.config.content ?? "daichi"}/catalog/monetization.json`;
 }
 
 function TabCount({ n }: { n: number | undefined }) {
@@ -244,19 +234,21 @@ function extraName(path: string): string {
 
 function ListTab({
   list,
+  file,
   catalog,
   selected,
   onSelect,
   save,
 }: {
   list: ListKey;
+  /** The catalog file, project-relative. */
+  file: string;
   catalog: Obj;
   selected: string | undefined;
   onSelect: (id: string) => void;
   save: (ops: object[], label: string) => Promise<void>;
 }) {
   const items = (Array.isArray(catalog[list]) ? catalog[list] : []).filter(isObject) as Obj[];
-  const file = useCatalogFile();
   const content = useContent();
   const missing = useMissing();
   const currency = typeof catalog.currency === "string" ? catalog.currency : "USD";
@@ -464,6 +456,7 @@ function ListTab({
             </div>
             <FormPane
               key={String(current.id)}
+              file={file}
               heading={KIND[list] === "placement" ? "Ad placement" : capital(KIND[list])}
               schema={DEFS[list]}
               root={ROOT}
@@ -597,6 +590,7 @@ function FormPane({
   title,
   heading,
   description,
+  file,
   schema,
   root,
   value,
@@ -607,6 +601,8 @@ function FormPane({
   /** The card's head (a list item's form). */
   heading?: string;
   description?: string;
+  /** The catalog file, project-relative. */
+  file: string;
   schema: JsonSchema;
   root: unknown;
   value: Json;
@@ -614,7 +610,6 @@ function FormPane({
   save: (ops: object[], label: string, draft: Json) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<Json>(value);
-  const file = useCatalogFile();
   const id = isObject(value) && value.id !== undefined ? ` ${String(value.id)}` : "";
   const drag = dragRef(spotRef(file, pointer), title ?? `${heading ?? "Catalog"}${id}`);
   const json = JSON.stringify(value);
@@ -733,10 +728,13 @@ function StoreScreen({ screen }: { screen: string }) {
 /** Game-specific fields under `extra`, edited with the game's own schema. */
 function ExtraTab({
   path,
+  file,
   catalog,
   save,
 }: {
   path: string;
+  /** The catalog file, project-relative. */
+  file: string;
   catalog: Obj;
   save: (ops: object[], label: string) => Promise<void>;
 }) {
@@ -765,6 +763,7 @@ function ExtraTab({
     <FormPane
       title={typeof schema.data.title === "string" ? schema.data.title : extraName(path)}
       description={`${typeof schema.data.description === "string" ? `${schema.data.description} ` : ""}Stored under ${pointer} in the catalog; schema: ${path}.`}
+      file={file}
       schema={schema.data}
       root={schema.data}
       value={(value ?? {}) as Json}

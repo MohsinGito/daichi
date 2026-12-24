@@ -11,6 +11,9 @@
  * wren.queue("idle");
  * ```
  *
+ * An actor or a scene file can place one too: a `sprite` node with a `character`;
+ * `characters.of(actor)` is it.
+ *
  * Beats in a move fire on the scene: `"daichi:signal"` for gameplay (`{ signal, character, move }`)
  * and `"daichi:beat"` for every beat. Needs only Phaser.
  */
@@ -22,7 +25,14 @@ export { RIG_BEAT, RIG_SIGNAL } from "./phaser/rig";
 
 export const characters = new GameCharacters(
   import.meta.glob(
-    ["/**/*.rig.json", "!**/node_modules/**", "!**/dist/**", "!**/public/**", "!**/.daichi/**"],
+    [
+      "/**/*.rig.json",
+      "!**/node_modules/**",
+      "!**/dist/**",
+      "!**/public/**",
+      "!**/docs/**",
+      "!**/.daichi/**",
+    ],
     {
       import: "default",
     },

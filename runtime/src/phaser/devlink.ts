@@ -5,6 +5,8 @@
  */
 import Phaser from "phaser";
 import { forwardCapture } from "../core/capture";
+import { fileOf } from "../core/content";
+import { PLAY_EVENT, type PlayAsk } from "../core/dev";
 import type { ContentId } from "../core/ids";
 import type { JsonObject } from "../core/json";
 import type { Rect } from "../core/layout";
@@ -12,6 +14,7 @@ import type { LintIssue, TreeNode } from "../core/link";
 import { captureConsole, forwardIssues, forwardProbes, forwardRetention, Link } from "../core/link";
 import { lintLayout } from "../core/lint";
 import { tapPageSound } from "../core/pageSound";
+import { onPart } from "../core/parts";
 import { applyProps, readProps } from "../core/props";
 import { retentionMoments } from "../core/recorder";
 import { shrinkShot } from "../core/shot";
@@ -58,7 +61,11 @@ export function connect(g: DaichiGame): DevLink | undefined {
     (id) => void settled(game).then(() => sendShot(link, game, id)),
     g.runtime.ready,
   );
-  if (g.runtime.retention.recording) forwardRetention(link, g.runtime.retention);
+  if (g.runtime.mode.mode === "game" && !g.runtime.mode.bot)
+    game.events.once(
+      Phaser.Core.Events.DESTROY,
+      onPart("retention", (r) => forwardRetention(link, r)),
+    );
   forwardCapture(link, phaserCapture(g));
 
   let lastRects = new Map<string, string>();
@@ -222,7 +229,11 @@ export function connect(g: DaichiGame): DevLink | undefined {
       if (t?.kind === "world") at = t.holder;
       else if (t) at = { x: t.rect.x + t.rect.w / 2, y: t.rect.y + t.rect.h / 2 };
     } else if (m.at) at = { x: m.at.x / cssPerPx(), y: m.at.y / cssPerPx() };
-    scene.daichi?.moment(m.id as ContentId<"moment">, at ? { at } : {});
+    // The game plays it itself, with its own sound; on a stage there is only this.
+    const detail: PlayAsk = { id: m.id, at, scene };
+    const ask = new CustomEvent(PLAY_EVENT, { detail, cancelable: true });
+    if (window.dispatchEvent(ask))
+      scene.daichi?.moment(m.id as ContentId<"moment">, at ? { at } : {});
   });
   link.on("restart-scene", () => {
     if (g.runtime.probes.restartScene()) return;
@@ -230,7 +241,10 @@ export function connect(g: DaichiGame): DevLink | undefined {
     for (const s of game.scene.getScenes(true)) s.scene.restart();
   });
   // The Scene view of a Scenario never plays the game's sound (only Play does).
-  if (g.runtime.mode.edit) game.sound.mute = true;
+  if (g.runtime.mode.edit) {
+    game.sound.mute = true;
+    onPart("sound", (sound) => sound.mute(true));
+  }
   link.on("safe", (m) => {
     for (const s of g.scenes) s.ui?.setSafeArea(m.insets);
   });
@@ -242,7 +256,7 @@ export function connect(g: DaichiGame): DevLink | undefined {
       targets(g),
       m.x / k,
       m.y / k,
-      sceneId ? `scenes/${sceneId}.scene.json` : undefined,
+      sceneId ? fileOf(g.runtime.content, "scene", sceneId) : undefined,
     );
     link.send({ type: "select", id: hit?.id ?? null });
     sendProps(hit?.id ?? null);
@@ -645,7 +659,7 @@ function phaserCapture(g: DaichiGame): import("../core/capture").CaptureHost {
       game.events.on(Phaser.Core.Events.POST_STEP, check);
       return () => game.events.off(Phaser.Core.Events.POST_STEP, check);
     },
-    onMoment: retentionMoments(g.runtime.retention),
+    onMoment: retentionMoments,
     audio: () => {
       if (audio) return audio;
       const sound = game.sound as Partial<Phaser.Sound.WebAudioSoundManager>;

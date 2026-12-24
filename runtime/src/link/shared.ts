@@ -1,18 +1,19 @@
 /**
- * What the dev link does the same way in every engine (doc 29, doc 30): it finds the Scenario
+ * What the dev link does the same way in every engine: it finds the Scenario
  * files in `.daichi/scenarios/` and the game's own content files, passes on a content file saved
  * on disk, and hands every change to the game's own content loader.
  */
 
-import info from "virtual:daichi-link";
+import "../core/parts";
 import { contentFromFiles, isOwned } from "../core/content";
+import { BUILT_EVENT, type Built, FILE_EVENT } from "../core/dev";
 import type { Json } from "../core/json";
 import type { ContentStore } from "../core/store";
-import { FILE_EVENT } from "../core/store";
+import { happened } from "../core/take";
 import type { ActionModule } from "./actions";
 import type { ScenarioModule } from "./scenarios";
 
-// Scenarios live in Daichi's folder, never in the game's code (doc 29).
+// Scenarios live in Daichi's folder, never in the game's code.
 export const scenarioFiles = import.meta.glob<ScenarioModule>(
   "/.daichi/scenarios/**/*.scenario.{ts,tsx,js,mjs}",
 );
@@ -22,15 +23,18 @@ export const actionFiles = import.meta.glob<ActionModule>(
   "/.daichi/actions/**/*.action.{ts,tsx,js,mjs}",
 );
 
-// The game's content files, by path from its root (the same files its own loader reads).
-export const content = contentFromFiles(
-  import.meta.glob<Json>(
+// The game's content files, by path from its root (the same files its own loader and parts read).
+export const content = contentFromFiles({
+  ...import.meta.glob<Json>(
     [
-      "/**/*.screen.json",
-      "/**/*.actor.json",
-      "/**/*.feel.json",
-      "/**/*.tuning.json",
+      "/**/*.{screen,actor,feel,tuning,scene}.json",
       "/**/theme.json",
+      "/**/kit/{colors,texts,fonts,sizes}.json",
+      "/**/kit/slices/**/*.slice.json",
+      "/**/audio/{events,buses}.json",
+      "/**/feel/profile.json",
+      "/**/catalog/monetization.json",
+      "/**/economy/{currencies,sources,sinks,unlocks,tuning}.json",
       "!**/node_modules/**",
       "!**/dist/**",
       "!**/public/**",
@@ -38,12 +42,24 @@ export const content = contentFromFiles(
     ],
     { eager: true, import: "default" },
   ),
-  // A file shown alone draws its images before the game has loaded any.
-  { assets: info.assets },
+});
+
+/** The game's rigged characters, for a file shown alone that places one. */
+export const rigFiles = import.meta.glob(
+  ["/**/*.rig.json", "!**/node_modules/**", "!**/dist/**", "!**/public/**", "!**/.daichi/**"],
+  { import: "default" },
 );
 
+// A sound of the game's sound part is Web Audio, which nothing else notes.
+window.addEventListener(BUILT_EVENT, (e) => {
+  const { kind, id } = (e as CustomEvent<Built>).detail;
+  if (kind === "sound") happened.note(`sound:${id}`);
+});
+
 // A content file saved on disk (the Vite plugin sends it instead of reloading the page).
-import.meta.hot?.on("daichi:reload", (data) => {
+const saved = new Set<string>();
+import.meta.hot?.on("daichi:reload", (data: { files: Record<string, unknown> }) => {
+  for (const file of Object.keys(data.files)) saved.add(file);
   window.dispatchEvent(new CustomEvent("daichi:reload", { detail: data }));
 });
 
@@ -59,13 +75,18 @@ export const alone =
   (mode === "layout" || mode === "actor") &&
   content.paths[`${mode}:${query.get("id") ?? ""}`] !== undefined;
 
-/** What the game's own loader built follows every change to its files (edit, undo, save). */
+/**
+ * The game's own loader and parts follow every change to its files (edit, undo, save). A saved
+ * file none of them reads is read by the game's code some other way: the page loads again.
+ */
 export function forwardFiles(store: ContentStore): void {
   store.onChange((files) => {
     for (const file of files) {
       if (!isOwned(file)) continue;
       const json = structuredClone(store.fileJson(file) ?? null);
-      window.dispatchEvent(new CustomEvent(FILE_EVENT, { detail: { file, json } }));
+      const change = new CustomEvent(FILE_EVENT, { detail: { file, json }, cancelable: true });
+      const missed = window.dispatchEvent(change);
+      if (saved.delete(file) && missed) location.reload();
     }
   });
 }

@@ -1,5 +1,6 @@
 import { WebGLRenderer } from "three";
 import { content } from "./content-loader";
+import { sound } from "./content-loader/sound";
 import { Game } from "./game";
 import { Input } from "./input";
 import { World } from "./world";
@@ -9,7 +10,12 @@ const renderer = new WebGLRenderer({ antialias: true });
 page.append(renderer.domElement);
 
 const world = new World();
-content.attach({ renderer, scene: world.scene, camera: world.camera });
+content.attach({
+  renderer,
+  scene: world.scene,
+  camera: world.camera,
+  sound: (id) => sound.play(id),
+});
 
 const input: Input = new Input(renderer.domElement, {
   boost: () => game.boost(),

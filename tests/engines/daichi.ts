@@ -13,6 +13,7 @@ import type { LinkSession } from "../../apps/web/src/generated/LinkSession";
 import type { LinkState } from "../../apps/web/src/generated/LinkState";
 import type { ProcInfo } from "../../apps/web/src/generated/ProcInfo";
 import type { ProjectSummary } from "../../apps/web/src/generated/ProjectSummary";
+import type { RetentionState } from "../../apps/web/src/generated/RetentionState";
 import type { RpcMethod, RpcMethods } from "../../apps/web/src/generated/rpc";
 import type { ScenariosState } from "../../apps/web/src/generated/ScenariosState";
 import type { DaichiMessage } from "../../runtime/src/core/link";
@@ -26,9 +27,10 @@ interface Parts {
   configs: ConfigsState;
   actions: ActionsState;
   edits: EditsState;
+  retention: RetentionState;
 }
 
-const PARTS = ["link", "procs", "scenarios", "configs", "actions", "edits"] as const;
+const PARTS = ["link", "procs", "scenarios", "configs", "actions", "edits", "retention"] as const;
 
 /** A port nothing listens on. */
 export function freePort(): Promise<number> {

@@ -67,15 +67,6 @@ in `onConfigChange` or the knob is marked `apply`.
   knob and jumps straight there, and old and new play side by side from it. `daichi config list` shows every
   knob with the Scenario it names, `no Scenario`, or `no such Scenario`.
 
-## A game on `@daichi/runtime`
-
-It keeps the same files as `.daichi/content/config/<id>.json` and reads them with
-`this.daichi.config.use("player")` (Three: `game.config`), `config.get("player.jump.height", 400)` and
-`config.onChange`. It can also show live numbers beside the knobs:
-`this.daichi.watch("air-time", () => this.player.airTime, { unit: "s" })`, each as its own statement
-(production builds remove them). Three games restarting a scene for `apply: "scene"` knobs register how:
-`game.onSceneRestart(() => …)`.
-
 ## Old and new, side by side
 
 When someone changes a knob and presses Play, Daichi opens two fresh copies of the game, one with the

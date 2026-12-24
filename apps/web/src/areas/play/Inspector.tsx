@@ -326,7 +326,7 @@ export function Inspector(p: InspectorProps) {
               {overrideActions("scale")}
             </Field>
             {p.layers.length > 0 &&
-            p.file.startsWith("scenes/") &&
+            p.file.endsWith(".scene.json") &&
             /^\/root\/children\/\d+$/.test(p.pointer) ? (
               <Field label="Layer">
                 <Sel

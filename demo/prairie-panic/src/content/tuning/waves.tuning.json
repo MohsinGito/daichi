@@ -9,7 +9,6 @@
     "spawnGapMs": 1100,
     "pangolinFrom": 2,
     "bossWave": 4,
-    "clearBonus": 50,
     "shopDelayMs": 1700
   },
   "knobs": {
@@ -18,7 +17,6 @@
     "spawnGapMs": { "name": "Arrival gap", "says": "Time between critters entering the arena.", "min": 200, "max": 3000, "unit": "ms", "low": "all at once", "high": "one by one" },
     "pangolinFrom": { "advanced": true, "says": "First wave that brings Moss Pangolins.", "min": 1, "max": 5, "step": 1 },
     "bossWave": { "name": "Boss wave", "says": "Which wave the Eclipse Moth Queen arrives on.", "min": 1, "max": 9, "step": 1, "see": "boss-full" },
-    "clearBonus": { "name": "Clear bonus", "says": "Coins paid for clearing a wave.", "min": 0, "max": 500, "see": "wave-clear" },
     "shopDelayMs": { "advanced": true, "unit": "ms", "says": "Pause between the wave-clear banner and the shop.", "see": "wave-clear" }
   }
 }

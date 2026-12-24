@@ -3,16 +3,6 @@
 interface DaichiConfigs {
   player: { speed: number };
 }
-interface DaichiIds {
-  currency: "coins";
-  source: "daily";
-  sink: "shop";
-  curve: "xp";
-  unlock: "store";
-  tune: "rate";
-  step: "first-win";
-  level: "level-1";
-}
 interface DaichiContent {
   actor: "hero";
   layout: "hud";

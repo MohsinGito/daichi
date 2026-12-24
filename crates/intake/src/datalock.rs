@@ -9,10 +9,10 @@
 //! ```json
 //! { "area": "economy",
 //!   "outputs": [
-//!     { "file": "economy/currencies.json",
+//!     { "file": "src/economy/currencies.json",
 //!       "sql": "select id, name_en as name, max_stack as cap from TbItem where type = 1",
 //!       "transforms": [ { "op": "drop", "where": { "id": "energy" } } ] },
-//!     { "file": "economy/curves/player-level.csv", "sql": "select level, exp from TbPlayerLevel order by level" } ] }
+//!     { "file": "src/economy/curves/player-level.csv", "sql": "select level, exp from TbPlayerLevel order by level" } ] }
 //! ```
 
 use std::fmt::Write as _;
@@ -75,7 +75,7 @@ fn plain(v: &Value) -> String {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Output {
-    /// Content-relative (`economy/currencies.json`, `economy/curves/xp.csv`).
+    /// The game's file, from its root (`src/economy/currencies.json`, `src/economy/curves/xp.csv`).
     pub file: String,
     pub sql: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -202,21 +202,18 @@ fn csv_cell(v: &Value) -> String {
     }
 }
 
-fn content_path(project: &Project, file: &str) -> Result<PathBuf, String> {
-    if file.contains("..") || file.starts_with('/') {
-        return Err(format!("{file}: must be inside the content folder"));
-    }
-    if daichi_project::classify_content(file).is_none_or(|c| {
+fn output_path(project: &Project, file: &str) -> Result<PathBuf, String> {
+    if daichi_project::classify_owned(file).is_none_or(|c| {
         !matches!(
             c.kind,
             daichi_project::ContentKind::Economy | daichi_project::ContentKind::Curve
         )
     }) {
         return Err(format!(
-            "{file}: data lock writes economy/*.json|csv and economy/curves/*.csv only"
+            "{file}: data lock writes <folder>/economy/*.json|csv and <folder>/economy/curves/*.csv only"
         ));
     }
-    Ok(project.content_dir().join(file))
+    fsutil::join_inside(project.root(), file).map_err(|e| e.to_string())
 }
 
 /// What one output generates, as file text.
@@ -261,14 +258,14 @@ fn write_output(
     dir: &Path,
     out: &Output,
 ) -> Result<String, String> {
-    let target = content_path(project, &out.file)?;
+    let target = output_path(project, &out.file)?;
     let (cols, rows) = rows(dir, out)?;
     if rows.is_empty() {
         return Err(format!("the query returns no rows ({})", cols.join(", ")));
     }
     let text = render(source_id, &out.file, &cols, &rows);
     fsutil::write_atomic(&target, text.as_bytes()).map_err(|e| e.to_string())?;
-    Ok(format!("{}/{}", project.config.content, out.file))
+    Ok(out.file.clone())
 }
 
 /// Generates every mapped data file. Returns the files written and the problems found.
@@ -307,8 +304,8 @@ pub fn verify(project: &Project) -> Vec<String> {
             .flat_map(|m| m.outputs.iter())
             .filter(|o| !o.ours)
         {
-            let rel = format!("{}/{}", project.config.content, out.file);
-            let Ok(target) = content_path(project, &out.file) else {
+            let rel = &out.file;
+            let Ok(target) = output_path(project, &out.file) else {
                 continue;
             };
             let Ok(now) = std::fs::read_to_string(&target) else {
@@ -322,7 +319,7 @@ pub fn verify(project: &Project) -> Vec<String> {
             if now == expect {
                 continue;
             }
-            problems.push(first_difference(&rel, &now, &expect));
+            problems.push(first_difference(rel, &now, &expect));
         }
     }
     problems
@@ -352,7 +349,7 @@ fn first_difference(rel: &str, now: &str, expect: &str) -> String {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Generated {
-    /// Content-relative (`economy/currencies.json`).
+    /// The game's file, from its root (`src/economy/currencies.json`).
     pub file: String,
     pub source: String,
     pub area: String,

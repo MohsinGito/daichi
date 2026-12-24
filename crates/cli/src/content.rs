@@ -1,5 +1,7 @@
-//! `daichi content add|update|list` (doc 30): the content loader the game owns, and the game's
-//! own content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `theme.json`).
+//! `daichi content add|update|list`: the content loader the game owns with the parts it uses, and
+//! the game's own content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`…).
+
+use std::fmt::Write as _;
 
 use anyhow::Result;
 use clap::Subcommand;
@@ -9,9 +11,12 @@ use crate::agent::{ProjectArgs, open_index, open_project, print_json};
 
 #[derive(Debug, Subcommand)]
 pub enum ContentCommand {
-    /// Copy the content loader into the game (once; the game owns it from then on).
+    /// Copy the content loader into the game (the game owns it from then on), or a part it needs.
+    #[command(after_help = parts_help())]
     Add {
-        /// Where it goes, from the game's root.
+        /// Parts to bring along: `economy`, `sound`…
+        parts: Vec<String>,
+        /// Where the loader goes, from the game's root (its first copy).
         #[arg(long, default_value = loader::DEFAULT_DIR)]
         dir: String,
     },
@@ -26,6 +31,18 @@ pub enum ContentCommand {
     /// Move a one-file kit (`theme.json`, `kit/tokens.json` + `kit/slices.json`) into a kit
     /// folder: `colors.json`, `texts.json`, `fonts.json`, `sizes.json`, `slices/<folder>/`.
     SplitKit,
+}
+
+fn parts_help() -> String {
+    let mut out = "Parts, each imported on its own (`content-loader/economy`):".to_owned();
+    let mut last = "";
+    for p in loader::PARTS
+        .iter()
+        .filter(|p| std::mem::replace(&mut last, p.id) != p.id)
+    {
+        let _ = write!(out, "\n  {:<11} {}", p.id, p.what);
+    }
+    out
 }
 
 fn print(report: &Report, verb: &str) {
@@ -47,8 +64,8 @@ fn print(report: &Report, verb: &str) {
 pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> {
     let project = open_project(args)?;
     match command {
-        ContentCommand::Add { dir } => {
-            let report = loader::add(&project, Some(&dir))?;
+        ContentCommand::Add { parts, dir } => {
+            let report = loader::add(&project, &parts, Some(&dir))?;
             if args.json {
                 print_json(&report)?;
             } else {
@@ -57,6 +74,12 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
                     "the game imports it: import {{ content }} from \"<path to>/{}\"",
                     report.dir
                 );
+                for part in &parts {
+                    println!(
+                        "and the part: import {{ {part} }} from \"<path to>/{}/{part}\"",
+                        report.dir
+                    );
+                }
                 println!(
                     "the `daichi-content` skill says what the files are and how code uses them"
                 );
@@ -90,7 +113,7 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
             let index = open_index(&project)?;
             let content_prefix = format!("{}/", project.config.content);
             let items: Vec<_> = index
-                .items(&["ui", "actor", "moment"])?
+                .items(&["ui", "actor", "scene", "moment"])?
                 .into_iter()
                 .filter(|i| !i.item.path.starts_with(&content_prefix))
                 .filter(|i| daichi_project::classify_owned(&i.item.path).is_some())

@@ -2711,11 +2711,7 @@ fn game_build_problem(
     record: &SessionRecord,
 ) -> Option<String> {
     let project = handle.project();
-    let content = format!("{}/", project.config.content);
-    let code = record
-        .touched
-        .iter()
-        .any(|t| !t.starts_with(&content) && !t.starts_with(".daichi/"));
+    let code = record.touched.iter().any(|t| !t.starts_with(".daichi/"));
     if !code || project.config.gate.is_empty() {
         return None;
     }

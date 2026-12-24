@@ -12,19 +12,13 @@ import { didYouMean, momentIds } from "./ids";
 import type { Json, JsonObject } from "./json";
 import type { LinkMode } from "./link";
 import { readMode } from "./link";
-import { assignVariants, forwardPlaytest, runningTests, watchPage } from "./playtest";
-import { Retention, retentionIds } from "./retention";
 import { expandStates } from "./states";
 import { ContentStore } from "./store";
 import { played } from "./take";
 import { trace } from "./trace";
 
-export type {
-  ChangeListener,
-  IssueDetail,
-  IssueListener,
-  RuntimeIssue,
-} from "./store";
+export type { IssueDetail, RuntimeIssue } from "./dev";
+export type { ChangeListener, IssueListener } from "./store";
 
 export interface RuntimeOptions {
   /** Dev builds warn about missing refs; production stays quiet. */
@@ -46,8 +40,6 @@ export class DaichiRuntime extends ContentStore {
   readonly config: Config;
   /** Scenarios and watches for Daichi's Configs tab (dev only; no-ops otherwise). */
   readonly probes: Probes;
-  /** Steps and levels the game marks (doc 22); recorded in dev while Daichi plays the game. */
-  readonly retention: Retention;
   readonly sounds: SoundEvents;
   declare readonly mode: LinkMode;
   /**
@@ -55,8 +47,6 @@ export class DaichiRuntime extends ContentStore {
    * when it threw or the game never registered it.
    */
   readonly ready: Promise<boolean> = Promise.resolve(true);
-  /** Split-test variants this player is in (doc 22), by test id. */
-  variants: Record<string, string> = {};
 
   constructor(content: Content, options: RuntimeOptions = {}) {
     super(content, {
@@ -83,32 +73,6 @@ export class DaichiRuntime extends ContentStore {
     if (this.dev && this.mode.mode === "game" && this.mode.scenario) {
       this.ready = jumpWhenRegistered(this.probes, this.mode.scenario, this.mode.inputs);
     }
-    const playing = this.mode.mode === "game" || this.mode.mode === "off";
-    const devPlay = this.dev && this.mode.mode === "game" && this.mode.link !== undefined;
-    const bot = this.dev && this.mode.bot === true;
-    const playtest = !this.dev && playing && content.playtest !== undefined;
-    this.retention = new Retention({
-      // A game Daichi plays in dev, a bot run, or a playtest build (never stage modes or production).
-      record: devPlay || bot || playtest,
-      // Quit strips: dev plays and playtest builds, never bots or production.
-      strips: devPlay || playtest,
-      variants: () => this.variants,
-      ids: () => ({
-        steps: retentionIds(this.content.retention.steps, "steps"),
-        levels: retentionIds(this.content.retention.levels, "levels"),
-      }),
-      warn: (m, detail) => this.warn(m, detail),
-      presets: () => this.config.activePresets(),
-    });
-    this.applySplitTests();
-    if (playtest && typeof window !== "undefined") {
-      const collect = content.playtest?.collect;
-      if (collect) forwardPlaytest(this.retention, collect);
-      else watchPage(this.retention, () => {});
-    }
-    if (bot && typeof window !== "undefined") {
-      void import("./bot").then((m) => m.installBot(this));
-    }
     this.sounds = new SoundEvents(
       () => this.content.audio.events,
       () => this.content.audio.buses,
@@ -125,21 +89,6 @@ export class DaichiRuntime extends ContentStore {
         this.resetIssues();
         this.reload(files);
       });
-    }
-  }
-
-  /**
-   * Puts this player in a variant of each running split test (`ops/split-tests.json`, doc 22) by
-   * a stable hash and applies that config preset (`base` is the file's own values). Every build
-   * does this, so a test reaches real players; the variants go with each retention session.
-   */
-  private applySplitTests(): void {
-    const tests = runningTests(this.content.ops["split-tests"]);
-    if (tests.length === 0) return;
-    this.variants = assignVariants(this.retention.playerId, tests);
-    for (const t of tests) {
-      const v = this.variants[t.id];
-      if (v && v !== "base") this.config.preset(t.config as never, v);
     }
   }
 

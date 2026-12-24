@@ -1,22 +1,24 @@
 /**
- * The dev link for a plain Phaser game (doc 29), added to the page by `daichiLink()` and never
+ * The dev link for a plain Phaser game, added to the page by `daichiLink()` and never
  * part of the game's code or build. As the game boots it puts Daichi's Phaser plugin in, so
  * trace, picking, hand edits, takes and the live link work on plain code; it notes what happened
  * (sounds, effects, scenes), loads the Scenario files in `.daichi/scenarios/` and hands the game's
  * scene files (`<id>.scene.ts`) to Scene view.
  *
- * The game's own content files (doc 30: `<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`,
- * `<id>.tuning.json`, `theme.json`) are the plugin's content, so Scene view opens each one alone on a stage. A live
- * edit or a save reaches the game's own loader, and the screens that loader opens count as open
- * here, so they select and edit inside a Scenario too.
+ * The game's own content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.scene.json`,
+ * `kit/colors.json`…) are the plugin's content, so Scene view opens each one alone on a stage. A
+ * live edit or a save reaches the game's own loader, and the screens that loader opens count as
+ * open here, so they select and edit inside a Scenario too.
  */
 import Phaser from "phaser";
-import { BUILT_EVENT } from "../core/store";
+import { BUILT_EVENT } from "../core/dev";
+import { GameCharacters } from "../phaser/gameCharacters";
 import { installHappened } from "../phaser/happened";
 import { DaichiGame, GLOBAL_KEY } from "../phaser/plugin";
 import { type SceneModule, sceneFile, setSceneFiles } from "../phaser/sceneFiles";
 import type { LayoutHandle } from "../phaser/ui";
 import { registerActions } from "./actions";
+import { installBot } from "./bot";
 import { type FrameNumbers, installCheck } from "./check";
 import { phaserKit } from "./kit.phaser";
 import { registerScenarios } from "./scenarios";
@@ -26,6 +28,7 @@ import {
   content,
   forwardFiles,
   mode,
+  rigFiles,
   scenarioFiles,
   sceneId,
   stageElement,
@@ -43,6 +46,8 @@ setSceneFiles(
 );
 
 installHappened();
+// What Daichi's own stage draws for a character a file places (the running game has its own).
+new GameCharacters(rigFiles);
 
 // Scene view of one file (a scene file, a screen, an actor): Daichi's own stage game shows it over
 // the page, and the game's own games (loading screens, menus) stay idle, so nothing the game
@@ -70,6 +75,7 @@ proto.boot = function (this: Phaser.Game) {
   const { probes } = g.runtime;
   const runScenario = registerScenarios(probes, scenarioFiles, this, () => phaserKit(this));
   registerActions(probes, actionFiles, this, () => phaserKit(this));
+  if (g.runtime.mode.bot) installBot(probes, scenarioFiles);
   installCheck(
     probes,
     runScenario,

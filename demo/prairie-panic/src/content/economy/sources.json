@@ -1,0 +1,7 @@
+{
+  "$schema": "https://daichi.dev/schema/economy.json",
+  "sources": [
+    { "id": "coin", "name": "Dropped coin", "currency": "coins", "amount": 10, "per": "level", "times": 14 },
+    { "id": "wave.clear", "name": "Wave cleared", "currency": "coins", "amount": 50, "per": "level" }
+  ]
+}

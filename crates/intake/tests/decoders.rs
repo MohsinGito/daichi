@@ -173,21 +173,19 @@ fn web_game_tables_digest_and_data_lock_copy_cell_for_cell() {
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(written.len(), 3);
     let cur: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(project.content_dir().join("economy/currencies.json")).unwrap(),
+        &std::fs::read_to_string(project.root().join("src/economy/currencies.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(
         cur["currencies"][2],
         json!({ "id": "energy", "name": "Energy", "cap": 120 })
     );
-    let skus = std::fs::read_to_string(project.content_dir().join("economy/skus.csv")).unwrap();
+    let skus = std::fs::read_to_string(project.root().join("src/economy/skus.csv")).unwrap();
     assert!(skus.contains("starter,600,1.99"), "{skus}");
     assert_eq!(datalock::verify(&project), [] as [std::string::String; 0]);
     // A hand edit to generated data is caught.
     std::fs::write(
-        project
-            .content_dir()
-            .join("economy/curves/player-level.csv"),
+        project.root().join("src/economy/curves/player-level.csv"),
         "level,exp\n1,0\n2,999\n",
     )
     .unwrap();
@@ -197,10 +195,9 @@ fn web_game_tables_digest_and_data_lock_copy_cell_for_cell() {
         "{drift:?}"
     );
     // Generated files pass the content checks (schema for JSON, shape for CSV).
-    for f in ["economy/currencies.json", "economy/skus.csv"] {
-        let rel = format!("{}/{f}", project.config.content);
+    for rel in ["src/economy/currencies.json", "src/economy/skus.csv"] {
         assert!(
-            daichi_engine::checks::schema::check_file(&project, &rel).is_empty(),
+            daichi_engine::checks::schema::check_file(&project, rel).is_empty(),
             "{rel}"
         );
     }
@@ -212,11 +209,11 @@ fn write_frost_mapping(dir: &std::path::Path) {
         dir.join("mapping.json"),
         json!([
             { "area": "economy", "outputs": [
-                { "file": "economy/currencies.json", "sql": "select id, name, cap from currencies" } ] },
+                { "file": "src/economy/currencies.json", "sql": "select id, name, cap from currencies" } ] },
             { "area": "progression", "outputs": [
-                { "file": "economy/curves/player-level.csv", "sql": "select level, exp from player_level order by level" } ] },
+                { "file": "src/economy/curves/player-level.csv", "sql": "select level, exp from player_level order by level" } ] },
             { "area": "monetization", "outputs": [
-                { "file": "economy/skus.csv", "sql": "select id, gems, price from shop",
+                { "file": "src/economy/skus.csv", "sql": "select id, gems, price from shop",
                   "transforms": [ { "op": "mul", "field": "gems", "value": 2, "where": { "id": "starter" } } ] } ] }
         ])
         .to_string(),
@@ -317,8 +314,8 @@ fn web_game_url_fills_economy_and_ui() {
     assert!(s.digests.iter().any(|d| d.areas.iter().any(|a| a == "ui")));
 }
 
-/// Feel from a reference (doc 15, I5): a measured clip becomes `feel/reference.json` and our feel
-/// file with the same timing;
+/// Feel from a reference (doc 15, I5): a measured clip becomes the source's `feel.json` and our feel
+/// file with the same timing.
 #[test]
 fn feel_reference_from_measured_clips() {
     let (tmp, project) = project();

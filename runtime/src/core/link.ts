@@ -2,19 +2,21 @@
  * The live link (doc 04, dev only): a small JSON WebSocket between the running game and Daichi.
  * Daichi opens the game's dev URL with `?daichi=<mode>&daichiLink=<ws url with token>`; the runtime
  * reads the mode, connects, and streams its tree, rects, logs and perf. Production builds never
- * include this module (the Vite plugin strips it).
+ * include this module.
  */
 
 import type { Probes, ScenarioInfo, WatchValue } from "./config";
 import { WATCH_HZ } from "./config";
+import type { RuntimeIssue } from "./dev";
 import type { Json } from "./json";
 import type { Rect } from "./layout";
 import type { PatchOp } from "./patch";
-import { RETENTION_FLUSH_MS, watchPage } from "./playtest";
+import { recordPlayer } from "./playtest";
 import type { CodeMap } from "./props";
 import type { RecordSettings } from "./recorder";
-import type { QuitStrip, Retention, RetentionEvent } from "./retention";
-import type { IssueListener, RuntimeIssue } from "./runtime";
+import type { Retention, RetentionEvent } from "./retention";
+import type { IssueListener } from "./store";
+import type { QuitStrip } from "./strip";
 import { Recorder, replay, seedMath, type Take } from "./take";
 import { type ScenarioTrace, trace } from "./trace";
 
@@ -606,36 +608,15 @@ export function forwardProbes(
   };
 }
 
-/**
- * Sends the game's retention events to Daichi (doc 22, dev plays): marks, errors, long frames and a
- * play-time heartbeat; the page hiding ends the session (maybe keeping a quit strip) and flushes.
- */
+/** Sends what the game's retention part marks to Daichi while its maker plays. */
 export function forwardRetention(link: Link, retention: Retention): () => void {
-  let pending: RetentionEvent[] = [];
-  let player = retention.playerId;
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  const flush = () => {
-    timer = null;
-    if (pending.length === 0) return;
-    link.send({ type: "retention", player, events: pending });
-    pending = [];
-  };
-  const offEvents = retention.onEvents((p, events) => {
-    if (p !== player) flush();
-    player = p;
-    pending.push(...events);
-    if (timer === null) timer = setTimeout(flush, RETENTION_FLUSH_MS);
+  const offRecord = recordPlayer(retention, (play) => {
+    if ("strip" in play) link.send({ type: "retention-strip", ...play });
+    else link.send({ type: "retention", ...play });
   });
-  const offStrip = retention.onStrip((p, strip) =>
-    link.send({ type: "retention-strip", player: p, strip }),
-  );
   const offNew = link.on("retention-new-player", () => retention.newPlayer());
-  const offPage = watchPage(retention, flush);
   return () => {
-    flush();
-    offEvents();
-    offStrip();
+    offRecord();
     offNew();
-    offPage();
   };
 }

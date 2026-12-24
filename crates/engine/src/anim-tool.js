@@ -6146,33 +6146,85 @@ function renameJoint(r, from, to, template) {
 	};
 }
 /**
-* Deletes a joint: its children hang from its parent and its pieces move with it (a joint
-* without a parent hands its place to its first child); moves drop its keys. A string says why
-* it can't go (the last joint: pieces need one).
+* Deletes a joint and everything under it, as Spine does: the joints below, the pieces, hit
+* boxes, masks and points on them; moves drop their keys. Weights and other things that only
+* point at a gone joint go to the joint above. A string says why it can't go (no joint would be
+* left: pieces need one).
 */
 function deleteJoint(r, name, template) {
 	const joints = r.body.joints;
 	const j = joints.find((x) => x.name === name);
 	if (!j) return r;
-	if (joints.length === 1) return "A character needs at least one joint.";
-	const parent = j.parent && joints.some((x) => x.name === j.parent) ? j.parent : void 0;
-	const kids = joints.filter((c) => c.parent === name);
-	const heir = parent ?? kids[0]?.name ?? joints.find((x) => x.name !== name)?.name;
-	if (!heir) return r;
-	const key = (n) => n === name ? null : n;
-	const ref = (n) => n === name ? heir : n;
-	const body = remapBody({
-		...r.body,
-		joints: joints.filter((x) => x.name !== name).map((x) => {
-			if (x.parent !== name) return x;
-			return withChange(x, { parent: x.name === heir ? void 0 : heir });
-		})
-	}, key, ref);
+	const gone = /* @__PURE__ */ new Set([name]);
+	for (let grew = true; grew;) {
+		grew = false;
+		for (const x of joints) if (x.parent && gone.has(x.parent) && !gone.has(x.name)) {
+			gone.add(x.name);
+			grew = true;
+		}
+	}
+	const heir = j.parent && joints.some((x) => x.name === j.parent) ? j.parent : joints.find((x) => !gone.has(x.name))?.name;
+	if (!heir) return "A character needs at least one joint.";
+	const on = (p) => !gone.has(p.joint);
+	const pieceGone = (n) => {
+		const at = r.scene ? pieceJoint(r.body, r.scene, n) : r.body.pieces.find((p) => p.name === n)?.joint;
+		return at !== void 0 && gone.has(at);
+	};
+	const key = (n) => gone.has(n) ? null : n;
+	const ref = (n) => gone.has(n) ? heir : n;
+	const b = r.body;
+	const body = remapBody(withChange(b, {
+		joints: joints.filter((x) => !gone.has(x.name)),
+		pieces: b.pieces.filter((p) => !pieceGone(p.name)),
+		points: b.points?.filter(on),
+		hitboxes: b.hitboxes?.filter(on),
+		masks: b.masks?.filter(on)
+	}), key, ref);
+	const scene = r.scene && {
+		...r.scene,
+		pieces: r.scene.pieces.filter((p) => !pieceGone(p.name))
+	};
+	const left = new Set(namesIn(body, scene));
+	const dropped = new Set(namesIn(r.body, r.scene).filter((n) => !left.has(n)));
+	const moves = Object.fromEntries(Object.entries(r.moves).map(([k, m]) => [k, dropKeysOf(m, dropped)]));
 	return {
 		body,
-		scene: remapScene(r.scene, r.body, ref),
-		moves: remapMoves(r.moves, key, ref, handleNames(body, template))
+		scene: remapScene(scene, r.body, ref),
+		moves: remapMoves(moves, key, ref, handleNames(body, template))
 	};
+}
+/** Everything a move can key by name besides joints: pieces, hit boxes, masks, follows, paths. */
+function namesIn(b, scene) {
+	return [
+		...b.pieces.map((p) => p.name),
+		...(scene?.pieces ?? []).map((p) => p.name),
+		...[
+			b.hitboxes,
+			b.masks,
+			b.points,
+			b.follows,
+			b.paths
+		].flatMap((l) => (l ?? []).map((x) => x.name))
+	];
+}
+/** A move without the keys of `gone` names (the same move when it had none). */
+function dropKeysOf(m, gone) {
+	if (!gone.size) return m;
+	const keep = (r, name = (k) => k) => r && Object.fromEntries(Object.entries(r).filter(([k]) => !gone.has(name(k))));
+	const next = withChange(m, {
+		colors: keep(m.colors),
+		looks: keep(m.looks),
+		shapes: keep(m.shapes, (k) => k.includes(".") ? k.slice(0, k.lastIndexOf(".")) : k),
+		paths: keep(m.paths),
+		follows: keep(m.follows),
+		deforms: keep(m.deforms),
+		order: m.order?.map((o) => withChange(o, {
+			front: o.front?.filter((n) => !gone.has(n)),
+			back: o.back?.filter((n) => !gone.has(n)),
+			above: o.above && Object.fromEntries(Object.entries(o.above).filter(([k, v]) => !gone.has(k) && !gone.has(v)))
+		}))
+	});
+	return JSON.stringify(next) === JSON.stringify(m) ? m : next;
 }
 // runtime/src/core/rig/lag.ts
 /** The chain from a base joint: it and each only child after it, or the joints listed (`a,b,c`). */

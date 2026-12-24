@@ -32,7 +32,10 @@ export interface Design {
   match: number;
 }
 
-/** URL bases for asset paths in content files (`ui/gem.png` → `/assets/ui/gem.png`). */
+/**
+ * What goes in front of an asset path in a content file. A game's own files name an asset by its
+ * path in the folder the game is served from (`assets/ui/gem.png`), so there it is that folder.
+ */
 export interface AssetBases {
   images: string;
   audio: string;
@@ -86,8 +89,6 @@ export interface Content {
   curves: Record<string, string>;
   /** `config/<id>.json` by id (doc 18): `{ values, knobs?, presets? }`. Read through `Config`. */
   configs: Record<string, JsonObject>;
-  /** `retention/steps|levels|sets.json` by file name (doc 22): read through `Retention`. */
-  retention: Record<string, Json>;
   /** `assets.json`: logical names → files relative to the project root. */
   aliases: Record<string, string>;
   /** `sheets.json`: sprite sheets packed from the images folder (`daichi art pack`). */
@@ -102,11 +103,6 @@ export interface Content {
    * atlases for Daichi's stage modes without the game's own boot (login, menus).
    */
   boot?: DaichiBoot;
-  /**
-   * Set in playtest builds (a build target with `playtest`, doc 22): retention records for real
-   * players, and `collect` (when set) is where events and quit strips are posted.
-   */
-  playtest?: { collect?: string };
 }
 
 /** Sprite sheets (multi-atlases) and the images they hold. */
@@ -151,10 +147,20 @@ export type KitPart = (typeof KIT_PARTS)[number];
 
 export const DEFAULT_DESIGN: Design = { width: 720, height: 1280, match: 0.5 };
 
+/** Where the page's own folder is served, with a trailing `/` (`./` in a build with a relative base). */
+function served(): string {
+  try {
+    return import.meta.env?.BASE_URL ?? "/";
+  } catch {
+    return "/";
+  }
+}
+
 export function emptyContent(): Content {
+  const base = served();
   return {
     design: { ...DEFAULT_DESIGN },
-    assets: { images: "/", audio: "/", models: "/" },
+    assets: { images: base, audio: base, models: base },
     tokens: {},
     slices: {},
     kit: { slice: {} },
@@ -175,7 +181,6 @@ export function emptyContent(): Content {
     economy: {},
     curves: {},
     configs: {},
-    retention: {},
     aliases: {},
     sheets: { folder: "", sheets: {}, byImage: {} },
     paths: {},
@@ -219,20 +224,38 @@ type ItemKind =
   | "ops"
   | "economy"
   | "curve"
-  | "config"
-  | "retention";
+  | "config";
 
 /** Whether a path names one of the game's own content files (from the game's root). */
 export function isOwned(rel: string): boolean {
   return rel.startsWith("/");
 }
 
+/** Folders a game's own content files are never read from. Mirrors `NOT_OWNED` in Rust. */
+const NOT_OWNED = /\/(?:node_modules|dist|public|docs|\.daichi)\//;
+
+/** The one file of its kind in a folder of that name, wherever the game keeps the folder. */
+const WHOLE = {
+  "/audio/events.json": "audio-events",
+  "/audio/buses.json": "audio-buses",
+  "/catalog/monetization.json": "catalog",
+  "/feel/profile.json": "feel-profile",
+} as const;
+
 /** The game's own content files, by name: the id is the file name, the folder is the game's. */
 function classifyOwned(rel: string): ContentSlot | undefined {
+  if (NOT_OWNED.test(rel)) return undefined;
   const name = rel.slice(rel.lastIndexOf("/") + 1);
   if (name === "theme.json") return { kind: "theme" };
   const kit = kitSlot(rel.slice(rel.lastIndexOf("/kit/") + 1));
   if (kit && rel.includes("/kit/")) return kit;
+  for (const [end, kind] of Object.entries(WHOLE)) if (rel.endsWith(end)) return { kind };
+  const curve = /\/economy\/curves\/([^/]+)\.csv$/.exec(rel)?.[1];
+  if (curve) return { kind: "curve", id: curve };
+  const list = /\/economy\/(?:(currencies|sources|sinks|unlocks|tuning)\.json|([^/]+)\.csv)$/.exec(
+    rel,
+  );
+  if (list) return { kind: "economy", id: (list[1] ?? list[2]) as string };
   const m = /^(.+)\.(screen|actor|feel|tuning|scene)\.json$/.exec(name);
   if (!m?.[1]) return undefined;
   const kind =
@@ -346,7 +369,6 @@ export function classify(rel: string): ContentSlot | undefined {
     item("curve", /^economy\/curves\/([^/]+)\.csv$/) ??
     item("config", /^config\/([^/]+)\.json$/) ??
     item("economy", /^economy\/([^/]+)\.(?:json|csv)$/) ??
-    item("retention", /^retention\/(steps|levels|sets)\.json$/) ??
     (rel.endsWith(".schema.json") ? undefined : item("ops", /^ops\/([^/]+)\.json$/))
   );
 }
@@ -378,7 +400,7 @@ export function applyFile(
   }
   const o = obj(json);
   if (isOwned(rel)) {
-    applyOwned(content, rel, slot, o);
+    applyOwned(content, rel, slot, json);
     return slot;
   }
   if ("id" in slot) {
@@ -393,13 +415,8 @@ export function applyFile(
       rig: content.rigs,
       config: content.configs,
     } as const;
-    if (slot.kind === "ops" || slot.kind === "economy" || slot.kind === "retention") {
-      const table =
-        slot.kind === "ops"
-          ? content.ops
-          : slot.kind === "economy"
-            ? content.economy
-            : content.retention;
+    if (slot.kind === "ops" || slot.kind === "economy") {
+      const table = slot.kind === "ops" ? content.ops : content.economy;
       if (json === undefined) delete table[slot.id];
       else table[slot.id] = json;
     } else if (slot.kind === "slice") {
@@ -510,10 +527,12 @@ function applyOwned(
   content: Content,
   rel: string,
   slot: ContentSlot,
-  o: JsonObject | undefined,
+  json: Json | undefined,
 ): void {
+  const o = obj(json);
   const key = "id" in slot ? `${slot.kind}:${slot.id}` : slot.kind;
-  if (o) content.paths[key] = rel;
+  // Economy tables and curves are CSV: their text is the file.
+  if (o || typeof json === "string") content.paths[key] = rel;
   else delete content.paths[key];
   const put = (table: Record<string, JsonObject>, id: string, v: JsonObject | undefined) => {
     if (v) table[id] = v;
@@ -546,6 +565,20 @@ function applyOwned(
     put(content.feel, slot.id, o);
   } else if (slot.kind === "config" && "id" in slot) {
     put(content.configs, slot.id, o);
+  } else if (slot.kind === "economy" && "id" in slot) {
+    if (json === undefined) delete content.economy[slot.id];
+    else content.economy[slot.id] = json;
+  } else if (slot.kind === "curve" && "id" in slot) {
+    if (typeof json === "string") content.curves[slot.id] = json;
+    else delete content.curves[slot.id];
+  } else if (slot.kind === "catalog") {
+    content.catalog = o ?? {};
+  } else if (slot.kind === "audio-events") {
+    content.audio.events = records(o);
+  } else if (slot.kind === "audio-buses") {
+    content.audio.buses = records(o);
+  } else if (slot.kind === "feel-profile") {
+    content.feelProfile = o ?? {};
   }
 }
 
@@ -605,8 +638,6 @@ export function fileJson(content: Content, rel: string): Json | undefined {
       return c.curves[slot.id];
     case "config":
       return c.configs[slot.id];
-    case "retention":
-      return c.retention[slot.id];
   }
 }
 
@@ -658,12 +689,11 @@ export function publicUrl(content: Content, path: string): string {
 /** Builds a bundle from `{ "ui/shop.layout.json": json, … }` or `{ "/src/ui/shop.screen.json": json, … }`. */
 export function contentFromFiles(
   files: Record<string, Json>,
-  base: Partial<Pick<Content, "design" | "assets" | "playtest" | "rigUrls">> = {},
+  base: Partial<Pick<Content, "design" | "assets" | "rigUrls">> = {},
 ): Content {
   const content = emptyContent();
   if (base.design) content.design = base.design;
   if (base.assets) content.assets = base.assets;
-  if (base.playtest) content.playtest = base.playtest;
   if (base.rigUrls) content.rigUrls = base.rigUrls;
   for (const [rel, json] of Object.entries(files)) applyFile(content, rel, json);
   return content;
@@ -675,7 +705,10 @@ function aliasUrl(content: Content, alias: string): string {
   return files ? `${files}${alias.replace(/^\/+/, "")}` : publicUrl(content, alias);
 }
 
-/** URL for an image path from content (`ui/gem.png`), honouring `assets.json` aliases. */
+/**
+ * URL for an image path from content: from the folder the game is served from
+ * (`assets/ui/gem.png`).
+ */
 export function imageUrl(content: Content, path: string): string {
   const alias = content.aliases[path];
   if (alias) return aliasUrl(content, alias);

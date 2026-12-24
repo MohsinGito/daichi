@@ -417,10 +417,7 @@ impl Platform for AndroidPlatform {
             .capabilities
             .iter()
             .any(|u| matches!(u.cap.as_str(), "camera" | "microphone" | "location"));
-        let sells = project
-            .content_dir()
-            .join("catalog/monetization.json")
-            .is_file();
+        let sells = !crate::rules::catalog_products(project).1.is_empty();
         let policy = target
             .setting_str(Profile::Release, "privacyPolicy")
             .is_some();

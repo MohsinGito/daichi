@@ -2,7 +2,7 @@
 //! be read is an error; everything else about its shape is a note.
 
 use daichi_project::content::{
-    ContentFile, ContentKind, classify_content, classify_owned, is_valid_id,
+    ContentFile, ContentKind, RETENTION_DIR, classify_content, classify_owned, is_valid_id,
 };
 use daichi_project::{Project, fsutil, schema};
 use serde_json::Value;
@@ -36,12 +36,6 @@ pub fn check_file(project: &Project, rel: &str) -> Vec<Issue> {
         let Some(file) = classify_content(inner) else {
             return Vec::new();
         };
-        if std::path::Path::new(rel)
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("csv"))
-        {
-            return check_csv(project, rel, file.kind == ContentKind::Curve);
-        }
         match file.kind {
             ContentKind::Ops => return check_ops(project, rel, file.id.as_deref().unwrap_or("")),
             ContentKind::OpsSchema => return check_ops_schema(project, rel),
@@ -102,6 +96,12 @@ pub fn check_file(project: &Project, rel: &str) -> Vec<Issue> {
 /// One of the game's own content files (doc 30), as the loader reads it: the file name is the
 /// id, so `id` and `kind` may be left out. The theme is the tokens plus `slices` and `design`.
 fn check_owned(project: &Project, rel: &str, file: &ContentFile) -> Vec<Issue> {
+    if std::path::Path::new(rel)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("csv"))
+    {
+        return check_csv(project, rel, file.kind == ContentKind::Curve);
+    }
     let Ok(path) = project.resolve(rel) else {
         return Vec::new();
     };
@@ -115,7 +115,11 @@ fn check_owned(project: &Project, rel: &str, file: &ContentFile) -> Vec<Issue> {
     let mut issues = Vec::new();
     if let Some(id) = &file.id {
         issues.extend(id_issues(id, &value, rel));
-        if let Some(map) = value.as_object_mut() {
+        let is_list = matches!(
+            file.kind,
+            ContentKind::Economy | ContentKind::Retention | ContentKind::RetentionPlayer
+        );
+        if let Some(map) = value.as_object_mut().filter(|_| !is_list) {
             map.entry("id").or_insert_with(|| Value::String(id.clone()));
             let kind = match file.kind {
                 ContentKind::Layout => Some("layout"),
@@ -383,6 +387,7 @@ pub fn check_project(project: &Project) -> Vec<Issue> {
             content: project.config.content.clone(),
         },
     ));
+    collect_json(project, &project.root().join(RETENTION_DIR), &mut files);
     collect_json(project, &project.sections_dir(), &mut files);
     collect_json(
         project,
@@ -493,7 +498,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir_all(root.join(".daichi")).unwrap();
-        std::fs::create_dir_all(root.join(".daichi/content/economy/curves")).unwrap();
+        std::fs::create_dir_all(root.join("src/economy/curves")).unwrap();
         std::fs::write(
             root.join(".daichi/project.json"),
             r#"{ "name": "T", "content": ".daichi/content" }"#,
@@ -501,8 +506,8 @@ mod tests {
         .unwrap();
         let project = Project::open(root).unwrap();
         let curve = |text: &str| {
-            std::fs::write(root.join(".daichi/content/economy/curves/xp.csv"), text).unwrap();
-            check_file(&project, ".daichi/content/economy/curves/xp.csv")
+            std::fs::write(root.join("src/economy/curves/xp.csv"), text).unwrap();
+            check_file(&project, "src/economy/curves/xp.csv")
                 .into_iter()
                 .map(|i| i.message)
                 .collect::<Vec<_>>()

@@ -13,8 +13,8 @@ export interface PreviewProps {
   components: Record<string, JsonObject>;
   design: { width: number; height: number; match: number };
   device: Device;
-  /** Where the game's images live (`project.json` assets.images). */
-  imagesDir: string | undefined;
+  /** The folder the game is served from (`public/`), which images are named from. */
+  served: string;
   issues: Set<string>;
   selected: string | null;
   onSelect: (trail: string | null) => void;
@@ -103,7 +103,7 @@ function NodeBox({
   tokens,
   slices,
   project,
-  imagesDir,
+  served,
   issues,
   selected,
   onSelect,
@@ -135,8 +135,8 @@ function NodeBox({
       const def =
         typeof node.slice === "string" ? (slices[node.slice] as JsonObject | undefined) : undefined;
       const insets = Array.isArray(def?.insets) ? (def.insets as number[]) : undefined;
-      if (def && typeof def.image === "string" && insets && imagesDir) {
-        const url = fileUrl(project, `${imagesDir}/${def.image}`);
+      if (def && typeof def.image === "string" && insets) {
+        const url = fileUrl(project, served + def.image);
         style.borderStyle = "solid";
         style.borderWidth = insets.map((i) => `${i}px`).join(" ");
         style.borderImage = `url("${url}") ${insets.join(" ")} fill / ${insets.map((i) => `${i}px`).join(" ")} stretch`;
@@ -149,17 +149,16 @@ function NodeBox({
     }
     case "sprite": {
       const image = typeof node.image === "string" ? node.image : undefined;
-      body =
-        image && imagesDir ? (
-          <img
-            src={fileUrl(project, `${imagesDir}/${image}`)}
-            alt=""
-            className="size-full object-contain"
-            draggable={false}
-          />
-        ) : (
-          <div className="checker size-full opacity-60" />
-        );
+      body = image ? (
+        <img
+          src={fileUrl(project, served + image)}
+          alt=""
+          className="size-full object-contain"
+          draggable={false}
+        />
+      ) : (
+        <div className="checker size-full opacity-60" />
+      );
       break;
     }
     case "text": {

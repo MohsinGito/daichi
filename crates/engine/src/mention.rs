@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use daichi_index::{Index, Item};
+use daichi_project::content::ContentKind;
 use daichi_project::{ContentRef, Project};
 use serde_json::Value;
 
@@ -273,15 +274,7 @@ fn studio_details(project: &Project, kind: &str, id: &str) -> String {
             if dir.is_dir() {
                 let _ = writeln!(out, "  folder `{rel}/`: {}", listing(&dir).join(", "));
             }
-            let shipped = project
-                .content_dir()
-                .join("characters")
-                .join(format!("{id}.character.json"));
-            if let Some(rel) = shipped
-                .is_file()
-                .then(|| project.relative(&shipped))
-                .flatten()
-            {
+            if let Some(rel) = crate::content_files::find(project, ContentKind::Rig, id) {
                 let _ = writeln!(out, "  in the game: `{rel}`");
             }
         }
@@ -474,13 +467,7 @@ fn node_entry(project: &Project, rest: &str) -> String {
     let Some((file, pointer)) = rest.split_once('#') else {
         return format!(": a thing in the game, made by code at `{rest}`\n");
     };
-    let path = file.strip_prefix('/').map_or_else(
-        || {
-            let full = project.content_dir().join(file);
-            project.relative(&full).unwrap_or_else(|| file.to_owned())
-        },
-        str::to_owned,
-    );
+    let path = crate::content_files::path_of(project, file);
     let at = if pointer.is_empty() {
         String::new()
     } else {

@@ -1,5 +1,5 @@
 //! Bot runs (doc 22, R4): scripted bots play the real build on the headless runner, one per player
-//! type and seed, through the game's scenarios and drivers (`runtime/src/core/bot.ts`). They only
+//! type and seed, through the `bot` of each level's Scenario (`runtime/src/link/bot.ts`). They only
 //! measure: attempts and passes per level, minutes per attempt, dead ends, attempts that never end,
 //! time to each step and to the first reward. A run is cached by build hash + type + seed in
 //! `.daichi/local/retention/bots/<build>/<type>-<seed>.json`; only the current build's runs feed the
@@ -25,7 +25,7 @@ pub const DEFAULT_SEEDS: u32 = 2;
 pub const ATTEMPTS: u32 = 3;
 /// Pages played at once.
 const CONCURRENCY: usize = 3;
-/// The bot's limits (mirrors `BOT_DEFAULTS` in `core/bot.ts`).
+/// The bot's limits (mirrors `BOT_DEFAULTS` in `link/bot.ts`).
 const ATTEMPT_MS: u64 = 180_000;
 /// `ATTEMPT_MS` in seconds, for estimates.
 const ATTEMPT_S: f64 = 180.0;
@@ -47,7 +47,7 @@ pub struct BotLevelRun {
     pub attempt_ms: f64,
     pub timed: u32,
     pub reached: bool,
-    pub driver: bool,
+    pub playable: bool,
     pub scenario: bool,
 }
 
@@ -172,13 +172,11 @@ pub fn source_hash(project: &Project) -> String {
             let name = e.file_name().to_string_lossy().into_owned();
             let Ok(ft) = e.file_type() else { continue };
             if ft.is_dir() {
-                // Of `.daichi/` only the content the game bundles counts, and not the retention
-                // files (the game only reads their ids); other dot folders aren't the game.
+                // Of `.daichi/` only what a bot plays with counts: the Scenarios, and the content of
+                // a game on the runtime. Other dot folders aren't the game.
                 let in_meta = dir == project.meta_dir();
                 let keep = if in_meta {
-                    path == project.content_dir()
-                } else if dir == project.content_dir() {
-                    name != "retention"
+                    name == "scenarios" || path == project.content_dir()
                 } else {
                     !SKIP_DIRS.contains(&name.as_str())
                         && (!name.starts_with('.') || name == ".daichi")
@@ -487,7 +485,7 @@ mod tests {
             .unwrap();
         let project = Project::open(dir.path()).unwrap();
         assert!(plan(&project, 2).missing.unwrap().starts_with("No levels"));
-        let ret = project.content_dir().join("retention");
+        let ret = project.root().join(daichi_project::content::RETENTION_DIR);
         std::fs::create_dir_all(ret.join("players")).unwrap();
         std::fs::write(
             ret.join("levels.json"),

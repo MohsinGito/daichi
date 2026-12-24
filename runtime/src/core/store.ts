@@ -6,6 +6,8 @@
  */
 import type { Content } from "./content";
 import { applyFile, fileJson, fileOf } from "./content";
+import type { IssueDetail, RuntimeIssue } from "./dev";
+import { DEV } from "./dev";
 import { didYouMean } from "./ids";
 import type { Json, JsonObject } from "./json";
 import type { LaidNode } from "./layout";
@@ -29,42 +31,13 @@ export interface StoreOptions {
   tag?: string;
 }
 
-/** Dev only, on `window`: `{ file, json }` replaces a content file (`json: null` removes it). */
-export const FILE_EVENT = "content:file";
-/**
- * Dev only, on `window`: `{ kind, id, file, object }` for each thing a game's content loader
- * builds, and again each time a screen is laid out.
- */
-export const BUILT_EVENT = "content:built";
-
 export type ChangeListener = (changed: string[]) => void;
 
-/**
- * A problem only the running game sees: data code didn't pass, a tap handler on a missing node,
- * a feel target that isn't there. `code` is stable (`data.missing`); `file` is the content file.
- */
-export interface RuntimeIssue {
-  code: string;
-  message: string;
-  ref?: string;
-  node?: string;
-  file?: string;
-}
-
-export type IssueDetail = Omit<RuntimeIssue, "message">;
 /** `null`: earlier issues were forgotten (content changed); they come again if they recur. */
 export type IssueListener = (issue: RuntimeIssue | null) => void;
 
 /** Most issues kept for a listener that arrives late. */
 const MAX_ISSUES = 100;
-
-export function isDev(): boolean {
-  try {
-    return import.meta.env?.DEV === true;
-  } catch {
-    return false;
-  }
-}
 
 export class ContentStore {
   content: Content;
@@ -80,7 +53,7 @@ export class ContentStore {
 
   constructor(content: Content, options: StoreOptions = {}) {
     this.content = content;
-    this.dev = options.dev ?? isDev();
+    this.dev = options.dev ?? DEV;
     this.mode = options.mode ?? { mode: "off" };
     this.tag = options.tag ?? "content";
   }
@@ -192,10 +165,8 @@ export class ContentStore {
   /** Applies a live edit to one file in memory (the file on disk is written by the editor). */
   patch(file: string, ops: PatchOp[], options: { force?: boolean } = {}): void {
     const current = this.fileJson(file);
-    if (current === undefined) {
-      this.warn(`patch for unknown file ${file}`);
-      return;
-    }
+    // A file the game doesn't read: a new one reaches it when saved, Daichi's own never do.
+    if (current === undefined) return;
     try {
       this.reload({ [file]: applyPatch(current, ops) }, options);
     } catch (err) {

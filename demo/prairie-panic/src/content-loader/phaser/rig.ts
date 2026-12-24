@@ -1,18 +1,21 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * Rigged 2D characters in Phaser (doc 19, A5): a container of `Mesh2D`s drawn from the shipped
- * rig (`characters/<id>.rig.json`) every frame. Actors use it like a sprite sheet character:
- * `{ "type": "sprite", "character": "wren", "clip": "idle" }`. Beats fire as they play: moments
- * and sounds through the scene plugin (`CLIP_EVENT`), `signal` beats as `RIG_SIGNAL`.
+ * Rigged 2D characters in Phaser: a container of `Mesh2D`s drawn from the character's
+ * `<id>.rig.json` every frame. A content file places one with a `sprite` node:
+ * `{ "type": "sprite", "character": "wren", "clip": "idle" }`. Beats fire as its moves play:
+ * moments and sounds are played (`core/beats.ts`), `signal` beats are `RIG_SIGNAL`.
  */
 import Phaser from "phaser";
-import type { DrawCommand } from "../core/rig/draw";
+import { beat } from "../core/beats";
+import { num, str } from "../core/json";
+import { type DrawCommand, drawBounds } from "../core/rig/draw";
 import { type BeatEvent, type LivePlayOptions, LiveRig } from "../core/rig/live";
 import type { Blend } from "../core/rig/model";
 import type { ShippedRig } from "../core/rig/shipped";
+import type { VisualCtx, VisualSpec } from "./visuals";
 
-/** Scene event for `signal` beats: `{ signal, character, move, sprite }` (gameplay hooks: `hit`). */
+/** Scene event for `signal` beats: `{ signal, character, move, sprite, data? }` (gameplay hooks: `hit`). */
 export const RIG_SIGNAL = "daichi:signal";
 /** Scene event for every beat: `{ ...BeatEvent, character, sprite }` (fx, flash, camera). */
 export const RIG_BEAT = "daichi:beat";
@@ -45,6 +48,7 @@ export class RigSprite extends Phaser.GameObjects.Container {
   /** Playback speed (1 = authored). */
   timeScale = 1;
   private meshes: Phaser.GameObjects.Mesh2D[] = [];
+  private drawn: DrawCommand[] = [];
   private key: string;
   private ready = false;
   private paused = false;
@@ -143,6 +147,21 @@ export class RigSprite extends Phaser.GameObjects.Container {
     return p ? this.toScene(p.x, p.y) : null;
   }
 
+  /** The box of what is drawn now, in the scene (a mesh has no size of its own). */
+  override getBounds(output = new Phaser.Geom.Rectangle()): Phaser.Geom.Rectangle {
+    const h = this.live.height;
+    const b = drawBounds(this.drawn) ?? { x: -0.4 * h, y: 0, width: 0.8 * h, height: h };
+    const corners = [
+      this.toScene(b.x, b.y),
+      this.toScene(b.x + b.width, b.y),
+      this.toScene(b.x, b.y + b.height),
+      this.toScene(b.x + b.width, b.y + b.height),
+    ];
+    const [x, y] = [corners.map((p) => p.x), corners.map((p) => p.y)];
+    const [left, top] = [Math.min(...x), Math.min(...y)];
+    return output.setTo(left, top, Math.max(...x) - left, Math.max(...y) - top);
+  }
+
   pause(paused = true): this {
     this.paused = paused;
     return this;
@@ -153,22 +172,23 @@ export class RigSprite extends Phaser.GameObjects.Container {
     if (!events) return;
     const at = this.parentContainer ?? this;
     events.emit(RIG_BEAT, { ...e, character: this.character, sprite: at });
-    if (e.kind === "moment") events.emit("daichi:clip-event", { moment: e.value, sprite: at });
-    else if (e.kind === "sound") events.emit("daichi:clip-event", { sound: e.value, sprite: at });
+    if (e.kind === "moment") beat({ moment: e.value, at });
+    else if (e.kind === "sound") beat({ sound: e.value, at });
     else if (e.kind === "signal")
       events.emit(RIG_SIGNAL, {
         signal: e.value,
         character: this.character,
         move: e.move,
         sprite: at,
+        ...(e.data !== undefined ? { data: e.data } : {}),
       });
   }
 
   private tick(_time: number, delta: number): void {
     if (!this.active) return;
     const dt = this.paused ? 0 : Math.min(0.1, (delta / 1000) * this.timeScale);
-    const list = this.live.update(dt);
-    if (this.ready) this.draw(list);
+    this.drawn = this.live.update(dt);
+    if (this.ready) this.draw(this.drawn);
   }
 
   private mesh(i: number): Phaser.GameObjects.Mesh2D {
@@ -233,14 +253,47 @@ export class RigSprite extends Phaser.GameObjects.Container {
   }
 }
 
-/** The rig inside an actor node's holder (what `bind` gives game code), if it shows one. */
+/** The character inside an object built from a content file, or the object itself. */
 export function rigOf(
   obj: Phaser.GameObjects.GameObject | undefined | null,
 ): RigSprite | undefined {
-  if (!obj) return undefined;
   if (obj instanceof RigSprite) return obj;
-  if (obj instanceof Phaser.GameObjects.Container) {
-    for (const child of obj.list) if (child instanceof RigSprite) return child;
+  if (!(obj instanceof Phaser.GameObjects.Container)) return undefined;
+  for (const child of obj.list) {
+    const rig = rigOf(child);
+    if (rig) return rig;
   }
   return undefined;
+}
+
+/**
+ * The character a content file's `sprite` node names, playing `node.clip` (default `idle`) with its
+ * feet at the node's origin; with a `size`, fitted into the box with the feet on its bottom edge.
+ * `outfits` wears outfits; `speed` scales time.
+ */
+export function rigVisual(
+  ctx: VisualCtx,
+  spec: VisualSpec,
+  id: string,
+  file: ShippedRig,
+): RigSprite {
+  const { node } = spec;
+  const rig = new RigSprite(ctx.scene, id, file);
+  ctx.scene.add.existing(rig);
+  const outfits = Array.isArray(node.outfits)
+    ? node.outfits.filter((o): o is string => typeof o === "string")
+    : [];
+  if (outfits.length) rig.wear(outfits);
+  const clip = str(node.clip) ?? "idle";
+  if (!rig.play(clip)) console.warn(`[characters] "${id}" has no move "${clip}"`);
+  rig.timeScale = num(node.speed) ?? 1;
+  const flip = node.flipX === true || node.flip === "x" || node.flip === "xy" ? -1 : 1;
+  if (spec.size) {
+    const [w, h] = spec.size;
+    const k = Math.min(h / rig.live.height, w / (rig.live.height * 0.8));
+    rig.setScale(k * flip, k);
+    rig.setPosition(0, h / 2);
+  } else if (flip < 0) rig.setScale(-1, 1);
+  rig.setData("daichi:clip", `${id}.${clip}`);
+  return rig;
 }

@@ -1,6 +1,6 @@
 /**
- * The monetization catalog (`.daichi/content/catalog/monetization.json`, doc 09) as the game sees it:
- * `catalog.product(id)`, `catalog.placement(id)`, `catalog.offerFor(context)`.
+ * What the game sells and which ads it shows (`catalog/monetization.json`): `catalog.product(id)`,
+ * `catalog.placement(id)`, `catalog.offerFor(context)`.
  */
 import type { JsonObject } from "./json";
 import { num, obj, str } from "./json";
@@ -57,9 +57,11 @@ export class Catalog {
     const d = this.data();
     this.products = byId(d.products);
     this.placements = byId(d.placements);
-    this.triggers = Array.isArray(d.triggers)
-      ? d.triggers.flatMap((t) => (obj(t) ? [obj(t) as JsonObject] : []))
-      : [];
+    const triggers = Array.isArray(d.triggers) ? d.triggers : [];
+    this.triggers = triggers
+      .map(obj)
+      .filter((t) => t !== undefined)
+      .sort((a, b) => (num(b.priority) ?? 0) - (num(a.priority) ?? 0));
   }
 
   /** The product with this id, or undefined (warns in dev: a missing ref). */
@@ -80,13 +82,14 @@ export class Catalog {
   }
 
   /**
-   * The first trigger whose `on` matches and whose `when` conditions all hold, as its product.
-   * `when` is `{ key: value }` (equal) or `{ key: { min, max } }`.
+   * The product of the trigger that holds now, the highest `priority` first. `when` is an event's
+   * name, or conditions that all hold: `{ key: value }` (equal) or `{ key: { min, max } }`. `screen`
+   * is the screen that asks.
    */
   offerFor(context: OfferContext): Product | undefined {
     for (const t of this.triggers) {
-      const on = str(t.on) ?? str(t.moment) ?? str(t.screen);
-      if (on && context.on && on !== context.on) continue;
+      const asks = [str(t.when), str(t.screen)].filter(Boolean);
+      if (asks.length > 0 && context.on && !asks.includes(context.on)) continue;
       const when = obj(t.when) ?? {};
       const ok = Object.entries(when).every(([k, cond]) => {
         const v = context[k];
@@ -98,8 +101,8 @@ export class Catalog {
         }
         return v === cond;
       });
-      const productId = str(t.product) ?? str(t.offer);
-      if (ok && productId) return this.products.get(productId) as Product | undefined;
+      const product = ok && this.products.get(str(t.offer) ?? "");
+      if (product) return product as Product;
     }
     return undefined;
   }

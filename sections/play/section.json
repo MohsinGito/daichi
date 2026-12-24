@@ -12,9 +12,7 @@
     "**/*.scene.json",
     "**/*.scene.ts",
     ".daichi/scenarios/**",
-    ".daichi/actions/**",
-    ".daichi/content/scenes/**/*.scene.json",
-    ".daichi/content/actors/**/*.actor.json"
+    ".daichi/actions/**"
   ],
   "direction": ["look", "code", "responsive"],
   "jobs": {

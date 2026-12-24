@@ -32,15 +32,10 @@ const IMAGES = [
   ),
 ];
 
-/** The Cowgirl made for this game; the older illustration rig stands in until she's baked. */
-export function heroCharacter(): string {
-  return characters.ids().includes("cowgirl-hero") ? "cowgirl-hero" : "cowgirl";
-}
-
 /** Each moment's sound, played by its feel file's `sound` layer. */
 const SOUNDS = ["swing", "hit", "crit", "pop", "coin", "slam", "clear", "hurt", "jump"];
 
-export const CHARACTERS = ["boarlet", "pangolin", "mothqueen"];
+const CHARACTERS = ["cowgirl-hero", "boarlet", "pangolin", "mothqueen"];
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -57,7 +52,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
-    await characters.load([heroCharacter(), ...CHARACTERS]);
+    await characters.load(CHARACTERS);
     bootFinished();
     this.scene.start("arena", takePendingStart() ?? {});
   }

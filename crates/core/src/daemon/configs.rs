@@ -7,7 +7,8 @@ use std::sync::Arc;
 
 use daichi_engine::checks::{CheckKind, Issue};
 use daichi_engine::configs::{self, ConfigFile};
-use daichi_project::{Project, fsutil};
+use daichi_engine::content_files;
+use daichi_project::{ContentKind, Project};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -88,10 +89,10 @@ pub struct ConfigPresetParams {
 #[ts(export)]
 pub struct ConfigKnobsForParams {
     pub project: String,
-    /// A content file (`actors/hero.actor.json`) a clicked node comes from.
+    /// The actor, scene or screen a clicked node comes from (`actor:hero`).
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub file: Option<String>,
+    pub item: Option<String>,
     /// A code site (`src/player.ts` or `src/player.ts:42`) a clicked object was made in.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -120,11 +121,11 @@ fn config_file(
 
 /// Economy tuning, the feel profile and bus volumes: headline values of other tabs.
 fn elsewhere(project: &Project) -> Vec<ElsewhereGroup> {
-    let content = project.content_dir();
-    let read = |rel: &str| fsutil::read_json::<Value>(&content.join(rel)).ok();
+    let read = |kind, id| content_files::read(project, &content_files::place(project, kind, id));
     let mut out = Vec::new();
-    if let Some(rows) =
-        read("economy/tuning.json").and_then(|j| j.get("tuning").and_then(Value::as_array).cloned())
+    if let Some(rows) = read(ContentKind::Economy, "tuning")
+        .get("tuning")
+        .and_then(Value::as_array)
     {
         let items: Vec<ElsewhereItem> = rows
             .iter()
@@ -159,7 +160,7 @@ fn elsewhere(project: &Project) -> Vec<ElsewhereGroup> {
             });
         }
     }
-    if let Some(Value::Object(profile)) = read("feel/profile.json") {
+    if let Value::Object(profile) = read(ContentKind::FeelProfile, "") {
         let words: [(&str, &str, &str); 4] = [
             (
                 "juice",
@@ -195,7 +196,7 @@ fn elsewhere(project: &Project) -> Vec<ElsewhereGroup> {
             });
         }
     }
-    if let Some(Value::Object(buses)) = read("audio/buses.json") {
+    if let Value::Object(buses) = read(ContentKind::AudioBuses, "") {
         let items: Vec<ElsewhereItem> = buses
             .iter()
             .filter(|(k, _)| !k.starts_with('$'))
@@ -328,21 +329,10 @@ impl Daemon {
                 let path = site.split(':').next().unwrap_or(site);
                 code.push(path.to_owned());
             }
-            if let Some(file) = &params.file
-                && let Some(c) = daichi_project::content::classify_file(file)
-            {
-                let kind = match c.kind {
-                    daichi_project::ContentKind::Actor => "actor",
-                    daichi_project::ContentKind::Scene => "scene",
-                    daichi_project::ContentKind::Layout => "ui",
-                    daichi_project::ContentKind::Component => "component",
-                    _ => "",
-                };
-                if let (false, Some(id)) = (kind.is_empty(), c.id) {
-                    for usage in index.uses(&format!("{kind}:{id}"))? {
-                        if usage.source == daichi_index::RefSource::Code {
-                            code.push(usage.path);
-                        }
+            if let Some(item) = &params.item {
+                for usage in index.uses(item)? {
+                    if usage.source == daichi_index::RefSource::Code {
+                        code.push(usage.path);
                     }
                 }
             }

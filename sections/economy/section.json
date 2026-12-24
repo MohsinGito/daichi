@@ -7,7 +7,7 @@
   "shows": "Game tab → Economy, Progression",
   "icon": "gem",
   "group": "game",
-  "owns": [".daichi/content/economy/**", ".daichi/reference/*/mapping.json"],
+  "owns": ["**/economy/**", ".daichi/reference/*/mapping.json"],
   "direction": ["pitch", "done"],
   "jobs": {
     "balance": {

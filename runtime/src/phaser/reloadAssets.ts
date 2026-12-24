@@ -15,7 +15,7 @@ import type { DaichiGame } from "./plugin";
 
 export interface AssetFile {
   kind: "image" | "audio" | "model";
-  /** Relative to that asset folder, as content refers to it (`ui/gem.png`). */
+  /** From the folder the game is served from, as content names it (`assets/ui/gem.png`). */
   path: string;
 }
 

@@ -198,7 +198,7 @@ purpose (then the new answers are written, and the report says which changed). T
 | | Phase | Size | Needs |
 |---|---|---|---|
 | 0 | The safety net and this plan | done | |
-| **1** | [A plain game can do everything](#phase-1-a-plain-game-can-do-everything) | M | 0 |
+| 1 | [A plain game can do everything](#phase-1-a-plain-game-can-do-everything) | done | 0 |
 | **2** | [The old way leaves](#phase-2-the-old-way-leaves) | L | 1 |
 | **3** | [The folders](#phase-3-the-folders) | L | 2 |
 | **4** | [Rust knows no engine](#phase-4-rust-knows-no-engine) | L | 3 |
@@ -234,19 +234,55 @@ plugin (`runtime/src/vite/link.test.ts`) and the ways an object is made in code 
 
 ### Phase 1. A plain game can do everything
 
-Five finished features work only in games on `@daichi/runtime`. They must work in plain games before that way can go, or they are lost.
+Done. Finished features worked only in games on `@daichi/runtime`; nothing a user or an agent can do needs that way any more. What a game changes by hand is in
+[moving-a-game.md](moving-a-game.md).
 
-- **Builds** `daichi content add <part>` for what isn't engine code: `economy`, `catalog`, `retention` (marks, playtest, split tests), `sound` (events and buses). The parts
-  exist (`core/economy.ts`, `catalog.ts`, `retention.ts`, `playtest.ts`, `audio.ts`); what is new is that they are copied like the loader and listed in `content-loader.json`.
-- **Builds** `characters` for a plain Three.js game, from `three/rig.ts`.
-- **Repairs** what plain games miss (section 6): Scene view of a scene, actor or screen alone shows no pictures and can't edit the game's own scene file; characters placed in a scene draw nothing;
-  the link doesn't notice `.scene.json`, `kit/*` and slices; "Keep my value" fails for the game's own files; pictures of content miss scene files; two paths that point into the old
-  folder; importers write references where nobody reads them.
-- **Where the first two come from:** `phaser/world.ts` (600, 665) and `phaser/devlink.ts` (245) call every scene `scenes/<id>.scene.json`, the old folder's name for it, and not by the file it is in. And
-  `apps/web/src/stage/main.ts` puts `assets.images` (the folder new pictures go to) in front of a picture's path, which already starts at the folder the game is served from. An image path in a
-  content file must mean one thing everywhere: from the folder the game is served from.
-- **Files** `crates/engine/src/{loader,stage}.rs`, `runtime/src/loader.*.ts`, `phaser/world.ts`, `three/world.ts`, `link/shared.ts`, `vite/link.ts`, `daemon/{hand,edits,link}.rs`,
-  `checks/game.rs`, `crates/intake`, `apps/web/src/areas/play/{link,refs}.ts`, `apps/web/src/areas/news`, the texts of economy, retention, audio.
+**What only worked the old way, and what becomes of it** (checked against the code, so longer than the five the first plan had):
+
+| Feature | In a plain game |
+|---|---|
+| Economy and curves, catalog | the game's own files, played by a part it owns: `daichi content add economy`, `catalog` |
+| Retention marks, split tests, playtest builds, replays of players who left | the part `retention`. What Daichi knows about the players (steps, levels, player types, sets) is Daichi's: `.daichi/retention/` |
+| Sound events and buses | the part `sound`, one player on Web Audio for every engine |
+| 2D characters in Three.js, and characters placed in content files | the part `characters`, for both engines. Once the game imports it, content that names a character loads and plays it by itself |
+| The knobs for the whole game's feel (`feel/profile.json`) | the game's own file; its loader reads it |
+| Bot runs (`retention.driver` in game code) | a level's Scenario says what a bot can do there (`export const bot`), so game code has no driver |
+| A move's `moment` and `sound` beats | the game's loader plays them, in dev and in the release (until now only Daichi's link heard them) |
+| The check for actors that nest in a loop, sizes of characters in the build report, billing in Android builds, "what's in the game" for a reskin | they look at the game's own files |
+| `ops/<id>.json` with a schema as a form | not carried: a `<id>.tuning.json` is that form, with names, ranges and presets |
+| `ui/flows.json` | not carried: nothing shows or reads it but the search |
+| `assets.json` (other names for files) | not carried: a file's path is its name |
+| Sprite-sheet and 3D characters as `<id>.character.json` | not carried: the game loads its own sheet or model, as Daichi already says |
+| `daichi.boot.ts` | not carried: the kit names its font files, and that is what it was for |
+| A release without the pictures that are in a sprite sheet (`dropPacked` in the old Vite plugin) | not carried: the game builds itself, and its whole `public/` ships. Content still draws a picture from a sheet the game loaded |
+
+**The game's own files**, by name in any folder of its source, like `kit/`: `economy/{currencies,sources,sinks,unlocks,tuning}.json`, `economy/<table>.csv`,
+`economy/curves/<id>.csv`, `catalog/monetization.json`, `audio/{events,buses}.json`, `feel/profile.json`, `split-tests.json`. Never in `docs/`: the tables there are the plan's. The first
+one goes beside the game's content loader (`src/<folder>/`, `client/src/<folder>/`). The daemon
+says where a file is or goes; the app no longer puts `config.content` in front of a name for them.
+
+**An image path in a content file means one thing: from the folder the game is served from** (`public/`). `assets.images` in `project.json` is only where new pictures go.
+So the stage, the link, the kit's pictures and a picture that changed while the game runs stop putting it in front. `content_files::served` says which folder that is (`client/public/` for a game whose page is in `client/`).
+
+- **Builds, the player** (`runtime/src/`): the entries `economy.ts`, `catalog.ts`, `retention.ts`, `sound.ts`, `characters.three.ts`; `core/dev.ts` (files that stay current while the game
+  runs, one warning, how a thing tells the page it is there) and `core/parts.ts` (the link's side of it, never copied). `core/retention.ts` keeps the marks only; recording a player (hidden
+  tabs, errors, replays, sending) is `core/playtest.ts`, in a release only when the build is a playtest (`VITE_PLAYTEST_URL`; a build target's `collect` sets it). A loader is told who plays a
+  sound (Phaser `content.sounds(fn)`, Three.js `attach({ sound })`), gets `preset(config, name)`, and hears `content:play`, so a moment tried in Daichi is played by the game's own loader with
+  the game's own sound.
+- **Builds, Rust**: `PARTS` in `loader.rs`, `daichi content add <part>` (a game has the parts whose file is in its `content-loader.json`); the new names in `classify_owned`;
+  `content_files::{place, places, served}` and `content.places`, which say where a file is or goes and where pictures are named from.
+- **Deletes**: typed ids of the economy (`idsDeclaration`, `DaichiIds`; the rest of `runtime/typed` goes in phase 2), retention and playtest in `DaichiRuntime` and `vite/index.ts`, `retention/` and `feel/reference.json` in the content folder
+  (the last is `.daichi/reference/<source>/feel.json` now), `assets` in the link's page info and in `StageContent`.
+- **Repairs** what section 6 had for this phase. The causes: a scene is called `scenes/<id>.scene.json` (`phaser/world.ts`, `three/world.ts`, `phaser/devlink.ts`, `play/link.ts`) instead of the file it is in; two lists of
+  content file names in the link that forgot kinds (`link/shared.ts`, `vite/link.ts`) where the player already knows them (`classify`); a path built with `config.content` in front of a name that has one
+  (`checks/game.rs`, `daemon/hand.rs`, `news`); undo forgets that an edit wasn't saved (`edits.rs`).
+- **Importers**: a mapping's `file` is a path in the game (`src/economy/sources.json`), feel files go where the game's others are.
+- **Demos**: Prairie Panic takes `economy` (what the shop costs and what critters drop are its numbers), and gets its hero, critters and queen from its content files. Glimmer Lagoon takes `sound`
+  (its game code has a small sound player of its own, which goes).
+- **How it is proved**: `tests/engines` drags the ground and the hero of Prairie Panic's `arena`, opens a character placed in a Three.js actor, plays a moment and hears its sound, and in copies of two
+  games without any of them (`tests/engines/parts.ts`) adds the parts by the command, clicks "Add a currency" and "Create the catalog", adds a step by hand, reads the marks back in Retention,
+  drags a price and the strength of every moment in the running game, measures how loud a sound comes out, and builds the game for players and as a playtest. A picture drawn again shows in the running game. The button that asks an agent to mark steps isn't clicked: it starts a real one. Rust tests for the names,
+  the parts and the places; TypeScript tests for the parts.
 - **Done when** both demo games use one part each, the UI's "Add a currency", "Create the catalog" and "Mark steps" work in a plain game, Prairie Panic's arena can be seen and edited in
   Scene view, and it no longer needs its own workaround for characters (`arena.ts`).
 
@@ -405,7 +441,7 @@ Recorded in the baseline as it is, or read in the code (r). Not repaired in phas
 
 | What | Phase |
 |---|---|
-| A game in a subfolder: its Scenarios and Actions can't be opened, though the list shows them; Scene view says "Loading view…" for ever | 4 |
+| A game in a subfolder: its Scenarios and Actions can't be opened, though the list shows them; Scene view says "Loading view…" for ever. `daichi content add` looks for the engine in the project's own `package.json` and gives up, and the page names content files from its own folder (`/src/…`) where Daichi names them from the project's (`/client/src/…`), so an edit doesn't reach the running game (r) | 4 |
 | Actions run without inputs don't get their defaults ("Score: NaN") | 5 |
 | A picture while a Phaser game is paused: "couldn't read the canvas" | 5 |
 | Slow motion doesn't reach a Phaser game's `update(time, delta)` or physics (r), and does nothing in a Three.js game with its own loop | 5 |
@@ -423,18 +459,11 @@ Recorded in the baseline as it is, or read in the code (r). Not repaired in phas
 | Buttons and texts for things nobody built: "Turn on Pick" (r) | 6 |
 | `"engine": "godot"` makes a project unopenable and empties the list of recent games | 4 |
 | An unknown engine gets the Phaser link | 4 |
-| **Scene view shows no pictures** of a plain game's scene, actor or screen opened alone: it looks for `public/assets/assets/…` | 1 |
-| **A plain game's scene file can't be edited** in Scene view: "This node isn't in its file any more"; drags and dropped actors are refused | 1 |
-| Characters placed in a scene draw nothing in plain games; a plain Three.js game has no character player (r) | 1 |
-| A moment's sound layer in a plain game: "no sound event … in audio/events.json" | 1 |
-| The link misses changes in `.scene.json`, `kit/*` and slices (r) | 1 |
-| An edit that was undone and redone isn't "unsaved" any more, so Reset leaves it in (`edits.rs`, `step`) | 1 |
+| A click in Scene view takes the smallest box under the pointer, not what is seen there: the dirt of Prairie Panic's arena gives the sky behind it (`phaser/pick.ts`, `pickAll`) | 6 |
 | A plain game's build names `.daichi/content/` in one of the loader's warnings | 2 |
-| Screens as HTML ignore a colour from a binding, and a text style's `weight` and `letterSpacing` (r) | 1 |
 | Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor how a plain game shows a live value (`__daichi.watch`) | 9 |
 | `daichi check` says a sound layer of a moment is "never defined" in every engine but Phaser; "no code loads this" for sounds and pictures likewise | 4 |
 | The first argument of `add.arc` after the radius is taken for a colour; any `super("X")` counts as a scene; `make.image({ key })` isn't recorded (r) | 4 |
-| `anim-tool.js` is older than its source | 3 |
 | Checks and Actions of a game get Daichi's key in `DAICHI_TOKEN` (r) | 4 |
 | `daichi run restart` right after `project.json` changed runs the old command | 4 |
 | Scene view doesn't mute a plain game's own sound (r) | 5 |

@@ -174,6 +174,8 @@ pub struct ProjectSummary {
     /// The game depends on `@daichi/runtime` (made before doc 29): its content is in the content
     /// folder. Other games keep their own files (doc 30).
     pub runtime: bool,
+    /// The folder the game is served from (`public/`): content files name pictures from it.
+    pub served: String,
 }
 
 /// Topic `projects`.

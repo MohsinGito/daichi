@@ -92,7 +92,7 @@ pub fn analyze(file: &ContentFile, text: &str) -> FileFacts {
         | ContentKind::SpriteSheets
         | ContentKind::FeelProfile
         | ContentKind::Curve
-        | ContentKind::FeelReference
+        | ContentKind::SplitTests
         | ContentKind::KitSizes
         | ContentKind::Rig => {}
     }
@@ -223,9 +223,8 @@ impl Cx<'_> {
         {
             self.actor_ref(from, actor);
         }
-        if let Some(image) = str_of("image") {
-            self.reference("asset", image, Some(from));
-        }
+        self.asset_ref(from, node.get("image"));
+        self.asset_ref(from, node.get("model"));
         if let Some(character) = str_of("character") {
             self.reference("character", character, Some(from));
         }
@@ -266,6 +265,14 @@ impl Cx<'_> {
             .flatten()
         {
             if layer.get("type").and_then(Value::as_str) != Some("sound") {
+                self.asset_ref(&from, layer.get("image"));
+                for frame in ["image", "frames"]
+                    .iter()
+                    .filter_map(|k| layer.get(*k).and_then(Value::as_array))
+                    .flatten()
+                {
+                    self.asset_ref(&from, Some(frame));
+                }
                 continue;
             }
             let sound = ["sound", "event", "id"]
@@ -521,7 +528,7 @@ impl Cx<'_> {
         }
     }
 
-    /// `retention/<list>.json` (doc 22): steps and levels define ids (a step names its level);
+    /// `.daichi/retention/<list>.json`: steps and levels define ids (a step names its level);
     /// sets name player types.
     fn retention(&mut self, file: &str, json: &Value) {
         let rows = json
@@ -650,12 +657,10 @@ mod tests {
         assert_eq!(kinds, ["color", "slice"]);
     }
 
-    use daichi_project::classify_content;
-
     use super::*;
 
     fn run(path: &str, text: &str) -> FileFacts {
-        analyze(&classify_content(path).unwrap(), text)
+        analyze_owned(&daichi_project::classify_owned(path).unwrap(), text)
     }
 
     #[test]
@@ -717,8 +722,8 @@ mod tests {
             r#"{ "tuning": [ { "id": "enemy.hp", "value": 100, "group": "Combat" } ] }"#,
         );
         assert_eq!(tuning.items[0].kind, "tune");
-        let skus = run("economy/skus.json", r#"{ "skus": [ { "id": "a" } ] }"#);
-        assert!(matches!(skus.items.as_slice(), []));
+        let skus = run("economy/skus.csv", "id,gold\na,100\n");
+        assert_eq!(skus.items, [] as [ItemFact; 0]);
 
         let curve = run("economy/curves/player-xp.csv", "level,xp\n1,100\n2,180\n");
         assert_eq!(

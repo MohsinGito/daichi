@@ -261,8 +261,10 @@ sources, never the baked file. To ship the pictures smaller (load size, or a pag
 the character's `character.json` (e.g. `0.5` of painted size) and bake; every later save keeps it. The player comes with the content loader (`daichi content add`, or `daichi content update` for
 an older copy): `import { characters } from "<loader>/characters"`, `await characters.load(["<id>"])`, then
 `characters.add(scene, "<id>", x, y)` gives a container with `play(name, { loop, mix })`, `queue(name)`, `wear(outfits)` (several at once: a hat from one, a coat from another; a later one covers an earlier one);
-`signal` beats arrive on the scene as `daichi:signal` (with the beat's `data`). It needs Phaser 4. A game on `@daichi/runtime` gets the file in
-`.daichi/content/characters/` instead, and actors play it with `{ "type": "sprite", "character": "<id>", "clip": "idle" }`.
+`signal` beats arrive on the scene as `daichi:signal` (with the beat's `data`). It needs Phaser 4.
+In a Three.js game `characters.make("<id>")` gives an `Object3D` instead (`scene.add` it, `update(dt)` each frame), and
+the beats fire on it. A character placed in a content file (`{ "type": "sprite", "character": "<id>", "clip": "idle" }`, a `mesh` node in 3D)
+loads and plays by itself; `characters.of(<what the code got>)` is that character.
 `daichi check` reports two characters with the same name and a character the game can't play.
 
 ## Verify a large rig

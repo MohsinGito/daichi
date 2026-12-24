@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
+import { useContentPlaces } from "@/data/files";
 import { useConfigs, useContent, useKit, useProjectId } from "@/data/project";
 import type { Scenario } from "@/generated/Scenario";
 import type { ScenarioEvent } from "@/generated/ScenarioEvent";
@@ -42,7 +43,7 @@ import { ScrubField } from "../configs/KnobList";
 import { KnobScenarios } from "../configs/KnobScenarios";
 import { formatValue, fullPath, sameValue } from "../configs/model";
 import { SESSION, useTuning } from "../configs/store";
-import { KnobsPanel, newProfile, PROFILE_FILE } from "../feel/Knobs";
+import { KnobsPanel, newProfile } from "../feel/Knobs";
 import { LayerPanel, type Patch } from "../feel/LayerPanel";
 import { LAYER_TONE } from "../feel/model";
 import {
@@ -808,6 +809,7 @@ function EffectPanel({
   const fileOf = useFileOf();
   const file = fileOf("moment", moment);
   const toPath = useProjectPath();
+  const profile = useContentPlaces()?.feelProfile;
   const feel = useContentFile(file);
   const kit = useKit() as JsonObject | undefined;
   const content = useContent();
@@ -870,13 +872,13 @@ function EffectPanel({
       </div>
       <InspectorSection
         title={
-          <span {...dragRef(`file:${toPath(PROFILE_FILE)}`, "Whole game feel")}>Whole game</span>
+          <span {...(profile ? dragRef(`file:${profile.slice(1)}`, "Whole game feel") : {})}>
+            Whole game
+          </span>
         }
         meta="every moment"
       >
-        <div className="px-2.5 pb-3">
-          <WholeGameKnobs />
-        </div>
+        <div className="px-2.5 pb-3">{profile ? <WholeGameKnobs file={profile} /> : null}</div>
       </InspectorSection>
     </>
   );
@@ -896,15 +898,15 @@ function createFile(project: string, file: string, value: JsonObject, label: str
  * The global feel knobs (doc 08) every moment scales by: juice, shake, freeze, number style, in
  * `feel/profile.json` (made on the first change).
  */
-function WholeGameKnobs() {
+function WholeGameKnobs({ file }: { file: string }) {
   const project = useProjectId();
-  const profile = useContentFile(PROFILE_FILE);
+  const profile = useContentFile(file);
   const save = async (key: keyof FeelKnobs | null, value: unknown, group?: string) => {
     if (!project) return;
     const knobs = readKnobs(profile as never);
     if (profile === undefined) {
       const next = key ? { ...knobs, [key]: value } : readKnobs(undefined);
-      await createFile(project, PROFILE_FILE, newProfile(next) as JsonObject, "Feel knobs");
+      await createFile(project, file, newProfile(next) as JsonObject, "Feel knobs");
       return;
     }
     const ops: PatchOp[] = key
@@ -914,16 +916,11 @@ function WholeGameKnobs() {
           path: `/${k}`,
           value: (k === "number" ? "pop" : 1) as never,
         }));
-    await patchContent(
-      project,
-      PROFILE_FILE,
-      ops,
-      key ? `Set ${key}` : "Reset feel knobs",
-      group,
-      true,
-    );
+    await patchContent(project, file, ops, key ? `Set ${key}` : "Reset feel knobs", group, true);
   };
-  return <KnobsPanel profile={profile} exists={profile !== undefined} save={save} />;
+  return (
+    <KnobsPanel file={file.slice(1)} profile={profile} exists={profile !== undefined} save={save} />
+  );
 }
 
 /**

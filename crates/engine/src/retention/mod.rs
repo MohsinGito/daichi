@@ -1,5 +1,5 @@
-//! Retention (doc 22): the game's steps, levels, player types and sets
-//! (`.daichi/content/retention/`), and the plays the running game reports over the live link
+//! Retention: the game's steps, levels, player types and sets
+//! (`.daichi/retention/`), and the plays the running game reports over the live link
 //! (`.daichi/local/retention/plays/<player>.jsonl`, one event per line). Plays are folded into one
 //! [`PlayerTrace`] per player here; the funnel, the stats and the fast model are the runtime's
 //! (`runtime/src/retention/`), so the tab, the CLI and the session checks compute the same thing.
@@ -15,6 +15,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use daichi_project::content::RETENTION_DIR;
 use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -90,7 +91,7 @@ pub struct PlayerTrace {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct RetentionState {
-    /// Whether `.daichi/content/retention/` exists.
+    /// Whether `.daichi/retention/` exists.
     pub present: bool,
     pub files: RetentionFiles,
     /// Dev plays from the live link and real players from the adapter, one trace per player.
@@ -104,7 +105,7 @@ pub struct RetentionState {
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub calibrated: Option<real::CalibrationInfo>,
-    /// `ops/split-tests.json` rows.
+    /// The rows of the game's `split-tests.json`.
     #[ts(type = "Array<Record<string, unknown>>")]
     pub tests: Vec<Value>,
     /// Config ids with their presets (what a split test can compare).
@@ -122,17 +123,39 @@ pub struct RetentionState {
     pub mark: Option<crate::design::MarkReport>,
 }
 
-fn list(project: &Project, rel: &str, key: &str) -> Vec<Value> {
-    fsutil::read_json::<Value>(&project.content_dir().join(rel))
+/// Whether the project has a retention folder.
+#[must_use]
+pub fn present(project: &Project) -> bool {
+    project.root().join(RETENTION_DIR).is_dir()
+}
+
+fn list(project: &Project, name: &str) -> Vec<Value> {
+    let path = project.root().join(RETENTION_DIR);
+    fsutil::read_json::<Value>(&path.join(format!("{name}.json")))
         .ok()
-        .and_then(|v| v.get(key).and_then(Value::as_array).cloned())
+        .and_then(|v| v.get(name).and_then(Value::as_array).cloned())
         .unwrap_or_default()
+}
+
+/// The retention files by the name edits use for them (`/.daichi/retention/steps.json`).
+#[must_use]
+pub fn edit_names(project: &Project) -> Vec<String> {
+    let players = std::fs::read_dir(project.root().join(RETENTION_DIR).join("players"));
+    ["steps.json", "levels.json", "sets.json"]
+        .map(str::to_owned)
+        .into_iter()
+        .chain(players.into_iter().flatten().flatten().filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            Some(format!("players/{name}"))
+        }))
+        .map(|file| format!("/{RETENTION_DIR}/{file}"))
+        .collect()
 }
 
 /// Reads the retention files (missing or broken ones are empty; the schema check reports them).
 #[must_use]
 pub fn load_files(project: &Project) -> RetentionFiles {
-    let dir = project.content_dir().join("retention/players");
+    let dir = project.root().join(RETENTION_DIR).join("players");
     let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)
         .map(|rd| rd.flatten().map(|e| e.path()).collect())
         .unwrap_or_default();
@@ -152,9 +175,9 @@ pub fn load_files(project: &Project) -> RetentionFiles {
         })
         .collect();
     RetentionFiles {
-        steps: list(project, "retention/steps.json", "steps"),
-        levels: list(project, "retention/levels.json", "levels"),
-        sets: list(project, "retention/sets.json", "sets"),
+        steps: list(project, "steps"),
+        levels: list(project, "levels"),
+        sets: list(project, "sets"),
         players,
     }
 }
@@ -341,7 +364,7 @@ pub fn state(project: &Project) -> RetentionState {
     let files = load_files(project);
     let traces = traces(project);
     RetentionState {
-        present: project.content_dir().join("retention").is_dir(),
+        present: present(project),
         calibrated: real::calibration(project, &files),
         files,
         mark: crate::design::mark::project_report(project, &traces),
@@ -564,9 +587,9 @@ impl DriveJob {
 pub fn player_lines(project: &Project) -> Vec<String> {
     let files = load_files(project);
     if files.players.is_empty() {
-        return vec![
-            "No player types yet: add .daichi/content/retention/players/<id>.json".to_owned(),
-        ];
+        return vec![format!(
+            "No player types yet: add {RETENTION_DIR}/players/<id>.json"
+        )];
     }
     files
         .players
@@ -597,15 +620,12 @@ pub fn player_lines(project: &Project) -> Vec<String> {
 /// inputs (a what-if never reaches an agent). Errors stay quiet: this is information, not a check.
 #[must_use]
 pub fn done_lines(project: &Project, touched: &[String]) -> Option<Vec<String>> {
-    if !project.content_dir().join("retention").is_dir() {
+    if !present(project) {
         return None;
     }
-    let content = format!("{}/", project.config.content);
-    let retention = format!("{content}retention/");
     let relevant = touched.iter().any(|t| {
-        t.starts_with(&retention)
-            || (!t.starts_with(&content)
-                && !t.starts_with(".daichi/")
+        t.starts_with(&format!("{RETENTION_DIR}/"))
+            || (!t.starts_with(".daichi/")
                 && [".ts", ".tsx", ".js", ".jsx", ".mjs"]
                     .iter()
                     .any(|e| t.ends_with(e)))

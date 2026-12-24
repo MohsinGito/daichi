@@ -7,7 +7,7 @@
   "shows": "Configs tab",
   "icon": "sliders",
   "group": "play",
-  "owns": ["**/*.tuning.json", ".daichi/content/config/**"],
+  "owns": ["**/*.tuning.json"],
   "direction": ["feel", "done"],
   "jobs": {
     "tune": {

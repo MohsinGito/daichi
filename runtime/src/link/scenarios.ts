@@ -37,11 +37,23 @@
  * };
  * ```
  *
+ * A level's Scenario (its id is the level's) can say what a bot does there, so Daichi's player
+ * types can play it (`bot.ts`):
+ *
+ * ```ts
+ * export const bot = {
+ *   actions: () => [{ id: "left" }, { id: "jump", best: nearPit() }],
+ *   act: (id) => press(id),
+ *   state: () => ({ done: won(), failed: dead(), x: hero().x }),
+ * };
+ * ```
+ *
  * In a Three.js game `run` gets `{ renderer, scene, camera, game }`: what the game draws with,
  * and `game` is whatever its code put on `window.game` for dev (`undefined` when it didn't).
  */
 import type { Probes } from "../core/config";
 import { TRACE_TAIL_MS, trace } from "../core/trace";
+import type { LevelBot } from "./bot";
 import { type ScenarioKit, Superseded } from "./kit";
 
 /** What the user fills in: `number`, `text`, `toggle` or `choice` (with `options`). */
@@ -80,6 +92,8 @@ export interface ScenarioModule {
   chapters?: Record<string, ScenarioChapter>;
   /** Buttons the user fires while it runs, by key: each is the action `<id>:<key>`. */
   events?: Record<string, ScenarioEvent>;
+  /** What a bot can do here, for a Scenario that is one of the game's levels. */
+  bot?: LevelBot;
 }
 
 /** Each input's `default`, then what the user set. */

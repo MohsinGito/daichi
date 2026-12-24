@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/config.json",
   "title": "Daichi config",
-  "description": "daichi/config/<id>.json (doc 18): the values one system of the game is tuned by, read by id with `config.use(id)` / `config.get('id.path')`. `values` is free-shaped; `knobs` is optional editor metadata keyed by path (`jump.height`, `waves[*].count`); `presets` are named partial overrides. Production builds bundle `values` and `presets` only.",
+  "description": "<id>.tuning.json: the values one system of the game is tuned by, read by id with `content.config(id)`. `values` is free-shaped; `knobs` is optional editor metadata keyed by path (`jump.height`, `waves[*].count`); `presets` are named partial overrides. Production builds bundle `values` and `presets` only.",
   "type": "object",
   "required": ["values"],
   "properties": {
@@ -10,7 +10,7 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]*$",
-      "description": "Equal to the file name. No dots: `config.get('player.jump.height')` reads `player`."
+      "description": "Equal to the file name. No dots: `player.jump.height` is a knob of `player`."
     },
     "version": {
       "type": "integer",

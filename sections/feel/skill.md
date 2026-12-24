@@ -8,8 +8,11 @@ description: Load when adding or tuning the feedback (shake, flash, squash, part
 An effect with a look is a content file in the game's own source, `<id>.feel.json`, played with
 `content.feel(...)`. Load `daichi-content` first: it says where the files go and how code plays them. Plain code
 works too (a camera shake, a tween, an emitter), with its numbers as literals the user can tune. A moment's
-effect and its sound sit together (same function), so Daichi links them. (A game on `@daichi/runtime` keeps the
-same format under `.daichi/content/feel` and plays it with `moment()`.)
+sound is a layer of its effect (`"type": "sound", "sound": "crit"`: a sound the game loaded, or an event of the
+`daichi-audio` skill), or a line of code beside it.
+
+`feel/profile.json` in the game's source holds the knobs for all effects at once: `juice` (every strength), `shake`,
+`hitstop` (each multiplies what the files say) and `number` (the style of numbers). Play › Scenarios has them as sliders.
 
 ## Layers
 

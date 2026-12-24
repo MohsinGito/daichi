@@ -18,6 +18,7 @@ import { Chrome } from "./chrome.ts";
 import { Server } from "./daichi.ts";
 import { edits } from "./edit.ts";
 import { Game, type GameTest, PHONE } from "./game.ts";
+import { parts } from "./parts.ts";
 import { differ, pictures } from "./pictures.ts";
 import * as play from "./play.ts";
 
@@ -75,6 +76,7 @@ async function ask(server: Server, chrome: Chrome, test: GameTest, out: string):
     await note("scene view", () => edits(game, app));
     await note("pictures", () => pictures(game, app, join(out, "pictures")));
     await note("changes", () => play.changes(game));
+    if (test.parts) await note("parts", () => parts(game, app, server, join(out, "pictures")));
     await app.page.close();
   } finally {
     await game.stop();

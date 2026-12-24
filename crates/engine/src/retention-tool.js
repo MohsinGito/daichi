@@ -365,7 +365,7 @@ function botLevels(input) {
 			timeouts: 0,
 			minutes: null,
 			reached: 0,
-			driver: 0,
+			playable: 0,
 			scenario: false,
 			pass: share(0, 0),
 			byType: []
@@ -383,7 +383,7 @@ function botLevels(input) {
 			lv.deadEnds += l.deadEnds;
 			lv.timeouts += l.timeouts;
 			if (l.reached) lv.reached++;
-			if (l.driver) lv.driver++;
+			if (l.playable) lv.playable++;
 			if (l.scenario) lv.scenario = true;
 			ms += l.attemptMs;
 			timed += l.timed;
@@ -403,7 +403,7 @@ function botLevels(input) {
 			...t
 		}));
 		if (lv.reached === 0) lv.notMeasured = "not reached (add a scenario with the level's id)";
-		else if (lv.driver === 0) lv.notMeasured = "no driver";
+		else if (lv.playable === 0) lv.notMeasured = "its Scenario has no `bot`";
 		else if (lv.passes + lv.fails + lv.deadEnds === 0) lv.notMeasured = "never ended";
 		return [lv];
 	});

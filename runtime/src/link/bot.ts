@@ -1,32 +1,51 @@
 /**
- * Bot runs (doc 22): a scripted bot plays the real game in Daichi's headless runner, as one player
- * type (its `mistakes` and `reactionMs`), through the game's scenarios and drivers. It only measures:
- * attempts and passes per level, minutes per attempt, dead ends (nothing it does changes the
- * driver's state for a while), attempts that never end, time to each step and to the first reward,
- * errors. A level with no driver is reported as such, never guessed.
+ * Bot runs: a scripted bot plays the real game in Daichi's headless runner, as one player type (its
+ * `mistakes` and `reactionMs`). A level it can play has a Scenario with the level's id that puts the
+ * game there and exports `bot`: what can be done, and when it's over. It only measures: attempts
+ * and passes per level, minutes per attempt, dead ends (nothing it does changes the bot's state for
+ * a while), attempts that never end, time to each step and to the first reward, errors.
  *
- * Loaded only in dev with `?daichi=game&daichiBot=1`; the runner calls `__daichiBot.start(plan)` and
+ * On a page opened with `?daichi=game&daichiBot=1`; the runner calls `__daichiBot.start(plan)` and
  * polls `__daichiBot.result()`. Not an LLM: bots are numbers, like player types.
  */
+import type { Probes } from "../core/config";
+import { onPart } from "../core/parts";
+import type { RetentionEvent } from "../core/retention";
 import { rng } from "../retention/stats";
-import type { Driver, DriverAction, RetentionEvent } from "./retention";
-import type { DaichiRuntime } from "./runtime";
+import { type ScenarioFiles, scenarioId } from "./scenarios";
+
+/** An action a bot can take in a level; `best` is the hint it follows when not making a mistake. */
+export interface BotAction {
+  id: string;
+  best?: number | boolean;
+}
+
+/**
+ * What a bot can do in one level (a Scenario file's `bot`). `state()` says when it's over; any
+ * other fields it returns (a position, a score) let bots notice a dead end: nothing they do changes
+ * them for a while.
+ */
+export interface LevelBot {
+  actions: () => BotAction[];
+  act: (id: string) => void;
+  state: () => { done?: boolean; failed?: boolean; [key: string]: unknown };
+}
 
 export interface BotPlan {
   /** Level ids in play order. */
   levels: string[];
-  /** Chance an action is a random one instead of the driver's `best`. */
+  /** Chance an action is a random one instead of the `best`. */
   mistakes: number;
   /** Time between actions, ms (jittered ±20%). */
   reactionMs: number;
   seed: number;
-  /** Attempts per level (a pass without a scenario moves on with the game). */
+  /** Attempts per level. */
   attempts: number;
-  /** Nothing in the driver's state changed for this long: a dead end. */
+  /** Nothing in the bot's state changed for this long: a dead end. */
   deadEndMs: number;
   /** An attempt longer than this never ended. */
   attemptMs: number;
-  /** How long to wait for a level to start or its driver to appear. */
+  /** How long to wait for a level to start. */
   waitMs: number;
 }
 
@@ -50,11 +69,11 @@ export interface BotLevelResult {
   /** Time of the attempts that passed or failed, ms. */
   attemptMs: number;
   timed: number;
-  /** The bot got the level running (a scenario or the game's own flow). */
+  /** The level started. */
   reached: boolean;
-  /** The level registered a driver. */
-  driver: boolean;
-  /** The game has a scenario with the level's id. */
+  /** The level's Scenario says what a bot can do (`bot`). */
+  playable: boolean;
+  /** The game has a Scenario with the level's id. */
   scenario: boolean;
 }
 
@@ -70,9 +89,11 @@ export interface BotResult {
 
 /** What the bot needs from the page (a fake in tests). */
 export interface BotHost {
-  driverFor(level: string): Driver | undefined;
+  /** What a bot can do in a level, once its Scenario file has loaded. */
+  bot(level: string): LevelBot | undefined;
   hasScenario(id: string): boolean;
-  scenario(id: string): boolean;
+  /** Puts the game in the level; settles once it is there, false when that failed. */
+  scenario(id: string): Promise<boolean>;
   onEvents(fn: (events: RetentionEvent[]) => void): () => void;
   onReward(fn: () => void): () => void;
   onError(fn: (message: string) => void): () => void;
@@ -82,14 +103,14 @@ export interface BotHost {
 
 /** The action to take: the best hint unless this one is a mistake. */
 export function pickAction(
-  actions: DriverAction[],
+  actions: BotAction[],
   mistakes: number,
   r: () => number,
-): DriverAction | undefined {
+): BotAction | undefined {
   if (actions.length === 0) return undefined;
-  const random = () => actions[Math.floor(r() * actions.length)] as DriverAction;
+  const random = () => actions[Math.floor(r() * actions.length)] as BotAction;
   if (r() < mistakes) return random();
-  const score = (a: DriverAction) =>
+  const score = (a: BotAction) =>
     typeof a.best === "number" ? a.best : a.best === true ? 1 : a.best === false ? 0 : null;
   const scored = actions.filter((a) => score(a) !== null);
   if (scored.length === 0) return random();
@@ -98,7 +119,7 @@ export function pickAction(
   return best[Math.floor(r() * best.length)];
 }
 
-/** The driver's state without `done`/`failed`: what changes while the bot gets somewhere. */
+/** The bot's state without `done`/`failed`: what changes while the bot gets somewhere. */
 function progressKey(state: Record<string, unknown>): string | null {
   const { done: _d, failed: _f, ...rest } = state;
   if (Object.keys(rest).length === 0) return null;
@@ -109,7 +130,7 @@ function progressKey(state: Record<string, unknown>): string | null {
   }
 }
 
-function safeState(d: Driver): Record<string, unknown> {
+function safeState(d: LevelBot): Record<string, unknown> {
   try {
     return d.state() ?? {};
   } catch {
@@ -117,8 +138,7 @@ function safeState(d: Driver): Record<string, unknown> {
   }
 }
 
-const fresh = (d: Driver | undefined) => {
-  if (!d) return false;
+const fresh = (d: LevelBot) => {
   const s = safeState(d);
   return !s.done && !s.failed;
 };
@@ -128,21 +148,13 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
   const r = rng(plan.seed);
   const t0 = host.now();
   const result: BotResult = { levels: {}, steps: {}, errors: [], ms: 0 };
-  let current: string | null = null;
   /** Outcome marks since the attempt began, for the level being played. */
   let marks: { id: string; outcome: string }[] = [];
-  let starts = 0;
   const offEvents = host.onEvents((events) => {
     for (const e of events) {
       if (e.type === "step" && e.id && result.steps[e.id] === undefined)
         result.steps[e.id] = host.now() - t0;
-      if (e.type === "level" && e.id && e.outcome) {
-        if (e.outcome === "start") {
-          current = e.id;
-          starts++;
-        }
-        marks.push({ id: e.id, outcome: e.outcome });
-      }
+      if (e.type === "level" && e.id && e.outcome) marks.push({ id: e.id, outcome: e.outcome });
     }
   });
   const offReward = host.onReward(() => {
@@ -163,7 +175,7 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
 
   try {
     for (const level of plan.levels) {
-      const scenario = host.hasScenario(level);
+      const bot = host.bot(level);
       const lr: BotLevelResult = {
         attempts: 0,
         passes: 0,
@@ -173,30 +185,22 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
         attemptMs: 0,
         timed: 0,
         reached: false,
-        driver: false,
-        scenario,
+        playable: bot !== undefined,
+        scenario: host.hasScenario(level),
       };
       result.levels[level] = lr;
-      if (scenario) host.scenario(level);
-      lr.reached = await waitFor(() => current === level || fresh(host.driverFor(level)));
-      if (!lr.reached) continue;
+      if (!bot) continue;
       for (let a = 0; a < plan.attempts; a++) {
-        const startsBefore = starts;
-        const ready = await waitFor(
-          () => fresh(host.driverFor(level)) || (starts > startsBefore && current === level),
-        );
-        const driver = host.driverFor(level);
-        if (!ready || !driver || !fresh(driver)) break;
-        lr.driver = true;
+        if (!(await host.scenario(level)) || !(await waitFor(() => fresh(bot)))) break;
+        lr.reached = true;
         lr.attempts++;
         marks = [];
         const began = host.now();
-        let key = progressKey(safeState(driver));
+        let key = progressKey(safeState(bot));
         let changed = began;
         let outcome: "pass" | "fail" | "dead" | "timeout";
         for (;;) {
-          const live = host.driverFor(level) ?? driver;
-          const s = safeState(live);
+          const s = safeState(bot);
           const marked = marks.filter((m) => m.id === level);
           if (s.done || marked.some((m) => m.outcome === "done")) {
             outcome = "pass";
@@ -219,16 +223,16 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
             outcome = "dead";
             break;
           }
-          let actions: DriverAction[] = [];
+          let actions: BotAction[] = [];
           try {
-            actions = live.actions();
+            actions = bot.actions();
           } catch {
             actions = [];
           }
           const action = pickAction(actions, plan.mistakes, r);
           if (action) {
             try {
-              live.act(action.id);
+              bot.act(action.id);
             } catch (err) {
               if (result.errors.length < 20) result.errors.push(String(err).slice(0, 300));
             }
@@ -245,14 +249,6 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
           lr.attemptMs += took;
           lr.timed++;
         }
-        const more = a + 1 < plan.attempts;
-        if (!more) break;
-        if (scenario) {
-          host.scenario(level);
-          continue;
-        }
-        // Without a scenario the game's own flow decides: a pass moves on, a fail restarts it.
-        if (outcome !== "fail") break;
       }
     }
   } finally {
@@ -265,15 +261,25 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
 }
 
 /** The page's bot, for the headless runner: `__daichiBot.start(plan)`, then poll `result()`. */
-export function installBot(runtime: DaichiRuntime): void {
+export function installBot(probes: Probes, files: ScenarioFiles): void {
   let done: BotResult | { error: string } | null = null;
   let started = false;
+  const bots = new Map<string, LevelBot>();
+  const load = async (levels: string[]) => {
+    for (const [path, file] of Object.entries(files)) {
+      const id = scenarioId(path);
+      if (!id || !levels.includes(id)) continue;
+      const { bot } = await file();
+      if (bot) bots.set(id, bot);
+    }
+  };
   const host: BotHost = {
-    driverFor: (id) => runtime.retention.driverFor(id),
-    hasScenario: (id) => runtime.probes.scenarioList().some((w) => w.id === id),
-    scenario: (id) => runtime.probes.jump(id),
-    onEvents: (fn) => runtime.retention.onEvents((_, events) => fn(events)),
-    onReward: (fn) => runtime.economy.onReward(() => fn()),
+    bot: (level) => bots.get(level),
+    hasScenario: (id) => probes.scenarioList().some((w) => w.id === id),
+    scenario: (id) => probes.run(id),
+    onEvents: (fn) =>
+      onPart("retention", (retention) => retention.onEvents((_, events) => fn(events))),
+    onReward: (fn) => onPart("economy", (economy) => economy.onReward(() => fn())),
     onError: (fn) => {
       const h = (e: ErrorEvent) => fn(e.message);
       window.addEventListener("error", h);
@@ -286,8 +292,8 @@ export function installBot(runtime: DaichiRuntime): void {
     start(plan: Partial<BotPlan> & { levels: string[] }) {
       if (started) return "started";
       started = true;
-      runtime.retention.begin();
-      void runBot(host, { ...BOT_DEFAULTS, seed: 1, ...plan })
+      void load(plan.levels)
+        .then(() => runBot(host, { ...BOT_DEFAULTS, seed: 1, ...plan }))
         .then((r) => {
           done = r;
         })

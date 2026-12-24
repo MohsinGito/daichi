@@ -114,13 +114,22 @@ var DEFAULT_DESIGN = {
 	height: 1280,
 	match: .5
 };
+/** Where the page's own folder is served, with a trailing `/` (`./` in a build with a relative base). */
+function served() {
+	try {
+		return "/";
+	} catch {
+		return "/";
+	}
+}
 function emptyContent() {
+	const base = served();
 	return {
 		design: { ...DEFAULT_DESIGN },
 		assets: {
-			images: "/",
-			audio: "/",
-			models: "/"
+			images: base,
+			audio: base,
+			models: base
 		},
 		tokens: {},
 		slices: {},
@@ -145,7 +154,6 @@ function emptyContent() {
 		economy: {},
 		curves: {},
 		configs: {},
-		retention: {},
 		aliases: {},
 		sheets: {
 			folder: "",
@@ -159,12 +167,33 @@ function emptyContent() {
 function isOwned(rel) {
 	return rel.startsWith("/");
 }
+/** Folders a game's own content files are never read from. Mirrors `NOT_OWNED` in Rust. */
+var NOT_OWNED = /\/(?:node_modules|dist|public|docs|\.daichi)\//;
+/** The one file of its kind in a folder of that name, wherever the game keeps the folder. */
+var WHOLE = {
+	"/audio/events.json": "audio-events",
+	"/audio/buses.json": "audio-buses",
+	"/catalog/monetization.json": "catalog",
+	"/feel/profile.json": "feel-profile"
+};
 /** The game's own content files, by name: the id is the file name, the folder is the game's. */
 function classifyOwned(rel) {
+	if (NOT_OWNED.test(rel)) return void 0;
 	const name = rel.slice(rel.lastIndexOf("/") + 1);
 	if (name === "theme.json") return { kind: "theme" };
 	const kit = kitSlot(rel.slice(rel.lastIndexOf("/kit/") + 1));
 	if (kit && rel.includes("/kit/")) return kit;
+	for (const [end, kind] of Object.entries(WHOLE)) if (rel.endsWith(end)) return { kind };
+	const curve = /\/economy\/curves\/([^/]+)\.csv$/.exec(rel)?.[1];
+	if (curve) return {
+		kind: "curve",
+		id: curve
+	};
+	const list = /\/economy\/(?:(currencies|sources|sinks|unlocks|tuning)\.json|([^/]+)\.csv)$/.exec(rel);
+	if (list) return {
+		kind: "economy",
+		id: list[1] ?? list[2]
+	};
 	const m = /^(.+)\.(screen|actor|feel|tuning|scene)\.json$/.exec(name);
 	if (!m?.[1]) return void 0;
 	return {
@@ -205,7 +234,7 @@ function classify(rel) {
 			id: m[1]
 		} : void 0;
 	};
-	return item("component", /^kit\/components\/([^/]+)\.actor\.json$/) ?? item("layout", /^ui\/([^/]+)\.layout\.json$/) ?? item("states", /^ui\/([^/]+)\.states\.json$/) ?? item("actor", /^actors\/([^/]+)\.actor\.json$/) ?? item("scene", /^scenes\/([^/]+)\.scene\.json$/) ?? item("feel", /^feel\/([^/]+)\.feel\.json$/) ?? item("character", /^characters\/([^/]+)\.character\.json$/) ?? item("rig", /^characters\/([^/]+)\.rig\.json$/) ?? item("curve", /^economy\/curves\/([^/]+)\.csv$/) ?? item("config", /^config\/([^/]+)\.json$/) ?? item("economy", /^economy\/([^/]+)\.(?:json|csv)$/) ?? item("retention", /^retention\/(steps|levels|sets)\.json$/) ?? (rel.endsWith(".schema.json") ? void 0 : item("ops", /^ops\/([^/]+)\.json$/));
+	return item("component", /^kit\/components\/([^/]+)\.actor\.json$/) ?? item("layout", /^ui\/([^/]+)\.layout\.json$/) ?? item("states", /^ui\/([^/]+)\.states\.json$/) ?? item("actor", /^actors\/([^/]+)\.actor\.json$/) ?? item("scene", /^scenes\/([^/]+)\.scene\.json$/) ?? item("feel", /^feel\/([^/]+)\.feel\.json$/) ?? item("character", /^characters\/([^/]+)\.character\.json$/) ?? item("rig", /^characters\/([^/]+)\.rig\.json$/) ?? item("curve", /^economy\/curves\/([^/]+)\.csv$/) ?? item("config", /^config\/([^/]+)\.json$/) ?? item("economy", /^economy\/([^/]+)\.(?:json|csv)$/) ?? (rel.endsWith(".schema.json") ? void 0 : item("ops", /^ops\/([^/]+)\.json$/));
 }
 function records(v) {
 	const out = {};
@@ -229,7 +258,7 @@ function applyFile(content, rel, json) {
 	}
 	const o = obj(json);
 	if (isOwned(rel)) {
-		applyOwned(content, rel, slot, o);
+		applyOwned(content, rel, slot, json);
 		return slot;
 	}
 	if ("id" in slot) {
@@ -244,8 +273,8 @@ function applyFile(content, rel, json) {
 			rig: content.rigs,
 			config: content.configs
 		};
-		if (slot.kind === "ops" || slot.kind === "economy" || slot.kind === "retention") {
-			const table = slot.kind === "ops" ? content.ops : slot.kind === "economy" ? content.economy : content.retention;
+		if (slot.kind === "ops" || slot.kind === "economy") {
+			const table = slot.kind === "ops" ? content.ops : content.economy;
 			if (json === void 0) delete table[slot.id];
 			else table[slot.id] = json;
 		} else if (slot.kind === "slice") {
@@ -342,9 +371,10 @@ function rebuildKit(content) {
 * placed in a screen as well as in the world; the theme holds the tokens, the `slices` and the
 * `design` size screens are laid out for.
 */
-function applyOwned(content, rel, slot, o) {
+function applyOwned(content, rel, slot, json) {
+	const o = obj(json);
 	const key = "id" in slot ? `${slot.kind}:${slot.id}` : slot.kind;
-	if (o) content.paths[key] = rel;
+	if (o || typeof json === "string") content.paths[key] = rel;
 	else delete content.paths[key];
 	const put = (table, id, v) => {
 		if (v) table[id] = v;
@@ -374,6 +404,16 @@ function applyOwned(content, rel, slot, o) {
 		put(content.components, slot.id, o);
 	} else if (slot.kind === "feel" && "id" in slot) put(content.feel, slot.id, o);
 	else if (slot.kind === "config" && "id" in slot) put(content.configs, slot.id, o);
+	else if (slot.kind === "economy" && "id" in slot) {
+		if (json === void 0) delete content.economy[slot.id];
+		else content.economy[slot.id] = json;
+	} else if (slot.kind === "curve" && "id" in slot) {
+		if (typeof json === "string") content.curves[slot.id] = json;
+		else delete content.curves[slot.id];
+	} else if (slot.kind === "catalog") content.catalog = o ?? {};
+	else if (slot.kind === "audio-events") content.audio.events = records(o);
+	else if (slot.kind === "audio-buses") content.audio.buses = records(o);
+	else if (slot.kind === "feel-profile") content.feelProfile = o ?? {};
 }
 function sheetsFrom(o) {
 	const out = {
@@ -399,114 +439,13 @@ function contentFromFiles(files, base = {}) {
 	const content = emptyContent();
 	if (base.design) content.design = base.design;
 	if (base.assets) content.assets = base.assets;
-	if (base.playtest) content.playtest = base.playtest;
 	if (base.rigUrls) content.rigUrls = base.rigUrls;
 	for (const [rel, json] of Object.entries(files)) applyFile(content, rel, json);
 	return content;
 }
-// runtime/src/core/retention.ts
-/** The ids a retention list file defines (`steps.json` → its step ids). */
-function retentionIds(file, list) {
-	const rows = file?.[list];
-	const out = /* @__PURE__ */ new Set();
-	if (Array.isArray(rows)) for (const r of rows) {
-		const id = r?.id;
-		if (typeof id === "string") out.add(id);
-	}
-	return out;
-}
-// runtime/src/core/economy.ts
-/** A parsed CSV: the header and the cells of each row (quotes handled, blank lines skipped). */
-function parseCsv(text) {
-	const lines = [];
-	let row = [];
-	let cell = "";
-	let quoted = false;
-	for (let i = 0; i < text.length; i++) {
-		const c = text[i];
-		if (quoted) {
-			if (c === "\"" && text[i + 1] === "\"") {
-				cell += "\"";
-				i++;
-			} else if (c === "\"") quoted = false;
-			else cell += c;
-		} else if (c === "\"") quoted = true;
-		else if (c === ",") {
-			row.push(cell);
-			cell = "";
-		} else if (c === "\n" || c === "\r") {
-			if (c === "\r" && text[i + 1] === "\n") i++;
-			row.push(cell);
-			if (row.some((x) => x.trim() !== "")) lines.push(row);
-			row = [];
-			cell = "";
-		} else cell += c;
-	}
-	row.push(cell);
-	if (row.some((x) => x.trim() !== "")) lines.push(row);
-	const [head, ...rest] = lines;
-	return {
-		columns: (head ?? []).map((h) => h.trim()),
-		rows: rest
-	};
-}
-function cellValue(cell) {
-	const t = cell.trim();
-	if (t === "") return null;
-	const n = Number(t);
-	return Number.isFinite(n) ? n : t;
-}
-/** CSV rows as objects keyed by the header (numbers parsed). */
-function csvRows(text) {
-	const { columns, rows } = parseCsv(text);
-	return rows.map((cells) => {
-		const o = {};
-		columns.forEach((c, i) => {
-			if (c) o[c] = cellValue(cells[i] ?? "");
-		});
-		return o;
-	});
-}
-function idOf(row) {
-	const id = row.id;
-	return typeof id === "number" ? String(id) : str(id);
-}
-/** A file's rows: CSV text, or the list named for the file (else its first list). */
-function listOf(file, data) {
-	if (typeof data === "string") return csvRows(data);
-	const o = obj(data);
-	if (!o) return [];
-	const list = o[file] ?? Object.entries(o).find(([k, v]) => !k.startsWith("$") && Array.isArray(v))?.[1];
-	return Array.isArray(list) ? list.flatMap((r) => obj(r) ? [obj(r)] : []) : [];
-}
-/**
-* `daichi-ids.d.ts` for a game's economy files: one union of ids per kind, so a misspelt id in
-* `economy.reward("levle.complete")` is a type error. Kinds with no ids stay plain strings.
-*/
-function idsDeclaration(files, curves, retention = {}) {
-	const ids = (file) => [...new Set(listOf(file, files[file] ?? null).flatMap((r) => idOf(r) ?? []))];
-	const marks = (list) => [...retentionIds(retention[list], list)];
-	return [
-		"// Generated by @daichi/runtime/vite from .daichi/content/economy and retention (docs 17, 22). Do not edit.",
-		"// Add \".daichi/types\" to tsconfig \"include\" so economy and retention ids are checked.",
-		"interface DaichiIds {",
-		...[
-			["currency", ids("currencies")],
-			["source", ids("sources")],
-			["sink", ids("sinks")],
-			["curve", Object.keys(curves)],
-			["unlock", ids("unlocks")],
-			["tune", ids("tuning")],
-			["step", marks("steps")],
-			["level", marks("levels")]
-		].filter(([, list]) => list.length > 0).map(([kind, list]) => `  ${kind}: ${list.sort().map((id) => JSON.stringify(id)).join(" | ")};`),
-		"}",
-		""
-	].join("\n");
-}
 // runtime/src/vite/link.ts
 /**
-* `daichiLink()`: Daichi's dev link for a game that doesn't depend on Daichi (doc 29). Daichi starts
+* `daichiLink()`: Daichi's dev link for a game that doesn't depend on Daichi. Daichi starts
 * the game's dev server with its own Vite config (`.daichi/local/link/vite.config.mjs`: the game's
 * config plus this plugin), so the game's code, `package.json` and `vite.config` stay plain. It
 * only runs under `vite serve`; the game's own builds never see it.
@@ -516,32 +455,11 @@ function idsDeclaration(files, curves, retention = {}) {
 *   running game for trace, picking, takes, seeding and what happened, and loads the Scenario
 *   files in `.daichi/scenarios/`. Game code never imports those, so builds never contain them.
 * - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
-* - A change to one of the game's content files (doc 30) is sent to the page, which applies it
+* - A change to one of the game's content files is sent to the page, which applies it
 *   in place: no page reload either.
 */
 /** The URL the page loads the client from (after Vite's `base`). */
 var CLIENT_URL = "@daichi-link";
-/** What the client needs from `.daichi/project.json`: where the game's images and sounds are served. */
-var INFO_ID = "virtual:daichi-link";
-/** URL base for an asset folder: `public/assets` is served at `/assets/`. */
-function urlBase$1(folder, publicDir, root) {
-	if (!folder) return "/";
-	const rel = relative(publicDir, resolve(root, folder));
-	const clean = (!rel.startsWith("..") && !rel.startsWith(sep) ? rel : relative(root, resolve(root, folder))).split(sep).join("/").replace(/^\/+|\/+$/g, "");
-	return clean ? `/${clean}/` : "/";
-}
-/** The asset folders the game's content files name images and sounds from. */
-function linkInfo(root, publicDir) {
-	let assets = {};
-	try {
-		assets = JSON.parse(readFileSync(join(root, ".daichi", "project.json"), "utf8")).assets ?? {};
-	} catch {}
-	return { assets: {
-		images: urlBase$1(assets.images, publicDir, root),
-		audio: urlBase$1(assets.audio, publicDir, root),
-		models: urlBase$1(assets.models, publicDir, root)
-	} };
-}
 /** The engine a game uses, from its `package.json` (Phaser when it lists both or neither). */
 function engineOf(root) {
 	try {
@@ -562,16 +480,10 @@ function clientFile(engine) {
 		return;
 	}
 }
-/** Whether a path from the game's root is one of its own content files. */
-function isOwnedContent(rel) {
-	if (rel.startsWith("..") || /(^|\/)(node_modules|dist|public|\.daichi)\//.test(rel)) return false;
-	return /(^|\/)(theme|[^/]+\.(screen|actor|feel|tuning))\.json$/.test(rel);
-}
 function daichiLink(options = {}) {
 	let root = options.root ? resolve(options.root) : process.cwd();
 	let client = clientFile(engineOf(root));
 	let viteRoot = root;
-	let publicDir = join(root, "public");
 	return {
 		name: "daichi-link",
 		apply: "serve",
@@ -579,18 +491,12 @@ function daichiLink(options = {}) {
 		configResolved(config) {
 			viteRoot = config.root;
 			if (!options.root) root = config.root;
-			publicDir = config.publicDir || join(config.root, "public");
 			client = clientFile(engineOf(root));
 			if (!client) config.logger.warn("[daichi] the link client is missing; the game runs unlinked");
 		},
 		resolveId(id) {
-			if (id === INFO_ID) return `\0${INFO_ID}`;
 			if (!client) return void 0;
 			return id === `/${CLIENT_URL}` || id === CLIENT_URL ? client : void 0;
-		},
-		load(id) {
-			if (id !== `\0${INFO_ID}`) return void 0;
-			return `export default ${JSON.stringify(linkInfo(root, publicDir))};`;
 		},
 		transformIndexHtml: {
 			order: "pre",
@@ -607,14 +513,15 @@ function daichiLink(options = {}) {
 			}
 		},
 		async handleHotUpdate(ctx) {
-			const rel = relative(viteRoot, ctx.file).split(sep).join("/");
-			if (isOwnedContent(rel)) {
+			const rel = `/${relative(viteRoot, ctx.file).split(sep).join("/")}`;
+			if (!rel.startsWith("/..") && classify(rel)) {
 				try {
-					const json = JSON.parse(await ctx.read());
+					const text = await ctx.read();
+					const files = { [rel]: rel.endsWith(".csv") ? text : JSON.parse(text) };
 					ctx.server.ws.send({
 						type: "custom",
 						event: "daichi:reload",
-						data: { files: { [`/${rel}`]: json } }
+						data: { files }
 					});
 				} catch {}
 				return [];
@@ -885,21 +792,6 @@ function readContent(dir) {
 	return out;
 }
 /**
-* Writes `.daichi/types/daichi-ids.d.ts` (the economy, step and level ids as types, docs 17 and 22)
-* when the game has an economy or retention files and the text changed.
-*/
-function writeIds(info) {
-	if (!existsSync(join(info.contentDir, "economy")) && !existsSync(join(info.contentDir, "retention"))) return;
-	const content = contentFromFiles(readContent(info.contentDir));
-	const text = idsDeclaration(content.economy, content.curves, content.retention);
-	const out = join(info.root, ".daichi", "types", "daichi-ids.d.ts");
-	if (readText(out) === text) return;
-	try {
-		mkdirSync(dirname(out), { recursive: true });
-		writeFileSync(out, text);
-	} catch {}
-}
-/**
 * Writes `.daichi/types/daichi-config.d.ts` (each config's values as a type, doc 18) when the game
 * has configs and the text changed.
 */
@@ -943,15 +835,6 @@ function forBuild(files) {
 	const out = {};
 	for (const [rel, v] of Object.entries(files)) out[rel] = /^config\/[^/]+\.json$/.test(rel) ? shippedConfig(v) : v;
 	return out;
-}
-/**
-* A playtest build (doc 22): Daichi's web builder sets `DAICHI_PLAYTEST=1` (and `DAICHI_COLLECT` to
-* the target's collector) for a target with `playtest`, so retention records for real players.
-*/
-function playtestBase() {
-	if (process.env.DAICHI_PLAYTEST !== "1") return {};
-	const collect = process.env.DAICHI_COLLECT;
-	return { playtest: collect && /^https?:\/\//.test(collect) ? { collect } : {} };
 }
 /** The `.daichi-stamp` Daichi writes beside a game's runtime copy (`vite.js` sits at its root). */
 function runtimeStamp() {
@@ -1024,8 +907,7 @@ function gamePlugin(options) {
 			}
 			const base = info ? {
 				design: info.design,
-				assets: info.assets,
-				...playtestBase()
+				assets: info.assets
 			} : {};
 			const bootFile = info ? [
 				"daichi.boot.ts",
@@ -1056,7 +938,6 @@ ${boot}export default content;${hot}
 			if (!info) return;
 			const dir = info.contentDir;
 			const project = info;
-			writeIds(project);
 			writeConfigTypes(project);
 			writeContentTypes(project);
 			s.watcher.add(dir);
@@ -1073,7 +954,6 @@ ${boot}export default content;${hot}
 					event: RELOAD_EVENT,
 					data: { files: { [key]: json } }
 				});
-				if (key.startsWith("economy/") || key.startsWith("retention/")) writeIds(project);
 				if (key.startsWith("config/")) writeConfigTypes(project);
 				if (ID_FOLDERS.test(key)) writeContentTypes(project);
 			};
@@ -1098,4 +978,4 @@ ${boot}export default content;${hot}
 		}
 	};
 }
-export { daichi as default, daichi, isLiveWrite, daichiLink };
+export { daichi, daichi as default, daichiLink, isLiveWrite };

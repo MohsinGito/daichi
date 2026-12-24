@@ -1,168 +1,133 @@
 /**
- * Retention in the browser (doc 22): what both dev plays (over the live link) and playtest builds
- * need from the page (hidden tabs, errors, a play-time heartbeat, long frames, strip inputs), split
- * tests' variant assignment, and the playtest upload to a target's `collect` URL.
+ * Records a player: what they marked (`retention.ts`), errors, long frames, and the last 30
+ * seconds before they left without getting further. Only for the people who make the game: in dev
+ * and in a playtest build. The game that players get doesn't contain this file.
  */
-import type { JsonObject } from "./json";
 import type { Retention, RetentionEvent } from "./retention";
+import type { QuitStrip } from "./strip";
+import { STRIP_FRAME_MS, StripRecorder } from "./strip";
 
-/** A heartbeat keeps play time current while nothing is marked. */
-export const RETENTION_TICK_MS = 15_000;
-/** Events are sent at most this often (a burst of marks is one message). */
-export const RETENTION_FLUSH_MS = 1000;
+/** What is sent about a player. `leaving`: the page may be gone right after. */
+export type SendPlay = (
+  play: { player: string; events: RetentionEvent[] } | { player: string; strip: QuitStrip },
+  leaving: boolean,
+) => void;
 
-/** One split test (`.daichi/content/ops/split-tests.json`, doc 22). */
-export interface SplitTest {
-  id: string;
-  /** The config file whose presets are the variants. */
-  config: string;
-  /** Preset names; `base` is the file's own values. */
-  variants: string[];
-  status?: "running" | "stopped" | "applied";
-}
+/** Keeps play time current while nothing is marked. */
+const TICK_MS = 15_000;
+/** Events are sent at most this often. */
+const FLUSH_MS = 1000;
+/** A frame that took longer than this is noted. */
+const LONG_FRAME_MS = 200;
+/** What a page that goes away can still send: browsers refuse more than 64 KB in all. */
+const LAST_WORDS = 50_000;
 
-/** The running tests in the `split-tests` ops file. */
-export function runningTests(file: unknown): SplitTest[] {
-  const tests = (file as JsonObject | undefined)?.tests;
-  if (!Array.isArray(tests)) return [];
-  return tests.flatMap((t): SplitTest[] => {
-    const o = t as JsonObject | null;
-    const id = o?.id;
-    const config = o?.config;
-    const variants = Array.isArray(o?.variants)
-      ? o.variants.filter((v): v is string => typeof v === "string")
-      : [];
-    const status = o?.status ?? "running";
-    if (typeof id !== "string" || typeof config !== "string" || variants.length < 2) return [];
-    if (status !== "running") return [];
-    return [{ id, config, variants, status: "running" }];
+/** Records the player on this page until the returned function is called. */
+export function recordPlayer(retention: Retention, send: SendPlay): () => void {
+  const strip = new StripRecorder();
+  let player = retention.playerId;
+  let pending: RetentionEvent[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const flush = (leaving = false) => {
+    clearTimeout(timer);
+    timer = undefined;
+    if (pending.length > 0) send({ player, events: pending }, leaving);
+    pending = [];
+  };
+  const offEvents = retention.onEvents((who, events) => {
+    if (who !== player) flush();
+    player = who;
+    pending.push(...events);
+    for (const e of events) if (e.id) strip.mark(e.type, e.id, e.outcome);
+    timer ??= setTimeout(flush, FLUSH_MS);
   });
-}
 
-/** FNV-1a 32: the same player always lands in the same variant. */
-export function stableHash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
-/** Each running test's variant for this player, by a stable hash of player and test. */
-export function assignVariants(player: string, tests: SplitTest[]): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const t of tests)
-    out[t.id] = t.variants[stableHash(`${player}:${t.id}`) % t.variants.length] as string;
-  return out;
-}
-
-/**
- * Watches the page for a recording `Retention`: hidden tabs (not play time; hiding ends the
- * session, which may keep a strip), errors, a heartbeat, long frames and presses for strips.
- * `onHidden` runs after the session ended (flush what's pending there).
- */
-export function watchPage(retention: Retention, onHidden: () => void): () => void {
-  if (typeof document === "undefined") return () => {};
-  const onVisibility = () => {
+  const page = new AbortController();
+  const { signal } = page;
+  const visibility = () => {
     const hidden = document.visibilityState === "hidden";
     retention.setHidden(hidden);
-    if (hidden) {
-      retention.endSession();
-      onHidden();
-    }
+    if (!hidden) return;
+    retention.note({ type: "play" });
+    flush(true);
+    const last = strip.take(retention.session, retention.playMs());
+    if (last) send({ player, strip: last }, true);
   };
-  const onError = (e: ErrorEvent) => retention.error(e.message);
+  document.addEventListener("visibilitychange", visibility, { signal });
+  window.addEventListener(
+    "error",
+    (e) => retention.note({ type: "error", message: e.message.slice(0, 300) }),
+    { signal },
+  );
   const where = (e: PointerEvent) => ({
-    x: Math.round((e.clientX / Math.max(1, window.innerWidth)) * 1000) / 1000,
-    y: Math.round((e.clientY / Math.max(1, window.innerHeight)) * 1000) / 1000,
+    x: Math.round((e.clientX / Math.max(1, innerWidth)) * 1000) / 1000,
+    y: Math.round((e.clientY / Math.max(1, innerHeight)) * 1000) / 1000,
   });
-  const onDown = (e: PointerEvent) => retention.stripInput({ kind: "down", ...where(e) });
-  const onUp = (e: PointerEvent) => retention.stripInput({ kind: "up", ...where(e) });
-  const onKey = (e: KeyboardEvent) => {
-    // Never what a player types into a field (a name, a chat line).
-    const el = e.target as HTMLElement | null;
-    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-    if (!e.repeat) retention.stripInput({ kind: "key", key: e.key });
-  };
-  document.addEventListener("visibilitychange", onVisibility);
-  window.addEventListener("error", onError);
-  if (retention.strips) {
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("pointerup", onUp, true);
-    window.addEventListener("keydown", onKey, true);
-  }
+  const early = { signal, capture: true };
+  window.addEventListener("pointerdown", (e) => strip.input({ kind: "down", ...where(e) }), early);
+  window.addEventListener("pointerup", (e) => strip.input({ kind: "up", ...where(e) }), early);
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      // Never what a player types into a field (a name, a chat line).
+      const el = e.target as HTMLElement | null;
+      if (el?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName ?? "")) return;
+      if (!e.repeat) strip.input({ kind: "key", key: e.key });
+    },
+    early,
+  );
+
   retention.setHidden(document.visibilityState === "hidden");
-  retention.begin();
-  const tick = setInterval(() => retention.tick(), RETENTION_TICK_MS);
+  retention.note({ type: "play" });
+  const tick = setInterval(() => retention.note({ type: "play" }), TICK_MS);
+  // Asked for between two frames, so it comes after the game's own: the canvas still has the
+  // picture the game just drew. One at a time: a hidden tab has timers but no frames.
+  let asked = 0;
+  const pictures = setInterval(() => {
+    asked ||= requestAnimationFrame(() => {
+      asked = 0;
+      strip.frame(document.querySelector("canvas"));
+    });
+  }, STRIP_FRAME_MS);
   let last = performance.now();
-  let frame = requestAnimationFrame(function loop(now) {
-    // A hidden tab pauses frames; that gap isn't a long frame.
-    if (document.visibilityState === "visible") retention.frame(now - last);
+  let frame = requestAnimationFrame(function watch(now) {
+    const ms = Math.round(now - last);
+    // A hidden tab has no frames; that gap isn't a long one.
+    if (ms >= LONG_FRAME_MS && document.visibilityState === "visible")
+      retention.note({ type: "long-frame", ms });
     last = now;
-    // Adapters offer the canvas right after they render; this covers games that render a 2D
-    // canvas (or keep the drawing buffer) on their own loop.
-    if (retention.strips) retention.stripFrame(document.querySelector("canvas") ?? undefined);
-    frame = requestAnimationFrame(loop);
+    frame = requestAnimationFrame(watch);
   });
+
   return () => {
-    document.removeEventListener("visibilitychange", onVisibility);
-    window.removeEventListener("error", onError);
-    window.removeEventListener("pointerdown", onDown, true);
-    window.removeEventListener("pointerup", onUp, true);
-    window.removeEventListener("keydown", onKey, true);
+    flush();
+    offEvents();
+    page.abort();
     clearInterval(tick);
+    clearInterval(pictures);
+    cancelAnimationFrame(asked);
     cancelAnimationFrame(frame);
   };
 }
 
-/** Posts JSON to the collector; on a hiding page a beacon outlives it. */
-function post(url: string, body: unknown, leaving: boolean): void {
-  const text = JSON.stringify(body);
-  try {
-    if (leaving && typeof navigator !== "undefined" && navigator.sendBeacon) {
-      if (navigator.sendBeacon(url, new Blob([text], { type: "text/plain" }))) return;
-    }
-    void fetch(url, {
-      method: "POST",
-      body: text,
-      // text/plain keeps it a simple request (no CORS preflight to the game's collector).
-      headers: { "content-type": "text/plain" },
-      keepalive: true,
-    }).catch(() => {});
-  } catch {
-    // a collector that's down never breaks the game
-  }
-}
-
 /**
- * Playtest builds with a `collect` URL: events go there as `{ player, events }` and strips as
- * `{ player, strip }`, batched once a second and on hide. The game's backend keeps them; its
- * `retention.events` adapter hands them back to Daichi. Daichi hosts nothing.
+ * A playtest build: everything goes to `url` as `{ player, events }` and `{ player, strip }`. It is
+ * the game's own address; a collector that is down never bothers the player.
  */
-export function forwardPlaytest(retention: Retention, collect: string): () => void {
-  let pending: RetentionEvent[] = [];
-  let player = retention.playerId;
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  const flush = (leaving = false) => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
-    if (pending.length === 0) return;
-    post(collect, { player, events: pending }, leaving);
-    pending = [];
-  };
-  const offEvents = retention.onEvents((p, events) => {
-    if (p !== player) flush();
-    player = p;
-    pending.push(...events);
-    if (timer === null) timer = setTimeout(() => flush(), RETENTION_FLUSH_MS);
+export function sendPlaytest(retention: Retention, url: string): void {
+  recordPlayer(retention, (play, leaving) => {
+    let text = JSON.stringify(play);
+    if (leaving && "strip" in play) {
+      let { frames } = play.strip;
+      while (text.length > LAST_WORDS && frames.length > 1) {
+        // Every other picture, and always the last one.
+        frames = frames.filter((_, i, all) => (all.length - i) % 2 === 1);
+        text = JSON.stringify({ ...play, strip: { ...play.strip, frames } });
+      }
+    }
+    // Plain text needs no permission from the collector's server first.
+    const body = new Blob([text], { type: "text/plain" });
+    if (leaving && navigator.sendBeacon(url, body)) return;
+    fetch(url, { method: "POST", body }).catch(() => {});
   });
-  const offStrip = retention.onStrip((p, strip) => post(collect, { player: p, strip }, true));
-  const offPage = watchPage(retention, () => flush(true));
-  return () => {
-    flush();
-    offEvents();
-    offStrip();
-    offPage();
-  };
 }

@@ -27,6 +27,7 @@ Anywhere in the game's source (not `public/`). The file name is the id.
 | `<id>.actor.json` | a character or object, or a piece screens reuse (a button) | `content.actor(scene, "hero", x, y)` |
 | `<id>.feel.json` | an effect: shake, flash, squash, particles, a floating number | `content.feel(scene, "crit", target, values)` |
 | `<id>.tuning.json` | numbers the game is tuned by (speeds, health, timers), with words for each | `content.config("player")` |
+| `<id>.rig.json` | a rigged 2D character, made by Daichi (the `daichi-animation` skill) | `characters.add(scene, "hero", x, y)` |
 | `kit/` | one per game: `colors.json`, `texts.json` (text styles), `fonts.json`, `sizes.json` (design size, spacing, radii, touch size), `slices/<folder>/<id>.slice.json` | `content.theme` |
 
 `daichi content list` shows the ones the game has and where code uses them.
@@ -37,6 +38,11 @@ Anywhere in the game's source (not `public/`). The file name is the id.
 on it is the game's own code: it imports nothing from Daichi and needs only the game's engine (Phaser or
 Three.js), so the game builds the same without `.daichi/`. `daichi content update` brings a newer copy and keeps
 files the game changed.
+
+More parts come one by one, when the game needs them, each a file beside the loader and the user's own tab:
+`daichi content add economy` (prices, rewards, curves: `daichi-economy`), `catalog` (products and ads:
+`daichi-monetization`), `sound` (sound events and buses: `daichi-audio`), `retention` (how far players get:
+`daichi-retention`) and `characters` (rigged 2D characters: `daichi-animation`).
 
 ```ts
 import { content } from "./content-loader";
@@ -96,7 +102,10 @@ code passes. Colours, text styles and slices are names from the kit.
 
 - `states` is sample data to look at the screen with (empty, full, longest text): Daichi's state picker shows each.
 - `"actor": "button"` places `button.actor.json`; its `props` fill that actor's `@` values.
-- An image is a path the game serves (`"image": "assets/ui/gem.png"`), loaded when first needed.
+- An image is a path in the folder the game is served from (`public/assets/ui/gem.png` is
+  `"image": "assets/ui/gem.png"`), loaded when first needed.
+- `"character": "hero"` on a `sprite` node (`mesh` in 3D) places a rigged character. It loads and plays by itself (`clip`
+  says which move) once the code imports the `characters` part; `characters.of(hall.get("Hero"))` is it, to play moves.
 
 ```json
 { "root": { "name": "Hero", "type": "group", "children": [
@@ -141,12 +150,13 @@ The kit is a folder, one file per kind; the folders under `slices/` only arrange
 // kit/sizes.json
 { "design": { "width": 720, "height": 1280, "match": 0.5 }, "space": [0, 8, 16, 24], "touch": { "min": 88 } }
 // kit/slices/panels/panel.slice.json
-{ "image": "ui/panel.png", "insets": [24, 24, 24, 24] }
+{ "image": "assets/ui/panel.png", "insets": [24, 24, 24, 24] }
 ```
 
 A game with an older one-file `theme.json` keeps working; `daichi content split-kit` moves it into a kit folder.
 
-Sound stays in code, beside the call.
+A sound is a layer of an effect (`{ "type": "sound", "sound": "coin" }`: a sound the game loaded, or an event of the
+`sound` part), or a line of code beside the call.
 
 ## See it in the game
 

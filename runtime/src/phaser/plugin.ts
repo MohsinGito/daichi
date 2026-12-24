@@ -1,10 +1,11 @@
 /**
  * The Phaser plugins. `daichi.plugin(content)` goes in the game config's global plugins; it
  * installs a scene plugin so every scene gets `this.daichi` (ui, actor, scene, moment, sound,
- * music, catalog, economy, config, retention, scenario, watch). With `?daichi=layout|actor|scene` it boots a stage scene instead of the game,
+ * music, catalog, economy, config, scenario, watch). With `?daichi=layout|actor|scene` it boots a stage scene instead of the game,
  * and in dev it connects the live link to Daichi.
  */
 import Phaser from "phaser";
+import { playBeats } from "../core/beats";
 import type { ScenarioOptions, WatchOptions } from "../core/config";
 import type { Content } from "../core/content";
 import { affects } from "../core/content";
@@ -14,7 +15,6 @@ import type { RuntimeOptions } from "../core/runtime";
 import { DaichiRuntime } from "../core/runtime";
 import { Assets } from "./assets";
 import { traceBehaviors } from "./behavior";
-import { CLIP_EVENT, useCharacters } from "./characters";
 import type { MomentCtx } from "./feel";
 import { FeelPlayer } from "./feel";
 import { pointToCanvas } from "./pick";
@@ -65,7 +65,12 @@ export class DaichiGame extends Phaser.Plugins.BasePlugin {
   override init(data?: { content: Content; options?: RuntimeOptions }): void {
     if (!data?.content)
       throw new Error("daichi.plugin(content) needs the content from virtual:daichi");
-    useCharacters();
+    // The beats of a character's moves play their moment and sound where the character is.
+    playBeats(({ at, moment, sound }) => {
+      const sprite = at as Phaser.GameObjects.GameObject;
+      if (moment) sprite.scene.daichi?.moment(moment as ContentId<"moment">, { at: sprite });
+      if (sound) sprite.scene.daichi?.sound(sound);
+    });
     this.runtime = new DaichiRuntime(data.content, data.options);
     this.assets = new Assets(
       () => this.runtime.content,
@@ -100,12 +105,6 @@ export class DaichiGame extends Phaser.Plugins.BasePlugin {
         for (const s of this.game.scene.getScenes(false)) this.game.scene.stop(s.sys.settings.key);
         this.game.scene.add(STAGE_KEY, StageScene, true);
       });
-    }
-    if (this.runtime.retention.strips) {
-      // Quit strips read the canvas right after Phaser renders (the WebGL buffer is still there).
-      this.game.events.on(Phaser.Core.Events.POST_RENDER, () =>
-        this.runtime.retention.stripFrame(this.game.canvas),
-      );
     }
     if (import.meta.env.DEV) {
       // For the console and Daichi's own tooling: `__daichi.runtime`, `__daichi.scenes`.
@@ -174,15 +173,6 @@ export class DaichiScene {
     );
     this.loaded = [];
     this.actors.clear();
-    // Character clip events (`{ frame, moment }`) play their moment where the sprite is.
-    scene.events.off(CLIP_EVENT);
-    scene.events.on(
-      CLIP_EVENT,
-      (e: { moment?: string; sound?: string; sprite: Phaser.GameObjects.GameObject }) => {
-        if (e.moment) this.moment(e.moment as ContentId<"moment">, { at: e.sprite });
-        else if (e.sound) this.sound(e.sound);
-      },
-    );
     this.game.scenes.add(this);
     // Content edits (hot reload, Scene view, undo) update world nodes in place.
     const off = this.game.runtime.onChange((files) => {
@@ -226,11 +216,6 @@ export class DaichiScene {
   /** Tunable values by id (doc 18): `this.daichi.config.use("player").jump.height`. */
   get config() {
     return this.game.runtime.config;
-  }
-
-  /** Steps and levels for Retention (doc 22): `this.daichi.retention.step("first-kill")`. */
-  get retention() {
-    return this.game.runtime.retention;
   }
 
   /** A situation Daichi's "Show me" can jump to (dev only): `scenario("boss", { name }, () => …)`. */

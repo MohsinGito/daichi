@@ -381,9 +381,7 @@ export function KitView({
   );
   /** A slice's picture, project-relative. */
   const sliceImage = (def: JsonObject | undefined) =>
-    typeof def?.image === "string" && project?.config.assets.images
-      ? `${project.config.assets.images}/${def.image}`
-      : null;
+    typeof def?.image === "string" && project ? project.served + def.image : null;
   const sliceUrl = (def: JsonObject | undefined) => {
     const image = sliceImage(def);
     return image && projectId ? fileUrl(projectId, image) : null;
@@ -610,10 +608,7 @@ export function useKitSlices(): {
   return Object.entries((kit?.slices ?? {}) as Record<string, JsonObject>)
     .filter(([k]) => !k.startsWith("$"))
     .map(([name, def]) => {
-      const image =
-        typeof def.image === "string" && project?.config.assets.images
-          ? `${project.config.assets.images}/${def.image}`
-          : null;
+      const image = typeof def.image === "string" && project ? project.served + def.image : null;
       return {
         name,
         def,

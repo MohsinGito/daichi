@@ -1,0 +1,6 @@
+{
+  "$schema": "https://daichi.dev/schema/audio-buses.json",
+  "master": { "volume": 0.5 },
+  "sfx": { "volume": 1, "duck": { "by": ["ui"], "amount": 0.4 } },
+  "ui": { "volume": 1 }
+}

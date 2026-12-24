@@ -4,7 +4,7 @@ import type { Generated } from "./Generated";
 
 export type EconomyFile = { 
 /**
- * Content-relative (`economy/curves/player-xp.csv`).
+ * The name edits use (`/src/economy/curves/player-xp.csv`).
  */
 file: string, 
 /**

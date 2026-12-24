@@ -534,5 +534,161 @@
     },
     "the game's own build holds Daichi's link": false,
     "the game's own build names .daichi": false
+  },
+  "parts": {
+    "the command says": [
+      "src/content-loader · phaser · added",
+      "  wrote    catalog.ts",
+      "  wrote    core/actorOverrides.ts",
+      "  wrote    core/audio.ts",
+      "  wrote    core/beats.ts",
+      "  wrote    core/catalog.ts",
+      "  wrote    core/config.ts",
+      "  wrote    core/content.ts",
+      "  wrote    core/dev.ts",
+      "  wrote    core/economy.ts",
+      "  wrote    core/feelArt.ts",
+      "  wrote    core/feelProfile.ts",
+      "  wrote    core/feelTargets.ts",
+      "  wrote    core/ids.ts",
+      "  wrote    core/json.ts",
+      "  wrote    core/layout.ts",
+      "  wrote    core/measure.ts",
+      "  wrote    core/patch.ts",
+      "  wrote    core/playtest.ts",
+      "  wrote    core/retention.ts",
+      "  wrote    core/sound.ts",
+      "  wrote    core/splitTests.ts",
+      "  wrote    core/store.ts",
+      "  wrote    core/strip.ts",
+      "  wrote    core/take.ts",
+      "  wrote    core/tuning.ts",
+      "  wrote    economy.ts",
+      "  wrote    index.ts",
+      "  wrote    phaser/assets.ts",
+      "  wrote    phaser/feel.ts",
+      "  wrote    phaser/loader.ts",
+      "  wrote    phaser/ui.ts",
+      "  wrote    phaser/visuals.ts",
+      "  wrote    phaser/world.ts",
+      "  wrote    retention.ts",
+      "  wrote    sound.ts",
+      "the game imports it: import { content } from \"<path to>/src/content-loader\"",
+      "and the part: import { economy } from \"<path to>/src/content-loader/economy\"",
+      "and the part: import { catalog } from \"<path to>/src/content-loader/catalog\"",
+      "and the part: import { sound } from \"<path to>/src/content-loader/sound\"",
+      "and the part: import { retention } from \"<path to>/src/content-loader/retention\"",
+      "the `daichi-content` skill says what the files are and how code uses them"
+    ],
+    "Add a currency": {
+      "src/economy/currencies.json": {
+        "$schema": "https://daichi.dev/schema/economy.json",
+        "currencies": [
+          {
+            "id": "gold",
+            "name": "Gold",
+            "kind": "soft",
+            "start": 100
+          }
+        ]
+      }
+    },
+    "Create the catalog": {
+      "src/catalog/monetization.json": {
+        "$schema": "https://daichi.dev/schema/monetization.json",
+        "products": [],
+        "placements": [],
+        "triggers": [],
+        "rules": {}
+      }
+    },
+    "a step added by hand": {
+      ".daichi/retention/steps.json": {
+        "$schema": "https://daichi.dev/schema/retention.json",
+        "steps": [
+          {
+            "id": "start",
+            "says": "Opens the game"
+          }
+        ]
+      }
+    },
+    "prices and products": {
+      "first": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      },
+      "dragged": {
+        "to start with": {
+          "gold": 25
+        },
+        "products": 0
+      },
+      "in the same page": true,
+      "after Reset": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      }
+    },
+    "how strong every moment is": {
+      "first": {
+        "shake": 2
+      },
+      "dragged": {
+        "shake": 0.5
+      },
+      "in the same page": true,
+      "after Reset": {
+        "shake": 2
+      }
+    },
+    "marks reach Daichi": {
+      "steps": [
+        {
+          "id": "start",
+          "says": "Opens the game"
+        }
+      ],
+      "levels": [
+        {
+          "id": "one",
+          "name": "One"
+        }
+      ],
+      "player": {
+        "steps": [
+          "start"
+        ],
+        "one": {
+          "starts": 2,
+          "fails": 1,
+          "dones": 1
+        },
+        "origin": "dev"
+      }
+    },
+    "a sound event": {
+      "heard": 1,
+      "with its bus at a half": 0.5
+    },
+    "page errors": [],
+    "the game's build": {
+      "for players": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": false,
+        "sends what players do": false
+      },
+      "as a playtest": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": false,
+        "sends what players do": true
+      }
+    }
   }
 }

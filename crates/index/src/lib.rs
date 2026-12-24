@@ -32,7 +32,7 @@ pub use code::{
 };
 pub use markdown::{frontmatter, inline_list};
 pub use model::*;
-pub use scan::{ScanConfig, owned_content, scene_files};
+pub use scan::{ScanConfig, asset_kind, owned_content, scene_files};
 
 /// Errors from the index.
 #[derive(Debug, Error)]
@@ -398,18 +398,22 @@ impl Index {
     /// References with no definition, definitions nothing uses, layouts with
     /// no states.
     pub fn missing(&self) -> Result<MissingReport> {
-        // Runtime calls (`moment('crit')`) only mean Daichi's content in a game on the runtime; a
-        // plain game's own `push.moment('arena')` is its code, not a missing ref (doc 29).
-        let skip = if self.on_runtime() {
-            "'doc', 'key'"
+        // A plain game's own `push.moment('arena')` is its code, not a missing ref. Calls on a part of
+        // the content loader are Daichi's where the file imports that part.
+        let in_code = if self.on_runtime() {
+            "true"
         } else {
-            "'doc', 'key', 'code'"
+            "EXISTS (SELECT 1 FROM imports m WHERE m.path = r.from_path
+                     AND m.spec LIKE '%content-loader/' || CASE
+                       WHEN r.kind IN ('step', 'level') THEN 'retention%'
+                       WHEN r.kind IN ('product', 'placement') THEN 'catalog%' END)"
         };
         let rows = self.collect(
             &format!(
                 "SELECT to_ref, from_path, line, col, source, from_ref, snippet, kind, id FROM refs r
                  WHERE kind IN ({MISSING_KINDS})
-                   AND source NOT IN ({skip})
+                   AND source NOT IN ('doc', 'key')
+                   AND (source != 'code' OR {in_code})
                    AND instr(r.id, '*') = 0
                    AND NOT EXISTS (SELECT 1 FROM items i WHERE i.ref = r.to_ref
                                    OR (i.kind = r.kind AND instr(i.id, '*') > 0 AND r.id GLOB i.id))

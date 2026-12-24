@@ -67,7 +67,8 @@ export function attach(host: LinkHost): EditorApi {
   const runtime = m.runtime;
 
   const orbit = new OrbitControls(camera, canvas);
-  orbit.target.copy(stage.target);
+  // One and the same point: the stage may only see how big its actor is once it has loaded.
+  orbit.target = stage.target;
   orbit.update();
 
   const gizmo = new TransformControls(camera, canvas);

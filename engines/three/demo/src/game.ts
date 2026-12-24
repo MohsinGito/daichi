@@ -4,9 +4,9 @@
  */
 import { MathUtils } from "three";
 import { content, type DomLayout } from "./content-loader";
+import { sound } from "./content-loader/sound";
 import type { Input } from "./input";
 import { CRYSTALS, HALF, ISLANDS, PATROLS, SHORE, START } from "./level";
-import { sound } from "./sound";
 import type { World } from "./world";
 
 const STEP = 1 / 60;
@@ -102,7 +102,7 @@ export class Game {
     this.round = r;
     this.enter("ready");
     this.screen = content.screen("hud", this.numbers());
-    sound("start");
+    sound.play("start");
   }
 
   /** Enter or Space: whatever the open screen's button does. */
@@ -115,7 +115,7 @@ export class Game {
     if (this.phase !== "play" || r.boostWait > 0) return;
     r.boost = BOOST.lasts;
     r.boostWait = BOOST.wait;
-    sound("boost");
+    sound.play("boost");
   }
 
   /** Seconds of light left. */
@@ -153,7 +153,6 @@ export class Game {
     const points = this.roundIs.points * r.chain;
     r.score += points;
     content.feel("pickup", this.world.skiff, { points });
-    sound("pickup");
     if (r.taken.every(Boolean)) this.finish("won");
   }
 
@@ -167,7 +166,6 @@ export class Game {
     r.vx = Math.sin(away) * 7;
     r.vz = Math.cos(away) * 7;
     content.feel("crash", this.world.skiff);
-    sound("crash");
     if (r.hits >= this.roundIs.hull) this.finish("sunk");
   }
 
@@ -189,7 +187,7 @@ export class Game {
     const crystals = `${this.aboard} / ${CRYSTALS.length}`;
     const texts = { title, line, crystals, bonus: String(bonus), score: String(r.score) };
     this.screen = content.screen("result", texts).on("again", () => this.start());
-    sound(how === "won" ? "win" : "lose");
+    sound.play(how === "won" ? "win" : "lose");
   }
 
   /** What the round is like now, in plain values. */

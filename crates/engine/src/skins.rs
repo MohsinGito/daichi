@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 
 use daichi_index::skin::{Hardcoded, HardcodedKind, is_hex_colour};
 use daichi_index::{AssetKind, Index};
+use daichi_project::content::ContentKind;
 use daichi_project::devices::resolve_devices;
 use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
@@ -134,8 +135,15 @@ fn object_keys(value: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn read_json_value(path: &Path) -> Value {
-    fsutil::read_json::<Value>(path).unwrap_or(Value::Null)
+/// The game's sounds (`audio/events.json`), by name.
+fn sounds(project: &Project) -> serde_json::Map<String, Value> {
+    let file = crate::content_files::place(project, ContentKind::AudioEvents, "");
+    let mut out = match crate::content_files::read(project, &file) {
+        Value::Object(map) => map,
+        _ => serde_json::Map::new(),
+    };
+    out.retain(|name, _| !name.starts_with('$'));
+    out
 }
 
 fn is_image(path: &Path) -> bool {
@@ -186,28 +194,6 @@ fn images_under(project: &Project, dir: &Path) -> Vec<String> {
     out
 }
 
-/// Files under `dir` (recursive) whose name ends with `suffix`.
-fn files_ending(dir: &Path, suffix: &str) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        for entry in std::fs::read_dir(&d).into_iter().flatten().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.ends_with(suffix))
-            {
-                out.push(path);
-            }
-        }
-    }
-    out.sort();
-    out
-}
-
 /// The game's images: indexed image assets in its images folder (all of them when it names none).
 fn game_images(project: &Project, index: &Index) -> Result<Vec<daichi_index::Asset>> {
     let dir = project
@@ -248,7 +234,7 @@ fn image_folder(project: &Project, path: &str) -> String {
 /// Every string under a `text` key of a screen (the game's own or the content folder's), with
 /// the screen's ref.
 fn layout_words(project: &Project) -> Vec<(String, String)> {
-    let screens = crate::content_files::list(project, daichi_project::content::ContentKind::Layout);
+    let screens = crate::content_files::list(project, ContentKind::Layout);
     let mut out = Vec::new();
     for (id, path) in screens {
         let mut screen = crate::content_files::read(project, &path);
@@ -298,7 +284,6 @@ fn kit_palette(project: &Project) -> BTreeMap<String, String> {
 /// What's in the game: one row per group, built from the index and the files Daichi reads.
 #[allow(clippy::too_many_lines)] // one block per group
 pub fn inventory(project: &Project, index: &Index) -> Result<SkinInventory> {
-    let content = project.content_dir();
     let hardcoded = index.hardcoded()?;
     let mut groups = Vec::new();
 
@@ -399,26 +384,15 @@ pub fn inventory(project: &Project, index: &Index) -> Result<SkinInventory> {
     });
 
     // Sounds: moments and their clips, music apart.
-    let events = read_json_value(&content.join("audio/events.json"));
     let mut buses: BTreeMap<String, usize> = BTreeMap::new();
     let mut clips = 0;
-    if let Some(map) = events.as_object() {
-        for event in map
-            .iter()
-            .filter(|(k, _)| !k.starts_with('$'))
-            .map(|(_, v)| v)
-        {
-            let bus = event
-                .get("bus")
-                .and_then(Value::as_str)
-                .unwrap_or("other")
-                .to_owned();
-            *buses.entry(bus).or_default() += 1;
-            clips += event
-                .get("clips")
-                .and_then(Value::as_array)
-                .map_or(0, Vec::len);
-        }
+    for event in sounds(project).values() {
+        let bus = event.get("bus").and_then(Value::as_str).unwrap_or("other");
+        *buses.entry(bus.to_owned()).or_default() += 1;
+        clips += event
+            .get("clips")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
     }
     let moments: usize = buses.values().sum();
     groups.push(SkinGroup {
@@ -495,7 +469,7 @@ pub fn inventory(project: &Project, index: &Index) -> Result<SkinInventory> {
     let configs = crate::configs::load_all(project);
     let knobs: usize = configs.iter().map(|c| c.knobs.len()).sum();
     let presets: usize = configs.iter().map(|c| c.presets.len()).sum();
-    let curves = files_ending(&content.join("economy/curves"), ".csv").len();
+    let curves = crate::content_files::list(project, ContentKind::Curve).len();
     let mut pace = Vec::new();
     if knobs > 0 {
         pace.push(plural(knobs, "knob", "knobs"));
@@ -1654,22 +1628,17 @@ pub fn check(project: &Project, index: &Index, id: &str) -> Result<Vec<SkinIssue
     // A colour the new kit keeps on purpose isn't "old".
     let stale: BTreeSet<&String> = old.difference(&new).collect();
     if !stale.is_empty() {
-        let mut files: Vec<std::path::PathBuf> =
-            files_ending(&project.content_dir().join("ui"), ".json");
-        files.extend(
-            crate::content_files::owned(project)
-                .into_iter()
-                .filter(|p| p.ends_with(".screen.json") || p.ends_with(".actor.json"))
-                .map(|p| project.root().join(p)),
-        );
+        let files = [ContentKind::Layout, ContentKind::Actor, ContentKind::Scene]
+            .into_iter()
+            .flat_map(|kind| crate::content_files::list(project, kind).into_values());
         for file in files {
-            let text = read_text(&file).to_ascii_lowercase();
+            let text = read_text(&project.root().join(&file)).to_ascii_lowercase();
             for (n, line) in text.lines().enumerate() {
                 for colour in stale.iter().filter(|c| line.contains(c.as_str())) {
                     out.push(issue(
                         "old-colour",
                         format!("old colour {colour}"),
-                        project.relative(&file),
+                        Some(file.clone()),
                         u32::try_from(n + 1).ok(),
                     ));
                 }

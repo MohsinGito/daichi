@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * World content in Phaser: `actor(id, x, y)` builds `.daichi/content/actors/<id>.actor.json` as a
+ * World content in Phaser: `actor(id, x, y)` builds `<id>.actor.json` as a
  * real Phaser object (an Image or Text for a one-part actor, else a Container), and
  * `scene.load(id)` builds a scene file (camera, layers, actor tree) into a Phaser scene. Nodes are
  * positioned by `transform` (pos, rot in degrees, scale). Placed actors take values from their actor file with
@@ -20,7 +20,7 @@ import { getPointer } from "../core/patch";
 import type { ContentStore } from "../core/store";
 import type { Assets } from "./assets";
 import { color } from "./assets";
-import type { Visual, VisualCtx } from "./visuals";
+import type { VisualCtx, VisualSpec } from "./visuals";
 import { createVisual, textStyle } from "./visuals";
 
 export const LAYER_DEPTH = 1000;
@@ -76,7 +76,13 @@ export type ActorObject =
 type Holder = Phaser.GameObjects.Container;
 
 /** Data on a built object that survives a rebuild into it. */
-const KEEP = new Set(["daichi:actor", "daichi:at", "daichi:rootPos", "daichi:look", "daichi:chain"]);
+const KEEP = new Set([
+  "daichi:actor",
+  "daichi:at",
+  "daichi:rootPos",
+  "daichi:look",
+  "daichi:chain",
+]);
 
 function propsFor(decl: Json | undefined, given: JsonObject, outer: JsonObject): JsonObject {
   const out: JsonObject = {};
@@ -208,33 +214,7 @@ function fillNode(
       );
       holder.add(inner);
     }
-  } else {
-    const image = resolveBinding(node.image, {}, props);
-    const vctx: VisualCtx = {
-      scene: ctx.scene,
-      content: runtime.content,
-      assets: ctx.assets,
-      resolution: globalThis.devicePixelRatio || 1,
-      retry: () => {
-        if (!holder.active) return;
-        const v = createVisual(vctx, spec);
-        if (v) holder.addAt(v, 0);
-      },
-    };
-    const text = resolveBinding(node.text, {}, props);
-    const size = pair(node.size);
-    const spec = {
-      type,
-      node: bound(node, props),
-      ...(size ? { size } : {}),
-      ...(typeof image === "string" ? { image } : {}),
-      ...(text !== undefined && text !== null ? { text: String(text) } : {}),
-    };
-    const visual: Visual | undefined = createVisual(vctx, spec);
-    if (visual) holder.add(visual);
-    // Graphics and emitters have no bounds of their own; the editor picks by this box.
-    if (size) holder.setData("daichi:box", size);
-  }
+  } else fillVisual(ctx, holder, type, node, props);
 
   const children = Array.isArray(node.children) ? node.children : [];
   children.forEach((c, i) => {
@@ -245,6 +225,47 @@ function fillNode(
       : undefined;
     holder.add(buildNode(ctx, child, props, childOrigin, depth + 1, chain));
   });
+}
+
+/** Draws a node's own look into its holder, now or once what it needs has loaded. */
+function fillVisual(
+  ctx: WorldCtx,
+  holder: Holder,
+  type: string,
+  node: JsonObject,
+  props: JsonObject,
+): void {
+  const image = resolveBinding(node.image, {}, props);
+  const text = resolveBinding(node.text, {}, props);
+  const size = pair(node.size);
+  const spec: VisualSpec = {
+    type,
+    node: bound(node, props),
+    ...(size ? { size } : {}),
+    ...(typeof image === "string" ? { image } : {}),
+    ...(text !== undefined && text !== null ? { text: String(text) } : {}),
+  };
+  let visual: ReturnType<typeof createVisual>;
+  const draw = () => {
+    // A plain box may have stood in while a picture loaded.
+    visual?.destroy();
+    visual = createVisual(vctx, spec);
+    if (visual) holder.addAt(visual, 0);
+  };
+  const vctx: VisualCtx = {
+    scene: ctx.scene,
+    content: ctx.runtime.content,
+    assets: ctx.assets,
+    resolution: globalThis.devicePixelRatio || 1,
+    // Not when the node was given another look while this one loaded.
+    retry: () => {
+      if (holder.active && holder.getData("daichi:spec") === spec) draw();
+    },
+  };
+  holder.setData("daichi:spec", spec);
+  // Graphics and emitters have no bounds of their own; the editor picks by this box.
+  holder.setData("daichi:box", size);
+  draw();
 }
 
 /** Rebuilds a node into the same holder: children and visual are new, the holder stays. */
@@ -375,28 +396,7 @@ function reconcileNode(
   }
   if (look) {
     for (const go of [...holder.list]) if (!isHolder(go)) go.destroy();
-    const type = str(node.type) ?? "group";
-    const image = resolveBinding(node.image, {}, props);
-    const text = resolveBinding(node.text, {}, props);
-    const size = pair(node.size);
-    const visual = createVisual(
-      {
-        scene: ctx.scene,
-        content: ctx.runtime.content,
-        assets: ctx.assets,
-        resolution: globalThis.devicePixelRatio || 1,
-        retry: () => {},
-      },
-      {
-        type,
-        node,
-        ...(size ? { size } : {}),
-        ...(typeof image === "string" ? { image } : {}),
-        ...(text !== undefined && text !== null ? { text: String(text) } : {}),
-      },
-    );
-    if (visual) holder.addAt(visual, 0);
-    holder.setData("daichi:box", size);
+    fillVisual(ctx, holder, str(node.type) ?? "group", node, props);
     const bind = str(node.bind);
     holder.setData("daichi:bind", bind);
     holder.setData("daichi:name", str(node.name) ?? "node");
@@ -518,7 +518,10 @@ function reconcileLeaf(ctx: WorldCtx, go: Leaf, changed: ReadonlySet<string>): v
   go.setData("daichi:sig", next);
 }
 
-/** Sets a container's input size from its contents, so `setInteractive()` works on it. */
+/**
+ * Sets a container's input size from its contents, so `setInteractive()` works on it. What hasn't
+ * loaded yet has no size: a game that needs a character's loads it first (`characters.load`).
+ */
 export function sizeToContent(c: Phaser.GameObjects.Container): void {
   const b = c.getBounds();
   c.setSize(
@@ -548,7 +551,7 @@ export function findNode(
 }
 
 /**
- * Builds `.daichi/content/actors/<id>.actor.json` at `at` (doc 25 C2). Returns the root as a real
+ * Builds `<id>.actor.json` at `at`. Returns the root as a real
  * Phaser object: the Image or Text itself for a one-part actor, else a Container. The root's own
  * `pos` is an offset from `at`.
  */
@@ -591,9 +594,9 @@ export class SceneHandle {
     private readonly fill?: (into: Phaser.GameObjects.Container) => void,
   ) {}
 
-  /** Applies changed content files (paths relative to the content folder). */
+  /** Applies changed content files. */
   reconcile(ctx: WorldCtx, changed: ReadonlySet<string>): void {
-    const file = `scenes/${this.id}.scene.json`;
+    const file = fileOf(ctx.runtime.content, "scene", this.id);
     if (changed.has(file) && this.fill) {
       const json = obj(ctx.runtime.content.scenes[this.id]?.root);
       const kids = Array.isArray(json?.children) ? json.children.length : 0;
@@ -636,7 +639,7 @@ export function loadScene(ctx: WorldCtx, id: string): SceneHandle {
   const root = obj(file?.root);
   if (!file || !root) {
     runtime.warn(
-      `no scene "${id}" (.daichi/content/scenes/${id}.scene.json)${didYouMean(id, Object.keys(runtime.content.scenes))}`,
+      `no scene "${id}" (${fileOf(runtime.content, "scene", id)})${didYouMean(id, Object.keys(runtime.content.scenes))}`,
     );
     return new SceneHandle(id, scene.add.container(0, 0), () => {});
   }
@@ -658,7 +661,7 @@ export function loadScene(ctx: WorldCtx, id: string): SceneHandle {
         ctx,
         child,
         {},
-        { file: `scenes/${id}.scene.json`, pointer: `/root/children/${i}` },
+        { file: fileOf(runtime.content, "scene", id), pointer: `/root/children/${i}` },
       );
       const layer = layerList.indexOf(str(child.layer) ?? "");
       built.setDepth(layer >= 0 ? layer * LAYER_DEPTH : 0);

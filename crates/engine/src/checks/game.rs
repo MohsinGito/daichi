@@ -92,7 +92,6 @@ fn same(a: &GameIssue, b: &GameIssue) -> bool {
 /// what was seen at or after that time (a session's start).
 #[must_use]
 pub fn findings(project: &Project, since: Option<u64>) -> Vec<Issue> {
-    let content = project.config.content.trim_end_matches('/');
     let mut seen: Vec<&GameIssue> = Vec::new();
     let all = load(project);
     for issue in all.values().flatten() {
@@ -116,7 +115,10 @@ pub fn findings(project: &Project, since: Option<u64>) -> Vec<Issue> {
             },
             code: format!("game.{}", i.code),
             message: format!("in the running game: {}", i.message),
-            path: i.file.as_ref().map(|f| format!("{content}/{f}")),
+            path: i
+                .file
+                .as_ref()
+                .map(|f| crate::content_files::path_of(project, f)),
             line: None,
             r#ref: i.r#ref.clone(),
             device: None,
