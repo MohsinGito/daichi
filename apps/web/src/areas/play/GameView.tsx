@@ -114,13 +114,7 @@ export function GameTransport({
         size="sm"
         label="Speed"
         value={String(play.timescale)}
-        onChange={(v) => {
-          play.setTimescale(Number(v));
-          void sendLink(projectId, undefined, {
-            type: "timescale",
-            scale: Number(v),
-          });
-        }}
+        onChange={(v) => play.setTimescale(Number(v))}
         options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))}
       />
       <span className="mx-0.5 h-4 w-px bg-line" />

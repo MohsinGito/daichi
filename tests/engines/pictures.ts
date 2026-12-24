@@ -13,8 +13,10 @@ export async function pictures(game: Game, app: App, to: string): Promise<string
     await app.go(at);
     if (session) {
       await app.joined(session);
-      if (pause) await game.pause(session);
-      else await until(() => game.status(session)?.paused, 15_000);
+      if (pause) await game.daichi.send(session, { type: "pause" });
+      // Daichi's own stage has no game to pause.
+      if (pause || at.includes("scenario:"))
+        await until(() => game.status(session)?.paused, 15_000);
     }
     if (click) await app.click(click);
     // Off the game, so nothing under the pointer lights up.

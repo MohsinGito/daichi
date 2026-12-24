@@ -143,12 +143,12 @@
     },
     {
       "level": "error",
-      "message": "Uncaught Error: a crash",
+      "message": "a promise",
       "has a stack": true
     },
     {
       "level": "error",
-      "message": "a promise",
+      "message": "Uncaught Error: a crash",
       "has a stack": true
     }
   ],
@@ -159,12 +159,12 @@
       "pace": 0
     },
     "three steps": {
-      "ms": 33,
+      "ms": 50,
       "then stands still": true
     },
     "playing again": 1,
-    "speed 0.25": 1,
-    "speed 2": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
     "speed 1": 1
   },
   "look": {
@@ -204,7 +204,7 @@
         "  Halo | shape | /src/content/actors/glow.actor.json#/root/children/0 | 83,158 45x30",
         "  Pool | shape | /src/content/actors/glow.actor.json#/root/children/1 | 93,164 26x17",
         "Glow | group | /src/content/actors/glow.actor.json#/root | 198,173 42x31",
-        "  Halo | shape | /src/content/actors/glow.actor.json#/root/children/0 | 198,173 42x31",
+        "  Halo | shape | /src/content/actors/glow.actor.json#/root/children/0 | 198,174 42x31",
         "  Pool | shape | /src/content/actors/glow.actor.json#/root/children/1 | 207,180 24x18",
         "Glow | group | /src/content/actors/glow.actor.json#/root | 44,272 54x40",
         "  Halo | shape | /src/content/actors/glow.actor.json#/root/children/0 | 45,272 54x39",
@@ -226,19 +226,19 @@
         "  Pool | shape | /src/content/actors/glow.actor.json#/root/children/1 | 461,143 24x16",
         "Glow | group | /src/content/actors/glow.actor.json#/root | 461,245 47x37",
         "  Halo | shape | /src/content/actors/glow.actor.json#/root/children/0 | 461,245 47x37",
-        "  Pool | shape | /src/content/actors/glow.actor.json#/root/children/1 | 471,253 27x21",
+        "  Pool | shape | /src/content/actors/glow.actor.json#/root/children/1 | 470,253 27x21",
         "Glow | group | /src/content/actors/glow.actor.json#/root | 585,268 54x39",
         "  Halo | shape | /src/content/actors/glow.actor.json#/root/children/0 | 585,268 54x39",
         "  Pool | shape | /src/content/actors/glow.actor.json#/root/children/1 | 596,276 31x23",
-        "Water | Mesh | scene: Water | no outline",
-        "DirectionalLight | DirectionalLight | scene | no outline",
-        "HemisphereLight | HemisphereLight | scene | no outline",
+        "Water | Mesh |  | no outline",
+        "DirectionalLight | DirectionalLight |  | no outline",
+        "HemisphereLight | HemisphereLight |  | no outline",
         "Skiff | group | /src/content/actors/skiff.actor.json#/root | 316,250 36x73",
         "  Shadow | shape | /src/content/actors/skiff.actor.json#/root/children/0 | 317,263 34x47",
         "  Skirt | mesh | /src/content/actors/skiff.actor.json#/root/children/1 | 320,261 26x42",
         "  Hull | mesh | /src/content/actors/skiff.actor.json#/root/children/2 | 323,260 21x38",
         "  Deck | mesh | /src/content/actors/skiff.actor.json#/root/children/3 | 326,274 14x18",
-        "  Cabin | mesh | /src/content/actors/skiff.actor.json#/root/children/4 | 328,262 12x18",
+        "  Cabin | mesh | /src/content/actors/skiff.actor.json#/root/children/4 | 328,263 12x18",
         "  Fan | mesh | /src/content/actors/skiff.actor.json#/root/children/5 | 325,285 17x10",
         "  Hub | mesh | /src/content/actors/skiff.actor.json#/root/children/6 | 328,287 10x8",
         "  Flame | mesh | /src/content/actors/skiff.actor.json#/root/children/7 | hidden",
@@ -260,8 +260,8 @@
         "Crystal | group | /src/content/actors/crystal.actor.json#/root | 202,164 25x30",
         "  Gem | group | /src/content/actors/crystal.actor.json#/root/children/0 | 206,165 21x29",
         "    Stone | mesh | /src/content/actors/crystal.actor.json#/root/children/0/children/0 | 206,165 21x29",
-        "  Chip | group | /src/content/actors/crystal.actor.json#/root/children/1 | 206,174 9x12",
-        "    ChipStone | mesh | /src/content/actors/crystal.actor.json#/root/children/1/children/0 | 206,174 9x12",
+        "  Chip | group | /src/content/actors/crystal.actor.json#/root/children/1 | 207,174 9x12",
+        "    ChipStone | mesh | /src/content/actors/crystal.actor.json#/root/children/1/children/0 | 207,174 9x12",
         "Crystal | group | /src/content/actors/crystal.actor.json#/root | 42,270 40x30",
         "  Gem | group | /src/content/actors/crystal.actor.json#/root/children/0 | 47,270 34x29",
         "    Stone | mesh | /src/content/actors/crystal.actor.json#/root/children/0/children/0 | 47,270 34x29",
@@ -282,7 +282,7 @@
         "    Stone | mesh | /src/content/actors/crystal.actor.json#/root/children/0/children/0 | 353,151 16x29",
         "  Chip | group | /src/content/actors/crystal.actor.json#/root/children/1 | 366,163 7x12",
         "    ChipStone | mesh | /src/content/actors/crystal.actor.json#/root/children/1/children/0 | 366,163 7x12",
-        "Crystal | group | /src/content/actors/crystal.actor.json#/root | 487,43 22x31",
+        "Crystal | group | /src/content/actors/crystal.actor.json#/root | 487,44 22x31",
         "  Gem | group | /src/content/actors/crystal.actor.json#/root/children/0 | 488,46 21x27",
         "    Stone | mesh | /src/content/actors/crystal.actor.json#/root/children/0/children/0 | 488,46 21x27",
         "  Chip | group | /src/content/actors/crystal.actor.json#/root/children/1 | 493,55 9x12",
@@ -308,12 +308,12 @@
         "  Ring | mesh | /src/content/actors/drone.actor.json#/root/children/2 | 325,144 40x32",
         "  Eye | mesh | /src/content/actors/drone.actor.json#/root/children/3 | 335,159 9x10",
         "  Lamp | mesh | /src/content/actors/drone.actor.json#/root/children/4 | 343,151 5x6",
-        "Drone | group | /src/content/actors/drone.actor.json#/root | 335,26 57x66",
+        "Drone | group | /src/content/actors/drone.actor.json#/root | 336,27 57x66",
         "  Beam | shape | /src/content/actors/drone.actor.json#/root/children/0 | 336,55 54x37",
         "  Body | mesh | /src/content/actors/drone.actor.json#/root/children/1 | 351,39 25x26",
         "  Ring | mesh | /src/content/actors/drone.actor.json#/root/children/2 | 346,40 35x24",
         "  Eye | mesh | /src/content/actors/drone.actor.json#/root/children/3 | 354,50 8x9",
-        "  Lamp | mesh | /src/content/actors/drone.actor.json#/root/children/4 | 361,43 4x5",
+        "  Lamp | mesh | /src/content/actors/drone.actor.json#/root/children/4 | 361,44 4x5",
         "Drone | group | /src/content/actors/drone.actor.json#/root | 29,236 108x87",
         "  Beam | shape | /src/content/actors/drone.actor.json#/root/children/0 | 52,258 86x64",
         "  Body | mesh | /src/content/actors/drone.actor.json#/root/children/1 | 58,255 46x36",
@@ -333,7 +333,7 @@
         "  Hill | mesh | /src/content/actors/island.actor.json#/root/children/3 | 148,63 60x49",
         "  TreeA | actor | /src/content/actors/island.actor.json#/root/children/4 | 152,44 39x46",
         "    Tree | group | /src/content/actors/tree.actor.json#/root | 152,44 39x46",
-        "      Trunk | mesh | /src/content/actors/tree.actor.json#/root/children/0 | 170,67 9x15",
+        "      Trunk | mesh | /src/content/actors/tree.actor.json#/root/children/0 | 170,68 9x15",
         "      Leaves | mesh | /src/content/actors/tree.actor.json#/root/children/1 | 154,49 34x31",
         "      Top | mesh | /src/content/actors/tree.actor.json#/root/children/2 | 160,48 22x20",
         "  TreeB | actor | /src/content/actors/island.actor.json#/root/children/5 | 137,74 31x34",
@@ -414,58 +414,58 @@
         "Island | group | /src/content/actors/island.actor.json#/root | 375,148 96x91",
         "  Foam | shape | /src/content/actors/island.actor.json#/root/children/0 | 375,170 88x68",
         "  Sand | mesh | /src/content/actors/island.actor.json#/root/children/1 | 381,172 77x61",
-        "  Grass | mesh | /src/content/actors/island.actor.json#/root/children/2 | 388,177 60x48",
+        "  Grass | mesh | /src/content/actors/island.actor.json#/root/children/2 | 388,178 60x48",
         "  Hill | mesh | /src/content/actors/island.actor.json#/root/children/3 | 398,188 38x35",
         "  TreeA | actor | /src/content/actors/island.actor.json#/root/children/4 | 408,181 23x29",
         "    Tree | group | /src/content/actors/tree.actor.json#/root | 408,181 23x29",
         "      Trunk | mesh | /src/content/actors/tree.actor.json#/root/children/0 | 416,195 5x9",
         "      Leaves | mesh | /src/content/actors/tree.actor.json#/root/children/1 | 409,184 21x22",
         "      Top | mesh | /src/content/actors/tree.actor.json#/root/children/2 | 412,184 13x14",
-        "  TreeB | actor | /src/content/actors/island.actor.json#/root/children/5 | 422,178 17x21",
-        "    Tree | group | /src/content/actors/tree.actor.json#/root | 422,178 17x21",
+        "  TreeB | actor | /src/content/actors/island.actor.json#/root/children/5 | 421,178 17x21",
+        "    Tree | group | /src/content/actors/tree.actor.json#/root | 421,178 17x21",
         "      Trunk | mesh | /src/content/actors/tree.actor.json#/root/children/0 | 427,188 4x7",
         "      Leaves | mesh | /src/content/actors/tree.actor.json#/root/children/1 | 422,180 16x16",
         "      Top | mesh | /src/content/actors/tree.actor.json#/root/children/2 | 425,180 10x10",
         "  RockA | mesh | /src/content/actors/island.actor.json#/root/children/6 | 398,185 13x16",
         "  RockB | mesh | /src/content/actors/island.actor.json#/root/children/7 | 391,196 8x11",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 135,34 10x10",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 136,36 9x8",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 136,37 9x8",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 136,34 8x9",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 39,343 18x13",
         "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 42,345 15x12",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 40,344 15x11",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 200,34 9x10",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 201,36 8x8",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 201,37 8x8",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 201,34 7x9",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 136,343 15x13",
         "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 137,345 14x12",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 137,344 12x11",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 265,34 8x10",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 265,36 8x8",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 265,37 8x8",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 266,34 6x9",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 232,343 13x13",
         "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 233,345 12x12",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 233,344 10x11",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 330,34 7x10",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 330,36 7x8",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 330,37 7x8",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 331,34 6x9",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 328,343 10x13",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 329,345 10x12",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 328,345 10x12",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 329,344 8x11",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 394,34 8x10",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 394,36 8x8",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 394,37 8x8",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 395,34 6x9",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 422,343 13x13",
         "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 422,345 12x12",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 424,344 10x11",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 458,34 9x10",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 458,36 8x8",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 458,37 8x8",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 459,34 7x9",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 516,343 15x13",
         "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 516,345 14x12",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 518,344 12x11",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 522,34 10x10",
-        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 522,36 9x8",
+        "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 522,37 9x8",
         "  Cap | mesh | /src/content/actors/buoy.actor.json#/root/children/1 | 523,34 8x9",
         "Buoy | group | /src/content/actors/buoy.actor.json#/root | 610,343 18x13",
         "  Float | mesh | /src/content/actors/buoy.actor.json#/root/children/0 | 610,345 15x12",
@@ -541,8 +541,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -584,8 +584,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -622,8 +622,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -661,8 +661,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -700,8 +700,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -739,8 +739,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -775,8 +775,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -812,8 +812,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -849,8 +849,8 @@
         }
       },
       "live numbers": [
-        "aboard",
         "light-left",
+        "aboard",
         "score"
       ],
       "as a jump": {
@@ -893,6 +893,11 @@
       }
     },
     "with inputs": {
+      "nothing filled in": {
+        "left": 8,
+        "aboard": 10,
+        "hits": 2
+      },
       "set": {
         "left": 5,
         "aboard": 9,
@@ -905,19 +910,20 @@
       }
     },
     "one that isn't there": {
-      "ok": null
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
     }
   },
   "actions": {
     "add-light": {
       "name": "Add light",
       "with its boxes filled in": "Light left: 50 s",
-      "with nothing filled in": "Light left: NaN s"
+      "with nothing filled in": "Light left: 50 s"
     },
     "end-round": {
       "name": "End the round",
       "with its boxes filled in": "Score: 500",
-      "with nothing filled in": "error: undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+      "with nothing filled in": "Score: 500"
     },
     "make-sounds": {
       "name": "Make the sounds",
@@ -968,7 +974,6 @@
     "at first": 35,
     "dragged": {
       "the game uses": 60,
-      "it said": null,
       "on disk": 60,
       "unsaved": [
         "/src/content/tuning/round.tuning.json"
@@ -977,14 +982,12 @@
     },
     "after Reset": {
       "the game uses": 35,
-      "it said": null,
       "on disk": 35,
       "unsaved": [],
       "same page": true
     },
     "dragged again": {
       "the game uses": 60,
-      "it said": null,
       "on disk": 60,
       "unsaved": [
         "/src/content/tuning/round.tuning.json"
@@ -993,14 +996,12 @@
     },
     "after Save": {
       "the game uses": 60,
-      "it said": null,
       "on disk": 60,
       "unsaved": [],
       "same page": true
     },
     "after undo": {
       "the game uses": 35,
-      "it said": null,
       "on disk": 35,
       "unsaved": [
         "/src/content/tuning/round.tuning.json"
@@ -1009,14 +1010,12 @@
     },
     "after redo": {
       "the game uses": 60,
-      "it said": null,
       "on disk": 60,
       "unsaved": [],
       "same page": true
     },
     "its file changed on disk": {
       "the game uses": 35,
-      "it said": null,
       "on disk": 35,
       "unsaved": [],
       "same page": true
@@ -1057,29 +1056,148 @@
       "title.live.png"
     ]
   },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "played: sound start 0.00",
+        "camera: moved 11 units at 0.75 s, not back by 1.00 s",
+        "freeze: none"
+      ]
+    },
+    "a moment": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "played: moment crash 0.00 · sound \"crash\" 0.00 · sound crash 0.00 · hitstop \"freeze\" 0.00 · flash \"red flash\" 0.00 · shake \"shake\" 0.00 · ring \"shock ring\" 0.07 · particles \"embers\" 0.07",
+        "camera: didn't move",
+        "freeze: none"
+      ]
+    },
+    "files": {
+      "actor:skiff": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "actor:island": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "actor:boar": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "ui:hud": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "ui:result": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      }
+    }
+  },
   "more": {
     "take": {
       "scenario": "fresh-round",
       "has events": true
     },
     "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 324,
+      "things it has now": 324
+    },
     "a moment played": {
       "the take notes": [
         "sound:start",
-        "effect:crash",
+        "moment:crash",
         "sound:crash"
       ],
       "things more in the picture": 1,
       "sounds heard": 1
     },
-    "restart-scene": {
-      "starts its time over": true,
-      "in the same page": false
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
     },
-    "a click after it": {
-      "selects something": true,
-      "that the list has": true,
-      "objects its line has made": null
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 324,
+    "things it has": 324,
+    "a click gives": "Fan",
+    "pauses": {
+      "pace": 0
     },
     "page errors": []
   },
@@ -1092,7 +1210,7 @@
         "  Shadow | shape | /src/content/actors/skiff.actor.json#/root/children/0 | 218,277 168x100",
         "  Skirt | mesh | /src/content/actors/skiff.actor.json#/root/children/1 | 239,250 126x108",
         "  Hull | mesh | /src/content/actors/skiff.actor.json#/root/children/2 | 253,234 98x96",
-        "  Deck | mesh | /src/content/actors/skiff.actor.json#/root/children/3 | 269,250 66x43",
+        "  Deck | mesh | /src/content/actors/skiff.actor.json#/root/children/3 | 269,251 66x43",
         "  Cabin | mesh | /src/content/actors/skiff.actor.json#/root/children/4 | 276,215 51x64",
         "  Fan | mesh | /src/content/actors/skiff.actor.json#/root/children/5 | 260,221 84x82",
         "  Hub | mesh | /src/content/actors/skiff.actor.json#/root/children/6 | 277,237 50x52",
@@ -1119,10 +1237,17 @@
         }
       },
       "dragged": {
-        "changes": {},
-        "outline": "279,258 46x94",
-        "unsaved": [],
-        "label": "Changed outside Daichi"
+        "changes": {
+          "/root/children/7/transform/pos/0": [
+            0,
+            0.4
+          ]
+        },
+        "outline": "327,258 53x94",
+        "unsaved": [
+          "/src/content/actors/skiff.actor.json"
+        ],
+        "label": "Edit in canvas"
       },
       "after Reset": {
         "changes": {},
@@ -1135,11 +1260,23 @@
         "unsaved": []
       },
       "after redo": {
-        "changes": {},
-        "outline": "279,258 46x94",
-        "unsaved": []
+        "changes": {
+          "/root/children/7/transform/pos/0": [
+            0,
+            0.4
+          ]
+        },
+        "outline": "327,258 53x94",
+        "unsaved": [
+          "/src/content/actors/skiff.actor.json"
+        ]
       },
-      "after Save, on disk": {},
+      "after Save, on disk": {
+        "/root/children/7/transform/pos/0": [
+          0,
+          0.4
+        ]
+      },
       "tools by key": {
         "e": "rotate",
         "r": "scale",
@@ -1161,7 +1298,7 @@
         "    Tree | group | /src/content/actors/tree.actor.json#/root | 295,194 51x100",
         "      Trunk | mesh | /src/content/actors/tree.actor.json#/root/children/0 | 315,246 9x40",
         "      Leaves | mesh | /src/content/actors/tree.actor.json#/root/children/1 | 295,208 51x56",
-        "      Top | mesh | /src/content/actors/tree.actor.json#/root/children/2 | 308,196 32x36",
+        "      Top | mesh | /src/content/actors/tree.actor.json#/root/children/2 | 308,197 32x36",
         "  TreeB | actor | /src/content/actors/island.actor.json#/root/children/5 | 236,243 41x78",
         "    Tree | group | /src/content/actors/tree.actor.json#/root | 236,243 41x78",
         "      Trunk | mesh | /src/content/actors/tree.actor.json#/root/children/0 | 255,283 7x30",
@@ -1176,8 +1313,8 @@
       "joined": true,
       "mode": "actor",
       "things": [
-        "Root | group | /src/content/actors/boar.actor.json#/root | 171,139 264x248",
-        "  Boar | mesh | /src/content/actors/boar.actor.json#/root/children/0 | 171,139 264x248"
+        "Root | group | /src/content/actors/boar.actor.json#/root | 173,148 263x239",
+        "  Boar | mesh | /src/content/actors/boar.actor.json#/root/children/0 | 173,148 263x239"
       ],
       "errors": []
     },
@@ -1214,13 +1351,26 @@
       "file": "/src/content/screens/hud.screen.json",
       "at first": "10,10 111x33",
       "clicked": {
-        "selects": null,
+        "selects": "Count",
         "the Inspector shows": {
-          "says": [
-            "Inspector",
-            "Select a node",
-            "Click something to edit it."
-          ]
+          "boxes": [
+            "Name: Count",
+            "Pos X: -18",
+            "Pos Y: 0",
+            "Width: 132",
+            "Height: 48",
+            "X: 1",
+            "Y: 0.5",
+            "Keep inside the safe area: false",
+            "Style: ",
+            "Text: @crystals",
+            "Fit: ",
+            "Overflow: ",
+            "Bind: ",
+            "Visible: ",
+            "Moment: "
+          ],
+          "locked": []
         }
       },
       "dragged": {
@@ -1246,10 +1396,10 @@
       },
       "after Save, on disk": {},
       "tools by key": {
-        "e": "move",
-        "r": "move",
-        "t": "move",
-        "q": "move",
+        "e": "rotate",
+        "r": "scale",
+        "t": "rect",
+        "q": "hand",
         "w": "move"
       }
     },
@@ -1277,13 +1427,25 @@
       "file": "/src/content/screens/result.screen.json",
       "at first": "177,42 313x292",
       "clicked": {
-        "selects": null,
+        "selects": "Panel",
         "the Inspector shows": {
-          "says": [
-            "Inspector",
-            "Select a node",
-            "Click something to edit it."
-          ]
+          "boxes": [
+            "Name: Panel",
+            "Pos X: 0",
+            "Pos Y: 0",
+            "Width: 600",
+            "Height: 560",
+            "X: 0.5",
+            "Y: 0.5",
+            "Keep inside the safe area: false",
+            "Shape: ",
+            "Fill: ",
+            "Stroke: ",
+            "Bind: ",
+            "Visible: ",
+            "Moment: "
+          ],
+          "locked": []
         }
       },
       "dragged": {
@@ -1309,10 +1471,10 @@
       },
       "after Save, on disk": {},
       "tools by key": {
-        "e": "move",
-        "r": "move",
-        "t": "move",
-        "q": "move",
+        "e": "rotate",
+        "r": "scale",
+        "t": "rect",
+        "q": "hand",
         "w": "move"
       },
       "state lost changes": []
@@ -1325,6 +1487,30 @@
     "scene-screen",
     "scene-scenario"
   ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open this Scenario",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open this Scenario",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
   "changes": {
     "code changed": {
       "the page reloads": true,
@@ -1487,5 +1673,28 @@
         "sends what players do": true
       }
     }
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "three",
+      "status": {
+        "layouts": [
+          "hud"
+        ],
+        "paused": true
+      },
+      "things": 324,
+      "outlines": 321,
+      "scenarios": 10,
+      "live numbers": [
+        "light-left",
+        "aboard",
+        "score"
+      ]
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
   }
 }

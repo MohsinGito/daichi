@@ -26,6 +26,8 @@ export interface GameTest {
   clock: string;
   /** A Scenario where things stand still, to look at them. */
   still: string;
+  /** JS that ends the running game, so another can start in the same page. */
+  end: string;
   /** Things to click in a paused Scenario: by Scenario, their names in the tree. */
   click: Record<string, string[]>;
   /** A Scenario with inputs, what to set, and JS that reads it back from the game. */
@@ -77,6 +79,14 @@ export interface AppPicture {
   pause?: boolean;
   /** Clicks the middle of this thing in Scene view first. */
   click?: string;
+}
+
+/** Whether a Scenario is there, or why it isn't. */
+export interface Opened {
+  id: string;
+  ok: boolean;
+  reason?: string;
+  at: number;
 }
 
 /** The size and shape every game page has: a small phone lying down. */
@@ -154,6 +164,11 @@ export class Game {
     await this.page.leave();
     await until(() => !this.daichi.session(session)?.connected, 3000);
     await this.page.goto(url);
+    return this.joins(session, ms);
+  }
+
+  /** Waits until the game in `session` has joined; whether it did. */
+  async joins(session = "game", ms = 15_000): Promise<boolean> {
     const joined = await until(() => {
       const s = this.daichi.session(session);
       return s?.connected && s.engine;
@@ -161,7 +176,10 @@ export class Game {
     return Boolean(joined);
   }
 
-  /** Opens the game; with a Scenario, waits until it is on (and, with `edit`, paused on it). */
+  /**
+   * Opens the game; with a Scenario, waits until it is on. Then the test holds it a second later
+   * (`clock.js`), or, with `edit`, Daichi does as soon as it is there.
+   */
   async open(as: OpenAs = {}): Promise<boolean> {
     const session = as.session ?? "game";
     const since = Date.now();
@@ -173,16 +191,27 @@ export class Game {
     const done = await this.opened(session, since);
     if (as.edit && done?.ok)
       await until(() => this.status(session)?.scenario === as.scenario, 15_000);
+    else await this.stops();
     await this.settle();
     return done?.ok ?? false;
   }
 
   /** The Scenario answer that came after `since`. */
-  async opened(session: string, since: number): Promise<{ id: string; ok: boolean } | undefined> {
+  async opened(session: string, since: number, ms = 20_000): Promise<Opened | undefined> {
     return await until(() => {
-      const o = this.daichi.session(session)?.opened as { id: string; ok: boolean; at: number };
+      const o = this.daichi.session(session)?.opened as Opened | null | undefined;
       return o && o.at >= since ? o : undefined;
-    }, 20_000);
+    }, ms);
+  }
+
+  /** Waits until the test holds the game: some frames after a Scenario is there. */
+  stops(): Promise<void> {
+    return this.page.eval("__clock.stops()");
+  }
+
+  /** Lets the game run by itself again. */
+  go(): Promise<void> {
+    return this.page.eval("__clock.go()");
   }
 
   status(
@@ -191,7 +220,7 @@ export class Game {
     return (this.daichi.session(session)?.status ?? undefined) as never;
   }
 
-  /** Waits by the page's own frames (they keep coming while the game is paused). */
+  /** This many frames of the game, while the test holds it; else of the page. */
   frames(n: number): Promise<void> {
     return this.page.eval(`window.__clock ? __clock.frames(${n}) : undefined`);
   }
@@ -201,10 +230,11 @@ export class Game {
     await sleep(700);
   }
 
-  /** Stops the page's game where it is. */
-  async pause(session = "game"): Promise<void> {
-    await this.daichi.send(session, { type: "pause" });
-    await until(() => this.status(session)?.paused, 5000);
+  /** Pauses the page's game where it is. */
+  async pause(): Promise<void> {
+    await this.daichi.send("game", { type: "pause" });
+    await until(() => this.status()?.paused, 5000);
+    await this.page.eval("__clock.go(true)");
     await this.settle();
   }
 

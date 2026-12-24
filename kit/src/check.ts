@@ -5,7 +5,9 @@
  * `played()` and `frame()` too, while it steps the page's clock.
  */
 
-import type { RunScenario } from "./scenarios";
+import type { Numbers } from "./hooks";
+import { attempt, type Running } from "./running";
+import type { Scenarios } from "./scenarios";
 import { happened, type Played, played, replay, seedMath, type Take } from "./take";
 import { type ScenarioTrace, TRACE_TAIL_MS, trace } from "./trace";
 
@@ -24,80 +26,66 @@ export interface CheckResult {
   trace?: ScenarioTrace;
 }
 
-/** What the game shows at one frame, read by the engine's hook (no game code needed). */
-export interface FrameNumbers {
-  /** Each camera drawing now: where it looks and its zoom. */
-  cameras: { name: string; x: number; y: number; zoom: number }[];
-  /** How fast game time runs (1 normal, near 0 in a freeze). */
-  timeScale: number;
-}
-
-export interface CheckApi {
+interface CheckApi {
   ready(): boolean;
   start(input: CheckInput): void;
   result(): CheckResult | null;
   /** What played since `start`, with times on the page's clock. */
   played(): Played[];
-  frame(): FrameNumbers | null;
+  /** What the game shows at this frame. */
+  frame(): Numbers | null;
 }
 
 /** How long a Scenario without a take runs, after its `run` settles, before the shot. */
-export const SCENARIO_MS = 3000;
+const SCENARIO_MS = 3000;
 /** Time for the last frame of a take to settle before the shot. */
 const SETTLE_MS = 500;
 
-export function installCheck(
-  runScenario: RunScenario,
-  /** Calls back once the game is up (its first frame is about to draw). */
-  onReady: (done: () => void) => void,
-  /** Seeds the engine's own random numbers, when it has them. */
-  seedEngine: (seed: number) => void = () => {},
-  /** Reads the cameras and time scale now. */
-  frame: () => FrameNumbers | null = () => null,
-) {
+export function installCheck(scenarios: Scenarios, running: Running): void {
   let booted = false;
   let result: CheckResult | null = null;
-  onReady(() => requestAnimationFrame(() => (booted = true)));
+  void running.up.then(() => requestAnimationFrame(() => (booted = true)));
+  const run = async ({ scenario, take, ms }: CheckInput) => {
+    await scenarios.loaded;
+    if (!scenarios.has(scenario)) {
+      result = { happened: [], missing: true };
+      return;
+    }
+    let traced: ScenarioTrace | undefined;
+    const off = trace.onTrace((t) => {
+      if (t.id === scenario) traced = t;
+    });
+    await scenarios
+      .run(scenario)
+      .catch((error) => console.error(`[daichi] scenario "${scenario}" failed`, error));
+    if (take) replay(take);
+    const length = (take?.ms ?? ms ?? SCENARIO_MS) + SETTLE_MS;
+    // Waits (a little) for the trace too: it closes shortly after `run` settles.
+    const until = performance.now() + length + TRACE_TAIL_MS + 500;
+    const finish = () => {
+      if (!traced && performance.now() < until) {
+        setTimeout(finish, 100);
+        return;
+      }
+      off();
+      result = { happened: happened.list.slice(), ...(traced ? { trace: traced } : {}) };
+    };
+    setTimeout(finish, length);
+  };
   const api: CheckApi = {
     ready: () => booted,
     start(input) {
       result = null;
       const seed = input.take?.seed ?? 1;
       seedMath(seed);
-      seedEngine(seed);
+      running.hooks.seed?.(seed);
       happened.reset();
       played.reset();
-      let traced: ScenarioTrace | undefined;
-      const off = trace.onTrace((t) => {
-        if (t.id === input.scenario) traced = t;
-      });
-      const ran = runScenario(input.scenario);
-      if (!ran) {
-        off();
-        result = { happened: [], missing: true };
-        return;
-      }
-      void ran
-        .catch((err) => console.error(`[daichi] scenario "${input.scenario}" failed`, err))
-        .then(() => {
-          if (input.take) replay(input.take);
-          const ms = (input.take?.ms ?? input.ms ?? SCENARIO_MS) + SETTLE_MS;
-          // Waits (a little) for the trace too: it closes shortly after `run` settles.
-          const until = performance.now() + ms + TRACE_TAIL_MS + 500;
-          const finish = () => {
-            if (!traced && performance.now() < until) {
-              setTimeout(finish, 100);
-              return;
-            }
-            off();
-            result = { happened: happened.list.slice(), ...(traced ? { trace: traced } : {}) };
-          };
-          setTimeout(finish, ms);
-        });
+      void run(input);
     },
     result: () => result,
     played: () => played.list.slice(),
-    frame,
+    frame: () => attempt("numbers", () => running.hooks.numbers?.()) ?? null,
   };
   (globalThis as { __daichiCheck?: CheckApi }).__daichiCheck = api;
 }

@@ -1,10 +1,17 @@
 /** What Play does with a running game: every message it sends and everything the game answers. */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
 import type { DaichiMessage } from "@daichi/kit/messages";
 import type { Server } from "./daichi.ts";
-import type { Game } from "./game.ts";
+import type { Game, Opened } from "./game.ts";
 import { HEARD } from "./parts.ts";
 import { sleep, until } from "./wait.ts";
 import { count, nodesOf, pictureKind, plain, rectOf, things } from "./words.ts";
@@ -12,7 +19,7 @@ import { count, nodesOf, pictureKind, plain, rectOf, things } from "./words.ts";
 /** Runs `act` and gives what the session then says in `field`, once it is newer. */
 async function answer(
   game: Game,
-  field: "ran" | "capture" | "take" | "applied",
+  field: "ran" | "capture" | "take",
   act: () => Promise<unknown>,
   ms = 15_000,
 ): Promise<Record<string, unknown> | undefined> {
@@ -102,6 +109,7 @@ async function pace(game: Game): Promise<unknown> {
 
 export async function transport(game: Game): Promise<object> {
   await game.open({ scenario: game.test.still });
+  await game.go();
   const out: Record<string, unknown> = { playing: await pace(game) };
   await game.pause();
   out.paused = { says: game.status()?.paused, pace: await pace(game) };
@@ -131,6 +139,8 @@ export async function look(game: Game): Promise<object> {
 
 async function clicks(game: Game, scenario: string, names: string[]): Promise<object> {
   await game.open({ scenario });
+  await send(game, { type: "outlines", all: true });
+  await game.settle();
   const before = game.daichi.session("game");
   await game.frames(60);
   await game.pause();
@@ -148,7 +158,7 @@ async function clicks(game: Game, scenario: string, names: string[]): Promise<ob
     const now = game.daichi.session("game");
     picks[name] = {
       gives: nodesOf(now).find((n) => n.id === now?.selected)?.name ?? null,
-      "its values": now?.props ? Object.keys((now.props as never as Props).info.values) : null,
+      "its values": now?.props ? (now.props as never as Props).fields.map((f) => f.key) : null,
     };
   }
   return { things: things(s, before), lint: s?.lint ?? [], "clicking on": picks };
@@ -156,19 +166,17 @@ async function clicks(game: Game, scenario: string, names: string[]): Promise<ob
 
 interface Props {
   id: string;
-  info: { values: Record<string, unknown>; count: number };
+  fields: { key: string; value: unknown }[];
 }
 
-/** The screens a game shows, once they have stayed the same for two seconds. */
-async function screens(game: Game): Promise<string[]> {
-  let now = "";
-  let since = Date.now();
-  await until(() => {
-    const next = JSON.stringify(game.status()?.layouts ?? []);
-    if (next !== now) [now, since] = [next, Date.now()];
-    return Date.now() - since > 2000;
-  }, 15_000);
-  return JSON.parse(now);
+/** Jumps to a Scenario in the running game, up to where the test holds it; how that went. */
+async function jump(game: Game, id: string): Promise<Opened | undefined> {
+  const since = Date.now();
+  await send(game, { type: "scenario", id });
+  const done = await game.opened("game", since);
+  if (done?.ok) await game.stops();
+  await game.settle();
+  return done;
 }
 
 /** Every Scenario on a page of its own, as Play and as Scene view open it, then as a jump. */
@@ -178,10 +186,8 @@ export async function scenarios(game: Game): Promise<object> {
   const jumped = new Map<string, unknown>();
   await game.open();
   for (const { id } of list) {
-    const since = Date.now();
-    await send(game, { type: "scenario", id });
-    const done = await game.opened("game", since);
-    jumped.set(id, { ok: done?.ok ?? null, screens: await screens(game) });
+    const done = await jump(game, id);
+    jumped.set(id, { ok: done?.ok ?? null, screens: game.status()?.layouts });
   }
   for (const { id, name, link, problems, inputs, quickJump, chapterOf } of list) {
     const ok = await game.open({ session: "scene", scenario: id, edit: true });
@@ -201,16 +207,18 @@ export async function scenarios(game: Game): Promise<object> {
   }
   const { inputs } = game.test;
   if (inputs) {
+    await game.open({ scenario: inputs.scenario });
+    const first = await game.read(inputs.read);
     await game.open({ scenario: inputs.scenario, inputs: inputs.inputs });
     out["with inputs"] = {
+      "nothing filled in": first,
       set: inputs.inputs,
       "the game has": await game.read(inputs.read),
     };
   }
   await game.open();
-  const since = Date.now();
-  await send(game, { type: "scenario", id: "no-such-scenario" });
-  out["one that isn't there"] = { ok: (await game.opened("game", since))?.ok ?? null };
+  const { ok, reason } = (await jump(game, "no-such-scenario")) ?? {};
+  out["one that isn't there"] = { ok, reason };
   return out;
 }
 
@@ -273,12 +281,11 @@ export async function configs(game: Game): Promise<object> {
   await game.open({ scenario: game.test.still });
   await game.page.eval("window.__same = true");
   const step = async (act: () => Promise<unknown>) => {
-    const applied = await answer(game, "applied", act, 3000);
-    await game.settle();
+    await act();
+    await sleep(1500);
     const { unsaved } = game.daichi.part("edits");
     return {
       "the game uses": await game.read(knob.read),
-      "it said": applied ? { level: applied.level, files: applied.files } : null,
       "on disk": onDisk(),
       unsaved,
       "same page": await game.read("window.__same === true"),
@@ -320,6 +327,7 @@ export async function captures(game: Game): Promise<object> {
     return { name, kind, path, file: pictureKind(bytes), "not empty": bytes.length > 10_000 };
   };
   await game.open({ scenario: game.test.still });
+  await game.go();
   const shot = await answer(game, "capture", () => send(game, { type: "capture", name: "shot" }));
   const clip = await answer(game, "capture", async () => {
     await send(game, { type: "record", action: "start", name: "clip" });
@@ -351,13 +359,53 @@ export async function captures(game: Game): Promise<object> {
   };
 }
 
-/** What the player did, recorded and played back; a moment; a restart. */
+/**
+ * What Daichi does in a page of its own: the play check, and pictures of a file, a Scenario and a
+ * moment, where it moves the time itself. The first picture of each is kept in `to`.
+ */
+export async function films(game: Game, to: string): Promise<object> {
+  const { still, moment } = game.test;
+  const project = game.daichi.project.id;
+  mkdirSync(to, { recursive: true });
+  const film = async (what: string, times = {}) => {
+    const off = { sheet: false, silhouette: false, xray: false, graph: false };
+    const show = { what, ...times, ...off };
+    const shown = await game.daichi.rpc("show.render", { project, show });
+    const [first] = shown.frames;
+    if (first)
+      copyFileSync(resolve(game.dir, first.file), join(to, `show-${what.replace(":", "-")}.png`));
+    return {
+      frames: shown.frames.map(({ file, t }) => ({
+        t,
+        "not empty": readFileSync(resolve(game.dir, file)).length > 10_000,
+      })),
+      numbers: shown.numbers,
+    };
+  };
+  const checked = () => {
+    const { scenarios } = game.daichi.part("scenarios");
+    const { play, playProblems } = scenarios.find((s) => s.id === still) ?? {};
+    return play === "not-checked" ? undefined : { play, problems: playProblems };
+  };
+  await game.daichi.rpc("scenario.check", { project, ids: [still] });
+  const some = { from: 0.5, to: 1, frames: "3" };
+  const files: Record<string, unknown> = {};
+  for (const view of Object.keys(game.test.edit.views)) files[view] = await film(view);
+  return {
+    "the play check": (await until(checked, 60_000)) ?? "no answer",
+    "a Scenario": await film(`scenario:${still}`, some),
+    ...(moment ? { "a moment": await film(`moment:${moment}`, some) } : {}),
+    files,
+  };
+}
+
+/** What the player did, recorded and played back; a moment; the Scenario from the start again. */
 export async function more(game: Game): Promise<object> {
-  await game.open({ scenario: game.test.still });
+  const { still, press, moment } = game.test;
+  await game.open({ scenario: still });
+  const first = things(game.daichi.session("game"));
   const out: Record<string, unknown> = {};
-  await send(game, { type: "scenario", id: game.test.still });
-  await game.settle();
-  await game.page.key(...game.test.press);
+  await game.page.key(...press);
   await game.frames(10);
   const take = await answer(game, "take", () => send(game, { type: "take" }));
   const events = (take?.events ?? []) as { type?: string }[];
@@ -368,54 +416,132 @@ export async function more(game: Game): Promise<object> {
     await game.frames(180);
     out["replay presses"] = await game.read("window.__pressed ?? null");
   }
-  if (game.test.moment) {
+  await game.page.eval("window.__same = true");
+  await jump(game, still);
+  const again = things(game.daichi.session("game"));
+  out["the Scenario again"] = {
+    "in the same page": (await game.read("window.__same")) === true,
+    "things it had before": first.length,
+    "things it has now": again.length,
+  };
+  if (moment) {
     // A jump starts a new take; what happens after the moment is in it.
-    const since = Date.now();
-    await send(game, { type: "scenario", id: game.test.still });
-    await game.opened("game", since);
-    await game.settle();
-    const shown = () => things(game.daichi.session("game")).length;
-    const was = shown();
     await game.read(HEARD);
-    await send(game, { type: "moment", id: game.test.moment });
+    await send(game, { type: "moment", id: moment });
     await game.frames(12);
     const now = await answer(game, "take", () => send(game, { type: "take" }));
-    await game.pause();
+    await game.settle();
     out["a moment played"] = {
       "the take notes": now?.happened ?? null,
-      "things more in the picture": shown() - was,
+      "things more in the picture": things(game.daichi.session("game")).length - again.length,
       "sounds heard": await game.read("window.__heard"),
-    };
-    await send(game, { type: "play" });
-  }
-  // Where a thing is, to click there once everything has been made again.
-  const [name] = game.test.click[game.test.still] ?? [];
-  const shown = game.daichi.session("game");
-  const r = rectOf(shown, nodesOf(shown).find((n) => n.name.includes(name ?? ""))?.id ?? "");
-  await game.read(game.test.clock);
-  await game.frames(60);
-  const clock = Number(await game.read(game.test.clock));
-  await game.page.eval("window.__same = true");
-  await send(game, { type: "restart-scene" });
-  // A game that can't restart a scene loads its page again.
-  await sleep(1000);
-  const now = await until(async () => Number(await game.read(game.test.clock)), 10_000);
-  out["restart-scene"] = {
-    "starts its time over": now !== undefined && now < clock + 500,
-    "in the same page": (await game.read("window.__same")) === true,
-  };
-  if (r) {
-    await send(game, { type: "pick", x: r.x + r.w / 2, y: r.y + r.h / 2 });
-    await game.settle();
-    const s = game.daichi.session("game");
-    out["a click after it"] = {
-      "selects something": Boolean(s?.selected),
-      "that the list has": nodesOf(s).some((n) => n.id === s?.selected),
-      "objects its line has made": (s?.props as never as Props | null)?.info.count ?? null,
     };
   }
   out["page errors"] = game.page.errors.map((e) => plain(game, e));
   return out;
+}
+
+/** What plays in the page when the game is paused, and in Scene view. */
+export async function sounds(game: Game): Promise<object> {
+  const start = `(async () => {
+    const context = new AudioContext();
+    const tone = context.createOscillator();
+    tone.connect(context.destination);
+    tone.start();
+    const wav = new Uint8Array(44 + 80000);
+    const at = new DataView(wav.buffer);
+    const words = (from, text) => [...text].forEach((c, i) => at.setUint8(from + i, c.charCodeAt(0)));
+    words(0, "RIFF"); at.setUint32(4, 36 + 80000, true); words(8, "WAVEfmt ");
+    at.setUint32(16, 16, true); at.setUint16(20, 1, true); at.setUint16(22, 1, true);
+    at.setUint32(24, 8000, true); at.setUint32(28, 8000, true); at.setUint16(32, 1, true);
+    at.setUint16(34, 8, true); words(36, "data"); at.setUint32(40, 80000, true);
+    const clip = new Audio(URL.createObjectURL(new Blob([wav], { type: "audio/wav" })));
+    clip.loop = true;
+    void clip.play();
+    window.__sounds = { context, clip };
+  })()`;
+  /** Whether each goes on, over a while of the page. */
+  const heard = async () => {
+    await sleep(500);
+    const now = "[__sounds.context.currentTime, __sounds.clip.currentTime]";
+    const before = await game.page.eval<number[]>(now);
+    await sleep(500);
+    const after = await game.page.eval<number[]>(now);
+    const [context, clip] = after.map((v, i) => v !== before[i]);
+    return { "Web Audio": context, "an <audio>": clip };
+  };
+  await game.open({ scenario: game.test.still });
+  await game.go();
+  await game.page.eval(start);
+  const playing = await heard();
+  await game.pause();
+  const paused = await heard();
+  await send(game, { type: "play" });
+  const again = await heard();
+  await game.open({ session: "scene", scenario: game.test.still, edit: true });
+  await game.page.eval(start);
+  return { playing, paused, "playing again": again, "in Scene view": await heard() };
+}
+
+/** The game makes a new one of itself in the same page, as after a hot reload. */
+export async function anotherGame(game: Game): Promise<object> {
+  await game.open({ scenario: game.test.still });
+  const first = things(game.daichi.session("game"));
+  await game.page.eval(game.test.end);
+  await game.page.eval(`import("/src/main.ts?again").then(() => undefined)`);
+  await game.go();
+  await game.frames(120);
+  const done = await jump(game, game.test.still);
+  const again = things(game.daichi.session("game"));
+  await game.pause();
+  const [name = ""] = game.test.click[game.test.still] ?? [];
+  const s = game.daichi.session("game");
+  const r = rectOf(s, nodesOf(s).find((n) => n.name.includes(name))?.id ?? "");
+  if (r) await send(game, { type: "pick", x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  await game.settle();
+  const now = game.daichi.session("game");
+  return {
+    "opens a Scenario": done?.ok ?? null,
+    "things the first had": first.length,
+    "things it has": again.length,
+    "a click gives": nodesOf(now).find((n) => n.id === now?.selected)?.name ?? null,
+    pauses: { pace: await pace(game) },
+    "page errors": game.page.errors.map((e) => plain(game, e)),
+  };
+}
+
+/** Daichi ends and starts again while a game runs. */
+export async function restarts(game: Game, server: Server): Promise<object> {
+  await game.open({ scenario: game.test.still });
+  await game.pause();
+  await game.page.eval("window.__same = true");
+  const says = () => {
+    const s = game.daichi.session("game");
+    return {
+      connected: s?.connected ?? false,
+      engine: s?.engine ?? null,
+      status: tidyStatus(s?.status),
+      things: things(s).length,
+      outlines: Object.keys(s?.rects ?? {}).length,
+      scenarios: s?.scenarios.length ?? 0,
+      "live numbers": Object.keys(s?.watches ?? {}),
+    };
+  };
+  const before = says();
+  await server.restart();
+  await game.daichi.connect();
+  await game.joins();
+  await game.settle();
+  const after = says();
+  const same = (await game.read("window.__same")) === true;
+  await game.serve();
+  const joined = await game.open({ scenario: game.test.still });
+  return {
+    before,
+    after: JSON.stringify(after) === JSON.stringify(before) ? "the same" : after,
+    "in the same page": same,
+    "opens after its server started again": joined,
+  };
 }
 
 /** A picture is drawn again on disk while the game shows it. */

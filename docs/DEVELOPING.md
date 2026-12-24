@@ -124,7 +124,7 @@ content loader's parts (prices, products, sounds, marks) added and used, and tha
 npm run test:engines                        # every game, compared with the answers in the repo
 npm run test:engines -- phaser              # one engine, or one game: phaser/plain
 npm run test:engines -- --write             # keeps the new answers: engines/<id>/test/<name>.answers.json
-npm run test:engines -- --pictures <folder> # also compares the app's pictures with the ones in a folder
+npm run test:engines -- --pictures <folder> # also compares its pictures (the app's, `daichi show`'s) with a folder's
 ```
 
 - It says each answer that changed, and ends with an error when one did. **A change you didn't mean is a feature lost.** One you
@@ -134,8 +134,9 @@ npm run test:engines -- --pictures <folder> # also compares the app's pictures w
 - New answers and the app's pictures of each run are in `target/test-engines/<engine>-<game>/`. Before a change, run it and copy the
   `pictures/` folders to one place as `<engine>-<game>/`; that place is what `--pictures` wants. Always look at them yourself too: an
   animated thing may differ by a frame.
-- The page gets an even clock, a fixed date and the same random numbers each time (`tests/engines/clock.js`), so two runs on the
-  same code give the same answers.
+- The page gets even frames, a fixed date and the same random numbers each time, and is looked at while it stands still at an
+  exact frame (`tests/engines/clock.js`), so two runs on the same code give the same answers. **When they don't, something in
+  Daichi depends on chance: find it.**
 - To add a game: `engines/<id>/test/<name>.game.ts` says where it is and what to click, press and drag (`GameTest` in
   `tests/engines/game.ts`).
 - It needs Google Chrome (`google-chrome`, or set `CHROME` to its path) and, the first time, the internet for the games'

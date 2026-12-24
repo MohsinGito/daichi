@@ -40,7 +40,7 @@ export interface Take {
   events: TakeEvent[];
   /** How long it ran, ms. */
   ms: number;
-  /** What happened during it, in order (`sound:jump`, `effect:shake`, `scene:Level`; doc 29). */
+  /** What happened during it, in order (`happened`). */
   happened?: string[];
   /** The page's size when it was recorded (CSS px): a replay uses the same. */
   width?: number;
@@ -48,8 +48,9 @@ export interface Take {
 }
 
 /**
- * What happened since the take started (doc 29): sounds played, effects run, scenes started. The
- * engine hooks note them; a replay compares its list with the take's ("did the thing happen").
+ * What happened since the take started (doc 29): `sound:jump`, `effect:shake`, `scene:Level`,
+ * `moment:crit` (a feel file). The kit notes what the game's content plays, an engine's link what
+ * only the engine sees; a replay compares its list with the take's ("did the thing happen").
  */
 export const happened = {
   list: [] as string[],
@@ -88,7 +89,7 @@ export const played = {
   note(kind: string, id: string, label?: string, of?: string): void {
     if (this.list.length >= MAX_EVENTS) return;
     this.list.push({
-      t: typeof performance === "undefined" ? 0 : performance.now(),
+      t: performance.now(),
       kind,
       id,
       ...(label ? { label } : {}),
@@ -98,7 +99,7 @@ export const played = {
 };
 
 /** Longest take kept: past this the take stops growing (the replay ends there). */
-export const TAKE_MAX_MS = 120_000;
+const TAKE_MAX_MS = 120_000;
 const MAX_EVENTS = 6000;
 /** Moves closer than this are dropped (about one per frame). */
 const MOVE_MS = 14;
@@ -116,23 +117,19 @@ export function seeded(seed: number): () => number {
 }
 
 /**
- * Records the player's keys and pointer from the page. `start` begins a new take (a scenario
- * jump, a scene restart, the page load); events the replay makes are never recorded.
+ * Records the player's keys and pointer from the page. `start` begins a new take (a Scenario, the
+ * page load); events the replay makes are never recorded.
  */
 export class Recorder {
   private take: Take = { scenario: null, seed: 1, events: [], ms: 0 };
   private started = 0;
   private lastMove = -Infinity;
-  private off: (() => void) | undefined;
 
   constructor(
-    private readonly now: () => number = () => performance.now(),
     /** Seeds the game's randomness at the start of every take. */
-    private readonly seed: (n: number) => void = () => {},
-  ) {}
-
-  /** Listens on the page (capture phase, so the game can't swallow anything first). */
-  attach(target: Window = window): () => void {
+    private readonly seed: (n: number) => void,
+  ) {
+    // In the capture phase, so the game can't swallow anything first.
     const key = (e: KeyboardEvent) => {
       if (!e.isTrusted || e.repeat) return;
       this.push({
@@ -156,18 +153,13 @@ export class Recorder {
     };
     const kinds = ["keydown", "keyup"] as const;
     const points = ["pointerdown", "pointermove", "pointerup"] as const;
-    for (const k of kinds) target.addEventListener(k, key, true);
-    for (const p of points) target.addEventListener(p, pointer, true);
-    this.off = () => {
-      for (const k of kinds) target.removeEventListener(k, key, true);
-      for (const p of points) target.removeEventListener(p, pointer, true);
-    };
-    return this.off;
+    for (const k of kinds) addEventListener(k, key, true);
+    for (const p of points) addEventListener(p, pointer, true);
   }
 
   /** A new take from here, seeded the same way every time it is replayed. */
   start(scenario: string | null, seed = Math.floor(Math.random() * 2 ** 31)): void {
-    this.started = this.now();
+    this.started = performance.now();
     this.lastMove = -Infinity;
     this.take = { scenario, seed, events: [], ms: 0 };
     this.seed(seed);
@@ -175,7 +167,7 @@ export class Recorder {
   }
 
   push(e: TakeInput): void {
-    const t = Math.round(this.now() - this.started);
+    const t = Math.round(performance.now() - this.started);
     if (t > TAKE_MAX_MS || this.take.events.length >= MAX_EVENTS) return;
     if (e.type === "pointermove") {
       if (t - this.lastMove < MOVE_MS) return;
@@ -189,11 +181,10 @@ export class Recorder {
     return {
       ...this.take,
       events: this.take.events.slice(),
-      ms: Math.min(TAKE_MAX_MS, Math.round(this.now() - this.started)),
+      ms: Math.min(TAKE_MAX_MS, Math.round(performance.now() - this.started)),
       happened: happened.list.slice(),
-      ...(typeof window === "undefined"
-        ? {}
-        : { width: window.innerWidth, height: window.innerHeight }),
+      width: innerWidth,
+      height: innerHeight,
     };
   }
 }

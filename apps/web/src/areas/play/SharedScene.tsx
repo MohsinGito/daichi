@@ -14,6 +14,7 @@ import { runJob } from "@/dock/ask";
 import type { ScenariosState } from "@/generated/ScenariosState";
 import { Button, FloatBar, FloatDivider, IconButton, Menu, Select, Spinner } from "@/kit";
 import {
+  CircleAlert,
   Grid3x3,
   Hand,
   Move,
@@ -104,7 +105,7 @@ export function SharedScene() {
         }
       : null);
   const box = useSlotBox(host, slot?.el);
-  useCanvasSync(projectId, session?.connected ?? false);
+  useCanvasSync(projectId, session?.joined);
 
   const target =
     at?.target === "scenario:" ? { mode: "scenario" as const, id: "" } : targetOf(at?.target);
@@ -132,16 +133,15 @@ export function SharedScene() {
   const state = at?.state && stateNames.includes(at.state) ? at.state : undefined;
 
   // A state swap doesn't need a reload: the runtime replaces the sample data.
-  const connected = session?.connected;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resent when the game (re)connects
+  const joined = session?.joined;
   useEffect(() => {
-    if (layout && projectId)
+    if (joined && layout && projectId)
       void sendLink(projectId, "scene", {
         type: "state",
         layout: target.id,
         state: state ?? "default",
       });
-  }, [layout, projectId, target?.id, state, connected]);
+  }, [layout, projectId, target?.id, state, joined]);
 
   const safe = (layout || scenario) && device && at?.safeOn ? device.safe : undefined;
   // Phaser opens everything on the stage with the device's screen outlined (what the player
@@ -222,6 +222,11 @@ export function SharedScene() {
   const ready =
     run.phase === "running" &&
     (!scenario || (!!session?.status?.paused && session.status.scenario === target.id));
+  const opened = session?.opened;
+  const notThere =
+    run.phase === "running" && scenario && opened?.id === target.id && !opened.ok
+      ? opened
+      : undefined;
   const pane = { w: box?.width ?? 800, h: box?.height ?? 600 };
   const phone = (layout && !staged) || scenario ? device : undefined;
   const frame = (frameScale: number) => (
@@ -281,6 +286,25 @@ export function SharedScene() {
               onLog={() => setLog(true)}
               className="relative"
             />
+          ) : notThere ? (
+            <div
+              role="alert"
+              className="relative grid max-w-[min(420px,90%)] justify-items-center gap-3 rounded-[var(--radius-sheet)] border border-line-2 bg-surface/95 p-4 text-center shadow-float backdrop-blur-md"
+            >
+              <p className="flex items-center gap-2 text-sm font-semibold text-fg">
+                <CircleAlert className="size-4 shrink-0 text-bad" />
+                Couldn't open this Scenario
+              </p>
+              <p className="selectable text-xs text-muted">{notThere.reason}</p>
+              <Button
+                size="sm"
+                variant="primary"
+                icon={RotateCw}
+                onClick={() => void sendLink(projectId, "scene", { type: "reload-page" })}
+              >
+                Try again
+              </Button>
+            </div>
           ) : (
             <span
               role="status"
@@ -489,7 +513,7 @@ function ScenarioStage({
  * The editor and Daichi agree on selection, tool, space, snap and grid: changes made in the
  * canvas land in the Play store, and the store's are sent to the canvas (again on reconnect).
  */
-function useCanvasSync(projectId: string | null, connected: boolean) {
+function useCanvasSync(projectId: string | null, joined: number | undefined) {
   const scene = useSession("scene");
   const tool = usePlay((s) => s.tool);
   const snap = usePlay((s) => s.snap);
@@ -508,14 +532,12 @@ function useCanvasSync(projectId: string | null, connected: boolean) {
   useEffect(() => {
     if (canvasTool) usePlay.getState().setTool(canvasTool as PlayTool);
   }, [canvasTool]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resent when the game reconnects
   useEffect(() => {
-    if (projectId) void sendLink(projectId, "scene", { type: "tool", tool, snap, space });
-  }, [projectId, tool, snap, space, connected]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resent when the game reconnects
+    if (joined && projectId) void sendLink(projectId, "scene", { type: "tool", tool, snap, space });
+  }, [projectId, tool, snap, space, joined]);
   useEffect(() => {
-    if (projectId) void sendLink(projectId, "scene", { type: "grid", show: grid });
-  }, [projectId, grid, connected]);
+    if (joined && projectId) void sendLink(projectId, "scene", { type: "grid", show: grid });
+  }, [projectId, grid, joined]);
 }
 
 /**

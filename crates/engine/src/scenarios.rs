@@ -752,7 +752,7 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let ms = take.map_or(SCENARIO_MS, |t| t.ms.max(0.0) as u64);
         pages.push(capture::Page {
-            url: capture::game_url(&base, "daichiCheck=1"),
+            url: capture::game_url(&base, "daichi=game"),
             width: take
                 .and_then(|t| t.width)
                 .or(device.as_ref().map(|d| d.width))

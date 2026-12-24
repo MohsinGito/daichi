@@ -2,7 +2,8 @@
  * Play's view of the live link (doc 04/05): the sessions games report on `project/<id>/link`,
  * the edit state on `project/<id>/edits`, and helpers to build the game URL and talk to a game.
  */
-import type { CodeProps, DaichiMessage, TreeNode } from "@daichi/kit/messages";
+import type { Field } from "@daichi/kit";
+import type { DaichiMessage, TreeNode } from "@daichi/kit/messages";
 import type { Take } from "@daichi/kit/take";
 import type { Json, JsonObject, LintIssue, PatchOp, Rect } from "@daichi/runtime";
 import { getPointer } from "@daichi/runtime";
@@ -35,6 +36,8 @@ import { type FileKind, nameOf, newContentFile } from "./refs";
 export interface Session {
   id: string;
   connected: boolean;
+  /** Another number is another page: what Daichi decides (speed, tool, grid) is told to it again. */
+  joined: number;
   engine: string | null;
   mode: string | null;
   tree: TreeNode[];
@@ -48,14 +51,12 @@ export interface Session {
   space: string | null;
   /** Situations the game can jump to (doc 18). */
   scenarios: { id: string; name: string }[];
-  /** The last Scenario Daichi asked for and whether it opened; `at` is when Daichi heard. */
-  opened: { id: string; ok: boolean; at: number } | null;
+  /** The last Scenario Daichi asked for, and why it isn't there when it isn't. */
+  opened: { id: string; ok: boolean; reason?: string; at: number } | null;
   /** Live numbers the game reports (doc 18). */
   watches: Record<string, { value: number | string | boolean | null; unit?: string }>;
-  /** The selected code-made object's properties (doc 25). */
-  props: { id: string; info: CodeProps } | null;
-  /** How the game took the last change (doc 25 Part E). */
-  applied: Applied | null;
+  /** The values of the selected thing, when code made it (doc 25). */
+  props: { id: string; fields: Field[] } | null;
   /** The last take the game sent (doc 18, side by side); `at` is when Daichi got it. */
   take: (Take & { at: number }) | null;
   /** The last screenshot or clip saved to Studio from this game, or why it wasn't. */
@@ -68,13 +69,11 @@ export interface Session {
   } | null;
 }
 
-/** A game's report after it applied a batch of changes (doc 25 Part E). */
-export interface Applied {
-  level: "now" | "rebuild" | "restart" | "reload";
-  files: string[];
-  count: number;
-  /** When Daichi got it (Unix ms). */
-  at: number;
+/** Whether game code made it on a line Daichi looks for (doc 25): not a line's things together. */
+export function madeByCode(node: TreeNode): boolean {
+  return (
+    node.type !== "site" && "code" in node.source && /:\d+:\d+$|^untraced/.test(node.source.code)
+  );
 }
 
 export function useLink(): Session[] {

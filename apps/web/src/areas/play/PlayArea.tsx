@@ -66,7 +66,15 @@ import { DevicesView } from "./devices/DevicesView";
 import { DevicePicker, GameTransport, GameView, useGameDevice } from "./GameView";
 import { ContentDrawer, sectionLabel } from "./Library";
 import { LiveInspector } from "./LiveInspector";
-import { type Session, sendLink, targetOf, useDevUrl, useLink, usePlayParams } from "./link";
+import {
+  madeByCode,
+  type Session,
+  sendLink,
+  targetOf,
+  useDevUrl,
+  useLink,
+  usePlayParams,
+} from "./link";
 import { playScenarioInGame, useStartServer } from "./RunState";
 import {
   SceneHierarchy,
@@ -127,8 +135,10 @@ export default function PlayArea() {
   const scenarioPath = scenarioOpen?.path;
   const gameConnected = !!game?.connected;
   const scenarioOn = useGame((s) => s.on.game);
-  // The game said the Scenario it opened on couldn't open (it threw or isn't there).
-  const openFailed = game?.opened?.ok === false && game.opened.id === scenarioOn;
+  // Why the Scenario the game opened on isn't there (it threw, took too long, or isn't a file).
+  const opened = game?.opened;
+  const openFailed =
+    opened?.id === scenarioOn && opened && !opened.ok ? (opened.reason ?? "") : undefined;
   const { start: startServer } = useStartServer();
   const replayScenario = useCallback(() => {
     if (!projectId || !scenarioId) return;
@@ -243,7 +253,7 @@ export default function PlayArea() {
   const node = treeSession?.tree.find((n) => n.id === play.selected);
   const source = node && "file" in node.source ? node.source : undefined;
   // An object made by plain game code (doc 25), not a site group.
-  const codeNode = node && !source && node.id.startsWith("code:") ? node : undefined;
+  const codeNode = node && madeByCode(node) ? node : undefined;
   // Only while Play is in view: it stays mounted, and another area's selection is that area's.
   const inView = route.area === "play";
   const configs = useConfigs();
@@ -779,25 +789,35 @@ function ScenarioBanner({
   onStart,
 }: {
   name: string;
-  failed: boolean;
+  /** Why it couldn't open. */
+  failed: string | undefined;
   onReplay: () => void;
   onStart: () => void;
 }) {
   return (
     <FloatBar className="static mx-auto min-w-0 gap-1.5 pl-2.5">
-      {failed ? (
+      {failed !== undefined ? (
         <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warn" />
       ) : (
         <Clapperboard aria-label="Scenario" className="size-3.5 shrink-0 text-iris-2" />
       )}
-      <span className="max-w-40 min-w-0 truncate text-sm font-semibold text-fg">
-        {failed ? `Couldn't open ${name}` : name}
-      </span>
+      {failed === undefined ? (
+        <span className="max-w-40 min-w-0 truncate text-sm font-semibold text-fg">{name}</span>
+      ) : (
+        <span role="alert" className="flex min-w-0 items-baseline gap-1.5">
+          <span className="max-w-60 truncate text-sm font-semibold text-fg">
+            Couldn't open {name}
+          </span>
+          <span className="max-w-80 min-w-0 truncate text-xs text-muted" title={failed}>
+            {failed}
+          </span>
+        </span>
+      )}
       <FloatDivider />
       <IconButton
         size="sm"
         icon={RotateCcw}
-        label={failed ? "Try again" : "Play again"}
+        label={failed !== undefined ? "Try again" : "Play again"}
         onClick={onReplay}
       />
       <IconButton size="sm" icon={X} label="Back to the start" onClick={onStart} />
@@ -812,26 +832,17 @@ function JumpTo({
   session: Session | undefined;
   onOpen: (ref: string) => void;
 }) {
-  const status = session?.status;
-  if (!status) return null;
-  const items = [
-    ...(status.scene
-      ? [
-          {
-            label: `Scene · ${status.scene}`,
-            onSelect: () => onOpen(`scene:${status.scene}`),
-          },
-        ]
-      : []),
-  ];
-  if (items.length === 0) return null;
+  const files = useContent();
+  // Scene view opens scenes with a file of their own.
+  const scene = files?.find((f) => f.kind === "scene" && f.id === session?.status?.scene)?.id;
+  if (!scene) return null;
   return (
     <>
       <FloatDivider />
       <Menu
         align="start"
         trigger={<IconButton size="sm" icon={ExternalLink} label="Jump to Scene view" />}
-        items={items}
+        items={[{ label: `Scene · ${scene}`, onSelect: () => onOpen(`scene:${scene}`) }]}
       />
     </>
   );

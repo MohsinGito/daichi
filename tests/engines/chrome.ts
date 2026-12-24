@@ -129,6 +129,8 @@ export class Chrome {
 export class Page {
   /** Errors the page said, oldest first. */
   readonly errors: string[] = [];
+  /** Where JS runs in the pages inside this one, oldest first. */
+  private readonly inside: number[] = [];
   private readonly chrome: Chrome;
   private readonly targetId: string;
   private readonly sessionId: string;
@@ -139,7 +141,15 @@ export class Page {
     this.sessionId = sessionId;
     chrome.listeners.push((e) => {
       if (e.sessionId !== sessionId) return;
-      if (e.method === "Runtime.exceptionThrown") {
+      if (e.method === "Runtime.executionContextCreated") {
+        const { id, auxData } = e.params.context;
+        if (auxData.isDefault && auxData.frameId !== targetId) this.inside.push(id);
+      } else if (e.method === "Runtime.executionContextDestroyed") {
+        const i = this.inside.indexOf(e.params.executionContextId);
+        if (i >= 0) this.inside.splice(i, 1);
+      } else if (e.method === "Runtime.executionContextsCleared") {
+        this.inside.length = 0;
+      } else if (e.method === "Runtime.exceptionThrown") {
         const { exception, text } = e.params.exceptionDetails;
         this.errors.push(exception?.description ?? text);
       } else if (e.method === "Runtime.consoleAPICalled" && e.params.type === "error") {
@@ -172,11 +182,20 @@ export class Page {
     await sleep(150);
   }
 
-  async eval<T>(expression: string): Promise<T> {
+  /** Runs JS in the page, or in the one in a frame of it that `where` (JS) is true of. */
+  async evalIn<T>(where: string, expression: string): Promise<T> {
+    for (const contextId of this.inside.toReversed())
+      if (await this.eval<boolean>(where, contextId).catch(() => false))
+        return this.eval(expression, contextId);
+    throw new Error(`no page inside this one where ${where}`);
+  }
+
+  async eval<T>(expression: string, contextId?: number): Promise<T> {
     const r = await this.send("Runtime.evaluate", {
       expression,
       awaitPromise: true,
       returnByValue: true,
+      ...(contextId !== undefined && { contextId }),
     });
     if (r.exceptionDetails)
       throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);

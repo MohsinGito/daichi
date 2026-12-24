@@ -188,8 +188,7 @@ export class ContentLoader {
     const known = this.scenes.get(scene);
     if (known) return known;
     const ui = new UiLayer(scene, this.store, this.assets);
-    // Each layout pass is announced, so an editor's hierarchy and outlines follow the screen.
-    if (this.store.dev) ui.onLayout = ui.onClose = (h) => this.built("layout", h.id, h);
+    if (this.store.dev) ui.onLayout = (h) => this.built("layout", h.id, h);
     const feel = new FeelPlayer(
       scene,
       this.store,

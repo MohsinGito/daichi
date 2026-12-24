@@ -16,7 +16,6 @@ use crate::checks::game::GameIssue;
 use crate::error::{Error, Result};
 
 const SCRIPT: &str = concat!(include_str!("../chrome.js"), include_str!("capture.js"));
-const CLOCK: &str = include_str!("clock.js");
 
 /// One page to open and shoot.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -160,7 +159,7 @@ pub fn run(pages: &[Page], concurrency: usize) -> Result<Vec<Got>> {
     }
     let payload = serde_json::to_vec(&serde_json::json!({
         "chrome": chrome,
-        "clock": CLOCK,
+        "head": crate::kit_copy::HEAD_JS,
         "concurrency": concurrency,
         "deadlineMs": deadline_ms,
         "pages": list,

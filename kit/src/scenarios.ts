@@ -48,13 +48,22 @@
  * };
  * ```
  *
- * What `game` is, each engine's link says (`engines/<id>/link/index.ts`).
+ * What `game` is, each engine's link says (`Hooks.game`).
  */
-
+import type { Actions } from "./actions";
 import type { LevelBot } from "./bot";
-import type { Probes } from "./probes";
+import { clock } from "./head";
+import type { Running } from "./running";
 import { type ScenarioKit, Superseded } from "./toolkit";
 import { TRACE_TAIL_MS, trace } from "./trace";
+
+/** One line of the list in Play and Scene view. */
+export interface ScenarioInfo {
+  id: string;
+  name: string;
+  /** What the user can set before it starts. */
+  inputs?: Record<string, ScenarioInput>;
+}
 
 /** What the user fills in: `number`, `text`, `toggle` or `choice` (with `options`). */
 export interface ScenarioInput {
@@ -97,7 +106,10 @@ export interface ScenarioModule {
 }
 
 /** Each input's `default`, then what the user set. */
-function withDefaults(spec: Record<string, ScenarioInput> | undefined, given: Inputs = {}): Inputs {
+export function withDefaults(
+  spec: Record<string, ScenarioInput> | undefined,
+  given: Inputs = {},
+): Inputs {
   const out: Inputs = {};
   for (const [key, input] of Object.entries(spec ?? {}))
     if (input && "default" in input) out[key] = input.default;
@@ -115,84 +127,109 @@ export function scenarioId(path: string): string | undefined {
   return m?.[1] || undefined;
 }
 
-/** Runs a Scenario; settles once its `run` has (a promise it returns is waited for). */
-export type RunScenario = (id: string, inputs?: Inputs) => Promise<void> | undefined;
+interface Scenario {
+  name: string;
+  run: (inputs?: Inputs) => Promise<void>;
+}
 
-/**
- * Registers every Scenario file with the game's probes at once (so a jump never waits on a
- * name), each loading its module when it runs. Names arrive as the modules load. Returns how
- * to run one and wait for it (the play check waits; "Show me" doesn't).
- */
-export function registerScenarios(
-  probes: Probes,
-  files: ScenarioFiles,
-  /** What `run` gets: the running game, as its engine's link hands it over. */
-  game: unknown,
-  /** A fresh toolkit for each run (its `happened` counts from when it's made). */
-  kit: () => ScenarioKit,
-): RunScenario {
-  const runners = new Map<string, (inputs?: Inputs) => Promise<void>>();
-  const modules = new Map<string, () => Promise<ScenarioModule>>();
-  // What it uses is noted from its start until a little after `run` settles (doc 29).
-  const traced = (id: string, body: () => Promise<unknown>) => {
-    const run = trace.begin(id);
-    return body()
-      .then(() => {
-        setTimeout(() => trace.end(run), TRACE_TAIL_MS);
-      })
-      .catch((err) => {
-        trace.end(run);
-        // A newer pick replaced it; any other failure is the caller's to report.
-        if (!(err instanceof Superseded)) throw err;
-      });
-  };
-  const addChapters = (id: string, m: ScenarioModule) => {
-    for (const [key, ch] of Object.entries(m.chapters ?? {})) {
-      if (!CHAPTER_KEY.test(key) || typeof ch?.run !== "function") continue;
-      const cid = `${id}.${key}`;
-      const go = (inputs?: Inputs) =>
-        traced(cid, async () => ch.run(game as never, kit(), withDefaults(m.inputs, inputs)));
-      runners.set(cid, go);
-      probes.scenario(cid, ch.name || key, go);
-    }
-    for (const [key, ev] of Object.entries(m.events ?? {})) {
-      if (!CHAPTER_KEY.test(key) || typeof ev?.run !== "function") continue;
-      probes.action(`${id}:${key}`, (inputs) =>
-        ev.run(game as never, withDefaults(ev.inputs, inputs), kit()),
-      );
-    }
-  };
-  for (const [path, load] of Object.entries(files)) {
-    const id = scenarioId(path);
-    if (!id) continue;
-    modules.set(id, load);
-    const start = (inputs?: Inputs) =>
-      traced(id, async () => {
+/** Every Scenario of the game: the files in `.daichi/scenarios/`, and the engine's own. */
+export class Scenarios {
+  private readonly scenarios = new Map<string, Scenario>();
+  /** The ones the engine lists, for a game that isn't JavaScript. */
+  private readonly engines = new Map<string, Scenario & ScenarioInfo>();
+  /** Every file has loaded, or failed to: from here on a missing Scenario isn't there. */
+  readonly loaded: Promise<void>;
+
+  constructor(
+    files: ScenarioFiles,
+    private readonly running: Running,
+    private readonly actions: Actions,
+    /** A fresh toolkit for each run (its `happened` counts from when it's made). */
+    private readonly kit: () => ScenarioKit,
+  ) {
+    const loading = Object.entries(files).map(async ([path, load]) => {
+      const id = scenarioId(path);
+      if (!id) return;
+      // Listed at once, by its file's name.
+      this.add(id, id, async (inputs) => {
         const m = await load();
         if (typeof m.run !== "function") throw new Error(`Scenario ${id} doesn't export run`);
-        await m.run(game as never, kit(), withDefaults(m.inputs, inputs));
+        await m.run(running.hooks.game as never, kit(), withDefaults(m.inputs, inputs));
       });
-    runners.set(id, start);
-    const run = (inputs?: Inputs) => start(inputs);
-    probes.scenario(id, id, run);
-    void load()
-      .then((m) => {
-        if (typeof m.name === "string" && m.name) probes.scenario(id, m.name, run);
-        addChapters(id, m);
-      })
-      .catch(() => {
-        // The link check reports a file that doesn't load; running it logs the error.
+      // Running a file that doesn't load says why.
+      await load().then(
+        (m) => this.addFile(id, m),
+        () => {},
+      );
+    });
+    this.loaded = Promise.all(loading).then(() => {});
+    running.onReady(() => void this.askEngine());
+  }
+
+  list(): ScenarioInfo[] {
+    return [
+      ...[...this.scenarios].map(([id, { name }]) => ({ id, name })),
+      ...[...this.engines.values()].map(({ run: _, ...info }) => info),
+    ];
+  }
+
+  has(id: string): boolean {
+    return this.scenarios.has(id) || this.engines.has(id);
+  }
+
+  /** Runs one and waits for it. Throws what went wrong. */
+  async run(id: string, inputs?: Inputs): Promise<void> {
+    if (!this.has(id)) await this.loaded;
+    const scenario = this.scenarios.get(id) ?? this.engines.get(id);
+    if (!scenario) throw new Error(`The game has no Scenario "${id}"`);
+    await scenario.run(inputs);
+  }
+
+  /** What it uses is noted from its start until a little after it is there (doc 29). */
+  private add(id: string, name: string, run: (inputs?: Inputs) => Promise<unknown>): void {
+    this.scenarios.set(id, {
+      name,
+      run: async (inputs) => {
+        const noting = trace.begin(id);
+        try {
+          await run(inputs);
+          // Also where the game stands still once it is there.
+          clock.real.setTimeout(() => trace.end(noting), TRACE_TAIL_MS);
+        } catch (error) {
+          trace.end(noting);
+          // A newer pick replaced it; any other failure is the caller's to report.
+          if (!(error instanceof Superseded)) throw error;
+        }
+      },
+    });
+  }
+
+  private addFile(id: string, m: ScenarioModule): void {
+    const game = () => this.running.hooks.game as never;
+    const file = this.scenarios.get(id);
+    if (file && m.name) file.name = m.name;
+    for (const [key, chapter] of Object.entries(m.chapters ?? {})) {
+      if (!CHAPTER_KEY.test(key) || typeof chapter?.run !== "function") continue;
+      this.add(`${id}.${key}`, chapter.name || key, async (inputs) =>
+        chapter.run(game(), this.kit(), withDefaults(m.inputs, inputs)),
+      );
+    }
+    for (const [key, event] of Object.entries(m.events ?? {})) {
+      if (!CHAPTER_KEY.test(key) || typeof event?.run !== "function") continue;
+      this.actions.add(`${id}:${key}`, (inputs) =>
+        event.run(game(), withDefaults(event.inputs, inputs), this.kit()),
+      );
+    }
+  }
+
+  private async askEngine(): Promise<void> {
+    this.engines.clear();
+    for (const info of (await this.running.ask("scenarios")) ?? [])
+      this.engines.set(info.id, {
+        ...info,
+        run: async (inputs) => {
+          await this.running.hooks.scenario?.(info.id, withDefaults(info.inputs, inputs) as never);
+        },
       });
   }
-  // A chapter asked for before its file loaded: load the file, then run it.
-  const later = (id: string, inputs?: Inputs): Promise<void> | undefined => {
-    const file = [...modules.keys()].find((f) => id.startsWith(`${f}.`));
-    const load = file ? modules.get(file) : undefined;
-    if (!file || !load) return undefined;
-    return load().then(async (m) => {
-      addChapters(file, m);
-      await runners.get(id)?.(inputs);
-    });
-  };
-  return (id, inputs) => runners.get(id)?.(inputs) ?? later(id, inputs);
 }

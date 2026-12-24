@@ -11,8 +11,7 @@
 
 import type { RetentionEvent } from "@daichi/runtime/parts/retention/retention";
 import { onPart } from "./parts";
-import type { Probes } from "./probes";
-import { type ScenarioFiles, scenarioId } from "./scenarios";
+import { type ScenarioFiles, type Scenarios, scenarioId } from "./scenarios";
 import { seeded } from "./take";
 
 /** An action a bot can take in a level; `best` is the hint it follows when not making a mistake. */
@@ -50,7 +49,7 @@ export interface BotPlan {
   waitMs: number;
 }
 
-export const BOT_DEFAULTS: Omit<BotPlan, "levels" | "seed"> = {
+const BOT_DEFAULTS: Omit<BotPlan, "levels" | "seed"> = {
   mistakes: 0.1,
   reactionMs: 300,
   attempts: 3,
@@ -262,7 +261,7 @@ export async function runBot(host: BotHost, plan: BotPlan): Promise<BotResult> {
 }
 
 /** The page's bot, for the headless runner: `__daichiBot.start(plan)`, then poll `result()`. */
-export function installBot(probes: Probes, files: ScenarioFiles): void {
+export function installBot(scenarios: Scenarios, files: ScenarioFiles): void {
   let done: BotResult | { error: string } | null = null;
   let started = false;
   const bots = new Map<string, LevelBot>();
@@ -276,8 +275,15 @@ export function installBot(probes: Probes, files: ScenarioFiles): void {
   };
   const host: BotHost = {
     bot: (level) => bots.get(level),
-    hasScenario: (id) => probes.scenarioList().some((w) => w.id === id),
-    scenario: (id) => probes.run(id),
+    hasScenario: (id) => scenarios.has(id),
+    scenario: (id) =>
+      scenarios.run(id).then(
+        () => true,
+        (error) => {
+          console.error(`[daichi] scenario "${id}" failed`, error);
+          return false;
+        },
+      ),
     onEvents: (fn) =>
       onPart("retention", (retention) => retention.onEvents((_, events) => fn(events))),
     onReward: (fn) => onPart("economy", (economy) => economy.onReward(() => fn())),

@@ -34,9 +34,10 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
   the core client (`client.ts`), topics (`useTopic`) and RPC hooks. `src/generated/` is written by ts-rs.
 - `engines/<id>/`: everything Daichi knows of one engine, the same shape in each ([engines/README.md](engines/README.md)
   has it, and which way imports go). No other folder names an engine, except `apps/web` and `sections/` for now.
-- `kit/` (`@daichi/kit`): what runs in a game's page while Daichi has it open, for every engine: the live link,
-  Scenarios, Actions, takes, recordings, the Vite plugin. `kit_copy.rs` writes it into the game's `.daichi/local/kit/`.
-  It never ships.
+- `kit/` (`@daichi/kit`): what runs in a game's page while Daichi has it open, for every engine: the live link, the page's
+  time and sound, Scenarios, Actions, takes, recordings, the Vite plugin. An engine only says where things are in the
+  running game; `src/hooks.ts` is that contract, and `src/messages.ts` what the page and Daichi say to each other.
+  `kit_copy.rs` writes it into the game's `.daichi/local/kit/`. It never ships.
 - `runtime/` (`@daichi/runtime`): what a game ships, for every engine: content files and layout (`src/content/`), the 2D
   character player (`src/rig/`), and the parts economy, catalog, sound and retention (`src/parts/`). `daichi content add`
   (`crates/engine/src/loader.rs`) copies the engine's `loader/` and what it uses of `src/` into the game, so it reads

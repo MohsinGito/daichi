@@ -6,6 +6,7 @@ export const game: GameTest = {
   from: "engines/phaser/demo",
   clock: clock("arena"),
   still: "shop-1000",
+  end: "game.destroy(true)",
   click: { "shop-1000": ["Title", "ForkIcon"], "first-wave": ["Hero", "Ground2", "WaveLabel"] },
   inputs: {
     scenario: "first-wave",

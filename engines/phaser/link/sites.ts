@@ -7,30 +7,16 @@
 import { names } from "@daichi/kit/names";
 import type Phaser from "phaser";
 
-/** One call site in the game's code. */
-export interface SiteRecord {
+/** One line of the game's code that makes objects. */
+interface Site {
   /** `src/scenes/Level.ts:2:14` once the source map is read; until then the served position. */
-  site: string;
-  /** Whether `site` is the original source position. */
-  resolved: boolean;
-  /** Objects this site has made so far. */
-  count: number;
+  at: string;
 }
 
-/** Where one object came from: its site and occurrence (`#3` = the third object that call made). */
-interface ObjectSite {
-  rec: SiteRecord;
-  n: number;
-}
-
-/** Above this many objects, a site keeps counting but stops numbering them. */
-export const SITE_CAP = 50;
-
-const records = new Map<string, SiteRecord>();
-const objects = new WeakMap<object, ObjectSite>();
+const sites = new Map<string, Site>();
+const objects = new WeakMap<object, Site>();
 const codeIds = new WeakMap<object, string>();
 let nextId = 0;
-let onResolve: (() => void) | undefined;
 
 interface Frame {
   /** The served URL without its query (`http://localhost:5173/src/scenes/Level.ts`). */
@@ -39,16 +25,9 @@ interface Frame {
   col: number;
 }
 
-/**
- * The first stack frame in the game's own source (not Phaser, not Daichi's copy). `skip`
- * drops more lines (a behavior's own constructor frames).
- */
-export function gameFrame(
-  stack: string | undefined,
-  skip?: (line: string) => boolean,
-): Frame | undefined {
+/** The first stack frame in the game's own source (not Phaser, not Daichi's copy). */
+function gameFrame(stack: string | undefined): Frame | undefined {
   for (const line of (stack ?? "").split("\n")) {
-    if (skip?.(line)) continue;
     const m = /((?:https?:\/\/[^/\s]+)?\/[^\s?)]+?)(?:\?[^:\s)]*)?:(\d+):(\d+)\)?\s*$/.exec(line);
     if (!m) continue;
     const url = m[1] ?? "";
@@ -65,7 +44,7 @@ const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const B64_INDEX = new Map([...B64].map((c, i) => [c, i]));
 
 /** Decodes a source map's `mappings` into per-line segments `[genCol, src, line, col]`. */
-export function decodeMappings(mappings: string): number[][][] {
+function decodeMappings(mappings: string): number[][][] {
   const lines: number[][][] = [];
   let src = 0;
   let srcLine = 0;
@@ -103,11 +82,7 @@ export function decodeMappings(mappings: string): number[][][] {
 }
 
 /** The original 1-based `[line, col]` for a 1-based generated position, if mapped. */
-export function mapPosition(
-  lines: number[][][],
-  line: number,
-  col: number,
-): [number, number] | undefined {
+function mapPosition(lines: number[][][], line: number, col: number): [number, number] | undefined {
   const segs = lines[line - 1];
   if (!segs || segs.length === 0) return undefined;
   let best: number[] | undefined;
@@ -120,7 +95,7 @@ export function mapPosition(
 }
 
 /** The inline source map Vite appends to a served module. */
-export function inlineMap(code: string): { mappings: string } | undefined {
+function inlineMap(code: string): { mappings: string } | undefined {
   const m =
     /\/\/[#@] sourceMappingURL=data:application\/json;(?:charset=[^;,]+;)?base64,([A-Za-z0-9+/=]+)\s*$/.exec(
       code,
@@ -152,14 +127,11 @@ function mapFor(url: string): Promise<number[][][] | undefined> {
   return p;
 }
 
-function resolve(rec: SiteRecord, f: Frame): void {
+function resolve(site: Site, f: Frame): void {
   void mapFor(f.url).then((lines) => {
-    const pos = lines ? mapPosition(lines, f.line, f.col) : undefined;
     // Without a map (plain JS served as is) the served position is the source position.
-    const [line, col] = pos ?? [f.line, f.col];
-    rec.site = `${names.served(f.url)}:${line}:${col}`;
-    rec.resolved = true;
-    onResolve?.();
+    const pos = lines && mapPosition(lines, f.line, f.col);
+    if (pos) site.at = `${names.served(f.url)}:${pos[0]}:${pos[1]}`;
   });
 }
 
@@ -176,48 +148,36 @@ function deepStack(): string | undefined {
   return stack;
 }
 
-/**
- * Counts one more object (or behavior) made at the stack's first game frame and returns its
- * site and occurrence. Sites past the cap keep counting without numbering.
- */
-function recordSite(
-  stack: string | undefined,
-  skip?: (line: string) => boolean,
-): ObjectSite | undefined {
-  const f = gameFrame(stack, skip);
+/** The line that is making an object now. */
+function siteNow(): Site | undefined {
+  // Phaser's own frames (event emitter, display list, factory) come first.
+  const f = gameFrame(deepStack());
   if (!f) return undefined;
-  const key = `${f.url}:${f.line}:${f.col}`;
-  let rec = records.get(key);
-  if (!rec) {
-    rec = { site: `${names.served(f.url)}:${f.line}:${f.col}`, resolved: false, count: 0 };
-    records.set(key, rec);
-    resolve(rec, f);
+  const at = `${names.served(f.url)}:${f.line}:${f.col}`;
+  let site = sites.get(at);
+  if (!site) {
+    site = { at };
+    sites.set(at, site);
+    resolve(site, f);
   }
-  rec.count++;
-  return { rec, n: rec.count <= SITE_CAP ? rec.count : 0 };
+  return site;
 }
 
-/** Records where each object added to `scene` was made. */
+/** Notes where each object added to `scene` was made. */
 export function watchSites(scene: Phaser.Scene): void {
   scene.sys.events.on("addedtoscene", (go: Phaser.GameObjects.GameObject) => {
     if (objects.has(go) || go.getData?.("daichi:name") !== undefined) return;
-    // Phaser's own frames (event emitter, display list, factory) come first.
-    const at = recordSite(deepStack());
-    if (at) objects.set(go, at);
+    const site = siteNow();
+    if (site) objects.set(go, site);
   });
 }
 
-/** Called when a site's source position becomes known (the hierarchy re-sends). */
-export function onSiteResolved(f: () => void): void {
-  onResolve = f;
+/** The line that made an object (`src/scenes/Level.ts:2:14`), if the game's code did. */
+export function siteOf(go: object): string | undefined {
+  return objects.get(go)?.at;
 }
 
-/** The site an object came from, if it was made by game code. */
-export function objectSite(go: object): ObjectSite | undefined {
-  return objects.get(go);
-}
-
-/** A code-made object's id in the hierarchy, stable for the page's life. */
+/** A code-made object's id in the list, stable for the page's life. */
 export function codeId(go: object, sceneKey: string): string {
   let id = codeIds.get(go);
   if (!id) {

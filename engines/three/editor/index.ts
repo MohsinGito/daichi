@@ -1,49 +1,52 @@
 /**
- * The 3D editor (dev only; lazy-loaded by the live link in `scene` and `actor` modes, so neither
- * it nor Three's controls ship to players). Orbit editor camera, raycast picking, transform gizmo
- * for move (W) / rotate (E) / scale (R), hand (Q) has no gizmo, F frames the selection.
+ * Scene view's handles in a Three.js game: arrows to move the selected part (rings to turn it,
+ * boxes to size it), a box around it, a grid, and on Daichi's stage a camera to look around with.
+ * Three's own controls do the work. What is the same in every engine is the kit's (`editing.ts`).
  *
- * Edit loop (doc 04): a drag moves the object at 60 fps, applies the edit to the in-memory content
- * quietly (no rebuild), and streams `patch` ops on `<pointer>/transform/pos|rot|scale` to Daichi
- * at most once per frame, with one `group` per drag. Daichi saves the file.
+ * A drag moves the object itself; its new place goes into the content file as
+ * `<pointer>/transform/pos|rot|scale`, and the part is built from the file again once it ends.
  */
-
-import type { DaichiMessage, Space, Tool } from "@daichi/kit/messages";
-import { fileOf } from "@daichi/runtime/content/content";
+import type { Edit, Editor, EditorHost, Point, Space, Tool } from "@daichi/kit";
+import type { DaichiPage } from "@daichi/kit/page";
 import type { Json, JsonObject } from "@daichi/runtime/content/json";
 import { obj } from "@daichi/runtime/content/json";
-import type { PatchOp } from "@daichi/runtime/content/patch";
-import type { Object3D } from "three";
-import { BoxHelper, GridHelper, MathUtils } from "three";
+import { getPointer, type PatchOp } from "@daichi/runtime/content/patch";
+import { BoxHelper, GridHelper, MathUtils, Object3D } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import type { EditorApi, LinkHost } from "../link/devlink";
-import { frame } from "../link/stage";
+import type { Drawing } from "../link/drawing";
+import { frame, type Stage } from "../link/stage";
+import { find, ownOf, Picture } from "../link/things";
 import { data } from "../loader/world";
 
+/** Pixels for each unit of the world: Daichi's grid is in pixels, as pictures and moments are. */
+const UNIT = 100;
 const ROTATION_SNAP = MathUtils.degToRad(15);
+/** The floor of Daichi's stage, a line for each unit. */
+const GRID_LINES = 40;
+
+type Part = "pos" | "rot" | "scale";
+
+/** What each tool changes. A rect in 3D is a size on the object's own plane. */
+const PARTS: Record<Exclude<Tool, "hand">, Part> = {
+  move: "pos",
+  rotate: "rot",
+  scale: "scale",
+  rect: "scale",
+};
+const MODES = { pos: "translate", rot: "rotate", scale: "scale" } as const;
 
 function round(v: number, digits: number): number {
   const k = 10 ** digits;
   return Math.round(v * k) / k || 0;
 }
 
-function at(doc: Json | undefined, pointer: string): Json | undefined {
-  let v = doc;
-  for (const key of pointer.split("/").slice(1)) {
-    const k = key.replace(/~1/g, "/").replace(/~0/g, "~");
-    if (Array.isArray(v)) v = v[Number(k)];
-    else v = obj(v)?.[k];
-  }
-  return v;
-}
-
-/** Transform ops for `o`'s current placement (only the part the tool changes). */
+/** What writes `o`'s placement into its file (only the part the tool changes). */
 export function transformOps(
   o: Object3D,
   pointer: string,
   node: JsonObject | undefined,
-  part: "pos" | "rot" | "scale",
+  part: Part,
 ): PatchOp[] {
   const ops: PatchOp[] = [];
   if (!obj(node?.transform)) ops.push({ op: "add", path: `${pointer}/transform`, value: {} });
@@ -59,258 +62,172 @@ export function transformOps(
   return ops;
 }
 
-export function attach(host: LinkHost): EditorApi {
-  const { m, link } = host;
-  const stage = m.stage;
-  const canvas = m.options.renderer?.domElement;
-  if (!stage || !canvas) return { select: () => {}, handle: () => {} };
-  const { scene, camera } = stage;
-  const { page } = m;
+/** What the editor draws, in the game's own scene. `before` runs before each time it is drawn. */
+class Handles extends Object3D {
+  constructor(private readonly before: () => void) {
+    super();
+    ownOf(this);
+  }
 
-  const orbit = new OrbitControls(camera, canvas);
-  // One and the same point: the stage may only see how big its actor is once it has loaded.
-  orbit.target = stage.target;
-  orbit.update();
+  override updateMatrixWorld(force?: boolean): void {
+    this.before();
+    super.updateMatrixWorld(force);
+  }
+}
 
-  const gizmo = new TransformControls(camera, canvas);
-  const helper = gizmo.getHelper();
-  helper.userData.daichiEditor = true;
-  scene.add(helper);
+export class ThreeEditor implements Editor {
+  private readonly handles = new Handles(() => this.follow());
+  private readonly gizmo: TransformControls;
+  private readonly orbit: OrbitControls | undefined;
+  private readonly box = new BoxHelper(new Object3D(), 0x8b7cf6);
+  private readonly lines = new GridHelper(GRID_LINES, GRID_LINES, 0x555a66, 0x30333c);
+  private part: Part | undefined = "pos";
+  private flat = false;
+  private space: Space = "world";
+  private id: string | null = null;
+  private selected: Object3D | undefined;
+  private edit: Edit | undefined;
 
-  let grid = new GridHelper(40, 40, 0x555a66, 0x30333c);
-  grid.userData.daichiEditor = true;
-  scene.add(grid);
-
-  const box = new BoxHelper(scene, 0x8b7cf6);
-  box.userData.daichiEditor = true;
-  box.visible = false;
-  scene.add(box);
-
-  let tool: Tool = "move";
-  let space: Space = "world";
-  let selectedId: string | null = null;
-  let selected: Object3D | undefined;
-  let group = "";
-  let dragFile: string | undefined;
-  const queued = new Map<string, Map<string, PatchOp>>();
-  let flushQueued = false;
-
-  // Rect in 3D resizes on the object's plane: scale with the Z handle hidden.
-  const gizmoMode = () =>
-    tool === "rotate"
-      ? "rotate"
-      : tool === "scale" || tool === "rect"
-        ? "scale"
-        : ("translate" as const);
-  const part = () =>
-    tool === "rotate" ? "rot" : tool === "scale" || tool === "rect" ? "scale" : "pos";
-
-  const refreshGizmo = () => {
-    const editable = selected && data(selected).daichiOrigin;
-    if (selected && editable && tool !== "hand") {
-      gizmo.setMode(gizmoMode());
-      // Scale always runs on the object's own axes; move and rotate follow the toggle.
-      gizmo.setSpace(gizmoMode() === "scale" ? "local" : space);
-      gizmo.showZ = tool !== "rect";
-      gizmo.attach(selected);
-    } else gizmo.detach();
-    box.visible = selected !== undefined;
-    if (selected) box.setFromObject(selected);
-  };
-
-  const select = (id: string | null) => {
-    selectedId = id;
-    selected = id ? host.objects.get(id) : undefined;
-    refreshGizmo();
-  };
-
-  const flush = () => {
-    flushQueued = false;
-    for (const [file, q] of queued)
-      link.send({ type: "patch", file, ops: [...q.values()], ...(group ? { group } : {}) });
-    queued.clear();
-  };
-
-  /** Applies ops locally now (without a rebuild) and queues them for Daichi. */
-  const apply = (file: string, ops: PatchOp[], quiet: boolean) => {
-    if (quiet) m.quietly(() => page.patch(file, ops, { force: true }));
-    else page.patch(file, ops, { force: true });
-    let q = queued.get(file);
-    if (!q) {
-      q = new Map();
-      queued.set(file, q);
+  constructor(
+    private readonly host: EditorHost,
+    private readonly page: DaichiPage,
+    private readonly drawing: Drawing,
+    private readonly stage: Stage | undefined,
+  ) {
+    const { scene, camera } = drawing;
+    const surface = host.surface();
+    if (stage) {
+      this.orbit = new OrbitControls(camera, surface);
+      this.orbit.target = stage.target;
+      this.orbit.update();
+      this.orbit.addEventListener("change", () => host.look());
+      this.handles.add(this.lines);
     }
-    // Ops set whole values, so only the newest per path matters (the `transform: {}` add first).
-    for (const op of ops) {
-      q.delete(op.path);
-      q.set(op.path, op);
+    this.gizmo = new TransformControls(camera, surface);
+    this.gizmo.addEventListener("change", () => host.look());
+    this.gizmo.addEventListener("dragging-changed", ({ value }) => this.dragging(value === true));
+    this.gizmo.addEventListener("objectChange", () => this.moved());
+    // A press on a handle is no click on what is behind it.
+    surface.addEventListener("pointerdown", this.pressed);
+    this.handles.add(this.gizmo.getHelper(), this.box);
+    scene.add(this.handles);
+    this.refresh();
+  }
+
+  select(id: string | null): void {
+    this.id = id;
+    this.selected = this.object(id);
+    this.refresh();
+  }
+
+  tool(tool: Tool, { snap, space }: { snap?: number; space: Space }): void {
+    this.part = tool === "hand" ? undefined : PARTS[tool];
+    this.flat = tool === "rect";
+    this.space = space;
+    if (snap !== undefined) {
+      this.gizmo.setTranslationSnap(snap > 0 ? snap / UNIT : null);
+      this.gizmo.setRotationSnap(snap > 0 ? ROTATION_SNAP : null);
+      this.gizmo.setScaleSnap(snap > 0 ? 0.1 : null);
     }
-    if (!flushQueued) {
-      flushQueued = true;
-      requestAnimationFrame(flush);
-    }
-  };
+    this.refresh();
+  }
 
-  gizmo.addEventListener("dragging-changed", (e) => {
-    const dragging = (e as unknown as { value: boolean }).value;
-    orbit.enabled = !dragging;
-    const origin = selected ? data(selected).daichiOrigin : undefined;
-    if (dragging) {
-      group = `drag-${Date.now().toString(36)}`;
-      dragFile = origin?.file;
-      if (dragFile) page.hold(dragFile, true);
-    } else if (dragFile) {
-      const file = dragFile;
-      dragFile = undefined;
-      flush();
-      page.hold(file, false);
-      // Rebuild once so other instances of an edited actor catch up.
-      const json = page.fileJson(file);
-      if (json !== undefined) page.reload({ [file]: json }, { force: true });
-    }
-  });
-  gizmo.addEventListener("objectChange", () => {
-    if (!selected) return;
-    const origin = data(selected).daichiOrigin;
-    if (!origin) return;
-    const node = obj(at(page.fileJson(origin.file), origin.pointer));
-    apply(origin.file, transformOps(selected, origin.pointer, node, part()), true);
-    box.setFromObject(selected);
-  });
+  grid(show: boolean): void {
+    this.lines.visible = show;
+  }
 
-  // Click (not drag) to select.
-  let down: { x: number; y: number } | undefined;
-  canvas.addEventListener("pointerdown", (e) => {
-    down = { x: e.clientX, y: e.clientY };
-  });
-  canvas.addEventListener("pointerup", (e) => {
-    if (!down || gizmo.dragging) return;
-    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-    down = undefined;
-    if (moved > 4 || (gizmo.axis && selected)) return;
-    const r = canvas.getBoundingClientRect();
-    const hit = host.pickWorld(e.clientX - r.left, e.clientY - r.top);
-    const id = hit ? (host.idOf(hit) ?? null) : null;
-    select(id);
-    link.send({ type: "select", id });
-  });
+  focus(id: string): void {
+    const object = this.object(id);
+    const middle = object && frame(this.drawing.camera, object);
+    if (!middle || !this.orbit) return;
+    this.orbit.target.copy(middle);
+    this.orbit.update();
+  }
 
-  const setTool = (t: Tool) => {
-    tool = t;
-    refreshGizmo();
-  };
+  /** Adds an actor to the file that Daichi's stage shows. */
+  drop(actor: string, to: Point): void {
+    const { file, root } = this.stage ?? {};
+    const parent = file && obj(getPointer(this.page.fileJson(file), "/root"));
+    if (!file || !root || !parent) return;
+    const { renderer, scene, camera } = this.drawing;
+    const place = new Picture(scene, camera, renderer.domElement).worldAt(to.x, to.y);
+    root.worldToLocal(place);
+    const { children } = parent;
+    const count = Array.isArray(children) ? children.length : 0;
+    const ops: PatchOp[] = Array.isArray(children)
+      ? []
+      : [{ op: "add", path: "/root/children", value: [] }];
+    const name = actor.split("/").at(-1) ?? actor;
+    const pos = place.toArray().map((v) => round(v, 3));
+    ops.push({ op: "add", path: "/root/children/-", value: { name, actor, transform: { pos } } });
+    const edit = this.host.edit(file);
+    edit.change(ops);
+    edit.end();
+    const id = `${file}#/root/children/${count}`;
+    this.select(id);
+    this.host.select(id);
+  }
 
-  const focus = (o: Object3D | undefined) => {
-    if (!o) return;
-    const c = frame(camera, o);
-    if (c) {
-      orbit.target.copy(c);
-      orbit.update();
-    }
-  };
+  close(): void {
+    this.host.surface().removeEventListener("pointerdown", this.pressed);
+    this.orbit?.dispose();
+    this.gizmo.dispose();
+    this.handles.removeFromParent();
+  }
 
-  window.addEventListener("keydown", (e) => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    const mod = e.ctrlKey || e.metaKey;
-    const key = e.key.toLowerCase();
-    if (mod && (key === "z" || key === "y")) {
-      e.preventDefault();
-      link.send({ type: "command", name: key === "y" || e.shiftKey ? "redo" : "undo" });
+  private object(id: string | null): Object3D | undefined {
+    return find(this.drawing.scene).find((f) => f.thing.id === id)?.object;
+  }
+
+  /** The handles on what is selected. What code made has no file to write its place into. */
+  private refresh(): void {
+    const { selected, gizmo, part } = this;
+    this.box.visible = selected !== undefined;
+    if (!selected || !part || !data(selected).daichiOrigin) {
+      gizmo.detach();
       return;
     }
-    if (mod) return;
-    const tools: Record<string, Tool> = {
-      q: "hand",
-      w: "move",
-      e: "rotate",
-      r: "scale",
-      t: "rect",
-    };
-    const t = tools[key];
-    if (t) {
-      setTool(t);
-      link.send({ type: "tool", tool: t, space });
-    } else if (key === "x") {
-      space = space === "world" ? "local" : "world";
-      refreshGizmo();
-      link.send({ type: "tool", tool, space });
-    } else if (key === "f") focus(selected);
-    else if (e.key === "Escape") {
-      select(null);
-      link.send({ type: "select", id: null });
+    gizmo.setMode(MODES[part]);
+    // A size is always on the object's own axes.
+    gizmo.setSpace(part === "scale" ? "local" : this.space);
+    gizmo.showZ = !this.flat;
+    gizmo.attach(selected);
+  }
+
+  /** An edit builds a part again, so the selected one may be another object by now. */
+  private follow(): void {
+    if (this.selected && !isIn(this.selected, this.drawing.scene)) {
+      this.selected = this.object(this.id);
+      this.refresh();
     }
-  });
+    if (this.selected) this.box.setFromObject(this.selected);
+  }
 
-  m.loop.onTick(() => {
-    if (selected && !gizmo.dragging) box.setFromObject(selected);
-  });
-
-  // After hot reload the selected object is new: find it again once the tree is rebuilt.
-  m.onRebuild(() => {
-    gizmo.detach();
-    requestAnimationFrame(() => requestAnimationFrame(() => select(selectedId)));
-  });
-
-  const stageFile = () =>
-    stage.handle?.file ??
-    (m.page.mode.id ? fileOf(m.page.content, "actor", m.page.mode.id) : undefined);
-
-  const drop = (actor: string, x: number, y: number) => {
-    const file = stageFile();
-    const doc = file ? page.fileJson(file) : undefined;
-    const root = obj(at(doc, "/root"));
-    if (!file || !root) return;
-    const parent = stage.handle?.root ?? stage.actor?.children[0];
-    const p = host.worldAt(x, y);
-    parent?.worldToLocal(p);
-    const children = Array.isArray(root.children) ? root.children : undefined;
-    const ops: PatchOp[] = children ? [] : [{ op: "add", path: "/root/children", value: [] }];
-    ops.push({
-      op: "add",
-      path: "/root/children/-",
-      value: {
-        name: actor.split("/").pop() ?? actor,
-        actor,
-        transform: { pos: p.toArray().map((v) => round(v, 3)) },
-      },
-    });
-    group = `drop-${Date.now().toString(36)}`;
-    apply(file, ops, false);
-    selectedId = `${file}#/root/children/${children?.length ?? 0}`;
-    link.send({ type: "select", id: selectedId });
+  private readonly pressed = (e: PointerEvent): void => {
+    if (this.gizmo.axis) e.preventDefault();
   };
 
-  const handle = (msg: DaichiMessage) => {
-    switch (msg.type) {
-      case "tool": {
-        if (msg.space) space = msg.space;
-        setTool(msg.tool);
-        const snap = msg.snap ?? 0;
-        gizmo.setTranslationSnap(snap > 0 ? snap : null);
-        gizmo.setRotationSnap(snap > 0 ? ROTATION_SNAP : null);
-        gizmo.setScaleSnap(snap > 0 ? 0.1 : null);
-        break;
-      }
-      case "grid": {
-        const step = msg.size && msg.size > 0 ? msg.size : 1;
-        scene.remove(grid);
-        grid.dispose();
-        grid = new GridHelper(step * 40, 40, 0x555a66, 0x30333c);
-        grid.userData.daichiEditor = true;
-        grid.visible = msg.show;
-        scene.add(grid);
-        break;
-      }
-      case "focus":
-        focus(host.objects.get(msg.id));
-        break;
-      case "drop":
-        drop(msg.actor, msg.x, msg.y);
-        break;
-      default:
-        break;
+  private dragging(on: boolean): void {
+    if (this.orbit) this.orbit.enabled = !on;
+    const origin = this.selected && data(this.selected).daichiOrigin;
+    if (on && origin) this.edit = this.host.edit(origin.file);
+    else if (!on) {
+      this.edit?.end();
+      this.edit = undefined;
     }
-  };
+  }
 
-  return { select, handle };
+  private moved(): void {
+    const { selected, part } = this;
+    const origin = selected && data(selected).daichiOrigin;
+    if (!origin || !part) return;
+    const node = obj(getPointer(this.page.fileJson(origin.file), origin.pointer));
+    this.edit?.change(transformOps(selected, origin.pointer, node, part), "shown");
+  }
+}
+
+function isIn(object: Object3D, scene: Object3D): boolean {
+  let top = object;
+  while (top.parent) top = top.parent;
+  return top === scene;
 }

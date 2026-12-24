@@ -3,13 +3,14 @@
  * with it (`serve.ts`), so the game's code, `package.json` and `vite.config` know nothing of
  * Daichi. It only runs under `vite serve`; the game's own builds never see it.
  *
- * - Adds one module script to the page: the link of the game's engine (`engine/link/index.ts` in
- *   Daichi's copy), which hooks the running game and loads the Scenario files in
- *   `.daichi/scenarios/`. Game code never imports those, so builds never contain them.
- * - Finds `@daichi/kit/…` and `@daichi/runtime/…` in the copy: a game has no such packages.
+ * - A page Daichi opens (`?daichi=…`) gets two scripts before everything else: `head.js`, which
+ *   holds the page's time, sound and console, and the link of the game's engine
+ *   (`engine/link/index.ts` in Daichi's copy), which joins the running game and loads the Scenario
+ *   files in `.daichi/scenarios/`. Any other page gets nothing.
+ * - Finds `@daichi/kit` and `@daichi/runtime/…` in the copy: a game has no such packages.
  * - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
- * - A change to one of the game's content files is sent to the page, which applies it
- *   in place: no page reload either.
+ * - Neither for one of the game's content files: Daichi sends it to its pages itself. Only a page
+ *   Daichi didn't open loads again.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -20,6 +21,8 @@ import type { Plugin } from "vite";
 
 /** The URL the page loads the engine's link from (after Vite's `base`). */
 const LINK_URL = "@daichi-link";
+/** What a page with the link tells the dev server (`index.ts`). */
+const JOINED = "daichi:joined";
 
 /**
  * Whether Daichi wrote this exact text as a hand edit the running game already applied
@@ -52,6 +55,8 @@ export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plug
   let viteRoot = root;
   const link = join(copy, "engine", "link", "index.ts");
   const linked = existsSync(link);
+  /** The pages Daichi opened, as far as they said so (`join`). */
+  const joined = new WeakSet<object>();
   return {
     name: "daichi-link",
     apply: "serve",
@@ -68,20 +73,26 @@ export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plug
     configureServer(server) {
       // A new Scenario or action joins the page, also when `.daichi/` is above the page's folder.
       server.watcher.add(["scenarios", "actions"].map((dir) => join(root, ".daichi", dir)));
+      server.ws.on(JOINED, (_, client) => joined.add(client));
     },
 
     resolveId(id) {
       if (linked && (id === `/${LINK_URL}` || id === LINK_URL)) return link;
-      const [, folder, path] = /^@daichi\/(kit|runtime)\/(.+)$/.exec(id) ?? [];
-      return folder && path ? join(copy, folder, `${path}.ts`) : undefined;
+      const [, folder, path = "index"] = /^@daichi\/(kit|runtime)(?:\/(.+))?$/.exec(id) ?? [];
+      return folder && join(copy, folder, `${path}.ts`);
     },
 
     transformIndexHtml: {
       order: "pre",
-      handler() {
-        if (!linked) return [];
-        // First in <head>: it hooks the engine before the game's own module starts the game.
+      handler(_, { originalUrl = "" }) {
+        if (!linked || !new URL(originalUrl, "http://page").searchParams.has("daichi")) return [];
         return [
+          {
+            tag: "script",
+            children: readFileSync(join(copy, "head.js"), "utf8"),
+            injectTo: "head-prepend",
+          },
+          // Before the game's own module: it is there when the game makes its engine.
           {
             tag: "script",
             attrs: {
@@ -97,16 +108,10 @@ export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plug
     },
 
     async handleHotUpdate(ctx) {
-      // One of the game's content files: the running game takes it in place.
       const rel = `/${relative(viteRoot, ctx.file).split(sep).join("/")}`;
       if (!rel.startsWith("/..") && classify(rel)) {
-        try {
-          const text = await ctx.read();
-          const files = { [rel]: rel.endsWith(".csv") ? text : (JSON.parse(text) as unknown) };
-          ctx.server.ws.send({ type: "custom", event: "daichi:reload", data: { files } });
-        } catch {
-          // Mid-write or not JSON yet: the next save sends it.
-        }
+        for (const client of ctx.server.ws.clients)
+          if (!joined.has(client)) client.send({ type: "full-reload" });
         return [];
       }
       if (/\.[cm]?[jt]sx?$/.test(ctx.file) && isLiveWrite(root, ctx.file, await ctx.read()))

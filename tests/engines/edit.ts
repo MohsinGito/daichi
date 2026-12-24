@@ -43,6 +43,7 @@ export async function edits(game: Game, app: App): Promise<object> {
         .filter((l) => l.level === "error")
         .map((l) => l.message.split("\n")[0]),
     };
+    if (joined) await app.letRun();
     if (joined && view.thing) Object.assign(seen, await change(game, app, view.thing, view.along));
     if (joined && view.also) seen[view.also] = await move(game, app, view.also);
     if (joined && edit.drop?.view === ref) seen.dropped = await drop(game, edit.drop.actor);

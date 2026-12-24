@@ -286,16 +286,22 @@ export function Hierarchy({
       {sel && "code" in sel.source ? (
         <div className="mt-2 grid gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface-2 p-2 text-xs">
           <p className="text-muted">
-            Made by code at <code className="selectable font-mono text-fg">{sel.source.code}</code>.
-            Its literal numbers and text can be edited by hand; ask to change the rest.
+            {sel.source.code ? (
+              <>
+                Made by code at{" "}
+                <code className="selectable font-mono text-fg">{sel.source.code}</code>. Its literal
+                numbers and text can be edited by hand; ask to change the rest.
+              </>
+            ) : (
+              "Made by code."
+            )}
           </p>
           <Button
             size="sm"
             variant="iris"
             onClick={() => {
-              setDraft(
-                `Change ${sel.name} (${sel.type}, made in ${(sel.source as { code: string }).code}): `,
-              );
+              const { code } = sel.source as { code: string };
+              setDraft(`Change ${sel.name} (${sel.type}${code ? `, made in ${code}` : ""}): `);
               toggleDock(true);
             }}
           >

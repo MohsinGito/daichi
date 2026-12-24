@@ -1,8 +1,9 @@
 /**
- * Builds the programs Daichi's core runs under Node, each one file without imports, into
- * `crates/engine/bundles/`. They are in git, so building the core needs no Node.
+ * Builds the programs Daichi's core runs under Node, and the script it puts first in a game's page,
+ * each one file without imports, into `crates/engine/bundles/`. They are in git, so building the
+ * core needs no Node.
  *
- *   npm run gen:bundles               after changing kit/src/vite.ts or serve.ts, runtime/tools/ or what they use
+ *   npm run gen:bundles               after changing kit/src/{vite,serve,head}.ts, runtime/tools/ or what they use
  *   node scripts/bundles.mts --check   (part of `npm test`) fails when one is older than its source
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -20,6 +21,8 @@ const BUNDLES = [
   { file: "vite.js", from: "kit/src/vite.ts", format: "es" },
   // Starts the game's page with it.
   { file: "serve.js", from: "kit/src/serve.ts", format: "es" },
+  // The page's time, sound and console, held for Daichi.
+  { file: "head.js", from: "kit/src/head.ts", format: "iife" },
 ] as const;
 
 const root = join(import.meta.dirname, "..");
@@ -34,9 +37,10 @@ async function bundle({ from, format }: (typeof BUNDLES)[number]): Promise<strin
     build: {
       write: false,
       minify: false,
-      target: "node22",
+      target: format === "iife" ? "es2023" : "node22",
       rollupOptions: { external: [/^node:/, "vite", "./vite.js"] },
-      lib: { entry: from, formats: [format], fileName: () => "bundle.js" },
+      // The name is what `head.ts` itself looks for.
+      lib: { entry: from, formats: [format], name: "__daichiHead", fileName: () => "bundle.js" },
     },
   });
   for (const out of [result].flat())

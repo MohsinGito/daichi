@@ -323,10 +323,7 @@ fn game(
     let base = capture::game_base(project)?;
     crate::kit_copy::ensure(project)?;
     let mut page = page_for(&device);
-    page.url = capture::game_url(
-        &base,
-        &format!("daichiCheck=1&device={}", encode(&device.id)),
-    );
+    page.url = capture::game_url(&base, &format!("daichi=game&device={}", encode(&device.id)));
     page.ready = Some("globalThis.__daichiCheck?.ready() === true".to_owned());
     page.ready_ms = 30_000;
     let input = serde_json::json!({ "scenario": scenario, "ms": 600_000 });

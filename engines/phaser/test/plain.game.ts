@@ -6,6 +6,7 @@ export const game: GameTest = {
   from: "engines/phaser/test/plain",
   clock: clock("yard"),
   still: "yard",
+  end: "game.destroy(true)",
   click: { yard: ["Score", "Hero", "Ball"] },
   inputs: { scenario: "yard", inputs: { score: 42 }, read: `game.scene.getScene("yard").score` },
   press: ["ArrowRight", "ArrowRight", 39],

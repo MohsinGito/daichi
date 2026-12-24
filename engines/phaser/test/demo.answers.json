@@ -178,6 +178,7 @@
     },
     "status": {
       "type": "status",
+      "scene": "arena",
       "layouts": [
         "hud"
       ],
@@ -272,12 +273,12 @@
     },
     {
       "level": "error",
-      "message": "Uncaught Error: a crash",
+      "message": "a promise",
       "has a stack": true
     },
     {
       "level": "error",
-      "message": "a promise",
+      "message": "Uncaught Error: a crash",
       "has a stack": true
     }
   ],
@@ -364,19 +365,19 @@
         "          BootsPriceDim | text | /src/content/screens/shop.screen.json#/root/children/1/children/2/children/1/children/5/children/1 | hidden",
         "    Next | slice | /src/content/screens/shop.screen.json#/root/children/1/children/3 | 250,294 167x50",
         "      NextLabel | text | /src/content/screens/shop.screen.json#/root/children/1/children/3/children/0 | 266,303 135x26",
-        "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
-        "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | -45,-2 234x104",
-        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 282,91 122x53",
-        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 488,-7 178x84",
-        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 732,85 159x24",
-        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 1028,35 141x61",
-        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -274,74 141x66",
+        "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -291,-267 1478x739",
+        "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | moves",
+        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | moves",
+        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | moves",
+        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | moves",
+        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | moves",
+        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | moves",
         "Barnyard | Container | /src/content/scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
         "Barnyard2 | Container | /src/content/scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
         "Barnyard3 | Container | /src/content/scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
-        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 293,153 69x69",
-        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 677,153 69x69",
-        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1061,153 69x69",
+        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 284,144 87x87",
+        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 668,144 87x87",
+        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1052,144 87x87",
         "Fence | Container | /src/content/scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
         "Fence2 | Container | /src/content/scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
         "Fence3 | Container | /src/content/scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
@@ -389,7 +390,7 @@
         "SpawnLeft | Container | /src/content/scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
         "SpawnRight | Container | /src/content/scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
         "BossPerch | Container | /src/content/scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
-        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | 243,189 120x113"
+        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | moves"
       ],
       "lint": [],
       "clicking on": {
@@ -437,19 +438,19 @@
         "      JumpLabel | text | /src/content/screens/hud.screen.json#/root/children/4/children/3/children/0 | hidden",
         "    Dodge | shape | /src/content/screens/hud.screen.json#/root/children/4/children/4 | hidden",
         "      DodgeIcon | sprite | /src/content/screens/hud.screen.json#/root/children/4/children/4/children/0 | hidden",
-        "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
-        "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | -51,-2 234x104",
-        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 278,91 122x53",
-        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 483,-7 178x84",
-        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 728,85 159x24",
-        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 1024,35 141x61",
-        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -278,74 141x66",
+        "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -291,-267 1478x739",
+        "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | moves",
+        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | moves",
+        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | moves",
+        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | moves",
+        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | moves",
+        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | moves",
         "Barnyard | Container | /src/content/scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
         "Barnyard2 | Container | /src/content/scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
         "Barnyard3 | Container | /src/content/scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
-        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 283,143 88x88",
-        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 667,143 88x88",
-        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1051,143 88x88",
+        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 292,152 72x72",
+        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 675,152 72x72",
+        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1059,152 72x72",
         "Fence | Container | /src/content/scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
         "Fence2 | Container | /src/content/scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
         "Fence3 | Container | /src/content/scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
@@ -462,10 +463,13 @@
         "SpawnLeft | Container | /src/content/scenes/arena.scene.json#/root/children/23 | -76,292 17x17",
         "SpawnRight | Container | /src/content/scenes/arena.scene.json#/root/children/24 | 1060,292 17x17",
         "BossPerch | Container | /src/content/scenes/arena.scene.json#/root/children/25 | 726,177 17x17",
-        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 1028,260 50x46",
-        "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | 1028,295 50x10",
-        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 1028,260 48x44",
-        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | 244,188 117x113"
+        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | moves",
+        "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | moves",
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | moves",
+        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | moves",
+        "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | moves",
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | moves",
+        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | moves"
       ],
       "lint": [],
       "clicking on": {
@@ -492,6 +496,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -501,16 +506,13 @@
         "things": {
           "actor from code": 5,
           "Container from file": 29,
-          "Graphics from code": 1,
           "group from file": 3,
-          "Image from code": 1,
           "ParticleEmitter from code": 6,
           "shape from file": 6,
           "site from code": 1,
           "slice from file": 3,
           "sprite from file": 8,
           "stack from file": 1,
-          "Text from code": 1,
           "text from file": 6
         }
       },
@@ -528,6 +530,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -560,6 +563,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -569,14 +573,11 @@
         "things": {
           "actor from code": 6,
           "Container from file": 29,
-          "Graphics from code": 3,
           "group from file": 3,
-          "Image from code": 4,
           "Image from file": 2,
-          "ParticleEmitter from code": 2,
-          "Rectangle from code": 2,
+          "ParticleEmitter from code": 5,
           "shape from file": 6,
-          "site from code": 4,
+          "site from code": 1,
           "slice from file": 3,
           "sprite from file": 9,
           "stack from file": 1,
@@ -600,6 +601,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -609,11 +611,8 @@
         "things": {
           "actor from code": 6,
           "Container from file": 29,
-          "Graphics from code": 1,
           "group from file": 3,
-          "Image from code": 2,
-          "ParticleEmitter from code": 1,
-          "Rectangle from code": 1,
+          "ParticleEmitter from code": 2,
           "shape from file": 6,
           "site from code": 1,
           "slice from file": 3,
@@ -639,6 +638,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -670,6 +670,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -679,11 +680,8 @@
         "things": {
           "actor from code": 5,
           "Container from file": 29,
-          "Graphics from code": 1,
           "group from file": 3,
-          "Image from code": 1,
           "ParticleEmitter from code": 2,
-          "Rectangle from code": 1,
           "shape from file": 6,
           "site from code": 1,
           "slice from file": 3,
@@ -695,8 +693,7 @@
       "as a jump": {
         "ok": true,
         "screens": [
-          "hud",
-          "wave-clear"
+          "hud"
         ]
       }
     },
@@ -707,6 +704,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -717,14 +715,12 @@
           "actor from code": 5,
           "Container from file": 29,
           "group from file": 3,
-          "Image from code": 3,
-          "ParticleEmitter from code": 2,
+          "ParticleEmitter from code": 6,
           "shape from file": 6,
-          "site from code": 2,
+          "site from code": 1,
           "slice from file": 3,
           "sprite from file": 8,
           "stack from file": 1,
-          "Text from code": 1,
           "text from file": 6
         }
       },
@@ -743,6 +739,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud",
             "wave-clear"
@@ -753,16 +750,13 @@
         "things": {
           "actor from code": 5,
           "Container from file": 26,
-          "Graphics from code": 1,
           "group from file": 4,
-          "Image from code": 6,
           "ParticleEmitter from code": 10,
           "shape from file": 6,
-          "site from code": 3,
+          "site from code": 1,
           "slice from file": 5,
           "sprite from file": 8,
           "stack from file": 1,
-          "Text from code": 3,
           "text from file": 9
         }
       },
@@ -782,6 +776,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -791,17 +786,13 @@
         "things": {
           "actor from code": 5,
           "Container from file": 29,
-          "Graphics from code": 1,
           "group from file": 3,
-          "Image from code": 3,
-          "ParticleEmitter from code": 1,
-          "Rectangle from code": 1,
+          "ParticleEmitter from code": 3,
           "shape from file": 6,
           "site from code": 1,
           "slice from file": 3,
           "sprite from file": 8,
           "stack from file": 1,
-          "Text from code": 1,
           "text from file": 6
         }
       },
@@ -820,6 +811,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud",
             "wave-clear"
@@ -830,16 +822,13 @@
         "things": {
           "actor from code": 5,
           "Container from file": 26,
-          "Graphics from code": 1,
           "group from file": 4,
-          "Image from code": 6,
           "ParticleEmitter from code": 10,
           "shape from file": 6,
-          "site from code": 3,
+          "site from code": 1,
           "slice from file": 5,
           "sprite from file": 8,
           "stack from file": 1,
-          "Text from code": 3,
           "text from file": 9
         }
       },
@@ -847,7 +836,7 @@
         "ok": true,
         "screens": [
           "hud",
-          "wave-clear"
+          "shop"
         ]
       }
     },
@@ -859,6 +848,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -869,14 +859,12 @@
           "actor from code": 5,
           "Container from file": 29,
           "group from file": 3,
-          "Image from code": 3,
-          "ParticleEmitter from code": 2,
+          "ParticleEmitter from code": 3,
           "shape from file": 6,
-          "site from code": 2,
+          "site from code": 1,
           "slice from file": 3,
           "sprite from file": 8,
           "stack from file": 1,
-          "Text from code": 1,
           "text from file": 6
         }
       },
@@ -897,6 +885,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud",
             "shop"
@@ -918,7 +907,8 @@
       "as a jump": {
         "ok": true,
         "screens": [
-          "hud"
+          "hud",
+          "shop"
         ]
       }
     },
@@ -933,6 +923,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud"
           ],
@@ -964,6 +955,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "arena",
           "layouts": [
             "hud",
             "wave-clear"
@@ -974,16 +966,13 @@
         "things": {
           "actor from code": 5,
           "Container from file": 26,
-          "Graphics from code": 1,
           "group from file": 4,
-          "Image from code": 6,
           "ParticleEmitter from code": 10,
           "shape from file": 6,
-          "site from code": 3,
+          "site from code": 1,
           "slice from file": 5,
           "sprite from file": 8,
           "stack from file": 1,
-          "Text from code": 3,
           "text from file": 9
         }
       },
@@ -996,20 +985,22 @@
       }
     },
     "with inputs": {
+      "nothing filled in": 0,
       "set": {
         "coins": 77
       },
       "the game has": 77
     },
     "one that isn't there": {
-      "ok": null
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
     }
   },
   "actions": {
     "give-coins": {
       "name": "Give coins",
       "with its boxes filled in": "Coins: 2000",
-      "with nothing filled in": "Coins: NaN"
+      "with nothing filled in": "Coins: 2000"
     },
     "clear-wave": {
       "name": "Clear the wave",
@@ -1107,12 +1098,6 @@
     "at first": 360,
     "dragged": {
       "the game uses": 500,
-      "it said": {
-        "level": "now",
-        "files": [
-          "/src/content/tuning/hero.tuning.json"
-        ]
-      },
       "on disk": 500,
       "unsaved": [
         "/src/content/tuning/hero.tuning.json"
@@ -1121,24 +1106,12 @@
     },
     "after Reset": {
       "the game uses": 360,
-      "it said": {
-        "level": "now",
-        "files": [
-          "/src/content/tuning/hero.tuning.json"
-        ]
-      },
       "on disk": 360,
       "unsaved": [],
       "same page": true
     },
     "dragged again": {
       "the game uses": 500,
-      "it said": {
-        "level": "now",
-        "files": [
-          "/src/content/tuning/hero.tuning.json"
-        ]
-      },
       "on disk": 500,
       "unsaved": [
         "/src/content/tuning/hero.tuning.json"
@@ -1147,19 +1120,12 @@
     },
     "after Save": {
       "the game uses": 500,
-      "it said": null,
       "on disk": 500,
       "unsaved": [],
       "same page": true
     },
     "after undo": {
       "the game uses": 360,
-      "it said": {
-        "level": "now",
-        "files": [
-          "/src/content/tuning/hero.tuning.json"
-        ]
-      },
       "on disk": 360,
       "unsaved": [
         "/src/content/tuning/hero.tuning.json"
@@ -1168,24 +1134,12 @@
     },
     "after redo": {
       "the game uses": 500,
-      "it said": {
-        "level": "now",
-        "files": [
-          "/src/content/tuning/hero.tuning.json"
-        ]
-      },
       "on disk": 500,
       "unsaved": [],
       "same page": true
     },
     "its file changed on disk": {
       "the game uses": 360,
-      "it said": {
-        "level": "now",
-        "files": [
-          "/src/content/tuning/hero.tuning.json"
-        ]
-      },
       "on disk": 360,
       "unsaved": [],
       "same page": true
@@ -1209,7 +1163,9 @@
     "picture while paused": {
       "name": "paused",
       "kind": "shot",
-      "error": "couldn't read the canvas"
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 1334x750",
+      "not empty": true
     },
     "Scenario pictures it sent": [
       "air-attack.live.png",
@@ -1228,29 +1184,149 @@
       "wave-clear.live.png"
     ]
   },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "played: scene arena 0.05",
+        "camera: didn't move",
+        "freeze: none"
+      ]
+    },
+    "a moment": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "played: moment coin-pickup 0.00 · sound \"sound\" 0.00 · sound coin 0.00 · sprite \"glint glow\" 0.00 · sprite \"glint\" 0.00 · particles \"twinkles\" 0.00 · particles:assets/effects/particles/star.png 0.00 · number \"+coins\" 0.00 · moment coin-pickup 0.00 · sound \"sound\" 0.00 · sound coin 0.00 · sprite \"glint glow\" 0.00 · sprite \"glint\" 0.00 · particles \"twinkles\" 0.00 · particles:assets/effects/particles/star.png 0.00 · number \"+coins\" 0.00",
+        "camera: didn't move",
+        "freeze: none"
+      ]
+    },
+    "files": {
+      "scene:arena": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "actor:boarlet": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "actor:mothqueen": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "ui:hud": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "ui:shop": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      }
+    }
+  },
   "more": {
     "take": {
       "scenario": "shop-1000",
       "has events": true
     },
     "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 91,
+      "things it has now": 91
+    },
     "a moment played": {
       "the take notes": [
         "scene:arena",
+        "moment:coin-pickup",
         "sound:coin",
         "effect:particles:assets/effects/particles/star.png"
       ],
       "things more in the picture": 5,
       "sounds heard": 1
     },
-    "restart-scene": {
-      "starts its time over": true,
-      "in the same page": true
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
     },
-    "a click after it": {
-      "selects something": true,
-      "that the list has": true,
-      "objects its line has made": null
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 91,
+    "things it has": 91,
+    "a click gives": "Title",
+    "pauses": {
+      "pace": 0
     },
     "page errors": []
   },
@@ -1281,7 +1357,7 @@
         "Ground | Container | /src/content/scenes/arena.scene.json#/root/children/19 | -192,351 439x81",
         "Ground2 | Container | /src/content/scenes/arena.scene.json#/root/children/20 | 246,351 439x81",
         "Ground3 | Container | /src/content/scenes/arena.scene.json#/root/children/21 | 685,351 439x81",
-        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | 245,286 98x93",
+        "Hero | Container | /src/content/scenes/arena.scene.json#/root/children/22 | 248,286 95x93",
         "SpawnLeft | Container | /src/content/scenes/arena.scene.json#/root/children/23 | -18,371 14x14",
         "SpawnRight | Container | /src/content/scenes/arena.scene.json#/root/children/24 | 917,371 14x14",
         "BossPerch | Container | /src/content/scenes/arena.scene.json#/root/children/25 | 643,277 14x14"
@@ -1390,9 +1466,9 @@
       "joined": true,
       "mode": "actor",
       "things": [
-        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 281,242 41x37",
+        "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 281,233 41x47",
         "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | 281,271 41x9",
-        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 283,242 39x36"
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 282,233 33x41"
       ],
       "errors": []
     },
@@ -1400,8 +1476,8 @@
       "joined": true,
       "mode": "actor",
       "things": [
-        "MothQueen | Container | /src/content/actors/mothqueen.actor.json#/root | 214,125 139x140",
-        "  Body | Container | /src/content/actors/mothqueen.actor.json#/root/children/0 | 214,125 139x140"
+        "MothQueen | Container | /src/content/actors/mothqueen.actor.json#/root | 211,133 147x137",
+        "  Body | Container | /src/content/actors/mothqueen.actor.json#/root/children/0 | 211,133 147x137"
       ],
       "errors": []
     },
@@ -1610,7 +1686,7 @@
             -28
           ]
         },
-        "outline": "221,158 163x26",
+        "outline": "221,157 163x26",
         "unsaved": [
           "/src/content/screens/shop.screen.json"
         ],
@@ -1618,12 +1694,12 @@
       },
       "after Reset": {
         "changes": {},
-        "outline": "221,158 163x26",
+        "outline": "221,157 163x26",
         "unsaved": []
       },
       "dragged again, then Ctrl+Z": {
         "changes": {},
-        "outline": "221,158 163x26",
+        "outline": "221,157 163x26",
         "unsaved": []
       },
       "after redo": {
@@ -1646,7 +1722,7 @@
             -28
           ]
         },
-        "outline": "221,158 163x26",
+        "outline": "221,157 163x26",
         "unsaved": [
           "/src/content/screens/shop.screen.json"
         ]
@@ -1677,9 +1753,7 @@
         "q": "hand",
         "w": "move"
       },
-      "state rich changes": [
-        "      Title | text | /src/content/screens/shop.screen.json#/root/children/1/children/0/children/0 | 221,158 163x26"
-      ]
+      "state rich changes": []
     }
   },
   "pictures": [
@@ -1689,6 +1763,30 @@
     "scene-screen",
     "scene-scenario"
   ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open this Scenario",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open this Scenario",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
   "changes": {
     "a picture changed": {
       "its width": [
@@ -1703,5 +1801,26 @@
     },
     "the game's own build holds Daichi's link": false,
     "the game's own build names .daichi": true
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "phaser",
+      "status": {
+        "scene": "arena",
+        "layouts": [
+          "hud",
+          "shop"
+        ],
+        "paused": true
+      },
+      "things": 91,
+      "outlines": 70,
+      "scenarios": 14,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
   }
 }

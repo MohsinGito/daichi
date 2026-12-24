@@ -8,7 +8,7 @@ import type { Camera, Material, Object3D } from "three";
 export interface RendererLike {
   domElement: HTMLCanvasElement;
   render(scene: Object3D, camera: Camera): unknown;
-  setAnimationLoop?(callback: ((time: number) => void) | null): unknown;
+  info?: { render: { calls: number } };
 }
 
 export interface Color {

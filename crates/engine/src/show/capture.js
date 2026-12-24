@@ -1,10 +1,10 @@
 // The one browser helper behind every picture Daichi takes (`show/capture.rs`): opens pages in
 // headless Chrome over the DevTools protocol, each in its own browser context (fresh storage), and
 // for each one waits as asked, runs what it is told, shoots, and reads what the game reports.
-// A page with `frames` holds the page's clock (`clock.js`) and shoots at exact times.
+// A page with `frames` holds the page's clock (`kit/src/clock.ts`) and shoots at exact times.
 // Run under node 22+ (global WebSocket, fetch), after `chrome.js`.
 //
-// stdin:  { chrome, clock, concurrency, deadlineMs, pages: [{ url, width, height, dpr, offline,
+// stdin:  { chrome, head, concurrency, deadlineMs, pages: [{ url, width, height, dpr, offline,
 //           ready, readyMs, start, settle, waitMs, fallbackMs, poll, timeoutMs, expect, shot,
 //           frames: { dir, times, after, afterMs } }] }
 // stdout: { pages: [{ ok, value, error, console, issues, frames: [{ file, t, numbers }], played }] }
@@ -106,14 +106,14 @@ async function shoot(cdp, session, file) {
 // at the same game time on every run.
 async function step(cdp, session, net, ms) {
   await net.quiet(3000);
-  return evaluate(cdp, session, `globalThis.__daichiClock.step(${ms})`);
+  return evaluate(cdp, session, `__daichiHead.clock.step(${ms})`);
 }
 
 const PLAYED = "globalThis.__daichiCheck?.played?.() ?? []";
 
 // Shoots `frames.times` (ms after `start`, or after the moment `frames.after` first plays).
 async function film(cdp, session, net, frames) {
-  let now = await evaluate(cdp, session, "globalThis.__daichiClock.now()");
+  let now = await evaluate(cdp, session, "__daichiHead.clock.now()");
   let origin = now;
   if (frames.after) {
     const limit = now + (frames.afterMs ?? 20_000);
@@ -132,6 +132,8 @@ async function film(cdp, session, net, frames) {
       now = await step(cdp, session, net, FRAME_MS);
     }
   }
+  // The page's time doesn't begin at a round number, so only this much of it means anything.
+  const since = (t) => Math.round((t - origin) * 1000) / 1000;
   const shots = [];
   for (const [i, t] of frames.times.entries()) {
     const at = origin + t;
@@ -143,15 +145,15 @@ async function film(cdp, session, net, frames) {
       session,
       "globalThis.__daichiCheck?.frame?.() ?? null",
     ).catch(() => null);
-    shots.push({ file, t: now - origin, ...(numbers ? { numbers } : {}) });
+    shots.push({ file, t: since(now), ...(numbers ? { numbers } : {}) });
   }
   const played = (await evaluate(cdp, session, PLAYED).catch(() => []))
     .filter((p) => p.t >= origin - 0.5)
-    .map((p) => ({ ...p, t: p.t - origin }));
+    .map((p) => ({ ...p, t: since(p.t) }));
   return { frames: shots, played };
 }
 
-async function runPage(cdp, clock, page) {
+async function runPage(cdp, head, page) {
   const consoleErrors = [];
   const { browserContextId } = await cdp.send("Target.createBrowserContext", {
     disposeOnDetach: true,
@@ -201,7 +203,10 @@ async function runPage(cdp, clock, page) {
     );
     // Keep timers and frames running at full speed in a page that isn't in front.
     await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }, s).catch(() => {});
-    if (held) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: clock }, s);
+    if (held) {
+      const source = `${head}\n__daichiHead.clock.hold(true);`;
+      await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source }, s);
+    }
     const loaded = new Promise((resolve) => {
       const stop = cdp.on((msg) => {
         if (msg.sessionId === s && msg.method === "Page.loadEventFired") {
@@ -286,7 +291,7 @@ async function main() {
     const worker = async () => {
       while (next < input.pages.length) {
         const i = next++;
-        results[i] = await runPage(cdp, input.clock, input.pages[i]);
+        results[i] = await runPage(cdp, input.head, input.pages[i]);
       }
     };
     await Promise.all(Array.from({ length: n }, worker));

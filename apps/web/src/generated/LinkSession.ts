@@ -5,19 +5,24 @@ import type { JsonValue } from "./serde_json/JsonValue";
 /**
  * What one running game has reported.
  */
-export type LinkSession = { id: string, connected: boolean, engine: string | null, version: string | null, 
+export type LinkSession = { id: string, connected: boolean, 
+/**
+ * When the page that is open now said hello (Unix ms): another number is another page.
+ */
+joined: number, engine: string | null, version: string | null, 
 /**
  * `game`, `scene`, `actor`, `layout`.
  */
 mode: string | null, 
 /**
- * The hierarchy: `{ id, name, type, parent?, source, visible }` per node.
+ * The things in the game: `{ id, name, type, parent?, source, visible }` each.
  */
 tree: Array<JsonValue>, 
 /**
- * Node id → screen rect `{ x, y, w, h }` in canvas pixels.
+ * Their outlines, by id: `{ x, y, w, h }` in CSS px of the page. All of them while the game
+ * stands still, else those Daichi draws.
  */
-rects: { [key in string]?: JsonValue }, 
+rects: Record<string, unknown>, 
 /**
  * Geometry lint from the runtime's layout engine.
  */
@@ -27,7 +32,7 @@ lint: Array<JsonValue>, logs: Array<LinkLog>,
  */
 perf: JsonValue | null, 
 /**
- * `{ scene?, layouts, paused }`.
+ * `{ scene?, layouts, paused, scenario? }`.
  */
 status: JsonValue | null, 
 /**
@@ -51,23 +56,18 @@ scenarios: Array<JsonValue>,
  */
 ran: JsonValue | null, 
 /**
- * The last Scenario the game was asked to open and whether it did: `{ id, ok, at }`.
+ * The last Scenario the game was asked to open and whether it did: `{ id, ok, reason?, at }`.
  */
 opened: JsonValue | null, 
 /**
  * Live numbers the game reports (doc 18): id → `{ value, unit? }`.
  */
-watches: { [key in string]?: JsonValue }, 
+watches: Record<string, unknown>, 
 /**
- * The selected code-made object (doc 25): `{ id, info: { type, name, site?, n, count,
- * values } }`.
+ * The values of the selected thing, when code made it (doc 25): `{ id, fields: [{ key,
+ * value }] }`.
  */
 props: JsonValue | null, 
-/**
- * How the game took the last change (doc 25 Part E): `{ level: now | rebuild | restart |
- * reload, files, count, at }`.
- */
-applied: JsonValue | null, 
 /**
  * The last take the game sent (doc 18, side by side): `{ scenario, seed, events, ms, at }`.
  */

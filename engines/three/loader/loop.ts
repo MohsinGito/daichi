@@ -1,10 +1,10 @@
 /**
  * The clock. Three has no scene clock, so this keeps one: feel tweens, hitstop and slowmo,
- * particles and trails run on it, and Daichi's play/pause/step/timescale drive it.
+ * particles and trails run on it.
  *
  * It ticks itself on `requestAnimationFrame` until the game calls the loader's `update(dt)`; from
- * then on the game's frame drives it. `update` returns the game-time delta (0 while paused or in
- * hitstop, smaller in slowmo), so a game that steps its own simulation with it gets the same feel.
+ * then on the game's frame drives it. `update` returns the game-time delta (0 in hitstop,
+ * smaller in slowmo), so a game that steps its own simulation with it gets the same feel.
  */
 import type { Ease } from "./util";
 
@@ -15,7 +15,7 @@ export interface TweenSpec {
   /** Called every tick with eased progress 0..1. */
   update?: (k: number) => void;
   done?: () => void;
-  /** Runs on real time: unaffected by pause, hitstop and slowmo (screen flashes, delays). */
+  /** Runs on real time: unaffected by hitstop and slowmo (screen flashes, delays). */
   real?: boolean;
 }
 
@@ -26,62 +26,41 @@ interface Tween extends TweenSpec {
 
 export type TickListener = (dt: number, raw: number) => void;
 
-const STEP = 1 / 60;
 const MAX_DT = 0.1;
 
 export class Loop {
-  paused = false;
-  /** Timescale set by Daichi or the game (1 = normal). */
-  scale = 1;
   /** Game time in seconds. */
   time = 0;
-  /** Who ticks the clock: itself on rAF, the game's `update`, or a Daichi stage. */
-  driver: "auto" | "game" | "stage" = "auto";
-  onPause: ((paused: boolean) => void) | undefined;
-  /** Called on each `step` while paused (Daichi's link steps the game's own frame with it). */
-  onStep: (() => void) | undefined;
-  /** How the self-driven loop asks for its next frame (Daichi's link keeps its own running while it holds the game's). */
-  raf: (cb: FrameRequestCallback) => number = (cb) => requestAnimationFrame(cb);
+  /** Who ticks the clock: itself on `requestAnimationFrame`, or the game's `update`. */
+  driver: "auto" | "game" = "auto";
   private tweens: Tween[] = [];
   private slows: { scale: number; left: number }[] = [];
   private listeners = new Set<TickListener>();
-  private steps = 0;
-  private handle = 0;
+  private running = false;
   private last = 0;
 
   /** Starts the self-driven rAF loop (browser only). */
   start(): void {
-    if (this.handle || typeof requestAnimationFrame === "undefined") return;
+    if (this.running || typeof requestAnimationFrame === "undefined") return;
+    this.running = true;
     const frame = (now: number) => {
-      this.handle = this.raf(frame);
+      requestAnimationFrame(frame);
       const raw = this.last ? (now - this.last) / 1000 : 0;
       this.last = now;
       if (this.driver !== "game") this.tick(raw);
     };
-    this.handle = this.raf(frame);
+    requestAnimationFrame(frame);
   }
 
-  stop(): void {
-    if (this.handle) cancelAnimationFrame(this.handle);
-    this.handle = 0;
-  }
-
-  /** The scale game time runs at now: user scale × the strongest hitstop/slowmo. */
-  get effectiveScale(): number {
-    let s = this.scale;
-    for (const slow of this.slows) s = Math.min(s, this.scale * slow.scale);
-    return s;
+  /** The scale game time runs at now: the strongest hitstop or slowmo's. */
+  private get scale(): number {
+    return Math.min(1, ...this.slows.map((slow) => slow.scale));
   }
 
   /** Advances by `raw` real seconds; returns the game-time delta. */
   tick(raw: number): number {
     const r = Math.min(Math.max(raw, 0), MAX_DT);
-    let dt = 0;
-    if (!this.paused) dt = r * this.effectiveScale;
-    else if (this.steps > 0) {
-      this.steps--;
-      dt = STEP * this.scale;
-    }
+    const dt = r * this.scale;
     for (const s of this.slows) s.left -= r * 1000;
     this.slows = this.slows.filter((s) => s.left > 0);
     this.time += dt;
@@ -123,34 +102,5 @@ export class Loop {
   onTick(fn: TickListener): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
-  }
-
-  pause(): void {
-    this.paused = true;
-    this.onPause?.(true);
-  }
-
-  resume(): void {
-    this.paused = false;
-    this.steps = 0;
-    this.onPause?.(false);
-  }
-
-  /** While paused, advances one 1/60 s frame on the next tick. */
-  step(): void {
-    if (!this.paused) return;
-    this.steps++;
-    this.onStep?.();
-  }
-
-  timescale(scale: number): void {
-    this.scale = Math.max(0, scale);
-  }
-
-  /** Drops every running tween and slow (scene teardown). */
-  clear(): void {
-    for (const t of this.tweens) t.cancelled = true;
-    this.tweens = [];
-    this.slows = [];
   }
 }

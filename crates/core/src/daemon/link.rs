@@ -1,17 +1,17 @@
 //! The live link (plan doc 04): running games connect to `GET /link?project=<id>&session=<s>`
-//! with a small JSON protocol. Each connection is a session (Game view and Scene view each run
-//! the game). What the page reports (hello, tree, rects, lint, logs, perf, status) is kept per
-//! session and published on the `project/<id>/link` topic; `link.send` forwards Daichi's commands
-//! (select, patch, play/pause, state, moment…) to the page.
+//! with a small JSON protocol (`kit/src/messages.ts`). Each connection is a session (Game view and
+//! Scene view each run the game). What the page says (its list of things, outlines, logs, status…)
+//! is kept per session and published on the `project/<id>/link` topic; `link.send` forwards Daichi's
+//! commands (select, patch, play/pause, state, moment…) to the page.
 
 use daichi_engine::util::now_ms;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use daichi_engine::checks::game::{self, GameIssue};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use tokio::sync::mpsc;
 use ts_rs::TS;
 
@@ -42,21 +42,26 @@ pub struct LinkLog {
 pub struct LinkSession {
     pub id: String,
     pub connected: bool,
+    /// When the page that is open now said hello (Unix ms): another number is another page.
+    #[ts(type = "number")]
+    pub joined: u64,
     pub engine: Option<String>,
     pub version: Option<String>,
     /// `game`, `scene`, `actor`, `layout`.
     pub mode: Option<String>,
-    /// The hierarchy: `{ id, name, type, parent?, source, visible }` per node.
+    /// The things in the game: `{ id, name, type, parent?, source, visible }` each.
     pub tree: Vec<Value>,
-    /// Node id → screen rect `{ x, y, w, h }` in canvas pixels.
-    pub rects: BTreeMap<String, Value>,
+    /// Their outlines, by id: `{ x, y, w, h }` in CSS px of the page. All of them while the game
+    /// stands still, else those Daichi draws.
+    #[ts(type = "Record<string, unknown>")]
+    pub rects: Map<String, Value>,
     /// Geometry lint from the runtime's layout engine.
     pub lint: Vec<Value>,
     #[ts(as = "Vec<LinkLog>")]
     pub logs: VecDeque<LinkLog>,
     /// `{ fps, ms, draws? }`.
     pub perf: Option<Value>,
-    /// `{ scene?, layouts, paused }`.
+    /// `{ scene?, layouts, paused, scenario? }`.
     pub status: Option<Value>,
     /// Node the user clicked in the canvas.
     pub selected: Option<String>,
@@ -68,16 +73,14 @@ pub struct LinkSession {
     pub scenarios: Vec<Value>,
     /// The last action run: `{ id, ok, message?, at }`.
     pub ran: Option<Value>,
-    /// The last Scenario the game was asked to open and whether it did: `{ id, ok, at }`.
+    /// The last Scenario the game was asked to open and whether it did: `{ id, ok, reason?, at }`.
     pub opened: Option<Value>,
     /// Live numbers the game reports (doc 18): id → `{ value, unit? }`.
-    pub watches: BTreeMap<String, Value>,
-    /// The selected code-made object (doc 25): `{ id, info: { type, name, site?, n, count,
-    /// values } }`.
+    #[ts(type = "Record<string, unknown>")]
+    pub watches: Map<String, Value>,
+    /// The values of the selected thing, when code made it (doc 25): `{ id, fields: [{ key,
+    /// value }] }`.
     pub props: Option<Value>,
-    /// How the game took the last change (doc 25 Part E): `{ level: now | rebuild | restart |
-    /// reload, files, count, at }`.
-    pub applied: Option<Value>,
     /// The last take the game sent (doc 18, side by side): `{ scenario, seed, events, ms, at }`.
     pub take: Option<Value>,
     /// The last screenshot or clip saved to Studio from this game, or why it failed:
@@ -85,29 +88,10 @@ pub struct LinkSession {
     pub capture: Option<Value>,
 }
 
-/// The last batch of file changes the daemon handled (doc 25 Part E), for the game toolbar.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct ChangeBatch {
-    /// Content files, by name (`/src/ui/shop.screen.json`).
-    pub content: Vec<String>,
-    /// Game code files, relative to the root.
-    pub code: Vec<String>,
-    /// Asset paths.
-    pub assets: Vec<String>,
-    /// Content that uses the changed files (`scene:forest`).
-    pub dependents: Vec<String>,
-    /// A big batch: the games were reloaded once.
-    pub reloaded: bool,
-    #[ts(type = "number")]
-    pub at: u64,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct LinkState {
     pub sessions: Vec<LinkSession>,
-    pub batch: Option<ChangeBatch>,
 }
 
 struct Session {
@@ -120,7 +104,6 @@ struct Session {
 #[derive(Default)]
 pub struct Links {
     sessions: Mutex<HashMap<String, Session>>,
-    batch: Mutex<Option<ChangeBatch>>,
     next_conn: AtomicU64,
     /// Each game's recorder (Studio), made when its encoder first starts.
     recorders: Mutex<HashMap<String, mpsc::Sender<super::recorder::SinkCmd>>>,
@@ -162,130 +145,86 @@ impl Links {
         }
     }
 
-    /// Applies one runtime message. Returns false for messages that aren't understood.
-    #[allow(clippy::too_many_lines)]
+    /// Keeps what a page says. False for a message that isn't about the session.
     pub fn apply(&self, session: &str, msg: &Value) -> bool {
         let mut sessions = self.sessions.lock().expect("links lock poisoned");
         let Some(s) = sessions.get_mut(session) else {
             return false;
         };
         let info = &mut s.info;
+        let list = |key: &str| {
+            msg.get(key)
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default()
+        };
+        let object = |key: &str| msg.get(key).and_then(Value::as_object).cloned();
+        let noted = |mut what: Value| {
+            what["at"] = Value::from(now_ms());
+            Some(what)
+        };
         match msg.get("type").and_then(Value::as_str) {
+            // Another page: what the last one said is gone, but its console, the tool in hand and
+            // the captures aren't the page's.
             Some("hello") => {
-                info.engine = text(msg, "engine");
-                info.version = text(msg, "version");
-                info.mode = text(msg, "mode");
-                info.tree.clear();
-                info.rects.clear();
-                info.lint.clear();
-                info.status = None;
-                info.selected = None;
-                info.scenarios.clear();
-                info.ran = None;
-                info.opened = None;
-                info.watches.clear();
-                info.props = None;
-                info.applied = None;
-                info.take = None;
+                *info = LinkSession {
+                    id: std::mem::take(&mut info.id),
+                    connected: true,
+                    joined: now_ms(),
+                    engine: text(msg, "engine"),
+                    version: text(msg, "version"),
+                    mode: text(msg, "mode"),
+                    logs: std::mem::take(&mut info.logs),
+                    tool: info.tool.take(),
+                    space: info.space.take(),
+                    capture: info.capture.take(),
+                    ..LinkSession::default()
+                };
             }
-            Some("take") => {
-                let mut take = msg.get("take").cloned().unwrap_or(Value::Null);
-                if take.is_object() {
-                    take["at"] = Value::from(now_ms());
-                    info.take = Some(take);
-                }
-            }
-            Some("applied") => {
-                let mut applied = msg.clone();
-                applied["at"] = Value::from(now_ms());
-                info.applied = Some(applied);
-            }
-            Some("scenarios") => {
-                info.scenarios = msg
-                    .get("scenarios")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-            }
-            Some("action-done") => {
-                let mut done = msg.clone();
-                done["at"] = Value::from(now_ms());
-                info.ran = Some(done);
-            }
-            Some("scenario-done") => {
-                let mut done = msg.clone();
-                done["at"] = Value::from(now_ms());
-                info.opened = Some(done);
-            }
+            Some("tree") => info.tree = list("nodes"),
+            Some("rects") => info.rects = object("rects").unwrap_or_default(),
+            Some("lint") => info.lint = list("issues"),
+            Some("scenarios") => info.scenarios = list("scenarios"),
             Some("watch") => {
-                let units = msg.get("units").and_then(Value::as_object);
-                for (id, value) in msg
-                    .get("values")
-                    .and_then(Value::as_object)
+                let units = object("units").unwrap_or_default();
+                info.watches = object("values")
+                    .unwrap_or_default()
                     .into_iter()
-                    .flatten()
-                {
-                    let unit = units
-                        .and_then(|u| u.get(id))
-                        .cloned()
-                        .or_else(|| info.watches.get(id).and_then(|w| w.get("unit").cloned()));
-                    let mut entry = serde_json::json!({ "value": value });
-                    if let Some(unit) = unit {
-                        entry["unit"] = unit;
-                    }
-                    info.watches.insert(id.clone(), entry);
-                }
+                    .map(|(id, value)| {
+                        let mut watch = serde_json::json!({ "value": value });
+                        if let Some(unit) = units.get(&id) {
+                            watch["unit"] = unit.clone();
+                        }
+                        (id, watch)
+                    })
+                    .collect();
             }
-            Some("tree") => {
-                info.tree = msg
-                    .get("nodes")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-            }
-            Some("rects") => {
-                if let Some(rects) = msg.get("rects").and_then(Value::as_object) {
-                    for (id, r) in rects {
-                        info.rects.insert(id.clone(), r.clone());
-                    }
-                }
-            }
-            Some("lint") => {
-                info.lint = msg
-                    .get("issues")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-            }
-            Some(kind @ ("log" | "error")) => {
-                if info.logs.len() >= MAX_LOGS {
-                    info.logs.pop_front();
-                }
-                info.logs.push_back(LinkLog {
-                    level: if kind == "error" {
-                        "error".to_owned()
-                    } else {
-                        text(msg, "level").unwrap_or_else(|| "log".to_owned())
-                    },
-                    message: text(msg, "message").unwrap_or_default(),
-                    stack: text(msg, "stack"),
-                    at: now_ms(),
-                });
-            }
-            Some("perf") => info.perf = Some(msg.clone()),
+            Some("status") => info.status = Some(msg.clone()),
             Some("props") => {
                 info.props = msg
                     .get("id")
                     .is_some_and(Value::is_string)
                     .then(|| msg.clone());
             }
-            Some("status") => info.status = Some(msg.clone()),
+            Some("perf") => info.perf = Some(msg.clone()),
+            Some("take") => info.take = object("take").and_then(|take| noted(take.into())),
+            Some("action-done") => info.ran = noted(msg.clone()),
+            Some("scenario-done") => info.opened = noted(msg.clone()),
+            Some("log") => {
+                if info.logs.len() >= MAX_LOGS {
+                    info.logs.pop_front();
+                }
+                info.logs.push_back(LinkLog {
+                    level: text(msg, "level").unwrap_or_else(|| "log".to_owned()),
+                    message: text(msg, "message").unwrap_or_default(),
+                    stack: text(msg, "stack"),
+                    at: now_ms(),
+                });
+            }
             Some("select") => info.selected = text(msg, "id"),
             Some("tool") => {
                 info.tool = text(msg, "tool");
-                if let Some(space) = text(msg, "space") {
-                    info.space = Some(space);
-                }
+                info.space = text(msg, "space").or(info.space.take());
             }
             _ => return false,
         }
@@ -381,24 +320,16 @@ impl Links {
         }
     }
 
-    /// Keeps the last batch of file changes for the game toolbar.
-    pub fn set_batch(&self, batch: ChangeBatch) {
-        *self.batch.lock().expect("links lock poisoned") = Some(batch);
-    }
-
     #[must_use]
     pub fn state(&self) -> LinkState {
         let sessions = self.sessions.lock().expect("links lock poisoned");
         let mut list: Vec<LinkSession> = sessions.values().map(|s| s.info.clone()).collect();
         list.sort_by(|a, b| a.id.cmp(&b.id));
-        LinkState {
-            sessions: list,
-            batch: self.batch.lock().expect("links lock poisoned").clone(),
-        }
+        LinkState { sessions: list }
     }
 }
 
-/// An `issue` message from the page: `{ code, message, ref?, node?, file? }`.
+/// One of the page's `issues`: `{ code, message, ref?, node?, file? }`.
 fn game_issue(msg: &Value) -> GameIssue {
     GameIssue {
         code: text(msg, "code").unwrap_or_else(|| "runtime".to_owned()),
@@ -488,42 +419,67 @@ pub async fn serve(
         let Ok(value) = serde_json::from_str::<Value>(&frame) else {
             continue;
         };
-        if value.get("type").and_then(Value::as_str) == Some("command") {
-            // Undo/redo pressed while the canvas has focus.
-            let project = crate::api::ProjectRef {
-                project: handle.id.clone(),
-            };
-            let result = match text(&value, "name").as_deref() {
-                Some("undo") => daemon.content_undo(project).await,
-                Some("redo") => daemon.content_redo(project).await,
-                _ => continue,
-            };
-            if let Err(err) = result {
-                tracing::warn!(err = err.message, "link command failed");
+        let kind = value
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        match kind {
+            // Undo/redo pressed while the picture has the focus.
+            "command" => {
+                let project = crate::api::ProjectRef {
+                    project: handle.id.clone(),
+                };
+                let result = match text(&value, "name").as_deref() {
+                    Some("undo") => daemon.content_undo(project).await,
+                    Some("redo") => daemon.content_redo(project).await,
+                    _ => continue,
+                };
+                if let Err(err) = result {
+                    tracing::warn!(err = err.message, "link command failed");
+                }
+                continue;
             }
-            continue;
-        }
-        match value.get("type").and_then(Value::as_str) {
-            // A page load (or a content reload) starts a new run: what the last one reported
-            // is replaced as it recurs.
-            Some("hello" | "issue-reset") => {
-                if let Err(err) = game::replace_run(&handle.project(), &session, Vec::new()) {
+            // The problems only the running game sees, as they are now.
+            "issues" => {
+                let issues = value.get("issues").and_then(Value::as_array);
+                let issues = issues.into_iter().flatten().map(game_issue).collect();
+                if let Err(err) = game::replace_run(&handle.project(), &session, issues) {
                     tracing::warn!(err = %err, "game issues");
                 }
+                continue;
             }
             // Dev plays for Retention (doc 22): the game's own funnel, from Play.
-            Some("retention") => {
+            "retention" => {
                 daemon.retention_events(&handle, value).await;
                 continue;
             }
             // A quit strip: the last seconds before a session ended without moving on.
-            Some("retention-strip") => {
+            "retention-strip" => {
                 daemon.retention_strip(&handle, value).await;
                 continue;
             }
-            Some("issue") => {
-                if let Err(err) = game::record(&handle.project(), &session, game_issue(&value)) {
-                    tracing::warn!(err = %err, "game issues");
+            // Scene view's open game pictured the Scenario it settled on (doc 29).
+            "scenario-shot" => {
+                daemon.scenario_live_shot(&handle, &value).await;
+                continue;
+            }
+            // What a Scenario used while the editor's game ran it (doc 29).
+            "scenario-trace" => {
+                daemon.scenario_trace(&handle, &value).await;
+                continue;
+            }
+            "code-edit" => {
+                daemon.code_edit_from_link(&handle, &session, value).await;
+                continue;
+            }
+            "patch" => {
+                canvas_edit(&daemon, &handle, &session, &value).await;
+                continue;
+            }
+            "capture-shot" | "record-piece" | "record-end" | "capture-failed" => {
+                if let Some(note) = capture_message(&handle, kind, &value, &mut clip) {
+                    handle.links.set_capture(&session, note);
+                    daemon.publish_parts(&handle, &["link", "studio"]).await;
                 }
                 continue;
             }
@@ -538,34 +494,6 @@ pub async fn serve(
             if tx.send(cmd).await.is_err() {
                 tracing::warn!("recorder stopped");
             }
-            continue;
-        }
-        if let Some(kind @ ("capture-shot" | "record-piece" | "record-end" | "capture-failed")) =
-            value.get("type").and_then(Value::as_str)
-        {
-            let note = capture_message(&handle, kind, &value, &mut clip);
-            if let Some(note) = note {
-                handle.links.set_capture(&session, note);
-                daemon.publish_parts(&handle, &["link", "studio"]).await;
-            }
-            continue;
-        }
-        if value.get("type").and_then(Value::as_str) == Some("scenario-shot") {
-            // Scene view's open game pictured the Scenario it settled on (doc 29).
-            daemon.scenario_live_shot(&handle, &value).await;
-            continue;
-        }
-        if value.get("type").and_then(Value::as_str) == Some("scenario-trace") {
-            // What a Scenario used while the editor's game ran it (doc 29).
-            daemon.scenario_trace(&handle, &value).await;
-            continue;
-        }
-        if value.get("type").and_then(Value::as_str) == Some("code-edit") {
-            daemon.code_edit_from_link(&handle, &session, value).await;
-            continue;
-        }
-        if value.get("type").and_then(Value::as_str) == Some("patch") {
-            canvas_edit(&daemon, &handle, &session, &value).await;
             continue;
         }
         // Every game an agent plays reports here (status, logs, perf each second).
@@ -760,10 +688,6 @@ mod tests {
         assert!(links.apply("game", &json!({ "type": "tree", "nodes": [{ "id": "a" }] })));
         assert!(links.apply(
             "game",
-            &json!({ "type": "rects", "rects": { "a": { "x": 1 } } })
-        ));
-        assert!(links.apply(
-            "game",
             &json!({ "type": "log", "level": "warn", "message": "hi" })
         ));
         assert!(!links.apply("game", &json!({ "type": "nope" })));
@@ -771,22 +695,18 @@ mod tests {
             "game",
             &json!({ "type": "scenarios", "scenarios": [{ "id": "jump-pit", "name": "Jump over the pit" }] })
         ));
-        assert!(links.apply(
-            "game",
-            &json!({ "type": "watch", "values": { "air": 0.6 }, "units": { "air": "s" } })
-        ));
-        assert!(links.apply(
-            "game",
-            &json!({ "type": "watch", "values": { "air": 0.8 } })
-        ));
-        assert!(links.apply(
-            "game",
-            &json!({ "type": "applied", "level": "rebuild", "files": ["actors/hero.actor.json"], "count": 3 })
-        ));
-        assert_eq!(
-            links.state().sessions[0].applied.as_ref().unwrap()["count"],
-            3
-        );
+        // Outlines and numbers come whole each time.
+        for rects in [
+            json!({ "a": { "x": 1 }, "b": { "x": 2 } }),
+            json!({ "a": { "x": 3 } }),
+        ] {
+            assert!(links.apply("game", &json!({ "type": "rects", "rects": rects })));
+        }
+        for air in [0.6, 0.8] {
+            let watch =
+                json!({ "type": "watch", "values": { "air": air }, "units": { "air": "s" } });
+            assert!(links.apply("game", &watch));
+        }
         assert!(links.apply(
             "game",
             &json!({ "type": "take", "take": { "scenario": "pit", "seed": 7, "events": [], "ms": 900 } })
@@ -803,6 +723,7 @@ mod tests {
         assert!(s.connected);
         assert_eq!(s.engine.as_deref(), Some("phaser"));
         assert_eq!(s.tree.len(), 1);
+        assert_eq!(Value::from(s.rects.clone()), json!({ "a": { "x": 3 } }));
         assert_eq!(s.logs[0].level, "warn");
 
         assert_eq!(links.send(Some("game"), &json!({ "type": "pause" })), 1);
@@ -816,5 +737,12 @@ mod tests {
         links.detach("game", newer);
         assert!(!links.state().sessions[0].connected);
         assert_eq!(links.state().sessions[0].tree.len(), 1);
+
+        // The page loads again: only its console is still there.
+        links.attach("game");
+        assert!(links.apply("game", &json!({ "type": "hello", "engine": "phaser" })));
+        let s = &links.state().sessions[0];
+        assert!(s.connected && s.tree.is_empty() && s.watches.is_empty() && s.take.is_none());
+        assert_eq!(s.logs.len(), 1);
     }
 }

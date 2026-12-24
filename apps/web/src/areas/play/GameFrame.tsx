@@ -1,6 +1,6 @@
 import type { Rect } from "@daichi/runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Commentable } from "@/comments";
+import { Commentable, useComments } from "@/comments";
 import { useProjectId } from "@/data/project";
 import { cn } from "@/lib/utils";
 import { usePlay } from "@/stores/play";
@@ -120,6 +120,14 @@ export function GameFrame(props: FrameProps) {
     if (!r) return { x: 0, y: 0 };
     return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
   };
+  // The game says where everything is only while somebody looks at all of it.
+  const { showBounds = false } = props;
+  const commenting = useComments((s) => s.on);
+  const all = showBounds || commenting;
+  const { id: name, joined } = session ?? {};
+  useEffect(() => {
+    if (projectId && name && joined) void sendLink(projectId, name, { type: "outlines", all });
+  }, [projectId, name, joined, all]);
   const rects = session?.rects ?? {};
   const lint = props.showLint ? (session?.lint ?? []) : [];
   const byNode = new Map<string, string[]>();
@@ -192,7 +200,7 @@ export function GameFrame(props: FrameProps) {
             <div className="absolute inset-y-0 right-0 bg-bad/10" style={{ width: sr * scale }} />
           </>
         ) : null}
-        {props.showBounds
+        {showBounds
           ? Object.entries(rects).map(([id, r]) => (
               <div key={id} className="absolute border border-line-2/60" style={box(r)} />
             ))
@@ -208,8 +216,8 @@ export function GameFrame(props: FrameProps) {
             />
           ) : null;
         })}
-        {sel && selected && !selected.startsWith("code:") ? (
-          // The editor draws handles inside the canvas; this outline is for the Game view.
+        {sel ? (
+          // In Scene view the editor draws handles in the picture; this is for the Game view.
           <div className="absolute border-2 border-accent/70" style={box(sel)} />
         ) : null}
       </div>

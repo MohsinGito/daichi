@@ -1,6 +1,6 @@
 import type { PropDef } from "@daichi/engine-phaser/link/props";
 import { typeDef } from "@daichi/engine-phaser/link/props";
-import type { CodeProps, TreeNode } from "@daichi/kit/messages";
+import type { TreeNode } from "@daichi/kit/messages";
 import type { Json } from "@daichi/runtime";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -30,7 +30,7 @@ import {
 import { Activity, AlertTriangle, Box, Lock, MoreHorizontal, Sparkles } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
-import { type Session, sendLink } from "./link";
+import type { Session } from "./link";
 
 /*
  * The inspector for objects made by plain game code (doc 25), laid out like the content inspector:
@@ -435,9 +435,35 @@ interface Locked {
   why: string;
 }
 
-/** After an edit, how long until Daichi asks the game for its values again and compares. */
-const RECHECK_MS = 600;
+/** After an edit, how long until Daichi compares it with what the game shows. */
 const COMPARE_MS = 1200;
+
+/** The thing as the game shows it: its values, and how many its line of code made. */
+interface Reported {
+  type: string;
+  name: string;
+  site: string | undefined;
+  n: number;
+  count: number;
+  values: Record<string, Json>;
+}
+
+function reportedOf(session: Session | undefined, node: TreeNode): Reported | undefined {
+  if (!session || session.props?.id !== node.id) return undefined;
+  const code = "code" in node.source ? node.source.code : "";
+  const made = session.tree.filter(
+    (n) => n.type !== "site" && "code" in n.source && n.source.code === code,
+  );
+  return {
+    type: node.type,
+    // Without the line and the number the list adds.
+    name: node.name.replace(/^[^·]+:\d+ · /, "").replace(/ #\d+$/, ""),
+    site: code.startsWith("untraced") ? undefined : code,
+    n: made.findIndex((n) => n.id === node.id) + 1,
+    count: made.length,
+    values: Object.fromEntries(session.props.fields.map((f) => [f.key, f.value])),
+  };
+}
 
 /**
  * The inspector for an object made by plain game code (doc 25). The property table says which
@@ -456,7 +482,7 @@ export function CodeInspector({
   const client = useQueryClient();
   const setDraft = useDock((s) => s.setDraft);
   const toggleDock = useApp((s) => s.toggleDock);
-  const reported = session?.props?.id === node.id ? session.props.info : undefined;
+  const reported = reportedOf(session, node);
   const def = reported ? typeDef(reported.type) : undefined;
   const site = useRpc("code.site", reported?.site && def ? { project, site: reported.site } : null);
   const conflicts = useHandConflicts((e) => e.kind === "code");
@@ -472,8 +498,8 @@ export function CodeInspector({
     setDraft(text);
     toggleDock(true);
   };
-  const askAbout = (info: CodeProps | undefined) =>
-    ask(`Change ${node.name} (${node.type}${info?.site ? `, made in ${info.site}` : ""}): `);
+  const askAbout = (info: Reported) =>
+    ask(`Change ${node.name} (${node.type}${info.site ? `, made in ${info.site}` : ""}): `);
 
   const header = (extra?: ReactNode) => (
     <div className="grid gap-1.5 border-b border-line px-2.5 py-2.5">
@@ -585,14 +611,10 @@ export function CodeInspector({
     }
     void client.invalidateQueries({ queryKey: ["code.site"] });
     if (refused) return;
-    // Ask the game for its values again a moment later: if it shows something else, it wrote
-    // over the edit while running, and the field says so instead of silently snapping back.
+    // If the game shows something else a moment later, it wrote over the edit while running, and
+    // the field says so instead of silently snapping back.
     setRecent((r) => ({ ...r, [p.name]: after }));
     setPutBack(({ [p.name]: _, ...rest }) => rest);
-    window.setTimeout(
-      () => void sendLink(project, session?.id, { type: "select", id: node.id }),
-      RECHECK_MS,
-    );
     window.setTimeout(() => {
       const now = live.current?.[p.name];
       setRecent(({ [p.name]: _, ...rest }) => rest);
@@ -662,7 +684,7 @@ export function CodeInspector({
       {reported.count > 1 ? (
         <p className="flex items-center gap-1.5 border-b border-line px-2.5 py-1.5 text-2xs text-muted">
           <Badge tone="neutral">
-            #{reported.n || "?"} of {reported.count}
+            #{reported.n} of {reported.count}
           </Badge>
           One line of code makes {reported.count} of these, so a change here changes all of them.
         </p>

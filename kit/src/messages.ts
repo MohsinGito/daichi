@@ -9,10 +9,13 @@ import type { LintIssue } from "@daichi/runtime/content/lint";
 import type { PatchOp } from "@daichi/runtime/content/patch";
 import type { RetentionEvent } from "@daichi/runtime/parts/retention/retention";
 import type { QuitStrip } from "@daichi/runtime/parts/retention/strip";
-import type { ScenarioInfo, WatchValue } from "./probes";
+import type { Line } from "./console";
+import type { AssetFile, Field } from "./hooks";
 import type { RecordSettings } from "./recorder";
+import type { ScenarioInfo } from "./scenarios";
 import type { Take } from "./take";
 import type { ScenarioTrace } from "./trace";
+import type { WatchValue } from "./watches";
 
 export type Mode = "off" | "game" | "scene" | "actor" | "layout";
 
@@ -29,8 +32,8 @@ export interface LinkMode {
   /** `inputs=<json>` with `scenario`: what the user set for it to start with. */
   inputs?: Record<string, unknown>;
   /**
-   * `edit=1` in game mode (Scene view of a Scenario): silent, and once the Scenario has run the
-   * game pauses with its editor on, as with the Game view's "Edit".
+   * `edit=1` in game mode (Scene view of a Scenario): silent, and once the Scenario is there the
+   * game stands still with its editor on.
    */
   edit?: boolean;
   /**
@@ -86,9 +89,10 @@ export function readMode(search: string): LinkMode {
   return out;
 }
 
-/** Where a node came from: a content file (editable) or code (read-only, with file:line). */
+/** Where a thing came from: a content file (editable), or a line of code. */
 export type NodeSource = { file: string; pointer: string } | { code: string };
 
+/** One line of the list of what is in the game. */
 export interface TreeNode {
   id: string;
   name: string;
@@ -98,69 +102,61 @@ export interface TreeNode {
   visible: boolean;
 }
 
-/** Page → Daichi. */
-export type PageMessage =
+/**
+ * Page → Daichi: how something is now. Each is whole, sent when it changed (`Link.tell`), and sent
+ * again when Daichi comes back.
+ */
+export type PageState =
   | { type: "hello"; engine: string; version: string; mode: Mode }
   | { type: "tree"; nodes: TreeNode[] }
-  | { type: "select"; id: string | null }
+  /** Outlines in CSS px of the page: of everything while the game stands still, else of what Daichi draws. */
   | { type: "rects"; rects: Record<string, Rect> }
   | { type: "lint"; issues: LintIssue[] }
-  | { type: "error"; message: string; stack?: string }
-  | { type: "log"; level: "log" | "info" | "warn" | "error"; message: string }
-  | { type: "perf"; fps: number; ms: number; draws?: number; mem?: number }
-  /** `scenario`: the Scenario the Scene view's game has settled and paused on. */
+  /** Problems only the running game sees (`data.missing`, `bind.unknown`, `feel.target`…). */
+  | { type: "issues"; issues: RuntimeIssue[] }
+  /** `scenario`: the Scenario the Scene view's game stands still on. */
   | { type: "status"; scene?: string; layouts: string[]; paused: boolean; scenario?: string }
+  /** The situations "Show me" can jump to (doc 18). */
+  | { type: "scenarios"; scenarios: ScenarioInfo[] }
+  /** The game's live numbers (doc 18). */
+  | { type: "watch"; values: Record<string, WatchValue>; units: Record<string, string> }
+  /** The values of the selected thing that code made (doc 25); `id: null` when none is selected. */
+  | { type: "props"; id: string | null; fields: Field[] };
+
+/** Page → Daichi: something that happened, sent once (`Link.send`). */
+export type PageEvent =
+  /** The user clicked it in the picture. */
+  | { type: "select"; id: string | null }
+  | { type: "log"; level: Line["level"]; message: string; stack?: string }
+  | { type: "perf"; fps: number; ms: number; draws?: number; mem?: number }
   /**
-   * A live edit made in the canvas by the editor (doc 04, edit loop). `group` is the same for
+   * A live edit made in the picture by the editor (doc 04, edit loop). `group` is the same for
    * every patch of one drag, so Daichi keeps one undo step per gesture.
    */
-  | { type: "patch"; file: string; ops: PatchOp[]; group?: string }
-  /** The editor's tool changed from a key pressed in the canvas. */
+  | { type: "patch"; file: string; ops: PatchOp[]; group: string }
+  /**
+   * A hand edit to a thing code made (doc 25 Part B), sent on drop: Daichi rewrites the literals
+   * at `site`. The game already shows `after`.
+   */
+  | ({ type: "code-edit" } & CodeEdit)
+  /** The editor's tool changed from a key pressed in the picture. */
   | { type: "tool"; tool: Tool; space?: Space }
-  /** A shortcut pressed in the canvas that Daichi runs (undo history lives in Daichi). */
+  /** A shortcut pressed in the picture that Daichi runs (undo history lives in Daichi). */
   | { type: "command"; name: "undo" | "redo" }
-  /** A problem only the running game sees (`data.missing`, `bind.unknown`, `feel.target`…). */
-  | ({ type: "issue" } & RuntimeIssue)
-  /** Content changed: earlier issues are dropped, the ones that remain are sent again. */
-  | { type: "issue-reset" }
-  /** A Scenario's picture (PNG data URL, tile size) from Scene view's open game, once settled. */
+  /** A Scenario's picture (PNG data URL, tile size) from this open game, once settled. */
   | { type: "scenario-shot"; id: string; png: string }
   /** What a Scenario used while it ran: config values read, moments played, steps named. */
   | ({ type: "scenario-trace" } & ScenarioTrace)
-  /** The situations "Show me" can jump to (doc 18), sent whenever one is registered. */
-  | { type: "scenarios"; scenarios: ScenarioInfo[] }
   /** An action Daichi asked for (`action`) has run: what it said back, or why it failed. */
   | { type: "action-done"; id: string; ok: boolean; message?: string }
-  /**
-   * The Scenario Daichi asked for is on (`ok`), or couldn't open: it threw, or the game never
-   * registered it.
-   */
-  | { type: "scenario-done"; id: string; ok: boolean }
+  /** The Scenario Daichi asked for is on (`ok`), or why it isn't. */
+  | { type: "scenario-done"; id: string; ok: boolean; reason?: string }
   /** What the player did since the take started, when Daichi asked (`take`, doc 18). */
   | { type: "take"; take: Take }
-  /** Live numbers that changed since the last report, at most 4× a second (doc 18). */
-  | { type: "watch"; values: Record<string, WatchValue>; units?: Record<string, string> }
   /** Dev plays for Retention (doc 22): one player's events, batched. */
   | { type: "retention"; player: string; events: RetentionEvent[] }
   /** The last seconds before a session ended without the player moving on (doc 22). */
   | { type: "retention-strip"; player: string; strip: QuitStrip }
-  /** The selected code-made object's properties (doc 25), or `id: null` when none is. */
-  | { type: "props"; id: string | null; info?: CodeProps }
-  /**
-   * A hand edit to a code-made object (doc 25 Part B), sent on drop: Daichi rewrites the literals
-   * at `site`. The game already shows `after`.
-   */
-  | {
-      type: "code-edit";
-      site: string;
-      /** The object dragged, so a change Daichi can't write is put back on it alone. */
-      id?: string;
-      changes: CodeChange[];
-      group?: string;
-      label?: string;
-    }
-  /** Content changes the game applied (doc 25 Part E), one per batch: the strongest level used. */
-  | { type: "applied"; level: ApplyLevel; files: string[]; count: number }
   /** A screenshot Daichi asked for (`capture`): the canvas as a PNG data URL (Studio, doc 08). */
   | { type: "capture-shot"; name: string; png: string }
   /** One piece of a clip being recorded (`record`): base64 MP4 or WebM, in order from 0. */
@@ -197,12 +193,6 @@ export type PageMessage =
   /** Where the hero was in the picture: `[µs, x, y]`, x and y from 0 to 1. */
   | { type: "rec-focus"; points: number[][] };
 
-/**
- * How a change reached the running game: `now` set it on the live objects, `rebuild` rebuilt nodes
- * into their same root objects, `restart` restarted the scene, `reload` reloaded the page.
- */
-export type ApplyLevel = "now" | "rebuild" | "restart" | "reload";
-
 /** One value to write into code. Where it stands there, the engine's `code.json` says. */
 export interface CodeChange {
   prop: string;
@@ -210,17 +200,16 @@ export interface CodeChange {
   after: Json;
 }
 
-/** What the inspector shows for a code-made object. */
-export interface CodeProps {
-  /** The engine's type (`Image`). */
-  type: string;
-  name: string;
-  /** `src/scenes/Level.ts:2:14`; unset when untraced. */
-  site?: string;
-  /** Occurrence at its site and how many objects the site made. */
-  n: number;
-  count: number;
-  values: Record<string, Json>;
+/** What a hand edit changes where code made a thing. */
+export interface CodeEdit {
+  /** The line that made it (`src/scenes/Level.ts:2:14`). */
+  site: string;
+  /** The thing itself, so a change Daichi can't write is put back on it alone. */
+  id: string;
+  changes: CodeChange[];
+  group: string;
+  /** What the undo step says (`Move`). */
+  label: string;
 }
 
 /** Scene view tools (doc 05): hand pans, the rest edit the selection. */
@@ -228,7 +217,7 @@ export type Tool = "hand" | "move" | "rotate" | "scale" | "rect";
 /** Gizmo orientation in 3D: the object's own axes or the world's (X toggles it). */
 export type Space = "local" | "world";
 
-/** Where a moment preview plays: a canvas point or a node id from the tree. */
+/** Where a moment preview plays: a point of the page, or a thing of the list. */
 export type MomentAt = { x: number; y: number } | { node: string };
 
 /** Daichi → page. */
@@ -236,7 +225,7 @@ export type DaichiMessage =
   | { type: "select"; id: string | null }
   /** `snap` is the grid step in design (UI) or world pixels; 0 turns snapping off. */
   | { type: "tool"; tool: Tool; snap?: number; space?: Space }
-  | { type: "grid"; show: boolean; size?: number }
+  | { type: "grid"; show: boolean }
   /** Frame the node in the editor camera (F). */
   | { type: "focus"; id: string }
   /** Add an actor instance at a canvas point (drag from the browser). */
@@ -244,15 +233,20 @@ export type DaichiMessage =
   /** Find the node under a canvas point; the page answers with `select` (Game view "Pick"). */
   | { type: "pick"; x: number; y: number }
   | { type: "patch"; file: string; ops: PatchOp[] }
-  | { type: "reload"; files: Record<string, Json | null> }
+  /**
+   * Content files with new content (`null`: gone). `saved`: on disk, so a file the running game
+   * doesn't take needs the page to load again.
+   */
+  | { type: "reload"; files: Record<string, Json | null>; saved?: boolean }
+  /** Whether Daichi draws the outline of everything; else it needs the selected thing's. */
+  | { type: "outlines"; all: boolean }
   | { type: "play" }
   | { type: "pause" }
+  /** One frame on, while paused. */
   | { type: "step" }
   | { type: "timescale"; scale: number }
   | { type: "state"; layout: string; state: string }
   | { type: "moment"; id: string; at?: MomentAt }
-  /** Emulated device safe area in CSS px (top, right, bottom, left). */
-  | { type: "safe"; insets: [number, number, number, number] }
   /** Jump to a scenario the game registered ("Show me", doc 18). */
   | { type: "scenario"; id: string; inputs?: Record<string, unknown> }
   /** Run one of the game's actions (Play › Actions) with what the user filled in. */
@@ -264,13 +258,11 @@ export type DaichiMessage =
    * and replay its inputs. Old/new values are sent first as `patch`.
    */
   | { type: "replay"; take: Take }
-  /** Restart the running scene(s), keeping the page (a knob with `apply: "scene"`, doc 18). */
-  | { type: "restart-scene" }
   /** Play as a new player from the next page load (Retention, doc 22). */
   | { type: "retention-new-player" }
   /**
-   * Set properties on every object made at a code site (doc 25): a hand edit made elsewhere, or
-   * its undo. The code file is already written.
+   * Set values on every thing a line of code made (doc 25), or on `id` alone: a hand edit made
+   * elsewhere, or its undo. The code file is already written.
    */
   | {
       type: "code-set";
@@ -278,8 +270,6 @@ export type DaichiMessage =
       values: Record<string, Json>;
       id?: string;
     }
-  /** Edit mode in the Game view: pause and let the editor select and drag code-made objects. */
-  | { type: "edit"; on: boolean }
   /** Many files changed at once (a branch switch): reload the page. */
   | { type: "reload-page" }
   /** Take a screenshot of the game for Studio, saved as `name` (doc 08). */
@@ -296,7 +286,4 @@ export type DaichiMessage =
       label?: string;
     }
   /** Asset files changed on disk: reload them in place under the same keys. */
-  | {
-      type: "asset";
-      files: Array<{ kind: "image" | "audio" | "model"; path: string }>;
-    };
+  | { type: "asset"; files: AssetFile[] };

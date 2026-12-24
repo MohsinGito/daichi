@@ -1,12 +1,13 @@
 import { contentFromFiles } from "@daichi/runtime/content/content";
 import type { Json } from "@daichi/runtime/content/json";
+import { ContentStore } from "@daichi/runtime/content/store";
 import type { Mesh, MeshStandardMaterial, Object3D } from "three";
 import { Group, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it } from "vitest";
-import { FeelPlayer } from "../loader/feel";
-import { Loop } from "../loader/loop";
-import { data } from "../loader/world";
-import { DaichiThree } from "./game";
+import { Assets } from "./assets";
+import { FeelPlayer } from "./feel";
+import { Loop } from "./loop";
+import { buildActor, data, fillActor, loadScene, type WorldCtx } from "./world";
 
 const files: Record<string, Json> = {
   "/src/theme.json": { color: { flame: "#FF9A3C" } },
@@ -65,21 +66,23 @@ const files: Record<string, Json> = {
 };
 
 function setup() {
-  const scene = new Scene();
-  const camera = new PerspectiveCamera();
-  const content = contentFromFiles(structuredClone(files));
-  const m = new DaichiThree(content, { scene, camera, mode: { mode: "off" } });
-  // Tests move the clock themselves.
-  m.loop.driver = "game";
-  return { m, page: m.page, scene, camera };
+  const store = new ContentStore(contentFromFiles(structuredClone(files)));
+  const loop = new Loop();
+  const ctx: WorldCtx = {
+    runtime: store,
+    assets: new Assets(() => store.content),
+    loop,
+    unit: 100,
+  };
+  return { ctx, store, loop, scene: new Scene(), camera: new PerspectiveCamera() };
 }
 
 const deg = (r: number) => Math.round((r * 180) / Math.PI);
 
-describe("three adapter: scenes", () => {
+describe("content in Three.js", () => {
   it("builds a scene file into the THREE.Scene with transforms", () => {
-    const { m, scene, camera } = setup();
-    const h = m.load("arena", scene, camera);
+    const { ctx, scene, camera } = setup();
+    const h = loadScene(ctx, "arena", scene, camera);
     expect(h.root.parent).toBe(scene);
     const floor = h.get("Floor") as Object3D;
     expect(floor.position.toArray()).toEqual([1, 2, 3]);
@@ -96,8 +99,8 @@ describe("three adapter: scenes", () => {
   });
 
   it("builds actors it places with origins and bind lookups", () => {
-    const { m, scene, camera } = setup();
-    const h = m.load("arena", scene, camera);
+    const { ctx, scene, camera } = setup();
+    const h = loadScene(ctx, "arena", scene, camera);
     const chest = h.get("Chest") as Object3D;
     expect(data(chest).daichiOrigin).toEqual({
       file: "/src/scenes/arena.scene.json",
@@ -121,37 +124,27 @@ describe("three adapter: scenes", () => {
     expect(data(h.get("Floor") as Object3D).daichiOrigin?.pointer).toBe("/root/children/0");
   });
 
-  it("rebuilds the loaded scene when its file is patched", () => {
-    const { m, page, scene, camera } = setup();
-    const h = m.load("arena", scene, camera);
-    let rebuilt = 0;
-    m.onRebuild(() => rebuilt++);
-    page.patch("/src/scenes/arena.scene.json", [
+  it("builds a scene again from its changed file", () => {
+    const { ctx, store, scene, camera } = setup();
+    const h = loadScene(ctx, "arena", scene, camera);
+    store.patch("/src/scenes/arena.scene.json", [
       { op: "replace", path: "/root/children/0/transform/pos", value: [7, 8, 9] },
     ]);
-    expect(rebuilt).toBe(1);
+    h.rebuild();
     expect(h.get("Floor")?.position.toArray()).toEqual([7, 8, 9]);
-    // Quiet patches (the editor already moved the object) don't rebuild.
-    const floor = h.get("Floor");
-    m.quietly(() =>
-      page.patch("/src/scenes/arena.scene.json", [
-        { op: "replace", path: "/root/children/0/transform/pos", value: [0, 0, 0] },
-      ]),
-    );
-    expect(rebuilt).toBe(1);
-    expect(h.get("Floor")).toBe(floor);
   });
 
-  it("builds actors as instances and rebuilds them in place", () => {
-    const { m, page } = setup();
-    const chest = m.actor("chest");
+  it("builds actors as instances and fills them again in place", () => {
+    const { ctx, store } = setup();
+    const chest = buildActor(ctx, "chest");
     expect(data(chest).daichiActor).toBe("chest");
     const holder = new Group();
     holder.add(chest);
     chest.position.set(5, 0, 0);
-    page.patch("/src/actors/chest.actor.json", [
+    store.patch("/src/actors/chest.actor.json", [
       { op: "replace", path: "/root/children/1/transform/pos", value: [0, 2, 0] },
     ]);
+    fillActor(ctx, chest);
     expect(chest.parent).toBe(holder);
     expect(chest.position.x).toBe(5);
     const lid = chest.getObjectByName("Lid") as Object3D;
@@ -159,18 +152,10 @@ describe("three adapter: scenes", () => {
   });
 });
 
-describe("three adapter: loop and feel", () => {
-  it("pauses, steps, scales and slows game time", () => {
+describe("the loader's clock", () => {
+  it("stops for a moment in a hit-stop", () => {
     const loop = new Loop();
     expect(loop.tick(0.016)).toBeCloseTo(0.016);
-    loop.pause();
-    expect(loop.tick(0.016)).toBe(0);
-    loop.step();
-    expect(loop.tick(0.016)).toBeCloseTo(1 / 60);
-    loop.resume();
-    loop.timescale(0.5);
-    expect(loop.tick(0.02)).toBeCloseTo(0.01);
-    loop.timescale(1);
     loop.slow(0, 50);
     expect(loop.tick(0.02)).toBe(0);
     loop.tick(0.04);
@@ -178,10 +163,10 @@ describe("three adapter: loop and feel", () => {
   });
 
   it("plays squash and punch on a bound node and restores it", () => {
-    const { m } = setup();
-    const chest = m.actor("chest");
+    const { ctx, loop } = setup();
+    const chest = buildActor(ctx, "chest");
     const lid = chest.getObjectByName("Lid") as Object3D;
-    const feel = new FeelPlayer(m.world, {
+    const feel = new FeelPlayer(ctx, {
       camera: () => new PerspectiveCamera(),
       canvas: () => undefined,
       overlay: () => undefined,
@@ -199,10 +184,10 @@ describe("three adapter: loop and feel", () => {
       },
       { at: chest },
     );
-    m.loop.tick(0.05);
+    loop.tick(0.05);
     expect(lid.scale.x).toBeGreaterThan(1.1);
     expect(lid.position.y).toBeGreaterThan(0.6);
-    m.loop.tick(0.06);
+    loop.tick(0.06);
     expect(lid.scale.toArray()).toEqual([1, 1, 1]);
     expect(lid.position.y).toBeCloseTo(0.6);
   });

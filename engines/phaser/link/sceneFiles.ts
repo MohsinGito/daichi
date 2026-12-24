@@ -39,7 +39,7 @@ export function setSceneFiles(f: SceneFiles): void {
 }
 
 /** `forest` for `/src/scenes/forest.scene.ts`. */
-export function sceneFileId(path: string): string | undefined {
+function sceneFileId(path: string): string | undefined {
   const m = /([^/]+)\.scene\.(?:ts|tsx|js|mjs)$/.exec(path);
   return m?.[1] || undefined;
 }

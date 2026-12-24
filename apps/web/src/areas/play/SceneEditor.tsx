@@ -26,6 +26,7 @@ import type { Zoom } from "./GameFrame";
 import { Hierarchy } from "./Hierarchy";
 import { Inspector } from "./Inspector";
 import {
+  madeByCode,
   patchContent,
   refOfFile,
   sendLink,
@@ -351,7 +352,7 @@ export function SceneInspector({
         onOpenActor={onOpenRef}
       />
     );
-  if (node?.id.startsWith("code:"))
+  if (node && madeByCode(node))
     return <CodeInspector key={node.id} project={projectId} session={scene} node={node} />;
   if (node)
     return (

@@ -162,3 +162,22 @@ A game made that way opens, but its Play tab is empty until this is done. In thi
 - A Scenario, an Action or a check that read `DAICHI_TOKEN` no longer gets it.
 
 **The demos** and the test games: `"run"` in their `project.json`. `engines/phaser/demo` also lost what loaded Daichi's plugin by hand in its `vite.config.ts`.
+
+## Phase 5. One link
+
+**Every game with a content loader**
+
+- `daichi content update`. In Three.js the loader's clock (`three/loop.ts`) only plays now: `paused`, `scale`, `pause()`, `resume()`, `step()`, `timescale()`, `stop()` and `clear()` are gone, and `update` no longer
+  gives 0 while Daichi pauses, because then no frame comes at all. A game that used them for a pause menu of its own keeps its own switch.
+- In `dom/ui.ts` `setSafeArea()`, `adopt()` and `openLayouts()` are gone. A phone's safe area comes with the page's address.
+
+**What a game did because of Daichi's pause** goes: Daichi holds the page's time, so frames, timers, clocks, tweens, physics and sound stop by themselves, whatever the game is made with. In slow motion all of it is slower but the sound.
+
+**Scenarios and Actions**
+
+- An Action or a Scenario run without its boxes filled in gets the `default` of each input. Code that made up for a missing one (`inputs.amount ?? 100`) can go.
+- `daichi.settled()` in Phaser waits for tweens with an end, fades, pans and zooms. It no longer waits for a shake or a flash.
+- A Scenario that isn't there after 40 s has failed, and Daichi says what it waited for.
+- A `vite.config` that tells Vite not to watch `.daichi/` (`server.watch.ignored`) loses that line: with it, a Scenario or Action written while the game runs isn't found until the game is started again.
+
+**The demos**: `daichi content update`, and that line in `engines/phaser/demo/vite.config.ts`.

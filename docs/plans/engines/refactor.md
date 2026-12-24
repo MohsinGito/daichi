@@ -41,17 +41,28 @@ engines/                      one folder for each engine; adding an engine is ad
 
 kit/                          @daichi/kit: runs in a game's page while Daichi has it open. Never in a release
   src/
-    messages.ts               what the page and Daichi say to each other, and what a page was opened to show
-    link.ts  console.ts       the connection; the game's console and errors
-    page.ts                   what Daichi knows of the page: its content files, what can be jumped to
+    index.ts  hooks.ts        join(), and the contract with an engine: whoever joins one reads hooks.ts
+    head.ts                   the first script in the page, before any library: clock.ts, sound.ts, console.ts
+    clock.ts                  the page's time: held, one frame on, slower or faster
+    sound.ts  console.ts      the page's sound; the game's console and errors from the first line
+    join.ts                   what join() starts: the parts below, and what Daichi asks of them
+    running.ts                the game that runs now, as the newest `ready` says
+    messages.ts  link.ts      what the page and Daichi say to each other; the connection
+    names.ts                  a file's name in the page, and in Daichi
+    time.ts                   pause, one frame on, slower and faster
+    look.ts  list.ts          what is in the game now, told when it changed; the list, by the line that made things
+    screens.ts                the open screens of its content files
+    editing.ts                Scene view: what is the same for every engine's editor
+    open.ts                   opens Scenarios, takes and replays them, pictures them
+    page.ts                   the game's content files, kept current
     files.ts                  finds the game's Scenarios, Actions and content files
-    scenarios.ts  actions.ts  toolkit.ts  probes.ts  bot.ts  check.ts
-    capture.ts  recorder.ts  pageSound.ts  shot.ts  take.ts  trace.ts
+    scenarios.ts  actions.ts  watches.ts  toolkit.ts  bot.ts  check.ts
+    capture.ts  recorder.ts  shot.ts  take.ts  trace.ts  perf.ts
     parts.ts                  the parts of the game's own loader that the page has
-    stage.ts                  what the app hands an engine's `stage.ts`
+    stage.ts                  what a page needs that shows one file alone
     vite.ts                   the Vite plugin that puts all this in the page
-    index.ts  hooks.ts  clock.ts      join(), the contract with an engine, the page's time (phase 5)
-    bundle.ts  serve.ts       the same for a page that isn't on Vite (`kit.js`), and a small page server (phase 7)
+    serve.ts                  starts the game's own Vite with that plugin
+    bundle.ts                 the same for a page that isn't on Vite (`kit.js`), and a small page server (phase 7)
 
 runtime/                      @daichi/runtime: what a game ships. Names no engine, knows nothing of the kit
   src/
@@ -168,38 +179,50 @@ const daichi = join({ id: "phaser", version });      // at page load, before the
 daichi.ready(hooks);                                 // when the game is up; again when the game makes a new one
 ```
 
-Every hook is optional. A missing one means "can't".
+**`kit/src/hooks.ts` is the contract**, written to be read alone. What every hook has in common:
+
+- Every one is optional. A missing one means "can't": Daichi then doesn't offer it.
+- It is asked when the answer is needed, every time. No copies are kept, so nothing has to be reported when the engine starts a scene over or drops its listeners.
+- It may answer with a promise (Godot, an engine behind a page server).
+- One that throws doesn't stop the game: the error is in the console, once.
+- Places are in CSS pixels from the canvas's top left corner.
+- `ready` may be called any number of times: the newest game counts, and `ready({})` says that there is none.
 
 | Hook | Gives |
 |---|---|
-| `canvas()`, `draw()`, `picture()` | pictures and clips; `draw` draws the same moment again while time stands still |
-| `game`, `busy()`, `point(thing)` | what Scenarios and Actions get, when the game has settled, where to tap |
-| `tree()`, `rects(only?)`, `pick(x, y)` | the list, outlines, clicking |
-| `props(id)`, `set(id, key, value)` | its values as fields (`{ key, label, kind, value, min?, max?, options?, unit?, code? … }`), and changing one |
-| `axes()` | 2 or 3: X, Y or X, Y, Z. Asked, because one game can have both |
-| `content` | for games with the engine's loader: take changed files, play a moment, show a screen's sample state |
+| `canvas()`, `draw()`, `picture()` | pictures and clips. `draw` draws the same moment again while time stands still; left out, the kit lets one frame run with no time in it. `picture` only where there is no canvas |
+| `game`, `busy()`, `point(thing)`, `seed(n)` | what Scenarios and Actions get, when the game has settled, where to tap, its own random numbers |
+| `tree()`, `rects(only?)`, `pick(x, y)` | the list, outlines, clicking. A thing says where it was made: a content file, or a line of code |
+| `props(id)`, `set(id, key, value)` | its values as fields, and changing one |
+| `scene()`, `numbers()` | the scene it shows; draw calls, where its cameras look, how fast its own time runs |
+| `asset(file)` | takes one picture, sound or model that changed on disk. Left out: the page loads again |
+| `content` | games with the engine's loader: `screens()` that are open, `place(at)` and `play(ask)` for a moment |
 | `editor(host)` | Scene view: handles and dragging in the engine's own picture |
-| `capture` | small extras for clips: hide the UI, follow the hero, the game's sound |
+| `capture` | small extras for clips: `hide()` the UI, `focus()` on the hero |
 | `pause`, `step`, `speed` | only for an engine whose time isn't the page's |
 | `scenarios`, `scenario()`, `action()`, `config()` | only for an engine that isn't JavaScript |
 
-Everything else is the kit's: joining and joining again, the console and crashes, frames per second, time, opening on a Scenario, Actions, live configs, takes, clips,
-finding what changed before sending it.
+Everything else is the kit's: joining and joining again, the console and crashes, frames per second, time, sound, opening on a Scenario, Actions, live configs, takes, clips,
+the open screens of content files (their list, outlines, clicking and layout check), finding what changed before sending it.
 
-### One link for all: what it takes, and what I recommend
+**Checked against the engines that come:**
 
-Today there are four files: `link/client.ts` (129 lines) with `phaser/devlink.ts` (663), and `link/client.three.ts` (172) with `three/devlink.ts` (487). The two
-devlinks are the same skeleton written twice: hello, console, scenarios, actions, status, the "did it change?" loops, capture, one picture per Scenario. They differ in
-about ten places, and those are the hooks above.
+| Engine | What it needed from the contract |
+|---|---|
+| PixiJS, Babylon.js, PlayCanvas | several ways to make the engine object: the link finds it its own way and calls `ready`. Babylon keeps `console.log` and `performance.now` for itself, so `head.ts` runs before every library |
+| Godot | tree and rects come out of wasm as text, ids are its own, answers by promise; Scenarios and numbers through `scenario`, `action`, `config`. A Scenario waits for the first `config` |
+| Cocos | JavaScript in the page like the others; its editor's own preview page is one more way to be ready |
+| Unity, Unreal | the page only shows a stream: `picture`, `pause`, `step`, `speed`, `pick` all answer by promise |
 
-**Recommendation: merge them completely into the kit. Phaser and Three.js become hooks, like every other engine.** What was looked at:
+### One link for all: what was decided
 
 | | |
 |---|---|
-| **Time** | Phaser is paused with `game.pause()`, Three.js by holding the page's frames, the trial's kit by holding the page's whole clock. Take the last for all: it also repairs slow motion, which today misses a Phaser game's own `update(time, delta)` and physics, and does nothing at all in a Three.js game with its own loop |
-| **Standing still while editing** | not the same thing as pause: Phaser's handles are drawn by Phaser itself, so its loop must run while the scenes stand still. That belongs to `editor`, not to the clock |
-| **The editor** | not merged. Phaser's (1,688 lines) and Three.js's (314) draw inside two different engines. They share the interface and the messages, no more |
-| **The trial's kit** (606 lines) | right in shape, not finished: `ready` can't be called again; `<audio>`, CSS animations and timers in order are missing from its clock; inputs aren't filled in; it says "took it" when nothing changed. Written again in `kit/`, with it as the example |
+| **Time** | the page's clock, for all: frames, timers in order, `performance.now`, `Date`, event times, CSS and Web Animations; sound stops with it. Phaser too. Slow motion follows from it. Daichi's own code in the page asks `real` for the page's own functions |
+| **Standing still while editing** | the kit holds the clock, for every engine, and lets it go when editing ends. The handles are drawn all the same: `draw` shows the same moment again, with them in it. So an editor has nothing to say about time |
+| **The editor** | not merged. Phaser's and Three.js's draw inside two different engines. They share `Editor` and `EditorHost` in `hooks.ts`; the surface over the picture, clicks, keys, undo steps and writing an edit are the kit's (`editing.ts`) |
+| **A file nobody takes** | a content file is saved and nothing in the running game takes it: the page loads again, on the Scenario it was on. The same for a picture or sound without an `asset` hook. No message about it, no note in the app |
+| **What the page says** | either how something **is** (`link.tell`: the list, outlines, status…), sent whole, only when it changed, and again when Daichi comes back; or that something **happened** (`link.send`), sent once |
 
 ### How each side reaches an engine
 
@@ -229,7 +252,7 @@ purpose (then the new answers are written, and the report says which changed). T
 | 2 | [The old way leaves](#phase-2-the-old-way-leaves) | done | 1 |
 | 3 | [The folders](#phase-3-the-folders) | done | 2 |
 | 4 | [Rust knows no engine](#phase-4-rust-knows-no-engine) | done | 3 |
-| **5** | [One link](#phase-5-one-link) | L | 3 (4 for facts) |
+| 5 | [One link](#phase-5-one-link) | done | 3 (4 for facts) |
 | **6** | [The app knows no engine](#phase-6-the-app-knows-no-engine) | L | 4, 5 |
 | **7** | [Bring your own engine](#phase-7-bring-your-own-engine) | L | 5, 6 |
 | **8** | [Teach it, and use a pack again](#phase-8-teach-it-and-use-a-pack-again) | M | 7 |
@@ -428,13 +451,37 @@ three edits of every value).
 
 ### Phase 5. One link
 
-- **Builds** `kit/`: the clock, `join` and `ready`, everything said again after Daichi restarts, inputs filled in with their defaults (Actions too), a reason when a Scenario fails, speed sent again after a
-  reload, `reload` for numbers changed on disk also for games that aren't on Vite, outlines only for what is selected while the game runs, "took it" only when something changed.
-- **Moves** the two devlinks and clients into hooks (`engines/*/link/`), Phaser first, one question of the engines' test at a time.
-- **Deletes** the four files, messages nobody sends (`safe`, `edit`, `restart-scene`) and answers nobody reads (`applied` in the app).
-- **Decides by trying**: the page's clock for Phaser. If the test shows a game that must not be held that way, Phaser keeps its own `pause` and `step` hooks and the report says why.
-- **Done when** neither engine folder has code for joining, the console, scenarios, status or capture; slow motion works in all four games; a game joins again by itself after Daichi restarts; a picture can
-  be taken while paused.
+Done. The code that joins a running game to Daichi exists once, in `kit/`. The contract is `kit/src/hooks.ts` (section 3); an engine's `link/` finds the running game and answers those questions, nothing else.
+
+- **`head.ts`**, a classic script written into the page before every other one, by the plugin and by `daichi show` alike (`crates/engine/bundles/head.js`). It does nothing in a page Daichi didn't open.
+  - **The clock.** Time = where it was at the last change + real time × speed. Timers keep when they are due on it, each its own task, in order. All of the game's animation frames run inside one real frame,
+    so "right after the game drew" is known: that is where pictures, clips and frames per second come from. Faster than normal runs several game frames in one real one, so physics stays the same. One frame on = the
+    timers due in 1/60 s, in order, then the frame. With 0 ms it is the same moment drawn again. `show/clock.js` is gone: `daichi show` holds the same clock and moves it by the same `step`.
+  - **The sound** of the page: every `AudioContext` goes through one volume of ours, so it can stop, be silent (Scene view), and go into a clip, in every engine. Slow motion doesn't slow it.
+  - **The console** from the first line, before a library keeps `console.log` for itself.
+  - Vite's own client in the page gets the real timers, else a full reload would wait for a held game.
+- **`join`**: hello; what Daichi asks while the game still loads waits until `ready`; the newest game counts. A page without `?daichi=` gets nothing of Daichi at all.
+- **What is in the game** is looked at 4 times a second and right after an edit, a step or a pause, and told whole when it changed. Outlines: all while the game stands still or while Daichi draws them
+  all; else only the selected thing's and those with a layout warning, every frame. Things made by the same line of code are put together by the kit (`list.ts`), so an engine only says which line made a thing.
+- **Messages** say how something is, whole (`PageState`), or that something happened (`PageEvent`). Gone: `issue`, `issue-reset`, `safe`, `edit`, `restart-scene`, `applied`, the size of the grid, and in the daemon the note about the
+  last batch of changes, which nobody read. A content file that changed on disk comes from Daichi over the link, not from the Vite plugin, so it works for every page.
+- **A file nobody takes**: when a saved content file reaches the page and nothing in the running game takes it, the page loads again, on the Scenario it was on. So nothing has to be said in the app about numbers that weren't taken.
+- **Said again**: when the connection is back, everything that is still true, hello first. The daemon notes when a page joined, and the app sends what it decides (speed, tool, grid, outlines) each time that is new.
+- **A Scenario** opens in one function for the page's address, a pick and a take. Paused, the game runs until it is there and then stands still again. It answers with a reason when it failed or isn't there after 40 seconds;
+  Scene view and Play show the reason.
+- **Scene view** holds the clock in every engine, so no editor stops a game its own way. Its surface, clicks, keys, undo steps and the way of an edit into the file are the kit's (`editing.ts`); the handles are the engine's.
+- **The two links**: `engines/phaser/link/hooks.ts` and `engines/three/link/hooks.ts`. Where they differed for no reason, the better one won for both: a moment that is only previewed is noted in a take, `X` changes the handles' axes, parts of screens
+  can be selected, a thing's list line and its number are counted from what is there now. Three.js finds what the game draws by itself, by the scene it renders; the game hands nothing over. Its loader's loop has no pause any more.
+- **The test** uses even frames, stops the page at an exact frame, and asks more: sound while paused, a Scenario started again, inputs with defaults, a picture while paused, a second `ready`, a Scenario that throws and one that never ends,
+  Daichi restarting while a game runs, frames for `daichi show` and the play check. How it holds the page: `head.js` is there before the game.
+- **Tried by hand**, a third engine: a plain canvas game with no library and a link of 52 lines (its few types included). The whole engines' test ran on it: it joins, pauses (0), goes on by exact frames, runs at 0.25 and 2, is listed and
+  clicked, shows and changes values, opens Scenarios and says why one fails, runs Actions, gives pictures, clips and frames for `show`, is silent in Scene view, joins again after Daichi restarts, and its release holds nothing of ours. A number
+  changed on disk loads the page again, on its Scenario. It isn't in the repository; `engines/README.md` has its shape.
+- **Tried by hand**, Phaser held hard: its own pause menu, tweens, physics, `delayedCall`, `setInterval`, CSS and sound stand still together, and 30 single frames move each by exactly 500 ms. A tab that was hidden goes on as before. So no engine needed hooks of its
+  own for time.
+- **Found on the way**: a timer set for a whole number of frames could land one frame early or late, by the rounding of 16.67 ms, depending on how long the page took to load. That was why two pictures of the same moment differed faintly.
+  The clock allows for it now, and a test holds it.
+- **A page nobody is connected to** (`daichi show`, the tiles in the Content panel) shows the file as it is: no editor, so no handles and no camera of its own. The test keeps those pictures too and compares them.
 
 ### Phase 6. The app knows no engine
 
@@ -505,11 +552,13 @@ their own `clock`, `hold`, `real` and `web` files aren't written.
 
 | Was | Is | Phase |
 |---|---|---|
-| `rt/link/client.ts`, `rt/phaser/devlink.ts` | `engines/phaser/link/{index,devlink}.ts`; phase 5 takes what is the kit's out of them (left: tree, rects, props, content, capture) | 3, 5 |
-| `rt/link/client.three.ts`, `rt/three/devlink.ts` | `engines/three/link/{index,devlink}.ts`; the same (its held clock is the start of the kit's `clock.ts`) | 3, 5 |
-| `rt/link/kit.phaser.ts` | `engines/phaser/link/toolkit.ts` (`busy`, `point`) | 3 |
+| `rt/link/client.ts`, `rt/phaser/devlink.ts` | `engines/phaser/link/{index,hooks,tree,look}.ts`; what isn't Phaser's is in `kit/src/{join,running,look,open,time,shot,editing}.ts` | 3, 5 |
+| `rt/link/client.three.ts`, `rt/three/devlink.ts` | `engines/three/link/{index,hooks,drawing,things}.ts`; the same | 3, 5 |
+| `rt/link/kit.phaser.ts` | `engines/phaser/link/look.ts` (`busy`, `point`) | 3, 5 |
 | `rt/link/{scenarios,actions,check,bot}.ts`, `kit.ts`, `shared.ts` | `kit/src/` under the same names; `toolkit.ts`, `files.ts` | 3 |
-| `rt/core/{capture,recorder,take,trace,shot,pageSound,probes,parts}.ts` | `kit/src/` | 3 |
+| `rt/core/{capture,recorder,take,trace,shot,parts}.ts` | `kit/src/` | 3 |
+| `rt/core/{pageSound,probes}.ts` | `kit/src/sound.ts`; `kit/src/{scenarios,actions,watches}.ts` | 3, 5 |
+| `crates/engine/src/show/clock.js` | `kit/src/clock.ts`, written into the page as `crates/engine/bundles/head.js` | 5 |
 | `rt/core/link.ts` | `kit/src/{messages,link,console}.ts` | 3, 5 |
 | `rt/core/runtime.ts` (`DaichiRuntime`) | `kit/src/page.ts` (`DaichiPage`) | 3, 5 |
 | `rt/core/{content,store,config,layout,measure,patch,ids,json,states,lint,actorOverrides,beats,dev,feel*}.ts` | `runtime/src/content/` | 3 |
@@ -524,7 +573,7 @@ their own `clock`, `hold`, `real` and `web` files aren't written.
 | `rt/editor/phaser.ts` | `engines/phaser/editor/index.ts` | 3 |
 | `apps/web/src/stage/main.ts` | the page keeps what is the same for all; Phaser's part is `engines/phaser/stage.ts` | 3 |
 | `rt/loader.three.ts`, `rt/characters.three.ts`, `rt/three/{loader,world,feel,assets,particles,loop,util,gameCharacters,rig}.ts` | `engines/three/loader/` (the first two are `index.ts` and `characters.ts`) | 3 |
-| `rt/three/{game,stage,happened}.ts` | `engines/three/link/`. Its stage draws over the game's page, so it isn't the `stage.ts` of section 2: Three.js has none yet | 3 |
+| `rt/three/{game,stage,happened}.ts` | `engines/three/link/` (`game.ts` is `drawing.ts` since phase 5: it finds the game by what it draws). Its stage draws over the game's page, so it isn't the `stage.ts` of section 2: Three.js has none yet | 3 |
 | `rt/three/editor.ts` | `engines/three/editor/index.ts` | 3 |
 | gone in phase 2 | `rt/phaser/{augment,behavior,sound,characters}.ts`, `rt/three/{index,sound,characters}.ts`, `rt/core/{loadRigs,tuning}.ts`, `rt/client.d.ts`, `rt/stage.ts`, `rt/dom/index.ts`, `rt/vite/{index,strip}.ts` | 2 |
 | `rt/vite/link.ts` | `kit/src/vite.ts`; `engineOf` and `clientFile` deleted | 3 |
@@ -545,29 +594,18 @@ their own `clock`, `hold`, `real` and `web` files aren't written.
 
 ## 6. Broken today
 
-Recorded in the baseline as it is, or read in the code (r). Not repaired in phase 0.
+Recorded in the baseline as it is, found on the way, or read in the code (r).
 
 | What | Phase |
 |---|---|
-| Actions run without inputs don't get their defaults ("Score: NaN") | 5 |
-| A picture while a Phaser game is paused: "couldn't read the canvas" | 5 |
-| Slow motion doesn't reach a Phaser game's `update(time, delta)` or physics (r), and does nothing in a Three.js game with its own loop | 5 |
-| Three.js: an edit isn't drawn and outlines are old while the game is held; picking a Scenario while paused takes about 9 s and loses the pause | 5 |
-| Three.js: Scene view takes clicks and drags on actors only. On a screen, or in a Scenario, nothing can be selected in the picture | 5 |
-| Three.js: a drag on an actor (`actor:skiff`) sometimes writes nothing: in one run of four it did, in the kept answers it doesn't | 5 |
-| Three.js: a take doesn't note a moment that was only previewed, so a replay can't compare it | 5 |
-| Three.js: "restart scene" loads the page again, so the game leaves its Scenario; the app is never told whether a changed value was taken (r) | 5 |
-| Nothing is said again after Daichi restarts, so the game looks joined and shows nothing (r) | 5 |
-| A Scenario that fails, or doesn't load: Scene view says "Loading view…" for ever, and nothing says why | 5, 6 |
 | Dragging a thing whose code Daichi can't edit moves it on screen, writes nothing, and Reset doesn't put it back | 6 |
-| **After a scene starts over, the list keeps the old objects** of a game made by code: it is only sent again when a line of code makes something for the first time. A click selects a thing the list doesn't have, so the Inspector stays empty (`engines/phaser/link/devlink.ts`, `onSiteResolved`). What the same line makes later (enemies, bullets) goes missing the same way (r) | 5 |
-| After that, the Inspector counts the old objects too: "#2 of 2. One line of code makes 2 of these" for a single one (`engines/phaser/link/sites.ts`, `count`) | 5 |
-| 3D: position shows 0, 0; typing X drops Y and Z; the snap of 8 pixels is 8 metres; `daichi show` can't see the camera's distance (r) | 6 |
+| 3D: position shows 0, 0; typing X drops Y and Z; `daichi show` can't see the camera's distance (r) | 6 |
 | "Starting the game…" for ever, over the game so it can't be clicked, when an engine Daichi can link has a page without the link (a `cmd` that starts its own Vite); and other endless waits: `SharedGame`, `RunState`, `SharedScene`, `DevicesView`, `GameView`, `LiveGame`, `Capture` (r) | 6 |
 | Buttons and texts for things nobody built: "Turn on Pick" (r) | 6 |
 | A click in Scene view takes the smallest box under the pointer, not what is seen there: the dirt of Prairie Panic's arena gives the sky behind it (`engines/phaser/link/pick.ts`, `pickAll`) | 6 |
+| Scene view: a thing picked in an engine without an `editor` isn't outlined in the picture, only in the list (`SharedScene` gives `GameFrame` no selection, since the engine's handles show it) | 6 |
+| Scene view opens the Phaser stage's page for a moment in a Three.js game, until the app knows the engine (`SharedScene`) | 6 |
 | Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor that `run`'s toolkit has no types a game can import | 9 |
-| Scene view doesn't mute a game's own sound (r) | 5 |
 | Texts tell agents to use `daichi show scenario:<id>`, which is refused | 9 |
 
 ## 7. Questions for the owner

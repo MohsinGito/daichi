@@ -37,13 +37,8 @@ pub struct Batch {
     pub parts: BTreeSet<&'static str>,
     /// Content files changed, by name (`/src/ui/shop.screen.json`).
     pub content: Vec<String>,
-    /// Game code files changed, relative to the root.
-    pub code: Vec<String>,
     /// Asset files changed: `(image | audio | model, path in that folder)`.
     pub assets: Vec<(&'static str, String)>,
-    /// Content that uses a changed file, directly or through other content (`scene:forest`
-    /// for a changed `actor:hero`).
-    pub dependents: Vec<String>,
     /// Hand-set values a running session just changed (doc 25 Part D).
     pub conflicts: Vec<super::hand::HandEdit>,
     /// More than [`BIG_BATCH`] files: the games reload once.
@@ -438,6 +433,20 @@ impl ProjectHandle {
         }
     }
 
+    /// A content file as Daichi has it now, with edits it hasn't written yet: its JSON, a CSV's
+    /// text, or `null` when it is gone. Nothing for a file that can't be read, as one half written.
+    fn content_now(&self, name: &str) -> Option<Value> {
+        let root = self.root();
+        let path = content::file_at(&root, name).ok()?;
+        if !path.exists() {
+            return Some(Value::Null);
+        }
+        if super::edits::is_editable(name) {
+            return self.edits.current(&root, name).ok();
+        }
+        std::fs::read_to_string(path).ok().map(Value::String)
+    }
+
     /// Applies one batch of file changes (blocking), in order (doc 25 Part E): classify,
     /// update the model (config, sections, edit history, hand-set values, index), run the free
     /// checks. `who` is the running session the change is put down to, if any. The caller
@@ -481,9 +490,8 @@ impl ProjectHandle {
         for rel in &rels {
             if content::classify(rel).is_some() {
                 batch.content.push(content::name_of(rel));
-            } else if is_code(rel) && !rel.starts_with(".daichi/") {
-                batch.code.push(rel.clone());
-            } else if let Some(name) = rel.strip_prefix(&served)
+            } else if !is_code(rel)
+                && let Some(name) = rel.strip_prefix(&served)
                 && let Some(kind) = daichi_index::asset_kind(name)
             {
                 batch.assets.push((kind.as_str(), name.to_owned()));
@@ -541,10 +549,6 @@ impl ProjectHandle {
             parts.extend(["", "content", "missing", "scenarios", "direction"]);
         }
         parts.extend(folder_parts(&rels));
-        if !batch.content.is_empty() {
-            let index = self.index.lock().expect("index lock poisoned");
-            batch.dependents = dependents(&index, &batch.content);
-        }
 
         let touched_sections = rels.iter().any(|r| r.starts_with(".daichi/sections/"));
         if touched_content || touched_code || touched_sections || parts.contains("") {
@@ -851,45 +855,6 @@ fn relevant(rel: &str) -> bool {
             .is_some_and(|n| n.ends_with('~') || n.starts_with(".#")))
 }
 
-/// Content that uses the changed files (by name), directly or through other content: an actor
-/// used by an actor used by a scene names both.
-fn dependents(index: &Index, files: &[String]) -> Vec<String> {
-    let mut queue: Vec<String> = files
-        .iter()
-        .filter_map(|f| content::classify_name(f))
-        .filter_map(|c| {
-            let kind = match c.kind {
-                ContentKind::Layout => "ui",
-                ContentKind::Actor => "actor",
-                ContentKind::Scene => "scene",
-                ContentKind::Rig => "character",
-                _ => return None,
-            };
-            Some(format!("{kind}:{}", c.id?))
-        })
-        .collect();
-    let mut seen: BTreeSet<String> = queue.iter().cloned().collect();
-    let mut out = Vec::new();
-    while let Some(key) = queue.pop() {
-        for usage in index.uses(&key).unwrap_or_default() {
-            if let Some(from) = usage
-                .from_ref
-                .filter(|_| usage.source == daichi_index::RefSource::Content)
-            {
-                if seen.insert(from.clone()) {
-                    out.push(from.clone());
-                    queue.push(from);
-                }
-            }
-        }
-        if seen.len() > 500 {
-            break;
-        }
-    }
-    out.sort();
-    out
-}
-
 fn is_code(path: &str) -> bool {
     [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts"]
         .iter()
@@ -1002,36 +967,37 @@ impl Daemon {
         }
     }
 
-    /// The last step of a batch (doc 25 Part E): running games. Content reaches them through
-    /// the Vite plugin and is applied in place (they report the level, `applied`); a big batch
-    /// reloads them once; changed assets reload under the same key.
+    /// The last step of a batch (doc 25 Part E): the running games. They get the content files that
+    /// changed and take each in place, and load changed assets again; a big batch reloads them once.
     async fn apply_to_games(self: &Arc<Self>, handle: &Arc<ProjectHandle>, batch: &Batch) {
-        if batch.content.is_empty() && batch.code.is_empty() && batch.assets.is_empty() {
+        let send = |message: Value| handle.links.send(None, &message);
+        if batch.big {
+            send(serde_json::json!({ "type": "reload-page" }));
             return;
         }
-        if batch.big {
-            handle
-                .links
-                .send(None, &serde_json::json!({ "type": "reload-page" }));
-        } else if !batch.assets.is_empty() {
+        if !batch.assets.is_empty() {
             let files: Vec<Value> = batch
                 .assets
                 .iter()
                 .map(|(kind, path)| serde_json::json!({ "kind": kind, "path": path }))
                 .collect();
-            handle.links.send(
-                None,
-                &serde_json::json!({ "type": "asset", "files": files }),
-            );
+            send(serde_json::json!({ "type": "asset", "files": files }));
         }
-        handle.links.set_batch(super::link::ChangeBatch {
-            content: batch.content.clone(),
-            code: batch.code.clone(),
-            assets: batch.assets.iter().map(|(_, p)| p.clone()).collect(),
-            dependents: batch.dependents.clone(),
-            reloaded: batch.big,
-            at: daichi_engine::util::now_ms(),
-        });
-        self.publish_parts(handle, &["link"]).await;
+        if batch.content.is_empty() || handle.links.connected().is_empty() {
+            return;
+        }
+        let (h, names) = (Arc::clone(handle), batch.content.clone());
+        let files = super::handlers::blocking(move || {
+            Ok(names
+                .into_iter()
+                .filter_map(|name| Some((name.clone(), h.content_now(&name)?)))
+                .collect::<serde_json::Map<String, Value>>())
+        })
+        .await;
+        if let Ok(files) = files
+            && !files.is_empty()
+        {
+            send(serde_json::json!({ "type": "reload", "files": files, "saved": true }));
+        }
     }
 }

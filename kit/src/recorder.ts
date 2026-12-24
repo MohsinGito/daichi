@@ -9,8 +9,13 @@
  */
 
 import type { RetentionEvent } from "@daichi/runtime/parts/retention/retention";
+import { clock, sound } from "./head";
 import type { Link } from "./link";
 import { onPart } from "./parts";
+import { attempt, type Running } from "./running";
+import type { GameTime } from "./time";
+
+const { real } = clock;
 
 /** Recording settings Daichi sends with `record` (Studio's recording settings). */
 export interface RecordSettings {
@@ -41,24 +46,6 @@ export const DEFAULT_SETTINGS: RecordSettings = {
   autoMarks: true,
 };
 
-/** What an engine lets the recorder do. Everything but `canvas` is optional. */
-export interface RecordHost {
-  canvas(): HTMLCanvasElement | undefined;
-  audio?: () => MediaStream | undefined;
-  /** Calls `cb` right after each drawn frame (same task, so WebGL's picture is still there). */
-  onFrame?: (cb: () => void) => () => void;
-  /** Holds the game loop (`true`) or lets it run again: "never drop a frame". */
-  hold?: (on: boolean) => void;
-  /** Hides debug drawing and/or the game's UI; returns how to show them again. */
-  clean?: (what: { debug: boolean; ui: boolean }) => () => void;
-  /** Where the hero is in the picture, 0–1 each way (for reframing to other shapes later). */
-  focus?: () => [number, number] | undefined;
-  /** Calls `cb` with the scene's name when the game changes scene. */
-  onScene?: (cb: (scene: string) => void) => () => void;
-  /** Calls `cb` with a label for each big moment the game reports (level done, boss hit…). */
-  onMoment?: (cb: (label: string) => void) => () => void;
-}
-
 /** Bits per second for 1080p60 by quality; scaled by pixels and frame rate. */
 const BITRATE: Record<RecordSettings["quality"], number> = {
   light: 6_000_000,
@@ -83,7 +70,7 @@ export function canEncode(): boolean {
 }
 
 /** The size to record at: the game's own, or the chosen height at the game's shape. Even sides. */
-export function recordSize(
+function recordSize(
   canvas: { width: number; height: number },
   size: RecordSettings["size"],
 ): { width: number; height: number } {
@@ -152,7 +139,7 @@ export class VideoRecorder {
   private holding = false;
   private clip: string | undefined;
   private focus: number[][] = [];
-  private focusTimer: ReturnType<typeof setTimeout> | undefined;
+  private focusTimer: number | undefined;
   private offs: Array<() => void> = [];
   private reader: ReadableStreamDefaultReader<AudioData> | undefined;
   private audioAnchor: { clock: number; data: number } | undefined;
@@ -161,14 +148,15 @@ export class VideoRecorder {
 
   constructor(
     private readonly link: Link,
-    private readonly host: RecordHost,
+    private readonly running: Running,
+    private readonly time: GameTime,
     readonly settings: RecordSettings,
     private readonly onError: (error: string) => void,
   ) {}
 
   /** Starts encoding. Fails (with a reason) when the page can't encode this game. */
   async start(): Promise<string | undefined> {
-    const canvas = this.host.canvas();
+    const { canvas } = this.running;
     if (!canvas) return "the game has no canvas";
     if (!canEncode()) return "this browser can't encode video";
     const { width, height } = recordSize(canvas, this.settings.size);
@@ -195,16 +183,14 @@ export class VideoRecorder {
     this.video.configure(config);
     this.tracks.push({ kind: "video", codec: config.codec, width, height });
     if (this.settings.gameSound) await this.startAudio();
-    this.startedAt = performance.now();
-    if (this.host.onFrame) this.offs.push(this.host.onFrame(() => this.frame()));
-    else this.offs.push(this.pump());
-    const clean = this.host.clean?.({
-      debug: this.settings.hideDebug,
-      ui: this.settings.hideGameUi,
-    });
-    if (clean) this.offs.push(clean);
-    if (this.settings.autoMarks && this.host.onMoment)
-      this.offs.push(this.host.onMoment((label) => this.mark(label, true)));
+    this.startedAt = real.now();
+    this.offs.push(clock.after(() => this.frame()));
+    const { capture } = this.running.hooks;
+    const show = attempt("capture.hide", () =>
+      capture?.hide?.({ debug: this.settings.hideDebug, ui: this.settings.hideGameUi }),
+    );
+    if (show) this.offs.push(show);
+    if (this.settings.autoMarks) this.offs.push(marked((label) => this.mark(label, true)));
     if (this.settings.showTaps) this.offs.push(this.watchTaps(canvas));
     return undefined;
   }
@@ -216,7 +202,7 @@ export class VideoRecorder {
 
   /** The recording clock now, µs. */
   now(): number {
-    const t = this.pausedAt ?? performance.now();
+    const t = this.pausedAt ?? real.now();
     return (t - this.startedAt - this.pausedMs) * 1000;
   }
 
@@ -242,13 +228,13 @@ export class VideoRecorder {
   }
 
   pause(): void {
-    if (this.pausedAt === null) this.pausedAt = performance.now();
+    if (this.pausedAt === null) this.pausedAt = real.now();
     this.audioAnchor = undefined;
   }
 
   resume(): void {
     if (this.pausedAt === null) return;
-    this.pausedMs += performance.now() - this.pausedAt;
+    this.pausedMs += real.now() - this.pausedAt;
     this.pausedAt = null;
     this.needKey = true;
   }
@@ -291,11 +277,11 @@ export class VideoRecorder {
   private frame(): void {
     const video = this.video;
     if (!video || this.stopped || this.paused || video.state !== "configured") return;
-    const canvas = this.host.canvas();
+    const { canvas } = this.running;
     if (!canvas) return;
     const fps = this.settings.fps;
     const never = this.settings.neverDrop;
-    const nowMs = performance.now();
+    const nowMs = real.now();
     // Real-time: no more frames than the chosen rate.
     if (!never && nowMs - this.lastFrameAt < 1000 / fps - 2) return;
     if (video.encodeQueueSize > MAX_QUEUE) {
@@ -333,7 +319,7 @@ export class VideoRecorder {
     const g = this.scaler.getContext("2d");
     if (!g) return canvas;
     g.drawImage(canvas, 0, 0, this.width, this.height);
-    const now = performance.now();
+    const now = real.now();
     this.taps = this.taps.filter((t) => now - t.at < 400);
     for (const t of this.taps) {
       const k = (now - t.at) / 400;
@@ -345,56 +331,43 @@ export class VideoRecorder {
     return this.scaler;
   }
 
-  /** Without a per-frame hook: a frame each animation frame (the canvas as last shown). */
-  private pump(): () => void {
-    let on = true;
-    const tick = () => {
-      if (!on) return;
-      this.frame();
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-    return () => {
-      on = false;
-    };
-  }
-
   private hold(on: boolean): void {
     if (this.holding === on) return;
     this.holding = on;
-    this.host.hold?.(on);
+    this.time.wait(on);
   }
 
   private trackFocus(ts: number): void {
-    const f = this.host.focus?.();
-    if (!f) return;
-    this.focus.push([Math.round(ts), f[0], f[1]]);
-    this.focusTimer ??= setTimeout(() => this.flushFocus(), FOCUS_FLUSH_MS);
+    const at = attempt("capture.focus", () => this.running.hooks.capture?.focus?.());
+    if (!at) return;
+    this.focus.push([Math.round(ts), at.x, at.y]);
+    this.focusTimer ??= real.setTimeout(() => this.flushFocus(), FOCUS_FLUSH_MS);
   }
 
   private flushFocus(): void {
-    if (this.focusTimer) clearTimeout(this.focusTimer);
+    real.clearTimeout(this.focusTimer);
     this.focusTimer = undefined;
     if (this.focus.length === 0) return;
     this.link.send({ type: "rec-focus", points: this.focus });
     this.focus = [];
   }
 
+  /** On the canvas, or on a screen the game has over it. */
   private watchTaps(canvas: HTMLCanvasElement): () => void {
     const down = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
       this.taps.push({
         x: (e.clientX - r.left) / r.width,
         y: (e.clientY - r.top) / r.height,
-        at: performance.now(),
+        at: real.now(),
       });
     };
-    canvas.addEventListener("pointerdown", down);
-    return () => canvas.removeEventListener("pointerdown", down);
+    addEventListener("pointerdown", down, true);
+    return () => removeEventListener("pointerdown", down, true);
   }
 
   private async startAudio(): Promise<void> {
-    const track = this.host.audio?.()?.getAudioTracks()[0];
+    const track = sound.stream()?.getAudioTracks()[0];
     const Processor = (globalThis as { MediaStreamTrackProcessor?: TrackProcessor })
       .MediaStreamTrackProcessor;
     if (!track || !Processor || typeof AudioEncoder === "undefined") return;
@@ -516,20 +489,20 @@ type TrackProcessor = new (init: {
 }) => { readable: ReadableStream<AudioData> };
 
 /** A marked moment for a game event: levels done or failed, steps reached. */
-export function momentLabel(e: RetentionEvent): string | undefined {
+function momentLabel(e: RetentionEvent): string | undefined {
   if (e.type === "level" && e.id && e.outcome === "done") return `${e.id} done`;
   if (e.type === "level" && e.id && e.outcome === "fail") return `${e.id} failed`;
   if (e.type === "step" && e.id) return e.id;
   return undefined;
 }
 
-/** `onMoment` from what the game marks (its `retention` part, when it has one). */
-export function retentionMoments(cb: (label: string) => void): () => void {
+/** Calls `run` with a label for each big moment the game marks (its `retention` part). */
+function marked(run: (label: string) => void): () => void {
   return onPart("retention", (retention) =>
     retention.onEvents((_player, events) => {
       for (const e of events) {
         const label = momentLabel(e);
-        if (label) cb(label);
+        if (label) run(label);
       }
     }),
   );

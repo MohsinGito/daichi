@@ -123,6 +123,12 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const pausedHere = useRef(false);
   const connected = session?.connected ?? false;
   const paused = session?.status?.paused ?? false;
+  const joined = session?.joined;
+  const timescale = usePlay((s) => s.timescale);
+  useEffect(() => {
+    if (joined && projectId)
+      void sendLink(projectId, name, { type: "timescale", scale: timescale });
+  }, [joined, projectId, name, timescale]);
   useEffect(() => {
     if (!connected || !projectId) return;
     if (!slot && pauseHidden && !paused) {

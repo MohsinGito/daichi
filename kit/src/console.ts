@@ -1,52 +1,66 @@
-/** The game's console and its uncaught errors, for Daichi's Game view. */
-import type { Link } from "./link";
+/**
+ * What the game writes to its console, and the errors it doesn't catch, from its first line on
+ * (dev only). Many libraries keep `console.log` for themselves, so this is in the page before them
+ * (`head.ts`).
+ */
 
-/** Forwards console output and uncaught errors to Daichi's Game view console. */
-export function captureConsole(link: Link): () => void {
-  const levels = ["log", "info", "warn", "error"] as const;
-  const original = levels.map((l) => console[l]);
-  const format = (args: unknown[]) =>
-    args
-      .map((a) => {
-        if (typeof a === "string") return a;
-        if (a instanceof Error) return a.stack ?? a.message;
-        try {
-          return JSON.stringify(a);
-        } catch {
-          return String(a);
-        }
-      })
-      .join(" ")
-      .slice(0, 4000);
-  levels.forEach((level, i) => {
-    const orig = original[i] as (...args: unknown[]) => void;
+export interface Line {
+  level: "log" | "info" | "warn" | "error";
+  message: string;
+  stack?: string;
+}
+
+export interface GameConsole {
+  /** Calls `fn` with every line so far, then with each new one. */
+  onLine(fn: (line: Line) => void): void;
+}
+
+const LEVELS = ["log", "info", "warn", "error"] as const;
+/** Most lines kept until somebody listens. */
+const EARLY = 500;
+const LONGEST = 4000;
+
+function text(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value instanceof Error) return value.stack ?? value.message;
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export function installConsole(): GameConsole {
+  const early: Line[] = [];
+  let listener: ((line: Line) => void) | undefined;
+  const say = (line: Line) => {
+    if (listener) listener(line);
+    else if (early.length < EARLY) early.push(line);
+  };
+  const thrown = (error: unknown, message: string) =>
+    say({
+      level: "error",
+      message,
+      ...(error instanceof Error && error.stack ? { stack: error.stack } : {}),
+    });
+  for (const level of LEVELS) {
+    const write = console[level];
     console[level] = (...args: unknown[]) => {
-      orig.apply(console, args);
-      link.send({ type: "log", level, message: format(args) });
+      write.apply(console, args);
+      say({ level, message: args.map(text).join(" ").slice(0, LONGEST) });
     };
+  }
+  addEventListener("error", (e) => {
+    // A picture or script that didn't load comes by here too, without a message.
+    if (e.message) thrown(e.error, e.message);
   });
-  const onError = (e: ErrorEvent) => {
-    link.send({
-      type: "error",
-      message: e.message,
-      ...(e.error instanceof Error && e.error.stack ? { stack: e.error.stack } : {}),
-    });
-  };
-  const onRejection = (e: PromiseRejectionEvent) => {
-    const r = e.reason;
-    link.send({
-      type: "error",
-      message: r instanceof Error ? r.message : String(r),
-      ...(r instanceof Error && r.stack ? { stack: r.stack } : {}),
-    });
-  };
-  window.addEventListener("error", onError);
-  window.addEventListener("unhandledrejection", onRejection);
-  return () => {
-    levels.forEach((level, i) => {
-      console[level] = original[i] as (typeof console)[typeof level];
-    });
-    window.removeEventListener("error", onError);
-    window.removeEventListener("unhandledrejection", onRejection);
+  addEventListener("unhandledrejection", ({ reason }) =>
+    thrown(reason, reason instanceof Error ? reason.message : String(reason)),
+  );
+  return {
+    onLine(fn) {
+      listener = fn;
+      for (const line of early.splice(0)) fn(line);
+    },
   };
 }

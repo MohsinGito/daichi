@@ -43,9 +43,6 @@ const BREAKING: [&str; 5] = [
     "boot.failed",
 ];
 
-/// Most issues kept per run.
-pub const MAX_PER_RUN: usize = 100;
-
 fn path(project: &Project) -> std::path::PathBuf {
     project.local_dir().join("runtime").join("issues.json")
 }
@@ -59,7 +56,7 @@ pub fn save(project: &Project, issues: &GameIssues) -> crate::Result<()> {
     Ok(fsutil::write_json(&path(project), issues)?)
 }
 
-/// Replaces one run's issues (a new page load, a finished replay).
+/// Replaces one run's issues (as its page says them, or a finished replay's).
 pub fn replace_run(project: &Project, run: &str, issues: Vec<GameIssue>) -> crate::Result<()> {
     let mut all = load(project);
     if issues.is_empty() {
@@ -68,18 +65,6 @@ pub fn replace_run(project: &Project, run: &str, issues: Vec<GameIssue>) -> crat
         }
     } else {
         all.insert(run.to_owned(), issues);
-    }
-    save(project, &all)
-}
-
-/// Adds one issue to a run, refreshing its time when it's already there.
-pub fn record(project: &Project, run: &str, issue: GameIssue) -> crate::Result<()> {
-    let mut all = load(project);
-    let list = all.entry(run.to_owned()).or_default();
-    if let Some(old) = list.iter_mut().find(|i| same(i, &issue)) {
-        old.at = issue.at;
-    } else if list.len() < MAX_PER_RUN {
-        list.push(issue);
     }
     save(project, &all)
 }

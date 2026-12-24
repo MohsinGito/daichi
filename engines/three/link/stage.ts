@@ -1,129 +1,185 @@
 /**
- * Stage modes for Three games (`?daichi=layout|actor|scene`, doc 04): Daichi's UI tab and Scene
- * view see one piece of content on its own. The stage has its own `THREE.Scene` and camera and
- * draws them itself; the game keeps running underneath but isn't drawn (its `renderer.render`
- * calls are ignored) and gets a zero `update` delta.
+ * Daichi's own stage for one scene, actor or screen of a Three.js game: a renderer, scene and camera
+ * of its own over the game's page. It builds the files the way the game's loader does, and builds
+ * them again as they change.
  */
-
-import type { JsonObject } from "@daichi/runtime/content/json";
-import { obj } from "@daichi/runtime/content/json";
-import type { DomLayout } from "@daichi/runtime/dom/ui";
-import type { Camera, Object3D } from "three";
+import type { DaichiPage } from "@daichi/kit/page";
+import { playPartSound } from "@daichi/kit/parts";
+import { type DrawStage, stageBuilt } from "@daichi/kit/stage";
+import { playBeats } from "@daichi/runtime/content/beats";
+import { affects, classify, fileOf } from "@daichi/runtime/content/content";
+import { type JsonObject, obj } from "@daichi/runtime/content/json";
+import { type DomLayout, DomUi, layerIn } from "@daichi/runtime/dom/ui";
 import {
   Box3,
+  type Camera,
   Color,
   DirectionalLight,
   HemisphereLight,
+  type Object3D,
   PerspectiveCamera,
   Scene,
   Sphere,
   Vector3,
+  WebGLRenderer,
 } from "three";
-import type { RendererLike } from "../loader/util";
-import type { SceneHandle } from "../loader/world";
-import type { DaichiThree } from "./game";
+import { Assets } from "../loader/assets";
+import { type At, FeelPlayer } from "../loader/feel";
+import { GameCharacters } from "../loader/gameCharacters";
+import { Loop } from "../loader/loop";
+import { buildActor, fillActor, loadScene, type SceneHandle, type WorldCtx } from "../loader/world";
+import { hooks } from "./hooks";
+import { ownOf } from "./things";
 
-/** Moves `camera` to look at `target`'s bounds from its current direction. Returns the centre. */
+export const draw: DrawStage = ({ daichi, rigs, parent, width, height, pixelRatio }) => {
+  new GameCharacters(rigs);
+  const renderer = new WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(pixelRatio);
+  parent.append(renderer.domElement);
+  const stage = new Stage(daichi.page, renderer, parent);
+  const resize = (w: number, h: number) => {
+    renderer.setSize(w / pixelRatio, h / pixelRatio);
+    stage.camera.aspect = w / h;
+    stage.camera.updateProjectionMatrix();
+  };
+  resize(width, height);
+  stage.show();
+  const { scene, camera } = stage;
+  const again = () => renderer.render(scene, camera);
+  daichi.ready(
+    hooks(
+      daichi.page,
+      () => ({ renderer, scene, camera, again }),
+      () => (stage.screen ? [stage.screen] : []),
+      stage,
+    ),
+  );
+  stageBuilt();
+  return resize;
+};
+
+/** Moves `camera` to look at all of `target` from where it looks now; gives the middle of it. */
 export function frame(camera: Camera, target: Object3D, margin = 1.4): Vector3 | undefined {
   const box = new Box3().setFromObject(target);
   if (box.isEmpty()) return undefined;
-  const sphere = box.getBoundingSphere(new Sphere());
-  const r = Math.max(sphere.radius, 0.25) * margin;
+  const { center, radius } = box.getBoundingSphere(new Sphere());
   const fov = ((camera as PerspectiveCamera).fov ?? 50) * (Math.PI / 180);
-  const dist = r / Math.sin(fov / 2);
-  const dir = camera.getWorldDirection(new Vector3()).negate();
-  if (dir.lengthSq() === 0) dir.set(0, 0.4, 1);
-  camera.position.copy(sphere.center).addScaledVector(dir.normalize(), dist);
-  camera.lookAt(sphere.center);
-  return sphere.center.clone();
-}
-
-/** Adds a soft default light when a scene has none, so standard materials aren't black. */
-export function ensureLight(scene: Scene): void {
-  let lit = false;
-  scene.traverse((o) => {
-    if ((o as { isLight?: boolean }).isLight) lit = true;
-  });
-  if (lit) return;
-  const sky = new HemisphereLight(0xffffff, 0x404050, 1.6);
-  const sun = new DirectionalLight(0xffffff, 1.8);
-  sun.position.set(3, 6, 4);
-  for (const l of [sky, sun]) {
-    l.userData.daichiHelper = true;
-    scene.add(l);
-  }
+  const distance = (Math.max(radius, 0.25) * margin) / Math.sin(fov / 2);
+  const back = camera.getWorldDirection(new Vector3()).negate();
+  camera.position.copy(center).addScaledVector(back, distance);
+  camera.lookAt(center);
+  return center.clone();
 }
 
 export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(50, 1, 0.05, 2000);
-  handle: SceneHandle | undefined;
-  layout: DomLayout | undefined;
-  actor: Object3D | undefined;
-  /** The scene view's `target` (orbit point), set by framing. */
-  target = new Vector3();
-  private render: (scene: Object3D, camera: Camera) => unknown;
+  /** The point the camera looks at. */
+  readonly target = new Vector3();
+  /** The screen it shows. */
+  screen: DomLayout | undefined;
+  private readonly loop = new Loop();
+  private readonly world: WorldCtx;
+  private readonly player: FeelPlayer;
+  private loaded: SceneHandle | undefined;
+  private actor: Object3D | undefined;
   /** What is shown has no size yet (its model or character still loads). */
   private unseen = false;
 
   constructor(
-    private readonly m: DaichiThree,
-    renderer: RendererLike | undefined,
+    private readonly page: DaichiPage,
+    renderer: WebGLRenderer,
+    private readonly parent: HTMLElement,
   ) {
     this.scene.background = new Color(0x1b1d24);
     this.camera.position.set(0, 2.5, 6);
     this.camera.lookAt(0, 0, 0);
-    const orig = renderer?.render.bind(renderer);
-    this.render = orig ?? (() => {});
-    // The game's own frames no longer draw; the stage does.
-    if (renderer) renderer.render = () => {};
-    m.loop.driver = "stage";
-    m.loop.onTick(() => this.draw(renderer));
-    m.loop.start();
+    const assets = new Assets(
+      () => page.content,
+      (message, detail) => page.warn(message, detail),
+    );
+    this.world = { runtime: page, assets, loop: this.loop, unit: 100 };
+    const effects = layerIn(parent, 2);
+    this.player = new FeelPlayer(this.world, {
+      camera: () => this.camera,
+      canvas: () => renderer.domElement,
+      overlay: () => effects,
+      world: () => this.scene,
+      sound: playPartSound,
+    });
+    // The beats of a character's moves play their moment and sound where it stands.
+    playBeats(({ at, moment, sound }) => {
+      if (moment) this.feel(moment, at as Object3D);
+      if (sound) playPartSound(sound);
+    });
+    page.onChange((changed) => this.rebuild(changed));
+    this.loop.onTick(() => {
+      if (this.unseen) this.look();
+      renderer.render(this.scene, this.camera);
+    });
+    this.loop.start();
   }
 
-  private draw(renderer: RendererLike | undefined): void {
-    const canvas = renderer?.domElement;
-    if (canvas) {
-      const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
-      if (Math.abs(this.camera.aspect - aspect) > 1e-3) {
-        this.camera.aspect = aspect;
-        this.camera.updateProjectionMatrix();
-      }
-    }
-    if (this.unseen) this.reframe();
-    this.render(this.scene, this.camera);
+  /** The content file it shows. */
+  get file(): string | undefined {
+    const { mode, id = "", scene = "" } = this.page.mode;
+    const { content } = this.page;
+    if (mode === "layout") return fileOf(content, "layout", id);
+    if (mode === "actor") return fileOf(content, "actor", id);
+    return fileOf(content, "scene", scene);
   }
 
-  /** Shows what the URL asks for. */
+  /** What `/root` of the file is built as; nothing for a screen. */
+  get root(): Object3D | undefined {
+    return this.loaded?.root ?? this.actor?.children[0];
+  }
+
+  /** Shows what the page's address asks for. */
   show(): void {
-    const m = this.m;
-    const { mode, id, scene, state } = m.page.mode;
-    if (mode === "layout" && id) {
-      const states = m.page.states(id);
-      const s = (states[state ?? "default"] ?? states.default ?? {}) as JsonObject;
-      this.layout = m.shownUi.open(id, s);
-    } else if (mode === "actor" && id) {
-      this.actor = m.actor(id);
-      this.scene.add(this.actor);
-      ensureLight(this.scene);
-      this.reframe();
-    } else if (mode === "scene" && scene) {
-      this.handle = m.load(scene, this.scene, this.camera);
-      ensureLight(this.scene);
-      if (!obj(m.page.content.scenes[scene]?.camera)?.transform) this.reframe();
-      // Scene view starts paused; the editor drives it from here.
-      m.loop.pause();
+    const { mode, id = "", scene = "", state = "default" } = this.page.mode;
+    if (mode === "layout") {
+      const states = this.page.states(id);
+      const data = (states[state] ?? states.default ?? {}) as JsonObject;
+      this.screen = new DomUi(this.page, layerIn(this.parent, 1)).open(id, data);
+      return;
     }
-    // Thumbnail captures shoot once the stage is built and its files have loaded.
-    (globalThis as { __daichiStage?: string }).__daichiStage = "built";
+    if (mode === "actor") {
+      this.actor = buildActor(this.world, id);
+      this.scene.add(this.actor);
+    } else this.loaded = loadScene(this.world, scene, this.scene, this.camera);
+    this.light();
+    // A scene file may say where its camera stands.
+    if (mode === "actor" || !obj(this.page.content.scenes[scene]?.camera)?.transform) this.look();
   }
 
-  reframe(): void {
-    const root = this.actor ?? this.handle?.root;
-    if (!root) return;
-    const c = frame(this.camera, root);
-    this.unseen = !c;
-    if (c) this.target.copy(c);
+  /** Plays feel file `id` at an object, an element or a point, when the game has it. */
+  feel(id: string, at?: At): void {
+    const feel = this.page.content.feel[id];
+    if (feel) this.player.play(feel, at ? { at } : {});
+  }
+
+  private look(): void {
+    const middle = this.root && frame(this.camera, this.root);
+    this.unseen = !middle;
+    if (middle) this.target.copy(middle);
+  }
+
+  /** A soft light when it shows something that has none, so it isn't black. */
+  private light(): void {
+    let lit = false;
+    this.scene.traverse((o) => {
+      if ((o as { isLight?: boolean }).isLight) lit = true;
+    });
+    if (lit) return;
+    const sun = new DirectionalLight(0xffffff, 1.8);
+    sun.position.set(3, 6, 4);
+    this.scene.add(ownOf(new HemisphereLight(0xffffff, 0x404050, 1.6)), ownOf(sun));
+  }
+
+  private rebuild(changed: readonly string[]): void {
+    const actors = changed.some((f) => affects(f, "world") && classify(f)?.kind !== "scene");
+    if (this.loaded) {
+      if (actors || changed.includes(this.loaded.file)) this.loaded.rebuild();
+    } else if (this.actor && actors) fillActor(this.world, this.actor);
   }
 }

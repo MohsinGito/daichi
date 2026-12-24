@@ -29,6 +29,7 @@ export const game: GameTest = {
     return game.__ms;
   })()`,
   still: "fresh-round",
+  end: `document.querySelector("canvas").remove()`,
   click: { "fresh-round": ["Skiff", "Crystal", "Count"] },
   inputs: {
     scenario: "last-seconds",

@@ -261,20 +261,16 @@ export class DomLayout {
 
 export class DomUi {
   private open_ = new Map<string, DomLayout>();
-  private adopted = new Set<DomLayout>();
-  /** Dev hook: called after every layout pass (the live link and the loader listen). */
+  /** Dev hook: called after every layout pass. */
   onLayout?: (handle: DomLayout) => void;
   private resize: ResizeObserver | undefined;
   /** Trail of the bound node a press started on (a tap needs down and up on the same one). */
   pressed: string | undefined;
-  private safeOverride: [number, number, number, number] | undefined;
 
   constructor(
     readonly runtime: ContentStore,
     readonly root: HTMLElement,
   ) {
-    // Daichi's device emulation passes the safe area in the URL (`safe=t,r,b,l`).
-    this.safeOverride = this.runtime.mode.safe;
     if (getComputedStyle(root).position === "static") root.style.position = "relative";
     root.style.overflow = "hidden";
     this.resize = new ResizeObserver(() => this.relayoutAll());
@@ -303,34 +299,16 @@ export class DomUi {
   }
 
   get(id: string): DomLayout | undefined {
-    return this.open_.get(id) ?? [...this.adopted].find((h) => h.id === id && !h.isClosed);
-  }
-
-  /**
-   * Dev: counts a screen another copy of this layer opened (the game's own content loader) as
-   * open here, so the editor sees it. That copy keeps laying it out.
-   */
-  adopt(handle: DomLayout): void {
-    for (const h of this.adopted) if (h.isClosed) this.adopted.delete(h);
-    this.adopted.add(handle);
-  }
-
-  openLayouts(): DomLayout[] {
-    return [...this.open_.values(), ...this.adopted].filter((h) => !h.isClosed);
+    return this.open_.get(id);
   }
 
   relayoutAll(): void {
     for (const h of this.open_.values()) if (!h.isClosed) h.layout();
   }
 
-  /** Overrides the device safe area (CSS px), e.g. from Daichi's device emulation. */
-  setSafeArea(insets: [number, number, number, number] | undefined): void {
-    this.safeOverride = insets;
-    this.relayoutAll();
-  }
-
+  /** In CSS px. A page that stands in for a phone has the phone's in its address (`safe=t,r,b,l`). */
   safeArea(): [number, number, number, number] {
-    return this.safeOverride ?? readSafeArea();
+    return this.runtime.mode.safe ?? readSafeArea();
   }
 
   destroy(): void {

@@ -29,6 +29,7 @@
     },
     "status": {
       "type": "status",
+      "scene": "yard",
       "layouts": [],
       "paused": false
     },
@@ -69,12 +70,12 @@
     },
     {
       "level": "error",
-      "message": "Uncaught Error: a crash",
+      "message": "a promise",
       "has a stack": true
     },
     {
       "level": "error",
-      "message": "a promise",
+      "message": "Uncaught Error: a crash",
       "has a stack": true
     }
   ],
@@ -185,6 +186,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "scene": "yard",
           "layouts": [],
           "paused": true,
           "scenario": "yard"
@@ -205,20 +207,22 @@
       }
     },
     "with inputs": {
+      "nothing filled in": 5,
       "set": {
         "score": 42
       },
       "the game has": 42
     },
     "one that isn't there": {
-      "ok": null
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
     }
   },
   "actions": {
     "add-score": {
       "name": "Add score",
       "with its boxes filled in": "Score: 15",
-      "with nothing filled in": "Score: NaN"
+      "with nothing filled in": "Score: 15"
     },
     "one that isn't there": {
       "ok": false,
@@ -246,11 +250,41 @@
     "picture while paused": {
       "name": "paused",
       "kind": "shot",
-      "error": "couldn't read the canvas"
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 640x360",
+      "not empty": true
     },
     "Scenario pictures it sent": [
       "yard.live.png"
     ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
   },
   "more": {
     "take": {
@@ -258,14 +292,38 @@
       "has events": true
     },
     "replay presses": "ArrowRight",
-    "restart-scene": {
-      "starts its time over": true,
-      "in the same page": true
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 10,
+      "things it has now": 10
     },
-    "a click after it": {
-      "selects something": true,
-      "that the list has": false,
-      "objects its line has made": 2
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 10,
+    "things it has": 10,
+    "a click gives": "yard.ts:18 · Score",
+    "pauses": {
+      "pace": 0
     },
     "page errors": []
   },
@@ -526,6 +584,30 @@
     "play",
     "scene-code-made"
   ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open this Scenario",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open this Scenario",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
   "changes": {
     "code changed": {
       "the page reloads": true,
@@ -687,5 +769,23 @@
         "sends what players do": true
       }
     }
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "phaser",
+      "status": {
+        "scene": "yard",
+        "layouts": [],
+        "paused": true
+      },
+      "things": 10,
+      "outlines": 9,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
   }
 }

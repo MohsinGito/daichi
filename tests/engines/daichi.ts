@@ -47,17 +47,26 @@ export function freePort(): Promise<number> {
 
 /** `daichi serve`, running until `stop()`. */
 export class Server {
-  private readonly child: ChildProcess;
+  private child!: ChildProcess;
   private readonly exe: string;
+  private readonly web: string;
   private readonly env: NodeJS.ProcessEnv;
+  private readonly log: string;
   /** `127.0.0.1:<port>` */
   readonly host: string;
 
-  private constructor(child: ChildProcess, exe: string, env: NodeJS.ProcessEnv, host: string) {
-    this.child = child;
-    this.exe = exe;
-    this.env = env;
-    this.host = host;
+  private constructor(repo: string, dir: string, port: number) {
+    this.exe = join(repo, "target/debug", process.platform === "win32" ? "daichi.exe" : "daichi");
+    this.web = join(repo, "apps/web/dist");
+    this.log = join(dir, "daichi.log");
+    this.host = `127.0.0.1:${port}`;
+    this.env = {
+      ...process.env,
+      DAICHI_DATA_DIR: join(dir, "data"),
+      DAICHI_HOST: "127.0.0.1",
+      DAICHI_KEYCHAIN: "off",
+      BROWSER: "none",
+    };
   }
 
   /** What `daichi <args>` prints in a folder. */
@@ -67,38 +76,39 @@ export class Server {
   }
 
   static async start(repo: string, dir: string): Promise<Server> {
-    const exe = join(repo, "target/debug", process.platform === "win32" ? "daichi.exe" : "daichi");
-    const web = join(repo, "apps/web/dist");
-    if (!existsSync(exe) || !existsSync(web))
+    const server = new Server(repo, dir, await freePort());
+    if (!existsSync(server.exe) || !existsSync(server.web))
       throw new Error("build first: cargo build -p daichi-cli && npm run build -w @daichi/web");
-    const port = await freePort();
-    const env = {
-      ...process.env,
-      DAICHI_DATA_DIR: join(dir, "data"),
-      DAICHI_HOST: "127.0.0.1",
-      DAICHI_KEYCHAIN: "off",
-      BROWSER: "none",
-    };
-    const log = join(dir, "daichi.log");
-    const out = openSync(log, "w");
-    const child = spawn(exe, ["serve", "--port", String(port), "--web-dir", web], {
+    await server.run();
+    return server;
+  }
+
+  private async run(): Promise<void> {
+    const out = openSync(this.log, "w");
+    const port = this.host.split(":")[1] ?? "";
+    const child = spawn(this.exe, ["serve", "--port", port, "--web-dir", this.web], {
       stdio: ["ignore", out, out],
-      env,
+      env: this.env,
     });
     closeSync(out);
-    const host = `127.0.0.1:${port}`;
+    this.child = child;
     const up = await until(
       () =>
         child.exitCode !== null ||
-        fetch(`http://${host}/health`).then(
+        fetch(`http://${this.host}/health`).then(
           (r) => r.ok,
           () => false,
         ),
       15_000,
     );
     if (!up || child.exitCode !== null)
-      throw new Error(`Daichi didn't start:\n${readFileSync(log, "utf8")}`);
-    return new Server(child, exe, env, host);
+      throw new Error(`Daichi didn't start:\n${readFileSync(this.log, "utf8")}`);
+  }
+
+  /** Daichi ends and starts again, at the same address. */
+  async restart(): Promise<void> {
+    await this.stop();
+    await this.run();
   }
 
   async stop(): Promise<void> {
@@ -117,14 +127,26 @@ export class Daichi {
     number,
     { done: (v: never) => void; fail: (e: Error) => void }
   >();
-  private readonly ws: WebSocket;
+  private ws!: WebSocket;
   private calls = 0;
   readonly host: string;
   project!: ProjectSummary;
 
-  private constructor(ws: WebSocket, host: string) {
-    this.ws = ws;
+  private constructor(host: string) {
     this.host = host;
+  }
+
+  static async open(host: string, game: string): Promise<Daichi> {
+    const daichi = new Daichi(host);
+    await daichi.connect(game);
+    return daichi;
+  }
+
+  /** Connects, also again after Daichi restarted, and waits until it said what is in the project. */
+  async connect(game = this.project.root): Promise<void> {
+    this.topics.clear();
+    const ws = new WebSocket(`ws://${this.host}/ws`);
+    this.ws = ws;
     ws.onmessage = (e) => {
       const f = JSON.parse(String(e.data));
       if (f.t === "evt") this.topics.set(f.topic, f.data);
@@ -136,22 +158,17 @@ export class Daichi {
     };
     ws.onclose = () => {
       for (const call of this.waiting.values()) call.fail(new Error("Daichi went away"));
+      this.waiting.clear();
     };
-  }
-
-  static async open(host: string, game: string): Promise<Daichi> {
-    const ws = new WebSocket(`ws://${host}/ws`);
     await new Promise((done, fail) => {
       ws.onopen = done;
-      ws.onerror = () => fail(new Error(`no Daichi at ${host}`));
+      ws.onerror = () => fail(new Error(`no Daichi at ${this.host}`));
     });
-    const d = new Daichi(ws, host);
-    d.project = await d.rpc("project.open", { path: game });
+    this.project = await this.rpc("project.open", { path: game });
     for (const part of PARTS)
-      ws.send(JSON.stringify({ t: "sub", topic: `project/${d.project.id}/${part}` }));
-    if (!(await until(() => PARTS.every((p) => d.part(p)), 10_000)))
+      ws.send(JSON.stringify({ t: "sub", topic: `project/${this.project.id}/${part}` }));
+    if (!(await until(() => PARTS.every((p) => this.part(p)), 10_000)))
       throw new Error("Daichi didn't say what is in the project");
-    return d;
   }
 
   rpc<M extends RpcMethod>(

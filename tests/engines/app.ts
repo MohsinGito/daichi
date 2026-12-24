@@ -62,8 +62,28 @@ export class App {
       const on = !this.at.includes("scenario") || (opened && opened.at >= this.since);
       return s?.connected && s.engine && nodesOf(s).length > 0 && on;
     }, 20_000);
-    await sleep(2000);
+    // The app may load another page once it knows more of the project.
+    await until(
+      () =>
+        this.inGame(session, "__clock.stops()").then(
+          () => true,
+          () => false,
+        ),
+      20_000,
+    );
+    await sleep(1000);
     return Boolean(ok);
+  }
+
+  /** Lets a stage's scene or actor run by itself again, as the user sees it. */
+  letRun(): Promise<void> {
+    return this.inGame("scene", "__clock.go()");
+  }
+
+  /** Runs JS in a session's page. */
+  private inGame<T>(session: Session, expression: string): Promise<T> {
+    const its = `decodeURIComponent(location.search).includes("session=${session}")`;
+    return this.page.evalIn(its, expression);
   }
 
   /** Clicks a button by its words, once it is there. */

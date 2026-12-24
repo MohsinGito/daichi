@@ -1,6 +1,9 @@
 import type { RetentionEvent } from "@daichi/runtime/parts/retention/retention";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type BotHost, type BotPlan, type LevelBot, pickAction, runBot } from "./bot";
+
+// There is no page here whose clock could be held.
+vi.mock("./head", () => ({ clock: { real: globalThis } }));
 
 /** A fake page: each level has a Scenario; `pass` decides an attempt from the actions taken. */
 function host(options: { bot: boolean; pass: (actions: string[]) => boolean | null }): BotHost {

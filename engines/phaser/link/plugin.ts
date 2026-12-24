@@ -1,47 +1,37 @@
 /**
- * Daichi's Phaser plugin: the dev link puts it in the running game and Daichi's own stage page in
- * its stage. It knows the scenes that run, draws the game's content files on a stage
- * (`?daichi=layout|actor|scene`) and connects the live link. Dev only.
+ * Daichi's Phaser plugin: the link puts it in each game of the page, and Daichi's own stage in its
+ * game. It knows the scenes that run, and draws a content file on the stage. Dev only.
  */
-
-import { DaichiPage } from "@daichi/kit/page";
+import type { Daichi } from "@daichi/kit";
+import type { DaichiPage } from "@daichi/kit/page";
 import { playPartSound } from "@daichi/kit/parts";
+import { stageBuilt } from "@daichi/kit/stage";
 import { playBeats } from "@daichi/runtime/content/beats";
-import type { Content } from "@daichi/runtime/content/content";
 import { affects } from "@daichi/runtime/content/content";
 import type { JsonObject } from "@daichi/runtime/content/json";
 import Phaser from "phaser";
 import { Assets } from "../loader/assets";
 import type { At } from "../loader/feel";
 import { FeelPlayer } from "../loader/feel";
-import { UiLayer } from "../loader/ui";
-import type { ActorObject, ApplyLevel, SceneHandle, WorldCtx } from "../loader/world";
-import { ApplyLog, buildActor, loadScene, reconcileTree, strongest } from "../loader/world";
+import { type LayoutHandle, UiLayer } from "../loader/ui";
+import type { ActorObject, SceneHandle, WorldCtx } from "../loader/world";
+import { ApplyLog, buildActor, loadScene, reconcileTree } from "../loader/world";
+import { hooks } from "./hooks";
 import { pointToCanvas } from "./pick";
 import { buildSceneFile, sceneFile } from "./sceneFiles";
 import { watchSites } from "./sites";
 
-/** One batch of content changes as the game applied it (doc 25 Part E). */
-export interface Applied {
-  level: ApplyLevel;
-  files: string[];
-  count: number;
-}
-
 export const GLOBAL_KEY = "daichi";
 const SCENE_KEY = "daichiScene";
-const STAGE_KEY = "__daichi_stage";
 
-const games = new WeakMap<Phaser.Game, DaichiGame>();
+/** The games of the page that run, the newest last: that one is Daichi's. */
+const games: DaichiGame[] = [];
 
 /** One per game: what Daichi knows of it, shared assets, and its scenes. */
 export class DaichiGame extends Phaser.Plugins.BasePlugin {
   page!: DaichiPage;
   assets!: Assets;
   readonly scenes = new Set<DaichiScene>();
-  /** Called once per batch of content changes, after every scene applied it (the dev link). */
-  onApplied?: (applied: Applied) => void;
-  private pending: Applied | undefined;
 
   /** The Phaser game this plugin belongs to. */
   get phaserGame(): Phaser.Game {
@@ -49,37 +39,32 @@ export class DaichiGame extends Phaser.Plugins.BasePlugin {
   }
 
   static of(game: Phaser.Game): DaichiGame | undefined {
-    return games.get(game);
+    return games.find((g) => g.game === game);
   }
 
-  override init(data: { content: Content }): void {
+  override init({ daichi }: { daichi: Daichi }): void {
     // The beats of a character's moves on a stage play their moment and sound where it stands.
     playBeats(({ at, moment, sound }) => {
       const sprite = at as Phaser.GameObjects.GameObject;
       if (moment) this.sceneOf(sprite.scene)?.feel(moment, sprite);
       if (sound) playPartSound(sound);
     });
-    this.page = new DaichiPage(data.content);
+    this.page = daichi.page;
     this.assets = new Assets(
       () => this.page.content,
       (m, d) => this.page.warn(m, d),
     );
-    // Registered before any scene's listener, so every batch gets one report.
-    this.page.onChange((files) => this.noteApplied(files, "now", 0));
-    games.set(this.game, this);
+    games.push(this);
     this.pluginManager.installScenePlugin(SCENE_KEY, DaichiScene as never, SCENE_KEY);
-  }
-
-  override start(): void {
-    const { mode, link } = this.page.mode;
-    if (mode === "layout" || mode === "actor" || mode === "scene") {
-      // Replace the game's scenes with a stage showing one piece of content (doc 04, modes).
-      this.game.events.once(Phaser.Core.Events.READY, () => {
-        for (const s of this.game.scene.getScenes(false)) this.game.scene.stop(s.sys.settings.key);
-        this.game.scene.add(STAGE_KEY, StageScene, true);
-      });
-    }
-    if (link) void import("./devlink").then((m) => m.connect(this));
+    const say = () => {
+      const newest = games.at(-1);
+      daichi.ready(newest ? hooks(newest) : {});
+    };
+    this.game.events.once(Phaser.Core.Events.READY, say);
+    this.game.events.once(Phaser.Core.Events.DESTROY, () => {
+      games.splice(games.indexOf(this), 1);
+      say();
+    });
   }
 
   /** What Daichi knows of a scene that runs. */
@@ -88,28 +73,17 @@ export class DaichiGame extends Phaser.Plugins.BasePlugin {
     return undefined;
   }
 
-  /** Adds to the current batch's report; it goes out once the batch is applied everywhere. */
-  noteApplied(files: readonly string[], level: ApplyLevel, count: number): void {
-    if (this.pending) {
-      const p = this.pending;
-      p.level = strongest(p.level, level);
-      p.count += count;
-      for (const f of files) if (!p.files.includes(f)) p.files.push(f);
-      return;
-    }
-    this.pending = { level, files: [...files], count };
-    queueMicrotask(() => {
-      const p = this.pending;
-      this.pending = undefined;
-      if (p) this.onApplied?.(p);
-    });
-  }
-
   /** The topmost running scene, for moments that come from outside a scene. */
   activeScene(): Phaser.Scene {
     const active = this.game.scene.getScenes(true);
     return (active[0] ?? this.game.scene.getScenes(false)[0]) as Phaser.Scene;
   }
+}
+
+/** A screen the game's own loader opened (or laid out again) in a scene is open for Daichi too. */
+export function adoptScreen(handle: LayoutHandle): void {
+  const { scene } = handle.root;
+  for (const g of games) g.sceneOf(scene)?.ui.adopt(handle);
 }
 
 /** One scene of the game: its open screens, and what a stage built in it. */
@@ -151,7 +125,6 @@ export class DaichiScene {
       const ctx = { ...this.worldCtx(), log };
       for (const h of this.scenes) h.reconcile(ctx, changed);
       for (const p of this.builtActors()) reconcileTree(ctx, p, changed);
-      this.game.noteApplied([...changed], log.level, log.count);
       // An object the game holds had to become another kind: only a restart builds it.
       if (log.level === "restart") scene.scene.restart();
     });
@@ -166,6 +139,11 @@ export class DaichiScene {
   /** Builds scene file `id` here. */
   load(id: string): void {
     this.scenes.push(loadScene(this.worldCtx(), id));
+  }
+
+  /** The open screens, from the back to the front. */
+  screens(): LayoutHandle[] {
+    return this.ui.openLayouts().sort((a, b) => a.root.depth - b.root.depth);
   }
 
   /** The scene files built here. */
@@ -197,12 +175,12 @@ export class DaichiScene {
   }
 }
 
-/** Shows one layout, actor or scene file for Daichi (UI tab, Scene view, lint). */
-class StageScene extends Phaser.Scene {
+/** Shows one screen, actor or scene file for Daichi (UI tab, Scene view, lint). */
+export class StageScene extends Phaser.Scene {
   private stage!: DaichiScene;
 
   constructor() {
-    super(STAGE_KEY);
+    super("__daichi_stage");
   }
 
   create(): void {
@@ -213,7 +191,10 @@ class StageScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor("#1b1d24");
     const { mode, id, scene, state, frame } = g.page.mode;
     if (mode === "layout" && id) {
-      if (frame) this.stageScreen(frame, g.page.mode.safe);
+      const { safe } = g.page.mode;
+      if (frame) this.stageScreen(frame, safe);
+      // The canvas may have more pixels than the page.
+      else if (safe) stage.ui.setSafeArea(safe.map((v) => v / this.scale.zoom) as typeof safe);
       const states = g.page.states(id);
       const data = (states[state ?? "default"] ?? states.default ?? {}) as JsonObject;
       stage.ui.open(id, data);
@@ -256,8 +237,7 @@ class StageScene extends Phaser.Scene {
       this.time.paused = true;
       this.tweens.pauseAll();
     }
-    // Thumbnail captures shoot once the stage is built and its files have loaded.
-    (globalThis as { __daichiStage?: string }).__daichiStage = "built";
+    stageBuilt();
   }
 
   /** The device screen `frame=w,h` asks for, on the stage at the world origin. */

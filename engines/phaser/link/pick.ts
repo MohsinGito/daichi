@@ -1,18 +1,18 @@
 /**
- * What's on screen and where, for the live link and the editor: every UI node of the open
- * layouts and every Daichi-built world node, with its rect in canvas pixels, its id in the
- * hierarchy, and the file + JSON pointer an edit goes to. Picking finds the topmost one under a
- * point.
+ * What's on screen and where, for the link's hooks and the editor: everything the game's code and
+ * its content files made, and every part of the open screens, with its rect in canvas pixels, its
+ * id in the list, and the file + JSON pointer or the line an edit goes to. Picking finds the
+ * topmost one under a point.
  */
-
-import type { Content } from "@daichi/runtime/content/content";
+import type { Point } from "@daichi/kit";
+import { partFile, partId } from "@daichi/kit/screens";
 import { fileOf } from "@daichi/runtime/content/content";
 import type { Rect } from "@daichi/runtime/content/layout";
 import type Phaser from "phaser";
 import type { LayoutHandle } from "../loader/ui";
 import type { NodeOrigin } from "../loader/world";
 import type { DaichiGame, DaichiScene } from "./plugin";
-import { codeId, objectSite } from "./sites";
+import { codeId, siteOf } from "./sites";
 
 export interface UiTarget {
   kind: "ui";
@@ -49,10 +49,6 @@ export interface CodeTarget {
   object: Phaser.GameObjects.GameObject;
   /** `src/scenes/Level.ts:2:14`; unset when the trace missed it ("untraced"). */
   site?: string;
-  /** Occurrence of this object at its site (1-based; 0 past the cap). */
-  n: number;
-  /** Objects its site made. */
-  count: number;
   /** Draw order in the scene, parts of containers included (higher draws on top). */
   order: number;
   /** The scene's place in the game's scene list (higher draws on top). */
@@ -60,6 +56,14 @@ export interface CodeTarget {
 }
 
 export type Target = UiTarget | WorldTarget | CodeTarget;
+
+type GameObject = Phaser.GameObjects.GameObject;
+
+/** What a container or a layer holds. */
+export function partsOf(go: GameObject): GameObject[] {
+  const { list } = go as { list?: unknown };
+  return Array.isArray(list) ? list : [];
+}
 
 const worldIds = new WeakMap<object, string>();
 const holders = new Map<string, WeakRef<object>>();
@@ -84,15 +88,6 @@ export function worldId(origin: NodeOrigin, go: object): string {
   return id;
 }
 
-export function uiId(layout: string, trail: string): string {
-  return `ui:${layout}/${trail}`;
-}
-
-/** The file a laid UI node is saved in. */
-export function uiFile(content: Content, layout: string, actor: string | undefined): string {
-  return actor ? fileOf(content, "actor", actor) : fileOf(content, "layout", layout);
-}
-
 /**
  * The world rect a camera shows, from its scroll, zoom and origin now, as Phaser draws it: a
  * world point lands at `origin + zoom × (point − scroll − origin)`, the origin being
@@ -111,11 +106,7 @@ export function viewOf(cam: Phaser.Cameras.Scene2D.Camera): Rect {
 }
 
 /** A world point in canvas pixels through a camera. */
-export function pointToCanvas(
-  cam: Phaser.Cameras.Scene2D.Camera,
-  x: number,
-  y: number,
-): { x: number; y: number } {
+export function pointToCanvas(cam: Phaser.Cameras.Scene2D.Camera, x: number, y: number): Point {
   const v = viewOf(cam);
   return { x: (x - v.x) * cam.zoom + cam.x, y: (y - v.y) * cam.zoom + cam.y };
 }
@@ -205,7 +196,7 @@ export function worldBounds(go: Phaser.GameObjects.GameObject): Rect | undefined
  * A scene's top-level objects made by game code: not Daichi-built nodes, the editor's overlay, a
  * Daichi scene's stage or a UI root. Code-made containers count as one object.
  */
-export function codeObjects(scene: Phaser.Scene): Phaser.GameObjects.GameObject[] {
+export function codeObjects(scene: Phaser.Scene): GameObject[] {
   return scene.children.list.filter(
     (go) =>
       !go.getData?.("daichi:editor") &&
@@ -217,13 +208,31 @@ export function codeObjects(scene: Phaser.Scene): Phaser.GameObjects.GameObject[
   );
 }
 
-/** A UI layer root (the runtime's own container, fixed to the camera). */
-export function isUiRoot(go: Phaser.GameObjects.GameObject): boolean {
+/** A UI layer root (the loader's own container, fixed to the camera). */
+function isUiRoot(go: GameObject): boolean {
   return (
     go.type === "Container" &&
     (go as Phaser.GameObjects.Container).scrollFactorX === 0 &&
     !go.getData?.("daichi:name")
   );
+}
+
+/** The object code made that has this id in the list: drawn or not, with a box or not. */
+export function codeObject(g: DaichiGame, id: string): GameObject | undefined {
+  for (const { phaserScene } of shownScenes(g)) {
+    const { key } = phaserScene.sys.settings;
+    const within = (list: GameObject[]): GameObject | undefined => {
+      for (const go of list) {
+        if (go.getData?.("daichi:origin")) continue;
+        const found = codeId(go, key) === id ? go : within(partsOf(go));
+        if (found) return found;
+      }
+      return undefined;
+    };
+    const found = within(codeObjects(phaserScene));
+    if (found) return found;
+  }
+  return undefined;
 }
 
 /**
@@ -240,13 +249,12 @@ export function shownScenes(g: DaichiGame): DaichiScene[] {
     .sort((a, b) => manager.getIndex(a.phaserScene) - manager.getIndex(b.phaserScene));
 }
 
-type Shown = Phaser.GameObjects.GameObject & {
+type Shown = GameObject & {
   getBounds?: () => Phaser.Geom.Rectangle;
   visible?: boolean;
   alpha?: number;
   scrollFactorX?: number;
   scrollFactorY?: number;
-  list?: Phaser.GameObjects.GameObject[];
 };
 
 /** Drawn now: visible, not see-through, and not an input-only zone. */
@@ -265,11 +273,14 @@ function codeRect(go: Shown, cam: Phaser.Cameras.Scene2D.Camera): Rect | undefin
   return toCanvas(cam, { x: b.x + sx, y: b.y + sy, w: b.width, h: b.height });
 }
 
+/** Whether to measure it: `only` some, or everything. */
+type Wanted = (id: string) => boolean;
+
 /**
- * Every code-made object on screen with a box, as pick targets: each shown scene's top-level
- * objects and, as in a scene, the parts of its containers and layers, in draw order.
+ * Every code-made object on screen with a box: each shown scene's top-level objects and, as in a
+ * scene, the parts of its containers and layers, in draw order.
  */
-export function codeTargets(g: DaichiGame): CodeTarget[] {
+function codeTargets(g: DaichiGame, wanted: Wanted): CodeTarget[] {
   const out: CodeTarget[] = [];
   const manager = g.phaserGame.scene;
   for (const scene of shownScenes(g)) {
@@ -281,81 +292,96 @@ export function codeTargets(g: DaichiGame): CodeTarget[] {
     const walk = (go: Shown) => {
       // An actor the code put in its container is content: a world target, not a code one.
       if (!drawn(go) || go.getData?.("daichi:origin")) return;
-      const rect = codeRect(go, cam);
+      const id = codeId(go, key);
+      const rect = wanted(id) ? codeRect(go, cam) : undefined;
       if (rect) {
-        const at = objectSite(go);
-        out.push({
-          kind: "code",
-          id: codeId(go, key),
-          rect,
-          scene,
-          object: go,
-          ...(at ? { site: at.rec.site } : {}),
-          n: at?.n ?? 0,
-          count: at?.rec.count ?? 0,
-          order: order++,
-          stack,
-        });
+        const site = siteOf(go);
+        const made = { kind: "code", id, rect, scene, object: go, order: order++, stack } as const;
+        out.push({ ...made, ...(site ? { site } : {}) });
       }
-      if (Array.isArray(go.list)) for (const child of go.list) walk(child as Shown);
+      for (const part of partsOf(go)) walk(part);
     };
-    for (const go of codeObjects(ps)) walk(go as Shown);
+    for (const go of codeObjects(ps)) walk(go);
   }
   return out;
 }
 
-/** Every editable target, bottom to top (code, world, then UI). */
-export function targets(g: DaichiGame): Target[] {
-  const world: WorldTarget[] = [];
-  const ui: UiTarget[] = [];
+/** Everything on screen that a content file made, with the depth of each in its actor. */
+function worldTargets(g: DaichiGame, wanted: Wanted): WorldTarget[] {
+  const out: WorldTarget[] = [];
   for (const scene of shownScenes(g)) {
     const cam = scene.phaserScene.cameras.main;
-    const walk = (go: Phaser.GameObjects.GameObject, depth: number) => {
-      const c = go as Phaser.GameObjects.Container;
-      const origin = c.getData?.("daichi:origin") as NodeOrigin | undefined;
-      if (!Array.isArray(c.list) && !origin) return;
-      if (origin && c.active) {
-        const b = worldBounds(c);
-        if (b) {
-          world.push({
+    const walk = (go: GameObject, depth: number) => {
+      const source = go.getData?.("daichi:origin") as NodeOrigin | undefined;
+      if (source && go.active) {
+        const id = worldId(source, go);
+        const box = wanted(id) ? worldBounds(go) : undefined;
+        if (box)
+          out.push({
             kind: "world",
-            id: worldId(origin, c),
-            rect: toCanvas(cam, b),
+            id,
+            rect: toCanvas(cam, box),
             scene,
-            holder: c,
-            source: origin,
+            holder: go,
+            source,
             depth,
           });
-        }
       }
-      if (c.visible && Array.isArray(c.list)) for (const child of c.list) walk(child, depth + 1);
+      if ((go as Shown).visible !== false) for (const part of partsOf(go)) walk(part, depth + 1);
     };
-    for (const go of scene.phaserScene.children.list) {
-      if (go.getData?.("daichi:editor")) continue;
-      walk(go, 0);
-    }
-    const layouts = [...scene.ui.openLayouts()].sort((a, b) => a.root.depth - b.root.depth);
-    for (const h of layouts) {
-      for (const n of h.laidOut()) {
-        if (!n.visible) continue;
-        const rect = h.screenRect(n.trail);
+    for (const go of scene.phaserScene.children.list)
+      if (!go.getData?.("daichi:editor")) walk(go, 0);
+  }
+  return out;
+}
+
+function uiTargets(g: DaichiGame): UiTarget[] {
+  const out: UiTarget[] = [];
+  for (const scene of shownScenes(g))
+    for (const layout of scene.screens())
+      for (const part of layout.laidOut()) {
+        const rect = part.visible ? layout.screenRect(part.trail) : undefined;
         if (!rect) continue;
-        ui.push({
+        out.push({
           kind: "ui",
-          id: uiId(h.id, n.trail),
+          id: partId(layout.id, part.trail),
           rect,
           scene,
-          layout: h,
-          trail: n.trail,
-          ...(n.pointer !== undefined
-            ? { source: { file: uiFile(g.page.content, h.id, n.actor), pointer: n.pointer } }
+          layout,
+          trail: part.trail,
+          ...(part.pointer !== undefined
+            ? {
+                source: {
+                  file: partFile(g.page.content, layout.id, part),
+                  pointer: part.pointer,
+                },
+              }
             : {}),
-          group: n.type === "group" || n.type === "stack",
+          group: part.type === "group" || part.type === "stack",
         });
       }
-    }
-  }
-  return [...codeTargets(g), ...world, ...ui];
+  return out;
+}
+
+/** Everything in the game's scenes, bottom to top, without the screens. */
+export function things(g: DaichiGame, only?: readonly string[]): (CodeTarget | WorldTarget)[] {
+  const wanted: Wanted = only ? (id) => only.includes(id) : () => true;
+  return [...codeTargets(g, wanted), ...worldTargets(g, wanted)];
+}
+
+/** Everything the editor can select, bottom to top. */
+export function targets(g: DaichiGame): Target[] {
+  return [...things(g), ...uiTargets(g)];
+}
+
+/** The content file this page shows alone. */
+export function editedFile(g: DaichiGame): string | undefined {
+  const { mode, scene, id } = g.page.mode;
+  const { content } = g.page;
+  if (mode === "scene" && scene) return fileOf(content, "scene", scene);
+  if (mode === "actor" && id) return fileOf(content, "actor", id);
+  if (mode === "layout" && id) return fileOf(content, "layout", id);
+  return undefined;
 }
 
 function inside(r: Rect, x: number, y: number): boolean {

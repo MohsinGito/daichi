@@ -7,15 +7,10 @@
  * (no decoder to hand). Those wait for the next page load.
  */
 
+import type { AssetFile } from "@daichi/kit";
 import { assetUrl } from "@daichi/runtime/content/content";
 import type Phaser from "phaser";
 import type { DaichiGame } from "./plugin";
-
-export interface AssetFile {
-  kind: "image" | "audio" | "model";
-  /** From the folder the game is served from, as content names it (`assets/ui/gem.png`). */
-  path: string;
-}
 
 function bust(url: string): string {
   return `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
@@ -51,9 +46,9 @@ type Textured = Phaser.GameObjects.GameObject & {
   setTexture?: (key: string, frame?: string | number) => unknown;
 };
 
-async function reloadImage(g: DaichiGame, path: string): Promise<number> {
+async function reloadImage(g: DaichiGame, path: string): Promise<void> {
   const textures = g.phaserGame.textures;
-  if (!textures.exists(path)) return 0;
+  if (!textures.exists(path)) return;
   const img = await loadImage(assetUrl(g.page.content, path));
   // Which objects show it, and on which frame, before the old texture goes.
   const users: Array<[Textured, string | number | undefined]> = [];
@@ -68,34 +63,28 @@ async function reloadImage(g: DaichiGame, path: string): Promise<number> {
     const name = frame !== undefined && textures.get(path).has(String(frame)) ? frame : undefined;
     go.setTexture?.(path, name);
   }
-  return users.length;
 }
 
-async function reloadAudio(g: DaichiGame, path: string): Promise<number> {
+async function reloadAudio(g: DaichiGame, path: string): Promise<void> {
   const game = g.phaserGame;
   const context = (game.sound as unknown as { context?: BaseAudioContext }).context;
-  if (!context || !game.cache.audio.exists(path)) return 0;
+  if (!context || !game.cache.audio.exists(path)) return;
   const res = await fetch(bust(assetUrl(g.page.content, path)));
   if (!res.ok) throw new Error(`could not load ${path} (${res.status})`);
   const buffer = await context.decodeAudioData(await res.arrayBuffer());
   game.cache.audio.remove(path);
   game.cache.audio.add(path, buffer);
-  return 1;
 }
 
-/** Reloads changed assets in place. Returns how many objects or sounds picked up the change. */
-export async function reloadAssets(g: DaichiGame, files: AssetFile[]): Promise<number> {
-  let count = 0;
-  for (const f of files) {
-    try {
-      if (f.kind === "image") count += await reloadImage(g, f.path);
-      else if (f.kind === "audio") count += await reloadAudio(g, f.path);
-    } catch (err) {
-      g.page.warn(
-        `could not reload ${f.path}: ${err instanceof Error ? err.message : String(err)}`,
-        { code: "asset.load", node: f.path },
-      );
-    }
+/** Reloads a changed file in place. */
+export async function reloadAsset(g: DaichiGame, { kind, path }: AssetFile): Promise<void> {
+  try {
+    if (kind === "image") await reloadImage(g, path);
+    else if (kind === "audio") await reloadAudio(g, path);
+  } catch (err) {
+    g.page.warn(`could not reload ${path}: ${err instanceof Error ? err.message : String(err)}`, {
+      code: "asset.load",
+      node: path,
+    });
   }
-  return count;
 }

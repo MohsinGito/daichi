@@ -149,7 +149,6 @@ export class LayoutHandle {
     if (this.closed) return;
     this.closed = true;
     openLayouts.delete(this);
-    this.ui.onClose?.(this);
     this.root.destroy(true);
     this.built.clear();
     this.handlers.clear();
@@ -335,9 +334,8 @@ export class UiLayer {
   private camera: Phaser.Cameras.Scene2D.Camera | undefined;
   private roots = new Set<Phaser.GameObjects.GameObject>();
   private buildDepth = 0;
-  /** Dev hooks (the live link listens to keep Daichi's hierarchy and overlays current). */
+  /** Told each time a screen is laid out, while the game is made. */
   onLayout?: (handle: LayoutHandle) => void;
-  onClose?: (handle: LayoutHandle) => void;
 
   constructor(
     readonly scene: Phaser.Scene,

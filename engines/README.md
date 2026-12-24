@@ -9,7 +9,7 @@ A game says in `.daichi/project.json` which engine it has (`"engine": "phaser"`)
 |---|---|
 | `engine.json` | the facts: its name, what says that a game uses it, its unit, what Daichi can do with a running game |
 | `code.json` | how its games' code is written: what makes an object, sets a value, loads a picture |
-| `link/` | joins a running game to Daichi: what is on screen and where, picking, pause, pictures. `index.ts` is loaded first in the game's page |
+| `link/` | says where things are in the running game: what is on screen and where, what a click means, how to draw it again. `index.ts` is loaded first in the game's page |
 | `editor/` | Scene view: handles, dragging, and what a drag writes |
 | `stage.ts` | draws one scene, screen or actor in Daichi's own page, without the game |
 | `loader/` | becomes the game's own code with `daichi content add`: `index.ts` opens the content files, `characters.ts` plays Daichi's 2D characters |
@@ -89,6 +89,31 @@ How a line is written:
 Other engines read the same way. PixiJS: `new Sprite(texture)`, `Sprite.from(texture)`, `new Text({ text, style: { fontSize, fill: color } })`, `addChild(made)`; `.position.set(x, y = x)`, `.scale.set(scaleX, scaleY = scaleX)`,
 `.x = x`, `.text = text`; `Assets.load(texture)`. Three.js: `new Mesh(_, _)`, `add(made)`; `.position.set(x, y, z)`, `.position.x = x`, `.scale.setScalar(scaleX, scaleY = scaleX, scaleZ = scaleX)`; `TextureLoader.load(texture)`.
 Neither chains, so a value the code doesn't set yet stays as it is.
+
+## `link/`
+
+`link/index.ts` calls `join`, finds the running game its engine's own way, and hands Daichi a few functions that look into it:
+
+```ts
+import { join } from "@daichi/kit";
+
+const daichi = join({ id: "canvas", version: "1" });
+daichi.ready({
+  canvas: () => game.canvas,
+  game,
+  tree: () => game.things.map((t) => ({ id: t.id, name: t.name })),
+  rects: () => Object.fromEntries(game.things.map((t) => [t.id, t.box])),
+});
+```
+
+**[`kit/src/hooks.ts`](../kit/src/hooks.ts) is the contract, and the only file to read before writing one.** Every hook is optional; one that is left out is something Daichi doesn't offer.
+
+What the kit does for every engine, so no engine folder does it: joining and joining again, the console and crashes, frames a second; pause, one frame on and slow motion, by holding the page's clock and
+its sound; Scenarios, Actions, live numbers and configs; takes, pictures and clips; the open screens of content files; Scene view's clicks, keys and undo steps; finding out what changed.
+
+A new engine needs `canvas`, `game`, `tree`, `rects` and `pick` first. `draw` is worth having early: it shows an edit while the game stands still without letting one frame run.
+
+`editor/` is what the hook `editor` gives, `stage.ts` exports `draw` and `version` ([`kit/src/stage.ts`](../kit/src/stage.ts)).
 
 ## Which way imports go
 

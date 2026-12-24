@@ -128,7 +128,7 @@ const daichi = join({ id: "excalibur", version: "1.0.1" });   // at page load, b
 // when the engine object exists (again, if the game makes a new one):
 daichi.ready({ canvas: () => engine.canvas /* … */ });
 
-daichi.watch({ speed: 212, state: "jumping" });   // live values the user can see; call when they change
+daichi.watch({ speed: () => hero.speed });        // live values the user can see; said once, Daichi reads them
 daichi.log("warn", "no sound: hit");              // console.* and crashes in the page are sent already
 daichi.error("attempt to index nil", "boss.lua:41");
 ```
@@ -138,44 +138,49 @@ A whole link for a game made of modules, in its two halves. The game exports one
 ```ts
 // .daichi/engine/link.ts: any game made with this engine
 import { join } from "@daichi/kit";
-export function connect(load, { watch } = {}) {
+export function connect(load, watch) {
   const daichi = join({ id: "babylon", version: "9.40" });   // first, so an error at the start is seen too
   load().then((game) => {
     daichi.ready({ game, canvas: () => game.engine.getRenderingCanvas(), busy: () => !game.scene?.isReady() });
-    if (watch) setInterval(() => daichi.watch(watch(game)), 100);
+    if (watch) daichi.watch(watch(game));
   });
 }
 ```
 ```ts
 // .daichi/game/link.ts: this game
 import { connect } from "../engine/link";
-connect(() => import("../../src/main").then((m) => m.game), { watch: (game) => ({ gems: game.gemsLeft }) });
+connect(() => import("../../src/main").then((m) => m.game), (game) => ({ gems: () => game.gemsLeft }));
 ```
 
 An engine that isn't on Vite does the same in its own way: the pack's program looks in `.daichi/game/` for the game's live values.
 
-Every hook is optional. A missing one means "can't".
+**All hooks, with what each gives, are in `hooks.ts` of the kit (`.daichi/local/kit/kit/hooks.ts`): read that file, it is the contract.** Every one is optional; a missing
+one means "can't". In the order they are worth having:
 
 | Hook | For | |
 |---|---|---|
-| `canvas()` | pictures, clips | the canvas the player sees |
-| `draw()` | a picture while paused | draw once, without moving anything |
-| `picture()` | pictures without a canvas | a data URL, or a promise of one |
-| `game` | Scenarios in JavaScript | what a Scenario's `run(game, daichi, inputs)` gets: the engine object and what the game offers |
-| `busy()` | `daichi.settled()` in Scenarios | true while a transition or load is going on |
-| `point(thing)` | `daichi.tap(thing)` | its middle, in the canvas's own pixels |
-| `tree()` | the list | `[{ id, name, type?, parent?, visible? }]`, asked 4 times a second |
-| `rects()` | outlines | `{ [id]: { x, y, w, h } }`, in the page's pixels from the canvas's corner |
-| `pick(x, y)` | clicking a thing | the id there, topmost first |
-| `props(id)` | its values | `{ x: 5, visible: true, text: "Start" }` |
-| `pause(on)`, `step()`, `speed(x)` | an engine whose time isn't the page's | without them the kit holds the page's own time: frames, timers, clocks, sound |
-| `scenarios`, `scenario(id, inputs)`, `action(id, inputs)` | Scenarios and Actions not written in JavaScript | the id and the inputs; may return a promise; throw to say it failed, in words |
-| `config(file, json)` | numbers the page can't share | `file` is its path from the game's root (`/player.tuning.json`), `json` its whole content: once right after `ready`, then after every change. A Scenario that needs the numbers waits for that first call |
+| `canvas()` | pictures, clips | the canvas the player sees. No canvas in the page: `picture()`, a PNG data URL |
+| `game` | Scenarios and Actions in JavaScript | what their `run(game, …)` gets: the engine object and what the game offers |
+| `busy()` | `daichi.settled()` in Scenarios | true while something is on its way: a tween with an end, a fade, a load. Not for a loop that never ends |
+| `tree()` | the list | `[{ id, name, type?, parent?, visible?, source? }]`, a parent before its children |
+| `rects(only?)` | outlines | `{ [id]: { x, y, w, h } }`: of `only` these, or of all that are drawn |
+| `pick(x, y)` | clicking a thing | its id |
+| `props(id)`, `set(id, key, value)` | its values, and changing one in the running game | `[{ key: "x", value: 5 }, …]`, in the order to show them |
+| `point(thing)` | `daichi.tap(thing)` | its middle |
+| `draw()` | an edit or a picture while the game stands still | draws the same moment again. Without it the kit lets one frame run in which no time passes: enough for most engines |
+| `asset(file)` | a picture or sound that changed on disk | shows the new one. Without it the page loads again |
+| `seed(n)`, `scene()`, `numbers()` | the same random numbers each time; the scene's name; draw calls and cameras | |
+| `editor(host)` | handles and dragging in Scene view | the last thing to write, if at all: without it things are still selected and changed by their values |
+| `pause(on)`, `step()`, `speed(x)` | an engine whose time isn't the page's | leave them out otherwise: the kit holds the page's own time, for frames, timers, clocks, CSS and sound |
+| `scenarios()`, `scenario(id, inputs)`, `action(id, inputs)` | Scenarios and Actions not written in JavaScript | throw to say it failed, in words: the user reads them |
+| `config(id, values)` | numbers the page can't share | `values` of `<id>.tuning.json`: each file once after `ready`, then after every change |
 
-What arrives while the game still loads waits until you call `ready`.
+Places are in the page's pixels, from the canvas's top left corner. Every hook may answer with a promise, except `canvas`, `draw`, `point`, `scene`, `numbers` and `seed`.
+
+What arrives while the game still loads waits until you call `ready`. When the game makes a new one of itself, call `ready` again: the newest counts.
 
 Ask the engine for its state each time a hook is called. Don't keep copies, and don't lean on its events: several engines drop all
-listeners when a scene changes.
+listeners when a scene changes. The kit finds out what changed.
 
 ## 5. Scenarios, Actions, Configs
 
@@ -199,7 +204,7 @@ export function run(game, inputs) { game.player.coins += inputs.amount; return `
 ```
 
 The toolkit in `daichi`: `until(check, "what")`, `frames(n)`, `settled()`, `tap(x, y)` or `tap(thing)`, `press("Space")`,
-`step("start", "words")`. A wait gives up after 30 s and says what it waited for.
+`step("start", "words")`. A wait gives up after 30 s and says what it waited for; a Scenario that isn't there after 40 s has failed.
 
 **In any other language** Daichi still lists them from those files, so keep a small one with `name`, `inputs` and an empty `run() {}`,
 and do the work in the engine's own language, reached from your `scenario` and `action` hooks by the same id (`boss`).
@@ -294,7 +299,7 @@ When you learn something while making the game, add it to the right one of the t
 **Time**
 - The game has its own pause menu and its own slow motion. Never write to the same switch the game uses.
 - An engine compiled to wasm usually gets its time from the page, so the kit can hold it too: try before writing `pause`, `step`, `speed`.
-- `new Date()`, CSS animations and a worker still run while the kit holds the page. Slow motion doesn't slow music.
+- The kit holds frames, timers, `performance.now`, `Date`, CSS animations and sound. A worker runs on, by its own clock. Slow motion doesn't slow sound.
 - Pause stops the sound, and some engines fight that: they show a "sound is off" button or start it again on a click. Look at a paused picture.
 - A page that is hidden draws no frames. A canvas that changes size while paused goes blank: `draw()`.
 

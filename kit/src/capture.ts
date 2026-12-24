@@ -7,21 +7,12 @@
  * one-second pieces instead.
  */
 
+import { clock, sound } from "./head";
 import type { Link } from "./link";
-import { watchPageSound } from "./pageSound";
-import {
-  canEncode,
-  DEFAULT_SETTINGS,
-  type RecordHost,
-  type RecordSettings,
-  VideoRecorder,
-} from "./recorder";
-
-/** What an engine gives the capture: its canvas, how to grab a frame, its sound, its hooks. */
-export interface CaptureHost extends RecordHost {
-  /** A PNG data URL of the next drawn frame (WebGL clears its buffer after each one). */
-  snapshot(): Promise<string | undefined>;
-}
+import { canEncode, DEFAULT_SETTINGS, type RecordSettings, VideoRecorder } from "./recorder";
+import { attempt, type Running } from "./running";
+import { picture } from "./shot";
+import type { GameTime } from "./time";
 
 /** How often a clip's recorded piece is sent (ms). */
 const PIECE_MS = 1000;
@@ -52,11 +43,23 @@ function base64(blob: Blob): Promise<string> {
   });
 }
 
+/** Calls `run` with the scene's name when the game goes to another. */
+function onScene(running: Running, run: (scene: string) => void): () => void {
+  const now = () => attempt("scene", () => running.hooks.scene?.());
+  let last = now();
+  return clock.after(() => {
+    const scene = now();
+    if (!scene || scene === last) return;
+    last = scene;
+    run(scene);
+  });
+}
+
 /** Answers Daichi's `capture` and `record` messages for this game. */
-export function forwardCapture(link: Link, host: CaptureHost): void {
-  watchPageSound();
+export function answerCaptures(link: Link, running: Running, time: GameTime): void {
   link.on("capture", async (msg) => {
-    const png = await host.snapshot().catch(() => undefined);
+    await running.up;
+    const png = await picture(running);
     if (png) link.send({ type: "capture-shot", name: msg.name, png });
     else link.send({ type: "capture-failed", name: msg.name, error: "couldn't read the canvas" });
   });
@@ -64,7 +67,7 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
   let rec: VideoRecorder | undefined;
   let starting: Promise<VideoRecorder | undefined> | undefined;
   let replay = false;
-  let fallback: ReturnType<typeof legacyRecorder> | undefined;
+  let fallback: ReturnType<typeof streamRecorder> | undefined;
   let pausedByDaichi = false;
   /** The clip's name as Daichi gave it; scenes add to it when each scene gets its own clip. */
   let base = "";
@@ -81,13 +84,13 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
     if (rec && same(rec.settings, settings)) return rec;
     await rec?.stop();
     rec = undefined;
-    const r = new VideoRecorder(link, host, settings, (error) => {
+    const r = new VideoRecorder(link, running, time, settings, (error) => {
       link.send({ type: "capture-failed", name: r.recording ?? name, error });
       if (rec === r) rec = undefined;
     });
     starting = r.start().then((error) => {
       if (error) {
-        tracing(`recorder: ${error}`);
+        console.debug(`[daichi] recorder: ${error}`);
         return undefined;
       }
       rec = r;
@@ -114,16 +117,16 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
         pausedByDaichi = false;
         const r = canEncode() ? await encoder(settings, msg.name) : undefined;
         if (!r) {
-          // No hardware encoder here: the canvas stream, the old way.
+          // No hardware encoder here: the canvas's stream.
           fallback?.stop();
-          fallback = legacyRecorder(link, host, msg.name);
+          fallback = streamRecorder(link, running, msg.name);
           return;
         }
         r.resume();
         r.beginClip(msg.name);
         offScene?.();
         offScene = settings.clipPerScene
-          ? host.onScene?.((scene) => {
+          ? onScene(running, (scene) => {
               if (!r.recording) return;
               r.endClip();
               r.beginClip(`${base}-${scene}`);
@@ -166,34 +169,29 @@ export function forwardCapture(link: Link, host: CaptureHost): void {
   });
 
   // A hidden page stops drawing: nothing is recorded until it shows again.
-  if (typeof document !== "undefined")
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        rec?.pause();
-        fallback?.pause();
-      } else if (!pausedByDaichi) {
-        rec?.resume();
-        fallback?.resume();
-      }
-    });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      rec?.pause();
+      fallback?.pause();
+    } else if (!pausedByDaichi) {
+      rec?.resume();
+      fallback?.resume();
+    }
+  });
   // A reload ends the clip with what it has.
-  if (typeof window !== "undefined") window.addEventListener("pagehide", stopAll);
+  window.addEventListener("pagehide", stopAll);
 }
 
-function tracing(message: string): void {
-  console.debug(`[daichi] ${message}`);
-}
-
-/** The `MediaRecorder` fallback: the canvas stream in one-second base64 pieces. */
-function legacyRecorder(link: Link, host: CaptureHost, name: string) {
-  const canvas = host.canvas();
+/** With `MediaRecorder`: the canvas's stream, in one-second pieces. */
+function streamRecorder(link: Link, running: Running, name: string) {
+  const { canvas } = running;
   const type = mimeType();
   if (!canvas || !type || typeof canvas.captureStream !== "function") {
     link.send({ type: "capture-failed", name, error: "this browser can't record the game" });
     return undefined;
   }
   const stream = canvas.captureStream(FPS);
-  for (const t of host.audio?.()?.getAudioTracks() ?? []) stream.addTrack(t);
+  for (const t of sound.stream()?.getAudioTracks() ?? []) stream.addTrack(t);
   const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
   // Pieces go out in order: each waits for the one before it.
   let sending: Promise<void> = Promise.resolve();

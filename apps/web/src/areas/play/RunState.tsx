@@ -166,16 +166,14 @@ export function playScenarioInGame(
   const project = useApp.getState().projectId;
   if (!quick || !project) return game.reload(session, id, inputs);
   game.jump(session, id, inputs);
-  void (async () => {
-    await sendLink(project, session, { type: "play" });
-    const sent = await sendLink(project, session, {
-      type: "scenario",
-      id,
-      ...(inputs ? { inputs } : {}),
-    });
+  void sendLink(project, session, {
+    type: "scenario",
+    id,
+    ...(inputs ? { inputs } : {}),
+  }).then((sent) => {
     if (!sent?.delivered && useGame.getState().on[session] === id)
       useGame.getState().reload(session, id, inputs);
-  })();
+  });
 }
 
 /**

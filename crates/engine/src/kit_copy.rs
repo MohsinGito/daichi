@@ -17,6 +17,9 @@ const STAMP: &str = ".daichi-stamp";
 /// the game's Node, which has no TypeScript and none of their imports.
 const VITE_JS: &str = include_str!("../bundles/vite.js");
 const SERVE_JS: &str = include_str!("../bundles/serve.js");
+/// `kit/src/head.ts` as the classic script that goes first in a page: its time, sound and console
+/// are Daichi's to hold.
+pub const HEAD_JS: &str = include_str!("../bundles/head.js");
 /// The copy's files are ES modules.
 const PACKAGE_JSON: &str = "{ \"type\": \"module\" }\n";
 
@@ -39,6 +42,7 @@ fn files(engine: &str) -> Vec<(String, &'static str)> {
     out.extend([
         ("vite.js".to_owned(), VITE_JS),
         ("serve.js".to_owned(), SERVE_JS),
+        ("head.js".to_owned(), HEAD_JS),
         ("package.json".to_owned(), PACKAGE_JSON),
     ]);
     out

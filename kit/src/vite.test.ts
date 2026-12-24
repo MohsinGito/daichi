@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { createServer, type Plugin, resolveConfig, type ViteDevServer } from "vite";
+import { createServer, type Plugin, resolveConfig } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { daichiLink } from "./vite";
 
@@ -25,6 +25,7 @@ interface Setup {
 }
 
 /** A game on disk with Daichi's copy in it, and a dev server for it with Daichi's link. */
+type Game = Awaited<ReturnType<typeof serve>>;
 async function serve({ linked = true, page = "", files = {} }: Setup = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "daichi-link-")));
   clean.push(() => rmSync(dir, { recursive: true, force: true }));
@@ -34,6 +35,7 @@ async function serve({ linked = true, page = "", files = {} }: Setup = {}) {
   };
   const copy = join(dir, ".daichi/local/kit");
   if (linked) write(".daichi/local/kit/engine/link/index.ts", "");
+  write(".daichi/local/kit/head.js", "var held = true;");
   write(join(page, "index.html"), PAGE);
   for (const [path, text] of Object.entries(files)) write(path, text);
   const plugin = () => daichiLink(copy);
@@ -49,50 +51,60 @@ async function serve({ linked = true, page = "", files = {} }: Setup = {}) {
   return { dir, copy, server, plugin };
 }
 
-/** What the page is told when a file of the game changes, and whether Vite may go on to reload it. */
-async function changed(
-  { dir, server }: { dir: string; server: ViteDevServer },
-  file: string,
-  text: string,
-) {
-  const sent: unknown[] = [];
-  server.ws.send = ((message: unknown) => sent.push(message)) as never;
+/** Which of the open pages load again when a file of the game changes. */
+async function changed({ dir, server }: Game, file: string, text: string) {
+  const reloaded: string[] = [];
+  const client = (name: string) => ({ send: () => reloaded.push(name) });
+  const [ours, plain] = [client("Daichi's page"), client("a plain page")];
   const plugin = server.config.plugins.find((p) => p.name === "daichi-link") as Plugin;
+  // What `join` says in the page.
+  const joined = new Map<string, (data: unknown, client: unknown) => void>();
+  const on = (event: string, run: (data: unknown, client: unknown) => void) =>
+    joined.set(event, run);
+  const ws = { on, clients: new Set([ours, plain]) };
+  const fake = { ws, watcher: { add: () => {} } };
+  (plugin.configureServer as (server: object) => void)(fake);
+  joined.get("daichi:joined")?.(undefined, ours);
   const update = plugin.handleHotUpdate as (ctx: object) => Promise<unknown[] | undefined>;
-  const ctx = { file: join(dir, file), server, modules: [], read: () => text, timestamp: 0 };
+  const ctx = { file: join(dir, file), server: fake, modules: [], read: () => text, timestamp: 0 };
   const left = await update.call(plugin, ctx);
-  return { sent, reloads: left === undefined };
+  return left === undefined ? "Vite decides" : reloaded;
 }
 
 describe("daichiLink", () => {
-  it("puts its script before everything else of the page", async () => {
-    const { server } = await serve();
-    const html = await server.transformIndexHtml("/", PAGE);
-    const ours = html.indexOf('src="/@daichi-link"');
-    expect(ours).toBeGreaterThan(0);
-    expect(ours).toBeLessThan(html.indexOf("<title>"));
-    expect(ours).toBeLessThan(html.indexOf("/src/main.ts"));
+  const open = ({ server }: Game, url: string) => server.transformIndexHtml("/", PAGE, url);
+
+  it("puts its scripts before everything else of a page Daichi opens", async () => {
+    const html = await open(await serve(), "/?daichi=game");
+    const order = ["var held = true;", 'src="/@daichi-link"', "<title>", "/src/main.ts"];
+    const at = order.map((text) => html.indexOf(text));
+    expect(at).toEqual(at.toSorted((a, b) => a - b));
+    expect(at[0]).toBeGreaterThan(0);
+  });
+
+  it("leaves every other page alone", async () => {
+    const html = await open(await serve(), "/?level=2");
+    expect(html).not.toContain("held");
+    expect(html).not.toContain("@daichi-link");
   });
 
   it("loads the engine's link, and what that imports, from Daichi's copy", async () => {
     const { copy, server } = await serve();
     const id = async (name: string) => (await server.pluginContainer.resolveId(name))?.id;
     expect(await id("/@daichi-link")).toBe(join(copy, "engine/link/index.ts"));
+    expect(await id("@daichi/kit")).toBe(join(copy, "kit/index.ts"));
     expect(await id("@daichi/kit/link")).toBe(join(copy, "kit/link.ts"));
     expect(await id("@daichi/runtime/content/json")).toBe(join(copy, "runtime/content/json.ts"));
   });
 
   it("says where the page is in the game", async () => {
-    const game = await serve({ page: "client" });
-    const html = await game.server.transformIndexHtml("/", PAGE);
+    const html = await open(await serve({ page: "client" }), "/?daichi=game");
     expect(html).toContain('data-daichi-folder="client/"');
-    const { sent } = await changed(game, `client/${SCREEN}`, "{}");
-    expect(sent).toMatchObject([{ data: { files: { [`/${SCREEN}`]: {} } } }]);
   });
 
   it("leaves the page alone when Daichi doesn't know the engine", async () => {
-    const { server } = await serve({ linked: false });
-    expect(await server.transformIndexHtml("/", PAGE)).not.toContain("@daichi-link");
+    const html = await open(await serve({ linked: false }), "/?daichi=game");
+    expect(html).not.toContain("@daichi-link");
   });
 
   it("isn't there when the game is built", async () => {
@@ -104,44 +116,29 @@ describe("daichiLink", () => {
     expect(await names("build")).not.toContain("daichi-link");
   });
 
-  it("sends a changed content file to the page, which stays as it is", async () => {
-    const game = await serve();
-    const { sent, reloads } = await changed(game, SCREEN, '{ "root": {} }');
-    expect(sent).toEqual([
-      { type: "custom", event: "daichi:reload", data: { files: { [`/${SCREEN}`]: { root: {} } } } },
-    ]);
-    expect(reloads).toBe(false);
-    expect(await changed(game, SCREEN, '{ "root": ')).toEqual({ sent: [], reloads: false });
-  });
-
   it("leaves the page alone for a hand edit the game already shows, and only for that", async () => {
     const text = "this.add.image(200, 40, 'hero');\n";
     const sha = createHash("sha256").update(text).digest("hex");
     const game = await serve({
       files: { ".daichi/local/live-writes.json": JSON.stringify({ "src/game.ts": sha }) },
     });
-    expect(await changed(game, "src/game.ts", text)).toEqual({ sent: [], reloads: false });
-    expect((await changed(game, "src/game.ts", `${text}// more`)).reloads).toBe(true);
-    expect((await changed(game, "src/other.ts", text)).reloads).toBe(true);
+    expect(await changed(game, "src/game.ts", text)).toEqual([]);
+    expect(await changed(game, "src/game.ts", `${text}// more`)).toBe("Vite decides");
+    expect(await changed(game, "src/other.ts", text)).toBe("Vite decides");
   });
 });
 
-describe("content files the page takes in place", () => {
+describe("a content file that changed", () => {
   it.each([
+    SCREEN,
     "src/content/scenes/arena.scene.json",
     "src/content/kit/colors.json",
     "src/content/kit/slices/ui/panel.slice.json",
     "src/economy/sources.json",
+    "src/economy/curves/xp.csv",
     "client/src/audio/events.json",
-  ])("%s", async (path) => {
-    const { sent, reloads } = await changed(await serve(), path, "{}");
-    expect(sent).toHaveLength(1);
-    expect(reloads).toBe(false);
-  });
-
-  it("sends a CSV as its text", async () => {
-    const { sent } = await changed(await serve(), "src/economy/curves/xp.csv", "level,xp");
-    expect(sent).toMatchObject([{ data: { files: { "/src/economy/curves/xp.csv": "level,xp" } } }]);
+  ])("%s: Daichi's page gets it from Daichi, another loads again", async (path) => {
+    expect(await changed(await serve(), path, "{}")).toEqual(["a plain page"]);
   });
 
   it.each([
@@ -153,6 +150,6 @@ describe("content files the page takes in place", () => {
     "node_modules/some/theme.json",
     ".daichi/mockups/hud.screen.json",
   ])("not %s", async (path) => {
-    expect((await changed(await serve(), path, "{}")).sent).toEqual([]);
+    expect(await changed(await serve(), path, "{}")).toBe("Vite decides");
   });
 });

@@ -14,6 +14,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { App } from "./app.ts";
+import { broken } from "./broken.ts";
 import { Chrome } from "./chrome.ts";
 import { Server } from "./daichi.ts";
 import { edits } from "./edit.ts";
@@ -51,11 +52,15 @@ const PLAY = {
   actions: play.actions,
   configs: play.configs,
   captures: play.captures,
+  films: play.films,
   more: play.more,
+  sounds: play.sounds,
+  "another game in the same page": play.anotherGame,
 };
 
 async function ask(server: Server, chrome: Chrome, test: GameTest, out: string): Promise<object> {
   const answers: Record<string, unknown> = {};
+  const shots = join(out, "pictures");
   const note = async (name: string, answer: () => Promise<unknown>) => {
     const start = performance.now();
     answers[name] = await answer().catch((e: Error) => ({ failed: e.message }));
@@ -69,15 +74,19 @@ async function ask(server: Server, chrome: Chrome, test: GameTest, out: string):
     // The first page makes the dev server prepare the game's packages, which reloads it.
     await game.open();
     await game.frames(120);
-    for (const [name, question] of Object.entries(PLAY)) await note(name, () => question(game));
+    for (const [name, question] of Object.entries(PLAY))
+      await note(name, () => question(game, shots));
     // From here the app shows the game; two pages in one session would answer for each other.
     await game.page.leave();
     const app = await App.open(chrome, game.daichi);
     await note("scene view", () => edits(game, app));
-    await note("pictures", () => pictures(game, app, join(out, "pictures")));
+    await note("pictures", () => pictures(game, app, shots));
+    await note("broken Scenarios", () => broken(game, app));
+    await app.page.leave();
     await note("changes", () => play.changes(game));
-    if (test.parts) await note("parts", () => parts(game, app, server, join(out, "pictures")));
+    if (test.parts) await note("parts", () => parts(game, app, server, shots));
     await app.page.close();
+    await note("Daichi restarts", () => play.restarts(game, server));
   } finally {
     await game.stop();
   }
@@ -122,12 +131,12 @@ try {
     if (flags.write) writeFileSync(kept, text);
     if (!flags.pictures) continue;
     const page = await chrome.page(PHONE);
-    for (const picture of Object.keys(test.pictures)) {
-      const [a, b] = [join(flags.pictures, name.replace("/", "-")), join(out, "pictures")].map(
-        (d) => join(d, `${picture}.png`),
-      ) as [string, string];
-      const share = existsSync(a) && existsSync(b) ? await differ(page, a, b) : Number.NaN;
-      if (share !== 0) console.log(`    picture ${picture}: ${share}% differs`);
+    const shots = join(out, "pictures");
+    for (const picture of readdirSync(shots).sort()) {
+      const was = join(flags.pictures, name.replace("/", "-"), picture);
+      const share = existsSync(was) ? await differ(page, was, join(shots, picture)) : undefined;
+      if (share !== 0)
+        console.log(`    ${picture}: ${share === undefined ? "new" : `${share}% differs`}`);
     }
     await page.close();
   }

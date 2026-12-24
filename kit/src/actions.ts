@@ -17,10 +17,13 @@
  *
  * `run` gets the game (as Scenarios do), what the user filled in, and the Scenario toolkit.
  */
-import type { Probes } from "./probes";
+import type { Running } from "./running";
+import { type Inputs, type ScenarioInput, withDefaults } from "./scenarios";
 import type { ScenarioKit } from "./toolkit";
 
 export interface ActionModule {
+  /** What the user fills in. */
+  inputs?: Record<string, ScenarioInput>;
   run?: (game: never, inputs: never, daichi: ScenarioKit) => unknown;
 }
 
@@ -31,20 +34,44 @@ function actionId(path: string): string | undefined {
   return /\/([^/]+)\.action\.(?:ts|tsx|js|mjs)$/.exec(path)?.[1] || undefined;
 }
 
-/** Registers every action file with the game's probes; each loads its module when it runs. */
-export function registerActions(
-  probes: Probes,
-  files: ActionFiles,
-  game: unknown,
-  kit: () => ScenarioKit,
-): void {
-  for (const [path, load] of Object.entries(files)) {
-    const id = actionId(path);
-    if (!id) continue;
-    probes.action(id, async (inputs) => {
-      const m = await load();
-      if (typeof m.run !== "function") throw new Error(`action ${id} doesn't export run`);
-      return m.run(game as never, inputs as never, kit());
-    });
+export class Actions {
+  private readonly actions = new Map<string, (inputs: Inputs) => unknown>();
+
+  constructor(
+    files: ActionFiles,
+    private readonly running: Running,
+    kit: () => ScenarioKit,
+  ) {
+    for (const [path, load] of Object.entries(files)) {
+      const id = actionId(path);
+      if (!id) continue;
+      this.add(id, async (inputs) => {
+        const m = await load();
+        if (typeof m.run !== "function") throw new Error(`action ${id} doesn't export run`);
+        const filled = withDefaults(m.inputs, inputs);
+        return m.run(running.hooks.game as never, filled as never, kit());
+      });
+    }
+  }
+
+  add(id: string, run: (inputs: Inputs) => unknown): void {
+    this.actions.set(id, run);
+  }
+
+  /** Runs one and waits for it: what it says to the user, or why it failed. */
+  async run(id: string, inputs: Inputs): Promise<{ ok: boolean; message?: string }> {
+    const { hooks } = this.running;
+    const run = this.actions.get(id) ?? (hooks.action && ((i) => hooks.action?.(id, i as never)));
+    if (!run) return { ok: false, message: `No action "${id}" in the game.` };
+    try {
+      const said = await run(inputs);
+      return {
+        ok: true,
+        ...(said === undefined || said === null ? {} : { message: String(said) }),
+      };
+    } catch (error) {
+      console.error(`[daichi] action "${id}" failed`, error);
+      return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    }
   }
 }

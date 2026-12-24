@@ -1,16 +1,17 @@
 /**
- * The live link (doc 04): a small JSON WebSocket between the running game and Daichi. Daichi opens
- * the game's dev URL with `?daichi=<mode>&daichiLink=<ws url with token>`; the page connects, and
- * streams its tree, rects, logs and perf (`messages.ts`).
+ * The connection between the running page and Daichi (doc 04): JSON over a WebSocket at the
+ * address Daichi opened the page with (`?daichiLink=`). What the page says is either how something
+ * is (`tell`), which Daichi hears again when it comes back, or something that happened (`send`).
+ * A page without an address has nobody to talk to, and everything here does nothing.
  */
-import type { Rect } from "@daichi/runtime/content/layout";
-import type { DaichiMessage, PageMessage } from "./messages";
+import { clock } from "./head";
+import type { DaichiMessage, PageEvent, PageState } from "./messages";
 import { names } from "./names";
 
 type Handler<T extends DaichiMessage["type"]> = (msg: Extract<DaichiMessage, { type: T }>) => void;
 
 /** What the page says, with its files as Daichi names them. */
-function toDaichi(msg: PageMessage): PageMessage {
+function toDaichi(msg: PageState | PageEvent): PageState | PageEvent {
   switch (msg.type) {
     case "tree":
       return {
@@ -23,8 +24,8 @@ function toDaichi(msg: PageMessage): PageMessage {
       };
     case "patch":
       return { ...msg, file: names.toDaichi(msg.file) };
-    case "issue":
-      return { type: "issue", ...names.issue(msg) };
+    case "issues":
+      return { ...msg, issues: msg.issues.map(names.issue) };
     default:
       return msg;
   }
@@ -47,90 +48,73 @@ function toPage(msg: DaichiMessage): DaichiMessage {
   }
 }
 
-/** Set by every `Link`: how the engines' test tells a linked page, and a build without the link. */
+/** Set by every `Link`: how the engines' test tells a joined page, and a build without the kit. */
 const LINK_MARKER = "__daichi_live_link__";
+/** Most events kept while Daichi is away. */
+const QUEUE = 500;
+const LONGEST_WAIT_MS = 5000;
 
 export class Link {
-  private ws: WebSocket | null = null;
+  private ws: WebSocket | undefined;
+  /** What Daichi knows, by kind, in the order it was first told: the hello comes first. */
+  private readonly told = new Map<PageState["type"], string>();
   private queue: string[] = [];
-  private handlers = new Map<string, Set<(msg: DaichiMessage) => void>>();
+  private readonly handlers = new Map<string, Set<(msg: DaichiMessage) => void>>();
   private retry = 0;
-  private closed = false;
-  private pendingRects: Record<string, Rect> | null = null;
 
-  constructor(private readonly url: string) {
+  constructor(private readonly url: string | undefined) {
+    if (!url) return;
     (globalThis as Record<string, unknown>)[LINK_MARKER] = true;
-    this.connect();
+    this.connect(url);
   }
 
-  private connect(): void {
-    if (this.closed) return;
-    const ws = new WebSocket(this.url);
+  private connect(url: string): void {
+    const ws = new WebSocket(url);
     this.ws = ws;
     ws.onopen = () => {
       this.retry = 0;
-      for (const m of this.queue.splice(0)) ws.send(m);
+      for (const text of [...this.told.values(), ...this.queue.splice(0)]) ws.send(text);
     };
     ws.onmessage = (e) => {
-      let msg: DaichiMessage;
-      try {
-        msg = toPage(JSON.parse(String(e.data)) as DaichiMessage);
-      } catch {
-        return;
-      }
+      const msg = toPage(JSON.parse(String(e.data)) as DaichiMessage);
       for (const h of this.handlers.get(msg.type) ?? []) h(msg);
     };
+    // Daichi restarts, or the project opens again: also while the game stands still.
     ws.onclose = () => {
-      this.ws = null;
-      if (this.closed) return;
-      // Daichi restarts or the project reopens: reconnect with backoff (max 5 s).
-      const delay = Math.min(5000, 250 * 2 ** this.retry++);
-      setTimeout(() => this.connect(), delay);
+      const wait = Math.min(LONGEST_WAIT_MS, 250 * 2 ** this.retry++);
+      clock.real.setTimeout(() => this.connect(url), wait);
     };
+  }
+
+  private get open(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  /** How something is now. Goes out when it differs from what Daichi knows. */
+  tell(state: PageState): void {
+    if (!this.url) return;
+    const text = JSON.stringify(toDaichi(state));
+    if (this.told.get(state.type) === text) return;
+    this.told.set(state.type, text);
+    if (this.open) this.ws?.send(text);
+  }
+
+  /** Something that happened. */
+  send(event: PageEvent): void {
+    if (!this.url) return;
+    const text = JSON.stringify(toDaichi(event));
+    if (this.open) this.ws?.send(text);
+    else if (this.queue.length < QUEUE) this.queue.push(text);
   }
 
   /** A binary frame (an encoded video or sound chunk for Studio); dropped while not connected. */
   sendBinary(bytes: Uint8Array<ArrayBuffer>): void {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(bytes);
+    if (this.open) this.ws?.send(bytes);
   }
 
-  /** Bytes queued on the socket but not sent yet. */
-  get buffered(): number {
-    return this.ws?.bufferedAmount ?? 0;
-  }
-
-  send(msg: PageMessage): void {
-    const text = JSON.stringify(toDaichi(msg));
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(text);
-    else if (this.queue.length < 500) this.queue.push(text);
-  }
-
-  /** Rects are batched to one message per frame, and only sent when something changed. */
-  sendRects(rects: Record<string, Rect>): void {
-    const first = this.pendingRects === null;
-    this.pendingRects = { ...(this.pendingRects ?? {}), ...rects };
-    if (first) {
-      requestAnimationFrame(() => {
-        const r = this.pendingRects;
-        this.pendingRects = null;
-        if (r && Object.keys(r).length > 0) this.send({ type: "rects", rects: r });
-      });
-    }
-  }
-
-  on<T extends DaichiMessage["type"]>(type: T, handler: Handler<T>): () => void {
-    let set = this.handlers.get(type);
-    if (!set) {
-      set = new Set();
-      this.handlers.set(type, set);
-    }
-    const h = handler as (msg: DaichiMessage) => void;
-    set.add(h);
-    return () => set.delete(h);
-  }
-
-  close(): void {
-    this.closed = true;
-    this.ws?.close();
+  on<T extends DaichiMessage["type"]>(type: T, handler: Handler<T>): void {
+    const set = this.handlers.get(type) ?? new Set();
+    set.add(handler as (msg: DaichiMessage) => void);
+    this.handlers.set(type, set);
   }
 }

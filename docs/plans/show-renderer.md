@@ -108,7 +108,7 @@ same run gives the same frames every time, because Scenarios already seed the ga
 
 **Step 1 result.** Chrome's held clock did not work: frames drew unevenly (9 of 30) and screenshots hung.
 The game's own clock wasn't enough either (the test game times its effects with plain timers). What works is
-the page's own clock: `show/clock.js` is put in the page before its code and holds timers, animation frames,
+the page's own clock: `head.js` (`kit/src/clock.ts`, the same that holds a game in Play) is put in the page before its code and holds timers, animation frames,
 `performance.now()` and `Date.now()`; the helper steps it 1/60 s at a time, only once nothing is loading (the
 game's server replies then land at the same game time). On the test game two runs of 12 frames were identical,
 pixel for pixel. the test game plays its moments with its own code, so `show moment:` can't find them there;
@@ -116,7 +116,7 @@ it says so and points to `show scenario:<id> --from/--to`.
 
 **This was the one unproven part, so it was step 1.** If Chrome's held clock doesn't drive the game's drawing
 cleanly, the fallback is the game's own clock: Daichi can already pause, step and slow a running game over its
-link (`kit/src/link.ts`, `engines/phaser/link/devlink.ts`, `engines/three/loader/loop.ts`). The feel timers would move onto that clock, and
+link (`kit/src/clock.ts`). The feel timers would move onto that clock, and
 the helper would step it.
 
 ### Showing a moment

@@ -15,9 +15,10 @@
  * }
  * ```
  */
-import type { WatchOptions } from "./probes";
-import { dispatch, happened as noted, type TakeInput } from "./take";
+import type { Point, Soon } from "./hooks";
+import { dispatch, happened as noted } from "./take";
 import { type StepKind, trace } from "./trace";
+import type { WatchOptions } from "./watches";
 
 /** How long a wait lasts before it fails. Games load their art before their first screen. */
 export const WAIT_MS = 30_000;
@@ -31,11 +32,11 @@ export interface WaitOptions {
 
 export interface ScenarioKit {
   /**
-   * Waits until `check` returns something truthy, checking every frame, and gives it back.
+   * Waits until `check` gives something truthy, checking every frame, and gives it back.
    * `what` names it in the error when it never comes (the check's code when absent).
    */
   until<T>(
-    check: () => T | null | undefined | false | 0 | "",
+    check: () => Soon<T | null | undefined | false | 0 | "">,
     what?: string,
     options?: WaitOptions,
   ): Promise<T>;
@@ -43,20 +44,20 @@ export interface ScenarioKit {
   frames(n?: number): Promise<void>;
   /**
    * Waits until the game notes something during this run: `sound:<key>`, `scene:<key>`,
-   * `effect:<name>` (the same names a take's "what happened" uses).
+   * `effect:<name>`, `moment:<feel file>` (the same names a take's "what happened" uses).
    */
   happened(what: string, options?: WaitOptions): Promise<void>;
   /**
-   * Taps like a player: at `x, y` in the canvas's own pixels, or at the middle of a game object
-   * (what counts as one, the engine's link says).
+   * Taps like a player: at `x, y` in the canvas's own pixels, or at the middle of an element of
+   * the page or of one of the engine's things (`Hooks.point`).
    */
   tap(target: unknown, y?: number): Promise<void>;
   /** Presses and releases a key, by its `code` (`"Space"`, `"ArrowLeft"`, `"KeyA"`, `"Enter"`). */
   press(code: string): Promise<void>;
   /**
-   * Waits until nothing is moving on its way somewhere: no tween with an end and no camera
-   * effect running, for a few frames. Looping idle animations don't count. Where the engine
-   * doesn't show Daichi its animations, this waits a few frames only.
+   * Waits until nothing is on its way somewhere: no tween with an end, no fade, no camera moving,
+   * for a few frames. Looping idle animations don't count. Where the engine
+   * doesn't show Daichi its animations (`Hooks.busy`), this waits a few frames only.
    */
   settled(options?: WaitOptions): Promise<void>;
   /**
@@ -72,20 +73,16 @@ export interface ScenarioKit {
   watch(name: string, read: () => unknown, options?: WatchOptions): void;
 }
 
-/** What the toolkit needs from the page and the engine. */
+/** What the toolkit needs from the game (`Hooks`) and from Daichi. */
 export interface KitDeps {
   /** The canvas the game draws on. */
   canvas: () => HTMLCanvasElement | undefined;
   /** Whether something with an end is still moving (tweens, camera effects). */
-  busy?: () => boolean;
-  /** A game object's middle in canvas pixels, when the engine knows it. */
-  point?: (target: unknown) => { x: number; y: number } | undefined;
-  /** Calls back on the next frame (the page's `requestAnimationFrame`). */
-  frame?: (done: () => void) => void;
-  now?: () => number;
-  send?: (input: TakeInput) => void;
-  /** Reports a live number to Daichi. */
-  watch?: ScenarioKit["watch"];
+  busy: () => Soon<boolean>;
+  /** Where one of the engine's things is, in CSS pixels from the canvas's corner. */
+  point: (thing: unknown) => Point | undefined;
+  /** Shows a live number in Play. */
+  watch: ScenarioKit["watch"];
 }
 
 const KEYS: Record<string, [key: string, keyCode: number]> = {
@@ -110,7 +107,7 @@ export function keyOf(code: string): [key: string, keyCode: number] {
   const digit = /^Digit([0-9])$/.exec(code)?.[1];
   if (digit) return [digit, digit.charCodeAt(0)];
   throw new Error(
-    `[daichi] press: unknown key code "${code}" (use names like "Space", "KeyA", "ArrowLeft")`,
+    `press: unknown key code "${code}" (use names like "Space", "KeyA", "ArrowLeft")`,
   );
 }
 
@@ -126,7 +123,7 @@ function describeCheck(check: () => unknown): string {
 /** Thrown inside a run that a newer Scenario replaced, so it stops touching the game. */
 export class Superseded extends Error {
   constructor() {
-    super("[daichi] another Scenario started");
+    super("another Scenario started");
   }
 }
 
@@ -136,55 +133,46 @@ let newest = 0;
 /** A toolkit for one Scenario run: `happened` counts only what is noted after it is made. */
 export function makeKit(deps: KitDeps): ScenarioKit {
   const mine = ++newest;
-  const onFrame = deps.frame ?? ((done: () => void) => requestAnimationFrame(() => done()));
-  // Every wait goes through a frame: a replaced run stops at its next one.
-  const frame = (done: () => void, stop: (err: Error) => void) =>
-    onFrame(() => (mine === newest ? done() : stop(new Superseded())));
-  const now = deps.now ?? (() => performance.now());
-  const send = deps.send ?? dispatch;
-  const busy = deps.busy ?? (() => false);
   // The play check empties the list before a run starts; Scene view keeps it going.
   const from = noted.list.length;
 
-  const next = () => new Promise<void>((resolve, reject) => frame(resolve, reject));
+  // Every wait goes through a frame: a replaced run stops at its next one.
+  const next = () =>
+    new Promise<void>((resolve, reject) =>
+      requestAnimationFrame(() => (mine === newest ? resolve() : reject(new Superseded()))),
+    );
 
-  const until: ScenarioKit["until"] = (check, what, options) =>
-    new Promise((resolve, reject) => {
-      const limit = options?.timeout ?? WAIT_MS;
-      const start = now();
-      const look = () => {
-        let value: ReturnType<typeof check>;
-        try {
-          value = check();
-        } catch (err) {
-          reject(err);
-          return;
-        }
-        if (value) {
-          resolve(value as never);
-          return;
-        }
-        if (now() - start >= limit) {
-          reject(
-            new Error(
-              `[daichi] still waiting after ${seconds(limit)} s for ${what ?? describeCheck(check)}`,
-            ),
-          );
-          return;
-        }
-        frame(look, reject);
-      };
-      look();
-    });
+  const until: ScenarioKit["until"] = async (check, what, options) => {
+    const limit = options?.timeout ?? WAIT_MS;
+    const start = performance.now();
+    for (;;) {
+      const value = await check();
+      if (value) return value;
+      if (performance.now() - start >= limit)
+        throw new Error(
+          `still waiting after ${seconds(limit)} s for ${what ?? describeCheck(check)}`,
+        );
+      await next();
+    }
+  };
 
-  const toClient = (x: number, y: number) => {
+  /** Where in the page something is that a Scenario taps. */
+  const placeOf = (target: unknown, y?: number): Point => {
     const canvas = deps.canvas();
-    if (!canvas) throw new Error("[daichi] tap: the game has no canvas yet");
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: rect.left + (x * rect.width) / (canvas.width || rect.width || 1),
-      y: rect.top + (y * rect.height) / (canvas.height || rect.height || 1),
-    };
+    if (!canvas) throw new Error("tap: the game has no canvas yet");
+    const box = canvas.getBoundingClientRect();
+    if (typeof target === "number" && typeof y === "number")
+      return {
+        x: box.left + (target * box.width) / (canvas.width || box.width || 1),
+        y: box.top + (y * box.height) / (canvas.height || box.height || 1),
+      };
+    if (target instanceof Element) {
+      const { x, y, width, height } = target.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    }
+    const at = deps.point(target);
+    if (!at) throw new Error("tap: give x, y in canvas pixels, or one of the game's own things");
+    return { x: box.left + at.x, y: box.top + at.y };
   };
 
   return {
@@ -192,7 +180,7 @@ export function makeKit(deps: KitDeps): ScenarioKit {
     step(kind, label, details) {
       trace.step(kind, label, details);
     },
-    watch: (name, read, options) => deps.watch?.(name, read, options),
+    watch: deps.watch,
     async frames(n = 1) {
       for (let i = 0; i < n; i++) await next();
     },
@@ -204,34 +192,28 @@ export function makeKit(deps: KitDeps): ScenarioKit {
       );
     },
     async tap(target, y) {
-      const at =
-        typeof target === "number" && typeof y === "number"
-          ? { x: target, y }
-          : deps.point?.(target);
-      if (!at) throw new Error("[daichi] tap: give x, y in canvas pixels, or a game object");
-      const { x: cx, y: cy } = toClient(at.x, at.y);
-      const base = { x: cx, y: cy, button: 0 } as const;
-      send({ kind: "pointer", type: "pointermove", ...base, buttons: 0 });
-      send({ kind: "pointer", type: "pointerdown", ...base, buttons: 1 });
+      const base = { ...placeOf(target, y), button: 0 } as const;
+      dispatch({ kind: "pointer", type: "pointermove", ...base, buttons: 0 });
+      dispatch({ kind: "pointer", type: "pointerdown", ...base, buttons: 1 });
       await next();
-      send({ kind: "pointer", type: "pointerup", ...base, buttons: 0 });
+      dispatch({ kind: "pointer", type: "pointerup", ...base, buttons: 0 });
       await next();
     },
     async press(code) {
       const [key, keyCode] = keyOf(code);
-      send({ kind: "key", type: "keydown", key, code, keyCode });
+      dispatch({ kind: "key", type: "keydown", key, code, keyCode });
       await next();
-      send({ kind: "key", type: "keyup", key, code, keyCode });
+      dispatch({ kind: "key", type: "keyup", key, code, keyCode });
       await next();
     },
     async settled(options) {
       let still = 0;
       await until(
-        () => {
-          still = busy() ? 0 : still + 1;
+        async () => {
+          still = (await deps.busy()) ? 0 : still + 1;
           return still >= STILL_FRAMES;
         },
-        "the game to stop moving (a tween or camera effect kept running)",
+        "the game to stop moving (a tween or a fade kept running)",
         options,
       );
     },

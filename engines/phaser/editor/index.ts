@@ -1,28 +1,23 @@
 /**
- * The Scene view editor for Phaser games (doc 04 "Edit loop", doc 05 "Scene view"). Dev only:
- * the live link loads it with `import()` in `scene`, `actor` and `layout` modes, so it never
- * ships to players.
+ * The Scene view editor for Phaser games (doc 04 "Edit loop", doc 05 "Scene view"). Dev only: a
+ * chunk of its own that the link loads for Scene view.
  *
- * - Click selects (UI nodes win over the world); the selection is sent to Daichi as `select`.
- * - Tools: hand (Q, or space/middle/right drag) pans, wheel zooms. Unity-style gizmos at the
- *   pivot: move (W) has X/Y arrows (one axis) and an XY square (free), along the world's or the
- *   object's own axes; rotate (E) a ring, with the turned wedge and angle while dragging; scale
- *   (R) X/Y arms ending in boxes and a centre box for both. Dragging the object itself moves it
- *   freely. Rect (T) resizes by edge and corner handles: UI boxes by their rect, world objects by
+ * - Click selects (a screen's parts win over the world); a click on the selection goes one deeper.
+ * - Tools: hand (or space/middle/right drag) pans, wheel zooms. Unity-style gizmos at the
+ *   pivot: move has X/Y arrows (one axis) and an XY square (free), along the world's or the
+ *   object's own axes; rotate a ring, with the turned wedge and angle while dragging; scale
+ *   X/Y arms ending in boxes and a centre box for both. Dragging the object itself moves it
+ *   freely. Rect resizes by edge and corner handles: UI boxes by their rect, world objects by
  *   scale with the opposite edge kept still. Snapping is on (grid, siblings' edges, 15° steps,
  *   0.05 scale steps); hold Shift to turn it off. The value being changed shows by the pointer.
  *   Arrow keys nudge.
- * - Every drag edits the node locally at 60 fps (`page.patch`) and streams the same JSON patch
- *   to Daichi at most once per frame, one undo group per gesture. Daichi saves the file.
- * - Objects made by plain game code (doc 25) move, rotate, scale and resize live too; on drop Daichi
- *   rewrites the literals at the line that made them (`code-edit`). In the Game view the editor runs `codeOnly`, turned on
- *   and off by "Edit", and leaves the game's camera alone. The Scene view of a Scenario runs it
- *   `staged` too: everything selects and every tool works as in a scene, and its wheel and pans
- *   move Daichi's stage around the game.
+ * - A drag changes the node's file in the running game and in Daichi (`host.edit`), one undo step
+ *   each. Objects made by plain game code (doc 25) move, rotate, scale and resize live too; on drop
+ *   Daichi rewrites the literals at the line that made them (`host.code`).
+ * - The game's own camera is left alone: in a Scenario the wheel and pans move Daichi's stage
+ *   around the game.
  */
-
-import type { Link } from "@daichi/kit/link";
-import type { CodeChange, Tool } from "@daichi/kit/messages";
+import type { CodeChange, Edit, Editor, EditorHost, Point, Space, Tool } from "@daichi/kit";
 import { overrideList, overrideOps, resolveValue } from "@daichi/runtime/content/actorOverrides";
 import { fileOf } from "@daichi/runtime/content/content";
 import type { Json, JsonObject } from "@daichi/runtime/content/json";
@@ -34,6 +29,7 @@ import { getPointer, pointerSegment } from "@daichi/runtime/content/patch";
 import Phaser from "phaser";
 import type { CodeTarget, Target, UiTarget, WorldTarget } from "../link/pick";
 import {
+  editedFile,
   pick,
   pickAll,
   pointToCanvas,
@@ -45,24 +41,11 @@ import {
 import type { DaichiGame, DaichiScene } from "../link/plugin";
 import { propDef } from "../link/props";
 
-export interface EditorHost {
-  link: Link;
-  /** Re-sends rects (and the tree) after an edit or a camera move. */
-  refresh: () => void;
-  /** Reports the selected code-made object's properties to Daichi. */
-  props?: (id: string | null) => void;
-}
-
-export interface EditorOptions {
-  /** Game view: only code-made objects, no grid, no camera moves, off until enabled. */
-  codeOnly?: boolean;
-  /** With `codeOnly`, the Scene view of a Scenario: everything selects, with every scene tool. */
-  staged?: boolean;
-}
-
 const ACCENT = 0x5b8cff;
 const HOVER = 0xffffff;
 const GUIDE = 0xff5bd0;
+/** The grid's step (px). */
+const GRID = 64;
 const HANDLE = 7;
 const EDGE_SNAP = 6;
 const ROT_SNAP = 15;
@@ -120,8 +103,9 @@ interface Drag {
   node?: JsonObject;
   rect?: Rect;
   group: string;
-  file?: string;
   pointer?: string;
+  /** The change to the node's file, until the drag ends. */
+  edit?: Edit;
   /** A code-made object's transform when the drag began. */
   code?: CodeTransform;
 }
@@ -181,11 +165,11 @@ function snapTo(v: number, step: number): number {
   return step > 0 ? Number((Math.round(v / step) * step).toFixed(6)) : round(v);
 }
 
-export class PhaserEditor {
-  tool: Tool = "move";
-  snap = 8;
-  grid = { show: true, size: 64 };
-  selected: string | null = null;
+export class PhaserEditor implements Editor {
+  private active: Tool = "move";
+  private snap = 8;
+  private gridOn = true;
+  private selected: string | null = null;
   private hover: string | null = null;
   private drag: Drag | null = null;
   /**
@@ -197,7 +181,7 @@ export class PhaserEditor {
   private guides: { x?: number; y?: number } = {};
   private space = false;
   /** Move gizmo axes: the world's or the object's own (rotate and scale are always its own). */
-  private axes: "world" | "local" = "world";
+  private axes: Space = "world";
   /** The gizmo part under the pointer. */
   private gizmoHover: Axis | null = null;
   /** The live value shown beside the pointer while dragging (`X 120  Y 48`, `45°`). */
@@ -207,135 +191,110 @@ export class PhaserEditor {
   private overlay?: Phaser.GameObjects.Graphics;
   private gridLayer?: Phaser.GameObjects.Graphics;
   private overlayScene?: Phaser.Scene;
-  private queued = new Map<string, Map<string, PatchOp>>();
-  private queuedGroup = new Map<string, string>();
-  private flushQueued = false;
   private readonly game: Phaser.Game;
-  private enabled: boolean;
-  private readonly codeOnly: boolean;
-  /** The Game view's Edit: no grid, hand, rect or camera moves (a Scenario's Scene view has them). */
-  private readonly light: boolean;
-  /** A Scenario's Scene view: the stage around the game pans and zooms, so wheel and pan go to Daichi. */
-  private readonly staged: boolean;
+  private readonly surface: HTMLElement;
+  private readonly closed = new AbortController();
 
   constructor(
     private readonly g: DaichiGame,
     private readonly host: EditorHost,
-    options: EditorOptions = {},
   ) {
     this.game = g.phaserGame;
-    this.codeOnly = options.codeOnly === true;
-    this.staged = this.codeOnly && options.staged === true;
-    this.light = this.codeOnly && !this.staged;
-    this.enabled = !this.codeOnly;
-    if (this.light) this.grid.show = false;
-    const canvas = this.game.canvas;
-    // The editor owns the pointer: game input (buttons, taps) stays off in edit modes.
-    if (this.enabled) this.game.input.enabled = false;
-    canvas.addEventListener("pointerdown", this.onDown, true);
-    window.addEventListener("pointermove", this.onMove, true);
-    window.addEventListener("pointerup", this.onUp, true);
-    canvas.addEventListener("wheel", this.onWheel, { passive: false });
-    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-    window.addEventListener("keydown", this.onKey);
-    window.addEventListener("keyup", (e) => {
-      if (e.code === "Space") {
-        this.space = false;
-        this.updateCursor();
-      }
+    this.surface = host.surface();
+    const { signal } = this.closed;
+    const listen = <T extends keyof HTMLElementEventMap>(
+      type: T,
+      run: (e: HTMLElementEventMap[T]) => void,
+    ) =>
+      this.surface.addEventListener(
+        type,
+        (e) => {
+          run(e);
+          // Handles, hover and the value by the pointer are drawn with the game.
+          host.look();
+        },
+        { signal, passive: false },
+      );
+    listen("pointerdown", this.onDown);
+    listen("pointermove", this.onMove);
+    listen("pointerup", this.onUp);
+    listen("pointerleave", () => {
+      this.pointer = null;
+      this.hover = null;
     });
-    this.game.events.on(Phaser.Core.Events.POST_STEP, this.frame, this);
-
-    const { link } = host;
-    link.on("select", (m) => {
-      this.selected = m.id;
-    });
-    link.on("tool", (m) => {
-      this.tool = this.light && (m.tool === "hand" || m.tool === "rect") ? "move" : m.tool;
+    listen("wheel", this.onWheel);
+    listen("keydown", this.onKey);
+    listen("keyup", (e) => {
+      if (e.code !== "Space") return;
+      this.space = false;
       this.updateCursor();
-      if (m.snap !== undefined) this.snap = Math.max(0, m.snap);
-      if (m.space) this.axes = m.space;
     });
-    link.on("grid", (m) => {
-      if (!this.codeOnly) this.grid = { show: m.show, size: m.size ?? this.grid.size };
-    });
-    link.on("focus", (m) => this.focus(m.id));
-    link.on("drop", (m) => this.dropActor(m.actor, m.x, m.y));
+    this.game.events.on(Phaser.Core.Events.PRE_RENDER, this.frame, this);
+  }
+
+  select(id: string | null): void {
+    this.selected = id;
+  }
+
+  tool(tool: Tool, { snap, space }: { snap?: number; space: Space }): void {
+    this.active = tool;
+    if (snap !== undefined) this.snap = snap;
+    this.axes = space;
+    this.updateCursor();
+  }
+
+  grid(show: boolean): void {
+    this.gridOn = show;
+  }
+
+  close(): void {
+    this.closed.abort();
+    this.game.events.off(Phaser.Core.Events.PRE_RENDER, this.frame, this);
+    for (const drawn of [this.overlay, this.gridLayer, this.label]) drawn?.destroy();
+    this.surface.style.cursor = "";
   }
 
   private get mode() {
     return this.g.page.mode.mode;
   }
 
-  /** The camera pans and zooms: always but in a layout filling the page (a screen on the stage does). */
+  /** The camera is the editor's: always but in the game itself, or on a screen that fills the page. */
   private get pans(): boolean {
-    return !this.codeOnly && (this.mode !== "layout" || !!this.g.page.mode.frame);
+    return this.g.page.alone && (this.mode !== "layout" || !!this.g.page.mode.frame);
   }
 
-  /** Turns editing on or off (the Game view's "Edit"); off gives the pointer back to the game. */
-  setEnabled(on: boolean): void {
-    if (this.enabled === on) return;
-    this.enabled = on;
-    this.drag = null;
-    this.hover = null;
-    this.game.input.enabled = !on;
-    for (const s of this.g.scenes) if (s.phaserScene.input) s.phaserScene.input.enabled = !on;
-    if (!on) {
-      this.overlay?.clear();
-      this.gridLayer?.clear();
-      this.label?.setVisible(false);
-    }
-    this.updateCursor();
-  }
-
-  /** Every target this editor can select (a Scenario's Scene view selects as a scene does). */
-  private targets(): Target[] {
-    const all = targets(this.g);
-    return this.light ? all.filter((t) => t.kind === "code") : all;
-  }
-
-  /** The content file this Scene view edits. */
-  private editFile(): string | undefined {
-    const { mode, scene, id } = this.g.page.mode;
-    const { content } = this.g.page;
-    if (mode === "scene" && scene) return fileOf(content, "scene", scene);
-    if (mode === "actor" && id) return fileOf(content, "actor", id);
-    if (mode === "layout" && id) return fileOf(content, "layout", id);
-    return undefined;
-  }
-
-  /**
-   * The stage scene (the one the editor draws in): the running one, or with the game paused for
-   * editing, the topmost scene on screen (a game's first scene may be asleep and hidden).
-   */
+  /** The scene it draws in: the topmost on screen, so its handles are over everything. */
   private stage(): DaichiScene | undefined {
-    // A paused game's gizmos go on top of what is shown, never in a scene behind it.
-    if (this.codeOnly) {
-      const top = shownScenes(this.g).at(-1);
-      if (top) return top;
-    }
-    const running = this.game.scene.getScenes(true)[0];
-    for (const s of this.g.scenes) if (s.phaserScene === running) return s;
-    return shownScenes(this.g).at(-1) ?? [...this.g.scenes][0];
+    return shownScenes(this.g).at(-1);
   }
 
-  private canvasPoint(e: { clientX: number; clientY: number }): { x: number; y: number } {
+  /** A place in the canvas (CSS px) in its own pixels. */
+  private canvasPixels({ x, y }: Point): Vec {
     const r = this.game.canvas.getBoundingClientRect();
     return {
-      x: ((e.clientX - r.left) * this.game.scale.width) / (r.width || 1),
-      y: ((e.clientY - r.top) * this.game.scale.height) / (r.height || 1),
+      x: (x * this.game.scale.width) / (r.width || 1),
+      y: (y * this.game.scale.height) / (r.height || 1),
     };
+  }
+
+  private canvasPoint(e: { clientX: number; clientY: number }): Vec {
+    const r = this.game.canvas.getBoundingClientRect();
+    return this.canvasPixels({ x: e.clientX - r.left, y: e.clientY - r.top });
   }
 
   private find(id: string | null): Target | undefined {
     return id ? this.all.find((t) => t.id === id) : undefined;
   }
 
-  private select(id: string | null): void {
+  private choose(id: string | null): void {
     if (this.selected === id) return;
     this.selected = id;
-    this.host.link.send({ type: "select", id });
-    this.host.props?.(id);
+    this.host.select(id);
+  }
+
+  /** The hand is the tool, or the space key is held. */
+  private get panning(): boolean {
+    return this.space || this.active === "hand";
   }
 
   /** The pointer over the canvas (canvas px); null when it is elsewhere. */
@@ -346,25 +305,21 @@ export class PhaserEditor {
    * tool's edges and corners, a pointer on a gizmo part.
    */
   private updateCursor(): void {
-    const style = this.game.canvas.style;
+    const { style } = this.surface;
     const d = this.drag;
     if (d?.kind === "pan") {
       style.cursor = "grabbing";
       return;
     }
     if (d) return; // A drag keeps the cursor it started with.
-    if (!this.enabled) {
-      style.cursor = "";
-      return;
-    }
-    if ((this.pans || this.staged) && (this.space || this.tool === "hand")) {
+    if (this.pans && this.panning) {
       style.cursor = "grab";
       return;
     }
     const p = this.pointer;
     const sel = p ? this.find(this.selected) : undefined;
     const sizable = sel && (sel.kind !== "code" || !!sel.site);
-    const h = p && sel && sizable && this.tool === "rect" && this.handleAt(sel.rect, p);
+    const h = p && sel && sizable && this.active === "rect" && this.handleAt(sel.rect, p);
     if (h) {
       const [hx, hy] = h;
       style.cursor =
@@ -377,32 +332,27 @@ export class PhaserEditor {
   // --- pointer ---------------------------------------------------------------------------------
 
   private onDown = (e: PointerEvent): void => {
-    if (!this.enabled) return;
+    // What a click means is decided here.
     e.preventDefault();
-    e.stopPropagation();
-    this.game.canvas.setPointerCapture?.(e.pointerId);
+    this.surface.setPointerCapture(e.pointerId);
     const p = this.canvasPoint(e);
     const group = `drag-${Date.now().toString(36)}`;
     this.cycle = null;
-    this.all = this.targets();
-    if (e.button === 1 || e.button === 2 || this.space || this.tool === "hand") {
+    this.all = targets(this.g);
+    if (e.button !== 0 || this.panning) {
       if (this.pans) this.drag = { kind: "pan", start: p, group };
-      else if (this.staged) {
-        this.drag = { kind: "pan", start: p, group };
-        this.panFrom = { x: e.clientX, y: e.clientY };
-      }
       this.updateCursor();
       return;
     }
     const sel = this.find(this.selected);
-    if (sel && sel.kind === "ui" && (this.tool === "move" || this.tool === "rect")) {
+    if (sel && sel.kind === "ui" && (this.active === "move" || this.active === "rect")) {
       const corner = this.anchorAt(sel, p);
       if (corner) {
         this.begin({ kind: "anchor", target: sel, handle: corner, start: p, group });
         return;
       }
     }
-    if (sel && this.tool === "rect" && sel.kind === "ui") {
+    if (sel && this.active === "rect" && sel.kind === "ui") {
       const h = this.handleAt(sel.rect, p);
       if (h) {
         this.begin({ kind: "resize", target: sel, handle: h, start: p, group });
@@ -412,12 +362,13 @@ export class PhaserEditor {
     if (sel) {
       const part = this.gizmoHit(sel, p);
       if (part) {
-        const kind = this.tool === "rotate" ? "rotate" : this.tool === "scale" ? "scale" : "move";
+        const kind =
+          this.active === "rotate" ? "rotate" : this.active === "scale" ? "scale" : "move";
         this.begin({ kind, axis: part, gizmo: this.gizmo(sel), target: sel, start: p, group });
         return;
       }
     }
-    if (sel && (sel.kind === "world" || sel.kind === "code") && this.tool === "rect") {
+    if (sel && (sel.kind === "world" || sel.kind === "code") && this.active === "rect") {
       const h = this.handleAt(sel.rect, p);
       if (h) {
         // The pivot as the drag began: the box shares out the growth around it.
@@ -428,20 +379,20 @@ export class PhaserEditor {
     }
     // Everything under the pointer, front to back. A press on the selection keeps it (a drag
     // moves it); released in place, the next one behind is selected.
-    const stack = pickAll(this.all, p.x, p.y, this.editFile());
+    const stack = pickAll(this.all, p.x, p.y, editedFile(this.g));
     const at = sel ? stack.findIndex((t) => t.id === sel.id) : -1;
     const next = at >= 0 && stack.length > 1 ? stack[(at + 1) % stack.length] : undefined;
     this.cycle = next ? { x: e.clientX, y: e.clientY, next: next.id } : null;
-    if (sel && sel.kind !== "ui" && (this.tool === "rotate" || this.tool === "scale")) {
+    if (sel && sel.kind !== "ui" && (this.active === "rotate" || this.active === "scale")) {
       // Off the gizmo but on (or near) the object: a free rotate or uniform scale.
       if (this.near(sel.rect, p, 24)) {
-        this.begin({ kind: this.tool, gizmo: this.gizmo(sel), target: sel, start: p, group });
+        this.begin({ kind: this.active, gizmo: this.gizmo(sel), target: sel, start: p, group });
         return;
       }
     }
     const hit = at >= 0 ? sel : stack[0];
-    this.select(hit?.id ?? null);
-    if (hit && (this.tool === "move" || this.tool === "rect")) {
+    this.choose(hit?.id ?? null);
+    if (hit && (this.active === "move" || this.active === "rect")) {
       this.begin({ kind: "move", target: hit, start: p, group });
     }
   };
@@ -466,14 +417,12 @@ export class PhaserEditor {
       ...d,
       node: structuredClone(node),
       rect: { ...t.rect },
-      file: source.file,
       pointer: source.pointer,
+      edit: this.host.edit(source.file, d.group),
     };
-    this.g.page.hold(source.file, true);
   }
 
   private onMove = (e: PointerEvent): void => {
-    if (!this.enabled) return;
     const p = this.canvasPoint(e);
     const d = this.drag;
     // Held still, the press is still a click (it may go one deeper); past the slop it's a drag.
@@ -482,13 +431,11 @@ export class PhaserEditor {
       this.cycle = null;
     }
     if (!d) {
-      if (e.target === this.game.canvas) {
-        const sel = this.find(this.selected);
-        this.gizmoHover = sel ? (this.gizmoHit(sel, p) ?? null) : null;
-        const hit = pick(this.all.length ? this.all : this.targets(), p.x, p.y, this.editFile());
-        this.hover = this.gizmoHover ? null : (hit?.id ?? null);
-        this.pointer = p;
-      } else this.pointer = null;
+      const sel = this.find(this.selected);
+      this.gizmoHover = sel ? (this.gizmoHit(sel, p) ?? null) : null;
+      const hit = this.gizmoHover ? undefined : pick(this.all, p.x, p.y, editedFile(this.g));
+      this.hover = hit?.id ?? null;
+      this.pointer = p;
       this.updateCursor();
       return;
     }
@@ -501,12 +448,6 @@ export class PhaserEditor {
       const along = dx * dir.x + dy * dir.y;
       dx = dir.x * along;
       dy = dir.y * along;
-    }
-    if (d.kind === "pan" && this.staged) {
-      const from = this.panFrom ?? { x: e.clientX, y: e.clientY };
-      this.toStage({ pan: [e.clientX - from.x, e.clientY - from.y] });
-      this.panFrom = { x: e.clientX, y: e.clientY };
-      return;
     }
     if (d.kind === "pan") {
       const cam = this.stage()?.phaserScene.cameras.main;
@@ -587,10 +528,10 @@ export class PhaserEditor {
       this.readout = { text: `X ${fmt(nx)}  Y ${fmt(ny)}`, at: p };
       return;
     }
-    if (!t || t.kind === "code" || !d.node || !d.file || !d.pointer) return;
+    if (!t || t.kind === "code" || !d.node || !d.pointer) return;
     const ops =
       t.kind === "ui" ? this.uiOps(t, d, dx, dy, free) : this.worldOps(t, d, p, dx, dy, free);
-    if (ops) this.apply(d.file, ops, d.group);
+    if (ops) d.edit?.change(ops);
     if (this.readout) this.readout.at = p;
   };
 
@@ -606,32 +547,20 @@ export class PhaserEditor {
         changes.push({ prop: k, before: before[k], after: now[k] });
     }
     if (!t.site || changes.length === 0) return;
-    this.host.link.send({
-      type: "code-edit",
-      site: t.site,
-      id: t.id,
-      changes,
-      group,
-      label,
-    });
-    this.host.props?.(t.id);
+    this.host.code({ site: t.site, id: t.id, changes, group, label });
   }
 
-  private onUp = (e: PointerEvent): void => {
+  private onUp = (): void => {
     // A click (not a drag) on the selection goes one deeper.
     const next = this.cycle?.next;
     this.cycle = null;
-    this.endDrag(e);
-    if (next) {
-      this.select(next);
-      this.host.refresh();
-    }
+    this.endDrag();
+    if (next) this.choose(next);
   };
 
-  private endDrag(e: PointerEvent): void {
+  private endDrag(): void {
     const d = this.drag;
     if (!d) return;
-    e.preventDefault();
     this.drag = null;
     this.updateCursor();
     this.guides = {};
@@ -644,36 +573,12 @@ export class PhaserEditor {
             ? "Scale"
             : "Move";
       this.commitCode(d.target, d.code, d.group, label);
-      this.host.refresh();
-      return;
     }
-    this.flush();
-    if (d.file) this.g.page.hold(d.file, false);
-    this.host.refresh();
-  }
-
-  /** Where the last staged pan event was (iframe CSS px). */
-  private panFrom: Vec | null = null;
-
-  /** Tells Daichi's stage around the game to pan (iframe CSS px), zoom at a point or frame the selection. */
-  private toStage(view: {
-    pan?: [number, number];
-    zoom?: number;
-    at?: [number, number];
-    frame?: boolean;
-  }): void {
-    window.parent.postMessage({ type: "daichi-stage", ...view }, "*");
+    d.edit?.end();
   }
 
   private onWheel = (e: WheelEvent): void => {
-    if (this.enabled && this.staged) {
-      e.preventDefault();
-      if (e.ctrlKey || e.metaKey || !e.shiftKey)
-        this.toStage({ zoom: Math.exp(-e.deltaY * 0.0015), at: [e.clientX, e.clientY] });
-      else this.toStage({ pan: [-e.deltaX, -e.deltaY] });
-      return;
-    }
-    if (!this.enabled || !this.pans) return;
+    if (!this.pans) return;
     e.preventDefault();
     const cam = this.stage()?.phaserScene.cameras.main;
     if (!cam) return;
@@ -692,44 +597,10 @@ export class PhaserEditor {
   };
 
   private onKey = (e: KeyboardEvent): void => {
-    if (!this.enabled) return;
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === "z") {
-      e.preventDefault();
-      this.host.link.send({ type: "command", name: e.shiftKey ? "redo" : "undo" });
-      return;
-    }
-    if (mod && e.key.toLowerCase() === "y") {
-      e.preventDefault();
-      this.host.link.send({ type: "command", name: "redo" });
-      return;
-    }
-    if (mod) return;
     if (e.code === "Space") {
       this.space = true;
       this.updateCursor();
       return;
-    }
-    const tools: Record<string, Tool> = {
-      q: "hand",
-      w: "move",
-      e: "rotate",
-      r: "scale",
-      t: "rect",
-    };
-    const key = e.key.toLowerCase();
-    const tool = this.light && (key === "q" || key === "t") ? undefined : tools[key];
-    if (tool) {
-      this.tool = tool;
-      this.updateCursor();
-      this.host.link.send({ type: "tool", tool });
-      return;
-    }
-    if (e.key === "Escape") this.select(null);
-    if (e.key.toLowerCase() === "f" && this.selected) {
-      if (this.staged) this.toStage({ frame: true });
-      else this.focus(this.selected);
     }
     const arrows: Record<string, [number, number]> = {
       ArrowLeft: [-1, 0],
@@ -746,7 +617,7 @@ export class PhaserEditor {
 
   /** Moves the selection by design (UI) or world pixels, as one undo step per key burst. */
   private nudge(dx: number, dy: number): void {
-    this.all = this.targets();
+    this.all = targets(this.g);
     const t = this.find(this.selected);
     if (t?.kind === "code") {
       if (!t.site) return;
@@ -758,7 +629,6 @@ export class PhaserEditor {
       const before = codeTransform(t.object);
       o.setPosition(o.x + dx, o.y + dy);
       this.commitCode(t, before, `nudge-${t.id}`);
-      this.host.refresh();
       return;
     }
     if (!t?.source) return;
@@ -771,18 +641,13 @@ export class PhaserEditor {
       node,
       rect: t.rect,
       group: `nudge-${t.id}`,
-      file: t.source.file,
       pointer: t.source.pointer,
     };
     const ops =
       t.kind === "ui"
         ? this.uiOps(t, d, dx * t.layout.scale, dy * t.layout.scale, true)
         : this.worldOps(t, d, { x: 0, y: 0 }, dx * this.zoom(), dy * this.zoom(), true);
-    if (ops) {
-      this.apply(t.source.file, ops, d.group);
-      this.flush();
-      this.host.refresh();
-    }
+    if (ops) this.write(t.source.file, ops, d.group);
   }
 
   private zoom(): number {
@@ -791,36 +656,11 @@ export class PhaserEditor {
 
   // --- edits -----------------------------------------------------------------------------------
 
-  /** Applies ops locally now and queues them for Daichi (one message per file per frame). */
-  private apply(file: string, ops: PatchOp[], group: string): void {
-    this.g.page.patch(file, ops, { force: true });
-    let q = this.queued.get(file);
-    if (!q) {
-      q = new Map();
-      this.queued.set(file, q);
-    }
-    // Ops set whole values, so only the newest per path matters.
-    for (const op of ops) q.set(op.path, op);
-    this.queuedGroup.set(file, group);
-    if (!this.flushQueued) {
-      this.flushQueued = true;
-      requestAnimationFrame(() => this.flush());
-    }
-  }
-
-  private flush(): void {
-    this.flushQueued = false;
-    for (const [file, q] of this.queued) {
-      const group = this.queuedGroup.get(file);
-      this.host.link.send({
-        type: "patch",
-        file,
-        ops: [...q.values()],
-        ...(group ? { group } : {}),
-      });
-    }
-    this.queued.clear();
-    this.queuedGroup.clear();
+  /** One change that is done at once. */
+  private write(file: string, ops: PatchOp[], group?: string): void {
+    const edit = this.host.edit(file, group);
+    edit.change(ops);
+    edit.end();
   }
 
   private uiOps(t: UiTarget, d: Drag, dxc: number, dyc: number, free: boolean): PatchOp[] {
@@ -1161,7 +1001,8 @@ export class PhaserEditor {
   }
 
   /** Adds an actor instance where it was dropped (drag from Daichi's content browser). */
-  private dropActor(actor: string, x: number, y: number): void {
+  drop(actor: string, at: Point): void {
+    const { x, y } = this.canvasPixels(at);
     const { mode, scene, id } = this.g.page.mode;
     const name = actor.replace(/(^|[-_.])(\w)/g, (_, _s, c: string) => c.toUpperCase());
     if (mode === "layout" && id) {
@@ -1211,8 +1052,7 @@ export class PhaserEditor {
       ? [{ op: "add", path: `${parent}/children/-`, value: node }]
       : [{ op: "add", path: `${parent}/children`, value: [node] }];
     const index = Array.isArray(p.children) ? p.children.length : 0;
-    this.apply(file, ops, `drop-${Date.now().toString(36)}`);
-    this.flush();
+    this.write(file, ops);
     const pointer = `${parent}/children/${pointerSegment(index)}`;
     // Select the new node once it's built.
     requestAnimationFrame(() => {
@@ -1220,19 +1060,17 @@ export class PhaserEditor {
       const hit = this.all.find(
         (t) => t.kind !== "code" && t.source?.file === file && t.source.pointer === pointer,
       );
-      if (hit) this.select(hit.id);
-      this.host.refresh();
+      if (hit) this.choose(hit.id);
     });
   }
 
-  /** Centres the editor camera on a node (F). */
-  private focus(id: string): void {
-    if (this.codeOnly) return;
+  /** Centres the editor camera on it. */
+  focus(id: string): void {
     this.all = targets(this.g);
     const t = this.find(id);
     const cam = this.stage()?.phaserScene.cameras.main;
-    if (t?.kind !== "world" || !cam) return;
-    const b = worldBounds(t.holder);
+    if (!t || t.kind === "ui" || !cam) return;
+    const b = worldBounds(t.kind === "world" ? t.holder : t.object);
     if (!b) return;
     const fit = Math.min(cam.width / (b.w * 1.6 || 1), cam.height / (b.h * 1.6 || 1));
     cam.setZoom(Phaser.Math.Clamp(fit, 0.05, 8));
@@ -1246,7 +1084,7 @@ export class PhaserEditor {
    */
   private frameScene(): void {
     const shown = this.screenRect();
-    if (this.codeOnly || (this.mode !== "scene" && !shown)) return;
+    if (!this.pans || (this.mode !== "scene" && !shown)) return;
     const { scene, id: item } = this.g.page.mode;
     const id = `${this.mode}:${this.mode === "scene" ? scene : item}`;
     const size = `${this.game.scale.width}x${this.game.scale.height}`;
@@ -1338,17 +1176,15 @@ export class PhaserEditor {
   }
 
   private frame(): void {
-    if (!this.enabled) return;
     const gfx = this.ensureGraphics();
     if (!gfx) return;
-    for (const s of this.g.scenes) if (s.phaserScene.input) s.phaserScene.input.enabled = false;
     const cam = this.overlayScene?.cameras.main;
     const camKey = cam ? `${cam.scrollX},${cam.scrollY},${cam.zoom}` : "";
     if (camKey !== this.lastCam) {
       this.lastCam = camKey;
-      this.host.refresh();
+      this.host.look();
     }
-    this.all = this.targets();
+    this.all = targets(this.g);
     this.frameScene();
     gfx.clear();
     this.drawGrid();
@@ -1397,7 +1233,7 @@ export class PhaserEditor {
   private gizmo(t: Target): GizmoFrame {
     const shown = this.game.canvas.getBoundingClientRect().width || this.game.scale.width;
     const k = this.game.scale.width / shown;
-    const local = this.tool === "scale" || this.tool === "rotate" || this.axes === "local";
+    const local = this.active === "scale" || this.active === "rotate" || this.axes === "local";
     const a = t.kind === "ui" || !local ? 0 : this.rotationOf(t);
     return {
       o: this.pivotOf(t),
@@ -1410,7 +1246,7 @@ export class PhaserEditor {
 
   /** Which gizmo part is under `p` for the current tool, if any. */
   private gizmoHit(t: Target, p: Vec): Axis | undefined {
-    const tool = this.tool;
+    const tool = this.active;
     if (tool !== "move" && tool !== "rotate" && tool !== "scale") return undefined;
     if (t.kind === "ui" && tool !== "move") return undefined;
     if (t.kind === "code" && !t.site) return undefined;
@@ -1442,7 +1278,7 @@ export class PhaserEditor {
     const busy = !!d && d.target?.id === t.id;
     gfx.lineStyle(1.5, ACCENT, busy ? 0.5 : 0.9);
     gfx.strokeRect(r.x, r.y, r.w, r.h);
-    if (this.tool === "rect") {
+    if (this.active === "rect") {
       gfx.fillStyle(0xffffff, 1);
       gfx.lineStyle(1.5, ACCENT, 1);
       for (const [hx, hy] of HANDLES) {
@@ -1457,14 +1293,14 @@ export class PhaserEditor {
       gfx.strokeCircle(c.x, c.y, 4);
       return;
     }
-    if (this.tool === "hand") return;
+    if (this.active === "hand") return;
     if (t.kind === "code" && !t.site) return;
-    if (t.kind === "ui" && this.tool !== "move") return;
+    if (t.kind === "ui" && this.active !== "move") return;
     const g =
       busy && d?.gizmo ? { ...this.gizmo(t), ax: d.gizmo.ax, ay: d.gizmo.ay } : this.gizmo(t);
     const on = (a: Axis) => (busy ? d?.axis === a : this.gizmoHover === a);
-    if (this.tool === "rotate") this.drawRotate(gfx, g, on("z"), busy ? d : null);
-    else if (this.tool === "scale") this.drawScale(gfx, g, on);
+    if (this.active === "rotate") this.drawRotate(gfx, g, on("z"), busy ? d : null);
+    else if (this.active === "scale") this.drawScale(gfx, g, on);
     else this.drawMove(gfx, g, on);
   }
 
@@ -1654,8 +1490,8 @@ export class PhaserEditor {
       g.lineStyle(1.5 / cam.zoom, 0xffffff, 0.55);
       g.strokeRect(screen.x, screen.y, screen.w, screen.h);
     }
-    if (!this.grid.show) return;
-    let step = this.grid.size;
+    if (!this.gridOn) return;
+    let step = GRID;
     while (step * cam.zoom < 12) step *= 2;
     const view = viewOf(cam);
     const v = { ...view, right: view.x + view.w, bottom: view.y + view.h };
@@ -1671,14 +1507,3 @@ export class PhaserEditor {
     g.lineBetween(v.x, 0, v.right, 0);
   }
 }
-
-export function attachEditor(
-  g: DaichiGame,
-  host: EditorHost,
-  options: EditorOptions = {},
-): PhaserEditor {
-  return new PhaserEditor(g, host, options);
-}
-
-export type { Target };
-export { str };
