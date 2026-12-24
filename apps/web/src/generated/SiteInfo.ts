@@ -7,6 +7,7 @@ import type { SiteValue } from "./SiteValue";
  */
 export type SiteInfo = { site: EditSite, 
 /**
- * Only what a hand edit could be told about: set here, or by a call that can be added.
+ * Only what a hand edit could be told about: set here, or not yet and can be added. `light.*`
+ * stands for all of `light` that isn't named.
  */
 props: { [key in string]?: SiteValue }, };

@@ -37,21 +37,37 @@ stands there, which pictures, sounds and scenes the code names, and which words 
 | `loads` | give a `texture`, `sound` or `scene` its name. Daichi says "no code loads it" only for the kinds named here. A line that names nothing (`load.pack(_)`) loads pictures and sounds the code doesn't list |
 | `uses` | use one by its name, besides the lines in `make` and `set` |
 
-`"chains": true` when every call in `set` gives the object back: then Daichi writes `.setAngle(45)` behind the line that makes it, for a value it doesn't set yet.
-
 How a line is written:
 
 - **The name** is the end of the name in the code: `add.image` fits `this.add.image` and `scene.physics.add.image`. `image|sprite` is one of these, `*` any. A dot in front (`.setX`) means on an object.
 - **A name in the brackets** says what stands there. It is the name the object's value has in the Inspector (`x`, `scaleX`, `fillColor`). Some mean something to Daichi itself: `x`, `y` and `z`
   (the place), `text` (words the player sees), `texture`, `sound` and `scene`.
 - `_` is something else. `scaleY = scaleX`: left out, it is the same as `scaleX`. `{ x, key: texture }`: an object written out there, with these keys, also one in another.
-- `made` is an object made before: `add.existing(made)` is about the `new …` in that variable.
-- **Only what stands in the line itself.** A place made there, `new Camera(name, new Vector3(1, 2, 3))` or `box.position = new Vector3(1, 2, 3)`, can't be written with names inside it: leave a `_`, and say in the guide that games
-  which write `box.position.set(1, 2, 3)` or `box.position.x = 1` can be changed from Daichi.
-- An object that comes from a function of the engine (`Button.create(…)`, `MeshBuilder.CreateBox(name, { size })`) is made at that line: call `madeHere` in that function, and give it a line in `make`. `made` is only for a variable with `new …`.
-- The first line that fits counts, so write the special ones above the general ones. A line with `{ … }` doesn't fit a call with a plain value there, nor the other way round.
+- `made` is an object made before: `add.existing(made)` is about what that variable or field (`this.hero`) holds. `made.addComponent(_)`: the thing in front of the dot is meant.
+- An object that comes from a function of the engine (`Button.create(…)`, `MeshBuilder.CreateBox(name, { size })`) is made at that line: call `madeHere` in that function, and give it a line in `make`.
+- The first line that fits counts, so write the special ones above the general ones. A line with `{ … }` doesn't fit a call with a plain value there, nor the other way round. In `set`, each line that fits says what it knows.
 - `super(…)` in a class that extends the engine's `Scene`, also by way of the game's own classes, is `new Scene(…)`.
 
-Other engines read the same way. PixiJS: `new Sprite(texture)`, `Sprite.from(texture)`, `new Text({ text, style: { fontSize, fill: color } })`, `addChild(made)`; `.position.set(x, y = x)`, `.scale.set(scaleX, scaleY = scaleX)`,
-`.x = x`, `.text = text`; `Assets.load(texture)`. Three.js: `new Mesh(_, _)`, `add(made)`; `.position.set(x, y, z)`, `.position.x = x`, `.scale.setScalar(scaleX, scaleY = scaleX, scaleZ = scaleX)`; `TextureLoader.load(texture)`.
-Neither chains, so a value the code doesn't set yet stays as it is.
+What may stand where a value does:
+
+| In a line | In the code |
+|---|---|
+| `.position = new Vector3(x, y, z)`, `new PointLight(_, new Vector3(x, y, z))` | a place made right there |
+| `.color = Color3.FromHexString(color)`, `.position = [x, y, z]` | a call, a list |
+| `.color = new Color3(color.r, color.g, color.b)` | a colour in three parts from 0 to 1. In the Inspector it is `color`, one value like `#ff8800` |
+| `.position = Vector3.Zero()` | nothing is set by it: a value can still be added behind it |
+| `.scale = scaleX\|scaleY` | one value that is both |
+| `.addComponent("element", { text })` | only where that very word stands |
+| `.addComponent(*, { *: *.* })`, `.*.* = *.*` | `*` is any word or key. The `*` in the name of a value are the words found, in order: `light.intensity` for `addComponent("light", { intensity: 2 })` |
+| `.material = made`, `{ material: made }` | an object of its own that belongs to the thing. What the code sets on it is the thing's: `.material.alpha = alpha` fits `paint.alpha = 0.5` |
+
+What Daichi adds, for a value the code doesn't set yet. It stays on a line that is there, and only where a line above has it as a plain value (`.position.x = x`, not `new Vector3(…)`: the file may not know that name):
+
+- `"chains": true` says that every call in `set` gives the object back: then `.setAngle(45)` is written behind the call that makes it. `"chains": ["rect", "fill"]`: only these do, so Daichi reads on behind them and writes none.
+- A key goes into the `{ … }` the call has: `{ type: "point", range: 20 }`.
+- Else it is a statement behind the last one about it: `box.position.y = 1; box.position.x = 5;`. A call with several values has the number the engine starts with for each, `.setLocalScale(scaleX = 1, scaleY = 1, scaleZ = 1)`: Daichi writes what the game shows for the others.
+
+What Daichi can change there is a plain number (`-Math.PI / 4` too), a word, a colour, or a `const` that is one. `box.position = spawn`, a material that came as a parameter, two things in one `addChild(a, b)`: that stays text.
+
+Other engines read the same way. PixiJS: `new Sprite(texture)`, `Sprite.from(texture)`, `new Text({ text, style: { fontSize, fill: color } })`, `addChild(made)`; `.position.set(x, y = x)`, `.x = x`, `.scale = scaleX|scaleY`; `Assets.load(texture)`.
+Three.js: `new Mesh(_, _)`, `add(made)`; `.position.set(x, y, z)`, `.position.x = x`; `TextureLoader.load(texture)`. PlayCanvas: `new Entity(_)`, `addChild(made)`; `.setLocalPosition(x = 0, y = 0, z = 0)`, `.addComponent(*, { *: *.* })`.
