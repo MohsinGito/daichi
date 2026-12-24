@@ -49,7 +49,9 @@ Play says when the first moment can be played. Settings › Project › **Engine
 ## The game Daichi runs
 
 Play runs every program in `.daichi/project.json` `run` together: the game's dev server and anything else it
-needs (a local backend, an auth server), each `{ "cmd": "…", "port": 8791 }` with its own name. Put every
+needs (a local backend, an auth server), each `{ "cmd": "…", "port": 8791 }` with its own name. The game's own page is `client`;
+on Vite that is `{ "vite": ".", "port": 5173 }` with the folder it is in, because Daichi starts Vite itself to look into the game: a `cmd` that
+starts Vite shows the game and nothing in it. Put every
 program the game needs there, so Daichi starts, stops and restarts them as one; a program the game starts on
 its own is out of Daichi's sight and goes stale. Daichi sets `PORT` for each one.
 

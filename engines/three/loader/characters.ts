@@ -17,20 +17,10 @@
  * Beats in a move fire on the character: `"daichi:signal"` for gameplay (`{ signal, character,
  * move }`) and `"daichi:beat"` for every beat. Needs only Three.js.
  */
+import { rigFiles } from "@daichi/runtime/rig/gameFiles";
 import { GameCharacters } from "./gameCharacters";
 
+export { RIG_BEAT, RIG_SIGNAL } from "@daichi/runtime/rig/character";
 export type { RigObject } from "./rig";
 
-export const characters = new GameCharacters(
-  import.meta.glob(
-    [
-      "/**/*.rig.json",
-      "!**/node_modules/**",
-      "!**/dist/**",
-      "!**/public/**",
-      "!**/docs/**",
-      "!**/.daichi/**",
-    ],
-    { import: "default" },
-  ),
-);
+export const characters = new GameCharacters(rigFiles);

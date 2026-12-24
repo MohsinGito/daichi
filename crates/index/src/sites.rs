@@ -259,6 +259,15 @@ fn behind<'t>(top: Node<'t>, src: &str) -> Option<(Vec<String>, Node<'t>)> {
     Some((vec![name.to_owned()], call))
 }
 
+/// The call that gives back the object it is handed here: `world.addChild(…)`.
+fn passed<'t>(top: Node<'t>, rules: &CodeRules, src: &str) -> Option<Node<'t>> {
+    let given = top.parent().filter(|p| p.kind() == "arguments")?;
+    let call = given.parent()?;
+    let name = (call.child_by_field_name("function")?).child_by_field_name("property")?;
+    let named = rules.passes.iter().any(|pass| pass == text_of(name, src));
+    (named && given.named_child(0) == Some(top)).then_some(call)
+}
+
 /// Finds the variable or field the object lands in (`const dino = …`, `this.dino = …`), and what
 /// the code does with it from there on.
 fn follow<'t, 'r>(
@@ -268,6 +277,10 @@ fn follow<'t, 'r>(
     src: &'r str,
     seen: Option<Node<'t>>,
 ) {
+    let mut top = top;
+    while let Some(call) = passed(top, rules, src) {
+        top = out_of(call);
+    }
     let Some(parent) = top.parent() else { return };
     let (var, statement) = match parent.kind() {
         "variable_declarator" => {
@@ -1068,6 +1081,15 @@ enum Adder<'t, 'r> {
     },
 }
 
+/// The line's arguments, and which of them is this property.
+fn argument<'r>(line: &'r Line, prop: &str) -> Option<(&'r Line, &'r [Arg], usize)> {
+    let Gives::Args(given) = &line.gives else {
+        return None;
+    };
+    let is = |arg: &Arg| matches!(&arg.what, What::Value(name) if name == prop);
+    Some((line, given, given.iter().position(is)?))
+}
+
 /// What the `*` of a line stand for when it says this property there, plainly: `x`, or
 /// `[color.r, color.g, color.b]`.
 fn sets(what: &What, words: &[String], prop: &str) -> Option<Vec<String>> {
@@ -1140,17 +1162,10 @@ impl<'t, 'r> Site<'t, 'r> {
         after: Option<usize>,
         src: &str,
     ) -> Option<Adder<'t, 'r>> {
-        let call = |line: &'r Line| {
-            let Gives::Args(given) = &line.gives else {
-                return None;
-            };
-            let is = |arg: &Arg| matches!(&arg.what, What::Value(name) if name == prop);
-            let arg = given.iter().position(is)?;
-            Some((line, given.as_slice(), arg))
-        };
+        let mut rooms = Vec::new();
         if after.is_none() {
             if rules.adds_calls()
-                && let Some((line, given, arg)) = rules.set.iter().find_map(call)
+                && let Some((line, given, arg)) = rules.set.iter().find_map(|l| argument(l, prop))
             {
                 return Some(Adder::Call {
                     line,
@@ -1159,7 +1174,7 @@ impl<'t, 'r> Site<'t, 'r> {
                     after: None,
                 });
             }
-            let mut rooms = self.rooms(rules, src);
+            rooms = self.rooms(rules, src);
             let is_colour = |what: &What| matches!(what, What::List(_));
             rooms.sort_by_key(|room| is_colour(room.what) != colour);
             let part = format!("{prop}.r");
@@ -1169,20 +1184,32 @@ impl<'t, 'r> Site<'t, 'r> {
             });
             // Where a colour is made (`new Color(…)`), `#ff8800` isn't one.
             rooms.retain(|room| is_colour(room.what) || !(colour && made));
-            let key = rooms.into_iter().find_map(|room| {
-                let word = sets(room.what, &room.words, prop)?.pop();
-                Some(Adder::Key {
-                    at: room.at,
-                    key: word
-                        .filter(|_| room.key == "*")
-                        .unwrap_or(room.key.to_owned()),
-                    colour: is_colour(room.what),
-                })
-            });
-            if key.is_some() {
-                return key;
-            }
         }
+        let key = |room: &Room<'t, 'r>| {
+            let word = sets(room.what, &room.words, prop)?.pop();
+            Some(Adder::Key {
+                at: room.at,
+                key: word
+                    .filter(|_| room.key == "*")
+                    .unwrap_or(room.key.to_owned()),
+                colour: matches!(room.what, What::List(_)),
+            })
+        };
+        // Options the call doesn't have yet come last: not every class of a game takes them.
+        let (there, new): (Vec<_>, Vec<_>) =
+            (rooms.into_iter()).partition(|room| matches!(room.at, Options::Object(_)));
+        (there.iter().find_map(key))
+            .or_else(|| self.statement(rules, prop, after))
+            .or_else(|| new.iter().find_map(key))
+    }
+
+    /// How a property is set in a statement on the variable, behind the last one about it.
+    fn statement(
+        &self,
+        rules: &'r CodeRules,
+        prop: &str,
+        after: Option<usize>,
+    ) -> Option<Adder<'t, 'r>> {
         self.var.as_ref()?;
         let own = |line: &&Line| line.on && !line.written().contains('*');
         let assigned =
@@ -1193,7 +1220,12 @@ impl<'t, 'r> Site<'t, 'r> {
             let after = self.last_about(&line.name[0], after)?;
             return Some(Adder::Assign { line, after });
         }
-        let (line, given, arg) = rules.set.iter().filter(own).filter_map(call).find(
+        let (line, given, arg) = (rules
+            .set
+            .iter()
+            .filter(own)
+            .filter_map(|l| argument(l, prop)))
+        .find(
             // The others need a number to start with.
             |(_, given, arg)| {
                 (given.iter().enumerate()).all(|(i, a)| i == *arg || a.starts_as().is_some())
@@ -1519,13 +1551,22 @@ fn missing_call(line: u32) -> String {
 pub enum Rewrite {
     /// A literal holding this value.
     Number(Value),
-    /// A config knob: `content.config("<id>").<path>`, importing `content` from the game's own
-    /// content loader (`loader`, the import path, doc 30) when the file doesn't yet.
+    /// A config knob: the number at `path` in the tuning file `id`.
     Config {
         id: String,
         path: Vec<String>,
-        loader: String,
+        from: Numbers,
     },
+}
+
+/// Where the game's code has a tuning file's numbers from; each holds the path it imports.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Numbers {
+    /// The game's own content loader (doc 30): `content.config("level").hero.x`.
+    Content(String),
+    /// The file itself, `import { values as levelTuning } from "./level.tuning.json"`:
+    /// `levelTuning.hero.x`.
+    File(String),
 }
 
 /// What a rewrite did.
@@ -1546,9 +1587,10 @@ fn is_ident(s: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
 }
 
-/// `content.config("level").dino.x` (non-identifier keys as `["…"]`).
-fn config_expr(id: &str, path: &[String]) -> String {
-    let mut out = format!("content.config({})", format_string(id, "\""));
+/// `content.config("level").dino.x` for `values` that is `content.config("level")`
+/// (non-identifier keys as `["…"]`).
+fn config_expr(values: &str, path: &[String]) -> String {
+    let mut out = values.to_owned();
     for seg in path {
         if is_ident(seg) {
             out.push('.');
@@ -1588,9 +1630,12 @@ pub fn rewrite(
         }
     };
     let was = text_of(place.node, src).to_owned();
-    let wrote = match to {
-        Rewrite::Number(v) => format_value(v, "")?,
-        Rewrite::Config { id, path, .. } => config_expr(id, path),
+    let (wrote, import) = match to {
+        Rewrite::Number(v) => (format_value(v, "")?, None),
+        Rewrite::Config { id, path, from } => {
+            let (values, import) = numbers(tree.root_node(), src, id, from);
+            (config_expr(&values, path), import)
+        }
     };
     let mut text = src.to_owned();
     let new = match place.node.kind() {
@@ -1598,8 +1643,9 @@ pub fn rewrite(
         _ => wrote.clone(),
     };
     text.replace_range(place.node.byte_range(), &new);
-    if let Rewrite::Config { loader, .. } = to {
-        text = with_content_import(&text, loader);
+    if let Some((at, line)) = import {
+        // Above the value: every import is.
+        text.insert_str(at, &line);
     }
     let had_errors = tree.root_node().has_error();
     let reparsed = parse(lang, &text).ok_or("the edited file doesn't parse")?;
@@ -1609,46 +1655,107 @@ pub fn rewrite(
     Ok(Rewritten { text, was, wrote })
 }
 
-/// `text` importing `content` from the game's loader, unless something already brings in a
-/// `content`. The import goes after the file's last import.
-fn with_content_import(text: &str, from: &str) -> String {
-    // Whole import statements, as (start, end) byte offsets (they may span lines).
-    let mut imports = Vec::new();
-    let mut open: Option<usize> = None;
-    let mut at = 0;
-    for line in text.split_inclusive('\n') {
-        let trimmed = line.trim();
-        if open.is_none() && trimmed.starts_with("import ") {
-            open = Some(at);
-        }
-        if let Some(start) = open
-            && (trimmed.contains(" from ") || trimmed.contains("from\"") || trimmed.ends_with(';'))
-            && !trimmed.ends_with('{')
-            && !trimmed.ends_with(',')
-        {
-            imports.push((start, at + line.len()));
-            open = None;
-        }
-        at += line.len();
-    }
-    let brings_content = imports.iter().any(|&(a, b)| {
-        let stmt = &text[a..b];
-        stmt.split_once('{')
-            .and_then(|(_, rest)| rest.split_once('}'))
-            .is_some_and(|(names, _)| {
-                names
-                    .split(',')
-                    .any(|n| n.trim().trim_start_matches("type ").trim() == "content")
-            })
+/// How the code of a file names the numbers of a tuning file, and the import it needs for that,
+/// with the place it goes, when the file doesn't have it yet.
+fn numbers(
+    root: Node<'_>,
+    src: &str,
+    id: &str,
+    from: &Numbers,
+) -> (String, Option<(usize, String)>) {
+    let mut cursor = root.walk();
+    let imports: Vec<_> = root
+        .children(&mut cursor)
+        .filter(|n| n.kind() == "import_statement")
+        .collect();
+    // Behind the last import, on a line of its own.
+    let at = imports.last().map_or(0, |last| {
+        let end = last.end_byte();
+        src[end..].find('\n').map_or(src.len(), |i| end + i + 1)
     });
-    if brings_content {
-        return text.to_owned();
+    let line = |names: &str, path: &str| {
+        let start = if at > 0 && !src[..at].ends_with('\n') {
+            "\n"
+        } else {
+            ""
+        };
+        let from = format_string(path, "\"");
+        Some((at, format!("{start}import {{ {names} }} from {from};\n")))
+    };
+    match from {
+        Numbers::Content(path) => {
+            let has = |n: &Node<'_>| imported(*n, "content", src) == Some("content");
+            let import = (!imports.iter().any(has))
+                .then(|| line("content", path))
+                .flatten();
+            let id = format_string(id, "\"");
+            (format!("content.config({id})"), import)
+        }
+        Numbers::File(path) => {
+            let is_file = |n: &&Node<'_>| {
+                let source = n.child_by_field_name("source");
+                source.and_then(|s| unquote(text_of(s, src))).as_ref() == Some(path)
+            };
+            let mut there = imports.iter().filter(is_file);
+            if let Some(name) = there.find_map(|n| imported(*n, "values", src)) {
+                return (name.to_owned(), None);
+            }
+            let name = free_name(root, src, &format!("{}Tuning", camel(id)));
+            let import = line(&format!("values as {name}"), path);
+            (name, import)
+        }
     }
-    let line = format!("import {{ content }} from {};\n", format_string(from, "\""));
-    let last = imports.last().map_or(0, |&(_, end)| end);
-    let mut out = text.to_owned();
-    out.insert_str(last, &line);
+}
+
+/// What an import statement calls `name` in this file (`hero` for `{ values as hero }`), when it
+/// brings that in.
+fn imported<'s>(statement: Node<'_>, name: &str, src: &'s str) -> Option<&'s str> {
+    let mut found = None;
+    each(statement, &mut |n| {
+        if n.kind() != "import_specifier" {
+            return;
+        }
+        let field = |field| n.child_by_field_name(field).map(|n| text_of(n, src));
+        if field("name") == Some(name) {
+            found = found.or(field("alias").or(field("name")));
+        }
+    });
+    found
+}
+
+/// `heroSpeed` for the config id `hero-speed`.
+fn camel(id: &str) -> String {
+    let mut out = String::new();
+    for word in id.split(['-', '_']).filter(|w| !w.is_empty()) {
+        let mut chars = word.chars();
+        match chars.next() {
+            Some(first) if !out.is_empty() => out.push(first.to_ascii_uppercase()),
+            // A name can't start with a digit.
+            Some(first) if first.is_ascii_digit() => out.extend(['_', first]),
+            Some(first) => out.push(first),
+            None => {}
+        }
+        out.push_str(chars.as_str());
+    }
     out
+}
+
+/// `name`, or with a number behind it when the file has one like it.
+fn free_name(root: Node<'_>, src: &str, name: &str) -> String {
+    let mut taken = BTreeSet::new();
+    each(root, &mut |n| {
+        if n.kind().ends_with("identifier") {
+            taken.insert(text_of(n, src));
+        }
+    });
+    // One more than there are names taken: one of them is free.
+    (1..=taken.len() + 1)
+        .map(|i| match i {
+            1 => name.to_owned(),
+            i => format!("{name}{i}"),
+        })
+        .find(|name| !taken.contains(name.as_str()))
+        .unwrap_or_default()
 }
 
 #[cfg(test)]

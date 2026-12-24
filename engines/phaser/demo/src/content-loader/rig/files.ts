@@ -8,6 +8,23 @@
 import { asShippedRig } from "./live";
 import type { ShippedRig } from "./shipped";
 
+const pictures = new WeakMap<ShippedRig, HTMLImageElement>();
+
+/** The picture a loaded character is cut from, ready to draw. */
+export function pictureOf(file: ShippedRig): HTMLImageElement {
+  const picture = pictures.get(file);
+  if (picture) return picture;
+  throw new Error("this character's picture isn't loaded: it comes with `characters.load`");
+}
+
+async function loadPicture(file: ShippedRig): Promise<void> {
+  if (pictures.has(file)) return;
+  const picture = new Image();
+  picture.src = file.atlas.image;
+  await picture.decode();
+  pictures.set(file, picture);
+}
+
 /** The character id a rig file's path names (`/src/characters/wren.rig.json` → `wren`). */
 export function rigFileId(path: string): string | undefined {
   return /([^/]+)\.rig\.json$/.exec(path)?.[1];
@@ -52,10 +69,11 @@ export class RigFiles {
     if (!load)
       return Promise.reject(new Error(`no character "${id}" (no ${id}.rig.json in the game)`));
     const done = load()
-      .then((raw) => {
+      .then(async (raw) => {
         const file = asShippedRig(raw);
         if (!file)
           throw new Error(`${id}.rig.json isn't a rig Daichi made (bake it again in Daichi)`);
+        await loadPicture(file);
         this.loaded.set(id, file);
       })
       .finally(() => this.loading.delete(id));

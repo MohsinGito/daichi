@@ -7,10 +7,10 @@ description: Load when adding or changing sounds, music or the mix. Also holds t
 
 A few sounds are fine the plain way, played by the engine itself (below). For several clips for one event, ducking, or
 music that fades over, the sounds go in two files the user can tune, and the game plays them by event.
-<!-- loader -->
-`daichi content add sound` copies the small player that does it into the game's content loader.
+<!-- parts -->
+`daichi content add sound` copies the small player that does it into the game (`src/content-loader/`).
 <!-- end -->
-<!-- no loader -->
+<!-- no parts -->
 Daichi has no player to copy in for this game's engine: write the files the same way and read them in one small module of
 the game's own.
 <!-- end -->
@@ -32,7 +32,7 @@ In a folder named `audio` anywhere in the game's source:
 
 ## Code
 
-<!-- no loader -->
+<!-- no parts -->
 With these names, so Daichi sees in JavaScript and TypeScript code which event is played where:
 <!-- end -->
 

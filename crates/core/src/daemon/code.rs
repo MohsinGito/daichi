@@ -467,6 +467,7 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
             }
             let place =
                 daichi_engine::content_files::place(&handle.project(), ContentKind::Config, id);
+            let from = numbers_from(&handle.project(), &rel, &place)?;
             let file = content::name_of(&place);
             let current = handle.edits.current(&root, &file).unwrap_or(Value::Null);
             config = Some((
@@ -476,7 +477,7 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
             sites::Rewrite::Config {
                 id: id.clone(),
                 path: segs,
-                loader: loader_import(&handle.project(), &rel)?,
+                from,
             }
         }
         (None, None) => sites::Rewrite::Number(params.value.clone()),
@@ -518,25 +519,33 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
     })
 }
 
-/// The import path from `code` (project-relative) to the game's content loader (doc 30), copying
-/// the loader in when the game has none yet.
-fn loader_import(project: &daichi_project::Project, code: &str) -> RpcResult<String> {
-    let dir = if let Some(dir) = daichi_engine::loader::find(project) {
+/// Where the code file `code` gets the numbers of the tuning file `file` from, both from the
+/// project's root: the game's content loader (doc 30), copied in when the game has none yet. An
+/// engine without one has the file itself, which Vite brings in.
+fn numbers_from(
+    project: &daichi_project::Project,
+    code: &str,
+    file: &str,
+) -> RpcResult<sites::Numbers> {
+    use daichi_engine::loader;
+    if !loader::is_for(project.engine()) {
+        return Ok(sites::Numbers::File(relative_import(code, file)));
+    }
+    let dir = if let Some(dir) = loader::find(project) {
         dir
     } else {
-        daichi_engine::loader::add(project, &[], None).map_err(|e| invalid(e.to_string()))?;
-        daichi_engine::loader::find(project)
-            .ok_or_else(|| invalid("the content loader couldn't be added"))?
+        loader::add(project, &[], None).map_err(|e| invalid(e.to_string()))?;
+        loader::find(project).ok_or_else(|| invalid("the content loader couldn't be added"))?
     };
     let loader = project.relative(&dir).unwrap_or_default();
-    Ok(relative_import(code, &loader))
+    Ok(sites::Numbers::Content(relative_import(code, &loader)))
 }
 
 /// `../content-loader` for `src/scenes/Level.ts` → `src/content-loader`.
-fn relative_import(from_file: &str, to_dir: &str) -> String {
+fn relative_import(from_file: &str, to: &str) -> String {
     let from: Vec<&str> = from_file.split('/').collect();
     let from = &from[..from.len().saturating_sub(1)];
-    let to: Vec<&str> = to_dir.split('/').filter(|p| !p.is_empty()).collect();
+    let to: Vec<&str> = to.split('/').filter(|p| !p.is_empty()).collect();
     let shared = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
     let mut parts: Vec<String> = vec!["..".to_owned(); from.len() - shared];
     parts.extend(to[shared..].iter().map(|p| (*p).to_owned()));

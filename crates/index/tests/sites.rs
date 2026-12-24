@@ -2,7 +2,7 @@
 //! changes only the literal and can be undone to the exact text.
 
 use daichi_index::Lang;
-use daichi_index::sites::{self, Change};
+use daichi_index::sites::{self, Change, Numbers};
 use daichi_project::EnginePack;
 use daichi_project::code_rules::CodeRules;
 use serde_json::{Value, json};
@@ -165,10 +165,50 @@ fn a_worked_out_value_becomes_a_number_or_a_config() {
         line(&sites::Rewrite::Config {
             id: "level".into(),
             path: vec!["hero".into(), "x".into()],
-            loader: "./content-loader".into(),
+            from: Numbers::Content("./content-loader".into()),
         }),
         r#"this.add.image(content.config("level").hero.x, 2, "a");"#
     );
+}
+
+/// In a game without a content loader the code imports the tuning file itself, once.
+#[test]
+fn a_config_without_a_content_loader_is_the_files_own_numbers() {
+    let config = |src: &str, path: &str, prop: &str| {
+        let site = sites::scan(&rules(), Lang::TypeScript, src).remove(0);
+        let to = sites::Rewrite::Config {
+            id: "level-one".into(),
+            path: vec!["hero".into(), path.into()],
+            from: Numbers::File("../tuning/level-one.tuning.json".into()),
+        };
+        let (line, col) = (site.line, site.col);
+        sites::rewrite(&rules(), Lang::TypeScript, src, line, col, prop, &to)
+            .unwrap()
+            .text
+    };
+    let src = "import {\n  a,\n} from \"./a\";\n\nadd.image(1, 2, \"a\");\n";
+    let first = config(src, "x", "x");
+    let import = "import { values as levelOneTuning } from \"../tuning/level-one.tuning.json\";\n";
+    assert_eq!(
+        first,
+        format!(
+            "import {{\n  a,\n}} from \"./a\";\n{import}\nadd.image(levelOneTuning.hero.x, 2, \"a\");\n"
+        )
+    );
+    // A second value uses the import that is there, whatever the game calls it.
+    let named = first.replace("levelOneTuning", "numbers");
+    assert_eq!(
+        config(&named, "y", "y"),
+        named.replace("hero.x, 2", "hero.x, numbers.hero.y")
+    );
+    // A name the file has already isn't taken again.
+    let taken = config(
+        "const levelOneTuning = 1;\nadd.image(1, 2, \"a\");\n",
+        "x",
+        "x",
+    );
+    assert!(taken.starts_with("import { values as levelOneTuning2 } from"));
+    assert!(taken.ends_with("add.image(levelOneTuning2.hero.x, 2, \"a\");\n"));
 }
 
 /// The same lines say how other engines' code is written (`engines/README.md`).

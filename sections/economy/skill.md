@@ -9,11 +9,10 @@ description: Load when changing what players earn or spend, prices, rewards, XP 
 
 A game's prices, rewards and curves are data files in its own source, and its code asks for each number by id. So
 the Economy and Progression tabs can show and tune them.
-<!-- loader -->
-`daichi content add economy` copies the small part that reads them into the game's content loader (the `daichi-content`
-skill).
+<!-- parts -->
+`daichi content add economy` copies the small part that reads them into the game (`src/content-loader/`).
 <!-- end -->
-<!-- no loader -->
+<!-- no parts -->
 Daichi has no part to copy in for this game's engine: write the files the same way (below) and read them in one small module
 of the game's own. Named `economy`, with the calls you need of these, Daichi sees in JavaScript and TypeScript code
 where each number is used.

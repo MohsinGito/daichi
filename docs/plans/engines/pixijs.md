@@ -4,6 +4,8 @@
 A working prototype of the hard parts was run against small PixiJS games and PixiJS's own game template; the code that
 worked is in this file.
 
+> **Built since, in another way**: [phase 10 of the plan](refactor.md#phase-10-pixijs) says how, and what works.
+>
 > **Read [pattern.md](pattern.md) first; it wins.** What this plan found out about the engine stands. How it joins Daichi (its own clock and
 > client files, `Engine::…` in Rust, `can` in `hello`) is replaced by an engine pack and the kit: pattern, section 9.
 

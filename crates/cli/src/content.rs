@@ -74,19 +74,29 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
                 print_json(&report)?;
             } else {
                 print(&report, "added");
-                println!(
-                    "the game imports it: import {{ content }} from \"<path to>/{}\"",
-                    report.dir
-                );
-                for part in &parts {
+                let content = loader::is_for(project.engine());
+                if content {
                     println!(
-                        "and the part: import {{ {part} }} from \"<path to>/{}/{part}\"",
+                        "the game imports it: import {{ content }} from \"<path to>/{}\"",
                         report.dir
                     );
                 }
-                println!(
-                    "the `daichi-content` skill says what the files are and how code uses them"
-                );
+                let says = if content {
+                    "and the part"
+                } else {
+                    "the game imports it"
+                };
+                for part in &parts {
+                    println!(
+                        "{says}: import {{ {part} }} from \"<path to>/{}/{part}\"",
+                        report.dir
+                    );
+                }
+                if content {
+                    println!(
+                        "the `daichi-content` skill says what the files are and how code uses them"
+                    );
+                }
             }
             Ok(true)
         }

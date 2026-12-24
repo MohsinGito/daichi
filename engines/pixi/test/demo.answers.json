@@ -1,0 +1,1402 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "# Pangolin (/src/tuning/pangolin.tuning.json) · presets: Sleepwalk, Late for bed",
+      "pangolin.run.speed = 430 (250–800 px/s) ★ · How fast he sets off.  → first-steps",
+      "pangolin.run.hurry = 690 (250–1100 px/s) ★ · How fast he is on the last stretch. It climbs all the way there.  → nearly-home",
+      "pangolin.jump.height = 285 (180–460 px) ★ · How high a long press takes him.  → first-steps",
+      "pangolin.jump.time = 0.86 (0.5–1.6 s) · How long the whole jump lasts.  → first-steps",
+      "pangolin.stomp.reach = 260 (80–600 px) ★ · How far ahead of him a stomp turns beetles over.  → up-close.stomp",
+      "pangolin.stomp.caps = 5 (0–20 caps) · How many glowcaps a stomped beetle counts for.  → up-close.stomp",
+      "pangolin.hearts = 3 (1–6) ★ · How many bumps he can take before he sits down.  → first-steps",
+      "pangolin.shakenOff = 1.3 (0–4 s) · How long nothing can hurt him after a bump.  → up-close.bump"
+    ],
+    "scenario list": [
+      "first-steps  First steps  link ok · play not checked",
+      "nearly-home  Nearly home  link ok · play not checked",
+      "on-the-way  On the way  link ok · play not checked",
+      "result  Home at last  link ok · play not checked",
+      "result.tired  He sits down  link ok · play not checked",
+      "title  Title screen  link ok · play not checked",
+      "up-close  Up close  link ok · play not checked",
+      "up-close.bump  He bumps into a beetle  link ok · play not checked",
+      "up-close.cap  He takes a glowcap  link ok · play not checked",
+      "up-close.stomp  A stomp turns a beetle over  link ok · play not checked"
+    ],
+    "action list": [
+      "add-heart  \"Add a heart\"  needs the game  (.daichi/actions/run/add-heart.action.ts)",
+      "go-to  \"Go to a place on the way\"  needs the game  (.daichi/actions/run/go-to.action.ts)",
+      "  inputs: way",
+      "make-sounds  \"Make the sounds\"  any time  (.daichi/actions/tools/make-sounds.action.ts)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "warn Refs     57 warnings",
+      "     warn  .daichi/characters/pangolin/body.json bnt: bnt can't reach its pin (16 px short)",
+      "     warn  .daichi/characters/pangolin/body.json bft: bft can't reach its pin (15 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fnt: fnt can't reach its pin (20 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fft: fft can't reach its pin (23 px short)",
+      "     warn  .daichi/characters/pangolin/body.json leg_bf: leg_bf folds in \"squash\" (5% of the mesh turns over): move root or soften its weights",
+      "     warn  .daichi/characters/pangolin/body.json bft: bft can't reach its pin (7 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fnt: fnt can't reach its pin (21 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fft: fft can't reach its pin (42 px short)",
+      "     warn  .daichi/characters/pangolin/body.json leg_bf: leg_bf folds in \"tilt\" (5% of the mesh turns over): move root or soften its weights",
+      "     warn  .daichi/characters/pangolin/body.json bnt: bnt can't reach its pin (55 px short)",
+      "     warn  .daichi/characters/pangolin/body.json bft: bft can't reach its pin (57 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fnt: fnt can't reach its pin (55 px short)",
+      "     warn  .daichi/characters/pangolin/body.json fft: fft can't reach its pin (55 px short)",
+      "     warn  .daichi/characters/pangolin/body.json leg_bf: leg_bf folds in \"hop\" (5% of the mesh turns over): move root or soften its weights",
+      "     warn  move:pangolin/attack bnt: pose at 12: bnt can't reach its pin (17 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 12: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 12: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 13: bnt can't reach its pin (13 px short)",
+      "     warn  move:pangolin/attack bft: pose at 13: bft can't reach its pin (5 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 13: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 13: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 14: bnt can't reach its pin (13 px short)",
+      "     warn  move:pangolin/attack bft: pose at 14: bft can't reach its pin (7 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 14: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 14: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 15: bnt can't reach its pin (12 px short)",
+      "     warn  move:pangolin/attack bft: pose at 15: bft can't reach its pin (2 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 15: fnt can't reach its pin (16 px short)",
+      "     warn  move:pangolin/attack fft: pose at 15: fft can't reach its pin (22 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 16: bnt can't reach its pin (11 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 16: fnt can't reach its pin (9 px short)",
+      "     warn  move:pangolin/attack fft: pose at 16: fft can't reach its pin (13 px short)",
+      "     warn  move:pangolin/attack bnt: pose at 17: bnt can't reach its pin (6 px short)",
+      "     warn  move:pangolin/attack bft: pose at 17: bft can't reach its pin (3 px short)",
+      "     warn  move:pangolin/attack bft: pose at 18: bft can't reach its pin (5 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 18: fnt can't reach its pin (8 px short)",
+      "     warn  move:pangolin/attack fft: pose at 18: fft can't reach its pin (11 px short)",
+      "     warn  move:pangolin/attack bft: pose at 19: bft can't reach its pin (4 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 19: fnt can't reach its pin (10 px short)",
+      "     warn  move:pangolin/attack fft: pose at 19: fft can't reach its pin (18 px short)",
+      "     warn  move:pangolin/attack bft: pose at 20: bft can't reach its pin (3 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 20: fnt can't reach its pin (8 px short)",
+      "     warn  move:pangolin/attack fft: pose at 20: fft can't reach its pin (14 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 21: fnt can't reach its pin (5 px short)",
+      "     warn  move:pangolin/attack fft: pose at 21: fft can't reach its pin (9 px short)",
+      "     warn  move:pangolin/attack fnt: pose at 22: fnt can't reach its pin (3 px short)",
+      "     warn  move:pangolin/attack fft: pose at 22: fft can't reach its pin (4 px short)",
+      "     warn  move:pangolin/attack bft: bft is pinned but slides 4 px around frame 19",
+      "     warn  move:pangolin/attack fnt: fnt is pinned but slides 10 px around frame 19",
+      "     warn  move:pangolin/attack fft: fft is pinned but slides 18 px around frame 19",
+      "     warn  move:pangolin/attack: every joint moves on the same frames: add Overlap (feel.overlap) or offsets so the chest leads and the hands follow",
+      "     warn  move:pangolin/hit bnt: pose at 0: bnt can't reach its pin (2 px short)",
+      "     warn  move:pangolin/hit bft: pose at 10: bft can't reach its pin (5 px short)",
+      "     warn  move:pangolin/hit bnt: pose at 12: bnt can't reach its pin (4 px short)",
+      "     warn  move:pangolin/hit bnt: bnt is pinned but slides 4 px around frame 12",
+      "     warn  move:pangolin/hit: every joint moves on the same frames: add Overlap (feel.overlap) or offsets so the chest leads and the hands follow",
+      "     warn  move:pangolin/run fnt: fnt changes speed at the loop seam (7 px/frame)",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "pixi",
+      "version": "8.24.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "first-steps",
+        "name": "First steps"
+      },
+      {
+        "id": "nearly-home",
+        "name": "Nearly home"
+      },
+      {
+        "id": "on-the-way",
+        "name": "On the way"
+      },
+      {
+        "id": "result",
+        "name": "Home at last"
+      },
+      {
+        "id": "result.tired",
+        "name": "He sits down"
+      },
+      {
+        "id": "title",
+        "name": "Title screen"
+      },
+      {
+        "id": "up-close",
+        "name": "Up close"
+      },
+      {
+        "id": "up-close.bump",
+        "name": "He bumps into a beetle"
+      },
+      {
+        "id": "up-close.cap",
+        "name": "He takes a glowcap"
+      },
+      {
+        "id": "up-close.stomp",
+        "name": "A stomp turns a beetle over"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "first-steps": {
+      "things": [
+        "main.ts:18 · game | Container | src/main.ts:18:14 | -1,-1 21026x704",
+        "  game.ts:26 · world | Container | src/game.ts:26:20 | -1,-1 21026x704",
+        "    World.ts:21 · woods | Container | src/view/World.ts:21:28 | -1,-1 668x704",
+        "      Woods.ts:22 · sky | Graphics | src/view/Woods.ts:22:26 | -1,-1 668x376",
+        "      Woods.ts:23 · moon | Sprite | src/view/Woods.ts:23:27 | 426,12 135x135",
+        "      Woods.ts:26 · woods-far | TilingSprite | src/view/Woods.ts:26:12 | 0,147 667x155",
+        "      Woods.ts:26 · woods-mid | TilingSprite | src/view/Woods.ts:26:12 | 0,108 667x197",
+        "      Woods.ts:26 · woods-near | TilingSprite | src/view/Woods.ts:26:12 | 0,0 667x309",
+        "      Woods.ts:28 · soil | Graphics | src/view/Woods.ts:28:27 | 0,328 667x375",
+        "      Woods.ts:29 · ground | TilingSprite | src/view/Woods.ts:29:29 | 0,291 667x124",
+        "    World.ts:23 · path | Container | src/view/World.ts:23:27 | moves",
+        "      World.ts:24 · shadow | Graphics | src/view/World.ts:24:29 | 105,293 109x14",
+        "      World.ts:27 · Burrow | Sprite | src/view/World.ts:27:29 | 20730,72 295x232",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19194,131 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 18704,243 99x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 18557,240 81x64",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 18324,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · heart | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 17699,215 78x89",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 17220,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 16361,243 99x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 15824,215 78x89",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 15032,243 99x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 14418,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 13939,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 13480,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 13022,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 12611,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 12085,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 11673,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 10902,215 78x89",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 10267,243 99x57",
+        "      World.ts:72 · heart | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 9038,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 8480,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 8413,236 57x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 8088,240 81x64",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 7767,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7475,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7163,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 6225,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 5913,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 3246,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 2454,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 1517,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | moves",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 366,236 57x57",
+        "      World.ts:17 · Pangolin | Character | src/view/World.ts:17:30 | moves",
+        "      World.ts:18 · sparks | Container | src/view/World.ts:18:21 | no outline",
+        "    Woods.ts:21 · ferns | TilingSprite | src/view/Woods.ts:21:20 | 0,313 667x89",
+        "  game.ts:27 · screens | Container | src/game.ts:27:30 | 15,1 628x155",
+        "    Screens.ts:169 · hud | Container | src/view/Screens.ts:169:26 | 15,1 628x57",
+        "      Screens.ts:63 · hearts | Container | src/view/Screens.ts:63:29 | 15,14 89x26",
+        "        Screens.ts:100 · heart | Sprite | src/view/Screens.ts:100:23 | 15,14 28x26",
+        "        Screens.ts:100 · heart | Sprite | src/view/Screens.ts:100:23 | 45,14 28x26",
+        "        Screens.ts:100 · heart | Sprite | src/view/Screens.ts:100:23 | 75,14 28x26",
+        "      Screens.ts:70 · cap | Sprite | src/view/Screens.ts:70:26 | 571,1 57x57",
+        "      Screens.ts:64 · caps | Text | src/view/Screens.ts:64:28 | 627,15 16x29",
+        "      Screens.ts:71 · way | Graphics | src/view/Screens.ts:71:27 | 224,26 219x5",
+        "      Screens.ts:76 · home | Sprite | src/view/Screens.ts:76:27 | 441,10 35x28",
+        "      Screens.ts:72 · him | Graphics | src/view/Screens.ts:72:26 | 217,21 15x15",
+        "    Screens.ts:171 · thumbs | Container | src/view/Screens.ts:171:29 | no outline",
+        "    Screens.ts:172 · Ready? | Text | src/view/Screens.ts:172:28 | 272,115 124x41",
+        "    Screens.ts:183 · title | Container | src/view/Screens.ts:183:18 | hidden",
+        "      Screens.ts:31 · Grumble | Text | src/view/Screens.ts:31:18 | no outline",
+        "      Screens.ts:44 · It is late, and he wants… | Text | src/view/Screens.ts:44:18 | no outline",
+        "      Screens.ts:51 · Space to jump  ·  X to s… | Text | src/view/Screens.ts:51:18 | no outline",
+        "    Screens.ts:184 · result | Container | src/view/Screens.ts:184:19 | hidden",
+        "      Screens.ts:130 · board | Graphics | src/view/Screens.ts:130:19 | no outline",
+        "      Screens.ts:115 · Text | Text | src/view/Screens.ts:115:27 | no outline",
+        "      Screens.ts:121 · Text | Text | src/view/Screens.ts:121:27 | no outline",
+        "      Screens.ts:134 · Again | Container | src/view/Screens.ts:134:20 | no outline",
+        "        Screens.ts:142 · Graphics | Graphics | src/view/Screens.ts:142:7 | no outline",
+        "        Screens.ts:146 · Again | Text | src/view/Screens.ts:146:7 | no outline"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Pangolin": {
+          "gives": "World.ts:17 · Pangolin",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        },
+        "glowcap": {
+          "gives": "World.ts:72 · glowcap",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "anchorX",
+            "anchorY",
+            "picture",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        },
+        "caps": {
+          "gives": "Screens.ts:64 · caps",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "anchorX",
+            "anchorY",
+            "text",
+            "fontSize",
+            "fill",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        },
+        "ground": {
+          "gives": "Woods.ts:21 · ferns",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "anchorX",
+            "anchorY",
+            "picture",
+            "width",
+            "height",
+            "tilePositionX",
+            "tilePositionY",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "first-steps": {
+      "name": "First steps",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "first-steps"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 126,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "nearly-home": {
+      "name": "Nearly home",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "nearly-home"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 30,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "on-the-way": {
+      "name": "On the way",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "way",
+        "hearts",
+        "caps"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "on-the-way"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 67,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "result": {
+      "name": "Home at last",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "result"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 7,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "result.tired": {
+      "name": "He sits down",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "result",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "result.tired"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 52,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "title": {
+      "name": "Title screen",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "title"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 126,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "up-close": {
+      "name": "Up close",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "up-close"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 105,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "up-close.bump": {
+      "name": "He bumps into a beetle",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "up-close",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "up-close.bump"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 105,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "up-close.cap": {
+      "name": "He takes a glowcap",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "up-close",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "up-close.cap"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 125,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "up-close.stomp": {
+      "name": "A stomp turns a beetle over",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "up-close",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "up-close.stomp"
+        },
+        "things": {
+          "Character from code": 1,
+          "Container from code": 12,
+          "Graphics from code": 7,
+          "Sprite from code": 105,
+          "Text from code": 8,
+          "TilingSprite from code": 5
+        }
+      },
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": {
+        "hearts": 2,
+        "caps": 48,
+        "way": 50
+      },
+      "set": {
+        "way": 25,
+        "hearts": 3,
+        "caps": 7
+      },
+      "the game has": {
+        "hearts": 3,
+        "caps": 7,
+        "way": 25
+      }
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "add-heart": {
+      "name": "Add a heart",
+      "answered": "Hearts: 3"
+    },
+    "go-to": {
+      "name": "Go to a place on the way",
+      "with its boxes filled in": "At 90% of the way",
+      "with nothing filled in": "At 90% of the way"
+    },
+    "make-sounds": {
+      "name": "Make the sounds",
+      "answered": "10 sounds written"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {
+      "pangolin": [
+        "run.speed",
+        "run.hurry",
+        "jump.height",
+        "jump.time",
+        "jump.hop",
+        "stomp.reach",
+        "stomp.caps",
+        "hearts",
+        "shakenOff"
+      ]
+    },
+    "knob": {
+      "path": "run.speed",
+      "pointer": "/values/run/speed",
+      "name": "Speed at the start",
+      "says": "How fast he sets off.",
+      "low": "a stroll",
+      "high": "a sprint",
+      "min": 250,
+      "max": 800,
+      "step": 10,
+      "unit": "px/s",
+      "view": "slider",
+      "options": [],
+      "key": true,
+      "advanced": false,
+      "see": "first-steps",
+      "apply": "live",
+      "tags": [],
+      "ranged": true,
+      "needsWords": false,
+      "columns": []
+    },
+    "at first": 430,
+    "dragged": {
+      "the game uses": 600,
+      "on disk": 600,
+      "unsaved": [
+        "/src/tuning/pangolin.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Reset": {
+      "the game uses": 430,
+      "on disk": 430,
+      "unsaved": [],
+      "same page": true
+    },
+    "dragged again": {
+      "the game uses": 600,
+      "on disk": 600,
+      "unsaved": [
+        "/src/tuning/pangolin.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Save": {
+      "the game uses": 600,
+      "on disk": 600,
+      "unsaved": [],
+      "same page": true
+    },
+    "after undo": {
+      "the game uses": 430,
+      "on disk": 430,
+      "unsaved": [
+        "/src/tuning/pangolin.tuning.json"
+      ],
+      "same page": true
+    },
+    "after redo": {
+      "the game uses": 600,
+      "on disk": 600,
+      "unsaved": [],
+      "same page": true
+    },
+    "its file changed on disk": {
+      "the game uses": 430,
+      "on disk": 430,
+      "unsaved": [],
+      "same page": true
+    }
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "first-steps.live.png",
+      "nearly-home.live.png",
+      "on-the-way.live.png",
+      "result.live.png",
+      "result.tired.live.png",
+      "title.live.png",
+      "up-close.bump.live.png",
+      "up-close.cap.live.png",
+      "up-close.live.png",
+      "up-close.stomp.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: none drawing",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "first-steps",
+      "has events": true
+    },
+    "replay presses": "ArrowUp",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 159,
+      "things it has now": 159
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 159,
+    "things it has": 159,
+    "a click gives": "World.ts:17 · Pangolin",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "main.ts:18 · game | Container | src/main.ts:18:14 | -1,-1 21026x704",
+        "  game.ts:26 · world | Container | src/game.ts:26:20 | -1,-1 21026x704",
+        "    World.ts:21 · woods | Container | src/view/World.ts:21:28 | -1,-1 668x704",
+        "      Woods.ts:22 · sky | Graphics | src/view/Woods.ts:22:26 | -1,-1 668x376",
+        "      Woods.ts:23 · moon | Sprite | src/view/Woods.ts:23:27 | 426,12 135x135",
+        "      Woods.ts:26 · woods-far | TilingSprite | src/view/Woods.ts:26:12 | 0,147 667x155",
+        "      Woods.ts:26 · woods-mid | TilingSprite | src/view/Woods.ts:26:12 | 0,108 667x197",
+        "      Woods.ts:26 · woods-near | TilingSprite | src/view/Woods.ts:26:12 | 0,0 667x309",
+        "      Woods.ts:28 · soil | Graphics | src/view/Woods.ts:28:27 | 0,328 667x375",
+        "      Woods.ts:29 · ground | TilingSprite | src/view/Woods.ts:29:29 | 0,291 667x124",
+        "    World.ts:23 · path | Container | src/view/World.ts:23:27 | 70,72 20956x235",
+        "      World.ts:24 · shadow | Graphics | src/view/World.ts:24:29 | 105,293 109x14",
+        "      World.ts:27 · Burrow | Sprite | src/view/World.ts:27:29 | 20730,72 295x232",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19741,241 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19585,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19428,235 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19272,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19194,131 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19116,241 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 19038,130 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 18960,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 18881,127 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 18725,127 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 18704,243 99x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 18557,240 81x64",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 18335,128 57x57",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 18324,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 18178,235 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 18001,130 99x56",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 18022,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 17866,241 57x57",
+        "      World.ts:72 · heart | Sprite | src/view/World.ts:72:22 | 17715,135 47x44",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 17699,215 78x89",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 17464,240 80x64",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 17241,131 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 17220,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 16850,237 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 16673,141 99x43",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 16694,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 16538,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 16381,126 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 16361,243 99x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 16135,240 81x64",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 15835,127 57x57",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 15824,215 78x89",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 15579,135 99x42",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 15600,238 57x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 15433,241 79x62",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 15288,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 15053,127 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 15032,243 99x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 14652,241 79x61",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 14428,127 57x57",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 14418,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 13960,127 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 13939,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 13491,130 57x57",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 13480,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 13178,236 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 13001,136 99x52",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 13022,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 12866,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 12631,126 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 12611,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 12241,239 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 12064,128 99x50",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 12085,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 11928,237 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 11694,131 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 11673,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 11225,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 10913,127 57x57",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 10902,215 78x89",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 10511,241 80x62",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 10288,127 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 10267,243 99x57",
+        "      World.ts:72 · heart | Sprite | src/view/World.ts:72:22 | 9980,137 47x44",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 9730,241 79x62",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 9418,241 79x61",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 9194,240 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 9017,134 99x39",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 9038,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 8881,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 8569,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 8491,129 57x57",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 8480,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 8413,236 57x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 8088,240 81x64",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7866,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7788,127 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 7767,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7710,235 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7475,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7319,239 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 7220,135 99x42",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 7163,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 6928,239 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 6751,142 99x41",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 6772,241 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 6616,237 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 6381,237 57x57",
+        "      World.ts:72 · bat | Sprite | src/view/World.ts:72:22 | 6204,139 99x46",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 6225,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 6069,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 5913,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 5678,130 57x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 5511,240 80x63",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 5444,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 5210,236 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 4819,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 4741,127 57x57",
+        "      World.ts:72 · beetle | Sprite | src/view/World.ts:72:22 | 4729,240 81x64",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 4663,235 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 4272,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 4038,235 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 3725,241 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 3413,235 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 3256,129 57x57",
+        "      World.ts:72 · stone | Sprite | src/view/World.ts:72:22 | 3246,215 78x89",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 3100,241 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 2631,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 2475,131 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 2454,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 2319,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 1694,238 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 1538,126 57x57",
+        "      World.ts:72 · log | Sprite | src/view/World.ts:72:22 | 1517,243 99x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 1381,239 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 1069,237 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 835,237 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 600,240 57x57",
+        "      World.ts:72 · glowcap | Sprite | src/view/World.ts:72:22 | 366,236 57x57",
+        "      World.ts:17 · Pangolin | Character | src/view/World.ts:17:30 | 70,216 142x82",
+        "      World.ts:18 · sparks | Container | src/view/World.ts:18:21 | no outline",
+        "    Woods.ts:21 · ferns | TilingSprite | src/view/Woods.ts:21:20 | 0,313 667x89",
+        "  game.ts:27 · screens | Container | src/game.ts:27:30 | 210,37 248x212",
+        "    Screens.ts:169 · hud | Container | src/view/Screens.ts:169:26 | hidden",
+        "      Screens.ts:63 · hearts | Container | src/view/Screens.ts:63:29 | no outline",
+        "        Screens.ts:100 · heart | Sprite | src/view/Screens.ts:100:23 | no outline",
+        "        Screens.ts:100 · heart | Sprite | src/view/Screens.ts:100:23 | no outline",
+        "        Screens.ts:100 · heart | Sprite | src/view/Screens.ts:100:23 | no outline",
+        "      Screens.ts:70 · cap | Sprite | src/view/Screens.ts:70:26 | no outline",
+        "      Screens.ts:64 · caps | Text | src/view/Screens.ts:64:28 | no outline",
+        "      Screens.ts:71 · way | Graphics | src/view/Screens.ts:71:27 | no outline",
+        "      Screens.ts:76 · home | Sprite | src/view/Screens.ts:76:27 | no outline",
+        "      Screens.ts:72 · him | Graphics | src/view/Screens.ts:72:26 | no outline",
+        "    Screens.ts:171 · thumbs | Container | src/view/Screens.ts:171:29 | hidden",
+        "    Screens.ts:172 · Ready? | Text | src/view/Screens.ts:172:28 | hidden",
+        "    Screens.ts:183 · title | Container | src/view/Screens.ts:183:18 | 210,37 248x212",
+        "      Screens.ts:31 · Grumble | Text | src/view/Screens.ts:31:18 | 213,37 241x127",
+        "      Screens.ts:44 · It is late, and he wants… | Text | src/view/Screens.ts:44:18 | 210,168 248x21",
+        "      Screens.ts:51 · Space to jump  ·  X to s… | Text | src/view/Screens.ts:51:18 | 227,199 213x49",
+        "    Screens.ts:184 · result | Container | src/view/Screens.ts:184:19 | hidden",
+        "      Screens.ts:130 · board | Graphics | src/view/Screens.ts:130:19 | no outline",
+        "      Screens.ts:115 · Text | Text | src/view/Screens.ts:115:27 | no outline",
+        "      Screens.ts:121 · Text | Text | src/view/Screens.ts:121:27 | no outline",
+        "      Screens.ts:134 · Again | Container | src/view/Screens.ts:134:20 | no outline",
+        "        Screens.ts:142 · Graphics | Graphics | src/view/Screens.ts:142:7 | no outline",
+        "        Screens.ts:146 · Again | Text | src/view/Screens.ts:146:7 | no outline"
+      ]
+    },
+    "made by code": {
+      "Grumble": {
+        "selected": "Screens.ts:31 · Grumble",
+        "shows": {
+          "boxes": [
+            "X: 0",
+            "Y: -110",
+            "Angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "Text: GrumbleHome",
+            "Font size: 108",
+            "Visible: true",
+            "Alpha: 1",
+            "Tint: #ffffff",
+            "Order: 0"
+          ],
+          "text": [
+            "Color: #ffd95e"
+          ]
+        },
+        "X set to 120": {
+          "code": [
+            "- y: -110,",
+            "+ y: -110, x: 120,"
+          ],
+          "outline": [
+            "213,37 241x127",
+            "276,37 241x127"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "213,37 241x127"
+        },
+        "dragged": {
+          "code": [
+            "- y: -110,",
+            "+ y: -56, x: 88,"
+          ],
+          "outline": [
+            "213,37 241x127",
+            "259,65 241x127"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "213,37 241x127"
+        }
+      },
+      "It is late": {
+        "selected": "Screens.ts:44 · It is late, and he wants…",
+        "shows": {
+          "boxes": [
+            "X: 0",
+            "Y: 40",
+            "Angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "Text: It is late, and he wants his bed.",
+            "Font size: 32",
+            "Color: #f6e3bd",
+            "Visible: true",
+            "Alpha: 1",
+            "Tint: #ffffff",
+            "Order: 0"
+          ],
+          "text": []
+        },
+        "X set to 120": {
+          "code": [
+            "- y: 40,",
+            "+ y: 40, x: 120,"
+          ],
+          "outline": [
+            "210,168 248x21",
+            "272,168 248x21"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "210,168 248x21"
+        },
+        "dragged": {
+          "code": [
+            "- y: 40,",
+            "+ y: 96, x: 88,"
+          ],
+          "outline": [
+            "210,168 248x21",
+            "256,197 248x21"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "210,168 248x21"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "Screens.ts:115 · Home at last",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 0",
+          "Y: -140",
+          "Angle: 0",
+          "X: 0.5",
+          "Y: 0.5",
+          "Text: Home at last",
+          "Font size: 58",
+          "Color: #f6e3bd",
+          "Visible: true",
+          "Alpha: 1",
+          "Tint: #ffffff",
+          "Order: 0"
+        ],
+        "text": [
+          "X: 1",
+          "Y: 1"
+        ]
+      },
+      "X set to 40": [
+        "- y: -140,",
+        "+ y: -140, x: 40,"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-scenario"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": true
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "pixi",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 159,
+      "outlines": 146,
+      "scenarios": 10,
+      "live numbers": [
+        "way",
+        "speed",
+        "caps"
+      ]
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

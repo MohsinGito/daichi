@@ -9,10 +9,10 @@ What the game sells and which ads it shows is one file in its own source, and co
 user sees and changes prices, contents and caps in the Monetization tab. A game that keeps its shop on a
 backend or in files of its own shows it with views instead (below).
 
-<!-- loader -->
-`daichi content add catalog` copies the small part that reads it into the game's content loader (the `daichi-content` skill).
+<!-- parts -->
+`daichi content add catalog` copies the small part that reads it into the game (`src/content-loader/`).
 <!-- end -->
-<!-- no loader -->
+<!-- no parts -->
 Daichi has no part to copy in for this game's engine: write the file the same way and read it in one small module of the
 game's own, named `catalog`, with the calls you need of those below.
 <!-- end -->

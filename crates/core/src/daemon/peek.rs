@@ -179,7 +179,11 @@ impl Daemon {
         project.reload().map_err(|e| invalid(e.to_string()))?;
         let config = project.config;
         let run = config.client().ok_or_else(|| {
-            invalid("no run.client in project.json: it says how the game's page starts".into())
+            invalid(
+                "no run.client in project.json: it says how the game's page starts. On Vite: \
+                 \"run\": { \"client\": { \"vite\": \".\", \"port\": 5173 } }"
+                    .into(),
+            )
         })?;
         if run.port().is_none() {
             return Err(invalid("run.client in project.json has no port".into()));

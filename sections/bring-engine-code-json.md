@@ -4,6 +4,7 @@ For an engine whose objects are made by JavaScript or TypeScript. The user picks
 
 1. **The line that made it**, in `tree`: `source: { code: "src/scenes/Level.ts:2:14" }`. The kit finds it: call `madeHere(thing)` from `@daichi/kit` while the game's code makes the thing (from an event of the
    engine that comes at once, or a function of it you wrap: "add to the scene"), and `madeBy(thing)` gives the line, or nothing for what the engine made itself.
+   From inside a constructor or a function the engine or a library calls too, name it, `madeHere(thing, [Sprite, Container])`: then the line is the one in the game that called it, and what a library makes for itself has none.
 2. **`code.json`**, below: how such a line is written. `key` in `props` is the name of the value there.
 3. **`set(id, key, value)`**: shows it in the running game.
 
@@ -47,6 +48,7 @@ How a line is written:
 - An object that comes from a function of the engine (`Button.create(…)`, `MeshBuilder.CreateBox(name, { size })`) is made at that line: call `madeHere` in that function, and give it a line in `make`.
 - The first line that fits counts, so write the special ones above the general ones. A line with `{ … }` doesn't fit a call with a plain value there, nor the other way round. In `set`, each line that fits says what it knows.
 - `super(…)` in a class that extends the engine's `Scene`, also by way of the game's own classes, is `new Scene(…)`.
+- `"passes": ["addChild"]` beside the lists: this call gives back the object it is handed first, so in `const box = world.addChild(new Box())` the variable is the box. Not for one that gives back something else, as Three.js's `add` does.
 
 What may stand where a value does:
 
@@ -66,6 +68,7 @@ What Daichi adds, for a value the code doesn't set yet. It stays on a line that 
 - `"chains": true` says that every call in `set` gives the object back: then `.setAngle(45)` is written behind the call that makes it. `"chains": ["rect", "fill"]`: only these do, so Daichi reads on behind them and writes none.
 - A key goes into the `{ … }` the call has: `{ type: "point", range: 20 }`.
 - Else it is a statement behind the last one about it: `box.position.y = 1; box.position.x = 5;`. A call with several values has the number the engine starts with for each, `.setLocalScale(scaleX = 1, scaleY = 1, scaleZ = 1)`: Daichi writes what the game shows for the others.
+- Without a variable to say it on, the call gets a `{ … }`: `addChild(new Box({ x: 5 }))`. So name in such a line only classes that take one, not `new *`: a class of the game may ignore it.
 
 What Daichi can change there is a plain number (`-Math.PI / 4` too), a word, a colour, or a `const` that is one. `box.position = spawn`, a material that came as a parameter, two things in one `addChild(a, b)`: that stays text.
 

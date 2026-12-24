@@ -19,6 +19,8 @@
       "!engines/phaser/demo",
       "!engines/*/demo/public",
       "!**/content-loader",
+      "!**/.daichi/characters",
+      "!**/*.rig.json",
       "!crates/engine/bundles",
       "!crates/*/tests/fixtures",
       "!engines/*/test/*.answers.json",

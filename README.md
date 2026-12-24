@@ -23,7 +23,7 @@
 
 <p align="center">
   Free and MIT licensed · Works with Claude Code, Codex, OpenCode, Antigravity and more · Mac app signed and checked by Apple<br>
-  Your game stays a plain web game (Phaser or Three.js) in your own folder.
+  Your game stays a plain game of its own engine, in your own folder: Phaser, Three.js, PixiJS, Babylon.js, PlayCanvas or Godot.
 </p>
 
 ## No more agents working blind
