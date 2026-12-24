@@ -87,8 +87,9 @@ export async function consoleLines(game: Game): Promise<object> {
     console.info("info");
     console.warn("careful");
     console.error("wrong", new Error("inside"));
-    setTimeout(() => { throw new Error("a crash"); });
     Promise.reject(new Error("a promise"));
+    // A while after it, or a busy PC changes their order.
+    setTimeout(() => { throw new Error("a crash"); }, 100);
   })()`);
   await game.settle();
   return (game.daichi.session("game")?.logs ?? []).map((l) => ({

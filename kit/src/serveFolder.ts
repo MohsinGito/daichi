@@ -210,11 +210,16 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
     if (inDaichi ? !OF_DAICHI.test(rel) : hidden) return send(".txt", "not the page's", 404);
     const page = path.endsWith("/") ? join(file, "index.html") : file;
     if (page.endsWith(".html")) {
+      const script = url.searchParams.get("script");
+      if (script) return send(".js", scriptAt(readFileSync(page, "utf8"), Number(script)));
       await upToDate();
       const asked = url.searchParams.has("daichi");
       if (problem) return send(".html", (asked ? reload(state) : "") + sayWhy(problem), 500);
       if (existsSync(page) && asked)
-        return send(".html", joined(readFileSync(page, "utf8"), state));
+        return send(
+          ".html",
+          joined(readFileSync(page, "utf8"), `/${relative(served, page)}`, state),
+        );
     }
     const found = await stat(page).catch(() => undefined);
     if (!found?.isFile()) return send(".txt", `no ${rel || "index.html"} in ${folder}`, 404);
@@ -245,19 +250,50 @@ function sourceAt(path: string): string {
   return names.find((name) => extname(name) && existsSync(name)) ?? path;
 }
 
-/** `import … from "…"`, `export … from "…"`, `import("…")`: what they name beside the file. */
-const IMPORT = /(\bfrom\s*|\bimport\s*\(?\s*)(["'])(\.\.?\/[^"']+)\2/g;
+/** `import … from "…"`, `export … from "…"`, `import("…")`: what they name beside the file, or a package. */
+const IMPORT = /(\bfrom\s*|\bimport\s*\(?\s*)(["'])(\.\.?\/[^"']+|[\w@][^"':\s]*)\2/g;
+
+/** A module with nothing in it. */
+const EMPTY = "data:text/javascript,";
+
+/** The packages the page itself has an address for: the names in its import map. */
+function packagesOf(served: string): string[] {
+  const html = readFileSync(join(served, "index.html"), "utf8");
+  const maps = html.matchAll(/<script[^>]*\btype=["']?importmap\b[^>]*>([\s\S]*?)<\/script>/gi);
+  return [...maps].flatMap(([, map = "{}"]) => Object.keys(JSON.parse(map).imports ?? {}));
+}
+
+/** TypeScript as the page can run it: every line stays where it was, unless it has more than types. */
+function withoutTypes(text: string): string {
+  try {
+    return stripTypeScriptTypes(text);
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    if (code !== "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX") throw error;
+    // An `enum`, or a constructor that keeps what it gets: those are written anew.
+    return stripTypeScriptTypes(text, { mode: "transform", sourceMap: true });
+  }
+}
 
 /**
  * A module of the pack or of the game's side as the page can run it: without its types, and with
  * the whole address of each file it imports. A page that asked for one file at two addresses would
- * have it twice. What is wrong with it, the page's console says.
+ * have it twice. A package the page has no address for is empty: a game that loads its engine with
+ * a script tag has none, and the link then takes what that script left in the page. What is wrong
+ * with a module, the page's console says.
  */
 function forPage(path: string, name: string, served: string): string {
   try {
     const text = readFileSync(path, "utf8");
-    const plain = path.endsWith(".ts") ? stripTypeScriptTypes(text) : text;
-    return plain.replace(IMPORT, (_, word, quote, to) => {
+    const plain = path.endsWith(".ts") ? withoutTypes(text) : text;
+    let packages: string[] | undefined;
+    const known = (name: string) => {
+      packages ??= packagesOf(served);
+      return packages.some((p) => p === name || (p.endsWith("/") && name.startsWith(p)));
+    };
+    return plain.replace(IMPORT, (found, word, quote, to) => {
+      if (!to.startsWith("."))
+        return to.startsWith("@daichi/") || known(to) ? found : `${word}${quote}${EMPTY}${quote}`;
       const file = sourceAt(resolve(dirname(path), to));
       // A file of the game has the address its own page loads it from.
       const from = file.startsWith(join(ROOT, ".daichi")) ? ROOT : served;
@@ -277,10 +313,31 @@ const reload = (state: number) =>
 const sayWhy = (text: string) =>
   `<body style="margin:0;padding:24px;box-sizing:border-box;min-height:100vh;display:grid;align-content:safe center;background:#18181b;color:#e4e4e7"><pre style="margin:0;font:16px/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
 
+/**
+ * The page's plain scripts, waiting as modules do: at once they would run before the link, and make
+ * the game while nobody looks. Only a file can wait, so one that is written in the page is asked
+ * for as one (`scriptAt`).
+ */
+function inTurn(html: string, page: string): string {
+  return html.replace(/<script\b([^>]*)>/gi, (tag, has: string, at: number) => {
+    const type = /\btype=["']?([^"'\s]+)/i.exec(has)?.[1] ?? "text/javascript";
+    if (!type.endsWith("/javascript") || /\s(?:async|defer)\b/i.test(has)) return tag;
+    const src = /\ssrc=/i.test(has) ? "" : ` src="${page}?script=${at + tag.length}"`;
+    return `<script defer${has}${src}>`;
+  });
+}
+
+/** The script that is written in the page there, with its lines where they are in the page. */
+function scriptAt(html: string, at: number): string {
+  const [code] = html.slice(at).split(/<\/script/i);
+  return html.slice(0, at).replace(/[^\n]/g, "") + code;
+}
+
 /** The page with Daichi's scripts before everything else. */
-function joined(html: string, state: number): string {
+function joined(text: string, name: string, state: number): string {
   const modules = modulesIn(COPY);
-  if (modules.length === 0) return html;
+  if (modules.length === 0) return text;
+  const html = inTurn(text, name);
   const imports = { "@daichi/kit": `${KIT_URL}kit.js` };
   const head = [
     `<script>${readFileSync(join(COPY, "head.js"), "utf8")}</script>`,
@@ -303,6 +360,7 @@ async function filesModule(): Promise<string> {
   const skip = notSource();
   const content: Record<string, unknown> = {};
   const all = await filesIn(ROOT, (_, name) => name.startsWith(".") || skip.has(name));
+  const loaders = [...all.keys()].filter((file) => /(?:^|\/)content-loader\.json$/.test(file));
   for (const file of [...all.keys()].sort()) {
     if (!file.endsWith(".json") || !classify(`/${file}`)) continue;
     try {
@@ -324,6 +382,7 @@ async function filesModule(): Promise<string> {
 export const scenarioFiles = ${await modules("scenarios", ".scenario.ts")};
 export const actionFiles = ${await modules("actions", ".action.ts")};
 export const imported = {};
+export const loaderFolders = ${JSON.stringify(loaders.map((file) => `/${dirname(file)}/`))};
 export const rigFiles = {};
 `;
 }

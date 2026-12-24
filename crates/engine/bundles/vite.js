@@ -88,13 +88,16 @@ function isLiveWrite(root, file, text) {
 *   holds the page's time, sound and console; the link of the game's engine, which joins the
 *   running game and loads the Scenario files in `.daichi/scenarios/`; and this game's side of it
 *   (`inPage.ts`). Any other page gets nothing.
-* - Finds `@daichi/kit` and `@daichi/runtime/…` in the copy: a game has no such packages.
+* - Finds `@daichi/kit` and `@daichi/runtime/…` in the copy: a game has no such packages. Another
+*   package that a link imports is the game's own; one the game doesn't have is an empty module.
 * - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
 * - Neither for one of the game's content files: Daichi sends it to its pages itself. Only a page
 *   Daichi didn't open loads again.
 */
 /** What a page with the link tells the dev server (`index.ts`). */
 var JOINED = "daichi:joined";
+/** What a link gets for a package that isn't in this game: `import * as gui from "…"` is empty then. */
+var NOT_HERE = "\0daichi:not-in-this-game:";
 /** `client/` for the folder `client` in `root`; empty for `root` itself. */
 function folder(root, inner) {
 	const rel = relative(root, inner).split(sep).join("/");
@@ -104,6 +107,8 @@ function folder(root, inner) {
 function daichiLink(copy = dirname(fileURLToPath(import.meta.url))) {
 	/** The project's folder. */
 	const root = gameOf(copy);
+	/** Where links are: Daichi's copy, the game's own pack and its own side. */
+	const daichi = `${join(root, ".daichi").split(sep).join("/")}/`;
 	/** The page's folder: the project's own, or one in it (`client/`). */
 	let viteRoot = root;
 	/** The pages Daichi opened, as far as they said so (`join`). */
@@ -117,6 +122,16 @@ function daichiLink(copy = dirname(fileURLToPath(import.meta.url))) {
 		name: "daichi-link",
 		apply: "serve",
 		enforce: "pre",
+		/**
+		* Where Vite looks for the packages it prepares at the start: the game's pages, as without
+		* Daichi, and the link. One it only meets later makes it load the page again.
+		*/
+		config({ root: page = ".", optimizeDeps, build = {} }) {
+			const input = build.rolldownOptions?.input ?? build.rollupOptions?.input ?? "**/*.html";
+			const pages = typeof input === "string" ? [input] : Object.values(input);
+			const links = modulesIn(copy).map((file) => relative(resolve(page), file));
+			return { optimizeDeps: { entries: [...optimizeDeps?.entries ? [] : pages, ...links.map((file) => file.split(sep).join("/"))] } };
+		},
 		configResolved(config) {
 			viteRoot = config.root;
 			if (modulesIn(copy).length === 0) config.logger.warn("[daichi] Daichi has no link for this game's engine: it plays, and Daichi can't look inside");
@@ -125,10 +140,14 @@ function daichiLink(copy = dirname(fileURLToPath(import.meta.url))) {
 			server.watcher.add(["scenarios", "actions"].map((dir) => join(root, ".daichi", dir)));
 			server.ws.on(JOINED, (_, client) => joined.add(client));
 		},
-		resolveId(id) {
+		async resolveId(id, importer) {
 			const [, folder, path = "index"] = /^@daichi\/(kit|runtime)(?:\/(.+))?$/.exec(id) ?? [];
-			return folder && join(copy, folder, `${path}.ts`);
+			if (folder) return join(copy, folder, `${path}.ts`);
+			if (!/^[\w@]/.test(id) || !importer?.startsWith(daichi)) return void 0;
+			const from = join(viteRoot, "index.html");
+			return await this.resolve(id, from, { skipSelf: true }) ?? NOT_HERE + id;
 		},
+		load: (id) => id.startsWith(NOT_HERE) ? "export {}" : void 0,
 		transformIndexHtml: {
 			order: "pre",
 			handler(_, { originalUrl = "" }) {

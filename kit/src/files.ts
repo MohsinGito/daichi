@@ -44,6 +44,11 @@ export const contentFiles = import.meta.glob<Json>(
  */
 export const imported = contentFiles;
 
+/** Where the game's copy of Daichi's loader is (`/src/content-loader/`), by the file that marks it. */
+export const loaderFolders = Object.keys(
+  import.meta.glob(["/**/content-loader.json", "!**/node_modules/**", "!**/dist/**"]),
+).map((file) => file.slice(0, file.lastIndexOf("/") + 1));
+
 /** The game's rigged characters, for a file shown alone that places one. */
 export const rigFiles = import.meta.glob(
   ["/**/*.rig.json", "!**/node_modules/**", "!**/dist/**", "!**/public/**", "!**/.daichi/**"],

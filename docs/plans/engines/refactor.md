@@ -722,6 +722,59 @@ Decided where the plans disagree: numbers are imported directly (`import { value
 PixiJS doesn't write values back into code in its first version · Godot exports a copy each time, as in the trial; the hidden editor only comes when scenes are edited, and its debugger isn't used for pause ·
 their own `clock`, `hold`, `real` and `web` files aren't written.
 
+### Phase 11. Babylon.js
+
+`engines/babylon/`: every game made with Babylon.js 5 to 9, 3D, however it is started. It began with the pack of phase 7's trial, and Gem Roller is its demo. [babylon.md](babylon.md) is the older plan; where the two differ, this one counts.
+
+**The way in**
+
+- Babylon.js keeps a list of every engine in the page, and an engine one of its scenes. The link listens at both lists, in whichever library the game has: `@babylonjs/core`, `babylonjs`, or the `BABYLON` of a script tag. Engines made late, twice or thrown
+  away are followed, and so are several scenes drawn over each other.
+- Only files of Babylon.js that change nothing are imported (`Culling/ray.core`, not `Culling/ray`). Many others add a feature by being imported: the game would work in Daichi and miss it in its release.
+- A bundle of webpack or Rollup can't be looked into. One line in such a game puts Babylon.js on the page while developing; its guide has it.
+- Drawing a paused game again runs nothing the game hangs in its frames, moves no animation, particle or physics.
+
+**Handles** are Babylon's own (`PositionGizmo`, `RotationGizmo`, `ScaleGizmo`), in a layer of their own. They move a stand-in, never the thing: a gizmo leaves a quaternion on what it turns, and the game's `rotation.y += …` would stop working. A thing can also be
+taken hold of itself and slid over the ground; a part of a UI goes over the picture. An arrow that points at the camera isn't drawn.
+
+**Shared, for every engine**
+
+| Before | Now |
+|---|---|
+| the page of a game that lacks a package the link imports didn't load | such a package is an empty module (`vite.ts`), so one link serves a game with either package |
+| on a page with script tags the game ran before the link: nothing it made at once had a line | plain scripts wait for the link, in their order, also one that is written in the page (`serveFolder.ts`) |
+| the first time, a game's page loaded twice, and once more when Scene view opened: Vite only then met the packages the link and its editor import | Vite prepares them at the start with the game's own (`vite.ts`) |
+| Daichi stopping the game's sound looked to the game as if the phone had | the game isn't told (`sound.ts`) |
+
+**What works, and what doesn't**
+
+"All of it": Play, Scenarios, Actions, tuning files, pause, one frame, speed, pictures and clips, the list of things, a click on one, its values, handles, and the change written into the code. The demo, a plain game and one
+with script tags answer the engines' test. The others were tried by hand with a Scenario each, without an Action or a tuning file.
+
+| A game made with | In Daichi |
+|---|---|
+| `@babylonjs/core` 9 with deep imports and Vite (the demo; the official starter) | all of it |
+| the `babylonjs` package with Vite | all of it |
+| script tags, from the game's folder or a CDN, the code in files or in the page | all of it; its version isn't shown |
+| webpack | all but the code, once the game has the line that puts `BABYLON` on the page; without it only the picture and the console |
+| `react-babylonjs` 4 with React 19 | all but the code: React makes the things, so nobody knows their line |
+| 5.57, 6.49, 7.0, 8.0 | all of it |
+| an engine made late, twice or thrown away; a loop of its own; a scene made in a promise | all of it. In Scene view time stands still, so what a timer makes later isn't there |
+| WebGPU | joins, lists, pauses, drags, writes. Tried on the graphics card over OpenGL ES only, not over Vulkan |
+
+| Part | How it is |
+|---|---|
+| meshes, lights, cameras, sprites, particles, UI over the picture and on a mesh | in the list, outlined, clicked and read; a line for what the game's code makes |
+| place, turn, size, colours, numbers, words | written where they stand, or added after the thing |
+| a value the code works out, a colour handed in from elsewhere, a glow or shine the code doesn't set, a thing that is in no variable | shown with a lock |
+| `.glb` with bones and moves | plays, pauses, its parts are listed; what the loader makes often has no line |
+| physics (Havok) | plays, pauses and goes on one frame at a time; runs in the demo |
+| looking around in Scene view | no: it shows what the game's own camera sees |
+| node materials | drawn as ever; their numbers aren't in the Inspector |
+| WebXR, projects of the Babylon.js Editor, Babylon Native, a real phone | not tried |
+
+**Not in it**: a content loader and `stage.ts`: people lay out a place in code, or in the Babylon.js Editor, whose projects need a plan of their own.
+
 ### Phase 13. Godot 4
 
 `engines/godot/`, for GDScript games of Godot 4.3 to 4.8, 2D and 3D. It began with the pack of phase 7's trial. [godot.md](godot.md) is the older plan; where the two differ, this one counts.

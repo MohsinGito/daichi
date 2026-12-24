@@ -1,0 +1,683 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "pond  The pond  link ok · play not checked"
+    ],
+    "action list": [
+      "swim  \"Swim laps\"  needs the game, no picture  (.daichi/actions/swim.action.ts)",
+      "  inputs: laps"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve-folder.js . <port>",
+    "joined": true,
+    "hello": {
+      "engine": "babylon",
+      "version": "",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "pond",
+        "name": "The pond"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "pond": {
+      "things": [
+        "scene.js:6 · camera | ArcRotateCamera | src/scene.js:6:16 | no outline",
+        "scene.js:15 · light | HemisphericLight | src/scene.js:15:15 | no outline",
+        "scene.js:18 · water | Mesh | src/scene.js:18:35 | 92,130 483x245",
+        "scene.js:23 · duck | Mesh | src/scene.js:23:34 | 271,177 51x34",
+        "scene.js:29 · leaf | Mesh | src/scene.js:29:27 | 389,168 53x26",
+        "scene.js:37 · stone | Mesh | src/scene.js:37:35 | 429,188 57x65",
+        "scene.js:41 · UI | UI | src/scene.js:41:47 | no outline",
+        "  scene.js:46 · count | TextBlock | src/scene.js:46:6 | 291,22 86x32"
+      ],
+      "lint": [],
+      "clicking on": {
+        "water": {
+          "gives": "scene.js:18 · water",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "duck": {
+          "gives": "scene.js:23 · duck",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "stone": {
+          "gives": "scene.js:37 · stone",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible"
+          ]
+        },
+        "count": {
+          "gives": "scene.js:46 · count",
+          "its values": [
+            "text",
+            "color",
+            "fontSize",
+            "alpha",
+            "left",
+            "top",
+            "width",
+            "height",
+            "rotation",
+            "zIndex",
+            "outlineWidth"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "pond": {
+      "name": "The pond",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "laps"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "pond"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "HemisphericLight from code": 1,
+          "Mesh from code": 4,
+          "TextBlock from code": 1,
+          "UI from code": 1
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 2,
+      "set": {
+        "laps": 7
+      },
+      "the game has": 7
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "swim": {
+      "name": "Swim laps",
+      "with its boxes filled in": "Laps: 7",
+      "with nothing filled in": "Laps: 7"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "pond.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "pond",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 8,
+      "things it has now": 8
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 8,
+    "things it has": 8,
+    "a click gives": "scene.js:18 · water",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "scene.js:6 · camera | ArcRotateCamera | src/scene.js:6:16 | no outline",
+        "scene.js:15 · light | HemisphericLight | src/scene.js:15:15 | no outline",
+        "scene.js:18 · water | Mesh | src/scene.js:18:35 | 92,130 483x245",
+        "scene.js:23 · duck | Mesh | src/scene.js:23:34 | 271,177 51x34",
+        "scene.js:29 · leaf | Mesh | src/scene.js:29:27 | 389,168 53x26",
+        "scene.js:37 · stone | Mesh | src/scene.js:37:35 | 429,188 57x65",
+        "scene.js:41 · UI | UI | src/scene.js:41:47 | no outline",
+        "  scene.js:46 · count | TextBlock | src/scene.js:46:6 | 291,22 86x32"
+      ]
+    },
+    "made by code": {
+      "duck": {
+        "selected": "scene.js:23 · duck",
+        "shows": {
+          "boxes": [
+            "X: -1",
+            "Y: 0.3",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Color: #F5C542",
+            "Solid: 1",
+            "Rough: 0",
+            "Shine sharpness: 64",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Glow: #000000",
+            "Shine: #FFFFFF"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- duck.position = new BABYLON.Vector3(-1, 0.3, 0);",
+            "+ duck.position = new BABYLON.Vector3(1, 0.3, 0);"
+          ],
+          "outline": [
+            "271,177 51x34",
+            "345,177 51x34"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "271,177 51x34"
+        },
+        "dragged": {
+          "code": [
+            "- duck.position = new BABYLON.Vector3(-1, 0.3, 0);",
+            "+ duck.position = new BABYLON.Vector3(0.2, 0.3, -1.5);"
+          ],
+          "outline": [
+            "271,177 51x34",
+            "313,204 58x38"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "271,177 51x34"
+        }
+      },
+      "leaf": {
+        "selected": "scene.js:29 · leaf",
+        "shows": {
+          "boxes": [
+            "X: 2.5",
+            "Y: 0",
+            "Z: 1.5",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- leaf.position.x = 2.5;",
+            "+ leaf.position.x = 1;"
+          ],
+          "outline": [
+            "389,168 53x26",
+            "340,168 52x26"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "389,168 53x26"
+        },
+        "dragged": {
+          "code": [
+            "- leaf.position.x = 2.5;",
+            "+ leaf.position.x = 3.5;",
+            "- leaf.position.z = 1.5;",
+            "+ leaf.position.z = -0.2;"
+          ],
+          "outline": [
+            "389,168 53x26",
+            "432,192 61x32"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "389,168 53x26"
+        }
+      },
+      "stone": {
+        "selected": "scene.js:37 · stone",
+        "shows": {
+          "boxes": [
+            "X: 3",
+            "Y: 0.4",
+            "Z: -1.5",
+            "X: 0",
+            "Y: 0.5",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- stone.position.set(3, 0.4, -1.5);",
+            "+ stone.position.set(1, 0.4, -1.5);"
+          ],
+          "outline": [
+            "429,188 57x65",
+            "347,188 57x65"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "429,188 57x65"
+        },
+        "dragged": {
+          "code": [
+            "- stone.position.set(3, 0.4, -1.5);",
+            "+ stone.position.set(3.7, 0.4, -2.7);"
+          ],
+          "outline": [
+            "429,188 57x65",
+            "472,212 64x74"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "429,188 57x65"
+        }
+      },
+      "count": {
+        "selected": "scene.js:46 · count",
+        "shows": {
+          "boxes": [
+            "Text: Laps 2",
+            "Color: white",
+            "Font size: 28",
+            "Alpha: 1",
+            "Outline width: 0",
+            "Left: 0px",
+            "Top: -150px",
+            "Width: 100%",
+            "Height: 100%",
+            "Rotation: 0",
+            "Order: 0"
+          ],
+          "text": []
+        },
+        "dragged": {
+          "code": [
+            "- var count = new BABYLON.GUI.TextBlock(\"count\", \"Laps 0\");",
+            "+ var count = new BABYLON.GUI.TextBlock(\"count\", \"Laps 0\"); count.left = \"47px\";",
+            "- count.top = \"-150px\";",
+            "+ count.top = \"-122px\";"
+          ],
+          "outline": [
+            "291,22 86x32",
+            "338,50 86x32"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "291,22 86x32"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "scene.js:23 · duck",
+      "the Inspector shows": {
+        "boxes": [
+          "X: -1",
+          "Y: 0.3",
+          "Z: 0",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 1",
+          "Y: 1",
+          "Z: 1",
+          "Visibility: 1",
+          "Visible: true",
+          "Color: #F5C542",
+          "Solid: 1",
+          "Rough: 0",
+          "Shine sharpness: 64",
+          "Only its lines: false"
+        ],
+        "text": [
+          "Glow: #000000",
+          "Shine: #FFFFFF"
+        ]
+      },
+      "X set to 2": [
+        "- duck.position = new BABYLON.Vector3(-1, 0.3, 0);",
+        "+ duck.position = new BABYLON.Vector3(2, 0.3, 0);"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-code-made"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "babylon",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 8,
+      "outlines": 5,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}
