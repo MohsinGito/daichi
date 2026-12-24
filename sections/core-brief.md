@@ -47,7 +47,7 @@ a part with nothing in it, and keep every line short and in easy words:
 **Done:** what changed in their game, in one line.
 
 **New**
-- Settings: <name> (what it changes)
+- Configs: <name> (what it changes)
 - Scenarios: <name> (where it drops you)
 - <other kind>: <name> (what it is)
 

@@ -34,7 +34,7 @@ engines/                      one folder for each engine; adding an engine is ad
     loader/                   becomes the game's own code (`daichi content add`)
       index.ts                `content`: scenes, actors, screens, moments, configs
       characters.ts           `characters`: Daichi's 2D characters
-    guide/                    what agents read (phase 9)
+    guide.md, guide/          what agents read
     demo/                     a small finished game
     test/                     games the engines' test plays, and what they answered
   three/  pixi/  babylon/  …  the same shape. A part an engine doesn't have is simply not there
@@ -234,7 +234,7 @@ the open screens of content files (their list, outlines, clicking and layout che
 | **Rust** | `EnginePack::load(root, id)` in `crates/project/src/engine.rs`: the game's `.daichi/engine/` (phase 7), else the built-in folder, else an empty one that carries only the id. Kept on `Project`; everybody asks that |
 | **The game's page** | the Vite plugin, or `serve-folder.js` for a page without Vite, gives the page the link of its own pack, else the built-in engine's (`link/index.ts`), then the game's side, `.daichi/game/link.ts`. No engine said: no link |
 | **The app** | the facts come with the project from the daemon (`project.engine`), used through one hook, `useCan("pick")`. The stage page finds `engines/*/stage.ts` |
-| **Agents** | `guide.md` is the skill `daichi-engine`; the other files in `guide/` are added to the shared skill with that name |
+| **Agents** | `guide.md` is the skill `daichi-engine`; `guide/<name>.md` goes into the shared skill `daichi-<name>`, at the place its text marks for it, else at the end; `guide/brief.md` goes into the brief ([engines/README.md](../../../engines/README.md#the-guides)) |
 
 ### Two changes in `project.json`
 
@@ -259,7 +259,7 @@ purpose (then the new answers are written, and the report says which changed). T
 | 6 | [The app knows no engine](#phase-6-the-app-knows-no-engine) | done | 4, 5 |
 | 7 | [Bring your own engine](#phase-7-bring-your-own-engine) | done | 5, 6 |
 | 8 | [Teach it, and use a pack again](#phase-8-teach-it-and-use-a-pack-again) | done | 7 |
-| **9** | [The shared texts](#phase-9-the-shared-texts) | M | 7 |
+| 9 | [The shared texts](#phase-9-the-shared-texts) | done | 7 |
 | 10–16 | [The engines](#the-engines), one phase each | | 9 |
 
 Daichi is refactored now and does what it did before. 7 and 8 are the new thing. Passing packs on by a link ([phases.md](phases.md), phase 6) comes after the first
@@ -615,7 +615,6 @@ engines' test. What the agents stumbled over is repaired; the guide as it is aft
 **Left for later**
 
 - `code.json` can only name what stands in the line itself. `box.position = new Vector3(1, 2, 3)` can't be written back; most Babylon.js code looks like that: **phase 11**.
-- `daichi-config`, `daichi-content` and `daichi-test` show things as Phaser games do them. The skill `daichi-engine` says that it counts where they differ, until **phase 9**.
 - Films hold only the page's clock: an engine with its own time isn't filmed frame by frame. `stage.ts` of an own pack isn't used.
 - Whoever wants to see the packs: `.experiments/refactor/phase7/` (not in git) has the agents' games of both rounds and the two second games. Phases 11 and 13 start from `round2/`.
 
@@ -672,10 +671,28 @@ of its own, then with its own side, "Three lanterns left"; Dodge the Creeps on a
 
 ### Phase 9. The shared texts
 
-- **Moves** what is Phaser's or Three.js's out of 13 texts (test, content, config, play, ui, feel, audio, art, animation, build, economy, monetization, retention) and `make-brief.md` into `engines/*/guide/`,
-  the rest in neutral words. Examples word for word.
-- **Freezes the kit**: from here hooks are only added.
-- **Done when** no text in `sections/` names an engine, and an agent in a Phaser game reads the same examples as before (compare the finished skills).
+Done. The texts in `sections/` say what Daichi is and what holds in any engine; what an engine does its own way is in `engines/<id>/guide.md` and `engines/<id>/guide/`, and a game's own pack has the same files. Which parts there are,
+what goes in each and how they reach the agent: [engines/README.md](../../../engines/README.md#the-guides).
+
+- **One place in a text for the engine.** `<!-- engine -->` … `<!-- end -->` stands where an engine's part goes. What is written between them is for an engine without that part, so no agent meets a hole. One function
+  puts a text together for a game, `for_engine` in `crates/engine/src/skills.rs`, for the skills and for the brief.
+- **With and without a content loader.** Half of the texts are about scene, screen, actor and effect files, which only an engine with a `loader/` can open. `<!-- loader -->` and `<!-- no loader -->` keep the two apart:
+  a Godot or Babylon.js game with its own pack no longer reads that it should make a `<id>.screen.json`, but what it can do instead. A game that has no engine yet gets the text with content files, and `daichi install`
+  writes the skills again when the engine is known.
+- **Phaser and Three.js** have a `guide.md` now, so their agents get `daichi-engine` too. Phaser's examples moved word for word (one comment said "below" of what now stands above).
+- **What fresh agents changed.** Two agents got only what an agent in a game gets, one in a Phaser game and one in a Three.js game, and one wish that needs a screen, numbers, an effect, a sound, a Scenario and an Action. Both finished it, in 9 and
+  13 minutes, and wrote down where they had to read code or guess:
+
+| Before | Now |
+|---|---|
+| the layers of an effect were named, not what each takes | one table in `daichi-feel`, with the values when left out |
+| the kinds of node, `"visible": "@flag"`, `props`, `radius` and text styles stood only in the code | in `daichi-content`, with a whole button in `daichi-ui` |
+| an effect played on an open screen lies behind it (Phaser), or moves one part and not what is on it (Three.js) | `guide/feel.md` of both says what to do |
+| two texts disagreed on whether a number in code can be changed by hand | each engine says it itself |
+| "Settings" and "Art tab" for what the app calls Configs and Assets | the app's words |
+| every direction named a long version that most games don't have | only where there is one |
+
+- The kit isn't frozen yet: the first engines may still need a hook that isn't there.
 
 ---
 
@@ -757,8 +774,10 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 
 | What | Phase |
 |---|---|
-| Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor that `run`'s toolkit has no types a game can import | 9 |
-| `daichi-config`, `daichi-content` and `daichi-test` say how a Phaser game does it, to agents in every game | 9 |
+| `daichi lint` finds nothing wrong with a popup that is higher than the screen on one of the project's devices | any |
+| `daichi link set` can't write a value of a thing that an actor file made, in a Three.js game: it says nobody knows which line made it, though `daichi link --json` names the file | any |
+| `daichi link` can click and hold keys, but not move the pointer or drag | any |
+| Nothing takes a game off the list of games but the app: there is no command for it | any |
 | `daichi show` draws on the processor on Linux, though a graphics card is there: `--use-angle=gl-egl` repairs it, as for `daichi link`, and changes every picture of the baseline a little | any |
 | `daichi config set` writes the whole tuning file in its own layout | any |
 

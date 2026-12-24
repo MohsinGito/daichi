@@ -49,7 +49,7 @@ A mockup should look like the user's game, so they react to the idea and not to 
 of these that works:
 
 1. **A generated picture** of the finished screen or moment, as above.
-2. **The game's real art** from its assets, the Art tab or the Look in `.daichi/direction/look/`.
+2. **The game's real art** from its assets, the Assets tab or the Look in `.daichi/direction/look/`.
 3. **Drawn stand-ins**: shapes, colour and type in the game's palette and fonts when even those are open.
 
 When you hand the board over, say in a line which you used and why if you needed a fallback.

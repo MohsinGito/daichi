@@ -88,7 +88,7 @@ fn daichi_block() -> String {
     format!(
         "{BLOCK_START}\n## Daichi\n\nThis game is made in Daichi, an editor where the user jumps anywhere in the game and \
          tunes it by hand. Before building, read Daichi's guide, `{SKILLS_DIR}/daichi/SKILL.md`: what the user \
-         expects after you build something (a Scenario for it, a few Settings, Moments) and where everything is in \
+         expects after you build something (a Scenario for it, a few Configs, Moments) and where everything is in \
          the app, so you can guide the user. `daichi --help` lists the commands. Pushing, deploying and publishing \
          are the user's.\n{BLOCK_END}\n"
     )

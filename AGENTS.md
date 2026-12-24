@@ -36,7 +36,7 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
   folder per area, `src/dock/` the Make dock, `src/kit/` Daichi's components and `tokens.css`, `src/data/`
   the core client (`client.ts`), topics (`useTopic`) and RPC hooks. `src/generated/` is written by ts-rs.
 - `engines/<id>/`: everything Daichi knows of one engine, the same shape in each and in a game's own `.daichi/engine/`
-  ([engines/README.md](engines/README.md) has it, and which way imports go). No other folder names an engine, except `sections/` for now; the app asks
+  ([engines/README.md](engines/README.md) has it, and which way imports go). No other folder names an engine, `sections/` neither (what an engine does its own way is in its `guide/`); the app asks
   `apps/web/src/data/engine.ts` what a game's engine can do.
 - `kit/` (`@daichi/kit`): what runs in a game's page while Daichi has it open, for every engine: the live link, the page's
   time and sound, Scenarios, Actions, takes, recordings, the Vite plugin, the page server for the rest

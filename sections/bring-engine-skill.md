@@ -49,6 +49,7 @@ Scenarios. You never send a message yourself.
   engine.json         plain facts
   link/index.ts       joins the running game (loaded first in the page)
   guide.md            how to build with this engine. Every agent in this game gets it as the skill `daichi-engine`
+  guide/              optional: this engine's own part of Daichi's other skills (section 8)
   code.json           optional: how its code makes things (JavaScript engines)
   …                   whatever else the pack needs: a page server, the engine's own side of the link, a release script
 
@@ -265,6 +266,13 @@ find errors, exact commands; Daichi's words in this engine (what is a Scene, an 
 and characters go and how they are loaded; what a game must hand over in `.daichi/game/link.ts`; what goes wrong and how to notice; what doesn't work in Daichi with it.
 
 `.daichi/game/guide.md`, this game: its files and what each does, one Scenario and one Action that work, its own traps.
+
+**`.daichi/engine/guide/`** comes later, when `guide.md` gets long. Daichi's other skills are written for any engine.
+`guide/test.md` in the pack takes the place of the general example in the skill `daichi-test`, and so for each:
+`content`, `config`, `play`, `ui`, `feel`, `audio`, `art`, `animation`, `retention`. A skill that has no such place
+gets the part at its end. Read the skill as it is now, and write only what is different here, with code that works,
+from a `##` heading on. `guide/brief.md` is two or three lines (a list) that every agent reads before its first
+change: keep it for what they would otherwise get wrong.
 
 ## 9. Traps others fell into
 
