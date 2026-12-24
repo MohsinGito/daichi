@@ -5,7 +5,7 @@
  */
 export type KnobsFor = { 
 /**
- * Config ids and paths the code reads (`player`, `player.jump.height`).
+ * The configs the code reads, by id (`player`).
  */
 reads: Array<string>, 
 /**

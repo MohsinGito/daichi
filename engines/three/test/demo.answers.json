@@ -113,11 +113,6 @@
         "name": "Title screen"
       }
     ],
-    "live numbers": [
-      "aboard",
-      "light-left",
-      "score"
-    ],
     "page errors": [],
     "opened without Daichi": {
       "game": true,
@@ -545,6 +540,11 @@
           "text from file": 6
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -583,6 +583,11 @@
           "text from file": 6
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -616,6 +621,11 @@
           "text from file": 6
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -650,6 +660,11 @@
           "text from file": 6
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -684,6 +699,11 @@
           "text from file": 6
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -718,6 +738,11 @@
           "text from file": 6
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -749,6 +774,11 @@
           "text from file": 9
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -781,6 +811,11 @@
           "text from file": 9
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -813,6 +848,11 @@
           "text from file": 9
         }
       },
+      "live numbers": [
+        "aboard",
+        "light-left",
+        "score"
+      ],
       "as a jump": {
         "ok": true,
         "screens": [
@@ -1026,8 +1066,8 @@
     "a moment played": {
       "the take notes": [
         "sound:start",
-        "sound:crash",
-        "effect:crash"
+        "effect:crash",
+        "sound:crash"
       ],
       "things more in the picture": 1,
       "sounds heard": 1

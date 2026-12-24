@@ -12,7 +12,7 @@ export type HandEdit = { id: string,
  */
 kind: string, 
 /**
- * Relative to the project root (`src/scenes/Level.ts`, `.daichi/content/actors/hero.actor.json`).
+ * Relative to the project root (`src/scenes/Level.ts`, `src/hero.actor.json`).
  */
 file: string, 
 /**

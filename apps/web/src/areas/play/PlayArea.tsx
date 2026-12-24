@@ -330,10 +330,6 @@ export default function PlayArea() {
   const selectNode = useSelectNode(showScene ? "scene" : gameSession);
 
   const openRef = (r: string, nodeId?: string | null) => {
-    if (r.startsWith("component:")) {
-      setKitOpen(true);
-      return;
-    }
     if (r.startsWith("style:")) {
       setKitOpen(true, { tab: "text" });
       return;

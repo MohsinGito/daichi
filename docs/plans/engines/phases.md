@@ -114,7 +114,7 @@ side). Both guides become the one skill agents read, the engine's first. **[thin
 | The engine's id is text, not a list of three | `crates/project/src/config.rs`, both `project.schema.json`, `crates/cli/src/main.rs`, `api.rs`, `handlers.rs`, `stage.rs`, generated types |
 | `EnginePack` and `load(root, id)`: the game's `.daichi/engine/`, else the built-in one, else "other". Kept on `Project`. Same way sections load from a game's folder today | `crates/project/src/engine.rs` (new), `project.rs` |
 | `engines/phaser/`, `engines/three/`: they point at today's code; nothing moves. Both say `"can": ["all"]` | new, built in with `include_str!` |
-| One place decides. The others ask it | `init.rs`, `loader.rs`, `runtime_pkg.rs`; `vite/link.ts` gets the client's path |
+| One place decides. The others ask it | `init.rs`, `loader.rs`, `kit_copy.rs`; `vite/link.ts` gets the client's path |
 | The name, the unit, "Daichi can draw this engine's scenes itself" come from the pack | `show/mod.rs:394`, `prompts/brief.rs`, `Welcome.tsx`, `settings/Project.tsx`, `SharedScene.tsx:147-156` |
 | The engine is looked up again when an agent adds one. Today an empty folder stays "other" for ever | `daemon/project.rs`, where `package.json` changes are already seen |
 | **An older Daichi stays usable.** Its list of recent games is read all or nothing, so one unknown engine name empties the whole list [read]. In that list we keep writing `phaser`, `three` or `other`, and put the real name in a new field old versions skip | `api.rs` `RecentProject`, `daemon/mod.rs:213-225` |
@@ -140,7 +140,7 @@ side). Both guides become the one skill agents read, the engine's first. **[thin
 |---|---|
 | The kit: the page's clock, `join`, the two ways in. The prototype is 606 lines and works | `runtime/src/kit/` (new), `runtime/scripts/build-lint.ts` builds `kit.js` |
 | What the two test agents hit in it: `ready` called again is ignored; Scenario and Action hooks don't get the inputs' defaults; "took it" is said when nothing changed | the kit |
-| Daichi's Vite plugin loads the game's side, else the pack's `link`, and `vite.mjs` | `runtime/src/vite/link.ts`, `runtime_pkg.rs` |
+| Daichi's Vite plugin loads the game's side, else the pack's `link`, and `vite.mjs` | `runtime/src/vite/link.ts`, `kit_copy.rs` |
 | **No pack: today's client only when `phaser` or `three` can really be found from the game's own folder; else none.** The first plan gave every game without a pack no client. That would switch Daichi off for Phaser games that work today: Phaser in a subfolder or a shared package is recorded as "other", and only the Vite plugin's guess saves it [read] | `runtime/src/vite/link.ts:65-77` |
 | A pack changed: Daichi reads it again | `daemon/project.rs`, beside where sections reload |
 | `skip` and `code` reach the watcher and the index. Without it Godot's or Unity's cache floods Daichi | `daemon/project.rs:23-34, 962`, `index/src/scan.rs` |
@@ -260,7 +260,7 @@ Making a character is the same for every engine: painting, bones, moves, outfits
 
 | Kind | In the game | Today |
 |---|---|---|
-| 2D character with bones | Daichi's player works out every frame; the engine only draws the pieces | plays in Phaser, and in Three.js games on `@daichi/runtime`. In a plain Three.js game it can't, though the drawing exists: the player isn't copied in [read] |
+| 2D character with bones | Daichi's player works out every frame; the engine only draws the pieces | plays in Phaser and Three.js, with the content loader's `characters` part |
 | Sprite sheet | the agent loads the sheet the engine's way | the same everywhere |
 | 3D model (`.glb`) | the engine plays its moves itself | the same everywhere. Daichi shows it and sets speed, scale and events; no editing of bones |
 

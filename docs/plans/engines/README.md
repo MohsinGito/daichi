@@ -52,11 +52,10 @@ Read in the code on 23 December 2026. Read the files yourself before relying on 
    With no `port` and no `url` there is nothing to show and Play is greyed out.
 2. `start_proc` (`crates/core/src/daemon/procs.rs`) runs the command with `sh -c` (`cmd /C` on Windows) in its own
    process group, stdin closed, `PORT` set, `DAICHI_TOKEN` removed. "Ready" means the TCP port answers.
-3. If the command comes down to plain Vite (`dev_command`, `crates/engine/src/runtime_pkg.rs`), Daichi runs that Vite
+3. If the command comes down to plain Vite (`dev_command`, `crates/engine/src/kit_copy.rs`), Daichi runs that Vite
    with its own config wrapped around the game's. That config adds the `daichiLink()` plugin
    (`runtime/src/vite/link.ts`), which puts one module script first in `<head>`: the **link client**. The game's files
-   stay as they are. A command with `&&`, a pipe, or another dev server runs as written, **unlinked**. So does a game that depends on
-   `@daichi/runtime`: it brings its own plugin.
+   stay as they are. A command with `&&`, a pipe, or another dev server runs as written, **unlinked**.
 4. The client file is picked by `engineOf(root)`: `client.three.ts` when `package.json` has `three` and not
    `phaser`, else `client.ts` (Phaser). **A game with neither gets the Phaser client**, whose
    `import Phaser from "phaser"` can't resolve: the game itself runs, only the link is dead. `project.json`'s `engine` (`phaser | three | other`) isn't read here.
@@ -151,9 +150,6 @@ events, and a seeded `Math.random`. **Web only.**
 
 ### Known problems, by reading, not yet reproduced
 
-- A scene in the game's own source (`src/**/x.scene.json`) is named `scenes/x.scene.json` in edits, which the daemon looks
-  for in the content folder. Dragging in such a scene may not save. (`runtime/src/phaser/world.ts`, `editor/phaser.ts`,
-  `apps/web/src/areas/play/link.ts` `targetOf`.)
 - Both rig players skip mask commands, so character masks may not show in the game.
 - An unlinked web game keeps the "Starting the game…" note on screen, and Scene view its "Loading view…".
 - More, found while trying the pattern: section 13 of [pattern.md](pattern.md).

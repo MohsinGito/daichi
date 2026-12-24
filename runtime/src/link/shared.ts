@@ -1,15 +1,16 @@
 /**
  * What the dev link does the same way in every engine: it finds the Scenario
- * files in `.daichi/scenarios/` and the game's own content files, passes on a content file saved
+ * files in `.daichi/scenarios/` and the game's content files, passes on a content file saved
  * on disk, and hands every change to the game's own content loader.
  */
 
 import "../core/parts";
-import { contentFromFiles, isOwned } from "../core/content";
-import { BUILT_EVENT, type Built, FILE_EVENT } from "../core/dev";
+import { contentFromFiles } from "../core/content";
+import { BUILT_EVENT, type Built, type BuiltLayer, FILE_EVENT } from "../core/dev";
 import type { Json } from "../core/json";
 import type { ContentStore } from "../core/store";
-import { happened } from "../core/take";
+import { happened, played } from "../core/take";
+import { trace } from "../core/trace";
 import type { ActionModule } from "./actions";
 import type { ScenarioModule } from "./scenarios";
 
@@ -50,10 +51,17 @@ export const rigFiles = import.meta.glob(
   { import: "default" },
 );
 
-// A sound of the game's sound part is Web Audio, which nothing else notes.
+// What the game's own loader and sound part say they play; the engine's hooks can't see it.
 window.addEventListener(BUILT_EVENT, (e) => {
-  const { kind, id } = (e as CustomEvent<Built>).detail;
+  const { kind, id, object } = (e as CustomEvent<Built>).detail;
   if (kind === "sound") happened.note(`sound:${id}`);
+  else if (kind === "feel") {
+    trace.moment(id);
+    played.note("moment", id);
+  } else if (kind === "layer") {
+    const { label, of } = object as BuiltLayer;
+    played.note("layer", id, label, of);
+  }
 });
 
 // A content file saved on disk (the Vite plugin sends it instead of reloading the page).
@@ -82,7 +90,6 @@ export const alone =
 export function forwardFiles(store: ContentStore): void {
   store.onChange((files) => {
     for (const file of files) {
-      if (!isOwned(file)) continue;
       const json = structuredClone(store.fileJson(file) ?? null);
       const change = new CustomEvent(FILE_EVENT, { detail: { file, json }, cancelable: true });
       const missed = window.dispatchEvent(change);

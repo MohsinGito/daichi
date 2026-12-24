@@ -199,7 +199,7 @@ purpose (then the new answers are written, and the report says which changed). T
 |---|---|---|---|
 | 0 | The safety net and this plan | done | |
 | 1 | [A plain game can do everything](#phase-1-a-plain-game-can-do-everything) | done | 0 |
-| **2** | [The old way leaves](#phase-2-the-old-way-leaves) | L | 1 |
+| 2 | [The old way leaves](#phase-2-the-old-way-leaves) | done | 1 |
 | **3** | [The folders](#phase-3-the-folders) | L | 2 |
 | **4** | [Rust knows no engine](#phase-4-rust-knows-no-engine) | L | 3 |
 | **5** | [One link](#phase-5-one-link) | L | 3 (4 for facts) |
@@ -288,12 +288,48 @@ So the stage, the link, the kit's pictures and a picture that changed while the 
 
 ### Phase 2. The old way leaves
 
-- **Deletes** the package copy in games (`runtime_pkg.rs` except the link part, `daichi runtime`, `uses_runtime`), the `daichi()` Vite plugin and `strip.ts`, the content folder
-  (`ProjectConfig.content`, `classify_content`, `legacy_dirs`, `on_runtime`, `starter_tokens`), Behaviors, `runtime/typed`, generated types, `settings.authoring` and its text, the
-  bare `daichi ops` forms, and everything in the UI that falls back to a `"daichi"` folder. About 2,000 lines of Rust and TypeScript.
-- **Moves** what is Daichi's and not the game's: `sheets.json` to `.daichi/sheets.json`, `retention/` and `reference/` to `.daichi/`. Economy, catalog and split tests are the game's own files.
-- **Files** about 70 in Rust, 25 in `runtime/`, 20 in `apps/web`, 30 texts. Mostly deletions.
-- **Done when** nothing in the repo says `on_runtime`, `uses_runtime`, `.daichi/content` or `file:.daichi/runtime`; the demo and the start-up of an empty folder work.
+Done. One way into a game: its content files are its own, anywhere in its source, and a content loader it owns opens them. Gone is the game that has `@daichi/runtime` among its packages and keeps a
+`.daichi/content/` folder. Deletion, followed to its end: what only chose between two ways goes with the way, and so do names that only meant something beside the other one ("owned", "plain", "legacy").
+
+**One name for a content file** everywhere (daemon, link, app, loader): its path from the game's root with a `/` in front, `/src/ui/shop.screen.json`. That is what a bundler's glob gives, and what games already
+use. `classify` says what a file is from its name; `name_of` and `file_at` go from path to name and back. The second form (`ui/shop.layout.json`, read inside a folder the project names) goes.
+
+- **Deletes, Rust**: `ProjectConfig.content`, `ContentPaths`, `classify_content`, `ScanConfig`, `Index.{on_runtime,set_content_dir}`, `legacy_dirs`, `starter_tokens`, `uses_runtime`, the copy of a character
+  in the content folder (`shipped_path`, `refresh_shipped`), `daichi runtime`, `ProjectSummary.runtime`, `settings.authoring` and its text, Behaviors (`code.behavior`, `BehaviorDef`), the "dynamic references" list that only such
+  games filled, forms for `ops/<id>.json` (`daichi ops check` and `call` stay: a section's own functions). `runtime_pkg.rs` becomes `kit_copy.rs`: the copy of the link a dev server is started with, and the command that starts it.
+- **Deletes, content kinds**: `states`, `slices` as a file, `flows`, `character`, `ops`, `ops-schema`, `assets`, `sheets`, and `component`: a part screens share is an actor like any other (`"actor": "coin-badge"`, not `"kit/coin-badge"`). With them their schemas,
+  references (`flow:`, `ops:`, `component:`) and the player's lists.
+- **Deletes, runtime**: `phaser/{behavior,sound,characters,augment}.ts`, `three/{characters,index,sound}.ts`, `core/{loadRigs,tuning}.ts`, `vite/{index,strip}.ts` (`isLiveWrite` went to `vite/link.ts`), `dom/index.ts`, `stage.ts`,
+  `client.d.ts`, `runtime/typed`, generated types (`configDeclaration`, `contentDeclaration`), sheets the player loads by itself. `phaser/{plugin,index}.ts`, `three/game.ts`, `core/runtime.ts` and `index.ts` **shrank** to what Scene view, the
+  link and the app stand on: content, screens, actors, scenes, feel and what is on the page. What can be jumped to, run and watched moved from `core/config.ts` to `core/probes.ts`, so a game's loader no longer carries it.
+  (`core/strip.ts` isn't the old plugin's: it records the last seconds of a player who left, for `playtest.ts`. It stays.)
+- **Deletes, app**: `contentFile` (a file's name and path are `nameOf` and `pathOf`), `isOwnedFile`, the Behavior panel, forms for `ops/`, the authoring setting, "Install the runtime"; `contentFromFiles` takes the files and the served folder, nothing else.
+- **Moves** the index of packed pictures to `.daichi/sheets.json`: only Daichi reads it (Art, the check for stale sheets, a build that packs first).
+- **Repairs** the loader's warnings that name files a game doesn't have; and moments: `daichi show moment:<id>`, the times of an effect's layers and the moments of a take were noted only by the old player. The loader now says which feel file it
+  starts and when each layer plays (`core/dev.ts`, `BUILT_EVENT`), and the link notes them, in both engines. A token's "what this changes" follows actors placed in actors.
+  In Phaser, a place built with `content.scene` still fitted the camera after its scene had stopped, so the next turn of the phone threw an error, and a new game's scene had a black tile. The schemas of a screen, actor, scene and effect asked for
+  an `id` and a `kind` that the file's name already says, and for a camera written as a node; a file written as the skill shows it now passes `daichi check`. Agents are told to write `engine` and `run.client` in `project.json`: a project made in an
+  empty folder says `other` until somebody does.
+- **The build check** "Daichi's live link is in the production build" goes: no game imports the link any more, so nothing can put it there. The engines' test still looks for it in each demo's build.
+- **What a user or an agent loses, and has instead**:
+
+| Goes | Instead |
+|---|---|
+| `this.daichi.*` in a Phaser scene, `DaichiGame`, `DaichiThree` in a game | `daichi content add`: a loader the game owns, with parts for economy, catalog, retention, sound and characters |
+| Behaviors (`new Bob(dino, { … })` with settings in the inspector) | an ordinary class whose numbers are in a `.tuning.json`; a call's own object is still edited in place |
+| "Make it a config" written as `this.daichi.config.use(…)` | the same button, written with the game's own loader |
+| Typed ids and configs in `.daichi/types/` | an id the game doesn't have throws and names the closest one; `daichi check` finds it before that |
+| `daichi.watch(name, read)` in the game's code, `__daichi.watch` | the same call in a Scenario: `run(game, daichi)`. A game that is only played, without a Scenario, shows no live numbers until `.daichi/game/` (phase 7) |
+| A feel file's `moment`, another name code could play it by | the file's own name |
+| Live ops' forms for every `ops/<id>.json` | a view with a `form` on a tuning file |
+| A sheet packed again shows in the running game | it shows after the page loads again |
+| Settings › Project, Authoring | nothing: there is one way |
+| `daichi runtime`, `daichi check` "runtime out of date" | Daichi copies its link by itself when it starts the game; `daichi content update` for the loader |
+
+- **Projects** are corrected by hand, with [moving-a-game.md](moving-a-game.md).
+- **How it is proved**: the three checks, the engines' test with unchanged answers and pictures, tests that used the old way as a set-up moved to the one way, and an empty folder taken from `daichi init` to a game that plays and shows in Scene view, once with
+  Phaser and once with Three.js.
+- **Done when** nothing in the repo says `on_runtime`, `uses_runtime`, `.daichi/content` or `file:.daichi/runtime` (except the page for moving a game); the demo and the start-up of an empty folder work.
 
 ### Phase 3. The folders
 
@@ -303,7 +339,7 @@ Moving, not changing: the answers and the pictures must be exactly the same.
   `engines/phaser/demo`. Imports between packages go by name.
 - **Builds** `engine.json` with the facts this phase needs (id, label, packages), the embedding in `crates/project`, the plugin's `resolveId`, relative paths written by `daichi content add`, one bundle
   script with its test, `engines/README.md`.
-- **Deletes** `ENTRIES` and `EXTRAS` in `loader.rs`, `runtime/schemas/`, `runtime/src/stage.ts`, the four bundles beside Rust sources, the line in `biome.json` for `design-tool.js`, which nothing builds.
+- **Deletes** `ENTRIES` and `EXTRAS` in `loader.rs`, `runtime/schemas/`, the four bundles beside Rust sources, the line in `biome.json` for `design-tool.js`, which nothing builds.
 - **Mind** that the owner has edits in `demo/prairie-panic` in the other folder that aren't saved in git yet. They go in before the demo moves.
 - **Done when** `git grep -il phaser -- kit runtime` finds nothing, and `daichi content add` in an empty Phaser and Three.js game gives a loader that builds.
 
@@ -343,7 +379,7 @@ Two halves; if one agent can't finish both well, the inspector is a phase of its
 
 As in [phases.md](phases.md), phase 2, on what now exists.
 
-- **Builds** `.daichi/engine/` and `.daichi/game/` (loaded, watched, read again when changed); `kit.js` and the page server; Scenario and Action files as modules in such a page; `daichi link` (what the running game has
+- **Builds** `.daichi/engine/` and `.daichi/game/` (loaded, watched, read again when changed; it gives live numbers also to a game that is played without a Scenario); `kit.js` and the page server; Scenario and Action files as modules in such a page; `daichi link` (what the running game has
   said; open a hidden copy; send one message); a release for a folder without `package.json`; the skill `daichi-bring-engine` and the job "Set up the engine"; both guides as the skill `daichi-engine`.
 - **The test** learns two things: read a value from the live values instead of the page's JavaScript, and say in words that an engine isn't installed.
 - **Done when** an agent that has only the guide joins the two games of the trial (Gem Roller, Babylon.js; Dodge the Creeps, Godot), and **the same pack, not a letter changed, works in a second game** of each engine.
@@ -403,26 +439,31 @@ their own `clock`, `hold`, `real` and `web` files aren't written.
 | `rt/link/kit.phaser.ts` | `engines/phaser/link/` (`busy`, `point`) | 3 |
 | `rt/link/{kit,scenarios,actions,check,shared}.ts` | `kit/src/`; `kit.ts` is renamed `toolkit.ts` | 3 |
 | `rt/core/{link,capture,recorder,take,trace,shot,pageSound}.ts` | `kit/src/`. `link.ts` splits into `messages.ts` and `link.ts`. The seeded random numbers in `take.ts` that moments use go to `rt/content/` | 3, 5 |
-| `rt/core/{content,store,config,layout,measure,patch,ids,json,states,tuning,lint,actorOverrides,feel*}.ts` | `runtime/src/content/`. The live numbers and Actions (`Probes`) in `config.ts` go to the kit | 3 |
+| `rt/core/{content,store,config,layout,measure,patch,ids,json,states,lint,actorOverrides,feel*}.ts` | `runtime/src/content/` | 3 |
+| `rt/core/probes.ts` (what can be jumped to, run and watched), `rt/core/dev.ts` (what a loader says to the kit) | `kit/src/`; `dev.ts` stays with the loader | 3 |
 | `rt/core/props/*` | `code.json` and `engines/phaser/link/props.ts`; `schema.ts` deleted | 4 |
 | `rt/core/{economy,catalog,retention,playtest,bot,audio}.ts` | `runtime/src/parts/` | 1, 3 |
-| `rt/core/{runtime,loadRigs,strip}.ts`, `rt/index.ts`, `rt/client.d.ts` | deleted with the old way; what the links still use of `runtime.ts` goes to the kit | 2 |
+| `rt/core/{loadRigs,tuning}.ts`, `rt/client.d.ts`, `rt/stage.ts`, `rt/dom/index.ts` | deleted with the old way | 2 |
+| `rt/core/runtime.ts`, `rt/index.ts` | cut down in phase 2 to what the links and the stage use; that goes to the kit | 2, 3 |
+| `rt/core/strip.ts` | `runtime/src/parts/`, beside `playtest.ts` (the last seconds before a player left) | 3 |
 | `rt/core/rig/*`, `rt/dom/*` | `runtime/src/rig/`, `runtime/src/dom/` | 3 |
 | `rt/{anim,lint,retention}/`, `runtime/scripts/` | `runtime/tools/` | 3 |
-| `rt/loader.phaser.ts`, `rt/characters.phaser.ts`, `rt/phaser/{loader,world,visuals,ui,feel,assets,characters,gameCharacters,rig,sceneFiles}.ts` | `engines/phaser/loader/` | 3 |
+| `rt/loader.phaser.ts`, `rt/characters.phaser.ts`, `rt/phaser/{loader,world,visuals,ui,feel,assets,gameCharacters,rig,sceneFiles}.ts` | `engines/phaser/loader/` | 3 |
 | `rt/phaser/{pick,sites,happened,reloadAssets}.ts` | `engines/phaser/link/` | 3 |
-| `rt/phaser/{index,plugin,augment,behavior,sound}.ts` | deleted with the old way; the part of `plugin.ts` the link and the stage use goes to `engines/phaser/link/` | 2, 3 |
+| `rt/phaser/{augment,behavior,sound,characters}.ts` | deleted with the old way | 2 |
+| `rt/phaser/{plugin,index}.ts` | cut down in phase 2 to what the link and the stage use; that goes to `engines/phaser/link/` | 2, 3 |
 | `rt/editor/phaser.ts` | `engines/phaser/editor/`, in a few files | 3, 6 |
-| `rt/stage.ts`, `apps/web/src/stage/main.ts` | `engines/phaser/stage.ts`; the page keeps what is the same for all | 3, 6 |
+| `apps/web/src/stage/main.ts` | `engines/phaser/stage.ts`; the page keeps what is the same for all | 3, 6 |
 | `rt/loader.three.ts`, `rt/three/{loader,world,feel,assets,particles,loop,util}.ts` | `engines/three/loader/` | 3 |
-| `rt/three/{rig,characters}.ts` | `engines/three/loader/characters.ts` | 1, 3 |
+| `rt/three/rig.ts`, `rt/characters.three.ts` | `engines/three/loader/characters.ts` | 1, 3 |
 | `rt/three/{editor,stage,happened}.ts` | `engines/three/editor/`, `stage.ts`, `link/` | 3 |
-| `rt/three/{index,game,sound}.ts` | deleted with the old way; what the link uses of `game.ts` goes to `engines/three/link/` | 2, 3 |
+| `rt/three/{index,sound,characters}.ts` | deleted with the old way | 2 |
+| `rt/three/game.ts` | cut down in phase 2 to what the link and the stage use; that goes to `engines/three/link/` | 2, 3 |
 | `rt/vite/link.ts` | `kit/src/vite.ts`; `engineOf` and `clientFile` deleted | 3, 4 |
 | `rt/vite/{index,strip}.ts` | deleted; `isLiveWrite` goes to `kit/src/vite.ts` | 2 |
-| `crates/engine/src/runtime_pkg.rs` | `kit_copy.rs`: writes `.daichi/local/kit/`, nothing else | 2, 4 |
+| `crates/engine/src/kit_copy.rs` | writes `.daichi/local/kit/`, nothing else | 4 |
 | `crates/engine/src/loader.rs` | stays; reads the engine's `loader/` and the parts from the folders | 1, 3 |
-| `crates/engine/src/{runtime-vite,anim-tool,retention-tool}.js`, `checks/layout-lint.js` | `crates/engine/bundles/` | 3 |
+| `crates/engine/src/{link-vite,anim-tool,retention-tool}.js`, `checks/layout-lint.js` | `crates/engine/bundles/` | 3 |
 | `crates/project/src/config.rs` (`Engine`), `init.rs` (`detect_engine`) | `crates/project/src/engine.rs` | 4 |
 | `crates/index/src/{sites,code,skin}.rs` | stay; the Phaser words go to `engines/phaser/code.json` | 4 |
 | `crates/engine/src/releases/trace.rs` | stays; reads `code.json` | 4 |
@@ -460,20 +501,20 @@ Recorded in the baseline as it is, or read in the code (r). Not repaired in phas
 | `"engine": "godot"` makes a project unopenable and empties the list of recent games | 4 |
 | An unknown engine gets the Phaser link | 4 |
 | A click in Scene view takes the smallest box under the pointer, not what is seen there: the dirt of Prairie Panic's arena gives the sky behind it (`phaser/pick.ts`, `pickAll`) | 6 |
-| A plain game's build names `.daichi/content/` in one of the loader's warnings | 2 |
-| Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor how a plain game shows a live value (`__daichi.watch`) | 9 |
+| Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor that `run`'s toolkit has no types a game can import | 9 |
 | `daichi check` says a sound layer of a moment is "never defined" in every engine but Phaser; "no code loads this" for sounds and pictures likewise | 4 |
 | The first argument of `add.arc` after the radius is taken for a colour; any `super("X")` counts as a scene; `make.image({ key })` isn't recorded (r) | 4 |
 | Checks and Actions of a game get Daichi's key in `DAICHI_TOKEN` (r) | 4 |
 | `daichi run restart` right after `project.json` changed runs the old command | 4 |
-| Scene view doesn't mute a plain game's own sound (r) | 5 |
+| Scene view doesn't mute a game's own sound (r) | 5 |
+| `daichi content update` takes away a loader file that a file the game changed itself still imports; it names both, and the game doesn't start until somebody mends the import | 3 |
 | Texts tell agents to use `daichi show scenario:<id>`, which is refused | 9 |
 
 ## 7. Questions for the owner
 
 | | Question | Recommendation |
 |---|---|---|
-| 1 | Games on the oldest way (`@daichi/runtime` in their `package.json`): Daichi stops opening them properly after phase 2 until they are changed by hand. Is there one that matters? | go on; `moving-a-game.md` says how to change it |
+| 1 | Games on the oldest way (`@daichi/runtime` in their `package.json`) show nothing in Play until they are changed by hand. Is there one that matters? | [moving-a-game.md](moving-a-game.md) says how to change it, step by step |
 | 2 | May Daichi fetch Godot (67 MB, free) by itself after one click? | yes, before phase 13 |
 | 3 | Unity: write to them with the seven questions, or leave it at "Daichi knows this is Unity, and can't join it yet"? | write to them; until they answer, only phase 15's small part |
 | 4 | Unreal: is there somebody who will read and accept Epic's licence on one PC? | not needed now; phase 16 stops at the stand-in |

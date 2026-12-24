@@ -1,6 +1,6 @@
 /**
  * What happened in a Phaser game (doc 29, dev only): sounds played, camera effects, particle
- * bursts and scenes started, noted from Phaser's own classes so plain game code needs nothing.
+ * bursts and scenes started, noted from Phaser's own classes so the game's code needs nothing.
  * A take keeps the list; its replay compares.
  */
 import Phaser from "phaser";

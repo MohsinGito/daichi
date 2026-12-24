@@ -48,5 +48,7 @@ let the user tune it:
 - A thing loaded and used by a plain name (`this.load.audio("jump", …)`, `this.sound.play("jump")`) is linked
   to where it's loaded and used.
 
-Only what the game loads ships; raw art and rig sources live in `.daichi/`, tries in the scratch folder. Daichi
-runs the game (for Scenarios) with `.daichi/project.json` `run.client` (start command and port).
+Only what the game loads ships; raw art and rig sources live in `.daichi/`, tries in the scratch folder.
+
+`.daichi/project.json` says how Daichi opens the game: `engine` (`phaser` or `three`; a new project says `other`
+until the game has one) and `run.client`, its dev server (`{ "cmd": "npm run dev", "port": 5173 }`).

@@ -10,7 +10,7 @@ import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
 import { NineSlice } from "@/picture/NineSlice";
 import { RefTiles } from "../play/Bottom";
-import { useProjectPath } from "../play/link";
+import { pathOf } from "../play/link";
 import { FolderTile } from "../shared/FolderTiles";
 
 /** Sets one token (`["text", "title", "size"]`); lint and thumbnails follow. */
@@ -97,7 +97,6 @@ const USE_KINDS: Record<string, [string, string]> = {
   ui: ["screen", "screens"],
   style: ["text style", "text styles"],
   actor: ["actor", "actors"],
-  component: ["kit piece", "kit pieces"],
   scene: ["scene", "scenes"],
   code: ["code file", "code files"],
 };
@@ -501,10 +500,7 @@ export function KitView({
               key={editing}
               project={projectId}
               name={editing}
-              file={
-                editingFile?.file ??
-                (typeof kit.$slices === "string" ? kit.$slices : "kit/slices.json")
-              }
+              file={editingFile?.file ?? String(kit.$file)}
               own={!!editingFile}
               def={editingDef}
               image={sliceImage(editingDef)}
@@ -638,14 +634,13 @@ export function SliceShelf({
     string,
     SliceFile
   >;
-  const toPath = useProjectPath();
   const here = at.join("/");
   // A folder's place on disk, from a slice file in it (`…/kit/slices/<folder>/<id>.json`).
   const dirOf = (folder: string) => {
     const s = slices.find((x) => x.folder === folder || x.folder.startsWith(`${folder}/`));
     const file = s && files[s.name]?.file;
     if (!s || !file) return undefined;
-    const path = toPath(file);
+    const path = pathOf(file);
     const cut = path.lastIndexOf(`/${s.folder}/`);
     return cut < 0 ? undefined : `file:${path.slice(0, cut)}/${folder}`;
   };

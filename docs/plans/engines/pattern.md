@@ -163,7 +163,7 @@ Size: 13 files, 12 of them small.
 - `engines/phaser/`: `engine.json`, the guide parts, and "the client is `runtime/src/link/client.ts`". `engines/three/`: the same with `client.three.ts`.
 - They don't go on the new kit. Their own clients do more (editing), and swapping them is exactly how Phaser would get worse.
 - Why nothing moves: shipped games hold copies of loader files named by where they sit in `runtime/src`; moving them would rename files inside users'
-  games. Games that depend on `@daichi/runtime` import those paths too.
+  games.
 - Rule: **`"can": ["all"]` is exactly today's app**, and only these two say it. A game without a pack whose page joins as Phaser or Three.js counts as that engine:
   Phaser in a subfolder or a shared package is recorded as "other" today and works only because the Vite plugin guesses [read: `init.rs:22`, `vite/link.ts:65`].
 
@@ -262,7 +262,7 @@ In [phases.md](phases.md), section 4. First of all the rule "Games are web only 
 | **Fixed 23 December [ran]:** sliders in the Configs tab didn't reach the game, and Save failed, when the numbers are in the game's own `.tuning.json` (the demo included) | `crates/core/src/daemon/configs.rs` |
 | `daichi run restart` right after `project.json` changed still starts the old command [ran, by a helper] | `procs.rs` / `daemon/project.rs` |
 | An Action run without inputs (a command, not the button) doesn't get its defaults, so `coins += inputs.amount` adds nothing sensible [ran, by a helper] | `runtime/src/link/actions.ts` |
-| **Fixed 23 December [ran]:** starting or restarting a game stopped any program on its port, also another project's. Now only a copy of the same game is stopped; otherwise the game takes the next free port, also when its command reads `PORT`. The app's "Stop the other one" button still frees the port. On Windows Daichi can't tell whose a program is, so it stops none | `procs.rs`, `runtime_pkg.rs`, `run.rs`, `RunState.tsx` |
+| **Fixed 23 December [ran]:** starting or restarting a game stopped any program on its port, also another project's. Now only a copy of the same game is stopped; otherwise the game takes the next free port, also when its command reads `PORT`. The app's "Stop the other one" button still frees the port. On Windows Daichi can't tell whose a program is, so it stops none | `procs.rs`, `kit_copy.rs`, `run.rs`, `RunState.tsx` |
 | Phaser: a picture while paused fails [ran] | `runtime/src/phaser/devlink.ts:592-599` |
 | Speed does nothing in a Three.js game with its own loop [read] | `runtime/src/three/devlink.ts:418` |
 | `crates/engine/src/anim-tool.js` is older than its source: deleting a joint behaves differently [ran, by a helper] | `npm run build:lint -w @daichi/runtime` |

@@ -17,7 +17,7 @@
  *
  * `run` gets the game (as Scenarios do), what the user filled in, and the Scenario toolkit.
  */
-import type { Probes } from "../core/config";
+import type { Probes } from "../core/probes";
 import type { ScenarioKit } from "./kit";
 
 export interface ActionModule {

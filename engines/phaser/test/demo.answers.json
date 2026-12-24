@@ -242,7 +242,6 @@
         "name": "Wave clear"
       }
     ],
-    "live numbers": [],
     "page errors": [],
     "opened without Daichi": {
       "game": true,
@@ -367,17 +366,17 @@
         "      NextLabel | text | /src/content/screens/shop.screen.json#/root/children/1/children/3/children/0 | 266,303 135x26",
         "Sky | Container | /src/content/scenes/arena.scene.json#/root/children/0 | -291,-268 1478x739",
         "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | -45,-2 234x104",
-        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 283,91 122x53",
-        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 489,-7 178x84",
+        "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 282,91 122x53",
+        "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 488,-7 178x84",
         "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 732,85 159x24",
         "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 1028,35 141x61",
         "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -274,74 141x66",
         "Barnyard | Container | /src/content/scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
         "Barnyard2 | Container | /src/content/scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
         "Barnyard3 | Container | /src/content/scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
-        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 294,154 67x67",
-        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 677,154 67x67",
-        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1061,154 67x67",
+        "Windmill | Container | /src/content/scenes/arena.scene.json#/root/children/10 | 293,153 69x69",
+        "Windmill2 | Container | /src/content/scenes/arena.scene.json#/root/children/11 | 677,153 69x69",
+        "Windmill3 | Container | /src/content/scenes/arena.scene.json#/root/children/12 | 1061,153 69x69",
         "Fence | Container | /src/content/scenes/arena.scene.json#/root/children/13 | -21,252 267x55",
         "Fence2 | Container | /src/content/scenes/arena.scene.json#/root/children/14 | 246,252 267x55",
         "Fence3 | Container | /src/content/scenes/arena.scene.json#/root/children/15 | 513,252 267x55",
@@ -1401,8 +1400,8 @@
       "joined": true,
       "mode": "actor",
       "things": [
-        "MothQueen | Container | /src/content/actors/mothqueen.actor.json#/root | 214,125 140x140",
-        "  Body | Container | /src/content/actors/mothqueen.actor.json#/root/children/0 | 214,125 140x140"
+        "MothQueen | Container | /src/content/actors/mothqueen.actor.json#/root | 214,125 139x140",
+        "  Body | Container | /src/content/actors/mothqueen.actor.json#/root/children/0 | 214,125 139x140"
       ],
       "errors": []
     },

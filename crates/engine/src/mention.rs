@@ -332,7 +332,7 @@ fn studio_entry(project: &Project, raw: &str) -> Option<String> {
         "request" => return request_entry(project, rest),
         "study" => return Some(study_entry(project, rest)),
         "demo" => return Some(demo_entry(rest)),
-        "node" => return Some(node_entry(project, rest)),
+        "node" => return Some(node_entry(rest)),
         "action" => return Some(action_entry(project, rest)),
         "part" | "outfit" => {
             let (character, name) = rest.split_once('/')?;
@@ -462,12 +462,12 @@ fn action_entry(project: &Project, id: &str) -> String {
 }
 
 /// A thing in the running game (`node:<file>#<pointer>`, or `node:<code line>` when code made
-/// it): where it is set. A file starting with `/` is the game's own; others are in its content.
-fn node_entry(project: &Project, rest: &str) -> String {
+/// it): where it is set.
+fn node_entry(rest: &str) -> String {
     let Some((file, pointer)) = rest.split_once('#') else {
         return format!(": a thing in the game, made by code at `{rest}`\n");
     };
-    let path = crate::content_files::path_of(project, file);
+    let path = daichi_project::content::rel_of(file);
     let at = if pointer.is_empty() {
         String::new()
     } else {
@@ -1064,15 +1064,10 @@ mod tests {
         assert!(details.contains("folder `.daichi/characters/hero/`"));
         assert!(studio_entry(&project, "character:hero").is_none());
 
-        let node = studio_entry(&project, "node:scenes/forest.scene.json#/nodes/2").unwrap();
+        let node = studio_entry(&project, "node:/src/ui/shop.screen.json#/root").unwrap();
         assert!(
-            node.contains("`.daichi/content/scenes/forest.scene.json` at `/nodes/2`"),
+            node.contains("`src/ui/shop.screen.json` at `/root`"),
             "{node}"
-        );
-        let own = studio_entry(&project, "node:/src/ui/shop.screen.json#/root").unwrap();
-        assert!(
-            own.contains("`src/ui/shop.screen.json` at `/root`"),
-            "{own}"
         );
         let code = studio_entry(&project, "node:src/Fx.ts:205").unwrap();
         assert!(code.contains("made by code at `src/Fx.ts:205`"), "{code}");
@@ -1086,10 +1081,10 @@ mod tests {
                 .unwrap();
         std::fs::create_dir_all(dir.path().join("public/assets/ui")).unwrap();
         std::fs::write(dir.path().join("public/assets/ui/gem.png"), b"x").unwrap();
-        let ui = project.content_dir().join("ui");
+        let ui = dir.path().join("src/ui");
         std::fs::create_dir_all(&ui).unwrap();
         std::fs::write(
-            ui.join("shop.layout.json"),
+            ui.join("shop.screen.json"),
             r#"{ "root": { "type": "image", "image": "ui/gem.png" } }"#,
         )
         .unwrap();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Probes } from "../core/config";
+import { Probes } from "../core/probes";
 import type { ScenarioKit } from "./kit";
 import { registerScenarios, type ScenarioModule } from "./scenarios";
 
@@ -16,7 +16,7 @@ describe("registerScenarios", () => {
         },
       },
     };
-    const probes = new Probes(true);
+    const probes = new Probes();
     const run = registerScenarios(
       probes,
       { "/.daichi/scenarios/boss.scenario.ts": async () => m },

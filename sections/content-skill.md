@@ -153,7 +153,7 @@ The kit is a folder, one file per kind; the folders under `slices/` only arrange
 { "image": "assets/ui/panel.png", "insets": [24, 24, 24, 24] }
 ```
 
-A game with an older one-file `theme.json` keeps working; `daichi content split-kit` moves it into a kit folder.
+The kit can also be one file, `theme.json`; `daichi content split-kit` makes a kit folder of it.
 
 A sound is a layer of an effect (`{ "type": "sound", "sound": "coin" }`: a sound the game loaded, or an event of the
 `sound` part), or a line of code beside the call.

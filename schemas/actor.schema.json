@@ -2,21 +2,24 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/actor.json",
   "title": "Daichi actor",
-  "description": "One node format for screens (*.layout.json, or a game's own *.screen.json), actors (*.actor.json) and kit/components/*.actor.json. Values starting with `@` bind to state data.",
+  "description": "One node format for screens (*.screen.json) and actors (*.actor.json). Values starting with `@` bind to state data.",
   "type": "object",
-  "required": ["id", "kind", "root"],
+  "required": ["root"],
   "properties": {
     "$schema": { "type": "string" },
     "id": {
       "$ref": "#/$defs/id",
-      "description": "Equals the file name without the .layout.json/.actor.json suffix."
+      "description": "Equals the file name without .screen.json or .actor.json. May be left out."
     },
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1."
     },
-    "kind": { "enum": ["layout", "actor", "component"] },
+    "kind": {
+      "enum": ["layout", "actor"],
+      "description": "May be left out: the file name says it."
+    },
     "category": { "type": "string", "description": "Gallery group, e.g. Store, HUD, Battle." },
     "description": { "type": "string" },
     "props": {
@@ -27,12 +30,12 @@
     "root": { "$ref": "#/$defs/node" },
     "states": {
       "type": "object",
-      "description": "A game's own *.screen.json only: named sample data to look at the screen with, one entry per state (`default`, `long`, `empty`). Keys match the screen's @bindings.",
+      "description": "Screens only: named sample data to look at the screen with, one entry per state (`default`, `long`, `empty`). Keys match the screen's @bindings.",
       "additionalProperties": { "type": "object" }
     },
     "see": {
       "type": "string",
-      "description": "A game's own content file only: the id of the Scenario that shows this in the running game."
+      "description": "The id of the Scenario that shows this in the running game."
     }
   },
   "$defs": {
@@ -177,7 +180,7 @@
         "actor": {
           "type": "string",
           "minLength": 1,
-          "description": "Actor id, e.g. `chest` or `kit/button-primary`."
+          "description": "Actor id, e.g. `chest` or `button-primary`."
         },
         "props": {
           "type": "object",
@@ -241,10 +244,10 @@
         },
         "character": {
           "type": "string",
-          "description": "A registered character id (sprite or mesh)."
+          "description": "Sprite or mesh: a character's id (its `<id>.rig.json`)."
         },
         "clip": { "type": "string", "description": "Character clip to play." },
-        "slice": { "type": "string", "description": "Slice: a slices.json id." },
+        "slice": { "type": "string", "description": "Slice: the id of a slice of the kit." },
 
         "dir": { "enum": ["row", "column", "grid"] },
         "gap": { "type": "number", "minimum": 0, "description": "Index into tokens.space." },

@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use daichi_engine::content_files;
 use daichi_intake::datalock::{self, Generated, Transform};
-use daichi_project::content::ECONOMY_LISTS;
-use daichi_project::{ContentKind, Project, classify_owned, fsutil};
+use daichi_project::content::{self, ContentKind, ECONOMY_LISTS};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -106,11 +106,9 @@ pub struct EconomyChangeParams {
 
 /// The economy file's path from the game's root, for the name edits use.
 fn economy_file(file: &str) -> Result<&str, crate::api::RpcError> {
-    file.strip_prefix('/')
-        .filter(|rel| {
-            classify_owned(rel)
-                .is_some_and(|c| matches!(c.kind, ContentKind::Economy | ContentKind::Curve))
-        })
+    content::classify_name(file)
+        .filter(|c| matches!(c.kind, ContentKind::Economy | ContentKind::Curve))
+        .map(|_| content::rel_of(file))
         .ok_or_else(|| {
             invalid(format!(
                 "{file}: not an economy file (/…/economy/*.json|csv, /…/economy/curves/*.csv)"
@@ -120,10 +118,10 @@ fn economy_file(file: &str) -> Result<&str, crate::api::RpcError> {
 
 fn list_files(project: &Project) -> EconomyFiles {
     let generated = datalock::generated(project);
-    let files = content_files::owned(project)
+    let files = content_files::files(project)
         .into_iter()
         .filter_map(|rel| {
-            let c = classify_owned(&rel)?;
+            let c = content::classify(&rel)?;
             let id = c.id?;
             let kind = match c.kind {
                 ContentKind::Curve => EconomyFileKind::Curve,
@@ -133,7 +131,7 @@ fn list_files(project: &Project) -> EconomyFiles {
             };
             Some(EconomyFile {
                 generated: generated.iter().find(|g| g.file == rel).cloned(),
-                file: content_files::name(project, &rel),
+                file: content::name_of(&rel),
                 id,
                 kind,
             })
@@ -142,7 +140,7 @@ fn list_files(project: &Project) -> EconomyFiles {
     let list = content_files::place(project, ContentKind::Economy, ECONOMY_LISTS[0]);
     let folder = list.rsplit_once('/').map_or("", |(folder, _)| folder);
     EconomyFiles {
-        folder: content_files::name(project, folder),
+        folder: content::name_of(folder),
         files,
     }
 }

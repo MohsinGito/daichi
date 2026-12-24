@@ -7,7 +7,7 @@
  * stage is what it looks like when the game opens it.
  */
 import { contentFromFiles, kitFontFiles, readMode } from "@daichi/runtime";
-import { daichi, GameCharacters } from "@daichi/runtime/phaser";
+import { DaichiGame, GameCharacters, GLOBAL_KEY } from "@daichi/runtime/phaser";
 import Phaser from "phaser";
 import type { StageContent } from "@/generated/StageContent";
 
@@ -56,15 +56,13 @@ async function start(): Promise<void> {
     return fail("The stage shows a scene, actor or screen");
   const got = await rpc<StageContent>("stage.content", { project });
   if (got.engine !== "phaser") return fail("Daichi's stage draws Phaser games for now");
-  const served = files + got.served;
-  const content = contentFromFiles(got.files as Parameters<typeof contentFromFiles>[0], {
-    design: got.design,
-    assets: { images: served, audio: served, models: served, files },
-  });
+  const content = contentFromFiles(
+    got.files as Parameters<typeof contentFromFiles>[0],
+    files + got.served,
+  );
   await loadFonts(kitFontFiles(content));
   const parent = document.getElementById("stage") as HTMLElement;
   const size = () => [parent.clientWidth * DPR, parent.clientHeight * DPR] as const;
-  const plugin = daichi.plugin(content, { dev: true, mode });
   new GameCharacters(
     Object.fromEntries(
       got.rigs.map((path) => [path, () => fetch(files + path).then((res) => res.json())]),
@@ -76,7 +74,9 @@ async function start(): Promise<void> {
     backgroundColor: "#1b1d24",
     render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
     scale: { mode: Phaser.Scale.NONE, width: size()[0], height: size()[1], zoom: 1 / DPR },
-    plugins: { global: [plugin] },
+    plugins: {
+      global: [{ key: GLOBAL_KEY, plugin: DaichiGame, start: true, data: { content } }],
+    },
     scene: [],
     banner: false,
     audio: { noAudio: true },
@@ -85,17 +85,6 @@ async function start(): Promise<void> {
     const [w, h] = size();
     if (w && h && (w !== game.scale.width || h !== game.scale.height)) game.scale.resize(w, h);
   }).observe(parent);
-  // A dev build's runtime connects the link on its own; a packaged Daichi connects it here.
-  if (!import.meta.env.DEV && mode.link) {
-    game.events.once(Phaser.Core.Events.READY, () => {
-      void Promise.all([import("@daichi/runtime/phaser"), import("@daichi/runtime/stage")]).then(
-        ([p, s]) => {
-          const g = p.DaichiGame.of(game);
-          if (g) s.connect(g);
-        },
-      );
-    });
-  }
 }
 
 start().catch((err: unknown) => fail(err instanceof Error ? err.message : String(err)));

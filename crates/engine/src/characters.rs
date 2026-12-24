@@ -1,10 +1,8 @@
 //! Characters (doc 08): `.daichi/characters/<id>/character.json` describes a 2D (sprite sheet),
-//! rigged (doc 19) or 3D (glTF) character, its clips and clip events. "Use in game" registers it.
-//! In a game on `@daichi/runtime`, Daichi writes the runtime part to
-//! `<content>/characters/<id>.character.json`, which the game loads, so actors can say
-//! `"character": "wren", "clip": "idle"`. Any other game gets a rigged character as one file of
-//! its own, `<id>.rig.json` ([`crate::game_rig`]), which its content loader's character player
-//! plays. Edits made in Daichi keep the game's copy in step.
+//! rigged (doc 19) or 3D (glTF) character, its clips and clip events. "Use in game" gives the game
+//! a rigged one as a file of its own, `<id>.rig.json` ([`crate::game_rig`]), which its content
+//! loader's character player plays; edits made in Daichi keep that copy in step. Sheets and models
+//! the game loads itself.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -17,9 +15,6 @@ use ts_rs::TS;
 use crate::error::{Error, Result};
 use crate::game_rig::{self, GameCopy};
 
-/// Fields that stay in `.daichi/` (Daichi's knowledge, not the game's).
-const PRIVATE: [&str; 3] = ["notes", "use", "atlasScale"];
-
 /// One character as the Animation tab sees it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -28,8 +23,7 @@ pub struct CharacterEntry {
     pub id: String,
     /// Project-relative `character.json`.
     pub path: String,
-    /// Whether the game loads it: its `<content>/characters/<id>.character.json` exists, or, in a
-    /// game not on `@daichi/runtime`, its `<id>.rig.json` among the game's files.
+    /// Whether the game has it: an `<id>.rig.json` among its files.
     pub registered: bool,
     /// The game's copy, when registered.
     pub shipped_path: Option<String>,
@@ -44,27 +38,6 @@ pub struct CharacterEntry {
 
 fn characters_dir(project: &Project) -> PathBuf {
     project.meta_dir().join("characters")
-}
-
-fn shipped_path(project: &Project, id: &str) -> PathBuf {
-    project
-        .content_dir()
-        .join("characters")
-        .join(format!("{id}.character.json"))
-}
-
-fn on_runtime(project: &Project) -> bool {
-    daichi_project::init::uses_runtime(project.root())
-}
-
-/// The file whose presence means the game loads `id`: the registered runtime part in a game on
-/// `@daichi/runtime`, else the rig among the game's own files (`game` is [`game_rig::game_files`]).
-fn game_file(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> PathBuf {
-    if on_runtime(project) {
-        shipped_path(project, id)
-    } else {
-        game_rig::path_in(project, game, id)
-    }
 }
 
 fn check_id(id: &str) -> Result<()> {
@@ -83,7 +56,7 @@ fn entry(project: &Project, id: &str) -> CharacterEntry {
 
 fn entry_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> CharacterEntry {
     let file = characters_dir(project).join(id).join("character.json");
-    let shipped = game_file(project, game, id);
+    let shipped = game_rig::path_in(project, game, id);
     let (data, error) = match fsutil::read_json::<Value>(&file) {
         Ok(v) => {
             let issues = schema::validate("character", &v);
@@ -96,7 +69,7 @@ fn entry_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> Ch
     };
     let registered = shipped.is_file();
     let game_copy = if registered && is_rig(&data) {
-        game_rig::compare(project, id, &game_rig::path_in(project, game, id))
+        game_rig::compare(project, id, &shipped)
     } else {
         None
     };
@@ -126,64 +99,16 @@ pub fn list(project: &Project) -> Vec<CharacterEntry> {
     ids.iter().map(|id| entry_in(project, &game, id)).collect()
 }
 
-/// Whether the game loads it.
+/// Whether the game has it.
 #[must_use]
 pub fn is_registered(project: &Project, id: &str) -> bool {
-    if on_runtime(project) {
-        shipped_path(project, id).is_file()
-    } else {
-        game_rig::path(project, id).is_file()
-    }
+    game_rig::path(project, id).is_file()
 }
 
 /// How a registered rig's copy in the game compares with its sources (`None` when it has none).
 #[must_use]
 pub fn game_copy(project: &Project, id: &str) -> Option<GameCopy> {
     game_rig::compare(project, id, &game_rig::path(project, id))
-}
-
-/// Re-writes the shipped file of a registered character (a rig's moves changed). Only a game on
-/// `@daichi/runtime` has one; any other game's rig follows its sources by the next bake.
-pub fn refresh_shipped(project: &Project, id: &str) -> Result<()> {
-    let shipped = shipped_path(project, id);
-    if !shipped.is_file() {
-        return Ok(());
-    }
-    let current = entry(project, id);
-    if current.data.is_null() {
-        return Ok(());
-    }
-    fsutil::write_atomic(
-        &shipped,
-        fsutil::format_json(&runtime_part(project, id, &current.data)).as_bytes(),
-    )?;
-    Ok(())
-}
-
-/// The part of a character the game loads. Rig characters list their moves (doc 19).
-fn runtime_part(project: &Project, id: &str, data: &Value) -> Value {
-    let mut out = data.clone();
-    if let Some(o) = out.as_object_mut() {
-        for key in PRIVATE {
-            o.remove(key);
-        }
-        if o.get("dim").and_then(Value::as_str) == Some("rig") {
-            o.insert(
-                "moves".to_owned(),
-                Value::Array(crate::anim::moves_summary(project, id)),
-            );
-            // The game loads the baked rig, not the authoring body.
-            o.insert(
-                "rig".to_owned(),
-                Value::String(format!("characters/{id}.rig.json")),
-            );
-        }
-        o.insert(
-            "$schema".to_owned(),
-            Value::String(schema::schema_url("character")),
-        );
-    }
-    out
 }
 
 fn validate(data: &Value) -> Result<()> {
@@ -197,7 +122,7 @@ fn validate(data: &Value) -> Result<()> {
     Ok(())
 }
 
-/// Saves a character (schema-checked). When it is registered, the shipped file follows.
+/// Saves a character (schema-checked).
 pub fn save(project: &Project, id: &str, data: &Value) -> Result<CharacterEntry> {
     check_id(id)?;
     let mut data = data.clone();
@@ -207,17 +132,11 @@ pub fn save(project: &Project, id: &str, data: &Value) -> Result<CharacterEntry>
     validate(&data)?;
     let file = characters_dir(project).join(id).join("character.json");
     fsutil::write_atomic(&file, fsutil::format_json(&data).as_bytes())?;
-    let shipped = shipped_path(project, id);
-    if shipped.is_file() {
-        fsutil::write_atomic(
-            &shipped,
-            fsutil::format_json(&runtime_part(project, id, &data)).as_bytes(),
-        )?;
-    }
     Ok(entry(project, id))
 }
 
-/// "Use in game": writes the runtime part so actors can reference the character.
+/// "Use in game": solves every move, packs the art (doc 19, A5) and gives the game the file its
+/// character player plays.
 pub fn register(project: &Project, id: &str) -> Result<CharacterEntry> {
     let guard = game_rig::Writer::acquire(project, id)?;
     let current = entry(project, id);
@@ -233,26 +152,14 @@ pub fn register(project: &Project, id: &str) -> Result<CharacterEntry> {
              games. Make your own character to use in game."
         )));
     }
-    if is_rig(&current.data) {
-        // The game plays the baked rig (doc 19, A5): solve every move and pack the art first.
-        crate::anim_tool::bake_locked(&guard, || true)?;
+    if !is_rig(&current.data) {
+        return Err(Error::Invalid(format!(
+            "{id} is a sprite sheet or 3D character: the game uses its own files for those (load \
+             the sheet or model in the game's code). Only rigged characters get a game copy from \
+             Daichi."
+        )));
     }
-    if !on_runtime(project) {
-        // The game's own copy is the rig itself; there is no content folder to register in.
-        if !is_rig(&current.data) {
-            return Err(Error::Invalid(format!(
-                "{id} is a sprite sheet or 3D character: the game uses its own files for those \
-                 (load the sheet or model in the game's code). Only rigged characters get a \
-                 game copy from Daichi."
-            )));
-        }
-        return Ok(entry(project, id));
-    }
-    let shipped = shipped_path(project, id);
-    fsutil::write_atomic(
-        &shipped,
-        fsutil::format_json(&runtime_part(project, id, &current.data)).as_bytes(),
-    )?;
+    crate::anim_tool::bake_locked(&guard, || true)?;
     Ok(entry(project, id))
 }
 
@@ -260,7 +167,7 @@ fn is_rig(data: &Value) -> bool {
     data.get("dim").and_then(Value::as_str) == Some("rig")
 }
 
-/// Stops the game loading it (actors that use it become missing refs).
+/// Takes it out of the game (actors that use it become missing refs).
 pub fn unregister(project: &Project, id: &str) -> Result<CharacterEntry> {
     let guard = game_rig::Writer::acquire(project, id)?;
     unregister_locked(&guard)
@@ -268,13 +175,9 @@ pub fn unregister(project: &Project, id: &str) -> Result<CharacterEntry> {
 
 fn unregister_locked(guard: &game_rig::Writer<'_>) -> Result<CharacterEntry> {
     let (project, id) = (guard.project, guard.id);
-    for shipped in [
-        shipped_path(project, id),
-        crate::anim_tool::shipped_rig_path(project, id),
-    ] {
-        if shipped.is_file() {
-            std::fs::remove_file(&shipped).map_err(|e| daichi_project::Error::io(&shipped, e))?;
-        }
+    let copy = game_rig::path(project, id);
+    if copy.is_file() {
+        std::fs::remove_file(&copy).map_err(|e| daichi_project::Error::io(&copy, e))?;
     }
     Ok(entry(project, id))
 }
@@ -370,14 +273,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn create_save_and_register() {
+    fn create_save_and_delete() {
         let dir = tempfile::tempdir().unwrap();
-        // A game on `@daichi/runtime`: Use in game registers in the content folder.
-        std::fs::write(
-            dir.path().join("package.json"),
-            r#"{ "dependencies": { "@daichi/runtime": "file:.daichi/runtime" } }"#,
-        )
-        .unwrap();
         let project =
             daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
@@ -391,28 +288,15 @@ mod tests {
         let saved = save(&project, "wren", &data).unwrap();
         assert_eq!(saved.data["notes"], "hand-drawn, 12 fps");
 
-        let registered = register(&project, "wren").unwrap();
-        assert!(registered.registered);
-        let shipped: Value = fsutil::read_json(&shipped_path(&project, "wren")).unwrap();
-        assert!(shipped.get("notes").is_none(), "notes stay in .daichi");
-        assert_eq!(shipped["clips"][0]["events"][0]["moment"], "wren.blink");
-
-        // Edits follow into the shipped file.
-        data["clips"][0]["speed"] = json!(2);
-        save(&project, "wren", &data).unwrap();
-        let shipped: Value = fsutil::read_json(&shipped_path(&project, "wren")).unwrap();
-        assert_eq!(shipped["clips"][0]["speed"], 2);
+        // The game loads its own sheets.
+        assert!(register(&project, "wren").is_err());
 
         // Invalid data is refused.
         data["dim"] = json!("4d");
         assert!(save(&project, "wren", &data).is_err());
-        assert!(!unregister(&project, "wren").unwrap().registered);
         assert_eq!(list(&project).len(), 1);
 
-        // Delete removes the game's copy and the authoring folder.
-        register(&project, "wren").unwrap();
         delete(&project, "wren").unwrap();
-        assert!(!shipped_path(&project, "wren").exists());
         assert!(!characters_dir(&project).join("wren").exists());
         assert_eq!(list(&project).len(), 0);
         assert!(delete(&project, "wren").is_err());

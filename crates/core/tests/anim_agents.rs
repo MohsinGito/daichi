@@ -45,13 +45,7 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let root = dir.path().join("game");
-    std::fs::create_dir_all(&root).unwrap();
-    // A game on `@daichi/runtime`: Use in game registers it in the content folder.
-    std::fs::write(
-        root.join("package.json"),
-        r#"{ "dependencies": { "@daichi/runtime": "file:.daichi/runtime" } }"#,
-    )
-    .unwrap();
+    std::fs::create_dir_all(root.join("src")).unwrap();
     let config =
         Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
@@ -193,17 +187,10 @@ async fn a_monster_action_set_passes_the_checks_and_ships() {
     )
     .await
     .unwrap();
-    let rig_path = root.join(".daichi/content/characters/slime.rig.json");
+    let rig_path = root.join("src/characters/slime.rig.json");
     let rig: Value = serde_json::from_str(&std::fs::read_to_string(&rig_path).unwrap()).unwrap();
     assert_eq!(rig["moves"].as_object().unwrap().len(), 9);
     assert_eq!(rig["moves"]["skill_1"]["events"][0]["string"], "slime-hit");
-    let shipped: Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join(".daichi/content/characters/slime.character.json"))
-            .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(shipped["rig"], "characters/slime.rig.json");
-    assert_eq!(shipped["moves"].as_array().unwrap().len(), 9);
     let before = rig["moves"]["hit"]["length"].as_f64().unwrap();
 
     // The user retimes the hit by hand (the tab's drag saves the move); the rig follows.

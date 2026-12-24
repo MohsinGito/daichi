@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { classify, contentFromFiles } from "./content";
-import type { IssueDetail } from "./dev";
 import { Curve, Economy, parseCsv } from "./economy";
 import type { Json } from "./json";
-import { DaichiRuntime } from "./runtime";
 
+/** The economy folder's files, by name. */
 const files: Record<string, Json> = {
-  "economy/currencies.json": {
+  currencies: {
     $schema: "x",
     currencies: [
       { id: "gold", name: "Gold", kind: "soft", start: 100 },
@@ -14,7 +12,7 @@ const files: Record<string, Json> = {
       { id: "xp", kind: "xp" },
     ],
   },
-  "economy/sources.json": {
+  sources: {
     sources: [
       { id: "level.complete", gives: { gold: 50, xp: 120 } },
       { id: "daily.login", currency: "gems", amount: 5 },
@@ -23,47 +21,40 @@ const files: Record<string, Json> = {
       { id: "chapter.chest", curve: "chapter-reward" },
     ],
   },
-  "economy/sinks.json": {
+  sinks: {
     sinks: [
       { id: "sword.upgrade", curve: "upgrade-cost", currency: "gold" },
       { id: "energy.refill", costs: { gems: 10 } },
     ],
   },
-  "economy/unlocks.json": {
+  unlocks: {
     unlocks: [
       { id: "arena", track: "level", at: 12 },
       { id: "guild", track: "level", at: 12 },
       { id: "raids", track: "chapter", at: 3 },
     ],
   },
-  "economy/tuning.json": { tuning: [{ id: "enemy.hp", value: 100, min: 10, max: 1000 }] },
-  "economy/skus.csv": 'id,gems,price\ngems_100,100,0.99\n"big, pack",1200,9.99\n',
-  "economy/curves/upgrade-cost.csv": "level,cost\n1,100\n2,200\n4,800\n",
-  "economy/curves/chapter-reward.csv": "chapter,gold,gems\n1,500,5\n2,900,8\n",
-  "economy/curves/player-xp.csv": "level,xp\r\n1,100\r\n2,180\r\n3,300\r\n",
+  tuning: { tuning: [{ id: "enemy.hp", value: 100, min: 10, max: 1000 }] },
+  skus: 'id,gems,price\ngems_100,100,0.99\n"big, pack",1200,9.99\n',
+};
+const curves = {
+  "upgrade-cost": "level,cost\n1,100\n2,200\n4,800\n",
+  "chapter-reward": "chapter,gold,gems\n1,500,5\n2,900,8\n",
+  "player-xp": "level,xp\r\n1,100\r\n2,180\r\n3,300\r\n",
 };
 
-function setup(over: Record<string, Json> = {}) {
-  const content = contentFromFiles({ ...files, ...over });
-  const issues: { message: string; detail: IssueDetail }[] = [];
+function setup() {
+  const now = { files: { ...files }, curves: { ...curves } };
+  const issues: string[] = [];
   const eco = new Economy(
-    () => content.economy,
-    () => content.curves,
-    (message, detail) => issues.push({ message, detail }),
+    () => now.files,
+    () => now.curves,
+    (message) => issues.push(message),
   );
-  return { eco, issues };
+  return { eco, issues, now };
 }
 
 describe("Economy", () => {
-  it("bundles economy files and curves by id", () => {
-    expect(classify("economy/curves/player-xp.csv")).toEqual({ kind: "curve", id: "player-xp" });
-    expect(classify("economy/skus.csv")).toEqual({ kind: "economy", id: "skus" });
-    expect(classify("economy/sources.json")).toEqual({ kind: "economy", id: "sources" });
-    const c = contentFromFiles(files);
-    expect(Object.keys(c.curves).sort()).toEqual(["chapter-reward", "player-xp", "upgrade-cost"]);
-    expect(typeof c.economy.skus).toBe("string");
-  });
-
   it("reads amounts in every shape and adds rows with the same id", () => {
     const { eco, issues } = setup();
     expect(eco.start()).toEqual({ gold: 100, gems: 20 });
@@ -117,35 +108,28 @@ describe("Economy", () => {
     expect(eco.unlocked("nope", { level: 1 })).toBe(false);
     expect(eco.tune("nope", 7)).toBe(7);
     expect(eco.tune("enemy.hp", "x")).toBe("x");
-    expect(issues.map((i) => i.detail.ref)).toEqual([
-      "source:nope",
-      "sink:nope",
-      "sink:nope",
-      "curve:nope",
-      "unlock:nope",
-      "tune:nope",
-      "tune:enemy.hp",
+    expect(issues).toEqual([
+      'economy has no source "nope" (economy/sources.json)',
+      'economy has no sink "nope" (economy/sinks.json)',
+      'economy has no sink "nope" (economy/sinks.json)',
+      'economy has no curve "nope" (economy/curves/nope.csv)',
+      'economy has no unlock "nope" (economy/unlocks.json)',
+      'economy has no tuning knob "nope" (economy/tuning.json)',
+      'tuning "enemy.hp" is 100, but the code expects a string',
     ]);
-    expect(issues[0]?.detail).toMatchObject({
-      code: "economy.missing",
-      file: "economy/sources.json",
-    });
   });
 
-  it("hot reloads through the runtime and tells listeners", () => {
-    const rt = new DaichiRuntime(contentFromFiles(files), { dev: false, mode: { mode: "off" } });
+  it("takes changed files and tells listeners", () => {
+    const { eco, now } = setup();
     let changes = 0;
-    rt.economy.onChange(() => changes++);
-    expect(rt.economy.cost("sword.upgrade", { level: 2 })).toEqual({ gold: 200 });
-    rt.reload({ "economy/curves/upgrade-cost.csv": "level,cost\n1,10\n2,20\n" });
-    expect(rt.economy.cost("sword.upgrade", { level: 2 })).toEqual({ gold: 20 });
-    rt.patch("economy/tuning.json", [{ op: "replace", path: "/tuning/0/value", value: 250 }]);
-    expect(rt.economy.tune("enemy.hp", 0)).toBe(250);
-    expect(rt.fileJson("economy/tuning.json")).toMatchObject({ tuning: [{ value: 250 }] });
-    rt.reload({ "economy/tuning.json": null });
-    expect(rt.economy.tune("enemy.hp", 0)).toBe(0);
-    rt.reload({ "ui/shop.layout.json": { root: {} } });
-    expect(changes).toBe(3);
+    eco.onChange(() => changes++);
+    expect(eco.cost("sword.upgrade", { level: 2 })).toEqual({ gold: 200 });
+    now.curves["upgrade-cost"] = "level,cost\n1,10\n2,20\n";
+    now.files.tuning = { tuning: [{ id: "enemy.hp", value: 250 }] };
+    eco.reload();
+    expect(eco.cost("sword.upgrade", { level: 2 })).toEqual({ gold: 20 });
+    expect(eco.tune("enemy.hp", 0)).toBe(250);
+    expect(changes).toBe(1);
   });
 });
 

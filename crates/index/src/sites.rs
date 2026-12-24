@@ -10,11 +10,6 @@
 //!
 //! Sites are found again from the current text on every edit (by position, then by kind), and an
 //! edit only ever replaces a literal's bytes. A result that doesn't parse is refused.
-//!
-//! Behaviors (doc 25 C3) are sites too: `new Bob(dino, { height: 12 })` is found by its class
-//! name ([`Kind::Behavior`]) and its settings are keys of the object argument. The class's
-//! `static settings = { … }` is read here as well ([`behaviors`]), so the inspector shows them
-//! without running the game.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -116,37 +111,6 @@ pub struct EditSite {
     pub text: String,
 }
 
-/// Which calls count as sites.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind<'a> {
-    /// Calls that make Phaser objects.
-    Object,
-    /// `new <class>(target, { … })` for a behavior class.
-    Behavior(&'a str),
-}
-
-impl<'a> Kind<'a> {
-    /// The kind a site was found as (`form` is `behavior` for behaviors).
-    #[must_use]
-    pub fn of(site: &'a EditSite) -> Self {
-        if site.form == "behavior" {
-            Self::Behavior(&site.factory)
-        } else {
-            Self::Object
-        }
-    }
-}
-
-/// Where a behavior's setting is written: the key in the settings object.
-#[must_use]
-pub fn setting_code(name: &str) -> CodeMap {
-    CodeMap {
-        ctor_arg: Some(0),
-        ctor_key: Some(name.to_owned()),
-        ..CodeMap::default()
-    }
-}
-
 /// One property change to write.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Change {
@@ -215,17 +179,8 @@ const PHASER_TYPES: &[&str] = &[
     "Ellipse",
 ];
 
-/// `(form, factory)` when `node` is a call that makes an object (or uses the behavior `kind`
-/// names).
-fn classify<'a>(node: Node<'_>, src: &'a str, kind: Kind<'_>) -> Option<(&'static str, &'a str)> {
-    if let Kind::Behavior(class) = kind {
-        if node.kind() != "new_expression" {
-            return None;
-        }
-        let names = chain(node.child_by_field_name("constructor")?, src);
-        let last = *names.last()?;
-        return (last == class).then_some(("behavior", last));
-    }
+/// `(form, factory)` when `node` is a call that makes an object.
+fn classify<'a>(node: Node<'_>, src: &'a str) -> Option<(&'static str, &'a str)> {
     match node.kind() {
         "call_expression" => {
             let names = chain(node.child_by_field_name("function")?, src);
@@ -274,8 +229,6 @@ struct Call<'t> {
     form: &'static str,
     factory: String,
     args: Vec<Node<'t>>,
-    /// The argument taken off the front: the scene of `new X(scene, …)`, a behavior's target.
-    first: Option<Node<'t>>,
     var: Option<String>,
     /// Setters and assignments after the call, in source order.
     later: Vec<Later<'t>>,
@@ -288,12 +241,11 @@ enum Later<'t> {
     Assign(String, Node<'t>),
 }
 
-fn call_at<'t>(node: Node<'t>, src: &str, kind: Kind<'_>) -> Option<Call<'t>> {
-    let (form, factory) = classify(node, src, kind)?;
+fn call_at<'t>(node: Node<'t>, src: &str) -> Option<Call<'t>> {
+    let (form, factory) = classify(node, src)?;
     let mut args = args_of(node);
-    let mut first = None;
-    if matches!(form, "new" | "behavior") && !args.is_empty() {
-        first = Some(args.remove(0)); // the scene, or the behavior's target
+    if form == "new" && !args.is_empty() {
+        args.remove(0); // the scene
     }
     let mut later = Vec::new();
     // Setters chained on the call: `.setScale(2).setOrigin(0.5, 1)`.
@@ -351,7 +303,6 @@ fn call_at<'t>(node: Node<'t>, src: &str, kind: Kind<'_>) -> Option<Call<'t>> {
         form,
         factory: factory.to_owned(),
         args,
-        first,
         var,
         later,
         chain_end: top.end_byte(),
@@ -438,13 +389,7 @@ fn contains(node: Node<'_>, p: Point) -> bool {
 }
 
 /// The site whose call holds `line:col` (the position a stack frame reports).
-fn find_call<'t>(
-    tree: &'t Tree,
-    src: &str,
-    line: u32,
-    col: u32,
-    kind: Kind<'_>,
-) -> Option<Call<'t>> {
+fn find_call<'t>(tree: &'t Tree, src: &str, line: u32, col: u32) -> Option<Call<'t>> {
     let point = point_at(src, line, col)?;
     let mut hits: Vec<Node<'t>> = Vec::new();
     each(tree.root_node(), &mut |n| {
@@ -455,14 +400,12 @@ fn find_call<'t>(
     // Innermost first.
     hits.sort_by_key(|n| n.byte_range().len());
     for node in hits {
-        if let Some(call) = call_at(node, src, kind) {
+        if let Some(call) = call_at(node, src) {
             return Some(call);
         }
         // `this.add.existing(img)`: the object was made by `const img = new …` earlier.
-        if kind == Kind::Object {
-            if let Some(made) = existing_target(node, src) {
-                return call_at(made, src, kind);
-            }
+        if let Some(made) = existing_target(node, src) {
+            return call_at(made, src);
         }
     }
     None
@@ -528,18 +471,12 @@ fn site_of(call: &Call<'_>, src: &str) -> EditSite {
 /// Every object-making call in a file.
 #[must_use]
 pub fn scan(lang: Lang, src: &str) -> Vec<EditSite> {
-    scan_kind(lang, src, Kind::Object)
-}
-
-/// Every call of one kind in a file (`Kind::Behavior("Bob")`: every `new Bob(…)`).
-#[must_use]
-pub fn scan_kind(lang: Lang, src: &str, kind: Kind<'_>) -> Vec<EditSite> {
     let Some(tree) = parse(lang, src) else {
         return Vec::new();
     };
     let mut out = Vec::new();
     each(tree.root_node(), &mut |n| {
-        if let Some(call) = call_at(n, src, kind) {
+        if let Some(call) = call_at(n, src) {
             out.push(site_of(&call, src));
         }
     });
@@ -865,21 +802,8 @@ pub fn describe_site(
     col: u32,
     props: &BTreeMap<String, CodeMap>,
 ) -> Option<SiteInfo> {
-    describe_kind(lang, src, line, col, props, Kind::Object)
-}
-
-/// [`describe_site`] for a call of any kind (a behavior: `props` are its settings).
-#[must_use]
-pub fn describe_kind(
-    lang: Lang,
-    src: &str,
-    line: u32,
-    col: u32,
-    props: &BTreeMap<String, CodeMap>,
-    kind: Kind<'_>,
-) -> Option<SiteInfo> {
     let tree = parse(lang, src)?;
-    let call = find_call(&tree, src, line, col, kind)?;
+    let call = find_call(&tree, src, line, col)?;
     let props = props
         .iter()
         .map(|(name, code)| {
@@ -911,15 +835,14 @@ pub fn describe_kind(
 #[must_use]
 pub fn locate(lang: Lang, src: &str, line: u32, col: u32, was: &EditSite) -> Option<(u32, u32)> {
     let tree = parse(lang, src)?;
-    let kind = Kind::of(was);
     let same = |s: &EditSite| s.form == was.form && s.factory == was.factory && s.var == was.var;
-    if let Some(call) = find_call(&tree, src, line, col, kind) {
+    if let Some(call) = find_call(&tree, src, line, col) {
         let here = site_of(&call, src);
         if same(&here) {
             return Some((line, col));
         }
     }
-    scan_kind(lang, src, kind)
+    scan(lang, src)
         .into_iter()
         .filter(same)
         .min_by_key(|s| s.line.abs_diff(was.line))
@@ -1053,23 +976,8 @@ pub fn edit(
     col: u32,
     changes: &[Change],
 ) -> Result<EditOutcome, String> {
-    edit_kind(lang, src, line, col, changes, Kind::Object)
-}
-
-/// [`edit`] for a call of any kind.
-///
-/// # Errors
-/// The site isn't in the text any more, or the edited text doesn't parse.
-pub fn edit_kind(
-    lang: Lang,
-    src: &str,
-    line: u32,
-    col: u32,
-    changes: &[Change],
-    kind: Kind<'_>,
-) -> Result<EditOutcome, String> {
     let tree = parse(lang, src).ok_or("the file doesn't parse")?;
-    let call = find_call(&tree, src, line, col, kind).ok_or_else(|| missing_call(line, kind))?;
+    let call = find_call(&tree, src, line, col).ok_or_else(|| missing_call(line))?;
     let mut refused = Vec::new();
     let mut written = Vec::new();
     // (start, end, text, prop)
@@ -1077,7 +985,7 @@ pub fn edit_kind(
     let mut added: Vec<(String, SetterArgs)> = Vec::new();
     for change in changes {
         let Some(slot) = slot(&call, &change.code, src) else {
-            if let (Kind::Object, Some(setter)) = (kind, change.code.setters.first()) {
+            if let Some(setter) = change.code.setters.first() {
                 match format_value(&change.value, "0") {
                     Ok(text) => {
                         let at = if let Some(i) = added.iter().position(|(n, _)| n == &setter.name)
@@ -1171,11 +1079,8 @@ pub fn edit_kind(
     })
 }
 
-fn missing_call(line: u32, kind: Kind<'_>) -> String {
-    match kind {
-        Kind::Object => format!("no object-making call at line {line} any more"),
-        Kind::Behavior(class) => format!("no `new {class}(…)` at line {line} any more"),
-    }
+fn missing_call(line: u32) -> String {
+    format!("no object-making call at line {line} any more")
 }
 
 // --- rewriting a value -------------------------------------------------------------------------
@@ -1185,14 +1090,12 @@ fn missing_call(line: u32, kind: Kind<'_>) -> String {
 pub enum Rewrite {
     /// A literal holding this value.
     Number(Value),
-    /// A config knob. With `loader` (the import path of the game's own content loader, doc 30),
-    /// `content.config("<id>").<path>`, importing `content` when the file doesn't yet; without,
-    /// `<scene>.daichi.config.use("<id>").<path>` for a game on `@daichi/runtime` (the scene
-    /// expression is found from the call).
+    /// A config knob: `content.config("<id>").<path>`, importing `content` from the game's own
+    /// content loader (`loader`, the import path, doc 30) when the file doesn't yet.
     Config {
         id: String,
         path: Vec<String>,
-        loader: Option<String>,
+        loader: String,
     },
 }
 
@@ -1214,42 +1117,9 @@ fn is_ident(s: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
 }
 
-/// The expression for the scene a call runs in: `this` in `this.add.image`, `scene` in
-/// `scene.physics.add.sprite`, the first argument of `new Phaser.GameObjects.Image(scene, …)`,
-/// `dino.scene` for a behavior on `dino`.
-fn scene_expr(call: &Call<'_>, src: &str) -> Option<String> {
-    match call.form {
-        "add" | "make" => {
-            let callee = call.node.child_by_field_name("function")?;
-            let names = chain(callee, src);
-            let at = names.iter().rposition(|n| *n == "add" || *n == "make")?;
-            let mut owner = &names[..at];
-            if owner.last() == Some(&"physics") {
-                owner = &owner[..owner.len() - 1];
-            }
-            (!owner.is_empty()).then(|| owner.join("."))
-        }
-        "new" => call.first.map(|n| text_of(n, src).to_owned()),
-        "behavior" => {
-            let target = text_of(call.first?, src);
-            let plain = target.split('.').all(|p| is_ident(p) || p == "this");
-            Some(if plain {
-                format!("{target}.scene")
-            } else {
-                format!("({target}).scene")
-            })
-        }
-        _ => None,
-    }
-}
-
-/// `this.daichi.config.use("level").dino.x`, or `content.config("level").dino.x` from the game's
-/// own loader (non-identifier keys as `["…"]`).
-fn config_expr(scene: Option<&str>, id: &str, path: &[String]) -> String {
-    let mut out = match scene {
-        Some(scene) => format!("{scene}.daichi.config.use({})", format_string(id, "\"")),
-        None => format!("content.config({})", format_string(id, "\"")),
-    };
+/// `content.config("level").dino.x` (non-identifier keys as `["…"]`).
+fn config_expr(id: &str, path: &[String]) -> String {
+    let mut out = format!("content.config({})", format_string(id, "\""));
     for seg in path {
         if is_ident(seg) {
             out.push('.');
@@ -1276,10 +1146,9 @@ pub fn rewrite(
     col: u32,
     code: &CodeMap,
     to: &Rewrite,
-    kind: Kind<'_>,
 ) -> Result<Rewritten, String> {
     let tree = parse(lang, src).ok_or("the file doesn't parse")?;
-    let call = find_call(&tree, src, line, col, kind).ok_or_else(|| missing_call(line, kind))?;
+    let call = find_call(&tree, src, line, col).ok_or_else(|| missing_call(line))?;
     let slot = slot(&call, code, src).ok_or("that value isn't set in this call")?;
     if slot.shared {
         return Err(format!(
@@ -1290,28 +1159,12 @@ pub fn rewrite(
     let was = text_of(slot.node, src).to_owned();
     let wrote = match to {
         Rewrite::Number(v) => format_value(v, "")?,
-        Rewrite::Config {
-            id,
-            path,
-            loader: Some(_),
-        } => config_expr(None, id, path),
-        Rewrite::Config {
-            id,
-            path,
-            loader: None,
-        } => {
-            let scene =
-                scene_expr(&call, src).ok_or("Daichi can't tell which scene this call runs in")?;
-            config_expr(Some(&scene), id, path)
-        }
+        Rewrite::Config { id, path, .. } => config_expr(id, path),
     };
     let mut text = src.to_owned();
     text.replace_range(slot.node.byte_range(), &wrote);
-    if let Rewrite::Config {
-        loader: Some(from), ..
-    } = to
-    {
-        text = with_content_import(&text, from);
+    if let Rewrite::Config { loader, .. } = to {
+        text = with_content_import(&text, loader);
     }
     let had_errors = tree.root_node().has_error();
     let reparsed = parse(lang, &text).ok_or("the edited file doesn't parse")?;
@@ -1360,216 +1213,6 @@ fn with_content_import(text: &str, from: &str) -> String {
     let last = imports.last().map_or(0, |&(_, end)| end);
     let mut out = text.to_owned();
     out.insert_str(last, &line);
-    out
-}
-
-// --- behaviors (doc 25 C3) ---------------------------------------------------------------------
-
-/// One entry of a behavior's `static settings`, as written (literal fields only).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct SettingDef {
-    pub name: String,
-    /// `number`, `string`, `boolean` or `color`.
-    #[serde(rename = "type")]
-    pub kind: String,
-    #[ts(optional, type = "unknown")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default: Option<Value>,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub min: Option<f64>,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max: Option<f64>,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub step: Option<f64>,
-    /// `now`, `rebuild` or `restart` (default `now`).
-    pub applies: String,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub doc: Option<String>,
-    /// The scenario that shows it (doc 18).
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scenario: Option<String>,
-    /// Moments it fires.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub moments: Vec<String>,
-}
-
-/// A behavior class: `class Bob extends Behavior<…> { static settings = { … } }`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BehaviorDef {
-    pub class: String,
-    pub line: u32,
-    pub settings: Vec<SettingDef>,
-}
-
-impl SettingDef {
-    /// Why `value` can't be this setting's value, if it can't.
-    #[must_use]
-    pub fn reject(&self, value: &Value) -> Option<String> {
-        let ok = match self.kind.as_str() {
-            "number" | "color" => value.is_number(),
-            "boolean" => value.is_boolean(),
-            "string" => value.is_string(),
-            _ => true,
-        };
-        if !ok {
-            return Some(format!("{} takes a {}", self.name, self.kind));
-        }
-        let v = value.as_f64()?;
-        if let Some(min) = self.min.filter(|m| v < *m) {
-            return Some(format!("{} is at least {min}", self.name));
-        }
-        if let Some(max) = self.max.filter(|m| v > *m) {
-            return Some(format!("{} is at most {max}", self.name));
-        }
-        None
-    }
-}
-
-/// A literal, or an array or object of literals, as JSON.
-fn literal_json(node: Node<'_>, src: &str) -> Option<Value> {
-    if let Some(v) = literal(node, src) {
-        return Some(v);
-    }
-    let mut cursor = node.walk();
-    match node.kind() {
-        "array" => node
-            .named_children(&mut cursor)
-            .filter(|c| c.kind() != "comment")
-            .map(|c| literal_json(c, src))
-            .collect::<Option<Vec<_>>>()
-            .map(Value::Array),
-        "object" => {
-            let mut out = serde_json::Map::new();
-            for pair in node.named_children(&mut cursor) {
-                if pair.kind() != "pair" {
-                    continue;
-                }
-                let key = text_of(pair.child_by_field_name("key")?, src)
-                    .trim_matches(|c| c == '"' || c == '\'');
-                if let Some(v) = pair
-                    .child_by_field_name("value")
-                    .and_then(|v| literal_json(v, src))
-                {
-                    out.insert(key.to_owned(), v);
-                }
-            }
-            Some(Value::Object(out))
-        }
-        "as_expression" | "satisfies_expression" | "parenthesized_expression" => {
-            literal_json(node.named_child(0)?, src)
-        }
-        _ => None,
-    }
-}
-
-/// `Behavior` or `Behavior<…>` after `extends`.
-fn extends_behavior(class: Node<'_>, src: &str) -> bool {
-    let mut cursor = class.walk();
-    class
-        .named_children(&mut cursor)
-        .find(|c| c.kind() == "class_heritage")
-        .is_some_and(|h| {
-            let text = text_of(h, src).trim_start();
-            let rest = text.strip_prefix("extends").unwrap_or(text).trim_start();
-            rest.strip_prefix("Behavior").is_some_and(|after| {
-                after
-                    .chars()
-                    .next()
-                    .is_none_or(|c| c == '<' || c == '{' || c.is_whitespace())
-            })
-        })
-}
-
-fn setting(name: &str, value: &Value) -> SettingDef {
-    let get_num = |k: &str| value.get(k).and_then(Value::as_f64);
-    let get_str = |k: &str| value.get(k).and_then(Value::as_str).map(str::to_owned);
-    let default = value.get("default").cloned();
-    let kind = get_str("type").unwrap_or_else(|| {
-        match &default {
-            Some(Value::Bool(_)) => "boolean",
-            Some(Value::String(_)) => "string",
-            _ => "number",
-        }
-        .to_owned()
-    });
-    SettingDef {
-        name: name.to_owned(),
-        kind,
-        default,
-        min: get_num("min"),
-        max: get_num("max"),
-        step: get_num("step"),
-        applies: get_str("applies").unwrap_or_else(|| "now".to_owned()),
-        doc: get_str("doc"),
-        scenario: get_str("scenario"),
-        moments: value
-            .get("moments")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(|m| m.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default(),
-    }
-}
-
-/// Every behavior class in a file and its `static settings`.
-#[must_use]
-pub fn behaviors(lang: Lang, src: &str) -> Vec<BehaviorDef> {
-    let Some(tree) = parse(lang, src) else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-    each(tree.root_node(), &mut |n| {
-        if !matches!(
-            n.kind(),
-            "class_declaration" | "class" | "abstract_class_declaration"
-        ) || !extends_behavior(n, src)
-        {
-            return;
-        }
-        let Some(name) = n.child_by_field_name("name") else {
-            return;
-        };
-        let mut settings = Vec::new();
-        if let Some(body) = n.child_by_field_name("body") {
-            let mut cursor = body.walk();
-            for field in body.named_children(&mut cursor) {
-                if !matches!(field.kind(), "public_field_definition" | "field_definition")
-                    || !text_of(field, src).trim_start().starts_with("static")
-                {
-                    continue;
-                }
-                let key = field
-                    .child_by_field_name("name")
-                    .or_else(|| field.child_by_field_name("property"));
-                if key.is_none_or(|k| text_of(k, src) != "settings") {
-                    continue;
-                }
-                let Some(Value::Object(map)) = field
-                    .child_by_field_name("value")
-                    .and_then(|v| literal_json(v, src))
-                else {
-                    continue;
-                };
-                settings = map.iter().map(|(k, v)| setting(k, v)).collect();
-            }
-        }
-        out.push(BehaviorDef {
-            class: text_of(name, src).to_owned(),
-            line: line_of(n),
-            settings,
-        });
-    });
     out
 }
 
@@ -1679,56 +1322,5 @@ mod tests {
         // `this` is at UTF-16 column 18 (the emoji is 2 units, 4 bytes).
         let out = edit(Lang::JavaScript, src, 1, 18, &[change("x", x(), json!(5))]).unwrap();
         assert!(out.text.contains("image(5, 2"));
-    }
-
-    const BOB: &str = r#"
-import { Behavior } from "@daichi/runtime/phaser";
-export class Bob extends Behavior<Phaser.GameObjects.Image> {
-  static settings = {
-    height: { type: "number", default: 10, min: 0, max: 100, applies: "now", doc: "Bob height in px" },
-    speed: { type: "number", default: 1, min: 0.1, max: 5, scenario: "bob-pit", moments: ["bob.top"] },
-    label: { default: "hi" },
-  };
-  update(time: number) {}
-}
-class Plain { static settings = { a: { default: 1 } }; }
-export function make(scene: Phaser.Scene, w: number) {
-  const dino = scene.add.image(w / 2, 288, "dino");
-  new Bob(dino, { height: 12, speed: w / 100 });
-}
-"#;
-
-    #[test]
-    fn edits_behavior_settings() {
-        let line = 14;
-        let col = u32::try_from(BOB.lines().nth(13).unwrap().find("new").unwrap() + 1).unwrap();
-        let kind = Kind::Behavior("Bob");
-        let mut props = BTreeMap::new();
-        props.insert("height".to_owned(), setting_code("height"));
-        props.insert("speed".to_owned(), setting_code("speed"));
-        let info = describe_kind(Lang::TypeScript, BOB, line, col, &props, kind).unwrap();
-        assert_eq!(info.site.form, "behavior");
-        assert_eq!(info.props["height"].value, Some(json!(12)));
-        assert_eq!(info.props["speed"].kind, ValueKind::Computed);
-        // Not an object site.
-        assert!(describe_site(Lang::TypeScript, BOB, line, col, &props).is_none());
-        let out = edit_kind(
-            Lang::TypeScript,
-            BOB,
-            line,
-            col,
-            &[Change {
-                prop: "height".into(),
-                code: setting_code("height"),
-                value: json!(20),
-            }],
-            kind,
-        )
-        .unwrap();
-        assert!(out.text.contains("new Bob(dino, { height: 20,"));
-        assert_eq!(
-            locate(Lang::TypeScript, &format!("\n{BOB}"), line, col, &info.site),
-            Some((line + 1, col))
-        );
     }
 }

@@ -1,7 +1,7 @@
 //! Rigged characters (doc 19): create from a template, parts, moves, Use in game.
 
 use daichi_engine::{anim, characters};
-use daichi_project::{fsutil, schema};
+use daichi_project::fsutil;
 use serde_json::{Value, json};
 
 const PNG: &[u8] = &[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0];
@@ -10,12 +10,6 @@ const PNG: &[u8] = &[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0];
 #[allow(clippy::too_many_lines)]
 fn rig_character_round_trip() {
     let dir = tempfile::tempdir().unwrap();
-    // A game on `@daichi/runtime`: Use in game registers it in the content folder.
-    std::fs::write(
-        dir.path().join("package.json"),
-        r#"{ "dependencies": { "@daichi/runtime": "file:.daichi/runtime" } }"#,
-    )
-    .unwrap();
     let project =
         daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
             .unwrap();
@@ -148,20 +142,6 @@ fn rig_character_round_trip() {
     dressed["outfits"][1]["tints"] = json!({ "torso": "blue" });
     assert!(anim::save_body(&project, "ronin", &dressed).is_err());
 
-    let registered = characters::register(&project, "ronin").unwrap();
-    assert!(registered.registered);
-    let shipped_path = project
-        .content_dir()
-        .join("characters/ronin.character.json");
-    let shipped: Value = fsutil::read_json(&shipped_path).unwrap();
-    assert_eq!(schema::validate("character", &shipped), Vec::new());
-    assert_eq!(
-        shipped["moves"],
-        json!([{ "name": "slash", "kind": "action", "frames": 40, "fps": 30,
-                 "beats": [ { "at": 9, "moment": "slash-hit" }, { "at": 9, "signal": "hit" } ] }])
-    );
-
-    // Rename and delete keep the shipped file in step.
     let idle = json!({ "name": "idle", "kind": "loop", "length": 80, "poses": [ { "at": 0 } ] });
     anim::save_move(&project, "ronin", "idle", &idle, None).unwrap();
     let state = anim::save_move(&project, "ronin", "strike", &slash, Some("slash")).unwrap();
@@ -170,14 +150,6 @@ fn rig_character_round_trip() {
     assert!(anim::save_move(&project, "ronin", "idle", &slash, Some("strike")).is_err());
     let state = anim::delete_move(&project, "ronin", "idle").unwrap();
     assert_eq!(state.moves.len(), 1);
-    let shipped: Value = fsutil::read_json(&shipped_path).unwrap();
-    let shipped_names: Vec<_> = shipped["moves"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|m| m["name"].as_str().unwrap())
-        .collect();
-    assert_eq!(shipped_names, ["strike"]);
 
     // The schema check covers body and move files.
     let move_file = project

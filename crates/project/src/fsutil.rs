@@ -165,10 +165,10 @@ mod tests {
     #[test]
     fn join_inside_rejects_escapes() {
         let root = Path::new("/game");
-        assert!(join_inside(root, ".daichi/content/ui/shop.layout.json").is_ok());
+        assert!(join_inside(root, "src/ui/shop.screen.json").is_ok());
         assert!(join_inside(root, "../etc/passwd").is_err());
         assert!(join_inside(root, "/etc/passwd").is_err());
-        assert!(join_inside(root, ".daichi/content/../../x").is_err());
+        assert!(join_inside(root, "src/../../x").is_err());
         assert!(join_inside(root, "").is_err());
     }
 }

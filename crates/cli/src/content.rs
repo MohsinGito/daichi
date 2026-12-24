@@ -1,5 +1,5 @@
 //! `daichi content add|update|list`: the content loader the game owns with the parts it uses, and
-//! the game's own content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`…).
+//! the game's content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`…).
 
 use std::fmt::Write as _;
 
@@ -26,10 +26,10 @@ pub enum ContentCommand {
         #[arg(long)]
         force: bool,
     },
-    /// The game's own content files, with where each is used.
+    /// The game's content files, with where each is used.
     List,
-    /// Move a one-file kit (`theme.json`, `kit/tokens.json` + `kit/slices.json`) into a kit
-    /// folder: `colors.json`, `texts.json`, `fonts.json`, `sizes.json`, `slices/<folder>/`.
+    /// Move a one-file kit (`theme.json`) into a kit folder: `colors.json`, `texts.json`,
+    /// `fonts.json`, `sizes.json`, `slices/<folder>/`.
     SplitKit,
 }
 
@@ -111,12 +111,10 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
         }
         ContentCommand::List => {
             let index = open_index(&project)?;
-            let content_prefix = format!("{}/", project.config.content);
             let items: Vec<_> = index
                 .items(&["ui", "actor", "scene", "moment"])?
                 .into_iter()
-                .filter(|i| !i.item.path.starts_with(&content_prefix))
-                .filter(|i| daichi_project::classify_owned(&i.item.path).is_some())
+                .filter(|i| daichi_project::content::classify(&i.item.path).is_some())
                 .collect();
             if args.json {
                 return print_json(&items).map(|()| true);

@@ -1,7 +1,7 @@
 //! Embeds the animation library (doc 19): `library/templates/<id>.json`,
 //! `library/moves/<template>/<name>.move.json`, `library/profiles/<id>.json` (doc 20), and the demo characters in `demos/<id>/`
-//! (made by `runtime/scripts/demo-pack.ts`), and the game player `@daichi/runtime` that
-//! `runtime_pkg` copies into games. Dropping in a file needs no code change.
+//! (made by `runtime/scripts/demo-pack.ts`), and the runtime's sources, which `kit_copy` and
+//! `loader` copy into games. Dropping in a file needs no code change.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -85,41 +85,35 @@ fn main() {
     ));
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("out dir")).join("library.rs");
     std::fs::write(out, code).expect("write library.rs");
-    runtime_package(
+    runtime_sources(
         &PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir"))
             .join("../../runtime"),
     );
 }
 
-/// `runtime.rs`: the game player (`@daichi/runtime`: `package.json`, `src/` without tests and
-/// `schemas/`) as `RUNTIME_FILES`, and `RUNTIME_HASH` over them, for `runtime_pkg`.
-fn runtime_package(root: &Path) {
-    let mut files = vec![root.join("package.json")];
-    for dir in ["src", "schemas"] {
-        let dir = root.join(dir);
-        println!("cargo:rerun-if-changed={}", dir.display());
-        let mut stack = vec![dir];
-        while let Some(dir) = stack.pop() {
-            for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-                let path = entry.path();
-                let name = entry.file_name().to_string_lossy().into_owned();
-                if name.starts_with('.') {
-                    continue;
-                }
-                if path.is_dir() {
-                    stack.push(path);
-                } else if !name.ends_with(".test.ts") {
-                    files.push(path);
-                }
+/// `runtime.rs`: the runtime's `src/` without its tests as `RUNTIME_FILES`, and `RUNTIME_HASH`
+/// over them.
+fn runtime_sources(root: &Path) {
+    let mut files = Vec::new();
+    let src = root.join("src");
+    println!("cargo:rerun-if-changed={}", src.display());
+    let mut stack = vec![src];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
+            if path.is_dir() {
+                stack.push(path);
+            } else if !name.ends_with(".test.ts") {
+                files.push(path);
             }
         }
     }
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("package.json").display()
-    );
     files.sort();
-    // FNV-1a over paths and bytes: the copy in a game is current when its stamp matches.
+    // FNV-1a over paths and bytes: a copy in a game is current when its stamp matches.
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let mut code = String::from(
         "/// `(path in the package, text)`.\npub const RUNTIME_FILES: &[(&str, &str)] = &[\n",

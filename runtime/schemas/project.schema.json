@@ -11,12 +11,7 @@
     "engine": {
       "enum": ["phaser", "three", "other"],
       "default": "phaser",
-      "description": "Which runtime adapter the game uses."
-    },
-    "content": {
-      "type": "string",
-      "default": "daichi",
-      "description": "Folder (relative to the game root) holding shipped content."
+      "description": "The engine the game is made with."
     },
     "run": {
       "type": "object",

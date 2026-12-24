@@ -3,8 +3,7 @@
 //! pieces, dangles, outfits), `parts/*.png` (one picture per piece on one shared canvas,
 //! `name--look.png` for alternate looks) and `moves/<name>.move.json`.
 //!
-//! When the character is used in game, its shipped `characters/<id>.character.json` lists the
-//! moves (names, lengths and beats), which the index and the game read.
+//! When the character is used in game, the game has it as one file ([`crate::game_rig`]).
 
 use std::path::{Path, PathBuf};
 
@@ -675,7 +674,6 @@ pub fn save_move(
             std::fs::remove_file(&old_path).map_err(|e| io(&old_path, e))?;
         }
     }
-    characters::refresh_shipped(project, id)?;
     state(project, id)
 }
 
@@ -688,7 +686,6 @@ pub fn delete_move(project: &Project, id: &str, name: &str) -> Result<AnimState>
         return Err(Error::NotFound(format!("move {id}/{name}")));
     }
     std::fs::remove_file(&path).map_err(|e| io(&path, e))?;
-    characters::refresh_shipped(project, id)?;
     state(project, id)
 }
 
@@ -779,65 +776,6 @@ pub fn add_parts(
         fsutil::write_atomic(&folder.join(file), &bytes)?;
     }
     state(project, id)
-}
-
-/// The shipped `moves` summary of a rigged character: names, kinds, lengths and beats.
-#[must_use]
-pub fn moves_summary(project: &Project, id: &str) -> Vec<Value> {
-    read_moves(project, id)
-        .into_iter()
-        .filter(|m| m.data.is_object())
-        .map(|m| {
-            let d = &m.data;
-            let mut out = Map::new();
-            out.insert("name".into(), json!(m.name));
-            if let Some(kind) = d
-                .get("kind")
-                .and_then(Value::as_str)
-                .filter(|k| matches!(*k, "loop" | "action" | "reaction"))
-            {
-                out.insert("kind".into(), json!(kind));
-            }
-            if let Some(frames) = d
-                .get("length")
-                .and_then(Value::as_f64)
-                .filter(|f| *f >= 1.0)
-            {
-                #[allow(clippy::cast_possible_truncation)]
-                out.insert("frames".into(), json!(frames.round() as i64));
-            }
-            out.insert(
-                "fps".into(),
-                d.get("fps")
-                    .filter(|f| f.as_f64().is_some_and(|f| f >= 1.0))
-                    .cloned()
-                    .unwrap_or(json!(30)),
-            );
-            let beats: Vec<Value> = d
-                .get("beats")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(|b| {
-                    let mut beat = Map::new();
-                    beat.insert("at".into(), b.get("at").filter(|a| a.is_number())?.clone());
-                    for key in ["moment", "sound", "fx", "signal"] {
-                        if let Some(v) = b.get(key).filter(|v| v.is_string()) {
-                            beat.insert(key.into(), v.clone());
-                        }
-                    }
-                    if let Some(v) = b.get("data").filter(|v| v.is_string() || v.is_number()) {
-                        beat.insert("data".into(), v.clone());
-                    }
-                    (beat.len() > 1).then_some(Value::Object(beat))
-                })
-                .collect();
-            if !beats.is_empty() {
-                out.insert("beats".into(), Value::Array(beats));
-            }
-            Value::Object(out)
-        })
-        .collect()
 }
 
 fn dir_bytes(dir: &Path) -> u64 {

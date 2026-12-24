@@ -214,37 +214,6 @@ pub fn last(project: &Project, task: &str) -> Option<TraceReport> {
     fsutil::read_json(&shots_dir(project, task).join("trace.json")).ok()
 }
 
-/// The A9 measurement row (doc 25) for one task: what its sessions recorded and its last trace
-/// report. Unrecorded values say "not measured".
-#[must_use]
-pub fn measure_row(project: &Project, task: &super::Task, arm: &str) -> String {
-    let records: Vec<_> = task
-        .sessions
-        .iter()
-        .filter_map(|s| crate::sessions::load(project, s).ok())
-        .collect();
-    let mut tokens = crate::sessions::harness::Usage::default();
-    let (mut turns, mut cost) = (0u32, 0f64);
-    for r in &records {
-        tokens.add(r.tokens);
-        turns += r.turns;
-        cost += r.cost;
-    }
-    let trace = last(project, &task.id).map_or_else(|| "not measured".to_owned(), |t| t.line());
-    format!(
-        "| {} | {arm} | {} | {turns} | {} in · {} out · {} cached | ${cost:.2} | {trace} |",
-        task.title,
-        records.len(),
-        tokens.input,
-        tokens.output,
-        tokens.cache_read,
-    )
-}
-
-/// The header for [`measure_row`] rows.
-pub const MEASURE_HEADER: &str =
-    "| Task | Arm | Sessions | Turns | Tokens | Cost | Trace |\n|---|---|---|---|---|---|---|";
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;

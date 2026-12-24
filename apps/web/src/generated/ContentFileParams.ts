@@ -2,7 +2,6 @@
 
 export type ContentFileParams = { project: string, 
 /**
- * Path relative to the content folder, or `/` and the path from the game's root for one of
- * the game's own content files (doc 30).
+ * `/` and its path from the game's root (`/src/ui/shop.screen.json`).
  */
 file: string, };

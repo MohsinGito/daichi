@@ -1,8 +1,8 @@
 /**
- * The live link for Three games (dev only; loaded with `import()` so production builds never
- * contain it). Reports the hierarchy, node rects, lint, perf and console to Daichi, and obeys its
- * play/pause/step/timescale, state swaps, live patches, reloads, moment previews and picks.
- * In `scene` and `actor` modes it also loads the editor chunk (camera, gizmos, picking).
+ * The live link for Three games (dev only). Reports the hierarchy, node rects, lint, perf and
+ * console to Daichi, and obeys its play/pause/step/timescale, state swaps, live patches, reloads,
+ * moment previews and picks. In `scene` and `actor` modes it also loads the editor chunk (camera,
+ * gizmos, picking).
  */
 import type { Object3D } from "three";
 import { Box3, Plane, Raycaster, REVISION, Vector2, Vector3 } from "three";
@@ -97,8 +97,8 @@ export function connect(m: DaichiThree): Link | undefined {
     const out: TreeNode[] = [];
     for (const h of m.shownUi.openLayouts()) {
       for (const n of h.laidOut()) {
-        const file = n.component
-          ? fileOf(m.runtime.content, "component", n.component)
+        const file = n.actor
+          ? fileOf(m.runtime.content, "actor", n.actor)
           : fileOf(m.runtime.content, "layout", h.id);
         out.push({
           id: `ui:${h.id}/${n.trail}`,
@@ -241,7 +241,7 @@ export function connect(m: DaichiThree): Link | undefined {
   // The Scenario the Scene view's game has settled and paused on.
   let shown: string | undefined;
   const sendStatus = () => {
-    const scene = m.scene.loaded()[0]?.id;
+    const scene = m.loaded()[0]?.id;
     link.send({
       type: "status",
       ...(scene ? { scene } : {}),
@@ -424,17 +424,12 @@ export function connect(m: DaichiThree): Link | undefined {
     // The game plays it itself, with its own sound; on a stage there is only this.
     const detail: PlayAsk = { id: msg.id, at };
     const ask = new CustomEvent(PLAY_EVENT, { detail, cancelable: true });
-    if (window.dispatchEvent(ask)) m.moment(msg.id, at ? { at } : {});
+    if (window.dispatchEvent(ask)) m.feel(msg.id, at);
   });
-  link.on("restart-scene", () => {
-    // Three has no scene manager: the game's own restart (`game.onSceneRestart`), else a reload.
-    if (!m.runtime.probes.restartScene()) location.reload();
-  });
+  // Three has no scenes of its own to start over: the page loads again.
+  link.on("restart-scene", () => location.reload());
   // The Scene view of a Scenario never plays the game's sound (only Play does).
-  if (m.runtime.mode.edit) {
-    m.sounds.mute(true);
-    onPart("sound", (sound) => sound.mute(true));
-  }
+  if (m.runtime.mode.edit) onPart("sound", (sound) => sound.mute(true));
   link.on("safe", (msg) => m.ui.setSafeArea(msg.insets));
   link.on("pick", (msg) => {
     const ui = pickUi(msg.x, msg.y);

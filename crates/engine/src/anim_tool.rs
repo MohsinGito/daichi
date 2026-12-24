@@ -104,13 +104,6 @@ pub fn render_dir(project: &Project, id: &str) -> PathBuf {
     project.local_dir().join("anim").join(id)
 }
 
-/// The game's copy of a rigged character, `<id>.rig.json`: in the content folder for a game on
-/// `@daichi/runtime`, else among the game's own files ([`crate::game_rig`]).
-#[must_use]
-pub fn shipped_rig_path(project: &Project, id: &str) -> PathBuf {
-    crate::game_rig::path(project, id)
-}
-
 fn template_of(project: &Project, id: &str) -> Result<Value> {
     template_in(&character_dir(project, id), id)
 }
@@ -241,9 +234,6 @@ pub fn joint(project: &Project, id: &str, name: &str, to: Option<&str>) -> Resul
     {
         crate::anim::save_move(project, id, m, data, None)?;
         changed.push(m.clone());
-    }
-    if changed.is_empty() {
-        crate::characters::refresh_shipped(project, id)?;
     }
     Ok(changed)
 }
@@ -521,10 +511,9 @@ pub fn measure(
     Ok(Value::Object(out))
 }
 
-/// Bakes the game's copy of the rig (`<id>.rig.json`, [`shipped_rig_path`]): every move solved
-/// into keys, the art packed onto one page, stamped with its sources ([`crate::game_rig`]). A
-/// game on `@daichi/runtime` also gets the player copied into `.daichi/runtime/`; any other game
-/// plays it with the character player that comes with its content loader.
+/// Bakes the game's copy of the rig, `<id>.rig.json` ([`crate::game_rig`]): every move solved
+/// into keys, the art packed onto one page, stamped with its sources. The game plays it with the
+/// character player that comes with its content loader.
 pub fn bake(project: &Project, id: &str) -> Result<Baked> {
     let guard = crate::game_rig::Writer::acquire(project, id)?;
     bake_locked(&guard, || true)
@@ -558,7 +547,7 @@ pub(crate) fn bake_locked(
         if !current() {
             break;
         }
-        let out = shipped_rig_path(project, id);
+        let out = crate::game_rig::path(project, id);
         let parent = out
             .parent()
             .ok_or_else(|| Error::Invalid("Missing rig output folder".into()))?;
@@ -586,11 +575,8 @@ pub(crate) fn bake_locked(
         if !current() {
             break;
         }
-        if daichi_project::init::uses_runtime(project.root()) {
-            crate::runtime_pkg::ensure(project)?;
-        }
         if source != crate::game_rig::fingerprint(&live, None)?
-            || out != shipped_rig_path(project, id)
+            || out != crate::game_rig::path(project, id)
         {
             tracing::debug!(id, attempt, "rig edited while baking, discarded draft");
             continue;

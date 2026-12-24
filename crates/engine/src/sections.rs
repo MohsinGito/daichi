@@ -312,13 +312,6 @@ pub const MAKE_BRIEF: &str = include_str!(concat!(
     "/../../sections/make-brief.md"
 ));
 
-/// The plugin-first authoring note, the A9 measurement's other arm (plan doc 25): agents create
-/// everything through the plugin.
-pub const AUTHORING_PLUGIN_FIRST_BRIEF: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../sections/authoring-plugin-first.md"
-));
-
 fn section(manifest: SectionManifest, skill: String, builtin: bool) -> Section {
     let extras = if builtin {
         builtin_extras(&manifest.id)

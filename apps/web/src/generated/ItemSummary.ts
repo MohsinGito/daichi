@@ -5,7 +5,7 @@
  */
 export type ItemSummary = { uses: number, codeUses: number, states: Array<string>, 
 /**
- * The Scenario a game's own content file names to show it in the game (`see`).
+ * The Scenario its file names to show it in the game (`see`).
  */
 see?: string, 
 /**

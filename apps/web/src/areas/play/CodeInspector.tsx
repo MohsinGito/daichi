@@ -4,14 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useHandConflicts } from "@/areas/shared/HandConflicts";
-import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { useDock } from "@/dock/store";
 import type { CodeMap } from "@/generated/CodeMap";
 import type { HandEdit } from "@/generated/HandEdit";
-import type { SettingDef } from "@/generated/SettingDef";
 import type { SiteValue } from "@/generated/SiteValue";
 import {
   Badge,
@@ -35,7 +33,7 @@ import { type Session, sendLink } from "./link";
 
 /*
  * The inspector for objects made by plain game code (doc 25), laid out like the content inspector:
- * a header, then folding sections (Transform, the type's own fields, Display, behaviors) with a
+ * a header, then folding sections (Transform, the type's own fields, Display) with a
  * label column and compact fields. A field is editable when Daichi can write it in the code: a
  * literal, a constant, or a value the line doesn't set yet (its setter is added). The rest are
  * locked, and a warning box at the top says why and offers to have the agent make them editable.
@@ -70,9 +68,6 @@ function same(a: Json | undefined, b: Json | undefined): boolean {
 
 const hex = (v: Json | undefined) =>
   typeof v === "number" ? `0x${v.toString(16).padStart(6, "0")}` : "";
-
-/** What an input needs to know about a property or a behavior setting. */
-type FieldDef = Pick<PropDef, "name" | "step" | "min" | "max"> & { type: string };
 
 /** Whether Daichi can write a field, and why not when it can't. */
 type Access =
@@ -187,7 +182,7 @@ function FieldCell({
   onCommit,
   onMake,
 }: {
-  def: FieldDef;
+  def: PropDef;
   axis?: string | undefined;
   value: Json | undefined;
   access: Access;
@@ -305,7 +300,6 @@ interface MakeTarget {
   value: Json | undefined;
   /** The expression as written. */
   text: string;
-  behavior?: string;
   /** Suggested config id and knob path. */
   config: string;
   path: string;
@@ -358,12 +352,10 @@ function MakeItDialog({
         code: target.code,
         value: target.value ?? null,
         ...(isConfig ? { config, path } : {}),
-        ...(target.behavior ? { behavior: target.behavior } : {}),
         draft: true,
       });
       toast.success(isConfig ? `${target.prop} now reads ${config}.${path}` : `Wrote ${res.wrote}`);
       void client.invalidateQueries({ queryKey: ["code.site"] });
-      void client.invalidateQueries({ queryKey: ["code.behavior"] });
       onClose();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -424,121 +416,6 @@ function MakeItDialog({
         ) : null}
       </div>
     </Dialog>
-  );
-}
-
-/** One behavior on the object (doc 25 C3): its settings, edited in the `new X(…)` call. */
-function BehaviorPanel({
-  project,
-  behavior,
-  owner,
-  onMake,
-}: {
-  project: string;
-  behavior: NonNullable<CodeProps["behaviors"]>[number];
-  owner: string;
-  onMake: (t: MakeTarget) => void;
-}) {
-  const client = useQueryClient();
-  const site = behavior.site;
-  const res = useRpc("code.behavior", site ? { project, site, class: behavior.class } : null);
-  const def = res.data?.def;
-  const values = res.data?.info?.props ?? {};
-  const write = async (s: SettingDef, after: Json) => {
-    if (!site) return;
-    try {
-      const out = await rpc("code.edit", {
-        project,
-        site,
-        behavior: behavior.class,
-        changes: [
-          {
-            prop: s.name,
-            before: behavior.values[s.name] ?? null,
-            after,
-            code: { ctorArg: 0, ctorKey: s.name, setters: [] },
-          },
-        ],
-        label: `Set ${behavior.class} ${s.name}`,
-        draft: true,
-      });
-      for (const r of out.refused) toast.error(r.reason);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-    void client.invalidateQueries({ queryKey: ["code.behavior"] });
-  };
-  return (
-    <InspectorSection
-      title={behavior.class}
-      meta={
-        site ? (
-          <code
-            {...dragRef(
-              spotRef(site.split(":").slice(0, -2).join(":"), Number(site.split(":").at(-2))),
-              behavior.class,
-            )}
-            className="selectable truncate font-mono text-2xs text-faint"
-            title={site}
-          >
-            {shortSite(site)}
-          </code>
-        ) : (
-          <span className="text-2xs text-warn">untraced</span>
-        )
-      }
-    >
-      {res.data?.error ? <p className="mb-2 text-2xs text-warn">{res.data.error}</p> : null}
-      {def && def.settings.length === 0 ? (
-        <p className="text-2xs text-faint">
-          {behavior.class} has no <code className="font-mono">static settings</code>.
-        </p>
-      ) : null}
-      <PropGrid>
-        {(def?.settings ?? []).map((s) => {
-          const v = values[s.name];
-          const field: FieldDef = {
-            name: s.name,
-            type: s.type,
-            ...(s.step !== undefined ? { step: s.step } : {}),
-            ...(s.min !== undefined ? { min: s.min } : {}),
-            ...(s.max !== undefined ? { max: s.max } : {}),
-          };
-          const extra = [
-            s.applies !== "now" ? `Applies: ${s.applies}` : "",
-            s.scenario ? `Shown in ${s.scenario}` : "",
-            s.moments?.length ? `Fires ${s.moments.join(", ")}` : "",
-          ].filter(Boolean);
-          return (
-            <div key={s.name} className="contents">
-              <PropLabel title={[s.doc, ...extra].join(" · ")}>{pretty(s.name)}</PropLabel>
-              <FieldCell
-                def={field}
-                value={(behavior.values[s.name] ?? s.default) as Json | undefined}
-                access={accessOf(v, res.isPending, false)}
-                onCommit={(after) => void write(s, after)}
-                onMake={
-                  v?.kind === "computed" && site
-                    ? (mode) =>
-                        onMake({
-                          mode,
-                          site,
-                          prop: s.name,
-                          code: { ctorArg: 0, ctorKey: s.name, setters: [] },
-                          value: behavior.values[s.name],
-                          text: v.text,
-                          behavior: behavior.class,
-                          config: configIdOf(site),
-                          path: `${owner}.${s.name}`,
-                        })
-                    : undefined
-                }
-              />
-            </div>
-          );
-        })}
-      </PropGrid>
-    </InspectorSection>
   );
 }
 
@@ -885,16 +762,6 @@ export function CodeInspector({
             })}
           </PropGrid>
         </InspectorSection>
-      ))}
-
-      {reported.behaviors?.map((b, i) => (
-        <BehaviorPanel
-          key={`${b.class}-${b.site ?? i}`}
-          project={project}
-          behavior={b}
-          owner={owner}
-          onMake={setMaking}
-        />
       ))}
 
       <MakeItDialog project={project} target={making} onClose={() => setMaking(null)} />

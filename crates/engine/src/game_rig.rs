@@ -1,7 +1,6 @@
 //! The game's copy of a rigged character (doc 19, doc 29). Its sources stay in Daichi's folder
 //! (`.daichi/characters/<id>/`: body, moves, parts); the bake writes one file the game plays,
-//! `<id>.rig.json`. A game on `@daichi/runtime` reads it from `<content>/characters/`; any other
-//! game keeps it among its own files, wherever it already is, else in [`GAME_DIR`].
+//! `<id>.rig.json`, wherever the game keeps it already, else in [`GAME_DIR`].
 //!
 //! The file names its sources and carries their fingerprint (`"daichi": { "from", "source" }`),
 //! so Daichi can tell a copy that is current from one behind its sources. The file is Daichi's
@@ -18,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-/// Where a game not on `@daichi/runtime` gets a character it doesn't have yet.
+/// Where a game gets a character it doesn't have yet.
 pub const GAME_DIR: &str = "src/characters";
 /// The sources a bake reads, in the character's folder. Renders and films stay out: they don't
 /// change what the game plays.
@@ -47,17 +46,9 @@ fn character_dir(project: &Project, id: &str) -> PathBuf {
     project.meta_dir().join("characters").join(id)
 }
 
-fn on_runtime(project: &Project) -> bool {
-    daichi_project::init::uses_runtime(project.root())
-}
-
-/// The rig files among the game's own files, by character id (absolute paths). Empty for a game
-/// on `@daichi/runtime`, which reads its rigs from the content folder.
+/// The game's rig files by character id (absolute paths).
 #[must_use]
 pub fn game_files(project: &Project) -> BTreeMap<String, PathBuf> {
-    if on_runtime(project) {
-        return BTreeMap::new();
-    }
     crate::content_files::list(project, ContentKind::Rig)
         .into_iter()
         .map(|(id, rel)| (id, project.root().join(rel)))
@@ -68,21 +59,14 @@ pub fn game_files(project: &Project) -> BTreeMap<String, PathBuf> {
 /// that ask for many characters.
 #[must_use]
 pub fn path_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> PathBuf {
-    let name = format!("{id}.rig.json");
-    if on_runtime(project) {
-        return project.content_dir().join("characters").join(name);
-    }
     game.get(id)
         .cloned()
-        .unwrap_or_else(|| project.root().join(GAME_DIR).join(name))
+        .unwrap_or_else(|| project.root().join(GAME_DIR).join(format!("{id}.rig.json")))
 }
 
 /// Where the game's copy of `id` is, or goes.
 #[must_use]
 pub fn path(project: &Project, id: &str) -> PathBuf {
-    if on_runtime(project) {
-        return path_in(project, &BTreeMap::new(), id);
-    }
     path_in(project, &game_files(project), id)
 }
 
@@ -350,8 +334,7 @@ fn stamped_source(bytes: &[u8]) -> Option<String> {
     Some(value[..value.find('"')?].to_owned())
 }
 
-/// Character files a game not on `@daichi/runtime` can't play yet: it has no character player
-/// beside its content loader.
+/// Character files the game can't play yet: it has no character player beside its content loader.
 #[must_use]
 pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
     use crate::checks::{Issue, Severity};
@@ -379,7 +362,7 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
 mod tests {
     use super::*;
 
-    fn plain_game() -> (tempfile::TempDir, Project) {
+    fn game() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
             daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
@@ -396,7 +379,7 @@ mod tests {
     fn snapshots_linked_folders_and_rejects_loops() {
         use std::os::unix::fs::symlink;
 
-        let (root, project) = plain_game();
+        let (root, project) = game();
         let dir = character_dir(&project, "wren");
         let shared = root.path().join("art");
         std::fs::create_dir(&shared).unwrap();
@@ -415,7 +398,7 @@ mod tests {
 
     #[test]
     fn the_stamp_tells_current_from_behind() {
-        let (_dir, project) = plain_game();
+        let (_dir, project) = game();
         let file = path(&project, "wren");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         let text = stamp(&project, "wren", "{\"joints\":[],\"moves\":{}}");

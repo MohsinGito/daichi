@@ -97,17 +97,6 @@ export const played = {
   },
 };
 
-/** Notes one layer of a feel file as it starts (dev only). */
-export function noteLayer(
-  dev: boolean,
-  feel: Record<string, unknown>,
-  layer: Record<string, unknown>,
-): void {
-  if (!dev) return;
-  const s = (v: unknown) => (typeof v === "string" ? v : undefined);
-  played.note("layer", s(layer.type) ?? "?", s(layer.label), s(feel.moment) ?? s(feel.id));
-}
-
 /** What the take had that the replay didn't: each distinct thing must happen at least once. */
 export function missingFrom(take: readonly string[], replayed: readonly string[]): string[] {
   const seen = new Set(replayed);

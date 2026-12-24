@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/rig.json",
   "title": "Daichi shipped rig",
-  "description": "A rigged 2D character as the game plays it (doc 19): joints, pieces and looks, dangles, outfits, every move baked into reduced keys, beats as events and one packed atlas page. Written by Use in game to daichi/characters/<id>.rig.json from .daichi/characters/<id>/; never edit it by hand.",
+  "description": "A rigged 2D character as the game plays it (doc 19): joints, pieces and looks, dangles, outfits, every move baked into reduced keys, beats as events and one packed atlas page. Written by Use in game as the game's <id>.rig.json from .daichi/characters/<id>/; never edit it by hand.",
   "type": "object",
   "required": ["format", "id", "fps", "joints", "pieces", "outfits", "dangles", "atlas", "moves"],
   "properties": {
@@ -18,7 +18,7 @@
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1."
     },
     "fps": {
       "type": "number",

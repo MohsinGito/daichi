@@ -1,7 +1,7 @@
 /**
- * `daichiLink()`: Daichi's dev link for a game that doesn't depend on Daichi. Daichi starts
- * the game's dev server with its own Vite config (`.daichi/local/link/vite.config.mjs`: the game's
- * config plus this plugin), so the game's code, `package.json` and `vite.config` stay plain. It
+ * `daichiLink()`: Daichi's dev link. Daichi starts the game's dev server with its own Vite config
+ * (`.daichi/local/link/vite.config.mjs`: the game's config plus this plugin), so the game's code,
+ * `package.json` and `vite.config` know nothing of Daichi. It
  * only runs under `vite serve`; the game's own builds never see it.
  *
  * - Adds one module script to the page, the link client (`src/link/client.ts` for Phaser,
@@ -12,12 +12,12 @@
  * - A change to one of the game's content files is sent to the page, which applies it
  *   in place: no page reload either.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { classify } from "../core/content";
-import { isLiveWrite } from "./index";
 
 /** The URL the page loads the client from (after Vite's `base`). */
 const CLIENT_URL = "@daichi-link";
@@ -52,6 +52,23 @@ function clientFile(engine: "phaser" | "three"): string | undefined {
     );
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * Whether Daichi wrote this exact text as a hand edit the running game already applied
+ * (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text).
+ */
+function isLiveWrite(root: string, file: string, text: string): boolean {
+  try {
+    const notes = JSON.parse(
+      readFileSync(join(root, ".daichi", "local", "live-writes.json"), "utf8"),
+    ) as Record<string, string>;
+    const rel = relative(root, file).split(sep).join("/");
+    return notes[rel] === createHash("sha256").update(text).digest("hex");
+  } catch {
+    // No hand edit yet.
+    return false;
   }
 }
 

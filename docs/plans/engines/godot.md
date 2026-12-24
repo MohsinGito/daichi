@@ -1142,7 +1142,7 @@ Changed files:
 | `crates/project/src/config.rs` | `Engine::Godot`, its label | a new value; `phaser` and `three` read the same |
 | `crates/project/src/init.rs` | `detect_engine`: only when `package.json` lists neither engine, look for `project.godot`. `init`: run command and port for it | asked last |
 | `crates/core/src/daemon/procs.rs` | `linked_command`: for a Godot project return `DevCommand { cmd: "<this daichi> godot serve", bin, game_config: None }`. The port is then movable as for Vite. For `view: window`, set `DAICHI_LINK` with the device token | a branch on the engine before today's code |
-| `crates/engine/src/scenarios.rs` | `play_check` calls `ensure_link` for every game that isn't on the runtime: skip it for Godot | same branch |
+| `crates/engine/src/scenarios.rs` | `play_check` calls `ensure_link` for every game: skip it for Godot | same branch |
 | `crates/engine/src/loader.rs` | `engine_of` and `files`: for Godot copy the two `.gd` files; no bundling | today's path when `package.json` names an engine |
 | `crates/index/src/code.rs` | `scenario_id`, `action_id` also take `.json`; `scenario_meta`, `action_meta` read JSON when the file is JSON | extension decides |
 | `crates/index/src/scan.rs` | `classify`: `.scenario.json` in `SCENARIOS_DIR`; `SKIP_DIRS` gets `.godot` | names no Phaser game has |
@@ -1201,7 +1201,7 @@ Questions for the owner: may Daichi fetch Godot by itself after one click? Shoul
 ## 13. What I need from the shared part
 
 1. **Godot starts with `view: page`, not `window`.** The README (line 171) calls the window "the first step" for any native engine. An engine that can export to web should use the page first; all of today's Play comes with it.
-2. **`runtime_pkg::dev_command` must not be the only way to be "linked".** A pack should be able to give its own `DevCommand`.
+2. **`kit_copy::dev_command` must not be the only way to be "linked".** A pack should be able to give its own `DevCommand`.
 3. **`restart` goes through a small program**, not the daemon: `start_proc` starts `daichi godot run`, and that starts and restarts the engine. The daemon sees one process. `DAICHI_LINK` is passed on. This fits Unity players and Unreal too.
 4. **Scenarios in two files**: `<id>.scenario.json` for the words, `<id>.scenario.gd` for the code beside it. The README's JSON stays as it is.
 5. **`scenario-done` gets `message?`** (why it failed). Today it has only `ok`, and the reason is in the console.

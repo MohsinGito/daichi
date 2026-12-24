@@ -9,11 +9,6 @@ import type { ProjectHealth } from "./ProjectHealth";
  */
 export type ProjectSummary = { id: string, root: string, config: ProjectConfig, devices: Array<Device>, stats: IndexStats, health: ProjectHealth, 
 /**
- * The game depends on `@daichi/runtime` (made before doc 29): its content is in the content
- * folder. Other games keep their own files (doc 30).
- */
-runtime: boolean, 
-/**
  * The folder the game is served from (`public/`): content files name pictures from it.
  */
 served: string, };

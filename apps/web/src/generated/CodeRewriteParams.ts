@@ -13,7 +13,7 @@ value: unknown,
  * Set for "Make it a config": the config id (`level`) and the knob's dotted path
  * (`dino.x`) in its `values`.
  */
-config?: string, path?: string, behavior?: string, 
+config?: string, path?: string, 
 /**
  * A Play edit: unsaved until the user saves (Reset puts it back).
  */

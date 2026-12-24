@@ -3,7 +3,6 @@ import { Group, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it } from "vitest";
 import { contentFromFiles } from "../core/content";
 import type { Json } from "../core/json";
-import { DaichiRuntime } from "../core/runtime";
 import { transformOps } from "./editor";
 import { FeelPlayer } from "./feel";
 import { DaichiThree } from "./game";
@@ -11,8 +10,8 @@ import { Loop } from "./loop";
 import { data, findByOrigin } from "./world";
 
 const files: Record<string, Json> = {
-  "kit/tokens.json": { color: { flame: "#FF9A3C" } },
-  "actors/chest.actor.json": {
+  "/src/theme.json": { color: { flame: "#FF9A3C" } },
+  "/src/actors/chest.actor.json": {
     id: "chest",
     kind: "actor",
     props: { tier: { type: "number", default: 1 } },
@@ -31,12 +30,12 @@ const files: Record<string, Json> = {
       ],
     },
   },
-  "kit/components/badge.actor.json": {
+  "/src/ui/badge.actor.json": {
     id: "badge",
-    kind: "component",
+    kind: "actor",
     root: { name: "Badge", type: "shape", shape: "circle", fill: "#ffffff", size: [1, 1] },
   },
-  "scenes/arena.scene.json": {
+  "/src/scenes/arena.scene.json": {
     id: "arena",
     kind: "scene",
     dim: "3d",
@@ -58,7 +57,7 @@ const files: Record<string, Json> = {
           transform: { pos: [4, 5], rot: 45 },
         },
         { name: "Chest", actor: "chest", transform: { pos: [2, 0, -1] }, props: { tier: 2 } },
-        { name: "Badge", actor: "kit/badge" },
+        { name: "Badge", actor: "badge" },
         { name: "Sun", type: "light", light: "directional", intensity: 3 },
         { name: "Hidden", type: "group", visible: false },
       ],
@@ -67,14 +66,13 @@ const files: Record<string, Json> = {
 };
 
 function setup() {
-  const runtime = new DaichiRuntime(contentFromFiles(structuredClone(files)), {
-    dev: false,
-    mode: { mode: "off" },
-  });
   const scene = new Scene();
   const camera = new PerspectiveCamera();
-  const m = new DaichiThree(runtime, { scene, camera });
-  return { m, runtime, scene, camera };
+  const content = contentFromFiles(structuredClone(files));
+  const m = new DaichiThree(content, { scene, camera, mode: { mode: "off" } });
+  // Tests move the clock themselves.
+  m.loop.driver = "game";
+  return { m, runtime: m.runtime, scene, camera };
 }
 
 const deg = (r: number) => Math.round((r * 180) / Math.PI);
@@ -82,7 +80,7 @@ const deg = (r: number) => Math.round((r * 180) / Math.PI);
 describe("three adapter: scenes", () => {
   it("builds a scene file into the THREE.Scene with transforms", () => {
     const { m, scene, camera } = setup();
-    const h = m.scene.load("arena");
+    const h = m.load("arena", scene, camera);
     expect(h.root.parent).toBe(scene);
     const floor = h.get("Floor") as Object3D;
     expect(floor.position.toArray()).toEqual([1, 2, 3]);
@@ -98,17 +96,17 @@ describe("three adapter: scenes", () => {
     expect(scene.background).toBeTruthy();
   });
 
-  it("builds actor refs (incl. kit/) with origins and bind lookups", () => {
-    const { m } = setup();
-    const h = m.scene.load("arena");
+  it("builds actors it places with origins and bind lookups", () => {
+    const { m, scene, camera } = setup();
+    const h = m.load("arena", scene, camera);
     const chest = h.get("Chest") as Object3D;
     expect(data(chest).daichiOrigin).toEqual({
-      file: "scenes/arena.scene.json",
+      file: "/src/scenes/arena.scene.json",
       pointer: "/root/children/2",
     });
     const inner = chest.children.find((c) => data(c).daichiName === "Chest") as Object3D;
     expect(data(inner).daichiOrigin).toEqual({
-      file: "actors/chest.actor.json",
+      file: "/src/actors/chest.actor.json",
       pointer: "/root",
     });
     const lid = h.get("lid") as Object3D;
@@ -120,20 +118,18 @@ describe("three adapter: scenes", () => {
     expect(data(mesh).daichiVisual).toBe(true);
     expect((mesh.material as MeshStandardMaterial).color.getHex()).toBe(0xff9a3c);
     const badge = h.get("Badge") as Object3D;
-    expect(data(badge.children[0] as Object3D).daichiOrigin?.file).toBe(
-      "kit/components/badge.actor.json",
-    );
-    expect(findByOrigin(h.root, "scenes/arena.scene.json", "/root/children/0")).toBe(
+    expect(data(badge.children[0] as Object3D).daichiOrigin?.file).toBe("/src/ui/badge.actor.json");
+    expect(findByOrigin(h.root, "/src/scenes/arena.scene.json", "/root/children/0")).toBe(
       h.get("Floor"),
     );
   });
 
   it("rebuilds the loaded scene when its file is patched", () => {
-    const { m, runtime } = setup();
-    const h = m.scene.load("arena");
+    const { m, runtime, scene, camera } = setup();
+    const h = m.load("arena", scene, camera);
     let rebuilt = 0;
     m.onRebuild(() => rebuilt++);
-    runtime.patch("scenes/arena.scene.json", [
+    runtime.patch("/src/scenes/arena.scene.json", [
       { op: "replace", path: "/root/children/0/transform/pos", value: [7, 8, 9] },
     ]);
     expect(rebuilt).toBe(1);
@@ -141,7 +137,7 @@ describe("three adapter: scenes", () => {
     // Quiet patches (the editor already moved the object) don't rebuild.
     const floor = h.get("Floor");
     m.quietly(() =>
-      runtime.patch("scenes/arena.scene.json", [
+      runtime.patch("/src/scenes/arena.scene.json", [
         { op: "replace", path: "/root/children/0/transform/pos", value: [0, 0, 0] },
       ]),
     );
@@ -151,12 +147,12 @@ describe("three adapter: scenes", () => {
 
   it("builds actors as instances and rebuilds them in place", () => {
     const { m, runtime } = setup();
-    const chest = m.actor("chest", { tier: 3 });
+    const chest = m.actor("chest");
     expect(data(chest).daichiActor).toBe("chest");
     const holder = new Group();
     holder.add(chest);
     chest.position.set(5, 0, 0);
-    runtime.patch("actors/chest.actor.json", [
+    runtime.patch("/src/actors/chest.actor.json", [
       { op: "replace", path: "/root/children/1/transform/pos", value: [0, 2, 0] },
     ]);
     expect(chest.parent).toBe(holder);
@@ -184,12 +180,6 @@ describe("three adapter: loop and feel", () => {
     expect(loop.tick(0.02)).toBeCloseTo(0.02);
   });
 
-  it("game update drives the clock and returns game time", () => {
-    const { m } = setup();
-    expect(m.update(0.016)).toBeCloseTo(0.016);
-    expect(m.loop.driver).toBe("game");
-  });
-
   it("plays squash and punch on a bound node and restores it", () => {
     const { m } = setup();
     const chest = m.actor("chest");
@@ -212,10 +202,10 @@ describe("three adapter: loop and feel", () => {
       },
       { at: chest },
     );
-    m.update(0.05);
+    m.loop.tick(0.05);
     expect(lid.scale.x).toBeGreaterThan(1.1);
     expect(lid.position.y).toBeGreaterThan(0.6);
-    m.update(0.06);
+    m.loop.tick(0.06);
     expect(lid.scale.toArray()).toEqual([1, 1, 1]);
     expect(lid.position.y).toBeCloseTo(0.6);
   });

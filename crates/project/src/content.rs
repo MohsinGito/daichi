@@ -1,5 +1,5 @@
-//! Content files (under `.daichi/content/`, or the game's own in its source, doc 30) and the
-//! `kind:id` references that point at them.
+//! The game's content files (doc 30): what a file is from its path, the name edits and the live
+//! link use for it, and the `kind:id` references that point at what it holds.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -10,42 +10,36 @@ use ts_rs::TS;
 
 use crate::{Error, Result, fsutil};
 
-/// What a file under the content folder is, decided by its path alone.
+/// What a content file is, decided by its path alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
 #[ts(export)]
 pub enum ContentKind {
+    /// `theme.json`: the whole kit in one file.
     Tokens,
-    Slices,
-    Component,
+    /// `<id>.screen.json`: a screen, with its states.
     Layout,
-    States,
+    /// `<id>.actor.json`: a thing in the world, or a part screens share.
     Actor,
+    /// `<id>.scene.json`: a laid-out place.
     Scene,
+    /// `<id>.feel.json`: a moment.
     Feel,
     /// `feel/profile.json`: global feel knobs (juice, shake, hit-stop, number style).
     FeelProfile,
-    /// `ui/flows.json`: ordered screens and states the player goes through.
-    Flows,
-    /// `characters/<id>.character.json`: a character registered for actors ("Use in game").
-    Character,
+    /// `audio/events.json`: sounds by name.
     AudioEvents,
+    /// `audio/buses.json`: the volume groups they play on.
     AudioBuses,
+    /// `catalog/monetization.json`: products and placements.
     Catalog,
-    /// `ops/<id>.json`: live-ops config the game reads (event calendar, flags, offers).
-    Ops,
-    /// `ops/<id>.schema.json`: the game's JSON Schema for that config, so Daichi can edit it as a form.
-    OpsSchema,
-    AssetAliases,
-    /// `sheets.json`: which image is in which sprite sheet (written by `daichi art pack`).
-    SpriteSheets,
     /// `economy/*.json` and `economy/*.csv` (currencies, sources, SKUs): rows the game loads.
     Economy,
     /// `economy/curves/<id>.csv`: a progression curve (level → value columns).
     Curve,
-    /// `config/<id>.json`: one system's tunable values, knob words and presets (doc 18).
+    /// `<id>.tuning.json`: one system's tunable values, knob words and presets (doc 18).
     Config,
-    /// `characters/<id>.rig.json`: a rigged character baked for the game (doc 19, Use in game).
+    /// `<id>.rig.json`: a rigged character made for the game (doc 19, Use in game).
     Rig,
     /// `.daichi/retention/steps.json`, `levels.json`, `sets.json`: the funnel, levels and player sets.
     Retention,
@@ -71,29 +65,20 @@ impl ContentKind {
     pub fn schema(self) -> Option<&'static str> {
         Some(match self {
             Self::Tokens => "tokens",
-            Self::Slices => "slices",
-            Self::Component | Self::Layout | Self::Actor => "actor",
-            Self::States => "states",
+            Self::Layout | Self::Actor => "actor",
             Self::Scene => "scene",
             Self::Feel => "feel",
             Self::FeelProfile => "feel-profile",
-            Self::Flows => "flows",
-            Self::Character => "character",
             Self::AudioEvents => "audio-events",
             Self::AudioBuses => "audio-buses",
             Self::Catalog => "monetization",
-            Self::AssetAliases => "assets",
-            Self::SpriteSheets => "sheets",
             Self::Economy => "economy",
             Self::Config => "config",
             Self::Rig => "rig",
             Self::Retention => "retention",
             Self::RetentionPlayer => "retention-player",
-            // Each ops config has its own schema beside it (`ops/<id>.schema.json`); curves are
-            // CSV, checked for shape, not by a JSON Schema.
-            Self::Ops
-            | Self::OpsSchema
-            | Self::Curve
+            // Curves are CSV, checked for shape, not by a JSON Schema.
+            Self::Curve
             | Self::SplitTests
             | Self::KitColors
             | Self::KitTexts
@@ -109,7 +94,6 @@ impl ContentKind {
         matches!(
             self,
             Self::Tokens
-                | Self::Slices
                 | Self::KitColors
                 | Self::KitTexts
                 | Self::KitFonts
@@ -126,22 +110,22 @@ pub struct ContentFile {
     pub id: Option<String>,
 }
 
-/// Folders a game's own content files are never read from: installed code, builds, files served
-/// as they are, the game's documents (their tables are the plan) and Daichi's own folder.
-const NOT_OWNED: [&str; 5] = ["node_modules", "dist", "public", "docs", ".daichi"];
+/// Folders content files are never read from: installed code, builds, files served as they are,
+/// the game's documents (their tables are the plan) and Daichi's own folder.
+const NOT_CONTENT: [&str; 5] = ["node_modules", "dist", "public", "docs", ".daichi"];
 
 /// Where Daichi keeps what it knows about a game's players: steps, levels, player types, sets.
 /// They aren't the game's: no build reads them.
 pub const RETENTION_DIR: &str = ".daichi/retention";
 
-/// Classifies one of the game's own content files by its path from the game's root:
-/// `<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `<id>.tuning.json` (the numbers the
-/// game is tuned by), `<id>.rig.json` (a rigged character Daichi made for the game),
-/// `theme.json`, and the files with a folder of their own (`kit/colors.json`,
-/// `economy/sources.json`, `audio/events.json`…), in any folder of the game's source. The file name
-/// is the id. The [`RETENTION_DIR`] files count too: they are edited the same way.
+/// What the file at `rel` (its path from the game's root) is: `<id>.screen.json`,
+/// `<id>.actor.json`, `<id>.feel.json`, `<id>.tuning.json` (the numbers the game is tuned by),
+/// `<id>.rig.json` (a rigged character Daichi made for the game), `theme.json`, and the files with
+/// a folder of their own (`kit/colors.json`, `economy/sources.json`, `audio/events.json`…), in any
+/// folder of the game's source. The file name is the id. The [`RETENTION_DIR`] files count too:
+/// they are edited the same way.
 #[must_use]
-pub fn classify_owned(rel: &str) -> Option<ContentFile> {
+pub fn classify(rel: &str) -> Option<ContentFile> {
     if let Some(inner) = rel
         .strip_prefix(RETENTION_DIR)
         .and_then(|r| r.strip_prefix('/'))
@@ -149,7 +133,7 @@ pub fn classify_owned(rel: &str) -> Option<ContentFile> {
         return classify_retention(inner);
     }
     let (folders, name) = rel.rsplit_once('/').unwrap_or(("", rel));
-    if folders.split('/').any(|f| NOT_OWNED.contains(&f)) {
+    if folders.split('/').any(|f| NOT_CONTENT.contains(&f)) {
         return None;
     }
     if name == "theme.json" {
@@ -252,83 +236,31 @@ fn classify_kit(rel: &str) -> Option<ContentFile> {
     })
 }
 
-/// Classifies a content file by the name edits and the live link use for it: a path in the
-/// content folder (`ui/shop.layout.json`), or, led by `/`, one of the game's own files by its
-/// path from the game's root (`/src/ui/shop.screen.json`).
+/// The name edits and the live link use for the content file at `rel`: its path from the game's
+/// root with a `/` in front (`/src/ui/shop.screen.json`), as the game's own loader names it.
 #[must_use]
-pub fn classify_file(file: &str) -> Option<ContentFile> {
-    file.strip_prefix('/')
-        .map_or_else(|| classify_content(file), classify_owned)
+pub fn name_of(rel: &str) -> String {
+    format!("/{rel}")
 }
 
-/// Where a project's content files are on disk, by the name edits and the live link use.
-#[derive(Debug, Clone)]
-pub struct ContentPaths {
-    /// The game's root.
-    pub root: PathBuf,
-    /// The content folder (`.daichi/content`).
-    pub content: PathBuf,
-}
-
-impl ContentPaths {
-    /// The file on disk. One of the game's own files must be a content file by name; nothing
-    /// else in the game's source is reachable this way.
-    pub fn file(&self, file: &str) -> Result<PathBuf> {
-        match file.strip_prefix('/') {
-            Some(rel) if classify_owned(rel).is_some() => fsutil::join_inside(&self.root, rel),
-            Some(_) => Err(Error::OutsideProject(file.to_owned())),
-            None => fsutil::join_inside(&self.content, file),
-        }
-    }
-
-    /// The name of the content file at `path`, if it is one.
-    #[must_use]
-    pub fn name(&self, path: &Path) -> Option<String> {
-        if let Some(inner) = fsutil::relative_slash(&self.content, path) {
-            return Some(inner);
-        }
-        let rel = fsutil::relative_slash(&self.root, path)?;
-        classify_owned(&rel).map(|_| format!("/{rel}"))
-    }
-}
-
-/// Classifies a path relative to the content folder (`ui/shop.layout.json`).
+/// The path from the game's root of the file named `name` ([`name_of`]'s inverse).
 #[must_use]
-pub fn classify_content(rel: &str) -> Option<ContentFile> {
-    let whole = |kind| Some(ContentFile { kind, id: None });
-    match rel {
-        "kit/tokens.json" => return whole(ContentKind::Tokens),
-        "kit/slices.json" => return whole(ContentKind::Slices),
-        "ui/flows.json" => return whole(ContentKind::Flows),
-        "assets.json" => return whole(ContentKind::AssetAliases),
-        "sheets.json" => return whole(ContentKind::SpriteSheets),
-        _ => {}
-    }
-    if let Some(file) = classify_kit(rel) {
-        return Some(file);
-    }
-    let (dir, file) = rel.split_once('/')?;
-    let file_name = file.rsplit('/').next()?;
-    let item = |kind, suffix: &str| {
-        file_name.strip_suffix(suffix).map(|id| ContentFile {
-            kind,
-            id: Some(id.to_owned()),
-        })
-    };
-    match dir {
-        "kit" if file.starts_with("components/") => item(ContentKind::Component, ".actor.json"),
-        "ui" => item(ContentKind::Layout, ".layout.json")
-            .or_else(|| item(ContentKind::States, ".states.json")),
-        "actors" => item(ContentKind::Actor, ".actor.json"),
-        "scenes" => item(ContentKind::Scene, ".scene.json"),
-        "feel" => item(ContentKind::Feel, ".feel.json"),
-        "characters" => item(ContentKind::Character, ".character.json")
-            .or_else(|| item(ContentKind::Rig, ".rig.json")),
-        "ops" => {
-            item(ContentKind::OpsSchema, ".schema.json").or_else(|| item(ContentKind::Ops, ".json"))
-        }
-        "config" if !file.contains('/') => item(ContentKind::Config, ".json"),
-        _ => None,
+pub fn rel_of(name: &str) -> &str {
+    name.strip_prefix('/').unwrap_or(name)
+}
+
+/// What the content file named `name` is.
+#[must_use]
+pub fn classify_name(name: &str) -> Option<ContentFile> {
+    classify(name.strip_prefix('/')?)
+}
+
+/// Where the content file named `name` is on disk. No other file of the game is reachable by a
+/// name.
+pub fn file_at(root: &Path, name: &str) -> Result<PathBuf> {
+    match name.strip_prefix('/') {
+        Some(rel) if classify(rel).is_some() => fsutil::join_inside(root, rel),
+        _ => Err(Error::OutsideProject(name.to_owned())),
     }
 }
 
@@ -348,12 +280,10 @@ pub fn is_valid_id(id: &str) -> bool {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum RefKind {
-    /// A UI layout (`ui:shop`).
+    /// A screen (`ui:shop`).
     Ui,
-    /// A world actor.
+    /// An actor: a thing in the world, or a part screens share.
     Actor,
-    /// A kit component (`actor: "kit/button-primary"` in a layout).
-    Component,
     Scene,
     /// Something that happens in the game; defined by a feel file or an audio event.
     Moment,
@@ -376,10 +306,8 @@ pub enum RefKind {
     Direction,
     /// An asset file (image, audio, model) by path.
     Asset,
-    /// A character (`.daichi/characters/<id>`), usable from actors once registered.
+    /// A character (`.daichi/characters/<id>`), usable from actors once it is in the game.
     Character,
-    /// A UI flow in `ui/flows.json`.
-    Flow,
     /// An art request under `.daichi/art/<id>`.
     Art,
     /// A reference game's contact sheet (`reference:<source>/<sheet>`), a golden for art and feel jobs.
@@ -398,11 +326,9 @@ pub enum RefKind {
     Tune,
     /// A config file or a path in it (`config:player`, `config:player.jump.height`, doc 18).
     Config,
-    /// A situation the game can jump to: a `.daichi/scenarios/**/<id>.scenario.ts` file (doc 29), or one
-    /// registered in code with `daichi.scenario('jump-pit', …)`.
+    /// A situation the game can jump to: a `.daichi/scenarios/**/<id>.scenario.ts` file (doc 29).
     Scenario,
-    /// A rigged character's move (`move:wren/slash`, doc 19), listed in its shipped
-    /// `characters/<id>.character.json`.
+    /// A rigged character's move (`move:wren/slash`, doc 19), from its `<id>.rig.json`.
     Move,
     /// A first-session step in `.daichi/retention/steps.json` (`retention.step('first-kill')`).
     Step,
@@ -414,8 +340,6 @@ pub enum RefKind {
     Release,
     /// A feature: a `### <id> · <title>` block in a release's `release.md`.
     Feature,
-    /// A live-ops config, `ops/<id>.json`.
-    Ops,
     /// A task's request for another tab (`request:prologue/2`): its checklist line tagged
     /// `[art]`, `[animation]`…, numbered from 1 among the task's checklist lines.
     Request,
@@ -428,10 +352,9 @@ pub enum RefKind {
 }
 
 impl RefKind {
-    pub const ALL: [Self; 39] = [
+    pub const ALL: [Self; 36] = [
         Self::Ui,
         Self::Actor,
-        Self::Component,
         Self::Scene,
         Self::Moment,
         Self::Sound,
@@ -447,7 +370,6 @@ impl RefKind {
         Self::Direction,
         Self::Asset,
         Self::Character,
-        Self::Flow,
         Self::Art,
         Self::Reference,
         Self::Currency,
@@ -464,7 +386,6 @@ impl RefKind {
         Self::Player,
         Self::Release,
         Self::Feature,
-        Self::Ops,
         Self::Request,
         Self::Texture,
         Self::Recipe,
@@ -475,7 +396,6 @@ impl RefKind {
         match self {
             Self::Ui => "ui",
             Self::Actor => "actor",
-            Self::Component => "component",
             Self::Scene => "scene",
             Self::Moment => "moment",
             Self::Sound => "sound",
@@ -491,7 +411,6 @@ impl RefKind {
             Self::Direction => "direction",
             Self::Asset => "asset",
             Self::Character => "character",
-            Self::Flow => "flow",
             Self::Art => "art",
             Self::Reference => "reference",
             Self::Currency => "currency",
@@ -508,7 +427,6 @@ impl RefKind {
             Self::Player => "player",
             Self::Release => "release",
             Self::Feature => "feature",
-            Self::Ops => "ops",
             Self::Request => "request",
             Self::Texture => "texture",
             Self::Recipe => "recipe",
@@ -526,8 +444,6 @@ impl FromStr for RefKind {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // Board cards became release tasks (doc 23).
-        let s = if s == "card" { "task" } else { s };
         Self::ALL
             .into_iter()
             .find(|k| k.as_str() == s)
@@ -595,9 +511,11 @@ impl FromStr for ContentRef {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
-    fn classifies_the_games_own_content_files() {
-        let kind = |rel| classify_owned(rel).map(|f| (f.kind, f.id));
+    fn classifies_content_files() {
+        let kind = |rel| classify(rel).map(|f| (f.kind, f.id));
         assert_eq!(
             kind("src/ui/shop.screen.json"),
             Some((ContentKind::Layout, Some("shop".into())))
@@ -639,44 +557,28 @@ mod tests {
             "package.json",
             "node_modules/x/a.actor.json",
             "public/a.screen.json",
-            ".daichi/content/actors/hero.actor.json",
+            ".daichi/characters/hero/hero.actor.json",
             "dist/theme.json",
             "src/.screen.json",
         ] {
             assert_eq!(kind(not), None, "{not}");
         }
-        assert!(classify_file("/src/ui/shop.screen.json").is_some());
-        assert!(classify_file("ui/shop.layout.json").is_some());
-        assert!(classify_file("src/ui/shop.screen.json").is_none());
-
-        let paths = ContentPaths {
-            root: PathBuf::from("/game"),
-            content: PathBuf::from("/game/.daichi/content"),
-        };
-        assert_eq!(
-            paths.file("/src/ui/shop.screen.json").unwrap(),
-            PathBuf::from("/game/src/ui/shop.screen.json")
-        );
-        assert_eq!(
-            paths.file("ui/shop.layout.json").unwrap(),
-            PathBuf::from("/game/.daichi/content/ui/shop.layout.json")
-        );
-        assert!(paths.file("/src/main.ts").is_err());
-        assert!(paths.file("/../x.screen.json").is_err());
-        assert_eq!(
-            paths
-                .name(Path::new("/game/src/ui/shop.screen.json"))
-                .as_deref(),
-            Some("/src/ui/shop.screen.json")
-        );
-        assert_eq!(
-            paths
-                .name(Path::new("/game/.daichi/content/ui/shop.layout.json"))
-                .as_deref(),
-            Some("ui/shop.layout.json")
-        );
-        assert_eq!(paths.name(Path::new("/game/src/main.ts")), None);
     }
 
-    use super::*;
+    #[test]
+    fn a_name_leads_to_a_content_file_and_nothing_else() {
+        let name = name_of("src/ui/shop.screen.json");
+        assert_eq!(name, "/src/ui/shop.screen.json");
+        assert!(classify_name(&name).is_some());
+        assert!(classify_name("src/ui/shop.screen.json").is_none());
+
+        let root = Path::new("/game");
+        assert_eq!(
+            file_at(root, &name).unwrap(),
+            PathBuf::from("/game/src/ui/shop.screen.json")
+        );
+        for not in ["/src/main.ts", "/../x.screen.json", "ui/shop.screen.json"] {
+            assert!(file_at(root, not).is_err(), "{not}");
+        }
+    }
 }

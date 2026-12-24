@@ -10,7 +10,8 @@ export interface PreviewProps {
   state: JsonObject;
   tokens: JsonObject;
   slices: JsonObject;
-  components: Record<string, JsonObject>;
+  /** The actors a screen places, by id. */
+  actors: Record<string, JsonObject>;
   design: { width: number; height: number; match: number };
   device: Device;
   /** The folder the game is served from (`public/`), which images are named from. */
@@ -43,7 +44,7 @@ function color(tokens: JsonObject, value: unknown): string | undefined {
  */
 export function Preview(props: PreviewProps) {
   const { device, design } = props;
-  const { root, state, tokens, components } = props;
+  const { root, state, tokens, actors } = props;
   const { nodes, screen, safe } = useMemo(() => {
     const scale = deviceScale(design, device);
     const screen = {
@@ -60,9 +61,9 @@ export function Preview(props: PreviewProps) {
     return {
       screen,
       safe,
-      nodes: computeLayout({ root, state, tokens, components, screen, safe, scale }),
+      nodes: computeLayout({ root, state, tokens, actors, screen, safe, scale }),
     };
-  }, [root, state, tokens, components, device, design]);
+  }, [root, state, tokens, actors, device, design]);
   const fit = props.height / screen.h;
   const width = screen.w * fit;
 

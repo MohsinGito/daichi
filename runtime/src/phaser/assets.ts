@@ -1,13 +1,11 @@
 /**
- * Asset helpers for the Phaser adapter: token colours, and textures/sounds loaded on demand.
- * Texture keys are the content path (`ui/gem.png`), so a game that preloads with the same keys
- * (as Phaser games usually do in a boot scene) never waits. An image packed into a sprite sheet
- * (`sheets.json`) draws from the sheet: key = the sheet's name, frame = the path without `.png`,
- * the same texture the game's own `this.load.multiatlas` makes.
+ * Asset helpers for Phaser: token colours, and textures loaded on demand. A texture's key is the
+ * image's path (`assets/ui/gem.png`), so a game that preloads with the same keys never waits; a
+ * frame of a sheet the game loaded itself is drawn from that sheet.
  */
 import type Phaser from "phaser";
 import type { Content } from "../core/content";
-import { audioUrl, imageUrl, sheetFrame, sheetsUrl } from "../core/content";
+import { assetUrl } from "../core/content";
 import type { IssueDetail } from "../core/dev";
 import type { Json, JsonObject } from "../core/json";
 import { obj, str } from "../core/json";
@@ -40,34 +38,10 @@ export interface TextureRef {
 }
 
 /**
- * Queues every packed sprite sheet (or only `names`) on the scene's loader; call it in
- * `preload`. Each loads as a multi-atlas under its sheet name, so `this.add.image(x, y, "ui",
- * "ui/gem")` draws `ui/gem.png` from it.
- */
-export function loadSheets(scene: Phaser.Scene, content: Content, names?: string[]): void {
-  const base = sheetsUrl(content);
-  // Phaser's loader loses sight of a multi-atlas between its JSON and its images, so a second
-  // ask for a sheet still loading would add it twice ("Texture key already in use").
-  const loading = loadingSheets.get(scene.textures) ?? new Set<string>();
-  loadingSheets.set(scene.textures, loading);
-  for (const name of names ?? Object.keys(content.sheets.sheets)) {
-    if (!content.sheets.sheets[name] || scene.textures.exists(name) || loading.has(name)) continue;
-    loading.add(name);
-    const done = () => loading.delete(name);
-    scene.textures.once(`addtexture-${name}`, done);
-    scene.load.once("complete", done);
-    scene.load.multiatlas(name, `${base}${name}.json`, base);
-  }
-}
-
-/** Sheets asked for and not loaded yet, per game. */
-const loadingSheets = new WeakMap<Phaser.Textures.TextureManager, Set<string>>();
-
-/**
  * An image's frame in a sheet the game loaded itself, named after one of the image's folders:
  * `assets/PNG/ui/gem.png` is the frame `ui/gem` of `ui`.
  */
-export function loadedFrame(scene: Phaser.Scene, path: string): TextureRef | undefined {
+function loadedFrame(scene: Phaser.Scene, path: string): TextureRef | undefined {
   const parts = path.replace(/\.png$/i, "").split("/");
   for (const [i, key] of parts.slice(0, -1).entries()) {
     const frame = parts.slice(i).join("/");
@@ -76,7 +50,7 @@ export function loadedFrame(scene: Phaser.Scene, path: string): TextureRef | und
   return undefined;
 }
 
-/** Loads textures and audio the first time content asks for them. */
+/** Loads textures the first time content asks for them. */
 export class Assets {
   private waiting = new Map<string, Array<() => void>>();
   /** Files that failed once; they aren't requested again (one warning, not one per tap). */
@@ -91,87 +65,43 @@ export class Assets {
 
   /**
    * The texture (and sheet frame) to draw an image with once it is ready; otherwise starts
-   * loading it and calls `onReady` later. A packed image loads its sheet; a frame the sheet
-   * doesn't have yet (packed before the image changed) loads the file.
+   * loading it and calls `onReady` later.
    */
   texture(scene: Phaser.Scene, path: string, onReady: () => void): TextureRef | undefined {
     if (scene.textures.exists(path)) return { key: path };
-    const content = this.content();
-    const packed = sheetFrame(content, path);
-    if (packed && !this.failed.has(`multiatlas:${packed.sheet}`)) {
-      const { sheet, frame } = packed;
-      if (!scene.textures.exists(sheet)) {
-        const base = sheetsUrl(content);
-        this.queue(scene, `multiatlas:${sheet}`, onReady, () => {
-          scene.load.multiatlas(sheet, `${base}${sheet}.json`, base);
-        });
-        return undefined;
-      }
-      if (scene.textures.get(sheet).has(frame)) return { key: sheet, frame };
-    }
     const own = loadedFrame(scene, path);
     if (own) return own;
-    this.queue(scene, `image:${path}`, onReady, () => {
-      scene.load.image(path, imageUrl(content, path));
-    });
+    this.queue(scene, path, onReady);
     return undefined;
   }
 
-  /** A sprite sheet cut into `w`×`h` frames; its key is `<path>#<w>x<h>`. */
-  sheet(
-    scene: Phaser.Scene,
-    path: string,
-    w: number,
-    h: number,
-    onReady: () => void,
-  ): string | undefined {
-    const key = `${path}#${w}x${h}`;
-    if (scene.textures.exists(key)) return key;
-    this.queue(scene, `spritesheet:${key}`, onReady, () => {
-      scene.load.spritesheet(key, imageUrl(this.content(), path), {
-        frameWidth: w,
-        frameHeight: h,
-      });
-    });
-    return undefined;
-  }
-
-  audio(scene: Phaser.Scene, path: string, onReady: () => void): boolean {
-    if (scene.cache.audio.exists(path)) return true;
-    this.queue(scene, `audio:${path}`, onReady, () => {
-      scene.load.audio(path, audioUrl(this.content(), path));
-    });
-    return false;
-  }
-
-  private queue(scene: Phaser.Scene, id: string, onReady: () => void, add: () => void): void {
-    if (this.failed.has(id)) return;
-    const list = this.waiting.get(id);
+  private queue(scene: Phaser.Scene, path: string, onReady: () => void): void {
+    if (this.failed.has(path)) return;
+    const list = this.waiting.get(path);
     if (list) {
       list.push(onReady);
       return;
     }
-    this.waiting.set(id, [onReady]);
-    const [type, key] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
-    const complete = `filecomplete-${type}-${key}`;
+    this.waiting.set(path, [onReady]);
+    const complete = `filecomplete-image-${path}`;
     const end = (): Array<() => void> => {
       scene.load.off(complete, done).off("loaderror", failed);
       scene.events.off("shutdown", gone);
-      const cbs = this.waiting.get(id) ?? [];
-      this.waiting.delete(id);
+      const cbs = this.waiting.get(path) ?? [];
+      this.waiting.delete(path);
       return cbs;
     };
     const done = () => {
       for (const cb of end()) cb();
     };
     const failed = (file: Phaser.Loader.File) => {
-      if (file.key !== key) return;
+      if (file.key !== path) return;
       end();
-      this.report(`could not load ${type} ${key} (${String(file.url)})`, {
+      this.report(`could not load image ${path} (${String(file.url)})`, {
         code: "asset.load",
-        node: key,
+        node: path,
       });
-      this.failed.add(id);
+      this.failed.add(path);
     };
     // A scene that ends forgets what it was loading: who still wants it (another scene) asks again,
     // once this one's objects are gone.
@@ -183,7 +113,7 @@ export class Assets {
     };
     scene.load.once(complete, done).on("loaderror", failed);
     scene.events.once("shutdown", gone);
-    add();
+    scene.load.image(path, assetUrl(this.content(), path));
     if (!scene.load.isLoading()) scene.load.start();
   }
 }

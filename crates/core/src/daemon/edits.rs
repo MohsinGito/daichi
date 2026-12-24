@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::Mutex;
 
-use daichi_project::{ContentPaths, fsutil};
+use daichi_project::{content, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -31,8 +31,6 @@ pub struct LiveSet {
     pub site: String,
     pub before: serde_json::Map<String, Value>,
     pub after: serde_json::Map<String, Value>,
-    /// Set when the values are a behavior's settings (`new Bob(…)` at `site`).
-    pub behavior: Option<String>,
 }
 
 /// Values to set in running games when a code step is undone or redone.
@@ -40,7 +38,6 @@ pub struct LiveSet {
 pub struct LiveValues {
     pub site: String,
     pub values: serde_json::Map<String, Value>,
-    pub behavior: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -109,7 +106,7 @@ struct FileDoc {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Draft {
-    /// A content file (relative to the content folder).
+    /// A content file.
     Json { before: Value, after: Value },
     /// A game code file (relative to the root).
     Text { before: String, after: String },
@@ -175,8 +172,8 @@ struct Inner {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EditEntry {
-    /// Content files: relative to the content folder (`ui/shop.layout.json`). Code files:
-    /// relative to the project root (`src/scenes/Level.ts`).
+    /// Content files: `/` and the path from the game's root (`/src/ui/shop.screen.json`). Code
+    /// files: relative to the project root (`src/scenes/Level.ts`).
     pub file: String,
     /// `content` or `code`.
     pub kind: String,
@@ -204,7 +201,7 @@ pub struct EditsState {
     pub unsaved: Vec<String>,
 }
 
-/// A file to write: path relative to the content folder and its text.
+/// A content file to write, by name, and its text.
 pub struct Pending {
     pub file: String,
     pub text: String,
@@ -216,20 +213,13 @@ pub struct Edits {
     inner: Mutex<Inner>,
 }
 
-/// Content files Daichi edits: JSON under the content folder (not schemas), and the game's own
-/// content files, named by their `/`-led path from the game's root (doc 30).
+/// Content files Daichi edits: the JSON ones, by the name of [`content::name_of`].
 #[must_use]
 pub fn is_editable(file: &str) -> bool {
-    let json = Path::new(file)
+    Path::new(file)
         .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("json"));
-    if let Some(rel) = file.strip_prefix('/') {
-        return json
-            && daichi_project::classify_owned(rel).is_some()
-            && fsutil::join_inside(Path::new("/"), rel).is_ok();
-    }
-    json && !file.to_ascii_lowercase().ends_with(".schema.json")
-        && fsutil::join_inside(Path::new("/"), file).is_ok()
+        .is_some_and(|e| e.eq_ignore_ascii_case("json"))
+        && content::file_at(Path::new("/"), file).is_ok()
 }
 
 impl Edits {
@@ -237,22 +227,20 @@ impl Edits {
         self.inner.lock().expect("edits lock poisoned")
     }
 
-    /// Reads the content files, so the first agent edit to any of them can be undone: `files` by
-    /// name, and every JSON file in the content folder.
-    pub fn prime(&self, paths: &ContentPaths, files: &[String]) {
-        let mut found: Vec<(String, Value)> = files
+    /// Reads content files by name, so the first agent edit to any of them can be undone.
+    pub fn prime(&self, root: &Path, files: &[String]) {
+        let found: Vec<(&String, Value)> = files
             .iter()
             .filter(|file| is_editable(file))
             .filter_map(|file| {
-                let value = fsutil::read_json(&paths.file(file).ok()?).ok()?;
-                Some((file.clone(), value))
+                let value = fsutil::read_json(&content::file_at(root, file).ok()?).ok()?;
+                Some((file, value))
             })
             .collect();
-        collect_json(&paths.content, &paths.content, &mut found, 0);
         let mut inner = self.lock();
         for (file, value) in found {
-            if !inner.docs.contains_key(&file) {
-                insert_doc(&mut inner, &file, value);
+            if !inner.docs.contains_key(file) {
+                insert_doc(&mut inner, file, value);
             }
         }
     }
@@ -264,21 +252,21 @@ impl Edits {
     }
 
     /// The file's current JSON (in memory if edited, else from disk).
-    pub fn current(&self, paths: &ContentPaths, file: &str) -> Result<Value, String> {
+    pub fn current(&self, root: &Path, file: &str) -> Result<Value, String> {
         let mut inner = self.lock();
-        Ok(load(&mut inner, paths, file)?.value.clone())
+        Ok(load(&mut inner, root, file)?.value.clone())
     }
 
     /// Applies a patch in memory.
     pub fn patch(
         &self,
-        paths: &ContentPaths,
+        root: &Path,
         file: &str,
         ops: &[Value],
         note: Note<'_>,
     ) -> Result<Value, String> {
         let mut inner = self.lock();
-        let doc = load(&mut inner, paths, file)?;
+        let doc = load(&mut inner, root, file)?;
         let before = doc.value.clone();
         let after = apply_patch(&before, ops)?;
         if after == before {
@@ -365,9 +353,7 @@ impl Edits {
             {
                 *a = after;
                 match (l, live) {
-                    (Some(old), Some(new))
-                        if old.site == new.site && old.behavior == new.behavior =>
-                    {
+                    (Some(old), Some(new)) if old.site == new.site => {
                         for (k, v) in new.before {
                             old.before.entry(k).or_insert(v);
                         }
@@ -427,8 +413,8 @@ impl Edits {
             .or_insert_with(|| text.to_owned());
     }
 
-    /// Whether `text` is what Daichi itself last wrote to this file (content, relative to the
-    /// content folder, or code, relative to the root): its own write, not an outside change.
+    /// Whether `text` is what Daichi itself last wrote to this file (content by its name, or code
+    /// relative to the root): its own write, not an outside change.
     #[must_use]
     pub fn is_own(&self, file: &str, text: &str) -> bool {
         let inner = self.lock();
@@ -565,7 +551,6 @@ impl Edits {
                 live: live.as_ref().map(|l| LiveValues {
                     site: l.site.clone(),
                     values: if back { &l.before } else { &l.after }.clone(),
-                    behavior: l.behavior.clone(),
                 }),
             },
         };
@@ -743,22 +728,18 @@ fn set(inner: &mut Inner, file: &str, value: Value) {
     inner.generation += 1;
 }
 
-fn load<'a>(
-    inner: &'a mut Inner,
-    paths: &ContentPaths,
-    file: &str,
-) -> Result<&'a mut FileDoc, String> {
+fn load<'a>(inner: &'a mut Inner, root: &Path, file: &str) -> Result<&'a mut FileDoc, String> {
     if !is_editable(file) {
         return Err(format!("{file} is not an editable content file"));
     }
     if !inner.docs.contains_key(file) {
-        let path = paths.file(file).map_err(|e| e.to_string())?;
+        let path = content::file_at(root, file).map_err(|e| e.to_string())?;
         // A content file that doesn't exist yet starts empty, so the first patch creates it
         // (a new feel file, the first audio event).
-        let value: Value = if !path.exists() && daichi_project::classify_file(file).is_some() {
-            Value::Object(serde_json::Map::new())
-        } else {
+        let value: Value = if path.exists() {
             fsutil::read_json(&path).map_err(|e| e.to_string())?
+        } else {
+            Value::Object(serde_json::Map::new())
         };
         insert_doc(inner, file, value);
     }
@@ -774,30 +755,6 @@ fn insert_doc(inner: &mut Inner, file: &str, value: Value) {
             ..FileDoc::default()
         },
     );
-}
-
-fn collect_json(root: &Path, dir: &Path, out: &mut Vec<(String, Value)>, depth: usize) {
-    if depth > 6 {
-        return;
-    }
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            collect_json(root, &path, out, depth + 1);
-            continue;
-        }
-        let Some(rel) = fsutil::relative_slash(root, &path) else {
-            continue;
-        };
-        if is_editable(&rel) {
-            if let Ok(value) = fsutil::read_json::<Value>(&path) {
-                out.push((rel, value));
-            }
-        }
-    }
 }
 
 // --- JSON Patch (RFC 6902), the same ops the runtime applies -----------------------------------
@@ -1002,15 +959,11 @@ mod tests {
     #[test]
     fn groups_undo_and_tracks_disk() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join("ui")).unwrap();
-        std::fs::write(dir.path().join("ui/a.layout.json"), r#"{ "x": 0 }"#).unwrap();
+        std::fs::write(dir.path().join("a.screen.json"), r#"{ "x": 0 }"#).unwrap();
         let edits = Edits::default();
-        let paths = ContentPaths {
-            root: dir.path().to_owned(),
-            content: dir.path().to_owned(),
-        };
-        edits.prime(&paths, &[]);
-        let file = "ui/a.layout.json";
+        let root = dir.path();
+        let file = "/a.screen.json";
+        edits.prime(root, &[file.to_owned()]);
         let drag = Note {
             label: "Move",
             group: Some("drag-1"),
@@ -1018,10 +971,10 @@ mod tests {
         };
         for x in 1..=3 {
             let op = json!({ "op": "replace", "path": "/x", "value": x });
-            edits.patch(&paths, file, &[op], drag).unwrap();
+            edits.patch(root, file, &[op], drag).unwrap();
         }
         let op = json!({ "op": "replace", "path": "/x", "value": 10 });
-        edits.patch(&paths, file, &[op], Note::default()).unwrap();
+        edits.patch(root, file, &[op], Note::default()).unwrap();
         assert_eq!(edits.state().undo.len(), 2);
         assert_eq!(edits.state().dirty, vec![file.to_owned()]);
 
@@ -1044,22 +997,22 @@ mod tests {
 
         assert!(
             edits
-                .patch(&paths, "../etc/passwd.json", &[], Note::default())
+                .patch(root, "/../etc/passwd.json", &[], Note::default())
                 .is_err()
         );
-        assert!(!is_editable("ops/events.schema.json"));
+        assert!(!is_editable("/src/economy/curves/xp.csv"));
 
         // A content file that doesn't exist yet is created by its first patch.
-        let new = "feel/pop.feel.json";
+        let new = "/src/feel/pop.feel.json";
         let op = json!({ "op": "add", "path": "/id", "value": "pop" });
         assert_eq!(
-            edits.patch(&paths, new, &[op], Note::default()).unwrap(),
+            edits.patch(root, new, &[op], Note::default()).unwrap(),
             json!({ "id": "pop" })
         );
-        // Other missing JSON is still an error.
+        // JSON that isn't content is not Daichi's to edit.
         assert!(
             edits
-                .patch(&paths, "notes/x.json", &[], Note::default())
+                .patch(root, "/notes/x.json", &[], Note::default())
                 .is_err()
         );
     }
@@ -1069,10 +1022,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("a.actor.json"), r#"{ "x": 0 }"#).unwrap();
         let edits = Edits::default();
-        let paths = ContentPaths {
-            root: dir.path().to_owned(),
-            content: dir.path().join(".daichi/content"),
-        };
+        let root = dir.path();
         let file = "/a.actor.json";
         let play = |x: i32| {
             let op = json!({ "op": "add", "path": "/x", "value": x });
@@ -1080,7 +1030,7 @@ mod tests {
                 draft: true,
                 ..Note::default()
             };
-            edits.patch(&paths, file, &[op], note).unwrap();
+            edits.patch(root, file, &[op], note).unwrap();
         };
         let unsaved = || {
             edits.drafts().remove(file).map(|d| match d {

@@ -54,7 +54,7 @@ export function isOverridden(instance: JsonObject, key: string): boolean {
   return nodeValue(instance, key) !== undefined;
 }
 
-/** Finds an actor's root node by ref (`hero`, `kit/button`). */
+/** Finds an actor's root node by its id. */
 export type ActorLookup = (ref: string) => JsonObject | undefined;
 
 const MAX_WALK = 16;

@@ -1,11 +1,10 @@
 /**
  * The content a running game reads, kept current in place: files replaced or patched while it
  * runs (a hand edit, a save, undo) reach whatever was built from them through `onChange`. Engine
- * free. The content loader a game owns (doc 30) uses it as is; `DaichiRuntime` adds the rest of a
- * runtime game on top.
+ * free. The game's content loader reads one; so do Daichi's link and stages (`DaichiRuntime`).
  */
 import type { Content } from "./content";
-import { applyFile, fileJson, fileOf } from "./content";
+import { applyFile, fileOf } from "./content";
 import type { IssueDetail, RuntimeIssue } from "./dev";
 import { DEV } from "./dev";
 import { didYouMean } from "./ids";
@@ -112,7 +111,7 @@ export class ContentStore {
   checkBind(layoutId: string, bind: string): void {
     if (!this.dev) return;
     const layout = this.content.layouts[layoutId];
-    if (!layout || layoutBinds(layout, this.content.components).has(bind)) return;
+    if (!layout || layoutBinds(layout, this.content.actors).has(bind)) return;
     this.warn(
       `screen "${layoutId}" has no node with bind "${bind}", so on("${bind}") never fires`,
       {
@@ -155,12 +154,8 @@ export class ContentStore {
       if (applyFile(this.content, rel, json ?? undefined)) changed.push(rel);
     }
     if (changed.length === 0) return;
-    this.applied(changed);
     for (const l of this.listeners) l(changed);
   }
-
-  /** Runs after files changed and before listeners hear of it. */
-  protected applied(_changed: string[]): void {}
 
   /** Applies a live edit to one file in memory (the file on disk is written by the editor). */
   patch(file: string, ops: PatchOp[], options: { force?: boolean } = {}): void {
@@ -176,6 +171,6 @@ export class ContentStore {
 
   /** The current JSON of a content file. */
   fileJson(rel: string): Json | undefined {
-    return fileJson(this.content, rel);
+    return this.content.files[rel];
   }
 }

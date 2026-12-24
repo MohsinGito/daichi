@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use daichi_project::content::{classify_content, classify_owned};
+use daichi_project::content;
 
 use crate::code::{self, Lang};
 use crate::facts::{FileEntry, FileFacts};
@@ -27,13 +27,6 @@ const SKIP_DIRS: [&str; 13] = [
     ".idea",
 ];
 
-/// What the walker needs to know about the project.
-#[derive(Debug, Clone)]
-pub struct ScanConfig {
-    /// Content folder relative to the root (`daichi`).
-    pub content: String,
-}
-
 /// What an asset file is, by its ending.
 #[must_use]
 pub fn asset_kind(rel: &str) -> Option<AssetKind> {
@@ -55,7 +48,7 @@ fn has_ext(path: &str, ext: &str) -> bool {
 
 /// Decides whether and how a project-relative path is indexed.
 #[must_use]
-pub fn classify(rel: &str, cfg: &ScanConfig) -> Option<FileClass> {
+pub fn classify(rel: &str) -> Option<FileClass> {
     // Intake sources are another game's files and the user's raw docs, not this game's.
     if rel.starts_with(".daichi/local/") || rel.starts_with(".daichi/reference/") {
         return None;
@@ -66,14 +59,7 @@ pub fn classify(rel: &str, cfg: &ScanConfig) -> Option<FileClass> {
         let code = Lang::from_path(rel).is_some() && !rel.to_ascii_lowercase().ends_with(".d.ts");
         return code.then_some(FileClass::Code);
     }
-    let content_prefix = format!("{}/", cfg.content);
-    if let Some(inner) = rel.strip_prefix(&content_prefix) {
-        if has_ext(inner, "json") {
-            return classify_content(inner).map(|_| FileClass::Content);
-        }
-    }
-    // The game's own content files, anywhere in its source.
-    if classify_owned(rel).is_some() {
+    if content::classify(rel).is_some() {
         return Some(FileClass::Content);
     }
     if crate::studio::classify(rel).is_some() {
@@ -94,21 +80,20 @@ pub fn classify(rel: &str, cfg: &ScanConfig) -> Option<FileClass> {
     None
 }
 
-/// The game's own content files (doc 30), by path from the root.
+/// The game's content files (doc 30), by path from the root.
 #[must_use]
-pub fn owned_content(root: &Path, cfg: &ScanConfig) -> Vec<String> {
-    let content_prefix = format!("{}/", cfg.content);
-    walk_game(root, cfg)
+pub fn content_files(root: &Path) -> Vec<String> {
+    walk_game(root)
         .into_iter()
-        .filter(|e| e.class == FileClass::Content && !e.path.starts_with(&content_prefix))
+        .filter(|e| e.class == FileClass::Content)
         .map(|e| e.path)
         .collect()
 }
 
 /// The game's scene files (`<id>.scene.ts`, doc 29), by path from the root.
 #[must_use]
-pub fn scene_files(root: &Path, cfg: &ScanConfig) -> Vec<String> {
-    walk_game(root, cfg)
+pub fn scene_files(root: &Path) -> Vec<String> {
+    walk_game(root)
         .into_iter()
         .filter(|e| e.class == FileClass::Code && crate::code::scene_file_id(&e.path).is_some())
         .map(|e| e.path)
@@ -119,18 +104,18 @@ pub fn scene_files(root: &Path, cfg: &ScanConfig) -> Vec<String> {
 /// in `.daichi/`: what it keeps out of git (art requests, demo characters, rig work) is still
 /// Daichi's to show.
 #[must_use]
-pub fn walk(root: &Path, cfg: &ScanConfig) -> Vec<FileEntry> {
-    walk_with(root, cfg, true)
+pub fn walk(root: &Path) -> Vec<FileEntry> {
+    walk_with(root, true)
 }
 
 /// [`walk`] without `.daichi/`: the game's own files, which is all the content and scene lookups
-/// read (Daichi's folder is never the game's own content or scenes).
+/// read (Daichi's folder holds none of the game's content or scenes).
 #[must_use]
-pub fn walk_game(root: &Path, cfg: &ScanConfig) -> Vec<FileEntry> {
-    walk_with(root, cfg, false)
+pub fn walk_game(root: &Path) -> Vec<FileEntry> {
+    walk_with(root, false)
 }
 
-fn walk_with(root: &Path, cfg: &ScanConfig, with_daichi: bool) -> Vec<FileEntry> {
+fn walk_with(root: &Path, with_daichi: bool) -> Vec<FileEntry> {
     let meta_dir = root.join(".daichi");
     let game = walker(root, true)
         .filter_entry(move |entry| entry.path() != meta_dir && keep(entry))
@@ -151,7 +136,7 @@ fn walk_with(root: &Path, cfg: &ScanConfig, with_daichi: bool) -> Vec<FileEntry>
         let Some(rel) = daichi_project::fsutil::relative_slash(root, entry.path()) else {
             continue;
         };
-        let Some(class) = classify(&rel, cfg) else {
+        let Some(class) = classify(&rel) else {
             continue;
         };
         let Ok(meta) = entry.metadata() else {
@@ -171,11 +156,7 @@ fn walk_with(root: &Path, cfg: &ScanConfig, with_daichi: bool) -> Vec<FileEntry>
 /// list. `None` overall when a path is a folder or an ignore file, whose change can alter what
 /// the walk finds elsewhere; the caller walks then.
 #[must_use]
-pub fn stat_paths(
-    root: &Path,
-    cfg: &ScanConfig,
-    rels: &[String],
-) -> Option<Vec<(String, Option<FileEntry>)>> {
+pub fn stat_paths(root: &Path, rels: &[String]) -> Option<Vec<(String, Option<FileEntry>)>> {
     let mut ignores = Ignores::default();
     let mut out = Vec::with_capacity(rels.len());
     for rel in rels {
@@ -194,7 +175,7 @@ pub fn stat_paths(
             .and_then(|meta| {
                 Some(FileEntry {
                     path: rel.clone(),
-                    class: classify(rel, cfg)?,
+                    class: classify(rel)?,
                     size: meta.len(),
                     mtime: mtime_nanos(&meta),
                 })
@@ -298,7 +279,7 @@ const MAX_TEXT_BYTES: u64 = 2 * 1024 * 1024;
 
 /// Reads and analyzes one file.
 #[must_use]
-pub fn analyze(root: &Path, entry: &FileEntry, cfg: &ScanConfig) -> FileFacts {
+pub fn analyze(root: &Path, entry: &FileEntry) -> FileFacts {
     let path = root.join(&entry.path);
     if entry.class == FileClass::Asset {
         let kind = asset_kind(&entry.path).unwrap_or(AssetKind::Image);
@@ -320,12 +301,6 @@ pub fn analyze(root: &Path, entry: &FileEntry, cfg: &ScanConfig) -> FileFacts {
             ..FileFacts::default()
         };
     }
-    // A move is named by its file; it can be large, so it isn't read.
-    if entry.class == FileClass::Studio {
-        return crate::studio::classify(&entry.path).map_or_else(FileFacts::default, |file| {
-            crate::studio::analyze(&file, &path)
-        });
-    }
     if entry.size > MAX_TEXT_BYTES {
         return FileFacts::default();
     }
@@ -333,26 +308,20 @@ pub fn analyze(root: &Path, entry: &FileEntry, cfg: &ScanConfig) -> FileFacts {
         return FileFacts::default();
     };
     match entry.class {
-        FileClass::Content => {
-            let in_folder = entry
-                .path
-                .strip_prefix(&cfg.content)
-                .and_then(|p| p.strip_prefix('/'));
-            match in_folder {
-                Some(inner) => classify_content(inner).map_or_else(FileFacts::default, |file| {
-                    crate::content::analyze(&file, &text)
-                }),
-                None => classify_owned(&entry.path).map_or_else(FileFacts::default, |file| {
-                    crate::content::analyze_owned(&file, &text)
-                }),
-            }
-        }
+        FileClass::Content => content::classify(&entry.path)
+            .map_or_else(FileFacts::default, |file| {
+                crate::content::analyze(&file, &text)
+            }),
+        FileClass::Studio => crate::studio::classify(&entry.path)
+            .map_or_else(FileFacts::default, |file| {
+                crate::studio::analyze(&file, &text)
+            }),
         FileClass::Code => Lang::from_path(&entry.path).map_or_else(FileFacts::default, |lang| {
             code::analyze_file(&entry.path, lang, &text)
         }),
         FileClass::Doc => markdown::classify(&entry.path)
             .map_or_else(FileFacts::default, |kind| markdown::analyze(&kind, &text)),
-        FileClass::Asset | FileClass::Studio => unreachable!("handled above"),
+        FileClass::Asset => unreachable!("handled above"),
     }
 }
 
@@ -374,10 +343,7 @@ mod tests {
             std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
             std::fs::write(root.join(path), text).unwrap();
         }
-        let cfg = ScanConfig {
-            content: ".daichi/content".into(),
-        };
-        let mut paths: Vec<_> = walk(root, &cfg).into_iter().map(|e| e.path).collect();
+        let mut paths: Vec<_> = walk(root).into_iter().map(|e| e.path).collect();
         paths.sort();
         assert_eq!(paths, [".daichi/art/gem/results/1.png", "public/a.png"]);
     }

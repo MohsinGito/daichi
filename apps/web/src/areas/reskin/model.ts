@@ -363,13 +363,13 @@ export function hardcodedSummary(list: Hardcoded[]): string {
 /** What "Fix it" asks: move one colour into the theme, or one line of words into a screen. */
 export function fixTask(h: Hardcoded): string {
   return h.kind === "colour"
-    ? `\`${h.path}:${h.line}\` writes the colour \`${h.text}\` straight in code, so a reskin of the theme won't reach it. Move it into the game's theme (a colour in its \`theme.json\`, or \`kit/tokens.json\` in a game on @daichi/runtime; reuse one that matches) and read it from there.`
+    ? `\`${h.path}:${h.line}\` writes the colour \`${h.text}\` straight in code, so a reskin of the theme won't reach it. Move it into the game's theme (a colour in its \`theme.json\` or \`kit/colors.json\`; reuse one that matches) and read it from there.`
     : `\`${h.path}:${h.line}\` writes the words "${h.text}" straight in code, so a reskin won't reach them. Move them into the screen file that shows them (or the theme's text) and read them from there.`;
 }
 
 /** Fix all: one agent moves every colour and word written in code. */
 export const FIX_ALL_TASK =
-  "Colours and words are written straight in the game's code, so a reskin of the theme and screens won't reach them. `daichi skin show` lists them under \"Won't change with a reskin\". Move the colours into the game's theme (its `theme.json`, or `kit/tokens.json` in a game on @daichi/runtime, reusing a colour that matches) and the words into the screen file that shows them (or the theme's text), and read them from there. Nothing may look different afterwards. Leave what isn't seen by the player (editor and debug code).";
+  "Colours and words are written straight in the game's code, so a reskin of the theme and screens won't reach them. `daichi skin show` lists them under \"Won't change with a reskin\". Move the colours into the game's theme (its `theme.json` or `kit/colors.json`, reusing a colour that matches) and the words into the screen file that shows them (or the theme's text), and read them from there. Nothing may look different afterwards. Leave what isn't seen by the player (editor and debug code).";
 
 /** Where a whole skin stands. */
 export const STEPS = [

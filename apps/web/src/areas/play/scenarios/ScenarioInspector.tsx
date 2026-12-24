@@ -46,14 +46,7 @@ import { SESSION, useTuning } from "../configs/store";
 import { KnobsPanel, newProfile } from "../feel/Knobs";
 import { LayerPanel, type Patch } from "../feel/LayerPanel";
 import { LAYER_TONE } from "../feel/model";
-import {
-  patchContent,
-  type Session,
-  sendLink,
-  useContentFile,
-  useFileOf,
-  useProjectPath,
-} from "../link";
+import { patchContent, pathOf, type Session, sendLink, useContentFile, useFileOf } from "../link";
 import { scenarioPicture, useScenariosState } from "../ScenarioTiles";
 import { chaptersOf, knobsUsed, noteOf, scenarioName } from "./model";
 import { referAgent, useScenarioInputs, useScenarioPick } from "./store";
@@ -808,7 +801,6 @@ function EffectPanel({
   const project = useProjectId();
   const fileOf = useFileOf();
   const file = fileOf("moment", moment);
-  const toPath = useProjectPath();
   const profile = useContentPlaces()?.feelProfile;
   const feel = useContentFile(file);
   const kit = useKit() as JsonObject | undefined;
@@ -846,7 +838,7 @@ function EffectPanel({
         title={
           <span
             {...dragRef(
-              spotRef(toPath(file), `/layers/${index}`),
+              spotRef(pathOf(file), `/layers/${index}`),
               `${moment} · ${String(layer?.label ?? layer?.type ?? index)}`,
             )}
           >
@@ -1014,7 +1006,7 @@ function MomentPanel({
   const project = useProjectId();
   const fileOf = useFileOf();
   const file = fileOf("moment", moment);
-  const path = useProjectPath()(file);
+  const path = pathOf(file);
   const layers = layersOf(useContentFile(file));
   return (
     <>

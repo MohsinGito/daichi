@@ -10,10 +10,6 @@ export type CodeEditParams = { project: string, site: string, changes: Array<Cod
  */
 id?: string, 
 /**
- * The behavior class when the site is `new <class>(…)` and the changes are its settings.
- */
-behavior?: string, 
-/**
  * Edits with the same group make one undo step.
  */
 group?: string, label?: string, 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mergeInstance, resolveValue, revertOps, setOverrideOps } from "../core/actorOverrides";
 import { contentFromFiles } from "../core/content";
 import type { JsonObject } from "../core/json";
-import { DaichiRuntime } from "../core/runtime";
+import { ContentStore } from "../core/store";
 
 // A small stand-in for Phaser's game objects: enough of the display list, transform and data.
 class FakeGO {
@@ -202,13 +202,9 @@ const hero = (pos: [number, number], tint?: string): JsonObject => ({
 });
 
 function setup(files: Record<string, JsonObject>) {
-  const runtime = new DaichiRuntime(contentFromFiles(files), { dev: false, mode: { mode: "off" } });
+  const runtime = new ContentStore(contentFromFiles(files), { dev: false });
   const scene = fakeScene();
-  const assets = {
-    texture: (_s: unknown, path: string) => ({ key: path }),
-    sheet: () => undefined,
-    audio: () => true,
-  };
+  const assets = { texture: (_s: unknown, path: string) => ({ key: path }) };
   const ctx = (log?: InstanceType<typeof ApplyLog>) =>
     ({ scene, runtime, assets, ...(log ? { log } : {}) }) as never;
   return { runtime, scene, ctx };
@@ -217,7 +213,7 @@ function setup(files: Record<string, JsonObject>) {
 describe("world", () => {
   it("returns a one-part actor as its own Phaser object, at x, y", () => {
     const { runtime, ctx } = setup({
-      "actors/coin.actor.json": {
+      "/src/actors/coin.actor.json": {
         id: "coin",
         kind: "actor",
         root: { name: "Coin", type: "sprite", image: "coin.png", transform: { pos: [2, 0] } },
@@ -231,14 +227,14 @@ describe("world", () => {
     // The game moves it; a content edit to its root offset moves it by the difference only.
     coin.setPosition(300, 50);
     runtime.reload({
-      "actors/coin.actor.json": {
+      "/src/actors/coin.actor.json": {
         id: "coin",
         kind: "actor",
         root: { name: "Coin", type: "sprite", image: "gem.png", transform: { pos: [12, 0] } },
       },
     });
     const log = new ApplyLog();
-    const same = reconcileTree(ctx(log), coin as never, new Set(["actors/coin.actor.json"]));
+    const same = reconcileTree(ctx(log), coin as never, new Set(["/src/actors/coin.actor.json"]));
     expect(same).toBe(coin);
     expect(coin.texture.key).toBe("gem.png");
     expect(coin.x).toBe(310);
@@ -246,14 +242,14 @@ describe("world", () => {
 
     // Gaining parts can't keep the object: the scene restarts.
     runtime.reload({
-      "actors/coin.actor.json": {
+      "/src/actors/coin.actor.json": {
         id: "coin",
         kind: "actor",
         root: { name: "Coin", type: "sprite", image: "gem.png", children: [{ type: "text" }] },
       },
     });
     const log2 = new ApplyLog();
-    reconcileTree(ctx(log2), coin as never, new Set(["actors/coin.actor.json"]));
+    reconcileTree(ctx(log2), coin as never, new Set(["/src/actors/coin.actor.json"]));
     expect(log2.level).toBe("restart");
   });
 
@@ -272,8 +268,8 @@ describe("world", () => {
       },
     };
     const { runtime, ctx } = setup({
-      "actors/hero.actor.json": hero([0, 0]),
-      "scenes/level.scene.json": scene,
+      "/src/actors/hero.actor.json": hero([0, 0]),
+      "/src/scenes/level.scene.json": scene,
     });
     const handle = loadScene(ctx(), "level");
     const root = handle.root as unknown as FakeContainer;
@@ -283,9 +279,9 @@ describe("world", () => {
     instances[0]?.setData("game:hp", 3);
 
     // A new look on the actor: every instance shows it, same objects.
-    runtime.reload({ "actors/hero.actor.json": hero([0, 0], "#ff0000") });
+    runtime.reload({ "/src/actors/hero.actor.json": hero([0, 0], "#ff0000") });
     const log = new ApplyLog();
-    handle.reconcile(ctx(log), new Set(["actors/hero.actor.json"]));
+    handle.reconcile(ctx(log), new Set(["/src/actors/hero.actor.json"]));
     expect(root.list).toEqual(instances);
     expect(instances.map((h) => h.list[0])).toEqual(inners);
     const body = (c: FakeContainer) => c.list[0] as FakeContainer;
@@ -301,24 +297,24 @@ describe("world", () => {
       { name: "Body", type: "sprite", image: "hero.png" },
       { name: "Hat", type: "sprite", image: "hat.png" },
     ];
-    runtime.reload({ "actors/hero.actor.json": more });
+    runtime.reload({ "/src/actors/hero.actor.json": more });
     const log2 = new ApplyLog();
-    handle.reconcile(ctx(log2), new Set(["actors/hero.actor.json"]));
+    handle.reconcile(ctx(log2), new Set(["/src/actors/hero.actor.json"]));
     expect(log2.level).toBe("rebuild");
     expect(instances.map((h) => h.list[0])).toEqual(inners);
     expect(inners.every((c) => c.list.length === 2 && c.active)).toBe(true);
 
     // The actor's root moves: instances that don't override `pos`… all do here, so none move.
-    runtime.reload({ "actors/hero.actor.json": hero([5, 5]) });
-    handle.reconcile(ctx(), new Set(["actors/hero.actor.json"]));
+    runtime.reload({ "/src/actors/hero.actor.json": hero([5, 5]) });
+    handle.reconcile(ctx(), new Set(["/src/actors/hero.actor.json"]));
     expect(instances.map((h) => h.x)).toEqual([0, 100, 200]);
 
     // A node added to the scene: the scene's root stays the same container.
     const four = structuredClone(scene) as JsonObject;
     ((four.root as JsonObject).children as JsonObject[]).push({ name: "Hero3", actor: "hero" });
-    runtime.reload({ "scenes/level.scene.json": four });
+    runtime.reload({ "/src/scenes/level.scene.json": four });
     const log3 = new ApplyLog();
-    handle.reconcile(ctx(log3), new Set(["scenes/level.scene.json"]));
+    handle.reconcile(ctx(log3), new Set(["/src/scenes/level.scene.json"]));
     expect(handle.root).toBe(root as never);
     expect(root.list.length).toBe(4);
     expect(log3.level).toBe("rebuild");
@@ -326,8 +322,8 @@ describe("world", () => {
 
   it("an instance without its own pos follows the actor's", () => {
     const { runtime, ctx } = setup({
-      "actors/hero.actor.json": hero([10, 20]),
-      "scenes/s.scene.json": {
+      "/src/actors/hero.actor.json": hero([10, 20]),
+      "/src/scenes/s.scene.json": {
         id: "s",
         root: {
           type: "group",
@@ -342,19 +338,19 @@ describe("world", () => {
     expect([(inst.list[0] as FakeContainer).x, (inst.list[0] as FakeContainer).angle]).toEqual([
       0, 0,
     ]);
-    runtime.reload({ "actors/hero.actor.json": hero([30, 20]) });
-    handle.reconcile(ctx(), new Set(["actors/hero.actor.json"]));
+    runtime.reload({ "/src/actors/hero.actor.json": hero([30, 20]) });
+    handle.reconcile(ctx(), new Set(["/src/actors/hero.actor.json"]));
     expect([inst.x, inst.angle]).toEqual([30, 45]);
   });
 
   it("names an actor loop instead of building it", () => {
     const { runtime, ctx } = setup({
-      "actors/a.actor.json": {
+      "/src/actors/a.actor.json": {
         id: "a",
         kind: "actor",
         root: { type: "group", children: [{ actor: "b" }] },
       },
-      "actors/b.actor.json": {
+      "/src/actors/b.actor.json": {
         id: "b",
         kind: "actor",
         root: { type: "group", children: [{ actor: "a" }] },

@@ -9,59 +9,36 @@ import { Skeleton } from "@/kit";
 import { fileUrl } from "@/lib/core";
 import { Preview } from "./Preview";
 
-/** Shared data for tiles: layouts, states, kit components, and the tile renderer. */
+/** Shared data for tiles: the screens, their sample states, and the actors screens place. */
 export function useTileData(layouts: ItemSummary[]) {
   const all = useContent();
-  const contentDir = useProject()?.config.content ?? "daichi";
-  const layoutFiles = useJsonFiles(useMemo(() => layouts.map((l) => l.path), [layouts]));
-  // A game's own screen (`<id>.screen.json`, doc 30) carries its states; a layout in the
-  // content folder has them beside it.
-  const statePaths = useMemo(
-    () =>
-      layouts
-        .filter((l) => l.path.endsWith(".layout.json"))
-        .map((l) => l.path.replace(/\.layout\.json$/, ".states.json")),
-    [layouts],
+  const files = useJsonFiles(useMemo(() => layouts.map((l) => l.path), [layouts]));
+  const actorFiles = useJsonFiles(
+    useMemo(() => (all ?? []).filter((i) => i.kind === "actor").map((i) => i.path), [all]),
   );
-  const stateFiles = useJsonFiles(statePaths);
-  const componentFiles = useJsonFiles(
-    useMemo(
-      () =>
-        (all ?? [])
-          // A game's own actors (doc 30) can be placed in its screens.
-          .filter(
-            (i) =>
-              i.kind === "component" ||
-              (i.kind === "actor" && !i.path.startsWith(`${contentDir}/`)),
-          )
-          .map((i) => i.path),
-      [all, contentDir],
-    ),
-  );
-  const components = useMemo(() => {
+  const actors = useMemo(() => {
     const out: Record<string, JsonObject> = {};
-    for (const [path, json] of Object.entries(componentFiles)) {
+    for (const [path, json] of Object.entries(actorFiles)) {
       const name = path.split("/").pop()?.replace(".actor.json", "");
       if (name) out[name] = json;
     }
     return out;
-  }, [componentFiles]);
-  const expanded = useMemo(() => {
+  }, [actorFiles]);
+  const states = useMemo(() => {
     const out: Record<string, Record<string, JsonObject>> = {};
-    for (const l of layouts) {
-      const file = l.path.endsWith(".layout.json")
-        ? stateFiles[l.path.replace(/\.layout\.json$/, ".states.json")]
-        : (layoutFiles[l.path]?.states as JsonObject | undefined);
-      out[l.id] = expandStates(file) as Record<string, JsonObject>;
-    }
+    for (const l of layouts)
+      out[l.id] = expandStates(files[l.path]?.states as JsonObject | undefined) as Record<
+        string,
+        JsonObject
+      >;
     return out;
-  }, [layouts, stateFiles, layoutFiles]);
+  }, [layouts, files]);
   const byId = useMemo(() => {
     const out: Record<string, JsonObject | undefined> = {};
-    for (const l of layouts) out[l.id] = layoutFiles[l.path];
+    for (const l of layouts) out[l.id] = files[l.path];
     return out;
-  }, [layouts, layoutFiles]);
-  return { layouts: byId, states: expanded, components };
+  }, [layouts, files]);
+  return { layouts: byId, states, actors };
 }
 
 export type TileData = ReturnType<typeof useTileData>;
@@ -115,7 +92,7 @@ export function TileImage({
         state={data.states[id]?.[state] ?? {}}
         tokens={kit ?? {}}
         slices={(kit?.slices as JsonObject | undefined) ?? {}}
-        components={data.components}
+        actors={data.actors}
         design={project.config.design}
         device={device}
         served={project.served}

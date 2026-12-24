@@ -66,21 +66,6 @@ impl Project {
         self.meta_dir().join(CONFIG_FILE)
     }
 
-    /// `.daichi/content/` (or the folder `project.json` names): content the game ships.
-    #[must_use]
-    pub fn content_dir(&self) -> PathBuf {
-        self.root.join(&self.config.content)
-    }
-
-    /// Where content files are, by the name edits and the live link use for them.
-    #[must_use]
-    pub fn content_paths(&self) -> crate::ContentPaths {
-        crate::ContentPaths {
-            root: self.root.clone(),
-            content: self.content_dir(),
-        }
-    }
-
     /// `.daichi/`.
     #[must_use]
     pub fn meta_dir(&self) -> PathBuf {

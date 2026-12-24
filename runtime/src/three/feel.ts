@@ -9,7 +9,8 @@
  */
 import type { Camera, Object3D, PerspectiveCamera } from "three";
 import { Box3, BufferAttribute, BufferGeometry, Line, LineBasicMaterial, Vector3 } from "three";
-import { imageUrl } from "../core/content";
+import { assetUrl } from "../core/content";
+import { builtLayer } from "../core/dev";
 import { artImages, spriteAt, spriteSpec } from "../core/feelArt";
 import { isNeutral, readKnobs, scaleLayer } from "../core/feelProfile";
 import { missingTarget, SPECIAL_TARGETS } from "../core/feelTargets";
@@ -17,7 +18,6 @@ import type { JsonObject } from "../core/json";
 import { num, obj, pair, str } from "../core/json";
 import { resolveBinding } from "../core/layout";
 import { fontStack } from "../core/measure";
-import { noteLayer } from "../core/take";
 import { Emitter } from "./particles";
 import type { Color } from "./util";
 import { color, ease, materials } from "./util";
@@ -145,7 +145,7 @@ export class FeelPlayer {
     const { loop, unit, runtime } = this.ctx;
     const tokens = runtime.content.tokens;
     const duration = num(layer.duration) ?? 200;
-    noteLayer(runtime.dev, feel, layer);
+    builtLayer(feel, layer);
     switch (str(layer.type)) {
       case "shake": {
         // A screen-space jitter through the projection's view offset: it never fights the
@@ -323,7 +323,7 @@ export class FeelPlayer {
         const spec = spriteSpec(layer);
         if (!spec) break;
         const p = this.screen(ctx.at);
-        const urls = spec.frames.map((f) => imageUrl(runtime.content, f));
+        const urls = spec.frames.map((f) => assetUrl(runtime.content, f));
         const el = this.div(
           `left:${p.x + spec.offset[0]}px;top:${p.y + spec.offset[1]}px;transform-origin:0 0;z-index:1001${spec.additive ? ";mix-blend-mode:screen" : ""}`,
         );

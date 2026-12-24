@@ -123,15 +123,6 @@ var ANCHOR_PRESETS = {
 	]
 };
 var MAX_DEPTH$1 = 12;
-/**
-* The key an actor reference has among the actors a screen can place: `kit/button` is the kit's
-* `button`; anything else (`button` in a game's own files, Design's `wire/button`) is keyed as
-* written.
-*/
-function componentId(ref) {
-	if (ref?.startsWith("kit/")) return ref.slice(4);
-	return ref || void 0;
-}
 /** `scale = (screenW / width) ^ (1 - match) * (screenH / height) ^ match` (doc 04). */
 function uiScale(design, screenW, screenH) {
 	const m = Math.min(1, Math.max(0, design.match));
@@ -341,16 +332,17 @@ function computeLayout(input) {
 		used.add(t);
 		return t;
 	};
-	const componentOf = (node) => {
-		const id = componentId(str(node.actor));
-		const comp = id ? input.components[id] : void 0;
-		return id && comp && obj(comp.root) ? {
+	const placedActor = (node) => {
+		const id = str(node.actor);
+		const file = id ? input.actors[id] : void 0;
+		const root = obj(file?.root);
+		return id && file && root ? {
 			id,
-			comp,
-			root: obj(comp.root)
+			file,
+			root
 		} : void 0;
 	};
-	const walk = (node, parent, parentTrail, depth, props, visible, component, placed) => {
+	const walk = (node, parent, parentTrail, depth, props, visible, actor, placed) => {
 		if (depth > MAX_DEPTH$1) return;
 		const name = str(node.name) ?? "node";
 		const trail = uniqueTrail(parentTrail ? `${parentTrail}/${name}` : name);
@@ -361,7 +353,7 @@ function computeLayout(input) {
 			w: parent.w - safe[1] - safe[3],
 			h: parent.h - safe[0] - safe[2]
 		} : parent;
-		const inst = componentOf(node);
+		const inst = placedActor(node);
 		let rect;
 		if (placed) rect = placed;
 		else if (inst) rect = placeRect({
@@ -385,7 +377,7 @@ function computeLayout(input) {
 		const pointer = pointers.get(node);
 		if (pointer !== void 0) laid.pointer = pointer;
 		if (parentTrail !== void 0) laid.parent = parentTrail;
-		if (component) laid.component = component;
+		if (actor) laid.actor = actor;
 		if (isVisible) {
 			const unbound = [
 				node.text,
@@ -424,18 +416,18 @@ function computeLayout(input) {
 		}
 		out.push(laid);
 		if (inst) {
-			const compProps = {};
-			for (const [k, decl] of Object.entries(obj(inst.comp.props) ?? {})) {
+			const actorProps = {};
+			for (const [k, decl] of Object.entries(obj(inst.file.props) ?? {})) {
 				const d = obj(decl)?.default;
-				if (d !== void 0) compProps[k] = d;
+				if (d !== void 0) actorProps[k] = d;
 			}
-			for (const [k, v] of Object.entries(obj(node.props) ?? {})) compProps[k] = resolveBinding(v, input.state, props) ?? v;
+			for (const [k, v] of Object.entries(obj(node.props) ?? {})) actorProps[k] = resolveBinding(v, input.state, props) ?? v;
 			const inner = {
 				...inst.root,
 				rect: { anchor: "stretch" }
 			};
 			pointers.set(inner, "/root");
-			walk(inner, rect, trail, depth + 1, compProps, isVisible, inst.id);
+			walk(inner, rect, trail, depth + 1, actorProps, isVisible, inst.id);
 		}
 		const children = [];
 		if (Array.isArray(node.children)) node.children.forEach((c, i) => {
@@ -465,17 +457,17 @@ function computeLayout(input) {
 					});
 				});
 			}
-			stack(laid, rect, items, trail, depth, isVisible, component);
-		} else for (const child of children) walk(child, rect, trail, depth + 1, props, isVisible, component);
+			stack(laid, rect, items, trail, depth, isVisible, actor);
+		} else for (const child of children) walk(child, rect, trail, depth + 1, props, isVisible, actor);
 	};
 	const naturalSize = (item, dir, inner) => {
 		const own = pair(obj(item.node.rect)?.size);
 		if (own) return own;
-		const fromComp = pair(obj(componentOf(item.node)?.root.rect)?.size);
-		if (fromComp) return fromComp;
+		const fromActor = pair(obj(placedActor(item.node)?.root.rect)?.size);
+		if (fromActor) return fromActor;
 		return dir === "row" ? [64, inner.h] : [inner.w, 64];
 	};
-	const stack = (laid, rect, items, trail, depth, visible, component) => {
+	const stack = (laid, rect, items, trail, depth, visible, actor) => {
 		const node = laid.node;
 		const dir = node.dir === "row" ? "row" : node.dir === "grid" ? "grid" : "column";
 		const gap = spaceOf(input.tokens, node.gap);
@@ -576,7 +568,7 @@ function computeLayout(input) {
 		}
 		shown.forEach((item, i) => {
 			const r = rects[i];
-			if (r) walk(item.node, r, trail, depth + 1, item.props, visible, component, r);
+			if (r) walk(item.node, r, trail, depth + 1, item.props, visible, actor, r);
 		});
 		const hidden = {
 			x: inner.x,
@@ -584,7 +576,7 @@ function computeLayout(input) {
 			w: 0,
 			h: 0
 		};
-		for (const item of items) if (!shown.includes(item)) walk(item.node, hidden, trail, depth + 1, item.props, false, component, hidden);
+		for (const item of items) if (!shown.includes(item)) walk(item.node, hidden, trail, depth + 1, item.props, false, actor, hidden);
 	};
 	walk(input.root, screen, void 0, 0, {}, true, void 0);
 	return out;
@@ -675,7 +667,7 @@ function lintHeadless(input) {
 				root,
 				state: obj(data) ?? {},
 				tokens: input.tokens,
-				components: input.components,
+				actors: input.actors,
 				screen,
 				safe,
 				scale

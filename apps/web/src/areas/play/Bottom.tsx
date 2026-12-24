@@ -43,7 +43,7 @@ import { commonParts, dirParts, folderExists, openFolder, relativeDirs } from ".
 import { type KitStart, SliceShelf, useKitSlices } from "../ui/KitView";
 import { type TileData, TileImage, useTileData } from "../ui/Tiles";
 import { DevServer } from "./DevServer";
-import { type Session, useProjectPath } from "./link";
+import { pathOf, type Session } from "./link";
 import { refOfNode } from "./refs";
 import { useScenariosState } from "./ScenarioTiles";
 
@@ -350,13 +350,12 @@ function KitTile({
   const open = () => onOpen({ tab: group.tab });
   const Icon = group.key === "color" ? Palette : group.key === "text" ? FileText : Type;
   // Drags as the group's own kit file, else its key in the one-file theme.
-  const toPath = useProjectPath();
   const part = (kit?.$parts as Record<string, string> | undefined)?.[group.key];
   const theme = typeof kit?.$file === "string" ? kit.$file : undefined;
   const ref = part
-    ? `file:${toPath(part)}`
+    ? `file:${pathOf(part)}`
     : theme
-      ? spotRef(toPath(theme), `/${group.key}`)
+      ? spotRef(pathOf(theme), `/${group.key}`)
       : undefined;
   return (
     <button
@@ -427,7 +426,6 @@ const KIND_ICON: Record<string, typeof Box> = {
   scene: Clapperboard,
   actor: Box,
   ui: LayoutTemplate,
-  component: Puzzle,
 };
 
 /**

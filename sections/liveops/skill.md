@@ -25,10 +25,11 @@ description: Load when setting up live ops, writing the liveops adapter, adding 
 
 Widgets: `stat` (returns a number or `{ value, delta?, spark? }`), `chart` (`kind` line|bar|area, `x`, `y`: rows),
 `table` (rows; `columns`, `rowActions` called with `{ row }`), `list` (`{ title, sub?, badge?, image? }`), `timeline`
-(`{ title, start, end? }`), `form` (`file` to edit, schema beside it or `schema`), `text` (markdown), `action`
-(`fn`, optional `schema` for its input, passed as `values`; `confirm`). `fn` names an exported adapter function
-(`economy.gemsIn`); instead of `fn` a widget can read `file` + `pointer`. `fields` renames item keys
-(`{ "title": "name" }`). The schema is `https://daichi.dev/schema/view.json`.
+(`{ title, start, end? }`), `form` (`file` to edit, a content file of the game, with `schema` or the one beside
+it: `events.tuning.schema.json` for `events.tuning.json`), `text` (markdown), `action` (`fn`, optional `schema`
+for its input, passed as `values`; `confirm`). `fn` names an exported adapter function (`economy.gemsIn`); instead
+of `fn` a widget can read `file` + `pointer`. `fields` renames item keys (`{ "title": "name" }`). The schema is
+`https://daichi.dev/schema/view.json`.
 
 ## Pages
 

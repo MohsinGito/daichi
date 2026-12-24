@@ -4,8 +4,6 @@
 //! running game already shows is noted in `.daichi/local/live-writes.json`, so the Vite plugin
 //! doesn't reload the page for it. Writes join the edit history (`edits.rs`) as text steps.
 //!
-//! Behaviors (doc 25 C3): `code.behavior` reads a `new Bob(dino, { … })` call and Bob's
-//! `static settings`; `code.edit` with `behavior` writes its settings, checked against them.
 //! `code.rewrite` is "Make it a number" and "Make it a config" (0 tokens, one undo step).
 
 use std::collections::BTreeMap;
@@ -13,7 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use daichi_index::Lang;
-use daichi_index::sites::{self, BehaviorDef, CodeMap, Kind, SiteInfo};
+use daichi_index::sites::{self, CodeMap, SiteInfo};
+use daichi_project::content::{self, ContentKind};
 use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -80,9 +79,6 @@ pub struct CodeEditParams {
     /// The object edited (a refused change is put back on it alone).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
-    /// The behavior class when the site is `new <class>(…)` and the changes are its settings.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub behavior: Option<String>,
     /// Edits with the same group make one undo step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
@@ -108,31 +104,6 @@ pub struct CodeEditResult {
     pub refused: Vec<CodeRefusal>,
 }
 
-/// `code.behavior`: a behavior attached at a site and its settings.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct CodeBehaviorParams {
-    pub project: String,
-    /// Where `new <class>(…)` is, as the game reports it.
-    pub site: String,
-    pub class: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct CodeBehaviorResult {
-    /// The file of the call.
-    pub file: Option<String>,
-    /// The class's settings, read from its `static settings`.
-    pub def: Option<BehaviorDef>,
-    /// The file the class is in.
-    pub def_file: Option<String>,
-    /// How each setting is written at the call.
-    pub info: Option<SiteInfo>,
-    pub error: Option<String>,
-}
-
 /// `code.rewrite`: "Make it a number" or "Make it a config".
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export, optional_fields)]
@@ -154,8 +125,6 @@ pub struct CodeRewriteParams {
     pub config: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub behavior: Option<String>,
     /// A Play edit: unsaved until the user saves (Reset puts it back).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub draft: Option<bool>,
@@ -168,7 +137,7 @@ pub struct CodeRewriteResult {
     /// The expression before and after.
     pub was: String,
     pub wrote: String,
-    /// The config file the knob went into (content-relative), for "Make it a config".
+    /// The config file the knob went into, by the name edits use, for "Make it a config".
     pub config: Option<String>,
 }
 
@@ -254,37 +223,6 @@ struct Applied {
     noted: Vec<super::hand::HandEdit>,
 }
 
-/// A behavior edit's changes checked against the class's `static settings`: the refused ones
-/// with why, and whether every setting applies `now` (else the page reloads for it).
-fn check_settings(
-    handle: &ProjectHandle,
-    params: &CodeEditParams,
-) -> (Vec<(String, String)>, bool) {
-    let mut checked = Vec::new();
-    let mut live_now = true;
-    if let Some(class) = &params.behavior {
-        let def = find_behavior(handle, class).map(|(_, d)| d);
-        for c in &params.changes {
-            let setting = def
-                .as_ref()
-                .and_then(|d| d.settings.iter().find(|s| s.name == c.prop));
-            match setting {
-                Some(s) => {
-                    if let Some(why) = s.reject(&c.after) {
-                        checked.push((c.prop.clone(), why));
-                    }
-                    live_now &= s.applies == "now";
-                }
-                None if def.is_some() => {
-                    checked.push((c.prop.clone(), format!("{class} has no setting {}", c.prop)));
-                }
-                None => {}
-            }
-        }
-    }
-    (checked, live_now)
-}
-
 fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> {
     let (path, line, col) =
         split_site(&params.site).ok_or_else(|| invalid(format!("bad site {:?}", params.site)))?;
@@ -293,24 +231,16 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
         .ok_or_else(|| invalid(format!("{path} isn't a code file in this project")))?;
     let lang = Lang::from_path(&rel).ok_or_else(|| invalid(format!("{rel} isn't code")))?;
     let before = std::fs::read_to_string(&abs).map_err(|e| invalid(format!("{rel}: {e}")))?;
-    let kind = params
-        .behavior
-        .as_deref()
-        .map_or(Kind::Object, Kind::Behavior);
-    // A behavior's settings are checked against its `static settings` first.
-    let (checked, live_now) = check_settings(handle, params);
     let changes: Vec<sites::Change> = params
         .changes
         .iter()
-        .filter(|c| !checked.iter().any(|(p, _)| p == &c.prop))
         .map(|c| sites::Change {
             prop: c.prop.clone(),
             code: c.code.clone(),
             value: c.after.clone(),
         })
         .collect();
-    let mut out = sites::edit_kind(lang, &before, line, col, &changes, kind).map_err(invalid)?;
-    out.refused.extend(checked);
+    let out = sites::edit(lang, &before, line, col, &changes).map_err(invalid)?;
     let mut written = Map::new();
     let mut was = Map::new();
     for prop in &out.written {
@@ -328,11 +258,9 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
     let mut noted = Vec::new();
     if out.text != before {
         let local = handle.project().local_dir();
-        // A setting that doesn't apply `now` reloads the page (Vite's own update).
-        write_code(&local, &abs, &rel, &out.text, live_now).map_err(invalid)?;
+        write_code(&local, &abs, &rel, &out.text, true).map_err(invalid)?;
         // Remembered in `.daichi/hand-edits.json` (doc 25 Part D).
-        if let Some(info) = sites::describe_kind(lang, &out.text, line, col, &BTreeMap::new(), kind)
-        {
+        if let Some(info) = sites::describe_site(lang, &out.text, line, col, &BTreeMap::new()) {
             let values: Vec<_> = params
                 .changes
                 .iter()
@@ -361,7 +289,6 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
                 site: params.site.clone(),
                 before: was,
                 after: written.clone(),
-                behavior: params.behavior.clone(),
             }),
         );
     }
@@ -408,7 +335,7 @@ pub(super) fn write_back(
         code: code.clone(),
         value: entry.value.clone(),
     };
-    let out = sites::edit_kind(lang, &before, line, col, &[change], Kind::of(call))?;
+    let out = sites::edit(lang, &before, line, col, &[change])?;
     if let Some((_, why)) = out.refused.first() {
         return Err(why.clone());
     }
@@ -447,57 +374,6 @@ pub(super) fn restore(handle: &ProjectHandle, restored: &Restored) -> Result<(),
         return Err(format!("{file} changed since; undo it there"));
     }
     write_code(&handle.project().local_dir(), &abs, file, text, true)
-}
-
-/// The behavior class named `class` and the file it is in.
-fn find_behavior(handle: &ProjectHandle, class: &str) -> Option<(String, BehaviorDef)> {
-    let index = handle.index.lock().expect("index lock poisoned");
-    index
-        .behaviors()
-        .ok()?
-        .into_iter()
-        .find(|(_, d)| d.class == class)
-}
-
-fn describe_behavior(handle: &ProjectHandle, params: &CodeBehaviorParams) -> CodeBehaviorResult {
-    let found = find_behavior(handle, &params.class);
-    let mut out = CodeBehaviorResult {
-        file: None,
-        def: found.as_ref().map(|(_, d)| d.clone()),
-        def_file: found.map(|(f, _)| f),
-        info: None,
-        error: None,
-    };
-    let Some((path, line, col)) = split_site(&params.site) else {
-        out.error = Some(format!("bad site {:?}", params.site));
-        return out;
-    };
-    let Some((abs, rel)) = code_file(&handle.root(), path) else {
-        out.error = Some(format!("{path} isn't in this project"));
-        return out;
-    };
-    out.file = Some(rel.clone());
-    let (Some(lang), Ok(text)) = (Lang::from_path(&rel), std::fs::read_to_string(&abs)) else {
-        out.error = Some("can't read it".to_owned());
-        return out;
-    };
-    let Some(def) = &out.def else {
-        out.error = Some(format!(
-            "no `class {} extends Behavior` in the game's code",
-            params.class
-        ));
-        return out;
-    };
-    let props: BTreeMap<String, CodeMap> = def
-        .settings
-        .iter()
-        .map(|s| (s.name.clone(), sites::setting_code(&s.name)))
-        .collect();
-    out.info = sites::describe_kind(lang, &text, line, col, &props, Kind::Behavior(&def.class));
-    if out.info.is_none() {
-        out.error = Some(format!("line {line} has no `new {}(…)`", params.class));
-    }
-    out
 }
 
 /// A config id: lowercase words joined by `-`.
@@ -556,10 +432,6 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
         .ok_or_else(|| invalid(format!("{path} isn't a code file in this project")))?;
     let lang = Lang::from_path(&rel).ok_or_else(|| invalid(format!("{rel} isn't code")))?;
     let before = std::fs::read_to_string(&abs).map_err(|e| invalid(format!("{rel}: {e}")))?;
-    let kind = params
-        .behavior
-        .as_deref()
-        .map_or(Kind::Object, Kind::Behavior);
     let group = format!("rewrite-{}", daichi_engine::util::now_ms());
     let mut config = None;
     let to = match (&params.config, &params.path) {
@@ -573,11 +445,10 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
             if segs.iter().any(String::is_empty) {
                 return Err(invalid(format!("{dotted:?} isn't a knob path")));
             }
-            let file = daichi_engine::configs::file_of(&handle.project(), id);
-            let current = handle
-                .edits
-                .current(&handle.project().content_paths(), &file)
-                .unwrap_or(Value::Null);
+            let place =
+                daichi_engine::content_files::place(&handle.project(), ContentKind::Config, id);
+            let file = content::name_of(&place);
+            let current = handle.edits.current(&root, &file).unwrap_or(Value::Null);
             config = Some((
                 file,
                 with_knob(&current, id, &segs, &params.value).map_err(invalid)?,
@@ -591,7 +462,7 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
         (None, None) => sites::Rewrite::Number(params.value.clone()),
         _ => return Err(invalid("a config needs both its id and the knob's path")),
     };
-    let out = sites::rewrite(lang, &before, line, col, &params.code, &to, kind).map_err(invalid)?;
+    let out = sites::rewrite(lang, &before, line, col, &params.code, &to).map_err(invalid)?;
     // The game already shows this value: no page reload for the code write.
     write_code(&handle.project().local_dir(), &abs, &rel, &out.text, true).map_err(invalid)?;
     let label = if config.is_some() {
@@ -618,13 +489,9 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
     })
 }
 
-/// For a plain game (doc 30), the import path from `code` (project-relative) to the game's own
-/// content loader, copying the loader in when the game has none yet; `None` for a game on
-/// `@daichi/runtime`, which reads configs through `this.daichi`.
-fn loader_import(project: &daichi_project::Project, code: &str) -> RpcResult<Option<String>> {
-    if daichi_engine::content_files::on_runtime(project) {
-        return Ok(None);
-    }
+/// The import path from `code` (project-relative) to the game's content loader (doc 30), copying
+/// the loader in when the game has none yet.
+fn loader_import(project: &daichi_project::Project, code: &str) -> RpcResult<String> {
     let dir = if let Some(dir) = daichi_engine::loader::find(project) {
         dir
     } else {
@@ -633,7 +500,7 @@ fn loader_import(project: &daichi_project::Project, code: &str) -> RpcResult<Opt
             .ok_or_else(|| invalid("the content loader couldn't be added"))?
     };
     let loader = project.relative(&dir).unwrap_or_default();
-    Ok(Some(relative_import(code, &loader)))
+    Ok(relative_import(code, &loader))
 }
 
 /// `../content-loader` for `src/scenes/Level.ts` → `src/content-loader`.
@@ -688,14 +555,6 @@ impl Daemon {
             self.publish_parts(&handle, &["releases"]).await;
         }
         Ok(report)
-    }
-
-    pub(crate) async fn code_behavior(
-        self: &Arc<Self>,
-        params: CodeBehaviorParams,
-    ) -> RpcResult<CodeBehaviorResult> {
-        let handle = self.project(&params.project)?;
-        blocking(move || Ok(describe_behavior(&handle, &params))).await
     }
 
     /// "Make it a number" / "Make it a config" (doc 25 Part B): 0-token code changes. For a
@@ -817,7 +676,6 @@ impl Daemon {
         let h = Arc::clone(handle);
         let site = params.site.clone();
         let id = params.id.clone();
-        let behavior = params.behavior.clone();
         let draft = params.draft == Some(true);
         let applied = blocking(move || {
             let applied = apply(&h, &params)?;
@@ -832,7 +690,7 @@ impl Daemon {
             self.publish_parts(handle, &["hand"]).await;
         }
         if !applied.written.is_empty() {
-            let msg = json!({ "type": "code-set", "site": site, "values": applied.written, "behavior": behavior });
+            let msg = json!({ "type": "code-set", "site": site, "values": applied.written });
             for session in handle.links.connected() {
                 if origin != Some(session.as_str()) {
                     handle.links.send(Some(&session), &msg);

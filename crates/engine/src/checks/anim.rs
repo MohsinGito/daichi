@@ -1,4 +1,4 @@
-//! Animation checks (doc 19), part of Refs: nothing under the game's content folder may point
+//! Animation checks (doc 19), part of Refs: no content file may point
 //! into `.daichi/reference/` (decoded reference games are study only), and every rigged
 //! character's body and moves pass the free move checks (fit, reach, foot slide, loop seam, pop,
 //! lockstep, even spacing, dangle keyed, beat, length). The rig core bakes under node and the
@@ -181,7 +181,7 @@ pub fn refresh_moves(project: &Project) -> bool {
 #[must_use]
 pub fn reference_findings(project: &Project) -> Vec<Issue> {
     let mut issues = Vec::new();
-    for rel in crate::content_files::owned(project) {
+    for rel in crate::content_files::files(project) {
         let path = project.root().join(&rel);
         if std::fs::metadata(&path).map_or(true, |m| m.len() > MAX_TEXT_BYTES) {
             continue;

@@ -14,7 +14,7 @@
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1."
     },
     "name": { "type": "string" },
     "says": { "type": "string", "description": "Who this is, in one or two plain sentences." },

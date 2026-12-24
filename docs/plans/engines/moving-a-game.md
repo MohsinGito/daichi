@@ -44,3 +44,71 @@ One line per change, in the phase of [refactor.md](refactor.md) that made it. Da
 - `demo/prairie-panic`: prices, rewards and price curves went from the tuning files and `arena.ts` to `src/content/economy/`; `boot.ts` and `arena.ts` lost their own way of placing
   characters. After the eighth level a price stays where it is (the curve's last row); before, it grew without end. Its `content-loader/phaser/feel.ts` stays the game's own version.
 - `engines/three/demo`: `src/sound.ts` went, `src/content/audio/` says what plays; the sounds of a pickup and a crash are layers of those effects.
+
+## Phase 2. The old way is gone
+
+Daichi no longer reads `.daichi/content/` (nor `daichi/`, the folder of a `project.json` without a `content` key), and nothing is called `@daichi/runtime` in a game any more.
+A game made that way opens, but its Play tab is empty until this is done. In this order:
+
+**1. The packages and the dev server**
+
+- `npm remove @daichi/runtime`, delete `.daichi/runtime/`, and take Daichi's plugin (`daichi()` from `@daichi/runtime/vite`) out of `vite.config`. Daichi adds its link by itself when it starts the game.
+- Delete `.daichi/types/` and its line in `tsconfig.json`; delete `daichi.boot.ts` (what it registered for the editor is a Scenario or an Action).
+- `project.json`: the `"content"` line goes.
+- `daichi content add` copies the content loader into `src/content-loader/`; add the parts the game uses (`economy`, `catalog`, `sound`, `retention`, `characters`).
+
+**2. The files**: from `.daichi/content/` to the game's source, any folder (`src/content/` here)
+
+| Was | Is |
+|---|---|
+| `ui/<id>.layout.json` and `ui/<id>.states.json` | `<id>.screen.json`, the states in it under `"states"` |
+| `actors/<id>.actor.json`, `scenes/<id>.scene.json`, `feel/<id>.feel.json` | the same names |
+| `kit/components/<id>.actor.json` | `<id>.actor.json`. Where it is placed, `"actor": "kit/button"` → `"actor": "button"`; its `"kind": "component"` goes |
+| `kit/tokens.json` and `kit/slices.json` | `theme.json`, the slices in it under `"slices"`. `daichi content split-kit` then makes a kit folder of it |
+| `design` in `project.json` | also in `theme.json` (or `kit/sizes.json`): `"design": { "width": 720, "height": 1280, "match": 0.5 }`. The game lays its screens out by that one |
+| `config/<id>.json` | `<id>.tuning.json` |
+| `characters/<id>.rig.json` | `<id>.rig.json`; or press **Use in game** again. `<id>.character.json` goes |
+| `sheets.json` | `.daichi/sheets.json`; or run `daichi art pack` |
+| `economy/`, `catalog/`, `audio/`, `feel/profile.json`, `ops/`, `retention/` | as phase 1 says, above |
+| `assets.json`, `ui/flows.json` | gone |
+
+- An id is the name of the file alone: `actors/enemies/slime.actor.json` was `enemies/slime`, now it is `slime`. Two files of a kind can't share a name.
+- In a feel file, `"moment"` goes: code plays a file by its name, so a file whose moment had another name is renamed to it (`crit.feel.json`). A sound that played because it had the moment's name becomes a layer: `{ "t": 0, "type": "sound", "sound": "coin" }`.
+- Pictures packed in sheets: the loader doesn't load the sheets. The game does, in `preload`, with `this.load.multiatlas(…)` (Daichi's art guide, Pack); content files then draw from them. Without it each picture loads on its own.
+
+**3. The code** (Three.js: the same calls without the scene, after `content.attach({ renderer, scene, camera })`)
+
+| Was | Is |
+|---|---|
+| `daichi.plugin(content)`, `daichi.create(content, …)`, `import content from "virtual:daichi"` | nothing: `import { content } from "./content-loader"` where it is used |
+| `this.daichi.ui.open("shop", data)` | `content.screen(this, "shop", data)` |
+| `this.daichi.scene.load("hall")` | `content.scene(this, "hall")` (Phaser only: a Three.js place is laid out in code) |
+| `this.daichi.actor("chest", x, y, props)` | `content.actor(this, "chest", x, y, props)` |
+| `this.daichi.moment("crit", { at, … })` | `content.feel(this, "crit", target, { amount: 25 })` |
+| `this.daichi.config.use("player")`, `config.onChange` | `content.config("player")`, `content.onConfigChange` |
+| `this.daichi.sound(id)`, `.music(id)`, `.volume(bus, level)` | `sound.play(id)`, `sound.playMusic(id)`, `sound.volume(bus, level)` from the `sound` part. For the sounds of feel files, once: `content.sounds((id) => sound.play(id))` in Phaser, `sound` in `content.attach` in Three.js |
+| `this.daichi.economy`, `.catalog`, `.retention` | the parts of the same names |
+| `rigOf(object)`, `loadRigs(…)` | `characters.of(object)`; characters load by themselves |
+| `m.update(dt)`, `m.run(…)` (Three.js) | `content.update(dt)` in the game's own loop, where a hit-stop should hold the game too |
+| `class Bob extends Behavior` and `new Bob(dino, { … })` | an ordinary class; its numbers in a `.tuning.json` |
+| `daichi.scenario(id, …)` in the game | a file, `.daichi/scenarios/<group>/<id>.scenario.ts` |
+| `daichi.watch(name, read)` in the game | the same call in a Scenario's `run(game, daichi)` |
+| `daichi.onSceneRestart(…)` | nothing |
+
+**4. What Daichi keeps about the game**
+
+- `component:<id>` and `flow:<id>` in `.daichi/` (goldens, releases, docs): `actor:<id>`, or the screen.
+- A 2D or 3D character's `source` in `.daichi/characters/<id>/character.json` is a path in the folder the game is served from, like every picture: `"assets/heroes/hero.png"` for `public/assets/heroes/hero.png`.
+- A view of a section with a `form` on `.daichi/content/ops/<id>.json` names the tuning file instead. Live ops lists no forms by itself any more: add such a view.
+- `.daichi/docs/` → `docs/`.
+- Folders an older Daichi wrote for agents: delete `.claude/skills/daichi*` and `.agents/skills/daichi*`, then Settings › Project, **Add to game files** if you use agents outside Daichi.
+- `daichi runtime …` and `daichi task measure` are gone from scripts and notes.
+
+**A game that already has a content loader**
+
+- `daichi content update`. In Phaser it also ends an error when the phone turns after a place built with `content.scene` was left. It takes out `core/take.ts` and `core/tuning.ts`. A loader file the game changed itself and that still says `noteLayer(this.runtime.dev, feel, layer)` from
+  `core/take` says `builtLayer(feel, layer)` from `core/dev` instead.
+- `project.json`: the `"content"` line goes. `.daichi/content/sheets.json` → `.daichi/sheets.json`.
+- `__daichi.watch(…)` in the game or a shared file → `daichi.watch(…)` in a Scenario's `run(game, daichi)`.
+
+**The demos**: `demo/prairie-panic`, `engines/three/demo` and the test game `engines/phaser/test/plain` had only this last part to do.

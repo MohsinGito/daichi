@@ -70,7 +70,7 @@ pub struct InstallReport {
     pub instructions: Vec<String>,
     /// Whether `.claude/settings.json` changed.
     pub permissions: bool,
-    /// Skill folders older installs wrote outside `.daichi/` that were removed.
+    /// Skill folders of directions the game no longer has, removed.
     pub removed: Vec<String>,
 }
 
@@ -159,14 +159,6 @@ pub fn install(
                 write_if_changed(root, &format!("{dir}/{}/{file}", skill.name), text)?;
             }
         }
-        if !options.game_files {
-            report.removed.extend(remove_legacy_skill(
-                root,
-                &skill.name,
-                &skill.text,
-                &skill.extras,
-            )?);
-        }
     }
     report
         .removed
@@ -197,52 +189,6 @@ fn remove_gone_directions(
             std::fs::remove_dir_all(entry.path())
                 .map_err(|e| daichi_project::Error::io(entry.path(), e))?;
             removed.push(format!("{SKILLS_DIR}/{name}"));
-        }
-    }
-    Ok(removed)
-}
-
-/// Older installs copied each skill into the game's `.claude/skills/` and `.agents/skills/`.
-/// Removes a copy only while it is exactly what Daichi wrote (the current text), so a skill the
-/// user installed there on purpose, or edited, stays.
-fn remove_legacy_skill(
-    root: &std::path::Path,
-    name: &str,
-    skill: &str,
-    extras: &[(String, String)],
-) -> Result<Vec<String>> {
-    let mut removed = Vec::new();
-    for dir in GAME_SKILL_DIRS {
-        let rel = format!("{dir}/{name}");
-        let folder = root.join(&rel);
-        let ours = |file: &str, text: &str| {
-            std::fs::read_to_string(folder.join(file)).ok().as_deref() == Some(text)
-        };
-        if !ours("SKILL.md", skill) {
-            continue;
-        }
-        let known: Vec<&str> = std::iter::once("SKILL.md")
-            .chain(extras.iter().map(|(f, _)| f.as_str()))
-            .collect();
-        let io = |e| daichi_project::Error::io(&folder, e);
-        let only_ours = std::fs::read_dir(&folder).map_err(io)?.flatten().all(|e| {
-            let file = e.file_name().to_string_lossy().into_owned();
-            let text = extras
-                .iter()
-                .find(|(f, _)| *f == file)
-                .map_or(skill, |(_, t)| t.as_str());
-            known.contains(&file.as_str()) && ours(&file, text)
-        });
-        if only_ours {
-            std::fs::remove_dir_all(&folder).map_err(io)?;
-            removed.push(rel);
-            // Leave no empty `.claude/skills/` (or `.claude/`) behind.
-            for parent in [
-                root.join(dir),
-                root.join(dir.split('/').next().unwrap_or(dir)),
-            ] {
-                let _ = std::fs::remove_dir(parent);
-            }
         }
     }
     Ok(removed)

@@ -35,7 +35,7 @@ export function useOpenProject() {
   };
 }
 
-/** Makes a folder a Daichi project (starter kit, Direction cards, agent files) and opens it. */
+/** Makes a folder a Daichi project (Direction cards, agent files) and opens it. */
 export function useInitProject() {
   const setProject = useApp((s) => s.setProject);
   const setOpenDialog = useApp((s) => s.setOpenProjectDialog);
@@ -48,7 +48,7 @@ export function useInitProject() {
       setOpenDialog(false);
       if (await claimWindow(summary.root)) setProject(summary.id, summary.root);
       toast.success(`${summary.config.name} is ready`, {
-        description: "Direction cards, a starter kit and agent skills were added.",
+        description: "Direction cards and agent skills were added.",
       });
       return summary;
     } catch (error) {

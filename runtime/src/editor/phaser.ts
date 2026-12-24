@@ -1049,11 +1049,8 @@ export class PhaserEditor {
     const tr: JsonObject = structuredClone(obj(node.transform) ?? {});
     // An instance with overrides shows its actor's values where it sets none: start from those.
     if (str(node.actor) && overrideList(node)) {
-      const content = this.g.runtime.content;
-      const lookup = (ref: string) =>
-        obj(
-          (ref.startsWith("kit/") ? content.components[ref.slice(4)] : content.actors[ref])?.root,
-        );
+      const { actors } = this.g.runtime.content;
+      const lookup = (ref: string) => obj(actors[ref]?.root);
       for (const k of ["pos", "rot", "scale"]) {
         const v = resolveValue(node, k, lookup);
         if (v !== undefined) tr[k] = structuredClone(v);
@@ -1165,9 +1162,7 @@ export class PhaserEditor {
   /** Adds an actor instance where it was dropped (drag from Daichi's content browser). */
   private dropActor(actor: string, x: number, y: number): void {
     const { mode, scene, id } = this.g.runtime.mode;
-    const name = actor
-      .replace(/^kit\//, "")
-      .replace(/(^|[-_.])(\w)/g, (_, _s, c: string) => c.toUpperCase());
+    const name = actor.replace(/(^|[-_.])(\w)/g, (_, _s, c: string) => c.toUpperCase());
     if (mode === "layout" && id) {
       const t = this.all.find((a) => a.kind === "ui") as UiTarget | undefined;
       const s = t?.layout.scale ?? 1;

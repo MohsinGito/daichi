@@ -87,7 +87,7 @@
           "additionalProperties": { "type": "string" }
         },
         "schema": {
-          "description": "form: a JSON Schema, inline or a project path. Default for daichi/ops/<id>.json: <id>.schema.json beside it.",
+          "description": "form: a JSON Schema, inline or a project path. Default: the one beside its `file`, `events.tuning.schema.json` for `events.tuning.json`.",
           "type": ["object", "string"]
         },
         "text": { "type": "string" },

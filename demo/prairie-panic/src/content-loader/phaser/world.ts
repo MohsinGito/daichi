@@ -11,7 +11,7 @@
 import type Phaser from "phaser";
 import type { ActorLookup, Merged } from "../core/actorOverrides";
 import { innerNode, mergeInstance, overrideList } from "../core/actorOverrides";
-import { actorFile, fileOf } from "../core/content";
+import { fileOf } from "../core/content";
 import { didYouMean } from "../core/ids";
 import type { Json, JsonObject } from "../core/json";
 import { num, obj, pair, scale2, str } from "../core/json";
@@ -98,8 +98,7 @@ function propsFor(decl: Json | undefined, given: JsonObject, outer: JsonObject):
 const bound = (node: JsonObject, props: JsonObject): JsonObject => bindNode(node, {}, props);
 
 function actorJson(ctx: WorldCtx, ref: string): JsonObject | undefined {
-  const content = ctx.runtime.content;
-  return ref.startsWith("kit/") ? content.components[ref.slice(4)] : content.actors[ref];
+  return ctx.runtime.content.actors[ref];
 }
 
 function lookupOf(ctx: WorldCtx): ActorLookup {
@@ -208,7 +207,7 @@ function fillNode(
         inner,
         m?.inner ?? root,
         propsFor(file.props, obj(node.props) ?? {}, props),
-        { file: actorFile(runtime.content, actorRef), pointer: "/root" },
+        { file: fileOf(runtime.content, "actor", actorRef), pointer: "/root" },
         depth + 1,
         [...chain, actorRef],
       );
@@ -589,7 +588,6 @@ export class SceneHandle {
     readonly id: string,
     /** The scene's root container. It stays the same object for the handle's life. */
     readonly root: Phaser.GameObjects.Container,
-    private readonly cleanup: () => void,
     /** Builds the scene's nodes into the root (after it was emptied: a node was added or removed). */
     private readonly fill?: (into: Phaser.GameObjects.Container) => void,
   ) {}
@@ -627,7 +625,6 @@ export class SceneHandle {
   }
 
   destroy(): void {
-    this.cleanup();
     this.root.destroy(true);
   }
 }
@@ -641,7 +638,7 @@ export function loadScene(ctx: WorldCtx, id: string): SceneHandle {
     runtime.warn(
       `no scene "${id}" (${fileOf(runtime.content, "scene", id)})${didYouMean(id, Object.keys(runtime.content.scenes))}`,
     );
-    return new SceneHandle(id, scene.add.container(0, 0), () => {});
+    return new SceneHandle(id, scene.add.container(0, 0));
   }
   const layers = Array.isArray(file.layers) ? file.layers.map((l) => String(l)) : [];
   const camera = obj(file.camera) ?? {};
@@ -686,7 +683,9 @@ export function loadScene(ctx: WorldCtx, id: string): SceneHandle {
   };
   fitCamera();
   // The Scene view's editor owns the camera (it frames the whole scene and keeps the user's view).
-  if (runtime.mode.mode === "scene") return new SceneHandle(id, container, () => {}, fill);
-  scene.scale.on("resize", fitCamera);
-  return new SceneHandle(id, container, () => scene.scale.off("resize", fitCamera), fill);
+  if (runtime.mode.mode !== "scene") {
+    scene.scale.on("resize", fitCamera);
+    container.once("destroy", () => scene.scale.off("resize", fitCamera));
+  }
+  return new SceneHandle(id, container, fill);
 }

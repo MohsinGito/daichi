@@ -15,6 +15,7 @@
  * }
  * ```
  */
+import type { WatchOptions } from "../core/probes";
 import { dispatch, happened as noted, type TakeInput } from "../core/take";
 import { type StepKind, trace } from "../core/trace";
 
@@ -64,6 +65,11 @@ export interface ScenarioKit {
    * moments the game plays are noted on their own). `details` are short lines under the label.
    */
   step(kind: StepKind, label: string, details?: string[]): void;
+  /**
+   * Shows a number of the running game in Play, kept current while it runs: its name, what reads
+   * it, and what to write after it (`{ unit: "px/s" }`).
+   */
+  watch(name: string, read: () => unknown, options?: WatchOptions): void;
 }
 
 /** What the toolkit needs from the page and the engine. */
@@ -78,6 +84,8 @@ export interface KitDeps {
   frame?: (done: () => void) => void;
   now?: () => number;
   send?: (input: TakeInput) => void;
+  /** Reports a live number to Daichi. */
+  watch?: ScenarioKit["watch"];
 }
 
 const KEYS: Record<string, [key: string, keyCode: number]> = {
@@ -184,6 +192,7 @@ export function makeKit(deps: KitDeps): ScenarioKit {
     step(kind, label, details) {
       trace.step(kind, label, details);
     },
+    watch: (name, read, options) => deps.watch?.(name, read, options),
     async frames(n = 1) {
       for (let i = 0; i < n; i++) await next();
     },

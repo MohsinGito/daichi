@@ -1,11 +1,11 @@
 /**
- * The dev link for a plain Phaser game, added to the page by `daichiLink()` and never
+ * The dev link for a Phaser game, added to the page by `daichiLink()` and never
  * part of the game's code or build. As the game boots it puts Daichi's Phaser plugin in, so
- * trace, picking, hand edits, takes and the live link work on plain code; it notes what happened
+ * trace, picking, hand edits, takes and the live link work on the game's code; it notes what happened
  * (sounds, effects, scenes), loads the Scenario files in `.daichi/scenarios/` and hands the game's
  * scene files (`<id>.scene.ts`) to Scene view.
  *
- * The game's own content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.scene.json`,
+ * The game's content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.scene.json`,
  * `kit/colors.json`…) are the plugin's content, so Scene view opens each one alone on a stage. A
  * live edit or a save reaches the game's own loader, and the screens that loader opens count as
  * open here, so they select and edit inside a Scenario too.
@@ -62,22 +62,18 @@ const proto = Phaser.Game.prototype as unknown as { boot: (this: Phaser.Game) =>
 const boot = proto.boot;
 proto.boot = function (this: Phaser.Game) {
   if (sceneOnly && !making && this !== stage) return;
-  // A game that still loads the plugin itself (doc 04) keeps its own.
-  const own = (this.config.installGlobalPlugins as { key?: string }[] | undefined)?.some(
-    (p) => p.key === GLOBAL_KEY,
-  );
-  if (!own) this.plugins.install(GLOBAL_KEY, DaichiGame as never, true, undefined, { content });
+  this.plugins.install(GLOBAL_KEY, DaichiGame as never, true, undefined, { content });
   boot.call(this);
   const g = DaichiGame.of(this);
   if (!g) return;
   games.add(g);
   forwardFiles(g.runtime);
   const { probes } = g.runtime;
-  const runScenario = registerScenarios(probes, scenarioFiles, this, () => phaserKit(this));
-  registerActions(probes, actionFiles, this, () => phaserKit(this));
+  const kit = () => phaserKit(this, { watch: (...w) => probes.watch(...w) });
+  const runScenario = registerScenarios(probes, scenarioFiles, this, kit);
+  registerActions(probes, actionFiles, this, kit);
   if (g.runtime.mode.bot) installBot(probes, scenarioFiles);
   installCheck(
-    probes,
     runScenario,
     (done) => this.events.once("ready", done),
     (seed) => Phaser.Math.RND.sow([String(seed)]),
@@ -111,8 +107,7 @@ window.addEventListener(BUILT_EVENT, (e) => {
   const d = (e as CustomEvent<{ kind?: string; object?: LayoutHandle }>).detail;
   const scene = d?.kind === "layout" ? d.object?.root?.scene : undefined;
   if (!scene || !d.object) return;
-  for (const g of games)
-    for (const s of g.scenes) if (s.phaserScene === scene) s.ui?.adopt(d.object);
+  for (const g of games) g.sceneOf(scene)?.ui.adopt(d.object);
 });
 
 // After the boot hook: a module script runs once the page is parsed, so this may start at once.

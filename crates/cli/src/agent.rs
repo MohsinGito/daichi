@@ -68,23 +68,6 @@ pub fn print_json(value: &impl serde::Serialize) -> Result<()> {
     Ok(())
 }
 
-/// Copies (or updates) the game player into `.daichi/runtime/` and says what the game still needs.
-pub fn cmd_runtime(args: &ProjectArgs) -> Result<()> {
-    use daichi_engine::runtime_pkg::{self, PACKAGE, SPEC};
-    let project = open_project(args)?;
-    let state = runtime_pkg::ensure(&project)?;
-    if args.json {
-        return print_json(&state);
-    }
-    println!("{}/ is current", state.path);
-    if state.wired {
-        println!("package.json uses {PACKAGE}");
-    } else {
-        println!("next: add \"{PACKAGE}\": \"{SPEC}\" to package.json dependencies, then install");
-    }
-    Ok(())
-}
-
 fn print_report(report: &CheckReport) {
     let mark = match report.status {
         CheckStatus::Pass => "ok  ",

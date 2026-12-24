@@ -3,4 +3,4 @@
 /**
  * The namespaces of `kind:id` references used by the index, goldens, briefs and the CLI.
  */
-export type RefKind = "ui" | "actor" | "component" | "scene" | "moment" | "sound" | "product" | "placement" | "slice" | "style" | "color" | "font" | "bus" | "task" | "doc" | "direction" | "asset" | "character" | "flow" | "art" | "reference" | "currency" | "source" | "sink" | "curve" | "unlock" | "tune" | "config" | "scenario" | "move" | "step" | "level" | "player" | "release" | "feature" | "ops" | "request" | "texture" | "recipe";
+export type RefKind = "ui" | "actor" | "scene" | "moment" | "sound" | "product" | "placement" | "slice" | "style" | "color" | "font" | "bus" | "task" | "doc" | "direction" | "asset" | "character" | "art" | "reference" | "currency" | "source" | "sink" | "curve" | "unlock" | "tune" | "config" | "scenario" | "move" | "step" | "level" | "player" | "release" | "feature" | "request" | "texture" | "recipe";

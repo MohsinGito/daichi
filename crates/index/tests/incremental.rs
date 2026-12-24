@@ -36,8 +36,8 @@ fn path_refresh_matches_full_refresh() {
     ] {
         write(root, rel, text);
     }
-    let mut fast = Index::open_at(root, "daichi", &dbs.path().join("a.db")).unwrap();
-    let mut full = Index::open_at(root, "daichi", &dbs.path().join("b.db")).unwrap();
+    let mut fast = Index::open_at(root, &dbs.path().join("a.db")).unwrap();
+    let mut full = Index::open_at(root, &dbs.path().join("b.db")).unwrap();
     fast.refresh().unwrap();
     full.refresh().unwrap();
 

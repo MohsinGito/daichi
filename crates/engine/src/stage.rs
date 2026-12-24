@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use daichi_project::content::{ContentKind, classify_owned};
+use daichi_project::content::{self, ContentKind};
 use daichi_project::{Engine, Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -25,15 +25,6 @@ pub struct StageContent {
     pub rigs: Vec<String>,
     /// The folder the files name pictures from (`public/`).
     pub served: String,
-    pub design: StageDesign,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct StageDesign {
-    pub width: f64,
-    pub height: f64,
-    pub r#match: f64,
 }
 
 /// Reads the project's content for the stage.
@@ -41,9 +32,9 @@ pub struct StageDesign {
 pub fn content(project: &Project) -> StageContent {
     let mut files = BTreeMap::new();
     let mut rigs = Vec::new();
-    for rel in content_files::owned(project) {
+    for rel in content_files::files(project) {
         let path = project.root().join(&rel);
-        let value = match classify_owned(&rel).map(|f| f.kind) {
+        let value = match content::classify(&rel).map(|f| f.kind) {
             Some(ContentKind::Rig) => {
                 rigs.push(rel);
                 continue;
@@ -54,20 +45,14 @@ pub fn content(project: &Project) -> StageContent {
             _ => fsutil::read_json(&path).ok(),
         };
         if let Some(value) = value {
-            files.insert(content_files::name(project, &rel), value);
+            files.insert(content::name_of(&rel), value);
         }
     }
-    let c = &project.config;
     StageContent {
-        engine: c.engine,
+        engine: project.config.engine,
         files,
         rigs,
         served: content_files::served(project),
-        design: StageDesign {
-            width: c.design.width,
-            height: c.design.height,
-            r#match: c.design.r#match,
-        },
     }
 }
 

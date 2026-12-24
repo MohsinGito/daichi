@@ -60,10 +60,7 @@ pub struct ShowArgs {
 pub fn cmd_show(args: &ProjectArgs, a: &ShowArgs) -> Result<bool> {
     let project = open_project(args)?;
     if let Some((kind, _)) = a.what.split_once(':')
-        && matches!(
-            kind,
-            "ui" | "actor" | "component" | "scene" | "scenario" | "moment"
-        )
+        && matches!(kind, "ui" | "actor" | "scene" | "scenario" | "moment")
     {
         anyhow::bail!(
             "Daichi doesn't play the game for agents: run it and look your own way (`daichi run list` has its port)"

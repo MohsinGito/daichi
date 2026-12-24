@@ -171,9 +171,6 @@ pub struct ProjectSummary {
     pub devices: Vec<Device>,
     pub stats: IndexStats,
     pub health: ProjectHealth,
-    /// The game depends on `@daichi/runtime` (made before doc 29): its content is in the content
-    /// folder. Other games keep their own files (doc 30).
-    pub runtime: bool,
     /// The folder the game is served from (`public/`): content files name pictures from it.
     pub served: String,
 }
@@ -488,9 +485,8 @@ pub struct LinkSent {
 #[ts(export)]
 pub struct ContentPatchParams {
     pub project: String,
-    /// The content file, as in the link's `source`: a path relative to the content folder
-    /// (`ui/shop.layout.json`), or, led by `/`, one of the game's own content files by its path
-    /// from the game's root (`/src/ui/shop.screen.json`, doc 30).
+    /// The content file, as in the link's `source`: `/` and its path from the game's root
+    /// (`/src/ui/shop.screen.json`).
     pub file: String,
     /// RFC 6902 ops.
     pub ops: Vec<serde_json::Value>,
@@ -512,8 +508,7 @@ pub struct ContentPatchParams {
 #[ts(export)]
 pub struct ContentFileParams {
     pub project: String,
-    /// Path relative to the content folder, or `/` and the path from the game's root for one of
-    /// the game's own content files (doc 30).
+    /// `/` and its path from the game's root (`/src/ui/shop.screen.json`).
     pub file: String,
 }
 

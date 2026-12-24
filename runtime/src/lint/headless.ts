@@ -24,10 +24,11 @@ export interface HeadlessDevice {
 export interface HeadlessInput {
   design: Design;
   tokens: JsonObject;
-  components: Record<string, JsonObject>;
-  /** Layout files by id. */
+  /** Actor files by id. */
+  actors: Record<string, JsonObject>;
+  /** Screen files by id, without their states. */
   layouts: Record<string, JsonObject>;
-  /** Raw states files by layout id (`@repeat` not yet expanded). */
+  /** Each screen's sample states (`@repeat` not yet expanded). */
   states: Record<string, JsonObject>;
   devices: HeadlessDevice[];
 }
@@ -64,7 +65,7 @@ export function lintHeadless(input: HeadlessInput): HeadlessIssue[] {
           root,
           state: obj(data) ?? {},
           tokens: input.tokens,
-          components: input.components,
+          actors: input.actors,
           screen,
           safe,
           scale,

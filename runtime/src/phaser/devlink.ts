@@ -1,13 +1,11 @@
 /**
- * The live link for Phaser games (dev only; loaded with `import()` so production builds never
- * contain it). Reports the hierarchy, node rects, perf and console to Daichi, and obeys its
- * play/pause/step, state swaps, live patches, reloads and moment previews.
+ * The live link for Phaser games (dev only). Reports the hierarchy, node rects, perf and console to
+ * Daichi, and obeys its play/pause/step, state swaps, live patches, reloads and moment previews.
  */
 import Phaser from "phaser";
 import { forwardCapture } from "../core/capture";
 import { fileOf } from "../core/content";
 import { PLAY_EVENT, type PlayAsk } from "../core/dev";
-import type { ContentId } from "../core/ids";
 import type { JsonObject } from "../core/json";
 import type { Rect } from "../core/layout";
 import type { LintIssue, TreeNode } from "../core/link";
@@ -18,7 +16,6 @@ import { onPart } from "../core/parts";
 import { applyProps, readProps } from "../core/props";
 import { retentionMoments } from "../core/recorder";
 import { shrinkShot } from "../core/shot";
-import { behaviorInfo, setBehaviorValues } from "./behavior";
 import type { At } from "./feel";
 import { installHappened } from "./happened";
 import type { CodeTarget } from "./pick";
@@ -120,7 +117,7 @@ export function connect(g: DaichiGame): DevLink | undefined {
   let shown: string | undefined;
   const sendStatus = () => {
     const active = game.scene.getScenes(true);
-    const scenes = [...g.scenes].flatMap((s) => s.scene.loaded().map((h) => h.id));
+    const scenes = [...g.scenes].flatMap((s) => s.loaded().map((h) => h.id));
     const layouts = [...g.scenes].flatMap((s) => s.ui.openLayouts().map((h) => h.id));
     link.send({
       type: "status",
@@ -164,7 +161,6 @@ export function connect(g: DaichiGame): DevLink | undefined {
       .getScenes(false)
       .filter((s) => s.sys.settings.status === status)
       .map((s) => s.sys.settings.key);
-  game.scene.getScenes(false).filter((s) => s.sys.settings.status >= Phaser.Scenes.RUNNING);
 
   // What each batch of content changes did to the running game (doc 25 Part E).
   g.onApplied = (a) => link.send({ type: "applied", ...a });
@@ -232,11 +228,9 @@ export function connect(g: DaichiGame): DevLink | undefined {
     // The game plays it itself, with its own sound; on a stage there is only this.
     const detail: PlayAsk = { id: m.id, at, scene };
     const ask = new CustomEvent(PLAY_EVENT, { detail, cancelable: true });
-    if (window.dispatchEvent(ask))
-      scene.daichi?.moment(m.id as ContentId<"moment">, at ? { at } : {});
+    if (window.dispatchEvent(ask)) g.sceneOf(scene)?.feel(m.id, at);
   });
   link.on("restart-scene", () => {
-    if (g.runtime.probes.restartScene()) return;
     // Every running game scene starts over; the page, its assets and the link stay.
     for (const s of game.scene.getScenes(true)) s.scene.restart();
   });
@@ -250,7 +244,7 @@ export function connect(g: DaichiGame): DevLink | undefined {
   });
   link.on("pick", (m) => {
     // Prefer the loaded scene's own nodes (the instance, not the actor's parts).
-    const sceneId = [...g.scenes].flatMap((s) => s.scene.loaded().map((h) => h.id))[0];
+    const sceneId = [...g.scenes].flatMap((s) => s.loaded().map((h) => h.id))[0];
     const k = cssPerPx();
     const hit = pick(
       targets(g),
@@ -263,11 +257,6 @@ export function connect(g: DaichiGame): DevLink | undefined {
   });
   link.on("select", (m) => sendProps(m.id));
   link.on("code-set", (m) => {
-    if (m.behavior) {
-      setBehaviorValues(m.site, m.behavior, m.values);
-      if (propsFor) sendProps(propsFor);
-      return;
-    }
     for (const t of codeMade(g)) {
       if (t.site === m.site && (!m.id || t.id === m.id))
         applyProps(t.object.type, asObj(t.object), m.values);
@@ -407,7 +396,6 @@ function codeProps(t: CodeMade): import("../core/link").CodeProps {
     n: t.n,
     count: t.count,
     values: readProps(t.object.type, asObj(t.object)),
-    behaviors: behaviorInfo(t.object),
   };
 }
 
@@ -420,7 +408,7 @@ function tree(g: DaichiGame): TreeNode[] {
   for (const s of shownScenes(g)) {
     for (const h of s.ui.openLayouts()) {
       for (const n of h.laidOut()) {
-        const file = uiFile(g.runtime.content, h.id, n.component);
+        const file = uiFile(g.runtime.content, h.id, n.actor);
         nodes.push({
           id: `ui:${h.id}/${n.trail}`,
           name: n.name,

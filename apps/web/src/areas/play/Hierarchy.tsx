@@ -74,8 +74,7 @@ interface Mods {
 }
 
 /**
- * The node tree a running game reports. Nodes from content files (the game's own, or `.daichi/content/`
- * in a runtime game) are editable; nodes made by
+ * The node tree a running game reports. Nodes from content files are editable; nodes made by
  * code are a separate dimmed group, grouped by the line that made them (doc 25), with their
  * file:line:col and "Ask to change".
  *

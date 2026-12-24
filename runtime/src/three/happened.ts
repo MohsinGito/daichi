@@ -1,5 +1,5 @@
 /**
- * What happened in a plain Three.js game (doc 29, dev only): sounds played and the game's own
+ * What happened in a Three.js game (doc 29, dev only): sounds played and the game's own
  * feel files played, noted without anything in the game's code. Three has no scenes or camera
  * effects of its own, so those are what a take can compare. A take keeps the list; its replay
  * compares.
@@ -44,9 +44,9 @@ export function installHappened(): void {
         happened.note(`sound:${soundName(el.currentSrc || el.src)}`);
     });
   }
-  // The game's own loader announces each feel file it plays.
+  // The game's own loader announces each feel file it plays (when is noted as a moment).
   window.addEventListener(BUILT_EVENT, (e) => {
     const { kind, id } = (e as CustomEvent<Built>).detail;
-    if (kind === "feel") happened.note(`effect:${id}`);
+    if (kind === "feel") happened.list.push(`effect:${id}`);
   });
 }

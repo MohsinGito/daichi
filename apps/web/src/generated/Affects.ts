@@ -6,10 +6,10 @@ import type { Issue } from "./Issue";
  */
 export type Affects = { token: string, 
 /**
- * Layouts (and components) that use the token, directly or through a style.
+ * Screens and actors that use the token: directly, through a style or by placing an actor.
  */
 items: Array<string>, 
 /**
- * Lint errors in those layouts right now.
+ * Lint errors in those screens right now.
  */
 failing: Array<Issue>, };

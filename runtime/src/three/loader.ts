@@ -7,13 +7,12 @@
  */
 import type { Camera, Object3D, Scene } from "three";
 import { playBeats } from "../core/beats";
-import type { Config, ConfigId } from "../core/config";
+import { Config } from "../core/config";
 import { affects, contentFromFiles, fileOf } from "../core/content";
 import { built, keepCurrent, onPlay } from "../core/dev";
 import { didYouMean } from "../core/ids";
 import type { Json, JsonObject } from "../core/json";
 import { ContentStore } from "../core/store";
-import { tuningFor } from "../core/tuning";
 import type { DomLayout } from "../dom/ui";
 import { coverOf, DomUi, layerIn } from "../dom/ui";
 import { Assets } from "./assets";
@@ -58,7 +57,7 @@ export class ContentLoader {
   /** `files`: the content files by path from the game's root (an eager `import.meta.glob`). */
   constructor(files: Record<string, unknown>) {
     this.store = new ContentStore(contentFromFiles(files as Record<string, Json>));
-    this.tuning = tuningFor(this.store);
+    this.tuning = new Config(this.store);
     const assets = new Assets(
       () => this.store.content,
       (m, d) => this.store.warn(m, d),
@@ -107,7 +106,7 @@ export class ContentLoader {
    * always sees the current number.
    */
   config<T extends JsonObject = JsonObject>(id: string): T {
-    return this.tuning.use(id as ConfigId) as unknown as T;
+    return this.tuning.use(id) as unknown as T;
   }
 
   /** Calls `fn` after a tuning file changes: re-read values copied at boot (a pool size). */
@@ -117,7 +116,7 @@ export class ContentLoader {
 
   /** Uses a preset of `<config>.tuning.json` from now on (a difficulty); `null` goes back. */
   preset(config: string, name: string | null): boolean {
-    return this.tuning.preset(config as ConfigId, name);
+    return this.tuning.preset(config, name);
   }
 
   /** The presets in use, by tuning file. */
@@ -152,8 +151,8 @@ export class ContentLoader {
    */
   feel(id: string, target?: At, values: Record<string, unknown> = {}): void {
     const feel = this.need("feel", id);
-    this.feelPlayer().play(feel, { ...values, ...(target ? { at: target } : {}) });
     this.built("feel", id, target);
+    this.feelPlayer().play(feel, { ...values, ...(target ? { at: target } : {}) });
   }
 
   /**

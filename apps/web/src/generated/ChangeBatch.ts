@@ -5,7 +5,7 @@
  */
 export type ChangeBatch = { 
 /**
- * Content files, relative to the content folder.
+ * Content files, by name (`/src/ui/shop.screen.json`).
  */
 content: Array<string>, 
 /**

@@ -1,6 +1,5 @@
-/** Small helpers for the Three adapter: token colours, eases, asset URLs, disposal. */
+/** Small helpers for Three.js: token colours, eases, disposal. */
 import type { Camera, Material, Object3D } from "three";
-import { type Content, publicUrl } from "../core/content";
 import type { Json, JsonObject } from "../core/json";
 import { obj, str } from "../core/json";
 
@@ -67,14 +66,6 @@ export const EASES: Record<string, Ease> = {
 
 export function ease(name: string | undefined, fallback = "quadOut"): Ease {
   return (name && EASES[name]) || EASES[fallback] || ((k) => k);
-}
-
-/** URL for a model path from content (`chest.glb` → `/models/chest.glb`), honouring aliases. */
-export function modelUrl(content: Content, path: string): string {
-  const alias = content.aliases[path];
-  if (alias) return publicUrl(content, alias);
-  if (/^(https?:|data:|blob:|\/)/.test(path)) return path;
-  return content.assets.models + path;
 }
 
 /** Frees geometries and materials under `root` (textures are shared and cached, so they stay). */

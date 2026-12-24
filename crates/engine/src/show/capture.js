@@ -73,7 +73,7 @@ async function checkState(cdp, session, expect) {
 
 // Shoots as soon as the stage is built (`__daichiStage`, set by the runtime), no file has loaded
 // for a moment and two frames have drawn; `waitMs` is only the upper bound. A page that never sets
-// the flag (an older runtime, a mockup) shoots after `fallbackMs`.
+// the flag (a mockup) shoots after `fallbackMs`.
 async function settle(cdp, session, net, page) {
   const start = Date.now();
   const cap = page.waitMs ?? 1500;
@@ -116,11 +116,6 @@ async function film(cdp, session, net, frames) {
   let now = await evaluate(cdp, session, "globalThis.__daichiClock.now()");
   let origin = now;
   if (frames.after) {
-    if (!(await evaluate(cdp, session, "typeof globalThis.__daichiCheck?.played === 'function'"))) {
-      throw new Error(
-        "this game's copy of Daichi's runtime is too old to report moments; restart the game from Daichi (that updates it)",
-      );
-    }
     const limit = now + (frames.afterMs ?? 20_000);
     const find = `(${PLAYED}).find((p) => p.kind === "moment" && p.id === ${JSON.stringify(frames.after)})?.t ?? null`;
     for (;;) {
@@ -242,7 +237,7 @@ async function runPage(cdp, clock, page) {
     } else if (page.settle) await settle(cdp, s, net, page);
     else await sleep(page.waitMs ?? 1500);
     if (page.shot) await shoot(cdp, s, page.shot);
-    // What the game's Daichi runtime reported (dev builds): missing data, dead binds…
+    // What Daichi's link noted: missing data, dead binds…
     const issues = await evaluate(cdp, s, "JSON.stringify(globalThis.__daichiIssues?.() ?? [])")
       .then((v) => JSON.parse(v ?? "[]"))
       .catch(() => []);

@@ -2,34 +2,30 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/feel.json",
   "title": "Daichi feel sequence",
-  "description": "*.feel.json: the feedback for one moment, as a timeline of layers. Code plays it with moment(id).",
+  "description": "*.feel.json: the feedback for one moment, as a timeline of layers. Code plays it with the content loader: `content.feel(this, id, target)` in Phaser, `content.feel(id, target)` in Three.js.",
   "type": "object",
-  "required": ["id", "layers"],
+  "required": ["layers"],
   "properties": {
     "$schema": { "type": "string" },
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$",
-      "description": "Equals the file name without .feel.json."
+      "description": "Equals the file name without .feel.json. May be left out."
     },
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
-    },
-    "moment": {
-      "type": "string",
-      "description": "The moment id code plays. Usually equal to `id`."
+      "description": "Content format version (doc 25 C4). Missing means 1."
     },
     "target": {
       "type": "string",
-      "description": "Where it plays: `at` (ctx.at), a bound node name, `camera`, or `screen`."
+      "description": "Where it plays: `at` (what code plays it on), a bound node name, `camera`, or `screen`."
     },
     "duration": { "type": "number", "minimum": 0, "description": "Total length in ms." },
     "description": { "type": "string" },
     "see": {
       "type": "string",
-      "description": "A game's own *.feel.json only: the id of the Scenario that plays this in the running game."
+      "description": "The id of the Scenario that plays this in the running game."
     },
     "layers": {
       "type": "array",

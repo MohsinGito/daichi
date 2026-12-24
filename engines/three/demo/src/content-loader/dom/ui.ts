@@ -8,7 +8,7 @@
  * The root element should cover the game canvas (`position: absolute; inset: 0`). Visible images
  * and shapes catch taps; empty space lets them through to the canvas.
  */
-import { affects, imageUrl } from "../core/content";
+import { affects, assetUrl } from "../core/content";
 import type { Json, JsonObject } from "../core/json";
 import { num, obj, quad, str } from "../core/json";
 import type { LaidNode } from "../core/layout";
@@ -117,7 +117,7 @@ export class DomLayout {
           root,
           state: this.state,
           tokens: runtime.content.tokens,
-          components: runtime.content.components,
+          actors: runtime.content.actors,
           screen: { w: box.width / s, h: box.height / s },
           safe,
           scale: s,
@@ -227,13 +227,13 @@ export class DomLayout {
         const k = num(slice.scale) ?? 1;
         st.borderStyle = "solid";
         st.borderWidth = `${t * k}px ${r * k}px ${b * k}px ${l * k}px`;
-        st.borderImage = `url("${imageUrl(content, image)}") ${t} ${r} ${b} ${l} fill / ${t * k}px ${r * k}px ${b * k}px ${l * k}px ${slice.fill === "tile" ? "round" : "stretch"}`;
+        st.borderImage = `url("${assetUrl(content, image)}") ${t} ${r} ${b} ${l} fill / ${t * k}px ${r * k}px ${b * k}px ${l * k}px ${slice.fill === "tile" ? "round" : "stretch"}`;
         break;
       }
       case "sprite": {
         const image = resolveBinding(node.image, this.state, n.props);
         if (typeof image === "string" && el instanceof HTMLImageElement) {
-          const url = imageUrl(content, image);
+          const url = assetUrl(content, image);
           if (el.getAttribute("src") !== url) el.src = url;
           el.draggable = false;
           st.objectFit =

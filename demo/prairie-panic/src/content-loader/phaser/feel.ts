@@ -6,6 +6,7 @@
  * (`lid`), `camera` or `screen`. `particles` and `sprite` can draw the game's effect art.
  */
 import Phaser from "phaser";
+import { builtLayer } from "../core/dev";
 import { artImages, spriteAt, spriteSpec } from "../core/feelArt";
 import { isNeutral, readKnobs, scaleLayer } from "../core/feelProfile";
 import { missingTarget, SPECIAL_TARGETS } from "../core/feelTargets";
@@ -13,7 +14,6 @@ import type { JsonObject } from "../core/json";
 import { num, obj, pair, str } from "../core/json";
 import { resolveBinding } from "../core/layout";
 import type { ContentStore } from "../core/store";
-import { noteLayer } from "../core/take";
 import type { Assets, TextureRef } from "./assets";
 import { color } from "./assets";
 import { DOT_TEXTURE, ensureDot, particleConfig, textStyle } from "./visuals";
@@ -192,7 +192,7 @@ export class FeelPlayer {
     const tokens = this.runtime.content.tokens;
     const duration = num(layer.duration) ?? 200;
     const cam = scene.cameras.main;
-    noteLayer(this.runtime.dev, feel, layer);
+    builtLayer(feel, layer);
     switch (str(layer.type)) {
       case "shake": {
         const px = num(layer.amount) ?? 6;

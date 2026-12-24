@@ -1,5 +1,5 @@
 /**
- * The dev link for a plain Three.js game, added to the page by `daichiLink()`
+ * The dev link for a Three.js game, added to the page by `daichiLink()`
  * and never part of the game's code or build. It finds what the game draws (its renderer, scene
  * and camera) from the first frame it renders, so the hierarchy, picking, hand edits and the
  * live link work with nothing added to the game; it notes what happened (sounds, the game's feel
@@ -147,9 +147,12 @@ if (alone) {
         },
       };
       // Daichi can't see a Three game's own animations, so `settled` only waits a few frames.
-      const kit = () => makeKit({ canvas: () => renderer.domElement });
+      const kit = () =>
+        makeKit({
+          canvas: () => renderer.domElement,
+          watch: (...w) => probes.watch(...w),
+        });
       installCheck(
-        probes,
         registerScenarios(probes, scenarioFiles, game, kit),
         (done) => done(),
         undefined,

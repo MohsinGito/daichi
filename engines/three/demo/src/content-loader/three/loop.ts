@@ -1,12 +1,12 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * The adapter's clock. Three has no scene clock, so the runtime keeps one: feel tweens, hitstop
- * and slowmo, particles and trails run on it, and Daichi's play/pause/step/timescale drive it.
+ * The clock. Three has no scene clock, so this keeps one: feel tweens, hitstop and slowmo,
+ * particles and trails run on it, and Daichi's play/pause/step/timescale drive it.
  *
- * It ticks itself on `requestAnimationFrame` until the game calls `m.update(dt)`; from then on the
- * game's frame drives it. `update` returns the game-time delta (0 while paused or in hitstop,
- * smaller in slowmo), so a game that steps its own simulation with it gets the same feel.
+ * It ticks itself on `requestAnimationFrame` until the game calls the loader's `update(dt)`; from
+ * then on the game's frame drives it. `update` returns the game-time delta (0 while paused or in
+ * hitstop, smaller in slowmo), so a game that steps its own simulation with it gets the same feel.
  */
 import type { Ease } from "./util";
 

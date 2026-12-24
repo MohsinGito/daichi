@@ -1,5 +1,6 @@
-//! Game code: runtime calls (`ui.open('shop')`), exported symbols, imports and the file's role,
-//! read with tree-sitter so strings in comments and look-alike text never count.
+//! Game code: calls on the content loader (`content.screen(this, "shop")`), exported symbols,
+//! imports and the file's role, read with tree-sitter so strings in comments and look-alike text
+//! never count.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -633,7 +634,7 @@ fn id_pattern(node: Node<'_>, src: &[u8]) -> String {
     out
 }
 
-/// `this.daichi.ui.open` → `["this", "daichi", "ui", "open"]`, innermost last.
+/// `this.sound.play` → `["this", "sound", "play"]`, innermost last.
 fn callee_chain<'a>(node: Node<'_>, src: &'a [u8]) -> Vec<&'a str> {
     let mut chain = Vec::new();
     let mut current = Some(node);
@@ -659,7 +660,8 @@ fn callee_chain<'a>(node: Node<'_>, src: &'a [u8]) -> Vec<&'a str> {
 }
 
 /// Which call on the game's content loader a callee chain is (`content.screen(scene, "shop")`,
-/// `content.actor`, `content.feel`, `content.config`), as the reference kind it produces.
+/// `content.actor`, `content.feel`, `content.config`, `content.preset`), as the reference kind it
+/// produces.
 fn loader_kind(chain: &[&str]) -> Option<&'static str> {
     let [.., parent, last] = chain else {
         return None;
@@ -672,27 +674,23 @@ fn loader_kind(chain: &[&str]) -> Option<&'static str> {
         "actor" => "actor",
         "scene" => "scene",
         "feel" => "moment",
-        "config" => "config",
+        "config" | "preset" => "config",
         _ => return None,
     })
 }
 
-/// Which runtime call a callee chain is, as the reference kind it produces.
-fn runtime_kind(chain: &[&str]) -> Option<&'static str> {
-    let (last, parent) = match chain {
-        [.., parent, last] => (*last, Some(*parent)),
-        [last] => (*last, None),
-        [] => return None,
+/// Which call on a part of the content loader a callee chain is (`economy.reward("level.complete")`,
+/// `catalog.product`, `retention.step`), as the reference kind it produces.
+fn part_kind(chain: &[&str]) -> Option<&'static str> {
+    let [.., parent, last] = chain else {
+        return None;
     };
-    Some(match (parent, last) {
-        (Some("ui"), "open" | "close" | "show" | "get") => "ui",
-        (Some("scene"), "load") => "scene",
-        (Some("catalog"), "product") => "product",
-        (Some("catalog"), "placement") => "placement",
-        (Some(p), "use" | "get" | "onChange" | "preset") if p.ends_with("config") => "config",
-        (Some(p), "step") if p.ends_with("retention") => "step",
-        (Some(p), "level") if p.ends_with("retention") => "level",
-        (Some(p), _) if p.ends_with("economy") => match last {
+    Some(match (*parent, *last) {
+        ("catalog", "product") => "product",
+        ("catalog", "placement") => "placement",
+        (p, "step") if p.ends_with("retention") => "step",
+        (p, "level") if p.ends_with("retention") => "level",
+        (p, _) if p.ends_with("economy") => match *last {
             "currency" => "currency",
             "reward" => "source",
             "cost" | "afford" => "sink",
@@ -701,9 +699,6 @@ fn runtime_kind(chain: &[&str]) -> Option<&'static str> {
             "tune" => "tune",
             _ => return None,
         },
-        (_, "moment") => "moment",
-        (_, "sound" | "music") => "sound",
-        (_, "actor") => "actor",
         _ => return None,
     })
 }
@@ -836,17 +831,13 @@ fn record_call(
         return;
     }
     let chain = callee_chain(function, src);
-    if chain.last() == Some(&"scenario") && chain.len() >= 2 {
-        record_scenario(node, src, facts);
-        return;
-    }
     if record_phaser(node, &chain, src, lines, facts) {
         return;
     }
     // The game's content loader takes the id first (Three.js) or after the scene (Phaser).
     let (kind, loader) = match loader_kind(&chain) {
         Some(kind) => (kind, true),
-        None => match runtime_kind(&chain) {
+        None => match part_kind(&chain) {
             Some(kind) => (kind, false),
             None => return,
         },
@@ -1012,41 +1003,6 @@ fn record_scene_key(
     });
 }
 
-/// `daichi.scenario('jump-pit', { name: "Jump over the pit" }, fn)`: a situation the game can jump to,
-/// defined in code (doc 18). Its `name` becomes the item's title.
-fn record_scenario(node: Node<'_>, src: &[u8], facts: &mut FileFacts) {
-    let Some(args) = node.child_by_field_name("arguments") else {
-        return;
-    };
-    let Some(id) = args.named_child(0).and_then(|a| string_value(a, src)) else {
-        return;
-    };
-    if id.is_empty() {
-        return;
-    }
-    let title = args
-        .named_child(1)
-        .filter(|o| o.kind() == "object")
-        .and_then(|o| {
-            let mut cursor = o.walk();
-            o.named_children(&mut cursor)
-                .filter(|p| p.kind() == "pair")
-                .find(|p| {
-                    p.child_by_field_name("key")
-                        .is_some_and(|k| text_of(k, src).trim_matches(['"', '\'']) == "name")
-                })
-                .and_then(|p| p.child_by_field_name("value"))
-                .and_then(|v| string_value(v, src))
-        });
-    facts.items.push(crate::facts::ItemFact {
-        kind: "scenario",
-        id,
-        line: Some(line_of(node)),
-        category: None,
-        title,
-    });
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1057,17 +1013,16 @@ import { economy } from "../systems/economy";
 
 export class ShopScene extends Phaser.Scene {
   open() {
-    this.daichi.ui.open('shop', { title: "Shop" });
-    this.daichi.moment(`chest.open`, { at: this.chest });
-    this.daichi.sound("ui.tap");
-    m.scene.load('frost-1');
-    const p = this.daichi.catalog.product('gems_100');
-    const eco = this.daichi.economy;
-    this.daichi.economy.reward('level.complete', { level }); economy.cost("sword.upgrade");
-    this.daichi.economy.curve('player-xp').at(3); eco.tune('enemy.hp', 100); d3.curve('linear');
-    // this.daichi.moment('commented.out')
-    console.log("moment('not-a-call')");
-    this.daichi.moment(`dynamic.${x}`);
+    content.screen(this, 'shop', { title: "Shop" });
+    content.feel(this, `chest.open`, this.chest);
+    this.sound.play("ui.tap");
+    content.scene(this, 'frost-1');
+    const p = catalog.product('gems_100');
+    economy.reward('level.complete', { level }); economy.cost("sword.upgrade");
+    economy.curve('player-xp').at(3); eco.tune('enemy.hp', 100); d3.curve('linear');
+    // content.feel(this, 'commented.out')
+    console.log("feel('not-a-call')");
+    content.feel(this, `dynamic.${x}`); retention.step('first-kill');
     other.open('nope'); this.scene.start('Game');
   }
 }
@@ -1078,7 +1033,7 @@ export { economy as eco };
 "#;
 
     #[test]
-    fn finds_runtime_calls_exports_imports_and_role() {
+    fn finds_loader_calls_exports_imports_and_role() {
         let facts = analyze(Lang::TypeScript, SRC);
         assert_eq!(
             facts.role.as_deref(),
@@ -1098,24 +1053,28 @@ export { economy as eco };
                 "sound:ui.tap@9",
                 "scene:frost-1@10",
                 "product:gems_100@11",
-                "source:level.complete@13",
-                "sink:sword.upgrade@13",
-                "curve:player-xp@14",
-                "moment:dynamic.*@17",
-                "scene:Game@18"
+                "source:level.complete@12",
+                "sink:sword.upgrade@12",
+                "curve:player-xp@13",
+                "moment:dynamic.*@16",
+                "step:first-kill@16",
+                "scene:Game@17"
             ]
         );
         let pattern = |code: &str| {
             let facts = analyze(Lang::TypeScript, code);
             facts.refs.first().map(|r| r.id.clone()).unwrap_or_default()
         };
-        assert_eq!(pattern("m.moment('hit.' + kind + '.big');"), "hit.*.big");
-        assert_eq!(pattern("m.sound(`${bus}.${name}`);"), "*.*");
-        assert_eq!(pattern("m.ui.open(screen);"), "*");
-        assert_eq!(pattern("m.moment(`a.${f({ x: 1 })}`);"), "a.*");
+        assert_eq!(
+            pattern("content.feel(s, 'hit.' + kind + '.big');"),
+            "hit.*.big"
+        );
+        assert_eq!(pattern("economy.tune(`${bus}.${name}`);"), "*.*");
+        assert_eq!(pattern("content.screen(s, screen);"), "*");
+        assert_eq!(pattern("content.feel(s, `a.${f({ x: 1 })}`);"), "a.*");
         assert_eq!(
             facts.refs[0].snippet.as_deref(),
-            Some("this.daichi.ui.open('shop', { title: \"Shop\" });")
+            Some("content.screen(this, 'shop', { title: \"Shop\" });")
         );
         let symbols: Vec<_> = facts
             .symbols

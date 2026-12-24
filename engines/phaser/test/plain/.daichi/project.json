@@ -1,7 +1,6 @@
 {
   "name": "Plain Yard",
   "engine": "phaser",
-  "content": ".daichi/content",
   "run": {
     "client": {
       "cmd": "npm run dev",

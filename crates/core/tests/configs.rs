@@ -20,10 +20,9 @@ async fn configs_topic_presets_and_knobs_for() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let root = dir.path().join("game");
-    std::fs::create_dir_all(root.join(".daichi/content/config")).unwrap();
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(
-        root.join(".daichi/content/config/player.json"),
+        root.join("src/player.tuning.json"),
         r#"{ "id": "player", "name": "Player",
              "values": { "jump": { "height": 420 }, "maxHp": 5 },
              "knobs": { "jump.height": { "says": "How high.", "min": 200, "max": 800, "key": true } },
@@ -32,7 +31,7 @@ async fn configs_topic_presets_and_knobs_for() {
     .unwrap();
     std::fs::write(
         root.join("src/hero.ts"),
-        "const h = this.daichi.config.get('player.jump.height', 400);\n",
+        "const h = content.config(\"player\").jump.height;\n",
     )
     .unwrap();
     let config =
@@ -67,7 +66,7 @@ async fn configs_topic_presets_and_knobs_for() {
     let doc = call(
         &daemon,
         "content.get",
-        json!({ "project": project, "file": "config/player.json" }),
+        json!({ "project": project, "file": "/src/player.tuning.json" }),
     )
     .await
     .unwrap();
@@ -80,14 +79,13 @@ async fn configs_topic_presets_and_knobs_for() {
     )
     .await
     .unwrap();
-    assert_eq!(reads["reads"], json!(["player.jump.height"]));
+    assert_eq!(reads["reads"], json!(["player"]));
     daemon.shutdown();
 }
 
-/// A game that keeps its numbers in its own source: the topic names that very file, so a slider's
-/// change reaches it.
+/// The topic names the very file a slider changes, and shows the change before it is saved.
 #[tokio::test]
-async fn a_games_own_tuning_file_keeps_its_name() {
+async fn a_sliders_change_shows_at_once() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let root = dir.path().join("game");

@@ -360,19 +360,16 @@ async fn run_jobs(handle: Arc<ProjectHandle>, id: String) {
 }
 
 /// Topic parts for the characters whose folder these project-relative paths touch.
-pub(crate) fn anim_parts(rels: &[String], content: &str) -> Vec<String> {
-    let shipped = format!("{content}/characters/");
+pub(crate) fn anim_parts(rels: &[String]) -> Vec<String> {
     let mut ids: Vec<String> = rels
         .iter()
         .filter(|rel| !rig_work(rel))
         .filter_map(|rel| {
             if let Some(rest) = rel.strip_prefix(".daichi/characters/") {
                 rest.split_once('/').map(|(id, _)| id.to_owned())
-            } else if let Some(f) = rel.strip_prefix(&shipped) {
-                f.strip_suffix(".character.json").map(str::to_owned)
             } else {
-                // A game's own copy of a rig (doc 29), wherever the game keeps it.
-                daichi_project::classify_owned(rel)
+                // The game's copy of a rig, wherever it keeps it.
+                daichi_project::content::classify(rel)
                     .filter(|f| f.kind == daichi_project::ContentKind::Rig)
                     .and_then(|f| f.id)
             }
@@ -666,10 +663,10 @@ mod tests {
     #[test]
     fn rig_work_files_do_not_refresh_the_character() {
         let rels = vec![".daichi/characters/seal/rig/film/idle/f0001.png".to_owned()];
-        assert_eq!(anim_parts(&rels, "src/content"), Vec::<String>::new());
+        assert_eq!(anim_parts(&rels), Vec::<String>::new());
         assert_eq!(authored_ids(&rels), Vec::<String>::new());
         let rels = vec![".daichi/characters/seal/parts/body.png".to_owned()];
-        assert_eq!(anim_parts(&rels, "src/content"), ["anim/seal"]);
+        assert_eq!(anim_parts(&rels), ["anim/seal"]);
     }
 
     #[test]

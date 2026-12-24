@@ -638,11 +638,11 @@ pub fn reaching(index: &Index, touches: &[String]) -> Result<Vec<(String, String
     Ok(out)
 }
 
-/// Scenarios that show one of the game's own content files (`/src/ui/shop.screen.json`, doc 30):
-/// the one the file names in `see` first, then those whose code reaches a file that loads it,
-/// directly or through a screen or actor that uses it.
+/// Scenarios that show a content file (`/src/ui/shop.screen.json`, doc 30): the one the file names
+/// in `see` first, then those whose code reaches a file that loads it, directly or through a
+/// screen or actor that uses it.
 pub fn showing(project: &Project, index: &Index, file: &str) -> Result<Vec<String>> {
-    let rel = file.trim_start_matches('/');
+    let rel = daichi_project::content::rel_of(file);
     let mut out = Vec::new();
     let known: BTreeSet<String> = files(index)?.into_iter().map(|(id, ..)| id).collect();
     let see = fsutil::read_json::<Value>(&project.root().join(rel))
@@ -651,7 +651,7 @@ pub fn showing(project: &Project, index: &Index, file: &str) -> Result<Vec<Strin
     if let Some(see) = see.filter(|s| known.contains(s)) {
         out.push(see);
     }
-    let Some(key) = daichi_project::classify_owned(rel).and_then(|f| {
+    let Some(key) = daichi_project::content::classify(rel).and_then(|f| {
         let kind = match f.kind {
             daichi_project::ContentKind::Layout => "ui",
             daichi_project::ContentKind::Actor => "actor",
@@ -734,9 +734,7 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
         return Ok(Vec::new());
     }
     // The running dev server serves the link from this copy: keep it this Daichi's.
-    if !crate::runtime_pkg::state(project).wired {
-        crate::runtime_pkg::ensure_link(project)?;
-    }
+    crate::kit_copy::ensure_link(project)?;
     let device = capture::default_device(project);
     let base = capture::game_base(project)?;
     let dir = checked_dir(project);

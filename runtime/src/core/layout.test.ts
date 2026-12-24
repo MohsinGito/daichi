@@ -43,7 +43,7 @@ describe("placeRect", () => {
 });
 
 describe("computeLayout", () => {
-  it("binds state, expands components and repeats stacks", () => {
+  it("binds state, builds placed actors and repeats stacks", () => {
     const nodes = computeLayout({
       root: {
         name: "Shop",
@@ -63,11 +63,11 @@ describe("computeLayout", () => {
             dir: "column",
             gap: 1,
             rect: { anchor: "stretch" },
-            repeat: { each: "@items", actor: "kit/row" },
+            repeat: { each: "@items", actor: "row" },
           },
           {
             name: "Buy",
-            actor: "kit/row",
+            actor: "row",
             props: { label: "@price" },
             rect: { anchor: "bottom", size: [280, 96] },
           },
@@ -75,7 +75,7 @@ describe("computeLayout", () => {
       },
       state: { title: "Shop", price: "$4.99", items: [{ label: "a" }, { label: "b" }] },
       tokens: { text: { title: { size: 44, min: 32 } }, space: [0, 4, 8] },
-      components: {
+      actors: {
         row: {
           props: { label: { default: "OK" } },
           root: {
@@ -109,7 +109,7 @@ describe("computeLayout", () => {
 const base = {
   state: {},
   tokens: { space: [0, 4, 8] },
-  components: {},
+  actors: {},
   screen: { w: 720, h: 1280 },
 };
 const item = (name: string, size: [number, number]) => ({ name, type: "shape", rect: { size } });
@@ -193,15 +193,15 @@ describe("rects", () => {
     expect(uiScale({ ...design, match: 1 }, 360, 640)).toBe(0.5);
   });
 
-  it("gives kit instances the component's size and its own anchor", () => {
+  it("gives an instance the actor's size and its own anchor", () => {
     const nodes = computeLayout({
       ...base,
-      components: {
+      actors: {
         btn: { root: { name: "B", type: "slice", rect: { anchor: "center", size: [280, 96] } } },
       },
       root: {
         name: "R",
-        children: [{ name: "Buy", actor: "kit/btn", rect: { anchor: "bottom", offset: [0, -48] } }],
+        children: [{ name: "Buy", actor: "btn", rect: { anchor: "bottom", offset: [0, -48] } }],
       },
     });
     expect(nodes.find((n) => n.name === "Buy")?.rect).toEqual({ x: 220, y: 1136, w: 280, h: 96 });
@@ -263,12 +263,12 @@ describe("pointers", () => {
   it("points each node at its place in its file", () => {
     const nodes = computeLayout({
       ...base,
-      components: { btn: { root: { name: "B", children: [{ name: "L", type: "text" }] } } },
+      actors: { btn: { root: { name: "B", children: [{ name: "L", type: "text" }] } } },
       root: {
         name: "R",
         children: [
-          { name: "Buy", actor: "kit/btn" },
-          { name: "S", type: "stack", repeat: { each: "@xs", actor: "kit/btn" } },
+          { name: "Buy", actor: "btn" },
+          { name: "S", type: "stack", repeat: { each: "@xs", actor: "btn" } },
         ],
       },
       state: { xs: [{}] },
@@ -276,7 +276,7 @@ describe("pointers", () => {
     const at = (trail: string) => nodes.find((n) => n.trail === trail);
     expect(at("R")?.pointer).toBe("/root");
     expect(at("R/Buy")?.pointer).toBe("/root/children/0");
-    expect(at("R/Buy/B/L")).toMatchObject({ pointer: "/root/children/0", component: "btn" });
+    expect(at("R/Buy/B/L")).toMatchObject({ pointer: "/root/children/0", actor: "btn" });
     expect(at("R/S/S[0]")?.pointer).toBeUndefined();
   });
 });

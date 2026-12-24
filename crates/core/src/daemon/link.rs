@@ -89,7 +89,7 @@ pub struct LinkSession {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ChangeBatch {
-    /// Content files, relative to the content folder.
+    /// Content files, by name (`/src/ui/shop.screen.json`).
     pub content: Vec<String>,
     /// Game code files, relative to the root.
     pub code: Vec<String>,

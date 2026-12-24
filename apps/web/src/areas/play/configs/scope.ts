@@ -13,7 +13,7 @@ export interface Scope {
   kind: "actor" | "scene" | "screen" | "object";
   /** The code site that builds a code-made object. */
   code?: string;
-  /** The content id, matched against config file ids (`actor:player` ↔ `config/player.json`). */
+  /** The content id, matched against config file ids (`actor:player` ↔ `player.tuning.json`). */
   id?: string;
 }
 

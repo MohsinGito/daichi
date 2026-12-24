@@ -17,7 +17,7 @@ export interface SiteRecord {
 }
 
 /** Where one object came from: its site and occurrence (`#3` = the third object that call made). */
-export interface ObjectSite {
+interface ObjectSite {
   rec: SiteRecord;
   n: number;
 }
@@ -169,7 +169,7 @@ function resolve(rec: SiteRecord, f: Frame): void {
 // --- recording ---------------------------------------------------------------------------------
 
 /** The stack here, deep enough to get past Phaser's own frames. */
-export function deepStack(): string | undefined {
+function deepStack(): string | undefined {
   // V8's knob (Chrome, Electron); other engines ignore it.
   const v8 = Error as { stackTraceLimit?: number | undefined };
   const limit = v8.stackTraceLimit;
@@ -183,7 +183,7 @@ export function deepStack(): string | undefined {
  * Counts one more object (or behavior) made at the stack's first game frame and returns its
  * site and occurrence. Sites past the cap keep counting without numbering.
  */
-export function recordSite(
+function recordSite(
   stack: string | undefined,
   skip?: (line: string) => boolean,
 ): ObjectSite | undefined {

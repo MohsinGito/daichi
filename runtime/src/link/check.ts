@@ -4,7 +4,6 @@
  * reads `__daichiCheck.result()`: what happened, to compare with the take's. Daichi's `show` reads
  * `played()` and `frame()` too, while it steps the page's clock.
  */
-import type { Probes } from "../core/config";
 import { happened, type Played, played, replay, seedMath, type Take } from "../core/take";
 import { type ScenarioTrace, TRACE_TAIL_MS, trace } from "../core/trace";
 import type { RunScenario } from "./scenarios";
@@ -47,7 +46,6 @@ export const SCENARIO_MS = 3000;
 const SETTLE_MS = 500;
 
 export function installCheck(
-  probes: Probes,
   runScenario: RunScenario,
   /** Calls back once the game is up (its first frame is about to draw). */
   onReady: (done: () => void) => void,
@@ -72,17 +70,11 @@ export function installCheck(
       const off = trace.onTrace((t) => {
         if (t.id === input.scenario) traced = t;
       });
-      // A file Scenario (or one of its chapters) is waited for; one the game registers itself
-      // (doc 18) runs at once.
-      let ran = runScenario(input.scenario);
+      const ran = runScenario(input.scenario);
       if (!ran) {
-        if (!probes.scenarioList().some((s) => s.id === input.scenario)) {
-          off();
-          result = { happened: [], missing: true };
-          return;
-        }
-        probes.jump(input.scenario);
-        ran = Promise.resolve();
+        off();
+        result = { happened: [], missing: true };
+        return;
       }
       void ran
         .catch((err) => console.error(`[daichi] scenario "${input.scenario}" failed`, err))

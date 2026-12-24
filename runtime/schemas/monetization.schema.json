@@ -8,7 +8,7 @@
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1."
     },
     "$schema": { "type": "string" },
     "currency": { "type": "string", "description": "Default display currency, e.g. USD." },

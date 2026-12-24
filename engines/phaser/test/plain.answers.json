@@ -39,7 +39,6 @@
         "name": "The yard"
       }
     ],
-    "live numbers": [],
     "page errors": [],
     "opened without Daichi": {
       "game": true,
@@ -561,8 +560,6 @@
       "  wrote    core/splitTests.ts",
       "  wrote    core/store.ts",
       "  wrote    core/strip.ts",
-      "  wrote    core/take.ts",
-      "  wrote    core/tuning.ts",
       "  wrote    economy.ts",
       "  wrote    index.ts",
       "  wrote    phaser/assets.ts",

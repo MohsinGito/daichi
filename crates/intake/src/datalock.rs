@@ -203,7 +203,7 @@ fn csv_cell(v: &Value) -> String {
 }
 
 fn output_path(project: &Project, file: &str) -> Result<PathBuf, String> {
-    if daichi_project::classify_owned(file).is_none_or(|c| {
+    if daichi_project::content::classify(file).is_none_or(|c| {
         !matches!(
             c.kind,
             daichi_project::ContentKind::Economy | daichi_project::ContentKind::Curve

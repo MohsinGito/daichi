@@ -168,9 +168,8 @@ fn a_worked_out_value_becomes_a_number_or_a_config() {
     let src = "import { content } from \"./content-loader\";\nfunction create(w: number) {\n  this.add.image(w / 2, 2, \"a\");\n}\n";
     let site = sites::scan(Lang::TypeScript, src).remove(0);
     let x = &props()["x"];
-    let kind = sites::Kind::Object;
     let line = |to: &sites::Rewrite| {
-        let out = sites::rewrite(Lang::TypeScript, src, site.line, site.col, x, to, kind).unwrap();
+        let out = sites::rewrite(Lang::TypeScript, src, site.line, site.col, x, to).unwrap();
         assert_eq!(out.was, "w / 2");
         out.text.lines().nth(2).unwrap().trim().to_owned()
     };
@@ -182,7 +181,7 @@ fn a_worked_out_value_becomes_a_number_or_a_config() {
         line(&sites::Rewrite::Config {
             id: "level".into(),
             path: vec!["hero".into(), "x".into()],
-            loader: Some("./content-loader".into()),
+            loader: "./content-loader".into(),
         }),
         r#"this.add.image(content.config("level").hero.x, 2, "a");"#
     );

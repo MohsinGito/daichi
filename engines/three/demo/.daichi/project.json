@@ -1,7 +1,6 @@
 {
   "name": "Glimmer Lagoon",
   "engine": "three",
-  "content": ".daichi/content",
   "run": {
     "client": {
       "cmd": "npm run dev",

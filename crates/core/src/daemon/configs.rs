@@ -8,7 +8,8 @@ use std::sync::Arc;
 use daichi_engine::checks::{CheckKind, Issue};
 use daichi_engine::configs::{self, ConfigFile};
 use daichi_engine::content_files;
-use daichi_project::{ContentKind, Project};
+use daichi_project::Project;
+use daichi_project::content::{self, ContentKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -103,7 +104,7 @@ pub struct ConfigKnobsForParams {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct KnobsFor {
-    /// Config ids and paths the code reads (`player`, `player.jump.height`).
+    /// The configs the code reads, by id (`player`).
     pub reads: Vec<String>,
     /// The code files followed.
     pub code: Vec<String>,
@@ -116,7 +117,11 @@ fn config_file(
     if !daichi_project::content::is_valid_id(id) || id.contains('.') {
         return Err(invalid(format!("{id:?} is not a config id")));
     }
-    Ok(configs::file_of(project, id))
+    Ok(content::name_of(&content_files::place(
+        project,
+        ContentKind::Config,
+        id,
+    )))
 }
 
 /// Economy tuning, the feel profile and bus volumes: headline values of other tabs.
@@ -226,15 +231,11 @@ impl ProjectHandle {
     /// Topic `project/<id>/configs` (blocking).
     pub fn configs_state(&self) -> ConfigsState {
         let project = self.project();
-        let content_dir = project.content_paths();
         // The tab shows values as they are in memory: a slider's change before it's saved.
         let files = configs::load_all(&project)
             .into_iter()
-            .map(|f| match self.edits.current(&content_dir, &f.file) {
-                Ok(json) if f.problem.is_none() => ConfigFile {
-                    file: f.file,
-                    ..configs::parse(&f.id, &json)
-                },
+            .map(|f| match self.edits.current(project.root(), &f.file) {
+                Ok(json) if f.problem.is_none() => configs::parse(&f.id, f.file, &json),
                 _ => f,
             })
             .collect();
@@ -289,11 +290,8 @@ impl Daemon {
         let h = Arc::clone(&handle);
         let (f, id, name) = (file.clone(), params.config.clone(), params.name.clone());
         let ops = blocking(move || {
-            let json = h
-                .edits
-                .current(&h.project().content_paths(), &f)
-                .map_err(invalid)?;
-            let parsed = configs::parse(&id, &json);
+            let json = h.edits.current(&h.root(), &f).map_err(invalid)?;
+            let parsed = configs::parse(&id, f, &json);
             Ok(configs::preset_changes(&parsed, &json, &name)?
                 .into_iter()
                 .map(|(pointer, value)| json!({ "op": "replace", "path": pointer, "value": value }))
@@ -315,7 +313,7 @@ impl Daemon {
     }
 
     /// "Knobs for this": the clicked node's actor or scene, the code that builds it, and the
-    /// config files and paths that code reads.
+    /// configs that code reads.
     pub(crate) async fn config_knobs_for(
         self: &Arc<Self>,
         params: ConfigKnobsForParams,

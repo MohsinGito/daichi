@@ -41,21 +41,21 @@ fn finds_plans_art_and_content_by_id_and_title() {
     );
     write(
         root,
-        "daichi/ui/shop.layout.json",
+        "src/ui/shop.screen.json",
         r#"{ "root": { "name": "Shop" } }"#,
     );
     write(
         root,
-        "daichi/ops/events.json",
+        "src/events.tuning.json",
         r#"{ "name": "Event calendar" }"#,
     );
-    let mut index = Index::open_at(root, "daichi", &root.join(".daichi/local/index.db")).unwrap();
+    let mut index = Index::open_at(root, &root.join(".daichi/local/index.db")).unwrap();
     index.refresh().unwrap();
 
     assert_eq!(refs(&index, "shop")[..2], ["ui:shop", "task:shop-screen"]);
     assert_eq!(refs(&index, "fight"), ["feature:combat", "release:v0-1"]);
     assert_eq!(refs(&index, "gem"), ["art:gem"]);
-    assert_eq!(refs(&index, "calendar"), ["ops:events"]);
+    assert_eq!(refs(&index, "calendar"), ["config:events"]);
     assert_eq!(refs(&index, "build shop"), ["task:shop-screen"]);
     assert_eq!(refs(&index, "ui:sh"), ["ui:shop"]);
     assert_eq!(refs(&index, "zzz"), Vec::<String>::new());
@@ -69,7 +69,7 @@ fn items_say_which_scenario_shows_them_without_reading_every_ref() {
     write(root, "src/ui/shop.screen.json", r#"{ "see": "shop-open" }"#);
     write(root, "src/ui/menu.screen.json", "{}");
     let db = root.join("index.db");
-    let mut index = Index::open_at(root, "daichi", &db).unwrap();
+    let mut index = Index::open_at(root, &db).unwrap();
     index.refresh().unwrap();
     let see: Vec<_> = index
         .items(&["ui"])

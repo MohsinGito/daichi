@@ -1,6 +1,7 @@
 /**
- * The parts of the game's own content loader that the running page has (`retention`, `economy`, `sound`),
- * for Daichi's dev link. Each says so as it loads; this listens from before the game's code runs.
+ * The parts of the game's own content loader that the running page has (`retention`, `economy`,
+ * `sound`), for Daichi's dev link. Each says so as it loads; this listens from before the game's
+ * code runs.
  */
 import { BUILT_EVENT, type Built } from "./dev";
 import type { Economy } from "./economy";
@@ -46,4 +47,9 @@ export function onPart<K extends keyof Parts>(
     ended = true;
     end?.();
   };
+}
+
+/** Plays a sound event with the game's own sound part, when the page has one. */
+export function playPartSound(id: string): void {
+  (parts.get("sound") as SoundPlayer | undefined)?.play(id);
 }

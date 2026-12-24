@@ -1,19 +1,19 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * Textures, text and models for the Three adapter, loaded the first time content asks. Textures
+ * Textures, text and models for Three.js, loaded the first time content asks. Textures
  * are cached by URL and shared between nodes; models load through `GLTFLoader`, imported lazily so
  * games without models never bundle it.
  */
 import type { AnimationClip, Object3D } from "three";
 import { CanvasTexture, Group, SRGBColorSpace, Texture } from "three";
 import type { Content } from "../core/content";
-import { imageUrl } from "../core/content";
+import { assetUrl } from "../core/content";
 import type { IssueDetail } from "../core/dev";
 import type { JsonObject } from "../core/json";
 import { num, obj, str } from "../core/json";
 import { fontStack } from "../core/measure";
-import { color, modelUrl } from "./util";
+import { color } from "./util";
 
 type Gltf = { scene: Object3D; animations: AnimationClip[] };
 
@@ -26,7 +26,7 @@ export class Assets {
     private readonly content: () => Content,
     /** Reports a file that failed to load (the runtime's `warn`, so Daichi's checks see it). */
     private readonly report: (message: string, detail: IssueDetail) => void = (m) =>
-      console.warn(`[daichi] ${m}`),
+      console.warn(`[content] ${m}`),
   ) {}
 
   /**
@@ -34,7 +34,7 @@ export class Assets {
    * image is ready (right away when it already is), with its pixel size.
    */
   texture(path: string, onLoad?: (w: number, h: number) => void): Texture {
-    const url = imageUrl(this.content(), path);
+    const url = assetUrl(this.content(), path);
     let tex = this.textures.get(url);
     const ready = (t: Texture) => {
       const img = t.image as { width?: number; height?: number } | null;
@@ -79,7 +79,7 @@ export class Assets {
    * skinned meshes keep their bones.
    */
   async gltf(path: string): Promise<Gltf | undefined> {
-    const url = modelUrl(this.content(), path);
+    const url = assetUrl(this.content(), path);
     let p = this.models.get(url);
     if (!p) {
       p = import("three/examples/jsm/loaders/GLTFLoader.js")

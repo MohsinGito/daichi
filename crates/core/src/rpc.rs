@@ -283,7 +283,6 @@ rpc_table! {
     "edits.reset" => edits_reset(ProjectRef) -> crate::daemon::drafts::ResetResult;
     "code.site" => code_site(crate::daemon::code::CodeSiteParams) -> crate::daemon::code::CodeSiteResult;
     "code.edit" => code_edit(crate::daemon::code::CodeEditParams) -> crate::daemon::code::CodeEditResult;
-    "code.behavior" => code_behavior(crate::daemon::code::CodeBehaviorParams) -> crate::daemon::code::CodeBehaviorResult;
     "trace.measure" => trace_measure(crate::daemon::code::TraceMeasureParams) -> Option<daichi_engine::releases::trace::TraceReport>;
     "code.rewrite" => code_rewrite(crate::daemon::code::CodeRewriteParams) -> crate::daemon::code::CodeRewriteResult;
     "hand.resolve" => hand_resolve(crate::daemon::hand::HandResolveParams) -> Ack;

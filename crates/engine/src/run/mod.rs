@@ -77,29 +77,11 @@ pub struct RunSection {
     pub refresh: u32,
 }
 
-/// `.daichi/content/ops/<id>.json`: config the game reads, edited as a form when it has a schema.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct OpsConfig {
-    pub id: String,
-    /// Project-relative.
-    pub path: String,
-    /// The `<id>.schema.json` beside it, if any.
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub schema: Option<String>,
-    /// Title from the schema.
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-}
-
 /// Topic `project/<id>/run`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct RunState {
     pub sections: Vec<RunSection>,
-    pub configs: Vec<OpsConfig>,
     /// `.daichi/adapters/stats.ts`, when the game has one (the Roadmap's figures).
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -272,33 +254,6 @@ fn has_views(project: &Project, section: &Section) -> bool {
             .is_dir()
 }
 
-/// The `.daichi/content/ops/*.json` configs and their schemas.
-#[must_use]
-pub fn configs(project: &Project) -> Vec<OpsConfig> {
-    let dir = project.content_dir().join("ops");
-    sorted_files(&dir, ".json")
-        .into_iter()
-        .filter(|p| {
-            !p.file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.ends_with(".schema.json"))
-        })
-        .filter_map(|p| {
-            let id = p.file_stem()?.to_str()?.to_owned();
-            let schema = dir.join(format!("{id}.schema.json"));
-            let title = fsutil::read_json::<Value>(&schema)
-                .ok()
-                .and_then(|s| s.get("title").and_then(Value::as_str).map(str::to_owned));
-            Some(OpsConfig {
-                path: rel(project, &p),
-                schema: schema.is_file().then(|| rel(project, &schema)),
-                title,
-                id,
-            })
-        })
-        .collect()
-}
-
 /// The `run` topic.
 #[must_use]
 pub fn state(project: &Project, registry: &Registry) -> RunState {
@@ -310,7 +265,6 @@ pub fn state(project: &Project, registry: &Registry) -> RunState {
             .filter(|s| has_views(project, s))
             .map(|s| run_section(project, s))
             .collect(),
-        configs: configs(project),
         stats: stats.exists.then_some(stats),
         runtime: adapter::runtime().map(adapter::Runtime::label),
     }

@@ -215,10 +215,6 @@ impl Daemon {
             .expect("projects lock poisoned")
             .insert(handle.id.clone(), Arc::clone(&handle));
         self.keep_tidy(&handle);
-        // Content files upgraded to the current version on load are saved now (doc 25 C4).
-        if !handle.edits.state().dirty.is_empty() {
-            self.flush_edits(&handle).await;
-        }
 
         let project = handle.project();
         let mut recent = self.load_recent();
@@ -329,29 +325,15 @@ impl Daemon {
         }
         let h = Arc::clone(&handle);
         let settings = self.settings();
-        let (summary, moved) = blocking(move || {
-            let before = h.project().config.content;
+        let summary = blocking(move || {
             h.project
                 .write()
                 .expect("project lock poisoned")
                 .save_config(params.config)?;
-            let content = h.project().config.content;
-            let moved = content != before;
-            if moved {
-                h.index
-                    .lock()
-                    .expect("index lock poisoned")
-                    .set_content_dir(&content)?;
-            }
-            Ok((h.summary(&settings)?, moved))
+            h.summary(&settings)
         })
         .await?;
-        let parts: &[&str] = if moved {
-            &["", "content", "missing"]
-        } else {
-            &[""]
-        };
-        self.publish_parts(&handle, parts).await;
+        self.publish_parts(&handle, &[""]).await;
         Ok(summary)
     }
 
@@ -770,7 +752,7 @@ impl Daemon {
         blocking(move || {
             let value = handle
                 .edits
-                .current(&handle.project().content_paths(), &params.file)
+                .current(&handle.root(), &params.file)
                 .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))?;
             Ok(ContentDoc {
                 file: params.file,
@@ -891,7 +873,6 @@ impl Daemon {
                             "type": "code-set",
                             "site": live.site,
                             "values": live.values,
-                            "behavior": live.behavior,
                         }),
                     );
                 }
@@ -990,10 +971,10 @@ impl Daemon {
         draft: bool,
     ) -> RpcResult<Value> {
         let project = handle.project();
-        let paths = project.content_paths();
+        let root = project.root();
         // Nested actors may not loop (doc 25 C2): refuse the save and name the loop.
-        if daichi_engine::checks::nesting::actor_key(file).is_some()
-            && let Ok(current) = handle.edits.current(&paths, file)
+        if daichi_engine::checks::nesting::actor_id(file).is_some()
+            && let Ok(current) = handle.edits.current(root, file)
             && let Ok(candidate) = super::edits::apply_patch(&current, &ops)
             && daichi_engine::checks::nesting::refs_in(&candidate)
                 != daichi_engine::checks::nesting::refs_in(&current)
@@ -1008,11 +989,11 @@ impl Daemon {
                 ),
             ));
         }
-        let before = handle.edits.current(&paths, file).ok();
+        let before = handle.edits.current(root, file).ok();
         let value = handle
             .edits
             .patch(
-                &paths,
+                root,
                 file,
                 &ops,
                 super::edits::Note {
@@ -1072,7 +1053,7 @@ impl Daemon {
         if changes.is_empty() {
             return;
         }
-        let rel = daichi_engine::content_files::path_of(&handle.project(), file);
+        let rel = daichi_project::content::rel_of(file).to_owned();
         let root = handle.root();
         let noted = {
             let rel = rel.clone();
@@ -1102,10 +1083,10 @@ impl Daemon {
     pub(crate) async fn flush_edits(self: &Arc<Self>, handle: &Arc<ProjectHandle>) {
         let h = Arc::clone(handle);
         let result = tokio::task::spawn_blocking(move || {
-            let paths = h.project().content_paths();
+            let root = h.root();
             let mut errors = Vec::new();
             for pending in h.edits.take_dirty() {
-                let path = match paths.file(&pending.file) {
+                let path = match daichi_project::content::file_at(&root, &pending.file) {
                     Ok(p) => p,
                     Err(e) => {
                         errors.push(e.to_string());

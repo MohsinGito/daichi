@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
-import { useProject, useProjectId } from "@/data/project";
+import { useProjectId } from "@/data/project";
 import type { RunSection } from "@/generated/RunSection";
 import type { ViewSpec } from "@/generated/ViewSpec";
 import type { Widget } from "@/generated/Widget";
@@ -38,7 +38,7 @@ import {
 } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
 import { cn } from "@/lib/utils";
-import { contentFile, isOwnedFile } from "../play/link";
+import { nameOf } from "../play/link";
 import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { Chart, Sparkline } from "./Chart";
 import { ago, useSchema, useWidgetData, type WidgetData } from "./data";
@@ -276,7 +276,7 @@ function rowRef(widget: Widget, value: unknown, row: unknown): string | undefine
     : undefined;
 }
 
-export function WidgetCard(props: WidgetProps) {
+function WidgetCard(props: WidgetProps) {
   const { section, widget, refresh, nonce } = props;
   const data = useWidgetData(section.id, widget, refresh, section.adapter.hash);
   const [asTable, setAsTable] = useState(false);
@@ -806,15 +806,13 @@ function ActionWidget(props: WidgetProps) {
 /** A config file edited as a form; saving goes through the edit loop (undo works). */
 function FormWidget(props: WidgetProps & { data: WidgetData }) {
   const { widget, data, section } = props;
-  const project = useProject();
   const projectId = useProjectId();
   const schema = useSchema(widget.schema, widget.file);
   const [draft, setDraft] = useState<Json | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new file value resets the draft
   useEffect(() => setDraft(undefined), [JSON.stringify(data.value)]);
-  const content = project?.config.content ?? "daichi";
-  const name = widget.file === undefined ? undefined : contentFile(widget.file, content);
+  const name = widget.file === undefined ? undefined : nameOf(widget.file);
   const value = (draft ?? data.value ?? {}) as Json;
   const dirty = draft !== undefined && JSON.stringify(draft) !== JSON.stringify(data.value);
 
@@ -857,9 +855,7 @@ function FormWidget(props: WidgetProps & { data: WidgetData }) {
       setSaving(false);
     }
   };
-  const editable =
-    widget.fn !== undefined ||
-    (name !== undefined && (!isOwnedFile(name) || classify(name) !== undefined));
+  const editable = widget.fn !== undefined || (name !== undefined && classify(name) !== undefined);
   return (
     <div className="grid gap-3">
       <SchemaForm

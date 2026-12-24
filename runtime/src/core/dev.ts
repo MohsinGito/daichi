@@ -3,6 +3,9 @@
  * replaced while the game runs, and an open editor hears what was built and may play one thing.
  * A build has none of it.
  */
+import type { JsonObject } from "./json";
+import { str } from "./json";
+
 /**
  * Dev only, on `window`: `{ file, json }` replaces a content file (`json: null` removes it; a CSV
  * is its text).
@@ -78,6 +81,18 @@ export function onPlay(fn: (ask: PlayAsk) => boolean): void {
 export function built(detail: Built): void {
   if (!DEV || typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(BUILT_EVENT, { detail }));
+}
+
+/** One layer of a feel file: its label in the file, and the file's id. */
+export interface BuiltLayer {
+  label: string | undefined;
+  of: string | undefined;
+}
+
+/** Tells an open editor that a layer of a feel file starts now (`id` is the layer's type). */
+export function builtLayer(feel: JsonObject, layer: JsonObject): void {
+  const object: BuiltLayer = { label: str(layer.label), of: str(feel.id) };
+  built({ kind: "layer", id: str(layer.type) ?? "?", object });
 }
 
 /** `console.warn`, once per message and only in dev. */

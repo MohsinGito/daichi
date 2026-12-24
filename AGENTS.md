@@ -4,7 +4,7 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
 
 ## Layout
 
-- `crates/project` (`daichi-project`): `project.json`, `.daichi/`, the game's own content files and the legacy content folder, content kinds and
+- `crates/project` (`daichi-project`): `project.json`, `.daichi/`, the game's content files and their names, content kinds and
   `kind:id` refs, device presets, and the JSON Schemas in `schemas/` (embedded with `include_str!`).
 - `crates/index` (`daichi-index`): the SQLite index (`.daichi/local/index.db`), tree-sitter code scan, and the
   `where/uses/missing/map` queries. Bump `SCHEMA_VERSION` in `store.rs` when analyzers change.

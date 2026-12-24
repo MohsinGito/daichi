@@ -7,12 +7,7 @@ import type { RunCommand } from "./RunCommand";
 /**
  * `.daichi/project.json`. Unknown keys are kept, so saving never drops a game's own settings.
  */
-export type ProjectConfig = { name: string, engine: Engine, 
-/**
- * Content folder, relative to the game root. New projects use [`CONTENT_DIR`]; a
- * `project.json` without the key is an older project, whose content is in `daichi/`.
- */
-content: string, run: { [key in string]?: RunCommand }, 
+export type ProjectConfig = { name: string, engine: Engine, run: { [key in string]?: RunCommand }, 
 /**
  * The game's gate: typecheck, tests, build. Run in order; the first failure stops it.
  */

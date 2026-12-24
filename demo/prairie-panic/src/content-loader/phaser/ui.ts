@@ -1,8 +1,8 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * The Phaser UI layer: `ui.open(id, state)` builds a layout from `.daichi/content/ui/<id>.layout.json`
- * with the shared layout engine, fixed to the camera and scaled by the canvas scaler.
+ * The Phaser UI layer: `ui.open(id, state)` builds a screen from its `<id>.screen.json` with the
+ * shared layout engine, fixed to the camera and scaled by the canvas scaler.
  * `set(state)` reconciles in place (objects are kept by node trail), so tweens and handlers
  * survive the HUD updating every second.
  *
@@ -12,7 +12,6 @@
  */
 import Phaser from "phaser";
 import { affects } from "../core/content";
-import type { ContentId } from "../core/ids";
 import type { JsonObject } from "../core/json";
 import { obj, str } from "../core/json";
 import type { LaidNode, Rect } from "../core/layout";
@@ -34,7 +33,7 @@ interface Built {
 const UI_DEPTH = 10_000;
 const BLOCKING = new Set(["slice", "shape", "sprite"]);
 
-/** Every open layout (the game's Daichi UI), so a recording can hide them. */
+/** Every open layout, so a recording can hide them. */
 export const openLayouts = new Set<LayoutHandle>();
 
 export class LayoutHandle {
@@ -188,7 +187,7 @@ export class LayoutHandle {
           root,
           state: this.state,
           tokens: runtime.content.tokens,
-          components: runtime.content.components,
+          actors: runtime.content.actors,
           screen: { w: sw / s, h: sh / s },
           safe,
           scale: s,
@@ -426,7 +425,7 @@ export class UiLayer {
   }
 
   /** Opens a layout (or updates and raises it if already open). */
-  open(id: ContentId<"layout">, state: JsonObject = {}): LayoutHandle {
+  open(id: string, state: JsonObject = {}): LayoutHandle {
     const existing = this.open_.get(id);
     if (existing && !existing.isClosed) {
       existing.replace(state);

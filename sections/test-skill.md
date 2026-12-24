@@ -17,7 +17,7 @@ Daichi serves the game from its dev server: `.daichi/project.json` `run.client` 
   has (a short Playwright script in `$DAICHI_SCRATCH` works anywhere). Pictures go in `$DAICHI_SCRATCH` too.
 - `globalThis.__daichiState`, when the game sets it (an object, or a function returning one), is its state. The
   game can expose any value you want to read.
-- `globalThis.__daichiIssues()` lists problems the runtime noticed; read the console too.
+- `globalThis.__daichiIssues()` lists problems Daichi noticed; read the console too.
 - `?daichi=game&scenario=<id>` starts at a Scenario, so a deep state is reached fast and the same way each time.
   Daichi's link (and with it Scenarios) is in the game when Daichi started its dev server (`daichi run list`,
   `daichi run restart <name>`).
@@ -47,11 +47,11 @@ losing leads where it normally does.
 ```ts
 // .daichi/scenarios/gameplay/fights/boss.scenario.ts
 import type Phaser from "phaser";
-import type { ScenarioKit } from "@daichi/runtime/scenario"; // when the game has @daichi/runtime
+import type { Kit } from "../../shared/kit"; // yours: a small type of the toolkit calls you use (below)
 import { startLevel } from "../../shared/start";
 
 export const name = "Boss fight, full health";
-export async function run(game: Phaser.Game, daichi: ScenarioKit) {
+export async function run(game: Phaser.Game, daichi: Kit) {
   await startLevel(game, "Boss", { hp: 100 });
   await daichi.settled(); // resolve once the situation is on screen and has finished coming in
 }
@@ -68,6 +68,8 @@ that never ends fails with what it waited for.
 - `daichi.frames(n)`: a few frames, when that's all a step needs.
 - `daichi.step("start", "label")`: names the situation it sets up ("Level 1 · Meadow"); Play shows it under
   the Scenario's name. Short plain words a player would use.
+- `daichi.watch("Speed", () => hero.speed, { unit: "px/s" })`: a number of the running game, shown in Play's
+  Inspector under Game state from when this Scenario runs, always current.
 
 While a Scenario runs (until a little after `run` settles), the game notes on its own which moments it plays,
 so Play shows its effects. Configs name the Scenario they show in themselves (`"see": "<id>"` in their tuning
@@ -100,7 +102,7 @@ bars, numbers, floor, HUD or camera shake. It's the one Scenario that isn't the 
 ```ts
 // .daichi/scenarios/vfx/arts.scenario.ts
 import type Phaser from "phaser";
-import type { ScenarioKit } from "@daichi/runtime/scenario";
+import type { Kit } from "../shared/kit";
 import { playAlone } from "../shared/vfx-stage"; // yours: empty space, hidden stand-ins, a loop
 
 const ARTS = { "gale-slash": { name: "Gale Slash", play: "art.skill.gale-slash" } /* … */ };
@@ -108,11 +110,11 @@ export const name = "Arts";
 export const inputs = {
   back: { type: "choice", label: "Background", options: ["Dark", "Light", "Checker"], default: "Dark" },
 };
-export async function run(game: Phaser.Game, daichi: ScenarioKit, i: { back: string }) {
+export async function run(game: Phaser.Game, daichi: Kit, i: { back: string }) {
   await playAlone(game, Object.values(ARTS), i);
 }
 export const chapters = {
-  "gale-slash": { name: "Gale Slash", run: (g: Phaser.Game, m: ScenarioKit, i: { back: string }) => playAlone(g, [ARTS["gale-slash"]], i) },
+  "gale-slash": { name: "Gale Slash", run: (g: Phaser.Game, m: Kit, i: { back: string }) => playAlone(g, [ARTS["gale-slash"]], i) },
 };
 ```
 
@@ -131,7 +133,7 @@ plain values in the file so Daichi lists them before the game runs.
 
 ```ts
 export const inputs = { hp: { type: "number", label: "Health", default: 100 } };
-export async function run(game: Phaser.Game, daichi: ScenarioKit, { hp }: { hp: number }) {
+export async function run(game: Phaser.Game, daichi: Kit, { hp }: { hp: number }) {
   await startLevel(game, "Boss", { hp });
   await daichi.settled();
 }
@@ -167,11 +169,11 @@ so changing a knob replays old and new side by side from that moment.
 
 ```ts
 export const name = "The Last Night";
-export async function run(game: Phaser.Game, daichi: ScenarioKit) { /* the whole fight */ }
+export async function run(game: Phaser.Game, daichi: Kit) { /* the whole fight */ }
 export const chapters = {
   "final-slam": {
     name: "The Warlord's final slam",
-    run: async (game: Phaser.Game, daichi: ScenarioKit) => {
+    run: async (game: Phaser.Game, daichi: Kit) => {
       const fight = await stageFight(game, { round: 9 }); // shared setup, right before it
       await fight.finalSlam();                             // the moment itself, awaited
     },

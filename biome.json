@@ -21,7 +21,7 @@
       "!crates/engine/src/anim-tool.js",
       "!crates/engine/src/retention-tool.js",
       "!crates/engine/src/design-tool.js",
-      "!crates/engine/src/runtime-vite.js",
+      "!crates/engine/src/link-vite.js",
       "!crates/*/tests/fixtures",
       "!engines/*/test/*.answers.json"
     ]

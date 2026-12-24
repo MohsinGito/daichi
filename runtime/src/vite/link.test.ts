@@ -130,7 +130,7 @@ describe("content files the page takes in place", () => {
     "dist/content/hud.screen.json",
     "public/hud.screen.json",
     "node_modules/some/theme.json",
-    ".daichi/content/ui/hud.layout.json",
+    ".daichi/mockups/hud.screen.json",
   ])("not %s", async (path) => {
     expect((await changed(await serve("phaser"), path, "{}")).sent).toEqual([]);
   });

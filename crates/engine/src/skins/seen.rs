@@ -207,7 +207,7 @@ fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
         out.push(it);
     }
 
-    // Scenes are the world; actors are game pieces (kit pieces belong to the screens using them).
+    // Scenes are the world; actors are game pieces.
     for s in index.items(&["scene"])? {
         let id = &s.item.id;
         let mut it = item(
@@ -223,9 +223,6 @@ fn found(project: &Project, index: &Index) -> Result<Vec<SeenItem>> {
     }
     for s in index.items(&["actor"])? {
         let id = &s.item.id;
-        if id.starts_with("kit/") {
-            continue;
-        }
         let mut it = item(
             format!("actor:{id}"),
             "pieces",

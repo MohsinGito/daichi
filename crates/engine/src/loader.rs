@@ -1,4 +1,4 @@
-//! The content loader a game owns: the small part of Daichi's player that builds a game's own
+//! The content loader a game owns: the small part of Daichi's runtime that builds a game's own
 //! content files (`<id>.screen.json`, `<id>.actor.json`, `<id>.feel.json`, `theme.json`), copied
 //! into the game's source like Spine's runtime, and beside it the [`PARTS`] the game asked for
 //! (its economy, its sound…). From then on it is the game's own code: nothing in it imports from
@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
-use crate::runtime_pkg;
+use crate::kit_copy;
 
 /// Where `daichi content add` puts the loader unless told otherwise.
 pub const DEFAULT_DIR: &str = "src/content-loader";
@@ -142,7 +142,8 @@ fn resolve(from: &str, import: &str) -> Option<&'static str> {
     let base = parts.join("/");
     [format!("{base}.ts"), format!("{base}/index.ts")]
         .iter()
-        .find_map(|p| runtime_pkg::source_path(p))
+        .find_map(|p| kit_copy::source(p))
+        .map(|(path, _)| path)
 }
 
 /// The loader's files for an engine, with `parts`: `(path in the loader's folder, text)`. The entry
@@ -173,8 +174,8 @@ fn files(engine: &str, parts: &[&'static Part]) -> Result<Vec<(String, String)>>
         if !seen.insert(file) {
             continue;
         }
-        let text = runtime_pkg::source(file)
-            .ok_or_else(|| Error::NotFound(format!("the player's {file}")))?;
+        let (_, text) = kit_copy::source(file)
+            .ok_or_else(|| Error::NotFound(format!("the runtime's {file}")))?;
         for found in import.captures_iter(text) {
             if let Some(next) = resolve(file, &found[1]) {
                 stack.push(next);

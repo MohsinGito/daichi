@@ -3,7 +3,6 @@
  * holds a balance number; it asks by id: `economy.reward(id)`, `economy.cost(id, { level })`,
  * `economy.curve(id).at(level)`, `economy.unlocked(id, { level })`, `economy.tune(id, fallback)`.
  */
-import type { IssueDetail } from "./dev";
 import type { Json, JsonObject } from "./json";
 import { num, obj, str } from "./json";
 
@@ -180,7 +179,7 @@ const FILES = {
   tune: "economy/tuning.json",
 } as const;
 
-type Warn = (message: string, detail: IssueDetail) => void;
+type Warn = (message: string) => void;
 
 export class Economy {
   private lists = new Map<string, JsonObject[]>();
@@ -243,11 +242,7 @@ export class Economy {
   }
 
   private missing(kind: keyof typeof FILES, id: string, what: string): void {
-    this.warn(`economy has no ${what} "${id}" (${FILES[kind]})`, {
-      code: "economy.missing",
-      ref: `${kind}:${id}`,
-      file: FILES[kind],
-    });
+    this.warn(`economy has no ${what} "${id}" (${FILES[kind]})`);
   }
 
   currency(id: string): Currency | undefined {
@@ -307,15 +302,9 @@ export class Economy {
     if (c) return c;
     const text = this.curveFiles()[id];
     if (text === undefined) {
-      this.warn(`economy has no curve "${id}" (economy/curves/${id}.csv)`, {
-        code: "economy.missing",
-        ref: `curve:${id}`,
-        file: `economy/curves/${id}.csv`,
-      });
+      this.warn(`economy has no curve "${id}" (economy/curves/${id}.csv)`);
     }
-    c = new Curve(id, text ?? "", (m) =>
-      this.warn(m, { code: "economy.curve", ref: `curve:${id}`, file: `economy/curves/${id}.csv` }),
-    );
+    c = new Curve(id, text ?? "", this.warn);
     if (text !== undefined) this.curves.set(id, c);
     return c;
   }
@@ -354,11 +343,6 @@ export class Economy {
     if (typeof v !== typeof fallback) {
       this.warn(
         `tuning "${id}" is ${JSON.stringify(v)}, but the code expects a ${typeof fallback}`,
-        {
-          code: "economy.type",
-          ref: `tune:${id}`,
-          file: FILES.tune,
-        },
       );
       return fallback;
     }
@@ -369,10 +353,7 @@ export class Economy {
   rows(file: string): JsonObject[] {
     const list = this.lists.get(file);
     if (!list) {
-      this.warn(`economy has no file "${file}" (economy/${file}.csv)`, {
-        code: "economy.missing",
-        file: `economy/${file}.csv`,
-      });
+      this.warn(`economy has no file "${file}" (economy/${file}.csv)`);
     }
     return list ?? [];
   }
@@ -380,10 +361,7 @@ export class Economy {
   row(file: string, id: string | number): JsonObject | undefined {
     const r = this.rows(file).find((x) => x.id === id || String(x.id) === String(id));
     if (!r) {
-      this.warn(`economy/${file} has no row "${id}"`, {
-        code: "economy.missing",
-        file: `economy/${file}.csv`,
-      });
+      this.warn(`economy/${file} has no row "${id}"`);
     }
     return r;
   }

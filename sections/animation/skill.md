@@ -294,8 +294,8 @@ if (failures) throw new Error(failures + " outfits changed");
 ## Sprite-sheet and 3D characters
 
 `.daichi/characters/<id>/character.json` describes one: `id`, `dim` (`2d` sprite sheet, `3d` glTF, or `rig`), the
-source file, `clips`, and notes. The sheet or model file stays in the game's asset folder. (A rigged character
-can have one too; it only registers it.)
+source file, `clips`, and notes. The sheet or model stays among the game's files; `source` is its path in the
+folder the game is served from (`assets/hero.png`). (A rigged character can have one too; it only registers it.)
 
 - **Clips:** each has `name`, `loop`, `speed` and `events`. Usual names are `idle`, `walk`, `run`, `attack`,
   `hit`, `die`, `celebrate`; code plays clips by name. A 2D clip is a range of the sheet's `frames`; a 3D clip

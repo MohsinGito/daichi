@@ -8,16 +8,12 @@ describe("madeIn", () => {
         { id: "fight.one", at: "s/fight.scenario.ts", under: "fight" },
         { id: "fight", at: "s/fight.scenario.ts" },
         { id: "other", at: "s/other.scenario.ts" },
-        { id: "player.jump", at: "content/config/player.json" },
-        { id: "player.speed", at: "content/config/player.json" },
+        { id: "player.jump", at: "src/player.tuning.json" },
+        { id: "player.speed", at: "src/player.tuning.json" },
         { id: "hero", at: ".daichi/characters/hero/" },
         { id: "nowhere" },
       ],
-      [
-        "s/fight.scenario.ts",
-        "content/config/player.json",
-        ".daichi/characters/hero/moves/run.json",
-      ],
+      ["s/fight.scenario.ts", "src/player.tuning.json", ".daichi/characters/hero/moves/run.json"],
     );
     expect(rows.map((r) => [r.thing.id, r.more])).toEqual([
       ["fight", 0],

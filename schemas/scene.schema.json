@@ -4,24 +4,33 @@
   "title": "Daichi scene",
   "description": "*.scene.json: a level or world. An actor tree plus camera, layers, lights and environment.",
   "type": "object",
-  "required": ["id", "kind", "root"],
+  "required": ["root"],
   "properties": {
     "$schema": { "type": "string" },
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$",
-      "description": "Equals the file name without .scene.json."
+      "description": "Equals the file name without .scene.json. May be left out."
     },
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1."
     },
-    "kind": { "const": "scene" },
+    "kind": { "const": "scene", "description": "May be left out: the file name says it." },
     "dim": { "enum": ["2d", "3d"], "default": "2d" },
     "camera": {
-      "$ref": "https://daichi.dev/schema/actor.json#/$defs/node",
-      "description": "The scene camera, a `camera` node."
+      "type": "object",
+      "description": "What the player sees of the scene. 2D: `size`, in the scene's own units, and the colour behind it, `bg`. 3D: `transform` and `fov`, or `ortho` with `size`.",
+      "properties": {
+        "size": { "$ref": "https://daichi.dev/schema/actor.json#/$defs/vec2" },
+        "bg": { "type": "string" },
+        "transform": { "$ref": "https://daichi.dev/schema/actor.json#/$defs/transform" },
+        "fov": { "type": "number", "exclusiveMinimum": 0 },
+        "ortho": { "type": "boolean" },
+        "zoom": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": true
     },
     "layers": {
       "type": "array",

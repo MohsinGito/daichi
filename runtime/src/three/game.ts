@@ -1,21 +1,18 @@
 /**
- * `daichi.create(content, { renderer, scene, camera, uiRoot })`: Daichi content in a Three.js game.
- * The same API shape as the Phaser adapter: `ui.open/close`, `actor`, `scene.load`, `moment`,
- * `sound`, `music`, `volume`, `catalog`, `economy`, `config`, `scenario`, `watch`, plus `update(dt)` /
- * `run()` for the clock.
+ * What the dev link keeps of a Three.js game: the game's renderer, scene and camera, its content
+ * files, the screens it has open, and Daichi's stage when the page shows one file alone. It
+ * builds content files the way the game's own loader does. Dev only.
  */
 import type { Camera, Object3D, Scene } from "three";
 import { playBeats } from "../core/beats";
-import type { ScenarioOptions, WatchOptions } from "../core/config";
 import type { Content } from "../core/content";
-import { affects, audioUrl, classify } from "../core/content";
-import type { JsonObject } from "../core/json";
-import type { RuntimeOptions } from "../core/runtime";
+import { affects, classify } from "../core/content";
+import type { LinkMode } from "../core/link";
+import { playPartSound } from "../core/parts";
 import { DaichiRuntime } from "../core/runtime";
-import { SoundPlayer } from "../core/sound";
 import { coverOf, DomUi, layerIn } from "../dom/ui";
 import { Assets } from "./assets";
-import type { MomentCtx } from "./feel";
+import type { At } from "./feel";
 import { FeelPlayer } from "./feel";
 import { Loop } from "./loop";
 import { Stage } from "./stage";
@@ -23,103 +20,71 @@ import type { RendererLike } from "./util";
 import type { SceneHandle, WorldCtx } from "./world";
 import { buildActor, data, fillActor, loadScene } from "./world";
 
-export type { RendererLike } from "./util";
-
-export interface ThreeOptions extends RuntimeOptions {
+export interface ThreeOptions {
   renderer?: RendererLike;
   scene: Scene;
   camera: Camera;
-  /** An element covering the canvas for the DOM UI. Created over the canvas when omitted. */
-  uiRoot?: HTMLElement;
-  /** Pixels per world unit, for px-authored values (image sizes, feel offsets). Default 100. */
-  unit?: number;
+  /** What the page was opened to show; read from its address when absent. */
+  mode?: LinkMode;
 }
 
-export type RebuildListener = () => void;
+type RebuildListener = () => void;
 
 export class DaichiThree {
   readonly runtime: DaichiRuntime;
   readonly loop = new Loop();
-  readonly assets: Assets;
-  readonly sounds: SoundPlayer;
   readonly world: WorldCtx;
-  readonly feel: FeelPlayer;
   /** Set in `?daichi=layout|actor|scene`: what Daichi's stage shows instead of the game. */
   readonly stage: Stage | undefined;
+  private readonly player: FeelPlayer;
   private uiRoot_: HTMLElement | undefined;
   private layers: { game?: HTMLElement; stage?: HTMLElement; fx?: HTMLElement } = {};
   private ui_: DomUi | undefined;
   private stageUi_: DomUi | undefined;
-  private loaded: SceneHandle[] = [];
+  private scenes: SceneHandle[] = [];
   private actors = new Set<WeakRef<Object3D>>();
   private rebuildListeners = new Set<RebuildListener>();
   private quiet = 0;
 
   constructor(
-    content: Content | DaichiRuntime,
+    content: Content,
     readonly options: ThreeOptions,
   ) {
-    this.runtime = content instanceof DaichiRuntime ? content : new DaichiRuntime(content, options);
-    this.assets = new Assets(
+    this.runtime = new DaichiRuntime(content, options.mode);
+    const assets = new Assets(
       () => this.runtime.content,
       (m, d) => this.runtime.warn(m, d),
     );
-    this.sounds = new SoundPlayer(this.runtime.sounds, {
-      url: (clip) => audioUrl(this.runtime.content, clip),
-      warn: (m) => this.runtime.warn(m),
-    });
-    // The beats of a character's moves play their moment and sound where the character is.
+    // The beats of a character's moves on a stage play their moment and sound where it stands.
     playBeats(({ at, moment, sound }) => {
-      if (moment) this.moment(moment, { at: at as Object3D });
-      if (sound) this.sound(sound);
+      if (moment) this.feel(moment, at as Object3D);
+      if (sound) playPartSound(sound);
     });
-    this.world = {
-      runtime: this.runtime,
-      assets: this.assets,
-      loop: this.loop,
-      unit: options.unit ?? 100,
-    };
-    this.feel = new FeelPlayer(this.world, {
+    this.world = { runtime: this.runtime, assets, loop: this.loop, unit: 100 };
+    this.player = new FeelPlayer(this.world, {
       camera: () => this.view.camera,
       canvas: () => this.options.renderer?.domElement,
       overlay: () => this.layer("fx"),
       world: () => this.view.scene,
-      sound: (id) => this.sounds.play(id),
+      sound: playPartSound,
     });
     this.runtime.onChange((changed) => this.onContentChange(changed));
-    const { mode } = this.runtime.mode;
+    const { mode, link } = this.runtime.mode;
     if (mode === "layout" || mode === "actor" || mode === "scene") {
       const game = this.layer("game");
       if (game) game.style.display = "none";
-      const stage = new Stage(this, options.renderer);
-      this.stage = stage;
-      // The game's `daichi.boot.ts` prepares fonts and models first (doc 04).
-      const boot = this.runtime.content.boot?.editorBoot;
-      if (boot) {
-        void Promise.resolve(boot({ engine: "three", game: this, mode }))
-          .catch((err: unknown) =>
-            this.runtime.warn(
-              `daichi.boot.ts editorBoot failed: ${err instanceof Error ? err.message : String(err)}`,
-              { code: "boot.failed" },
-            ),
-          )
-          .then(() => stage.show());
-      } else stage.show();
+      this.stage = new Stage(this, options.renderer);
+      this.stage.show();
     } else {
       this.loop.start();
     }
-    if (import.meta.env.DEV) {
-      (globalThis as { __daichi?: DaichiThree }).__daichi = this;
-    }
-    if (import.meta.env.DEV && this.runtime.mode.link) {
-      void import("./devlink").then((m) => m.connect(this));
-    }
+    if (link) void import("./devlink").then((m) => m.connect(this));
   }
 
-  /** The element the DOM UI and screen effects live in. */
+  /** The element the screens and screen effects live in. */
   get uiRoot(): HTMLElement | undefined {
     if (this.uiRoot_ || typeof document === "undefined") return this.uiRoot_;
-    this.uiRoot_ = this.options.uiRoot ?? coverOf(this.options.renderer?.domElement);
+    this.uiRoot_ = coverOf(this.options.renderer?.domElement);
     return this.uiRoot_;
   }
 
@@ -134,7 +99,7 @@ export class DaichiThree {
     return el;
   }
 
-  /** The game's DOM UI layer: `m.ui.open('hud', state)` → handle with on/set/replace/get/close. */
+  /** The game's screens. */
   get ui(): DomUi {
     if (!this.ui_) this.ui_ = new DomUi(this.runtime, this.layer("game") as HTMLElement);
     return this.ui_;
@@ -154,122 +119,29 @@ export class DaichiThree {
       : { scene: this.options.scene, camera: this.options.camera };
   }
 
-  get catalog() {
-    return this.runtime.catalog;
+  /** Builds scene file `id` into `scene`, and sets `camera` as the file has it. */
+  load(id: string, scene: Scene, camera: Camera): SceneHandle {
+    const handle = loadScene(this.world, id, scene, camera);
+    this.scenes.push(handle);
+    return handle;
   }
 
-  /** Economy and progression data by id (doc 17). */
-  get economy() {
-    return this.runtime.economy;
-  }
-
-  /** Tunable values by id (doc 18): `game.config.use("player").jump.height`. */
-  get config() {
-    return this.runtime.config;
-  }
-
-  /** A situation Daichi's "Show me" can jump to (dev only): `scenario("boss", { name }, () => …)`. */
-  scenario(id: string, options: ScenarioOptions, run: () => void): void {
-    this.runtime.probes.scenario(id, options, run);
-  }
-
-  /** How to restart the scene for `apply: "scene"` knobs (dev only; Phaser restarts scenes itself). */
-  onSceneRestart(fn: () => void): void {
-    this.runtime.probes.onSceneRestart(fn);
-  }
-
-  /** A live number Daichi shows next to the knobs (dev only): `watch("air-time", () => t)`. */
-  watch(id: string, read: () => unknown, options?: WatchOptions): void {
-    this.runtime.probes.watch(id, read, options);
-  }
-
-  get mode() {
-    return this.runtime.mode;
-  }
-
-  /** Scene files: `m.scene.load('arena')` builds into the game's `THREE.Scene`. */
-  get scene() {
-    return {
-      load: (id: string, target: Scene = this.options.scene, camera?: Camera): SceneHandle => {
-        const cam = camera ?? (target === this.options.scene ? this.options.camera : undefined);
-        const handle = loadScene(this.world, id, target, cam);
-        this.loaded.push(handle);
-        return handle;
-      },
-      unload: (handle: SceneHandle): void => {
-        handle.destroy();
-        this.loaded = this.loaded.filter((h) => h !== handle);
-      },
-      loaded: (): readonly SceneHandle[] => this.loaded,
-    };
+  /** The scene files built with `load`. */
+  loaded(): readonly SceneHandle[] {
+    return this.scenes;
   }
 
   /** Builds an actor file as an Object3D tree (add it where you like). */
-  actor(id: string, props: JsonObject = {}): Object3D {
-    const instance = buildActor(this.world, id, props);
+  actor(id: string): Object3D {
+    const instance = buildActor(this.world, id, {});
     this.actors.add(new WeakRef(instance));
     return instance;
   }
 
-  /** Plays the feel and sound bound to a moment. No-op (warning in dev) when it has neither. */
-  moment(id: string, ctx: MomentCtx = {}): void {
-    const parts = this.runtime.moment(id);
-    if (parts.feel) this.feel.play(parts.feel, ctx);
-    if (parts.sound) this.sounds.play(id);
-  }
-
-  sound(id: string): void {
-    this.sounds.play(id);
-  }
-
-  music(id: string | null): void {
-    if (id === null) this.sounds.stopMusic();
-    else this.sounds.playMusic(id);
-  }
-
-  /** Bus volume (settings sliders): `m.volume('music', 0.5)`. */
-  volume(bus: string, level: number): void {
-    this.sounds.volume(bus, level);
-  }
-
-  /**
-   * Advances the clock by `dt` real seconds (`clock.getDelta()`) and returns the game-time delta:
-   * 0 while paused or in hitstop, scaled in slowmo. Call it once per frame from your own loop, or
-   * use `run()`. Until it is first called, the runtime ticks itself.
-   */
-  update(dt: number): number {
-    if (this.loop.driver === "stage") return 0;
-    this.loop.driver = "game";
-    return this.loop.tick(dt);
-  }
-
-  /**
-   * Runs the frame loop for you: `m.run((dt) => player.update(dt))` ticks the clock, calls `frame`
-   * with the game-time delta, and renders `scene` with `camera`.
-   */
-  run(frame?: (dt: number) => void): () => void {
-    const renderer = this.options.renderer;
-    let last = 0;
-    let raf = 0;
-    const step = (now: number) => {
-      const raw = last ? (now - last) / 1000 : 0;
-      last = now;
-      const dt = this.update(raw);
-      frame?.(dt);
-      renderer?.render(this.options.scene, this.options.camera);
-    };
-    if (renderer?.setAnimationLoop) renderer.setAnimationLoop(step);
-    else {
-      const loop = (now: number) => {
-        raf = requestAnimationFrame(loop);
-        step(now);
-      };
-      raf = requestAnimationFrame(loop);
-    }
-    return () => {
-      renderer?.setAnimationLoop?.(null);
-      if (raf) cancelAnimationFrame(raf);
-    };
+  /** Plays feel file `id` at an object, an element or a point, when the game has it. */
+  feel(id: string, at?: At): void {
+    const feel = this.runtime.content.feel[id];
+    if (feel) this.player.play(feel, at ? { at } : {});
   }
 
   /** Called after hot reload rebuilt scenes or actors (the editor re-finds its selection). */
@@ -293,7 +165,7 @@ export class DaichiThree {
     if (this.quiet > 0) return;
     const actorsChanged = changed.some((f) => affects(f, "world") && classify(f)?.kind !== "scene");
     let any = false;
-    for (const h of this.loaded) {
+    for (const h of this.scenes) {
       if (actorsChanged || changed.includes(h.file)) {
         h.rebuild();
         any = true;
@@ -310,15 +182,5 @@ export class DaichiThree {
       }
     }
     if (any) for (const fn of this.rebuildListeners) fn();
-  }
-
-  destroy(): void {
-    this.loop.stop();
-    this.loop.clear();
-    for (const h of this.loaded) h.destroy();
-    this.loaded = [];
-    this.ui_?.destroy();
-    this.stageUi_?.destroy();
-    for (const el of Object.values(this.layers)) el?.remove();
   }
 }

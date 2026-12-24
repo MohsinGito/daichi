@@ -775,7 +775,7 @@ The app exists before the assets are loaded, so start by waiting:
 | `runtime/src/loader.web.ts` | new | another entry |
 | `runtime/src/vite/link.ts` | `engineOf` can return `"pixi"`; `clientFile` maps it; the two extra parts of section 5, for `pixi` only | `phaser` is still checked first and is still the answer when nothing matches |
 | `runtime/src/link/virtual.d.ts` | declares `virtual:daichi-libs` | types only |
-| `crates/engine/src/runtime-vite.js` | made again: `npm run build:lint -w @daichi/runtime` | generated from the above |
+| `crates/engine/src/link-vite.js` | made again: `npm run build:lint -w @daichi/runtime` | generated from the above |
 | `runtime/src/core/link.ts` | `hello` gets `can?: string[]` | optional |
 | `crates/project/src/config.rs` | `Engine::Pixi`, label "PixiJS" | new value |
 | `crates/project/src/init.rs` | `detect_engine`: `pixi.js`, after `phaser` and `three` | checked last |

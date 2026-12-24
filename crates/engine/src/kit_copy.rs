@@ -1,139 +1,40 @@
-//! The game player in the game (doc 04, doc 19 "Use in game"): `@daichi/runtime` copied into
-//! `.daichi/runtime/`, so baked rigs and the rest of `.daichi/content/` have code that plays them.
-//! Daichi writes the copy (and keeps it current when it bakes); the game depends on it with
-//! `"@daichi/runtime": "file:.daichi/runtime"`, which the agent adds. The copy is committed with the
-//! game, so builds on other machines need nothing from Daichi.
+//! Daichi's dev link in a game (doc 29): the runtime's sources and a Vite config, written into
+//! `.daichi/local/link/`, and how the game's dev server is started with them. It never ships and
+//! the game never imports it; without `.daichi/` the game runs the same.
+//!
+//! The same embedded sources are what a game's content loader is copied from ([`crate::loader`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use daichi_project::{Project, fsutil};
-use serde::Serialize;
 use serde_json::Value;
 
-use crate::checks::{Issue, Severity};
 use crate::error::Result;
 
 include!(concat!(env!("OUT_DIR"), "/runtime.rs"));
 
-/// The package name games import.
-pub const PACKAGE: &str = "@daichi/runtime";
-/// The dependency line's value in the game's `package.json`.
-pub const SPEC: &str = "file:.daichi/runtime";
-/// Written beside the copy: the [`RUNTIME_HASH`] it was made from.
+/// Written beside the copy: what it was made from ([`stamp`]).
 const STAMP: &str = ".daichi-stamp";
-/// The Vite plugin bundled to JS (`npm run build:lint -w @daichi/runtime`): `vite.config.ts` runs
-/// under Node, which can't load the plugin's TS sources from a dependency.
-const VITE_JS: &str = include_str!("runtime-vite.js");
-/// The bundle's types: the plugin's own source, which the copy carries.
-const VITE_DTS: &str =
-    "export * from \"./src/vite/index\";\nexport { default } from \"./src/vite/index\";\n";
+/// The link's Vite plugin bundled to JS (`npm run build:lint -w @daichi/runtime`): Node, which
+/// runs a Vite config, can't load the plugin's TS sources.
+const VITE_JS: &str = include_str!("link-vite.js");
+/// The copy's files are ES modules.
+const PACKAGE_JSON: &str = "{ \"type\": \"module\" }\n";
 
-const README: &str = "# @daichi/runtime\n\nDaichi's game player: it loads `.daichi/content/` (UI, \
-actors, scenes, feel, sound, baked characters) into the game. Daichi writes this folder and \
-replaces it when it updates; don't edit it. The game depends on it with \
-`\"@daichi/runtime\": \"file:.daichi/runtime\"`.\n";
-
-/// Where the copy lives, and whether it is there, current, and used by the game.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct RuntimeState {
-    /// Project-relative folder (`.daichi/runtime`).
-    pub path: String,
-    pub copied: bool,
-    /// The copy matches this Daichi's player.
-    pub current: bool,
-    /// The game's `package.json` depends on [`PACKAGE`].
-    pub wired: bool,
-}
-
-/// A file of the player's sources by its path in the package (`src/core/layout.ts`).
+/// A file of the runtime by its path in the package (`src/core/layout.ts`), with its text.
 #[must_use]
-pub fn source(rel: &str) -> Option<&'static str> {
-    RUNTIME_FILES
-        .iter()
-        .find(|(r, _)| *r == rel)
-        .map(|(_, t)| *t)
+pub fn source(rel: &str) -> Option<(&'static str, &'static str)> {
+    RUNTIME_FILES.iter().find(|(path, _)| *path == rel).copied()
 }
 
-/// The package path of a source file, when the player has it.
-#[must_use]
-pub fn source_path(rel: &str) -> Option<&'static str> {
-    RUNTIME_FILES
-        .iter()
-        .find(|(r, _)| *r == rel)
-        .map(|(r, _)| *r)
-}
-
-fn dir(project: &Project) -> PathBuf {
-    project.meta_dir().join("runtime")
-}
-
-/// The copy's state.
-#[must_use]
-pub fn state(project: &Project) -> RuntimeState {
-    let dir = dir(project);
-    let stamp = std::fs::read_to_string(dir.join(STAMP)).ok();
-    // A package manager that copies `file:` packages (bun) leaves a second copy the game loads.
-    let installed_current = installed(project.root()).is_none_or(|i| {
-        std::fs::read_to_string(i.join(STAMP)).is_ok_and(|s| s.trim() == self::stamp())
-    });
-    RuntimeState {
-        path: project.relative(&dir).unwrap_or_default(),
-        copied: stamp.is_some(),
-        current: stamp.is_some_and(|s| s.trim() == self::stamp()) && installed_current,
-        wired: wired(project.root()),
-    }
-}
-
-/// The installed package when the package manager copied it into `node_modules` instead of
-/// linking to `.daichi/runtime`: the game loads this one, so it is kept current too.
-fn installed(root: &Path) -> Option<PathBuf> {
-    let path = root.join("node_modules").join(PACKAGE);
-    let meta = std::fs::symlink_metadata(&path).ok()?;
-    meta.is_dir().then_some(path)
-}
-
-/// Whether the game's `package.json` lists the package in any dependency group.
-fn wired(root: &Path) -> bool {
-    let Ok(pkg) = fsutil::read_json::<Value>(&root.join("package.json")) else {
-        return false;
-    };
-    ["dependencies", "devDependencies", "optionalDependencies"]
-        .iter()
-        .any(|group| pkg.get(group).and_then(|g| g.get(PACKAGE)).is_some())
-}
-
-/// Writes (or replaces) the copy when it is missing or stale. Returns the state after.
-pub fn ensure(project: &Project) -> Result<RuntimeState> {
-    if !state(project).current {
-        write(project)?;
-    }
-    Ok(state(project))
-}
-
-/// Held while a copy is checked and written: a game's run commands start together, and two
+/// Held while the copy is checked and written: a game's run commands start together, and two
 /// writers swapping the same folder in at once make one of them fail (and its game start
-/// without the dev link).
+/// without the link).
 static WRITING: Mutex<()> = Mutex::new(());
 
-fn writing() -> std::sync::MutexGuard<'static, ()> {
-    WRITING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// Writes the copy fresh (and the installed copy, when there is one).
-pub fn write(project: &Project) -> Result<RuntimeState> {
-    let _writing = writing();
-    write_to(&dir(project))?;
-    if let Some(installed) = installed(project.root()) {
-        write_to(&installed)?;
-    }
-    Ok(state(project))
-}
-
-/// Writes the package into `target`: beside it first, then swapped in, so the game never sees
-/// half of it.
+/// Writes the copy into `target`: beside it first, then swapped in, so the game never sees half
+/// of it.
 fn write_to(target: &Path) -> Result<()> {
     let target = target.to_path_buf();
     // Its own name per process, so another Daichi (the CLI) writing at once can't remove it.
@@ -147,16 +48,10 @@ fn write_to(target: &Path) -> Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| io(parent, e))?;
         }
-        let text = if *rel == "package.json" {
-            package_json(text)
-        } else {
-            (*text).to_owned()
-        };
         std::fs::write(&path, text).map_err(|e| io(&path, e))?;
     }
     std::fs::write(tmp.join("vite.js"), VITE_JS).map_err(|e| io(&tmp, e))?;
-    std::fs::write(tmp.join("vite.d.ts"), VITE_DTS).map_err(|e| io(&tmp, e))?;
-    std::fs::write(tmp.join("README.md"), README).map_err(|e| io(&tmp, e))?;
+    std::fs::write(tmp.join("package.json"), PACKAGE_JSON).map_err(|e| io(&tmp, e))?;
     std::fs::write(tmp.join(STAMP), stamp()).map_err(|e| io(&tmp, e))?;
     if target.exists() {
         std::fs::remove_dir_all(&target).map_err(|e| io(&target, e))?;
@@ -165,37 +60,15 @@ fn write_to(target: &Path) -> Result<()> {
     Ok(())
 }
 
-/// The package's manifest without what only Daichi's repo uses (scripts, dev dependencies), its
-/// Vite plugin pointed at the JS bundle and its types.
-fn package_json(text: &str) -> String {
-    let Ok(mut pkg) = serde_json::from_str::<Value>(text) else {
-        return text.to_owned();
-    };
-    if let Some(map) = pkg.as_object_mut() {
-        map.remove("scripts");
-        map.remove("devDependencies");
-    }
-    if let Some(vite) = pkg.pointer_mut("/exports/.~1vite") {
-        *vite = serde_json::json!({ "types": "./vite.d.ts", "default": "./vite.js" });
-    }
-    fsutil::format_json(&pkg)
-}
-
 /// What the copy is made from: the embedded sources and the Vite bundle.
 fn stamp() -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in RUNTIME_HASH
-        .bytes()
-        .chain(VITE_JS.bytes())
-        .chain(VITE_DTS.bytes())
-    {
+    for b in RUNTIME_HASH.bytes().chain(VITE_JS.bytes()) {
         h ^= u64::from(b);
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
     format!("{h:016x}")
 }
-
-// --- The dev link (doc 29) ----------------------------------------------------------------------
 
 /// Daichi's own Vite config for a game's dev server: the game's config plus the dev link. Only
 /// Daichi uses it; the game never imports it, so removing `.daichi/` changes nothing for the game.
@@ -223,7 +96,9 @@ pub fn link_dir(project: &Project) -> PathBuf {
 /// Writes the link's runtime copy (when stale) and its Vite config. Returns the config's
 /// project-relative path.
 pub fn ensure_link(project: &Project) -> Result<String> {
-    let _writing = writing();
+    let _writing = WRITING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let dir = link_dir(project);
     let runtime = dir.join("runtime");
     let current = std::fs::read_to_string(runtime.join(STAMP)).is_ok_and(|s| s.trim() == stamp());
@@ -240,7 +115,7 @@ pub fn ensure_link(project: &Project) -> Result<String> {
         .unwrap_or_else(|| config.display().to_string()))
 }
 
-/// How Daichi starts a plain game's dev server with the link: Vite run directly with Daichi's
+/// How Daichi starts a game's dev server with the link: Vite run directly with Daichi's
 /// config, the game's own script arguments kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DevCommand {
@@ -339,54 +214,6 @@ pub fn on_port(cmd: &str, port: u16) -> String {
     out.join(" ")
 }
 
-/// Baked characters the game can't play yet: no player copy, or the game doesn't use it.
-#[must_use]
-pub fn findings(project: &Project) -> Vec<Issue> {
-    let rigs: Vec<String> = std::fs::read_dir(project.content_dir().join("characters"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            e.file_name()
-                .to_str()
-                .and_then(|n| n.strip_suffix(".rig.json"))
-                .map(str::to_owned)
-        })
-        .collect();
-    let Some(first) = rigs.first() else {
-        return Vec::new();
-    };
-    let state = state(project);
-    let issue = |code: &str, message: String| Issue {
-        severity: Severity::Error,
-        code: code.into(),
-        message,
-        path: Some("package.json".into()),
-        r#ref: Some(format!("character:{first}")),
-        ..Issue::default()
-    };
-    if !state.copied {
-        return vec![issue(
-            "runtime.missing",
-            format!(
-                "the game has baked characters but no player for them: run `daichi runtime add`, \
-                 then depend on `\"{PACKAGE}\": \"{SPEC}\"`"
-            ),
-        )];
-    }
-    if !state.wired {
-        return vec![issue(
-            "runtime.unused",
-            format!(
-                "the game has baked characters but doesn't use their player: add \
-                 `\"{PACKAGE}\": \"{SPEC}\"` to package.json dependencies, install, and play them \
-                 through `{PACKAGE}/phaser` or `{PACKAGE}/three`"
-            ),
-        )];
-    }
-    Vec::new()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -400,31 +227,21 @@ mod tests {
     }
 
     #[test]
-    fn writes_a_current_copy_and_keeps_it() {
+    fn a_stale_copy_is_replaced_whole() {
         let (_dir, project) = project();
-        assert!(!state(&project).copied);
-        let s = ensure(&project).unwrap();
-        assert!(s.copied && s.current && !s.wired);
-        let root = project.meta_dir().join("runtime");
-        assert!(root.join("src/phaser/rig.ts").is_file());
-        let pkg: Value = fsutil::read_json(&root.join("package.json")).unwrap();
-        assert_eq!(pkg["name"], PACKAGE);
-        assert!(pkg.get("devDependencies").is_none() && pkg.get("scripts").is_none());
-        assert_eq!(pkg["exports"]["./vite"]["default"], "./vite.js");
-        assert_eq!(pkg["exports"]["./vite"]["types"], "./vite.d.ts");
-        assert!(root.join("vite.js").is_file() && root.join("vite.d.ts").is_file());
-        assert!(root.join("src/vite/index.ts").is_file());
-
-        // A stale copy is replaced whole; files Daichi no longer ships go.
-        std::fs::write(root.join(STAMP), "old").unwrap();
-        std::fs::write(root.join("src/gone.ts"), "").unwrap();
-        assert!(!state(&project).current);
-        assert!(ensure(&project).unwrap().current);
-        assert!(!root.join("src/gone.ts").exists());
+        ensure_link(&project).unwrap();
+        let copy = link_dir(&project).join("runtime");
+        assert!(copy.join("src/link/client.ts").is_file());
+        std::fs::write(copy.join("src/gone.ts"), "").unwrap();
+        ensure_link(&project).unwrap();
+        assert!(copy.join("src/gone.ts").is_file(), "a current copy stays");
+        std::fs::write(copy.join(STAMP), "old").unwrap();
+        ensure_link(&project).unwrap();
+        assert!(!copy.join("src/gone.ts").exists());
     }
 
     #[test]
-    fn links_a_plain_vite_game() {
+    fn links_a_vite_game() {
         let (_dir, project) = project();
         let root = project.root();
         let config = ensure_link(&project).unwrap();

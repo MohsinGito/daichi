@@ -19,7 +19,7 @@ export type Visual =
   | Phaser.GameObjects.Image
   | Phaser.GameObjects.Graphics
   | Phaser.GameObjects.Particles.ParticleEmitter
-  /** A character: a Sprite, or a rig (a Container). */
+  /** A character (`RigSprite`). */
   | Phaser.GameObjects.Container;
 
 export interface VisualCtx {
@@ -170,7 +170,7 @@ export function createVisual(ctx: VisualCtx, spec: VisualSpec): Visual | undefin
     case "sprite": {
       if (typeof node.character === "string") {
         const visual = characterVisual?.(ctx, spec);
-        visual?.setData(CHARACTER_SOURCE, characterSource(ctx, spec));
+        visual?.setData(CHARACTER_SOURCE, characterSource(spec));
         return visual;
       }
       const image = spec.image ?? str(node.image);
@@ -206,8 +206,8 @@ export function createVisual(ctx: VisualCtx, spec: VisualSpec): Visual | undefin
 }
 
 /**
- * Draws `sprite` nodes that name a `character` (registered sprite sheets and rigs). Games that
- * use characters turn it on (`useCharacters()`); the rest never load that code.
+ * Draws `sprite` nodes that name a `character`. The game's `characters` part turns it on; a game
+ * without it never loads that code.
  */
 export type CharacterVisual = (ctx: VisualCtx, spec: VisualSpec) => Visual | undefined;
 
@@ -215,23 +215,20 @@ let characterVisual: CharacterVisual | undefined;
 
 const CHARACTER_SOURCE = "daichi:characterSource";
 
-/** What a character visual is drawn from: its node, its definition and its rig. */
-function characterSource(ctx: VisualCtx, spec: VisualSpec): unknown[] {
-  const id = str(spec.node.character) ?? "";
-  return [JSON.stringify([spec.node, spec.size]), ctx.content.characters[id], ctx.content.rigs[id]];
-}
+/** What a character visual is drawn from. */
+const characterSource = (spec: VisualSpec): string => JSON.stringify([spec.node, spec.size]);
 
 export function setCharacterVisual(fn: CharacterVisual): void {
   characterVisual = fn;
 }
 
-export function shapeFallback(ctx: VisualCtx, w: number, h: number): Phaser.GameObjects.Graphics {
+function shapeFallback(ctx: VisualCtx, w: number, h: number): Phaser.GameObjects.Graphics {
   const g = ctx.scene.add.graphics();
   g.fillStyle(0x888888, 0.25).fillRect(-w / 2, -h / 2, w, h);
   return g;
 }
 
-export function fitImage(img: Phaser.GameObjects.Image, w: number, h: number, fit: string): void {
+function fitImage(img: Phaser.GameObjects.Image, w: number, h: number, fit: string): void {
   const iw = img.frame.realWidth || 1;
   const ih = img.frame.realHeight || 1;
   if (fit === "stretch") img.setDisplaySize(w, h);
@@ -308,9 +305,7 @@ export function updateVisual(ctx: VisualCtx, visual: Visual, spec: VisualSpec): 
   }
   if (spec.type === "sprite" && typeof spec.node.character === "string") {
     // Kept while nothing it is drawn from changed, so a data update doesn't restart its animation.
-    const was = visual.getData(CHARACTER_SOURCE) as unknown[] | undefined;
-    const now = characterSource(ctx, spec);
-    return was?.length === now.length && was.every((v, i) => v === now[i]);
+    return visual.getData(CHARACTER_SOURCE) === characterSource(spec);
   }
   if (visual instanceof Phaser.GameObjects.Image && spec.type === "sprite") {
     const image = spec.image ?? str(spec.node.image);

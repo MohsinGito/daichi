@@ -51,7 +51,7 @@
  * In a Three.js game `run` gets `{ renderer, scene, camera, game }`: what the game draws with,
  * and `game` is whatever its code put on `window.game` for dev (`undefined` when it didn't).
  */
-import type { Probes } from "../core/config";
+import type { Probes } from "../core/probes";
 import { TRACE_TAIL_MS, trace } from "../core/trace";
 import type { LevelBot } from "./bot";
 import { type ScenarioKit, Superseded } from "./kit";
@@ -153,7 +153,7 @@ export function registerScenarios(
       const go = (inputs?: Inputs) =>
         traced(cid, async () => ch.run(game as never, kit(), withDefaults(m.inputs, inputs)));
       runners.set(cid, go);
-      probes.scenario(cid, { name: ch.name || key }, go);
+      probes.scenario(cid, ch.name || key, go);
     }
     for (const [key, ev] of Object.entries(m.events ?? {})) {
       if (!CHAPTER_KEY.test(key) || typeof ev?.run !== "function") continue;
@@ -174,10 +174,10 @@ export function registerScenarios(
       });
     runners.set(id, start);
     const run = (inputs?: Inputs) => start(inputs);
-    probes.scenario(id, { name: id }, run);
+    probes.scenario(id, id, run);
     void load()
       .then((m) => {
-        if (typeof m.name === "string" && m.name) probes.scenario(id, { name: m.name }, run);
+        if (typeof m.name === "string" && m.name) probes.scenario(id, m.name, run);
         addChapters(id, m);
       })
       .catch(() => {

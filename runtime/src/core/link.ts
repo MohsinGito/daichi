@@ -1,17 +1,17 @@
 /**
  * The live link (doc 04, dev only): a small JSON WebSocket between the running game and Daichi.
  * Daichi opens the game's dev URL with `?daichi=<mode>&daichiLink=<ws url with token>`; the runtime
- * reads the mode, connects, and streams its tree, rects, logs and perf. Production builds never
- * include this module.
+ * reads the mode, connects, and streams its tree, rects, logs and perf. The game's own code never
+ * includes this module.
  */
 
-import type { Probes, ScenarioInfo, WatchValue } from "./config";
-import { WATCH_HZ } from "./config";
 import type { RuntimeIssue } from "./dev";
 import type { Json } from "./json";
 import type { Rect } from "./layout";
 import type { PatchOp } from "./patch";
 import { recordPlayer } from "./playtest";
+import type { Probes, ScenarioInfo, WatchValue } from "./probes";
+import { WATCH_HZ } from "./probes";
 import type { CodeMap } from "./props";
 import type { RecordSettings } from "./recorder";
 import type { Retention, RetentionEvent } from "./retention";
@@ -235,8 +235,6 @@ export interface CodeProps {
   n: number;
   count: number;
   values: Record<string, Json>;
-  /** Behaviors attached to it (doc 25 C3): class, the line that made it, current settings. */
-  behaviors?: Array<{ class: string; site?: string; values: Record<string, Json> }>;
 }
 
 /** Scene view tools (doc 05): hand pans, the rest edit the selection. */
@@ -255,7 +253,7 @@ export type DaichiMessage =
   | { type: "grid"; show: boolean; size?: number }
   /** Frame the node in the editor camera (F). */
   | { type: "focus"; id: string }
-  /** Add an actor (or `kit/<component>`) instance at a canvas point (drag from the browser). */
+  /** Add an actor instance at a canvas point (drag from the browser). */
   | { type: "drop"; actor: string; x: number; y: number }
   /** Find the node under a canvas point; the runtime answers with `select` (Game view "Pick"). */
   | { type: "pick"; x: number; y: number }
@@ -293,8 +291,6 @@ export type DaichiMessage =
       site: string;
       values: Record<string, Json>;
       id?: string;
-      /** The values are settings of this behavior class, made at `site`. */
-      behavior?: string | null;
     }
   /** Edit mode in the Game view: pause and let the editor select and drag code-made objects. */
   | { type: "edit"; on: boolean }
@@ -321,11 +317,8 @@ export type DaichiMessage =
 
 type Handler<T extends DaichiMessage["type"]> = (msg: Extract<DaichiMessage, { type: T }>) => void;
 
-/**
- * Set by every `Link`, and a string that survives minification: Daichi's gate fails a production
- * build whose JS contains it (the link must be stripped from production builds).
- */
-export const LINK_MARKER = "__daichi_live_link__";
+/** Set by every `Link`: how the engines' test tells a linked page, and a build without the link. */
+const LINK_MARKER = "__daichi_live_link__";
 
 export class Link {
   private ws: WebSocket | null = null;

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The game engine a project uses. Picks the runtime adapter and the code scanner hints.
+/// The game engine a project uses. Picks the link and the code scanner hints.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
@@ -103,10 +103,6 @@ pub struct ProjectConfig {
     pub name: String,
     #[serde(default)]
     pub engine: Engine,
-    /// Content folder, relative to the game root. New projects use [`CONTENT_DIR`]; a
-    /// `project.json` without the key is an older project, whose content is in `daichi/`.
-    #[serde(default = "legacy_content")]
-    pub content: String,
     #[serde(default)]
     pub run: BTreeMap<String, RunCommand>,
     /// The game's gate: typecheck, tests, build. Run in order; the first failure stops it.
@@ -124,13 +120,6 @@ pub struct ProjectConfig {
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: serde_json::Map<String, serde_json::Value>,
-}
-
-/// Where a new project's shipped content goes: inside `.daichi/`, so Daichi adds one folder.
-pub const CONTENT_DIR: &str = ".daichi/content";
-
-fn legacy_content() -> String {
-    "daichi".to_owned()
 }
 
 /// The default device list: two phones, a tall Android, a tablet and a desktop.
@@ -154,7 +143,6 @@ impl ProjectConfig {
         Self {
             name: name.into(),
             engine,
-            content: CONTENT_DIR.to_owned(),
             run: BTreeMap::new(),
             gate: Vec::new(),
             design: Design::default(),
@@ -173,7 +161,7 @@ mod tests {
     #[test]
     fn parses_doc_example_and_keeps_unknown_keys() {
         let json = r#"{
-          "name": "Wren Hollow", "engine": "phaser", "content": "daichi",
+          "name": "Wren Hollow", "engine": "phaser",
           "run": { "client": { "cmd": "bun run dev", "port": 5202 } },
           "gate": ["bun run typecheck"],
           "design": { "width": 720, "height": 1280, "match": 0.5 },

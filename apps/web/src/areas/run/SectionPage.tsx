@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useTabName } from "@/app/gameTabs";
 import { dragRef } from "@/data/attach";
 import { useRun, useSections } from "@/data/project";
@@ -6,26 +5,22 @@ import { runJob } from "@/dock/ask";
 import type { RunSection } from "@/generated/RunSection";
 import { AreaHeader, Badge, Button, Card, EmptyState, Segmented, Skeleton } from "@/kit";
 import { Sparkles } from "@/kit/icons";
-import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { CustomPage, pageName } from "./CustomPage";
 import { JobButton } from "./JobButton";
-import { ViewPage, WidgetCard } from "./ViewPage";
+import { ViewPage } from "./ViewPage";
 
 /**
- * A Run section (doc 09): its views as tabs along the top, plus the config the game reads
- * (Live ops).
+ * A Run section (doc 09): its views as tabs along the top.
  * `path` is the area's route below the section; `go` navigates within it.
  */
 export function SectionPage({
   sectionId,
   path,
   go,
-  configs = false,
 }: {
   sectionId: string;
   path: string[];
   go: (path: string[]) => void;
-  configs?: boolean;
 }) {
   const run = useRun();
   const sections = useSections();
@@ -38,14 +33,13 @@ export function SectionPage({
     return <EmptyState title={`No section ${sectionId}`}>It may have been removed.</EmptyState>;
   }
   const views = section.views;
-  const configList = configs ? run.configs : [];
-  const [page = views[0]?.id ?? "config", sub] = path;
+  const page = path[0] ?? views[0]?.id ?? "";
   const jobs = manifest
     ? Object.entries(manifest.jobs).flatMap(([id, spec]) => (spec ? [[id, spec] as const] : []))
     : [];
   const setup = jobs.find(([id]) => id === "setup");
   const addView = jobs.find(([id]) => id === "create" || id === "view");
-  const nothing = views.length === 0 && configList.length === 0;
+  const nothing = views.length === 0;
 
   return (
     <>
@@ -54,22 +48,19 @@ export function SectionPage({
         tabs={
           nothing ? null : (
             <Segmented<string>
-              value={page === "config" ? `config:${sub ?? configList[0]?.id}` : page}
-              onChange={(t) => go(t.startsWith("config:") ? ["config", t.slice(7)] : [t])}
-              options={[
-                ...views.map((v) => ({
-                  value: v.id,
-                  label: v.problems.length ? (
-                    <>
-                      {viewName(v) ?? v.id}
-                      <Badge tone="bad">{v.problems.length}</Badge>
-                    </>
-                  ) : (
-                    (viewName(v) ?? v.id)
-                  ),
-                })),
-                ...configList.map((c) => ({ value: `config:${c.id}`, label: c.title ?? c.id })),
-              ]}
+              value={page}
+              onChange={(t) => go([t])}
+              options={views.map((v) => ({
+                value: v.id,
+                label: v.problems.length ? (
+                  <>
+                    {viewName(v) ?? v.id}
+                    <Badge tone="bad">{v.problems.length}</Badge>
+                  </>
+                ) : (
+                  (viewName(v) ?? v.id)
+                ),
+              }))}
               label={`${title} view`}
             />
           )
@@ -116,11 +107,11 @@ export function SectionPage({
       ) : (
         <div className="flex min-h-0 flex-1">
           {views.some((v) => v.id === page && (v.page || (v.spec && v.problems.length === 0))) ? (
-            <Page page={page} sub={sub} section={section} configs={configList} />
+            <Page page={page} section={section} />
           ) : (
             <div className="min-h-0 flex-1 overflow-auto bg-bg-2">
               <div className="mx-auto grid max-w-[1260px] px-7 pt-8 pb-16">
-                <Page page={page} sub={sub} section={section} configs={configList} />
+                <Page page={page} section={section} />
               </div>
             </div>
           )}
@@ -135,45 +126,7 @@ function viewName(v: RunSection["views"][number] | undefined): string | undefine
   return v ? (v.spec?.title ?? (v.page ? pageName(v.id) : undefined)) : undefined;
 }
 
-function Page({
-  page,
-  sub,
-  section,
-  configs,
-}: {
-  page: string;
-  sub: string | undefined;
-  section: RunSection;
-  configs: { id: string; path: string; title?: string }[];
-}) {
-  const [action, setAction] = useState<ActionRequest | null>(null);
-  if (page === "config") {
-    const config = configs.find((c) => c.id === sub) ?? configs[0];
-    if (!config) return null;
-    return (
-      <div className="grid max-w-[900px] gap-4">
-        <h2
-          {...dragRef(`ops:${config.id}`, config.title ?? config.id)}
-          className="text-lg font-semibold tracking-[-0.01em]"
-        >
-          {config.title ?? config.id}
-        </h2>
-        <p className="text-sm text-muted">
-          <code className="font-mono">{config.path}</code> ships with the game, which reads it at
-          runtime. Edits are checked against its schema and can be undone.
-        </p>
-        <WidgetCard
-          section={section}
-          name={config.id}
-          widget={{ type: "form", file: config.path }}
-          refresh={0}
-          nonce={0}
-          onAction={setAction}
-        />
-        <ActionDialog request={action} onClose={() => setAction(null)} />
-      </div>
-    );
-  }
+function Page({ page, section }: { page: string; section: RunSection }) {
   const entry = section.views.find((v) => v.id === page);
   if (!entry) return null;
   if (entry.page) return <CustomPage section={section} path={entry.path} />;

@@ -51,7 +51,7 @@ pub struct FileFacts {
     /// Device capabilities the code calls (stores ask for a permission per capability).
     pub caps: Vec<CapFact>,
     pub asset: Option<Asset>,
-    /// `(layout id, state names)` for `.states.json` files.
+    /// `(screen id, state names)` for a screen's sample states.
     pub states: Option<(String, Vec<String>)>,
     /// 1-based line of the first syntax error in a code file that doesn't parse.
     pub parse_error: Option<u32>,

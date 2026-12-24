@@ -1,9 +1,7 @@
 //! The schema check: content files and Daichi's own JSON against their schemas. A file that cannot
 //! be read is an error; everything else about its shape is a note.
 
-use daichi_project::content::{
-    ContentFile, ContentKind, RETENTION_DIR, classify_content, classify_owned, is_valid_id,
-};
+use daichi_project::content::{ContentFile, ContentKind, RETENTION_DIR, classify, is_valid_id};
 use daichi_project::{Project, fsutil, schema};
 use serde_json::Value;
 
@@ -31,53 +29,38 @@ fn broken(code: &str, message: String, path: &str) -> Issue {
 /// Validates one project-relative file. Files Daichi has no schema for yield nothing.
 #[must_use]
 pub fn check_file(project: &Project, rel: &str) -> Vec<Issue> {
-    let content_prefix = format!("{}/", project.config.content);
-    let (schema_name, item_id) = if let Some(inner) = rel.strip_prefix(&content_prefix) {
-        let Some(file) = classify_content(inner) else {
-            return Vec::new();
-        };
-        match file.kind {
-            ContentKind::Ops => return check_ops(project, rel, file.id.as_deref().unwrap_or("")),
-            ContentKind::OpsSchema => return check_ops_schema(project, rel),
-            _ => {}
+    if let Some(file) = classify(rel) {
+        return check_content(project, rel, &file);
+    }
+    let (schema_name, item_id) = match rel {
+        ".daichi/project.json" => ("project", None),
+        ".daichi/direction/goldens.json" => ("goldens", None),
+        ".daichi/roadmap.json" => ("roadmap", None),
+        _ if is_target_file(rel) => {
+            let id = rel
+                .rsplit('/')
+                .next()
+                .and_then(|f| f.strip_suffix(".target.json"))
+                .map(str::to_owned);
+            ("build-target", id)
         }
-        let Some(name) = file.kind.schema() else {
-            return Vec::new();
-        };
-        (name, file.id)
-    } else if let Some(file) = classify_owned(rel) {
-        return check_owned(project, rel, &file);
-    } else {
-        match rel {
-            ".daichi/project.json" => ("project", None),
-            ".daichi/direction/goldens.json" => ("goldens", None),
-            ".daichi/roadmap.json" => ("roadmap", None),
-            _ if is_target_file(rel) => {
-                let id = rel
-                    .rsplit('/')
-                    .next()
-                    .and_then(|f| f.strip_suffix(".target.json"))
-                    .map(str::to_owned);
-                ("build-target", id)
-            }
-            _ if is_listing_file(rel) => ("store-listing", None),
-            _ if character_file(rel) == Some("character") => ("character", None),
-            _ if character_file(rel) == Some("body") => ("body", None),
-            _ if character_file(rel) == Some("move") => {
-                let name = rel
-                    .rsplit('/')
-                    .next()
-                    .and_then(|f| f.strip_suffix(".move.json"))
-                    .map(str::to_owned);
-                return check_move(project, rel, name.as_deref().unwrap_or(""));
-            }
-            _ if is_publish_file(rel) => ("build-publish", None),
-            _ if rel.starts_with(".daichi/sections/") && rel.ends_with("/section.json") => {
-                return check_section(project, rel);
-            }
-            _ if is_view_file(rel) => return check_view(project, rel),
-            _ => return Vec::new(),
+        _ if is_listing_file(rel) => ("store-listing", None),
+        _ if character_file(rel) == Some("character") => ("character", None),
+        _ if character_file(rel) == Some("body") => ("body", None),
+        _ if character_file(rel) == Some("move") => {
+            let name = rel
+                .rsplit('/')
+                .next()
+                .and_then(|f| f.strip_suffix(".move.json"))
+                .map(str::to_owned);
+            return check_move(project, rel, name.as_deref().unwrap_or(""));
         }
+        _ if is_publish_file(rel) => ("build-publish", None),
+        _ if rel.starts_with(".daichi/sections/") && rel.ends_with("/section.json") => {
+            return check_section(project, rel);
+        }
+        _ if is_view_file(rel) => return check_view(project, rel),
+        _ => return Vec::new(),
     };
     let Ok(path) = project.resolve(rel) else {
         return Vec::new();
@@ -93,9 +76,9 @@ pub fn check_file(project: &Project, rel: &str) -> Vec<Issue> {
     issues
 }
 
-/// One of the game's own content files (doc 30), as the loader reads it: the file name is the
-/// id, so `id` and `kind` may be left out. The theme is the tokens plus `slices` and `design`.
-fn check_owned(project: &Project, rel: &str, file: &ContentFile) -> Vec<Issue> {
+/// A content file (doc 30). Its name says what it is and its id; the theme is the tokens plus
+/// `slices` and `design`.
+fn check_content(project: &Project, rel: &str, file: &ContentFile) -> Vec<Issue> {
     if std::path::Path::new(rel)
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("csv"))
@@ -105,7 +88,7 @@ fn check_owned(project: &Project, rel: &str, file: &ContentFile) -> Vec<Issue> {
     let Ok(path) = project.resolve(rel) else {
         return Vec::new();
     };
-    let mut value: Value = match fsutil::read_json(&path) {
+    let value: Value = match fsutil::read_json(&path) {
         Ok(v) => v,
         Err(err) => return vec![broken("schema.json", err.to_string(), rel)],
     };
@@ -115,21 +98,6 @@ fn check_owned(project: &Project, rel: &str, file: &ContentFile) -> Vec<Issue> {
     let mut issues = Vec::new();
     if let Some(id) = &file.id {
         issues.extend(id_issues(id, &value, rel));
-        let is_list = matches!(
-            file.kind,
-            ContentKind::Economy | ContentKind::Retention | ContentKind::RetentionPlayer
-        );
-        if let Some(map) = value.as_object_mut().filter(|_| !is_list) {
-            map.entry("id").or_insert_with(|| Value::String(id.clone()));
-            let kind = match file.kind {
-                ContentKind::Layout => Some("layout"),
-                ContentKind::Actor => Some("actor"),
-                _ => None,
-            };
-            if let Some(kind) = kind {
-                map.entry("kind").or_insert_with(|| kind.into());
-            }
-        }
     }
     issues.extend(schema_issues(schema::validate(name, &value), rel));
     if file.kind == ContentKind::Tokens
@@ -307,51 +275,6 @@ fn read(project: &Project, rel: &str) -> Option<Result<Value, Issue>> {
     Some(fsutil::read_json(&path).map_err(|err| broken("schema.json", err.to_string(), rel)))
 }
 
-/// `ops/<id>.json` validates against the game's own `ops/<id>.schema.json` beside it.
-fn check_ops(project: &Project, rel: &str, id: &str) -> Vec<Issue> {
-    let value = match read(project, rel) {
-        None => return Vec::new(),
-        Some(Err(e)) => return vec![e],
-        Some(Ok(v)) => v,
-    };
-    let mut issues = id_issues(id, &value, rel);
-    let schema_rel = format!("{}.schema.json", rel.trim_end_matches(".json"));
-    match read(project, &schema_rel) {
-        Some(Ok(schema_json)) => {
-            // A broken schema is reported on the schema file itself.
-            if let Ok(validator) = schema::compile_custom(&schema_json) {
-                issues.extend(schema_issues(
-                    schema::validate_with(&validator, &value),
-                    rel,
-                ));
-            }
-        }
-        Some(Err(_)) => {}
-        None => issues.push(Issue {
-            severity: Severity::Warning,
-            ..issue(
-                "ops.no-schema",
-                format!(
-                    "add {id}.schema.json beside it so Daichi can check it and edit it as a form"
-                ),
-                rel,
-            )
-        }),
-    }
-    issues
-}
-
-fn check_ops_schema(project: &Project, rel: &str) -> Vec<Issue> {
-    match read(project, rel) {
-        None => Vec::new(),
-        Some(Err(e)) => vec![e],
-        Some(Ok(value)) => match schema::compile_custom(&value) {
-            Ok(_) => Vec::new(),
-            Err(message) => vec![issue("schema.bad-schema", message, rel)],
-        },
-    }
-}
-
 fn id_issues(id: &str, value: &Value, rel: &str) -> Vec<Issue> {
     let mut issues = Vec::new();
     if !is_valid_id(id) {
@@ -380,13 +303,7 @@ pub fn check_project(project: &Project) -> Vec<Issue> {
         ".daichi/direction/goldens.json".to_owned(),
         ".daichi/roadmap.json".to_owned(),
     ];
-    collect_json(project, &project.content_dir(), &mut files);
-    files.extend(daichi_index::owned_content(
-        project.root(),
-        &daichi_index::ScanConfig {
-            content: project.config.content.clone(),
-        },
-    ));
+    files.extend(crate::content_files::files(project));
     collect_json(project, &project.root().join(RETENTION_DIR), &mut files);
     collect_json(project, &project.sections_dir(), &mut files);
     collect_json(
@@ -499,11 +416,7 @@ mod tests {
         let root = dir.path();
         std::fs::create_dir_all(root.join(".daichi")).unwrap();
         std::fs::create_dir_all(root.join("src/economy/curves")).unwrap();
-        std::fs::write(
-            root.join(".daichi/project.json"),
-            r#"{ "name": "T", "content": ".daichi/content" }"#,
-        )
-        .unwrap();
+        std::fs::write(root.join(".daichi/project.json"), r#"{ "name": "T" }"#).unwrap();
         let project = Project::open(root).unwrap();
         let curve = |text: &str| {
             std::fs::write(root.join("src/economy/curves/xp.csv"), text).unwrap();

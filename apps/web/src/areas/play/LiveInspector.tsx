@@ -5,7 +5,7 @@ import { Badge, Button, EmptyState, InspectorSection, PropGrid, PropLabel } from
 import { AlertTriangle, ExternalLink, Sparkles } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { CodeInspector } from "./CodeInspector";
-import { refOfFile, type Session, useProjectPath } from "./link";
+import { pathOf, refOfFile, type Session } from "./link";
 import { refOfNode } from "./refs";
 
 /** A read-only value in the live inspector: mono, tinted by axis when it is one. */
@@ -59,7 +59,6 @@ export function LiveInspector({
   const fileRef = file ? refOfFile(file.file) : undefined;
   const site = node && "code" in node.source ? node.source.code : undefined;
   // What dragging into Ask Daichi gives: the node, its spot in its file, or its line of code.
-  const toPath = useProjectPath();
   const nodeRef = node ? refOfNode(node.source) : "";
   const line = site ? /^(.+):(\d+)(?::\d+)?$/.exec(site) : null;
 
@@ -140,8 +139,8 @@ export function LiveInspector({
                 <p
                   {...dragRef(
                     file.pointer
-                      ? spotRef(toPath(file.file), file.pointer)
-                      : `file:${toPath(file.file)}`,
+                      ? spotRef(pathOf(file.file), file.pointer)
+                      : `file:${pathOf(file.file)}`,
                     node.name,
                   )}
                   className="selectable font-mono text-2xs break-all text-muted"

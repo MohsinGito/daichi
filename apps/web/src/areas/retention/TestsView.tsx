@@ -6,7 +6,7 @@ import { useConfigs, useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Button, Card, CardHead, EmptyState, Input, Select, Table, Td, Tr } from "@/kit";
 import { useApp } from "@/stores/app";
-import { useProjectPath } from "../play/link";
+import { pathOf } from "../play/link";
 import { escapePointer } from "../run/model";
 import { inputOf, splitTest } from "./data";
 
@@ -82,7 +82,6 @@ export function TestsView({ state }: { state: RetentionState }) {
   const projectId = useProjectId() ?? "";
   const tests = useContentPlaces()?.splitTests.slice(1);
   const configs = useConfigs()?.files;
-  const toPath = useProjectPath();
   const navigate = useApp((s) => s.navigate);
   const results = useMemo(
     () => splitResults(inputOf(state), state.tests as Row[], Date.now()),
@@ -183,7 +182,7 @@ export function TestsView({ state }: { state: RetentionState }) {
                           v.name === "base"
                             ? `config:${r.config}`
                             : spotRef(
-                                toPath(configs?.find((c) => c.id === r.config)?.file ?? ""),
+                                pathOf(configs?.find((c) => c.id === r.config)?.file ?? ""),
                                 `/presets/${escapePointer(v.name)}`,
                               ),
                           `${r.config}: ${v.name}`,

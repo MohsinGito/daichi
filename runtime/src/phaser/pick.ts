@@ -88,8 +88,8 @@ export function uiId(layout: string, trail: string): string {
 }
 
 /** The file a laid UI node is saved in. */
-export function uiFile(content: Content, layout: string, component: string | undefined): string {
-  return component ? fileOf(content, "component", component) : fileOf(content, "layout", layout);
+export function uiFile(content: Content, layout: string, actor: string | undefined): string {
+  return actor ? fileOf(content, "actor", actor) : fileOf(content, "layout", layout);
 }
 
 /**
@@ -347,7 +347,7 @@ export function targets(g: DaichiGame): Target[] {
           layout: h,
           trail: n.trail,
           ...(n.pointer !== undefined
-            ? { source: { file: uiFile(g.runtime.content, h.id, n.component), pointer: n.pointer } }
+            ? { source: { file: uiFile(g.runtime.content, h.id, n.actor), pointer: n.pointer } }
             : {}),
           group: n.type === "group" || n.type === "stack",
         });

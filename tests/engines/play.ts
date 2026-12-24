@@ -66,7 +66,6 @@ export async function joins(game: Game): Promise<object> {
     "Scenarios it lists": ((s?.scenarios ?? []) as { id: string }[]).toSorted((a, b) =>
       a.id.localeCompare(b.id),
     ),
-    "live numbers": Object.keys(s?.watches ?? {}),
     "page errors": errors.map((e) => plain(game, e)),
     "opened without Daichi": alone,
     "page errors without Daichi": game.page.errors.map((e) => plain(game, e)),
@@ -187,6 +186,7 @@ export async function scenarios(game: Game): Promise<object> {
   for (const { id, name, link, problems, inputs, quickJump, chapterOf } of list) {
     const ok = await game.open({ session: "scene", scenario: id, edit: true });
     const s = game.daichi.session("scene");
+    const numbers = Object.keys(s?.watches ?? {});
     out[id] = {
       name,
       link,
@@ -195,6 +195,7 @@ export async function scenarios(game: Game): Promise<object> {
       ...(quickJump ? { quickJump } : {}),
       ...(chapterOf ? { chapterOf } : {}),
       "on a fresh page": { ok, status: tidyStatus(s?.status), things: count(s) },
+      ...(numbers.length ? { "live numbers": numbers } : {}),
       "as a jump": jumped.get(id),
     };
   }

@@ -205,13 +205,6 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// The game player: copies `@daichi/runtime` into `.daichi/runtime/` (or updates it) and
-    /// says whether the game's package.json uses it yet.
-    Runtime {
-        #[command(flatten)]
-        project: ProjectArgs,
-    },
-
     /// Rigged characters (doc 19): body and moves in short text, contact sheets, a pose
     /// solver, the free move checks, timing numbers, the library and the bake.
     Anim {
@@ -238,7 +231,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// The game's own content files and its loader (doc 30): `<id>.screen.json`,
+    /// The game's content files and its loader (doc 30): `<id>.screen.json`,
     /// `<id>.actor.json`, `<id>.feel.json` and `theme.json` anywhere in the game's source.
     Content {
         #[command(subcommand)]
@@ -499,7 +492,6 @@ fn main() -> Result<()> {
         Command::Device { command, project } => device::cmd_device(&project, command)?,
         Command::Toolchain { project } => device::cmd_toolchain(&project)?,
         Command::Content { command, project } => content::cmd_content(&project, command)?,
-        Command::Runtime { project } => agent::cmd_runtime(&project).map(|()| true)?,
         Command::Anim { command, project } => anim::cmd_anim(&project, command)?,
         Command::Rig { command, project } => rig::cmd_rig(&project, command).map(|()| true)?,
         Command::Config { command, project } => configs::cmd_config(&project, command)?,
@@ -590,7 +582,7 @@ fn install(args: &ProjectArgs, game_files: bool) -> Result<bool> {
         println!("updated .claude/settings.json permissions");
     }
     for dir in &report.removed {
-        println!("removed {dir} (Daichi's skills now live in .daichi/)");
+        println!("removed {dir} (the game no longer has this direction)");
     }
     Ok(true)
 }

@@ -50,7 +50,7 @@ pub struct HandEdit {
     /// `code` or `content`.
     #[ts(optional = false)]
     pub kind: String,
-    /// Relative to the project root (`src/scenes/Level.ts`, `.daichi/content/actors/hero.actor.json`).
+    /// Relative to the project root (`src/scenes/Level.ts`, `src/hero.actor.json`).
     #[ts(optional = false)]
     pub file: String,
     /// Code: the site as the game reports it (`src/scenes/Level.ts:2:14`), kept current as
@@ -366,8 +366,7 @@ fn read_code(e: &HandEdit, text: &str) -> Now {
     };
     let mut props = std::collections::BTreeMap::new();
     props.insert(prop.clone(), code.clone());
-    let Some(info) = sites::describe_kind(lang, text, line, col, &props, sites::Kind::of(call))
-    else {
+    let Some(info) = sites::describe_site(lang, text, line, col, &props) else {
         return gone;
     };
     let site = Some(format!("{path}:{line}:{col}"));
@@ -589,7 +588,7 @@ impl super::Daemon {
                     })
                     .await?;
                 } else {
-                    let file = daichi_engine::content_files::name(&handle.project(), &entry.file);
+                    let file = daichi_project::content::name_of(&entry.file);
                     let op = serde_json::json!({
                         "op": "add",
                         "path": entry.pointer.clone().unwrap_or_default(),

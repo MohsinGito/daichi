@@ -119,8 +119,8 @@ export function useWidgetData(
 }
 
 /**
- * A form's schema: inline, a project path (`file.json#/pointer`), or for `.daichi/content/ops/<id>.json`
- * the schema beside it. `root` resolves `$ref`s.
+ * A form's schema: inline, a project path (`file.json#/pointer`), else the one beside
+ * the file (`events.tuning.schema.json` for `events.tuning.json`). `root` resolves `$ref`s.
  */
 export function useSchema(
   schema: Widget["schema"],

@@ -1,7 +1,7 @@
 /**
  * The economy simulator (doc 17, E3): one deterministic player, 0 tokens, run on every edit. It
- * reads the same files the game does through `@daichi/runtime`'s `Economy`, so a reward means the
- * same thing here and in the game.
+ * reads the same files the game does, through the same `Economy` the content loader gives a game, so
+ * a reward means the same thing here and there.
  */
 import type { Amounts, Economy, JsonObject } from "@daichi/runtime";
 

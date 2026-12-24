@@ -3,9 +3,8 @@ import type { JsonValue } from "./serde_json/JsonValue";
 
 export type ContentPatchParams = { project: string, 
 /**
- * The content file, as in the link's `source`: a path relative to the content folder
- * (`ui/shop.layout.json`), or, led by `/`, one of the game's own content files by its path
- * from the game's root (`/src/ui/shop.screen.json`, doc 30).
+ * The content file, as in the link's `source`: `/` and its path from the game's root
+ * (`/src/ui/shop.screen.json`).
  */
 file: string, 
 /**

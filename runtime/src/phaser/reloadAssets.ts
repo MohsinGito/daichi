@@ -3,14 +3,11 @@
  * An image becomes a new texture with the same key and every object showing it switches to it
  * (same frame name); audio gets a new decoded buffer under the same key, so the next play uses it.
  *
- * A packed sheet (`daichi art pack`) that changed is fetched again and swapped under its name;
- * objects keep their frame.
- *
- * Not reloaded: grid sprite sheets (character animations hold the old frames), and audio when
- * the game runs on HTML5 audio (no decoder to hand). Those wait for the next page load.
+ * Not reloaded: sprite sheets the game loads itself, and audio when the game runs on HTML5 audio
+ * (no decoder to hand). Those wait for the next page load.
  */
 import type Phaser from "phaser";
-import { audioUrl, imageUrl, sheetsUrl } from "../core/content";
+import { assetUrl } from "../core/content";
 import type { DaichiGame } from "./plugin";
 
 export interface AssetFile {
@@ -56,7 +53,7 @@ type Textured = Phaser.GameObjects.GameObject & {
 async function reloadImage(g: DaichiGame, path: string): Promise<number> {
   const textures = g.phaserGame.textures;
   if (!textures.exists(path)) return 0;
-  const img = await loadImage(imageUrl(g.runtime.content, path));
+  const img = await loadImage(assetUrl(g.runtime.content, path));
   // Which objects show it, and on which frame, before the old texture goes.
   const users: Array<[Textured, string | number | undefined]> = [];
   for (const s of g.phaserGame.scene.getScenes(false)) {
@@ -73,52 +70,11 @@ async function reloadImage(g: DaichiGame, path: string): Promise<number> {
   return users.length;
 }
 
-/** Swaps a loaded sheet for its new pages and frames. Returns how many objects show it. */
-async function reloadSheet(g: DaichiGame, name: string): Promise<number> {
-  const textures = g.phaserGame.textures;
-  if (!textures.exists(name)) return 0;
-  const base = sheetsUrl(g.runtime.content);
-  const res = await fetch(bust(`${base}${name}.json`));
-  if (!res.ok) throw new Error(`could not load sheet ${name} (${res.status})`);
-  const data = (await res.json()) as { textures?: Array<{ image: string }> };
-  const pages = data.textures ?? [];
-  const images = await Promise.all(pages.map((p) => loadImage(base + p.image)));
-  const users: Array<[Textured, string | number | undefined]> = [];
-  for (const s of g.phaserGame.scene.getScenes(false)) {
-    for (const go of everyObject(s) as Textured[]) {
-      if (go.texture?.key === name && go.setTexture) users.push([go, go.frame?.name]);
-    }
-  }
-  textures.remove(name);
-  textures.addAtlasJSONArray(name, images, pages as never);
-  for (const [go, frame] of users) {
-    const keep = frame !== undefined && textures.get(name).has(String(frame)) ? frame : undefined;
-    go.setTexture?.(name, keep);
-  }
-  return users.length;
-}
-
-/** Reloads packed sheets that changed (by name). Returns how many objects picked them up. */
-export async function reloadSheets(g: DaichiGame, names: string[]): Promise<number> {
-  let count = 0;
-  for (const name of names) {
-    try {
-      count += await reloadSheet(g, name);
-    } catch (err) {
-      g.runtime.warn(
-        `could not reload sheet ${name}: ${err instanceof Error ? err.message : String(err)}`,
-        { code: "asset.load", node: name },
-      );
-    }
-  }
-  return count;
-}
-
 async function reloadAudio(g: DaichiGame, path: string): Promise<number> {
   const game = g.phaserGame;
   const context = (game.sound as unknown as { context?: BaseAudioContext }).context;
   if (!context || !game.cache.audio.exists(path)) return 0;
-  const res = await fetch(bust(audioUrl(g.runtime.content, path)));
+  const res = await fetch(bust(assetUrl(g.runtime.content, path)));
   if (!res.ok) throw new Error(`could not load ${path} (${res.status})`);
   const buffer = await context.decodeAudioData(await res.arrayBuffer());
   game.cache.audio.remove(path);

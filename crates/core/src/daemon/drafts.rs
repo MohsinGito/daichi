@@ -91,7 +91,7 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let drafts = handle.edits.drafts();
         let group = format!("reset-{}", daichi_engine::util::now_ms());
-        let paths = handle.project().content_paths();
+        let root = handle.root();
         let mut out = ResetResult {
             reset: Vec::new(),
             skipped: Vec::new(),
@@ -100,20 +100,19 @@ impl Daemon {
         for (file, draft) in drafts {
             match draft {
                 Draft::Json { before, after } => {
-                    if handle.edits.current(&paths, &file).ok().as_ref() != Some(&after) {
+                    if handle.edits.current(&root, &file).ok().as_ref() != Some(&after) {
                         out.skipped.push(file);
                         continue;
                     }
                     let ops = [json!({ "op": "add", "path": "", "value": before })];
-                    if let Err(err) = handle.edits.patch(&paths, &file, &ops, reset_note(&group)) {
+                    if let Err(err) = handle.edits.patch(&root, &file, &ops, reset_note(&group)) {
                         tracing::warn!(%err, file, "could not reset");
                         out.skipped.push(file);
                         continue;
                     }
-                    let rel = daichi_engine::content_files::path_of(&handle.project(), &file);
                     let text = fsutil::format_json(&before);
-                    let root = handle.root();
-                    let _ = super::hand::observe(&root, &rel, Some(&text), None);
+                    let rel = daichi_project::content::rel_of(&file);
+                    let _ = super::hand::observe(&root, rel, Some(&text), None);
                     reload.insert(file.clone(), before);
                     out.reset.push(file);
                 }

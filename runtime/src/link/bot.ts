@@ -8,8 +8,9 @@
  * On a page opened with `?daichi=game&daichiBot=1`; the runner calls `__daichiBot.start(plan)` and
  * polls `__daichiBot.result()`. Not an LLM: bots are numbers, like player types.
  */
-import type { Probes } from "../core/config";
+
 import { onPart } from "../core/parts";
+import type { Probes } from "../core/probes";
 import type { RetentionEvent } from "../core/retention";
 import { rng } from "../retention/stats";
 import { type ScenarioFiles, scenarioId } from "./scenarios";

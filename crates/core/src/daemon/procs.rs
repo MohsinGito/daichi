@@ -618,9 +618,9 @@ pub fn strip_ansi(s: &str) -> String {
 fn linked_command(
     game: &daichi_project::Project,
     cmd: &str,
-) -> Option<daichi_engine::runtime_pkg::DevCommand> {
-    match daichi_engine::runtime_pkg::ensure_link(game) {
-        Ok(config) => daichi_engine::runtime_pkg::dev_command(game, cmd, &config),
+) -> Option<daichi_engine::kit_copy::DevCommand> {
+    match daichi_engine::kit_copy::ensure_link(game) {
+        Ok(config) => daichi_engine::kit_copy::dev_command(game, cmd, &config),
         Err(e) => {
             tracing::warn!(error = %e, "could not write the dev link");
             None
@@ -630,14 +630,14 @@ fn linked_command(
 
 /// `node_modules/.bin` first on `PATH` (as package managers do), and the game's own Vite
 /// config when its script names one.
-fn with_link_env(cmd: &mut tokio::process::Command, l: &daichi_engine::runtime_pkg::DevCommand) {
+fn with_link_env(cmd: &mut tokio::process::Command, l: &daichi_engine::kit_copy::DevCommand) {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let joined =
         std::env::join_paths(std::iter::once(l.bin.clone()).chain(std::env::split_paths(&path)))
             .unwrap_or(path);
     cmd.env("PATH", joined);
     if let Some(c) = &l.game_config {
-        cmd.env(daichi_engine::runtime_pkg::GAME_CONFIG_ENV, c);
+        cmd.env(daichi_engine::kit_copy::GAME_CONFIG_ENV, c);
     }
 }
 
@@ -653,7 +653,7 @@ impl Daemon {
         &self,
         key: &(String, String),
         wanted: u16,
-        linked: &mut Option<daichi_engine::runtime_pkg::DevCommand>,
+        linked: &mut Option<daichi_engine::kit_copy::DevCommand>,
         takes_port: bool,
         released: bool,
     ) -> RpcResult<u16> {
@@ -665,7 +665,7 @@ impl Daemon {
                 .map_err(|e| rpc_error(RpcErrorCode::Internal, e.to_string()))?
                 .map_err(|e| rpc_error(RpcErrorCode::Invalid, e))?;
         if let Some(l) = linked {
-            l.cmd = daichi_engine::runtime_pkg::on_port(&l.cmd, port);
+            l.cmd = daichi_engine::kit_copy::on_port(&l.cmd, port);
         }
         Ok(port)
     }
@@ -674,14 +674,6 @@ impl Daemon {
     pub(crate) async fn start_proc(self: &Arc<Self>, project: &str, name: &str) -> RpcResult<()> {
         let handle = self.project(project)?;
         let game = handle.project();
-        // The game plays its content with Daichi's runtime copy: bring it up to this Daichi's
-        // before the game runs, so the editor and the game speak the same version.
-        let runtime = daichi_engine::runtime_pkg::state(&game);
-        if runtime.wired && runtime.copied && !runtime.current {
-            if let Err(e) = daichi_engine::runtime_pkg::write(&game) {
-                tracing::warn!(project, error = %e, "could not update the game's runtime copy");
-            }
-        }
         let config = &game.config;
         let run = config.run.get(name).cloned().ok_or_else(|| {
             rpc_error(
@@ -695,14 +687,12 @@ impl Daemon {
             self.end_stray_copy(&key, port, handle.root().clone())
                 .await?;
         }
-        // A plain game (doc 29) gets Daichi's dev link from Daichi's own Vite config; the game's
-        // files stay as they are.
-        let mut linked = (!runtime.wired)
-            .then(|| linked_command(&game, &run.cmd))
-            .flatten();
+        // The game gets Daichi's dev link from Daichi's own Vite config (doc 29); its files stay as
+        // they are.
+        let mut linked = linked_command(&game, &run.cmd);
         // Daichi hands out the port: the project's, or the next free one when it is taken and the
         // command takes Daichi's (a linked Vite does, and one that reads `PORT`). Others keep theirs.
-        let takes_port = daichi_engine::runtime_pkg::takes_port(&game, &run.cmd);
+        let takes_port = daichi_engine::kit_copy::takes_port(&game, &run.cmd);
         let port = match run.port {
             Some(wanted) => Some(
                 self.run_port(&key, wanted, &mut linked, takes_port, released)

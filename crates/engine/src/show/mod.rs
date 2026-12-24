@@ -115,7 +115,7 @@ pub fn render(project: &Project, req: &ShowRequest) -> Result<Shown> {
     })?;
     let dir = out_dir(project, &req.what)?;
     let mut shown = match kind {
-        "ui" | "actor" | "component" | "scene" => staged(project, req, &dir)?,
+        "ui" | "actor" | "scene" => staged(project, req, &dir)?,
         "scenario" => game(project, req, &dir, rest, None)?,
         "moment" => {
             let (see, ms) = moment(project, rest)?;
@@ -241,7 +241,7 @@ fn page_for(device: &Device) -> Page {
     }
 }
 
-/// A screen, actor, component or scene, staged on its own.
+/// A screen, actor or scene, staged on its own.
 fn staged(project: &Project, req: &ShowRequest, dir: &Path) -> Result<Shown> {
     let mut what = req.what.clone();
     if let Some(s) = req.state.as_deref().filter(|_| !what.contains('@')) {
@@ -290,7 +290,7 @@ pub fn stage_query(r: &ContentRef, device: &Device) -> Result<String> {
             }
             q
         }
-        RefKind::Actor | RefKind::Component => format!("daichi=actor&id={}", encode(&r.id)),
+        RefKind::Actor => format!("daichi=actor&id={}", encode(&r.id)),
         RefKind::Scene => format!("daichi=scene&scene={}", encode(&r.id)),
         other => return Err(Error::Invalid(format!("{other} refs can't be staged"))),
     };
@@ -321,9 +321,7 @@ fn game(
 ) -> Result<Shown> {
     let device = device_of(project, req)?;
     let base = capture::game_base(project)?;
-    if !crate::runtime_pkg::state(project).wired {
-        crate::runtime_pkg::ensure_link(project)?;
-    }
+    crate::kit_copy::ensure_link(project)?;
     let mut page = page_for(&device);
     page.url = capture::game_url(
         &base,
@@ -347,7 +345,7 @@ fn game(
     let mut shown = shoot(project, page, Some(device.id)).map_err(|e| match moment {
         Some((id, _)) if e.to_string().contains("didn't report") => Error::Invalid(format!(
             "{e}. A game that plays its moments with its own code doesn't report them: \
-             show scenario:{scenario} --from <s> --to <s> instead, or play it with daichi.moment(\"{id}\")"
+             show scenario:{scenario} --from <s> --to <s> instead, or play it with the content loader's feel(\"{id}\")"
         )),
         _ => e,
     })?;
@@ -401,7 +399,7 @@ fn shoot(project: &Project, page: Page, device: Option<String>) -> Result<Shown>
         .iter()
         .map(|c| format!("page error: {c}"))
         .collect();
-    notes.extend(got.issues.iter().map(|i| format!("runtime: {}", i.message)));
+    notes.extend(got.issues.iter().map(|i| format!("problem: {}", i.message)));
     Ok(Shown {
         frames,
         device,
@@ -420,19 +418,9 @@ fn has_check(frames: &[Shot]) -> bool {
     frames.iter().any(|f| f.numbers.is_some())
 }
 
-/// The feel file that plays moment `id` (by its id, or a file whose `moment` names it).
+/// The feel file of moment `id`.
 pub fn feel_file(project: &Project, id: &str) -> Result<String> {
     crate::content_files::find(project, ContentKind::Feel, id)
-        .or_else(|| {
-            crate::content_files::list(project, ContentKind::Feel)
-                .into_values()
-                .find(|p| {
-                    crate::content_files::read(project, p)
-                        .get("moment")
-                        .and_then(Value::as_str)
-                        == Some(id)
-                })
-        })
         .ok_or_else(|| Error::NotFound(format!("moment {id} (no feel file has it)")))
 }
 

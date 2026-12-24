@@ -158,7 +158,7 @@ Same files, same `run`. What it returns shows, a thrown error's message shows, a
   Section 5 has a small one, made only of files the Three.js loader already uses. It ran in the test game and in its release build.
 - Values copied at boot (a physics mass, a pool size, an animation's speed) need `content.onConfigChange((id) => …)`. In Babylon: `aggregate.body.setMassProperties({ mass })`, `group.speedRatio = …`.
 - A tuning file saved while paused reaches the object [ran]; the picture changes on the next step or Play.
-- Watches (`probes.watch`): the same shared code; a plain game has no call for it today either.
+- Watches: the same shared code; a Scenario calls `daichi.watch(name, read)`.
 
 ### Moments, console, errors, speed
 
@@ -854,7 +854,7 @@ Numbers copied once (mass, pool size, `speedRatio`) need `onConfigChange`. The r
 | `runtime/src/link/clock.page.js`, `runtime/src/link/web.ts`, `runtime/src/link/client.babylon.ts`, `runtime/src/web/babylon.ts`, `runtime/src/loader.web.ts` | new, section 5. `build.rs` packs everything under `runtime/src` except `*.test.ts`, so the `.js` file comes along | never loaded by a Phaser page |
 | `runtime/src/link/virtual.d.ts` | declare `virtual:daichi-babylon` | types only |
 | `runtime/src/vite/link.ts` | `engineOf` returns `"babylon"` when `package.json` has `@babylonjs/core` or `babylonjs` and neither `phaser` nor `three`, or when none is there and `project.json` says `engine: "babylon"`. `clientFile`: `client.babylon.ts`. `resolveId`/`load`: the virtual module. `config()`: `optimizeDeps.include`. `transformIndexHtml`: the clock as an inline script before the client | every new branch sits behind `engineOf(root) === "babylon"`; the Phaser and Three.js answers don't change. A test pins them |
-| `crates/engine/src/runtime-vite.js` | made again by `npm run build:lint -w @daichi/runtime` | generated from the above |
+| `crates/engine/src/link-vite.js` | made again by `npm run build:lint -w @daichi/runtime` | generated from the above |
 | `runtime/src/core/real.ts` (new), `runtime/src/core/link.ts`, `runtime/src/core/recorder.ts` | Daichi's own timers and clock go through `real.after/every/stop/frame/now`, which use `globalThis.__daichiReal` when it is there and the page's functions otherwise. `Link` gets `again?: () => void`, called when a socket opens a second time | `__daichiReal` doesn't exist on a Phaser page, so the same functions are called at the same moments. These two files aren't in the loader games ship. **Needs the owner of the shared part to agree** |
 | `crates/project/src/config.rs`, `init.rs` | `Engine::Babylon`, label "Babylon.js"; `detect_engine` after `three` | new value only |
 | `crates/cli/src/main.rs` (`init`) | accept `babylon` | |

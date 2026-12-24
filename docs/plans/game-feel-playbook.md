@@ -42,7 +42,7 @@ that game's root. The private files are optional examples. Use the demo game for
 | The checkout had 65 Scenario files, including five VFX families, and 212 `*.feel.json` definitions. | Seed the checklist from Scenarios, Moments and recipes. Spend exploration time on missing connections and player choices. |
 | `.daichi/tests/2026-12-17-1/` held 66 test definitions, 451 PNGs, 24 fix plans and no video files. The reviewer in `tests/62-review-fights.md` described inspecting recordings, missing sound, stalled starts and interruptions from server restarts. | Persist short, playable evidence with the test. Isolate each player and keep builds stable during a run. Count test files separately from verified outcomes. |
 | `found/62-review-fights-6.md` in that run marks a finisher fixed but records that live replay was pending. | Keep implementation status, replay verification and design approval independent. |
-| `.daichi/content/feel/fight.crit.feel.json` schedules four hero cuts at 0, 140, 280 and 420 ms and a finale at 500 ms. | Use configured times as search hints. A half-second sampling interval can hide three cuts. Verify the rendered frames and actual audio. |
+| `fight.crit.feel.json` schedules four hero cuts at 0, 140, 280 and 420 ms and a finale at 500 ms. | Use configured times as search hints. A half-second sampling interval can hide three cuts. Verify the rendered frames and actual audio. |
 
 **Worked example.** The archived board clip
 `.daichi/boards/s20261218-150551-3abc/media/entrance-v1.mp4` runs for 12.6 seconds at 30 fps,

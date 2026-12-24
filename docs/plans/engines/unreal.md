@@ -786,7 +786,7 @@ Lines about Daichi's add-on hold once steps 3–5 are built; ship each with its 
 |---|---|
 | **new** `runtime/src/unreal/{play.mjs,page.ts,page.html}` | section 5.2, 5.3. Imports `core/link.ts` and `core/capture.ts`, changes neither |
 | **new** `runtime/unreal/Plugins/{Daichi,Tuning}/` | the C++ |
-| `runtime/package.json`, `runtime/scripts/build-lint.ts` | the four packages as dev dependencies; two more bundles, made like `runtime-vite.js` |
+| `runtime/package.json`, `runtime/scripts/build-lint.ts` | the four packages as dev dependencies; two more bundles, made like `link-vite.js` |
 | **new** `crates/engine/src/engines/unreal.rs` | the pack: detect `.uproject`, run command, folders, guide, files; copies the runner and the plugins (`include_str!`, as `anim_tool.rs` does) and refreshes them |
 | `crates/project/src/config.rs`, `init.rs` | `Engine::Unreal`; `detect_engine` looks for a `.uproject` **only after** Phaser and Three were not found. Then `npm run gen:types` |
 | `crates/cli/src/main.rs` (engine names), `apps/web/src/app/Welcome.tsx` (`engineLabel`), `areas/settings/Project.tsx` | the name "Unreal" |

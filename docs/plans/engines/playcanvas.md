@@ -146,7 +146,7 @@ As they are; `run(app, inputs, daichi)` [ran]. One that loads a new scene: `app.
 - Outside Daichi (a phone build, a release) the JSON is just data in the bundle.
 
 ### Watches
-`probes.watch` only exists for games on `@daichi/runtime`. Nothing new here; the inspector shows live script values instead.
+A Scenario shows a number with `daichi.watch(name, read)`. Nothing new here; the inspector shows live script values instead.
 
 ### Moments
 PlayCanvas has events, so the plain way is the bridge: the game's own code calls `app.fire("moment", "win", position)` and its effects script listens with `app.on("moment", …)`.
@@ -692,7 +692,7 @@ Play, or `daichi show`. The backquote key opens PlayCanvas's own Inspector in pr
 | `runtime/src/link/{clock.js,page.ts,web.ts,client.playcanvas.ts}` | new | never loaded |
 | `runtime/src/link/virtual.d.ts` | declare `virtual:daichi-engine` | types only |
 | `runtime/src/vite/link.ts` | `engineOf`, `clientFile`, `transform`, `virtual:daichi-engine`, the clock tag; each behind `playcanvas` | `uses("phaser")` is asked first, same answer as today |
-| `crates/engine/src/runtime-vite.js` | made again with `npm run build:lint -w @daichi/runtime`; a test fails when it is stale | |
+| `crates/engine/src/link-vite.js` | made again with `npm run build:lint -w @daichi/runtime`; a test fails when it is stale | |
 | `runtime/src/core/link.ts` | `Link.onReopen?: () => void`, called when the socket opens a second time; types: `hello.can`, `props.fields`, a `set {id, key, value}` message | nobody sets it, so nothing runs |
 | `runtime/package.json` | `playcanvas` as a dev dependency, for types | not shipped code |
 | `crates/project/src/config.rs`, `init.rs` | `Engine::PlayCanvas` (`"playcanvas"`), label, detection after Phaser and Three | order kept |
@@ -748,8 +748,7 @@ The other two plans came to the same split with other file names (`clock.page.js
 
 **Corrections to the README**
 
-- "Starting", 3: the link is added only when the game does **not** depend on `@daichi/runtime` (`!runtime.wired`, `crates/core/src/daemon/procs.rs:649`); such a game brings its own.
 - "Scenarios": the 5 s and 8 s are for a quick jump. The Scenario in a fresh page's address has 15 s to be registered (`OPEN_MS`, `runtime/src/core/runtime.ts:182`).
 - "Pause, step, speed": Speed doesn't reach a plain Three.js game's own loop; `timescale` sets only Daichi's loop (`runtime/src/three/devlink.ts:418`).
 - "Messages": after Daichi restarts, no client says `hello` again (`runtime/src/core/link.ts`, `ws.onopen`), Phaser's included.
-- `vite --open` in a game's script opens the user's browser on each start; `dev_command` (`crates/engine/src/runtime_pkg.rs:258`) keeps the flag.
+- `vite --open` in a game's script opens the user's browser on each start; `dev_command` (`crates/engine/src/kit_copy.rs:258`) keeps the flag.

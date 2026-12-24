@@ -35,9 +35,9 @@ import type { LinkState } from "@/generated/LinkState";
 import { coreUrls } from "@/lib/core";
 import { useApp } from "@/stores/app";
 
-export { isOwnedFile, newContentFile, refOfFile } from "./refs";
+export { nameOf, newContentFile, pathOf, refOfFile } from "./refs";
 
-import { type FileKind, newContentFile } from "./refs";
+import { type FileKind, nameOf, newContentFile } from "./refs";
 
 /** A session as Play reads it (the generated type keeps JSON values loose). */
 export interface Session {
@@ -290,39 +290,21 @@ export function targetOf(
 }
 
 /**
- * The name edits and the live link use for a content file, from its path in the project: its
- * path inside the content folder, or, for one of the game's own content files (doc 30), `/` and
- * its path from the game's root.
- */
-export function contentFile(path: string, contentDir: string): string {
-  return path.startsWith(`${contentDir}/`) ? path.slice(contentDir.length + 1) : `/${path}`;
-}
-
-/** A content file's path in the project (`contentFile` back), for a drag into Ask Daichi. */
-export function useProjectPath(): (file: string) => string {
-  const contentDir = useProject()?.config.content ?? "daichi";
-  return useCallback(
-    (file) => (file.startsWith("/") ? file.slice(1) : `${contentDir}/${file}`),
-    [contentDir],
-  );
-}
-
-/**
  * How to name an item's file for edits: where the index found it, else (not made yet) where a
  * new one goes ([`newContentFile`]).
  */
 export function useFileOf(): (kind: FileKind, id: string) => string {
   const items = useContent();
-  const contentDir = useProject()?.config.content ?? "daichi";
   return useCallback(
     (kind, id) => {
       const found = items?.find((i) => i.kind === kind && i.id === id);
-      if (found) return contentFile(found.path, contentDir);
-      const paths = (items ?? [])
-        .filter((i) => !i.path.startsWith(`${contentDir}/`))
-        .map((i) => i.path);
-      return newContentFile(kind, id, paths);
+      if (found) return nameOf(found.path);
+      return newContentFile(
+        kind,
+        id,
+        (items ?? []).map((i) => i.path),
+      );
     },
-    [items, contentDir],
+    [items],
   );
 }

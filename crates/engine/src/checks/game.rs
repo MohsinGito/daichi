@@ -23,7 +23,7 @@ pub struct GameIssue {
     /// Node trail or name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node: Option<String>,
-    /// Content file it concerns, relative to the content folder (`ui/shop.layout.json`).
+    /// The content file it concerns, by the name the link uses (`/src/ui/shop.screen.json`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     /// Unix milliseconds when it was last seen.
@@ -118,7 +118,7 @@ pub fn findings(project: &Project, since: Option<u64>) -> Vec<Issue> {
             path: i
                 .file
                 .as_ref()
-                .map(|f| crate::content_files::path_of(project, f)),
+                .map(|f| daichi_project::content::rel_of(f).to_owned()),
             line: None,
             r#ref: i.r#ref.clone(),
             device: None,

@@ -1,139 +1,31 @@
 /**
- * `@daichi/runtime`: the engine-free core (doc 04). Loads `.daichi/content/` content, lays out UI, binds
- * state, resolves moments and sounds, and links to Daichi in dev. Engine adapters live in
- * `@daichi/runtime/phaser`, `/three` and `/dom`; the Vite plugin in `/vite`.
+ * `@daichi/runtime`: what Daichi's app uses of the engine-free core. The rest of this package is
+ * the content loader Daichi copies into a game (`src/loader.*.ts` and the parts beside them), the
+ * dev link (`src/link/`), and the tools `scripts/build-lint.ts` bundles.
  */
 
-export type { ActorLookup, Merged } from "./core/actorOverrides";
 export {
   applyToActorOps,
   isOverridden,
-  mergeInstance,
   nodeValue,
-  overridable,
-  overrideList,
-  overrideOps,
   resolveValue,
   revertOps,
   setOverrideOps,
-  TRANSFORM_KEYS,
 } from "./core/actorOverrides";
-export type { SoundPlay } from "./core/audio";
-export { SoundEvents } from "./core/audio";
-export type { OfferContext, Placement, Product } from "./core/catalog";
-export { Catalog } from "./core/catalog";
-export type {
-  ActionRun,
-  ConfigId,
-  ConfigValues,
-  ScenarioInfo,
-  ScenarioOptions,
-  WatchOptions,
-  WatchValue,
-} from "./core/config";
-export {
-  Config,
-  configDeclaration,
-  Probes,
-  patchInPlace,
-  shippedConfig,
-  WATCH_HZ,
-} from "./core/config";
-export type {
-  AssetBases,
-  Content,
-  ContentSlot,
-  DaichiBoot,
-  Design,
-  KitFiles,
-  KitPart,
-  Sheets,
-} from "./core/content";
-export {
-  actorFile,
-  applyFile,
-  audioUrl,
-  classify,
-  contentFromFiles,
-  DEFAULT_DESIGN,
-  emptyContent,
-  fileOf,
-  imageUrl,
-  KIT_PARTS,
-  kitFontFiles,
-  publicRoot,
-  publicUrl,
-  sheetFrame,
-  sheetsUrl,
-} from "./core/content";
-export type {
-  Amounts,
-  Currency,
-  EconomyContext,
-  Progress,
-  Unlock,
-} from "./core/economy";
-export { Curve, Economy, parseCsv } from "./core/economy";
-export type { SpriteSpec } from "./core/feelArt";
-export { artImages, spriteAt, spriteSpec } from "./core/feelArt";
+export { classify, contentFromFiles, kitFontFiles } from "./core/content";
+export type { Amounts } from "./core/economy";
+export { Economy, parseCsv } from "./core/economy";
 export type { FeelKnobs, NumberStyle } from "./core/feelProfile";
-export { DEFAULT_KNOBS, isNeutral, readKnobs, scaleLayer } from "./core/feelProfile";
+export { readKnobs } from "./core/feelProfile";
 export type { Json, JsonObject } from "./core/json";
-export type { LaidNode, LayoutInput, Measure, Rect, TextFit } from "./core/layout";
-export {
-  ANCHOR_PRESETS,
-  anchorOf,
-  computeLayout,
-  estimateWidth,
-  fitText,
-  GLYPH_WIDTH,
-  LINE_HEIGHT,
-  MAX_REPEAT_ITEMS,
-  placeRect,
-  resolveBinding,
-  resolveVisible,
-  spaceOf,
-  uiScale,
-} from "./core/layout";
-export type {
-  ApplyLevel,
-  CodeChange,
-  CodeProps,
-  DaichiMessage,
-  LinkMode,
-  LintIssue,
-  Mode,
-  MomentAt,
-  NodeSource,
-  RuntimeMessage,
-  Tool,
-  TreeNode,
-} from "./core/link";
-export { captureConsole, forwardProbes, Link, readMode } from "./core/link";
-export { lintLayout } from "./core/lint";
-export { loadRigs, rigsToLoad } from "./core/loadRigs";
-export { canvasMeasure, fontStack, readSafeArea } from "./core/measure";
+export type { LaidNode, Rect } from "./core/layout";
+export { ANCHOR_PRESETS, anchorOf, computeLayout, uiScale } from "./core/layout";
+export type { CodeProps, DaichiMessage, LintIssue, TreeNode } from "./core/link";
+export { readMode } from "./core/link";
+export { fontStack } from "./core/measure";
 export type { PatchOp } from "./core/patch";
-export { applyPatch, getPointer, pointerSegment } from "./core/patch";
-export type {
-  Applies,
-  CodeMap,
-  GameObj,
-  PropDef,
-  PropType,
-  SetterRef,
-  TypeDef,
-} from "./core/props";
-export {
-  applyProps,
-  factoryDef,
-  propDef,
-  propsSchema,
-  readProps,
-  TYPES as PROP_TYPES,
-  typeDef,
-} from "./core/props";
-export type { MomentParts, RuntimeOptions } from "./core/runtime";
-export { DaichiRuntime } from "./core/runtime";
+export { getPointer, pointerSegment } from "./core/patch";
+export type { PropDef } from "./core/props";
+export { typeDef } from "./core/props";
 export { expandStates } from "./core/states";
-export type { Take, TakeEvent } from "./core/take";
+export type { Take } from "./core/take";

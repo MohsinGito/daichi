@@ -251,7 +251,7 @@ Six pages at once from one dev server: all up in 2.8 s [ran]. Use socket.io over
 | `client.js` | Daichi's client, bundled from `runtime/src/link/client.cocos.ts` (62 kB) | Cocos |
 | `cocos-server.cjs`, `cocos-page.html`, `cocos-boot.js` | the dev server for Cocos 4 | Cocos |
 
-**Updated:** a stamp file as in `runtime_pkg.rs`. **Removed:** delete `.daichi/local/`; the game never knew.
+**Updated:** a stamp file as in `kit_copy.rs`. **Removed:** delete `.daichi/local/`; the game never knew.
 **Release proof:** `.daichi/` is outside `assets/`, and Cocos only builds `assets/`. A release build searched for `daichi`: nothing [ran].
 
 `pixijs.md` proposes `link/page.ts`, which does the job of `hold.js` and also speeds up timers. If it is built first, use it here instead, bundled as a plain script, and

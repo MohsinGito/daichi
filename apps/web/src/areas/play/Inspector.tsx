@@ -118,11 +118,7 @@ export function Inspector(p: InspectorProps) {
   const node = nodeAt(file, p.pointer);
   const actorRef = typeof node?.actor === "string" ? node.actor : undefined;
   const fileOf = useFileOf();
-  const actorFile = actorRef
-    ? actorRef.startsWith("kit/")
-      ? fileOf("component", actorRef.slice(4))
-      : fileOf("actor", actorRef)
-    : null;
+  const actorFile = actorRef ? fileOf("actor", actorRef) : null;
   const actor = useContentFile(actorFile);
   const [moment, setMoment] = useState<string>("");
 
@@ -130,9 +126,7 @@ export function Inspector(p: InspectorProps) {
   // Each section's title drags the node into Ask Daichi, named by the section.
   const ref = refOfNode({ file: p.file, pointer: p.pointer });
   const head = (title: string) => <span {...dragRef(ref, `${p.name} · ${title}`)}>{title}</span>;
-  const actorItem = actorRef?.startsWith("kit/")
-    ? `component:${actorRef.slice(4)}`
-    : `actor:${actorRef}`;
+  const actorItem = `actor:${actorRef}`;
 
   const patch = (ops: PatchOp[], label: string, group?: string) =>
     void patchContent(p.project, p.file, ops, label, group, true).catch(() => undefined);
@@ -165,11 +159,7 @@ export function Inspector(p: InspectorProps) {
   };
 
   const type = typeof node.type === "string" ? node.type : actorRef ? "actor" : "group";
-  const isUi =
-    p.file.startsWith("ui/") ||
-    p.file.startsWith("kit/") ||
-    p.file.endsWith(".screen.json") ||
-    node.rect !== undefined;
+  const isUi = p.file.endsWith(".screen.json") || node.rect !== undefined;
   const rect = (node.rect ?? {}) as JsonObject;
   const s = uiScale(p.design, p.canvas.w, p.canvas.h) || 1;
   const toDesign = (r: Rect | undefined) => r && { x: r.x / s, y: r.y / s, w: r.w / s, h: r.h / s };

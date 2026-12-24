@@ -5,29 +5,22 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use daichi_project::Project;
-use daichi_project::content::{ContentKind, classify_file};
+use daichi_project::content::{ContentKind, classify_name};
 use serde_json::Value;
 
 use super::{Issue, Severity};
 use crate::content_files;
 
-/// Actor id → the actor refs its tree names (`sword`, `kit/button`).
+/// Actor id → the actors its tree names.
 pub type Graph = BTreeMap<String, BTreeSet<String>>;
 
-/// The ref a content file's actor is named by (`src/hero.actor.json` → `hero`, a kit component →
-/// `kit/button`), by the file's edit name. `None` for other files.
+/// The actor a content file (by its edit name) holds: `/src/hero.actor.json` → `hero`. `None` for
+/// other files.
 #[must_use]
-pub fn actor_key(file: &str) -> Option<String> {
-    let file = classify_file(file)?;
-    key_of(file.kind, &file.id?)
-}
-
-fn key_of(kind: ContentKind, id: &str) -> Option<String> {
-    match kind {
-        ContentKind::Actor => Some(id.to_owned()),
-        ContentKind::Component => Some(format!("kit/{id}")),
-        _ => None,
-    }
+pub fn actor_id(file: &str) -> Option<String> {
+    classify_name(file)
+        .filter(|f| f.kind == ContentKind::Actor)?
+        .id
 }
 
 /// Every actor ref a file's tree names (`actor` on nodes, `repeat.actor`).
@@ -56,25 +49,12 @@ pub fn refs_in(json: &Value) -> BTreeSet<String> {
     out
 }
 
-/// Every actor of the game by its key, with its file.
-fn actors(project: &Project) -> BTreeMap<String, String> {
-    let owned = content_files::owned(project);
-    [ContentKind::Actor, ContentKind::Component]
-        .into_iter()
-        .flat_map(|kind| {
-            content_files::list_in(project, &owned, kind)
-                .into_iter()
-                .filter_map(move |(id, path)| Some((key_of(kind, &id)?, path)))
-        })
-        .collect()
-}
-
 /// The game's actor graph.
 #[must_use]
 pub fn graph(project: &Project) -> Graph {
-    actors(project)
+    content_files::list(project, ContentKind::Actor)
         .into_iter()
-        .map(|(key, path)| (key, refs_in(&content_files::read(project, &path))))
+        .map(|(id, path)| (id, refs_in(&content_files::read(project, &path))))
         .collect()
 }
 
@@ -134,20 +114,20 @@ pub fn describe(path: &[String]) -> String {
 /// The loop saving `candidate` as content file `file` would make, if any.
 #[must_use]
 pub fn would_loop(project: &Project, file: &str, candidate: &Value) -> Option<Vec<String>> {
-    let key = actor_key(file)?;
+    let id = actor_id(file)?;
     let refs = refs_in(candidate);
     if refs.is_empty() {
         return None;
     }
     let mut graph = graph(project);
-    graph.insert(key.clone(), refs);
-    loop_through(&graph, &key)
+    graph.insert(id.clone(), refs);
+    loop_through(&graph, &id)
 }
 
 /// Refs findings: one error per actor loop.
 #[must_use]
 pub fn findings(project: &Project) -> Vec<Issue> {
-    let files = actors(project);
+    let files = content_files::list(project, ContentKind::Actor);
     loops(&graph(project))
         .into_iter()
         .map(|path| {
@@ -191,7 +171,7 @@ mod tests {
         );
         write("gem", &json!({ "root": { "type": "sprite" } }));
         assert_eq!(loops(&graph(&project)), Vec::<Vec<String>>::new());
-        assert_eq!(actor_key("/src/a.scene.json"), None);
+        assert_eq!(actor_id("/src/a.scene.json"), None);
 
         // Saving the gem with a hero inside would close the loop.
         let bad = json!({ "root": { "actor": "hero" } });

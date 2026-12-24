@@ -347,7 +347,7 @@ app waits 30 s (`ACTION_WAIT`, `handlers.rs`); a longer one keeps running and it
 `needsGame: false` (run without the game) isn't in the first version.
 
 ### Configs
-The files are `Assets/Resources/Tuning/<id>.tuning.json`. Daichi already finds `*.tuning.json` anywhere in the game except `node_modules`, `dist`, `public` and `.daichi` (`classify_owned`, `crates/project/src/content.rs`), so
+The files are `Assets/Resources/Tuning/<id>.tuning.json`. Daichi already finds `*.tuning.json` anywhere in the game except `node_modules`, `dist`, `public` and `.daichi` (`classify`, `crates/project/src/content.rs`), so
 listing and saving work. Unity makes a `.meta` beside each; commit it.
 
 Why `Resources`: it loads the same on every platform. Files in `StreamingAssets` can't be read directly on Android and web [doc].

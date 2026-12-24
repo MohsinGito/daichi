@@ -85,7 +85,7 @@ pub enum AnimCommand {
         #[arg(long, requires = "keep")]
         to: Option<String>,
     },
-    /// Bakes the shipped rig the game plays (`<content>/characters/<id>.rig.json`). Use in game
+    /// Bakes the rig the game plays (`<id>.rig.json`, beside its other characters). Use in game
     /// does this too.
     Bake { character: String },
     /// The guide to draw parts from: a canvas-sized PNG of where every piece sits (or the

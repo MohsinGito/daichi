@@ -1,9 +1,6 @@
-//! Creating `.daichi/` in a game folder. The game keeps its own files (doc 29); only a game that
-//! already uses `@daichi/runtime` gets the content folder it reads.
+//! Creating `.daichi/` in a game folder. The game keeps its own files (doc 29).
 
 use std::path::Path;
-
-use serde_json::json;
 
 use crate::config::{Engine, ProjectConfig, RunCommand};
 use crate::error::{Error, Result};
@@ -56,9 +53,8 @@ pub fn name_from_folder(root: &Path) -> String {
         .join(" ")
 }
 
-/// Turns `root` into a Daichi project: writes `project.json` and `.daichi/.gitignore`. A game that
-/// already depends on `@daichi/runtime` also gets the content folder it reads (a starter kit and
-/// its folders). Never overwrites existing files.
+/// Turns `root` into a Daichi project: writes `project.json` and `.daichi/.gitignore`. Never
+/// overwrites existing files.
 pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
     let meta = root.join(META_DIR);
     let config_path = meta.join(CONFIG_FILE);
@@ -75,30 +71,7 @@ pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
 
     fsutil::write_json(&config_path, &config)?;
     write_if_missing(&meta.join(".gitignore"), "local/\n")?;
-    if !uses_runtime(root) {
-        return Project::open(root);
-    }
-    let content = root.join(&config.content);
-    write_if_missing(
-        &content.join("kit").join("tokens.json"),
-        &format!("{:#}\n", starter_tokens()),
-    )?;
-    write_if_missing(
-        &content.join("kit").join("slices.json"),
-        "{\n  \"$schema\": \"https://daichi.dev/schema/slices.json\"\n}\n",
-    )?;
-    for dir in ["ui", "actors", "scenes", "feel", "audio"] {
-        let path = content.join(dir);
-        std::fs::create_dir_all(&path).map_err(|e| Error::io(&path, e))?;
-    }
     Project::open(root)
-}
-
-/// Whether the game's `package.json` depends on `@daichi/runtime` (a game made before doc 29).
-#[must_use]
-pub fn uses_runtime(root: &Path) -> bool {
-    std::fs::read_to_string(root.join("package.json"))
-        .is_ok_and(|t| t.contains("\"@daichi/runtime\""))
 }
 
 fn write_if_missing(path: &Path, text: &str) -> Result<()> {
@@ -182,25 +155,6 @@ fn detect_gate(root: &Path) -> Vec<String> {
         .collect()
 }
 
-/// A neutral starter kit: readable sizes at a 720×1280 portrait design, with minimums.
-fn starter_tokens() -> serde_json::Value {
-    json!({
-        "$schema": "https://daichi.dev/schema/tokens.json",
-        "color": { "text": "#1F1B16", "textOnDark": "#FFF8EE", "primary": "#FF7A59", "surface": "#FFF8EE", "outline": "#1F1B16" },
-        "font": { "display": "system-ui", "body": "system-ui" },
-        "text": {
-            "title":  { "font": "display", "size": 44, "min": 32, "color": "text" },
-            "button": { "font": "display", "size": 34, "min": 26, "color": "textOnDark" },
-            "body":   { "font": "body", "size": 28, "min": 22, "color": "text" },
-            "number": { "font": "display", "size": 36, "min": 26, "color": "text" }
-        },
-        "space": [0, 4, 8, 12, 16, 24, 32, 48, 64],
-        "radius": { "s": 8, "m": 16, "l": 28 },
-        "touch": { "min": 88 },
-        "safeArea": true
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,8 +177,6 @@ mod tests {
         assert_eq!(project.config.run["client"].cmd, "npm run dev");
         assert_eq!(project.config.run["client"].port, Some(5173));
         assert!(root.join(".daichi/.gitignore").is_file());
-        // A plain game keeps its own files: no content folder.
-        assert!(!root.join(".daichi/content").exists());
         assert!(matches!(
             init(&root, InitOptions::default()),
             Err(Error::AlreadyInitialized(_))

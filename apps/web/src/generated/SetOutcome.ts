@@ -5,6 +5,6 @@
  */
 export type SetOutcome = { 
 /**
- * Content-relative file.
+ * The file, by the name edits use (`/src/tuning/player.tuning.json`).
  */
 file: string, pointer: string, before: unknown, after: unknown, };

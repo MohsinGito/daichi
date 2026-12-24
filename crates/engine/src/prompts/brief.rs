@@ -12,12 +12,9 @@ use crate::checks::{Severity, lint};
 use crate::direction;
 use crate::error::Result;
 use crate::recipes;
-use crate::sections::{
-    AUTHORING_PLUGIN_FIRST_BRIEF, BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, PLAY_BRIEF,
-    Registry,
-};
+use crate::sections::{BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, PLAY_BRIEF, Registry};
 use crate::sessions::harness::{self, Role};
-use crate::settings::{AuthoringStyle, MediaWay, Settings};
+use crate::settings::{MediaWay, Settings};
 use crate::util::estimate_tokens;
 
 /// A coding job either draws in this session or delegates to a separate drawing job.
@@ -277,11 +274,6 @@ fn game_card(cx: &BriefContext<'_>, content: bool) -> String {
         out.push('\n');
         out.push_str(MAKE_BRIEF.trim());
         out.push('\n');
-        if cx.settings.authoring == AuthoringStyle::PluginFirst {
-            out.push('\n');
-            out.push_str(AUTHORING_PLUGIN_FIRST_BRIEF.trim());
-            out.push('\n');
-        }
     }
     out
 }

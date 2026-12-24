@@ -108,7 +108,7 @@ export class Stage {
       ensureLight(this.scene);
       this.reframe();
     } else if (mode === "scene" && scene) {
-      this.handle = m.scene.load(scene, this.scene, this.camera);
+      this.handle = m.load(scene, this.scene, this.camera);
       ensureLight(this.scene);
       if (!obj(m.runtime.content.scenes[scene]?.camera)?.transform) this.reframe();
       // Scene view starts paused; the editor drives it from here.

@@ -33,7 +33,7 @@ import {
   SpriteMaterial,
   Color as ThreeColor,
 } from "three";
-import { actorFile, fileOf } from "../core/content";
+import { fileOf } from "../core/content";
 import type { Json, JsonObject } from "../core/json";
 import { num, obj, pair, str } from "../core/json";
 import { resolveBinding, resolveVisible } from "../core/layout";
@@ -145,9 +145,7 @@ export function buildNode(
   if (depth > MAX_DEPTH) return holder;
 
   if (actorRef) {
-    const isKit = actorRef.startsWith("kit/");
-    const id = isKit ? actorRef.slice(4) : actorRef;
-    const file = isKit ? runtime.content.components[id] : runtime.content.actors[id];
+    const file = runtime.content.actors[actorRef];
     const root = obj(file?.root);
     if (!file || !root) {
       runtime.warn(`no actor "${actorRef}"`);
@@ -157,10 +155,7 @@ export function buildNode(
           ctx,
           root,
           propsFor(file.props, obj(node.props) ?? {}, props),
-          {
-            file: actorFile(runtime.content, actorRef),
-            pointer: "/root",
-          },
+          { file: fileOf(runtime.content, "actor", actorRef), pointer: "/root" },
           depth + 1,
         ),
       );

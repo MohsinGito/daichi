@@ -172,11 +172,11 @@ pub fn source_hash(project: &Project) -> String {
             let name = e.file_name().to_string_lossy().into_owned();
             let Ok(ft) = e.file_type() else { continue };
             if ft.is_dir() {
-                // Of `.daichi/` only what a bot plays with counts: the Scenarios, and the content of
-                // a game on the runtime. Other dot folders aren't the game.
+                // Of `.daichi/` only what a bot plays with counts: the Scenarios. Other dot folders
+                // aren't the game.
                 let in_meta = dir == project.meta_dir();
                 let keep = if in_meta {
-                    name == "scenarios" || path == project.content_dir()
+                    name == "scenarios"
                 } else {
                     !SKIP_DIRS.contains(&name.as_str())
                         && (!name.starts_with('.') || name == ".daichi")

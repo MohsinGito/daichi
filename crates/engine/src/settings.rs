@@ -57,9 +57,6 @@ pub struct Settings {
     /// provider's default: `elevenlabs.credit` (per credit, from the user's plan),
     /// `seedance.<model>` (per million tokens).
     pub gen_rates: BTreeMap<String, f64>,
-    /// How content briefs ask agents to write game code (plan doc 25): `plain` Phaser (the
-    /// default) or `plugin-first`, kept only for the A9 measurement that compares the two.
-    pub authoring: AuthoringStyle,
 }
 
 /// The coding agent's harness id (Settings · Agent). Who draws is `media.image`.
@@ -183,16 +180,6 @@ pub struct Play {
     pub family: String,
 }
 
-/// How content briefs ask agents to write game code.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "kebab-case")]
-#[ts(export)]
-pub enum AuthoringStyle {
-    #[default]
-    Plain,
-    PluginFirst,
-}
-
 /// What happens when the daily budget is spent.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -219,7 +206,6 @@ impl Default for Settings {
             budget_action: BudgetAction::Pause,
             handoff_tokens: 150_000,
             gen_rates: BTreeMap::new(),
-            authoring: AuthoringStyle::Plain,
         }
     }
 }

@@ -1,129 +1,46 @@
 /**
- * The engine-free part of a running Daichi game: the content bundle, catalog, sound events,
- * moment lookup, dev warnings, and hot reload. Each adapter (Phaser, Three, DOM) wraps one.
+ * What Daichi's link and stages know of a page, whatever its engine: the game's content files,
+ * kept current in place, what the page was opened to show, and what Daichi can jump to and run in
+ * it. `DaichiGame` (Phaser) and `DaichiThree` wrap one. Dev only.
  */
-import { SoundEvents } from "./audio";
-import { Catalog } from "./catalog";
-import { Config, Probes } from "./config";
 import type { Content } from "./content";
-import { classify } from "./content";
-import { Economy } from "./economy";
-import { didYouMean, momentIds } from "./ids";
 import type { Json, JsonObject } from "./json";
+import { obj } from "./json";
 import type { LinkMode } from "./link";
 import { readMode } from "./link";
+import { Probes } from "./probes";
 import { expandStates } from "./states";
 import { ContentStore } from "./store";
-import { played } from "./take";
-import { trace } from "./trace";
-
-export type { IssueDetail, RuntimeIssue } from "./dev";
-export type { ChangeListener, IssueListener } from "./store";
-
-export interface RuntimeOptions {
-  /** Dev builds warn about missing refs; production stays quiet. */
-  dev?: boolean;
-  /** Defaults to the page URL's `?daichi=` query. */
-  mode?: LinkMode;
-}
-
-/** A moment's parts: its feel sequence and whether a sound event exists for it. */
-export interface MomentParts {
-  feel?: JsonObject;
-  sound: boolean;
-}
 
 export class DaichiRuntime extends ContentStore {
-  readonly catalog: Catalog;
-  readonly economy: Economy;
-  /** Tunable values by id (doc 18): `config.use("player")`. */
-  readonly config: Config;
-  /** Scenarios and watches for Daichi's Configs tab (dev only; no-ops otherwise). */
-  readonly probes: Probes;
-  readonly sounds: SoundEvents;
+  readonly probes = new Probes();
   declare readonly mode: LinkMode;
   /**
    * Settles once `?scenario=` has run (at once without one), for the Scene view's `edit`: false
    * when it threw or the game never registered it.
    */
-  readonly ready: Promise<boolean> = Promise.resolve(true);
+  readonly ready: Promise<boolean>;
 
-  constructor(content: Content, options: RuntimeOptions = {}) {
-    super(content, {
-      ...(options.dev !== undefined ? { dev: options.dev } : {}),
-      mode:
-        options.mode ??
-        (typeof location === "undefined" ? { mode: "off" } : readMode(location.search)),
-      tag: "daichi",
+  constructor(content: Content, mode: LinkMode = readMode(location.search)) {
+    super(content, { dev: true, mode, tag: "daichi" });
+    this.ready =
+      mode.mode === "game" && mode.scenario
+        ? jumpWhenRegistered(this.probes, mode.scenario, mode.inputs)
+        : Promise.resolve(true);
+    // Daichi's captures read the issues from the page.
+    (globalThis as Record<string, unknown>).__daichiIssues = () => this.issues();
+    // A content file saved on disk (the link's Vite plugin sends it).
+    if (typeof window === "undefined") return;
+    window.addEventListener("daichi:reload", (e) => {
+      const { files } = (e as CustomEvent<{ files: Record<string, Json | null> }>).detail;
+      this.resetIssues();
+      this.reload(files);
     });
-    this.catalog = new Catalog(
-      () => this.content.catalog,
-      (m) => this.warn(m),
-    );
-    this.economy = new Economy(
-      () => this.content.economy,
-      () => this.content.curves,
-      (m, detail) => this.warn(m, detail),
-    );
-    this.config = new Config(
-      () => this.content.configs,
-      (m, detail) => this.warn(m, detail),
-    );
-    this.probes = new Probes(this.dev);
-    if (this.dev && this.mode.mode === "game" && this.mode.scenario) {
-      this.ready = jumpWhenRegistered(this.probes, this.mode.scenario, this.mode.inputs);
-    }
-    this.sounds = new SoundEvents(
-      () => this.content.audio.events,
-      () => this.content.audio.buses,
-    );
-    // Replays read the issues straight from the page (no link there).
-    if (this.dev) {
-      (globalThis as Record<string, unknown>).__daichiIssues = () => this.issues();
-    }
-    // The Vite plugin forwards content file changes as a `daichi:reload` window event.
-    if (this.dev && typeof window !== "undefined") {
-      window.addEventListener("daichi:reload", (e) => {
-        const files = (e as CustomEvent<{ files?: Record<string, Json | null> }>).detail?.files;
-        if (!files) return;
-        this.resetIssues();
-        this.reload(files);
-      });
-    }
   }
 
-  moment(id: string): MomentParts {
-    if (this.dev) {
-      trace.moment(id);
-      played.note("moment", id);
-    }
-    const feel = this.content.feel[id] ?? this.feelForMoment(id);
-    const sound = this.sounds.has(id);
-    if (!feel && !sound) {
-      this.warn(`moment "${id}" has no feel or sound${didYouMean(id, momentIds(this.content))}`, {
-        code: "moment.empty",
-        ref: `moment:${id}`,
-      });
-    }
-    return feel ? { feel, sound } : { sound };
-  }
-
-  private feelForMoment(id: string): JsonObject | undefined {
-    return Object.values(this.content.feel).find((f) => f.moment === id);
-  }
-
-  /** A layout's sample states with `@repeat` expanded, keyed by state name. */
+  /** A screen's sample states with `@repeat` expanded, keyed by state name. */
   states(id: string): JsonObject {
-    return expandStates(this.content.states[id]);
-  }
-
-  protected override applied(changed: string[]): void {
-    const slots = changed.map((rel) => classify(rel));
-    const kinds = new Set(slots.map((slot) => slot?.kind));
-    if (kinds.has("catalog")) this.catalog.reload();
-    if (kinds.has("economy") || kinds.has("curve")) this.economy.reload();
-    const configs = slots.flatMap((slot) => (slot?.kind === "config" ? [slot.id] : []));
-    if (configs.length > 0) this.config.reload(configs);
+    return expandStates(obj(this.content.layouts[id]?.states));
   }
 }
 

@@ -231,8 +231,7 @@ fn image_folder(project: &Project, path: &str) -> String {
         .map_or_else(|| "(top)".to_owned(), |(f, _)| f.to_owned())
 }
 
-/// Every string under a `text` key of a screen (the game's own or the content folder's), with
-/// the screen's ref.
+/// Every string under a `text` key of a screen, with the screen's ref.
 fn layout_words(project: &Project) -> Vec<(String, String)> {
     let screens = crate::content_files::list(project, ContentKind::Layout);
     let mut out = Vec::new();

@@ -34,7 +34,6 @@ import { LandscapeButton } from "./GameView";
 import {
   deviceFromParams,
   gameUrl,
-  isOwnedFile,
   sendLink,
   stageUrl,
   targetOf,
@@ -114,19 +113,16 @@ export function SharedScene() {
   const scenario = target?.mode === "scenario";
   const device = at?.device;
   const items = useContent();
-  // One of the game's own content files may name the Scenario that shows it in the game.
+  // A content file may name the Scenario that shows it in the game.
   const fileOf = useFileOf();
-  const own =
+  const file =
     target && target.mode !== "scenario"
       ? fileOf(target.mode === "layout" ? "ui" : target.mode, target.id)
       : null;
-  const ownFile = own && isOwnedFile(own) ? own : null;
-  const see = useRpc(
-    "content.see",
-    projectId && ownFile ? { project: projectId, file: ownFile } : null,
-  ).data?.scenarios;
+  const see = useRpc("content.see", projectId && file ? { project: projectId, file } : null).data
+    ?.scenarios;
   // Asked again when the file names another Scenario, and when the Scenarios change.
-  const named = useContentFile(ownFile)?.see;
+  const named = useContentFile(file)?.see;
   const client = useQueryClient();
   const askSee = () => void client.invalidateQueries({ queryKey: ["content.see"] });
   // biome-ignore lint/correctness/useExhaustiveDependencies: `named` is the trigger
@@ -302,7 +298,7 @@ export function SharedScene() {
           projectId={projectId}
           layout={layout}
           scenario={scenario ? target.id : undefined}
-          see={ownFile ? (see ?? []) : undefined}
+          see={file ? (see ?? []) : undefined}
         />
       ) : null}
     </div>
@@ -575,8 +571,8 @@ function FloatingTools({
   layout: boolean;
   scenario: string | undefined;
   /**
-   * For one of the game's own content files: the Scenarios that show it in the running game,
-   * the best first (none: the game just plays).
+   * For a content file: the Scenarios that show it in the running game, the best first (none:
+   * the game just plays).
    */
   see: string[] | undefined;
 }) {

@@ -68,8 +68,6 @@ import type { CharacterUsage } from "./CharacterUsage";
 import type { CharacterUsageParams } from "./CharacterUsageParams";
 import type { ChecksRunParams } from "./ChecksRunParams";
 import type { ChecksState } from "./ChecksState";
-import type { CodeBehaviorParams } from "./CodeBehaviorParams";
-import type { CodeBehaviorResult } from "./CodeBehaviorResult";
 import type { CodeDirParams } from "./CodeDirParams";
 import type { CodeEditParams } from "./CodeEditParams";
 import type { CodeEditResult } from "./CodeEditResult";
@@ -411,7 +409,6 @@ export interface RpcMethods {
   "edits.reset": { params: ProjectRef; result: ResetResult };
   "code.site": { params: CodeSiteParams; result: CodeSiteResult };
   "code.edit": { params: CodeEditParams; result: CodeEditResult };
-  "code.behavior": { params: CodeBehaviorParams; result: CodeBehaviorResult };
   "trace.measure": { params: TraceMeasureParams; result: TraceReport | null };
   "code.rewrite": { params: CodeRewriteParams; result: CodeRewriteResult };
   "hand.resolve": { params: HandResolveParams; result: Ack };

@@ -14,7 +14,7 @@ export type Visual = {
 };
 
 const PICTURE_TYPES = new Set(["mockup", "image", "sketch"]);
-const REF = /\b(?:ui|scene|actor|component):[a-z0-9][\w./-]*(?:@[\w-]+)?/g;
+const REF = /\b(?:ui|scene|actor):[a-z0-9][\w./-]*(?:@[\w-]+)?/g;
 
 const base = (ref: string) => ref.split("@")[0] ?? ref;
 

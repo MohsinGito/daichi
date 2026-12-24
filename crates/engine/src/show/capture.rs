@@ -96,7 +96,7 @@ pub struct Got {
     /// Errors the page logged.
     #[serde(default)]
     pub console: Vec<String>,
-    /// What the game's Daichi runtime reported on the page (see [`crate::checks::game`]).
+    /// What Daichi's link noted on the page (see [`crate::checks::game`]).
     #[serde(default)]
     pub issues: Vec<GameIssue>,
     #[serde(default)]

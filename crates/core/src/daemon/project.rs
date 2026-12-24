@@ -11,6 +11,7 @@ use daichi_engine::settings::Settings;
 use daichi_engine::{direction, docs, releases};
 use daichi_index::Index;
 use daichi_project::Project;
+use daichi_project::content::{self, ContentKind};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, NoCache, new_debouncer_opt};
 use serde_json::Value;
@@ -48,7 +49,7 @@ const BIG_BATCH: usize = 50;
 pub struct Batch {
     /// Topic parts to re-publish.
     pub parts: BTreeSet<&'static str>,
-    /// Content files changed, relative to the content folder.
+    /// Content files changed, by name (`/src/ui/shop.screen.json`).
     pub content: Vec<String>,
     /// Game code files changed, relative to the root.
     pub code: Vec<String>,
@@ -133,30 +134,22 @@ pub fn project_id(root: &Path) -> String {
 impl ProjectHandle {
     /// Opens a project and brings its index up to date (blocking).
     pub fn open(project: Project) -> RpcResult<Self> {
-        // Docs moved from `.daichi/docs/` to the game's own `docs/`; old games move once.
-        let old_docs = project.meta_dir().join("docs");
-        if old_docs.is_dir() && !project.docs_dir().exists() {
-            if let Err(err) = std::fs::rename(&old_docs, project.docs_dir()) {
-                tracing::warn!(%err, "could not move .daichi/docs to docs");
-            }
-        }
         // Comments and their pictures left by sessions from before (Daichi quit or crashed).
         daichi_engine::sessions::drop_all_comments(&project);
         let mut index = Index::open(&project)?;
         index.refresh()?;
         let registry = Registry::load(&project);
         let edits = super::edits::Edits::default();
-        let own: Vec<String> = daichi_engine::content_files::owned(&project)
+        let names: Vec<String> = daichi_engine::content_files::files(&project)
             .iter()
             .filter(|rel| {
                 // Characters are big and nobody edits them by hand: Daichi makes them.
-                daichi_project::classify_owned(rel)
-                    .is_none_or(|f| f.kind != daichi_project::ContentKind::Rig)
+                content::classify(rel).is_none_or(|f| f.kind != ContentKind::Rig)
             })
-            .map(|rel| daichi_engine::content_files::name(&project, rel))
+            .map(|rel| content::name_of(rel))
             .chain(daichi_engine::retention::edit_names(&project))
             .collect();
-        edits.prime(&project.content_paths(), &own);
+        edits.prime(project.root(), &names);
         // Play edits left unsaved before a restart stay unsaved.
         let drafts = super::drafts::load(&project.local_dir());
         for (file, d) in &drafts {
@@ -217,7 +210,6 @@ impl ProjectHandle {
             config: project.config.clone(),
             stats,
             health: self.health(&project),
-            runtime: daichi_engine::content_files::on_runtime(&project),
             served: daichi_engine::content_files::served(&project),
         })
     }
@@ -412,17 +404,9 @@ impl ProjectHandle {
     /// busy machine). Returns whether the history or the hand-set values changed.
     pub fn sweep_session(&self, who: &super::hand::Who, touched: &[String]) -> bool {
         let root = self.root();
-        let content_prefix = format!("{}/", self.project().config.content);
         let mut parts = BTreeSet::new();
         let mut batch = Batch::default();
-        self.observe_outside(
-            &root,
-            touched,
-            &content_prefix,
-            Some(who),
-            &mut parts,
-            &mut batch,
-        );
+        self.observe_outside(&root, touched, Some(who), &mut parts, &mut batch);
         !parts.is_empty()
     }
 
@@ -432,7 +416,6 @@ impl ProjectHandle {
         &self,
         root: &Path,
         rels: &[String],
-        content_prefix: &str,
         who: Option<&super::hand::Who>,
         parts: &mut BTreeSet<&'static str>,
         batch: &mut Batch,
@@ -441,7 +424,7 @@ impl ProjectHandle {
         let hand = super::hand::load(root);
         for rel in rels {
             let text = std::fs::read_to_string(root.join(rel)).ok();
-            let name = content_name(rel, content_prefix);
+            let name = content::classify(rel).map(|_| content::name_of(rel));
             let key = name.as_deref().unwrap_or(rel);
             let own = text.as_deref().is_some_and(|t| self.edits.is_own(key, t));
             if let Some(file) = &name {
@@ -494,12 +477,10 @@ impl ProjectHandle {
         }
         batch.big = rels.len() > BIG_BATCH;
         let project = self.project();
-        let content = project.config.content.clone();
-        let content_prefix = format!("{content}/");
         let served = daichi_engine::content_files::served(&project);
         for rel in &rels {
-            if let Some(file) = content_name(rel, &content_prefix) {
-                batch.content.push(file);
+            if content::classify(rel).is_some() {
+                batch.content.push(content::name_of(rel));
             } else if is_code(rel) && !rel.starts_with(".daichi/") {
                 batch.code.push(rel.clone());
             } else if let Some(name) = rel.strip_prefix(&served)
@@ -514,13 +495,6 @@ impl ProjectHandle {
             let mut project = self.project.write().expect("project lock poisoned");
             if let Err(err) = project.reload() {
                 tracing::warn!(%err, "project.json is unreadable; keeping the last good config");
-            } else if project.config.content != content {
-                let new_content = project.config.content.clone();
-                drop(project);
-                self.index
-                    .lock()
-                    .expect("index lock poisoned")
-                    .set_content_dir(&new_content)?;
             }
             parts.extend(["", "content", "missing", "kit"]);
         }
@@ -531,16 +505,14 @@ impl ProjectHandle {
         }
         if rels.iter().any(|r| {
             r.starts_with(".daichi/adapters/")
-                || r.starts_with(&format!("{content}/ops/"))
-                || daichi_project::classify_owned(r).is_some_and(|f| {
-                    use daichi_project::ContentKind as K;
-                    matches!(f.kind, K::Catalog | K::SplitTests)
+                || content::classify(r).is_some_and(|f| {
+                    matches!(f.kind, ContentKind::Catalog | ContentKind::SplitTests)
                 })
         }) {
             parts.insert("run");
         }
 
-        self.observe_outside(&root, &rels, &content_prefix, who, &mut parts, &mut batch);
+        self.observe_outside(&root, &rels, who, &mut parts, &mut batch);
 
         let (changes, caps_changed) = {
             let mut index = self.index.lock().expect("index lock poisoned");
@@ -561,12 +533,12 @@ impl ProjectHandle {
         let touched_content = !batch.content.is_empty();
         let touched_code = changes
             .paths()
-            .any(|p| !p.starts_with(&content_prefix) && !p.starts_with(".daichi/") && is_code(p));
+            .any(|p| !p.starts_with(".daichi/") && is_code(p));
         if !changes.is_empty() {
             // Directions say which recipes a built file names.
             parts.extend(["", "content", "missing", "scenarios", "direction"]);
         }
-        parts.extend(folder_parts(&rels, &content));
+        parts.extend(folder_parts(&rels));
         if !batch.content.is_empty() {
             let index = self.index.lock().expect("index lock poisoned");
             batch.dependents = dependents(&index, &batch.content);
@@ -695,51 +667,20 @@ impl ProjectHandle {
     /// `Some(ids)` for changed screens, `None` when no tile changes.
     pub fn thumbs_affected(&self, paths: &[PathBuf]) -> Option<Vec<String>> {
         let project = self.project();
-        let content = project.content_dir();
         let mut ids = Vec::new();
         for path in paths {
-            let Some(rel) = daichi_project::fsutil::relative_slash(&content, path) else {
-                // One of the game's own content files (doc 30).
-                use daichi_project::ContentKind as K;
-                let owned = project
-                    .relative(path)
-                    .and_then(|rel| daichi_project::classify_owned(&rel));
-                let rel = project.relative(path).unwrap_or_default();
-                if let Some(id) = daichi_index::scene_file_id(&rel) {
-                    ids.push(format!("scene~{id}"));
-                }
-                match owned.map(|f| (f.kind, f.id)) {
-                    Some((kind, _)) if kind.is_kit() => return Some(Vec::new()),
-                    Some((K::Actor, Some(id))) => ids.push(format!("actor~{id}")),
-                    Some((K::Scene, Some(id))) => ids.push(format!("scene~{id}")),
-                    Some((K::Layout, Some(id))) => ids.push(id),
-                    _ => {}
-                }
+            let Some(rel) = project.relative(path) else {
                 continue;
             };
-            if rel.starts_with("kit/") {
-                return Some(Vec::new());
-            }
-            // Actor and scene tiles in Play's content browser.
-            if let Some(id) = rel
-                .strip_prefix("actors/")
-                .and_then(|f| f.strip_suffix(".actor.json"))
-            {
-                ids.push(format!("actor~{id}"));
-            }
-            if let Some(id) = rel
-                .strip_prefix("scenes/")
-                .and_then(|f| f.strip_suffix(".scene.json"))
-            {
+            if let Some(id) = daichi_index::scene_file_id(&rel) {
                 ids.push(format!("scene~{id}"));
             }
-            if let Some(file) = rel.strip_prefix("ui/") {
-                if let Some(id) = file
-                    .strip_suffix(".layout.json")
-                    .or_else(|| file.strip_suffix(".states.json"))
-                {
-                    ids.push(id.to_owned());
-                }
+            match content::classify(&rel).map(|f| (f.kind, f.id)) {
+                Some((kind, _)) if kind.is_kit() => return Some(Vec::new()),
+                Some((ContentKind::Actor, Some(id))) => ids.push(format!("actor~{id}")),
+                Some((ContentKind::Scene, Some(id))) => ids.push(format!("scene~{id}")),
+                Some((ContentKind::Layout, Some(id))) => ids.push(id),
+                _ => {}
             }
         }
         ids.sort();
@@ -755,9 +696,13 @@ impl ProjectHandle {
 
 /// Topic parts a change to these folders re-publishes (content and code are handled by the
 /// caller, with the index).
-fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
+fn folder_parts(rels: &[String]) -> BTreeSet<&'static str> {
     let mut parts = BTreeSet::new();
     let any = |prefix: &str| rels.iter().any(|r| r.starts_with(prefix));
+    let any_content = |is: fn(ContentKind) -> bool| {
+        rels.iter()
+            .any(|r| content::classify(r).is_some_and(|f| is(f.kind)))
+    };
     if any(".daichi/direction/") {
         // The Done card's items show on every task; Lock's progress shows on Start.
         parts.extend(["direction", "", "releases", "intake"]);
@@ -809,30 +754,19 @@ fn folder_parts(rels: &[String], content: &str) -> BTreeSet<&'static str> {
     if rels
         .iter()
         .any(|r| r.starts_with(".daichi/characters/") && !super::anim::rig_work(r))
-        || any(&format!("{content}/characters/"))
-        || rels.iter().any(|r| {
-            daichi_project::classify_owned(r)
-                .is_some_and(|f| f.kind == daichi_project::ContentKind::Rig)
-        })
+        || any_content(|kind| kind == ContentKind::Rig)
     {
         parts.insert("characters");
     }
-    if any(&format!("{content}/kit/"))
-        || rels
-            .iter()
-            .any(|r| daichi_project::classify_owned(r).is_some_and(|f| f.kind.is_kit()))
-    {
+    if any_content(ContentKind::is_kit) {
         parts.insert("kit");
     }
     if any(".daichi/config/") {
         parts.insert("configs");
     }
-    if any(&format!("{}/", daichi_project::content::RETENTION_DIR))
+    if any(&format!("{}/", content::RETENTION_DIR))
         || rels.iter().any(|r| r == ".daichi/retention.json")
-        || rels.iter().any(|r| {
-            daichi_project::classify_owned(r)
-                .is_some_and(|f| f.kind == daichi_project::ContentKind::SplitTests)
-        })
+        || any_content(|kind| kind == ContentKind::SplitTests)
     {
         parts.insert("retention");
     }
@@ -912,29 +846,18 @@ fn relevant(rel: &str) -> bool {
             .is_some_and(|n| n.ends_with('~') || n.starts_with(".#")))
 }
 
-/// Content that uses the changed files (relative to the content folder), directly or through
-/// other content: an actor used by an actor used by a scene names both.
-/// The name edits and the live link use for a changed content file: its path in the content
-/// folder, or, for one of the game's own content files (doc 30), `/` and its path from the root.
-fn content_name(rel: &str, content_prefix: &str) -> Option<String> {
-    if let Some(inner) = rel.strip_prefix(content_prefix) {
-        return Some(inner.to_owned());
-    }
-    daichi_project::classify_owned(rel).map(|_| format!("/{rel}"))
-}
-
+/// Content that uses the changed files (by name), directly or through other content: an actor
+/// used by an actor used by a scene names both.
 fn dependents(index: &Index, files: &[String]) -> Vec<String> {
     let mut queue: Vec<String> = files
         .iter()
-        .filter_map(|f| daichi_project::classify_file(f))
+        .filter_map(|f| content::classify_name(f))
         .filter_map(|c| {
-            use daichi_project::ContentKind as K;
             let kind = match c.kind {
-                K::Layout => "ui",
-                K::Component => "component",
-                K::Actor => "actor",
-                K::Scene => "scene",
-                K::Character => "character",
+                ContentKind::Layout => "ui",
+                ContentKind::Actor => "actor",
+                ContentKind::Scene => "scene",
+                ContentKind::Rig => "character",
                 _ => return None,
             };
             Some(format!("{kind}:{}", c.id?))
@@ -1010,7 +933,7 @@ impl Daemon {
             }
         }
         self.study_changed(handle, &reference_ids(&rels));
-        let anim = super::anim::anim_parts(&rels, &handle.project().config.content);
+        let anim = super::anim::anim_parts(&rels);
         super::anim::schedule(handle, &rels);
         // A running agent's write is its own (doc 25 Part D: the hand-edit guard).
         let who = self.sessions.agent_for(&handle.id, &rels);

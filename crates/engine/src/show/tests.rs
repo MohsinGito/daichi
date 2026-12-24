@@ -55,7 +55,7 @@ fn times_are_one_frame_a_strip_or_the_whole_length() {
 #[test]
 fn a_moment_is_found_with_its_scenario_and_length() {
     let (_dir, project) = project();
-    let feel = project.content_dir().join("feel");
+    let feel = project.root().join("src/feel");
     std::fs::create_dir_all(&feel).unwrap();
     std::fs::write(
         feel.join("fight.hit.feel.json"),
@@ -68,13 +68,13 @@ fn a_moment_is_found_with_its_scenario_and_length() {
     .unwrap();
     std::fs::write(
         feel.join("pop.feel.json"),
-        json!({ "id": "pop", "moment": "chest.open", "layers": [] }).to_string(),
+        json!({ "id": "pop", "layers": [] }).to_string(),
     )
     .unwrap();
     let (see, ms) = moment(&project, "fight.hit").unwrap();
     assert_eq!(see, "fight.win");
     assert!((ms - 1020.0).abs() < 1e-9, "the last layer ends at 1.02 s");
-    let err = moment(&project, "chest.open").unwrap_err().to_string();
+    let err = moment(&project, "pop").unwrap_err().to_string();
     assert!(err.contains("no \"see\""), "{err}");
     assert!(moment(&project, "nope").is_err());
 }

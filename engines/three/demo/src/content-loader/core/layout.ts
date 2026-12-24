@@ -28,17 +28,17 @@ export interface LaidNode {
   type: string;
   rect: Rect;
   node: JsonObject;
-  /** Props in scope (component props or a repeat item) for resolving `@bindings`. */
+  /** Props in scope (an actor's, or a repeat item's) for resolving `@bindings`. */
   props: JsonObject;
   depth: number;
   visible: boolean;
   /** Trail of the parent node, or undefined for the root. */
   parent?: string;
-  /** Set on nodes that came from a kit component (its id). */
-  component?: string;
+  /** Set on nodes that came from an actor the screen places (its id). */
+  actor?: string;
   /**
-   * JSON pointer to this node in its file: the kit component's file when `component` is set,
-   * else the layout. Unset for nodes built by `repeat` (they have no file of their own).
+   * JSON pointer to this node in its file: the actor's file when `actor` is set, else the screen's.
+   * Unset for nodes built by `repeat` (they have no file of their own).
    */
   pointer?: string;
   /** Text nodes: resolved text, font size after min and fit, wrapped lines. */
@@ -74,7 +74,8 @@ export interface LayoutInput {
   /** Expanded state data (see `expandStates`). */
   state: JsonObject;
   tokens: JsonObject;
-  components: Record<string, JsonObject>;
+  /** Actor files by id, for the ones the screen places. */
+  actors: Record<string, JsonObject>;
   /** Screen in design pixels (device pixels / scale). */
   screen: { w: number; h: number };
   /** Safe-area insets in design pixels: top, right, bottom, left. */
@@ -106,16 +107,6 @@ export const ANCHOR_PRESETS: Record<string, [number, number, number, number]> = 
 const MAX_DEPTH = 12;
 /** Most items one `repeat` builds; more is a data bug, not a layout. */
 export const MAX_REPEAT_ITEMS = 200;
-
-/**
- * The key an actor reference has among the actors a screen can place: `kit/button` is the kit's
- * `button`; anything else (`button` in a game's own files, Design's `wire/button`) is keyed as
- * written.
- */
-export function componentId(ref: string | undefined): string | undefined {
-  if (ref?.startsWith("kit/")) return ref.slice(4);
-  return ref || undefined;
-}
 
 /** `scale = (screenW / width) ^ (1 - match) * (screenH / height) ^ match` (doc 04). */
 export function uiScale(design: Design, screenW: number, screenH: number): number {
@@ -225,24 +216,20 @@ export function resolveBinding(
 }
 
 /**
- * Every `bind` name a layout can fire: its own nodes, the kit components it uses, and the
+ * Every `bind` name a layout can fire: its own nodes, the actors it places, and the
  * templates its `repeat`s build (so binds on list rows count before the list has items).
  */
-export function layoutBinds(
-  layout: JsonObject,
-  components: Record<string, JsonObject>,
-): Set<string> {
+export function layoutBinds(layout: JsonObject, actors: Record<string, JsonObject>): Set<string> {
   const binds = new Set<string>();
   const seen = new Set<string>();
   const visit = (node: JsonObject | undefined, depth: number) => {
     if (!node || depth > MAX_DEPTH) return;
     const bind = str(node.bind);
     if (bind) binds.add(bind);
-    for (const ref of [str(node.actor), str(obj(node.repeat)?.actor)]) {
-      const id = componentId(ref);
+    for (const id of [str(node.actor), str(obj(node.repeat)?.actor)]) {
       if (id && !seen.has(id)) {
         seen.add(id);
-        visit(obj(components[id]?.root), depth + 1);
+        visit(obj(actors[id]?.root), depth + 1);
       }
     }
     if (Array.isArray(node.children)) for (const c of node.children) visit(obj(c), depth + 1);
@@ -414,12 +401,11 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
     return t;
   };
 
-  const componentOf = (node: JsonObject) => {
-    const id = componentId(str(node.actor));
-    const comp = id ? input.components[id] : undefined;
-    return id && comp && obj(comp.root)
-      ? { id, comp, root: obj(comp.root) as JsonObject }
-      : undefined;
+  const placedActor = (node: JsonObject) => {
+    const id = str(node.actor);
+    const file = id ? input.actors[id] : undefined;
+    const root = obj(file?.root);
+    return id && file && root ? { id, file, root } : undefined;
   };
 
   const walk = (
@@ -429,7 +415,7 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
     depth: number,
     props: JsonObject,
     visible: boolean,
-    component: string | undefined,
+    actor: string | undefined,
     placed?: Rect,
   ) => {
     if (depth > MAX_DEPTH) return;
@@ -445,11 +431,11 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
             h: parent.h - safe[0] - safe[2],
           }
         : parent;
-    const inst = componentOf(node);
+    const inst = placedActor(node);
     let rect: Rect;
     if (placed) rect = placed;
     else if (inst) {
-      // An instance keeps the component's size and limits unless it sets its own.
+      // An instance keeps the actor's size and limits unless it sets its own.
       rect = placeRect({ ...(obj(inst.root.rect) ?? {}), ...(rectJson ?? {}) }, area);
     } else if (!rectJson && depth === 0) rect = area;
     else rect = placeRect(rectJson, area);
@@ -460,7 +446,7 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
     const pointer = pointers.get(node);
     if (pointer !== undefined) laid.pointer = pointer;
     if (parentTrail !== undefined) laid.parent = parentTrail;
-    if (component) laid.component = component;
+    if (actor) laid.actor = actor;
     if (isVisible) {
       const unbound = [node.text, node.image, obj(node.repeat)?.each]
         .map((v) => unboundKey(v, input.state, props))
@@ -501,17 +487,17 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
     out.push(laid);
 
     if (inst) {
-      const compProps: JsonObject = {};
-      for (const [k, decl] of Object.entries(obj(inst.comp.props) ?? {})) {
+      const actorProps: JsonObject = {};
+      for (const [k, decl] of Object.entries(obj(inst.file.props) ?? {})) {
         const d = obj(decl)?.default;
-        if (d !== undefined) compProps[k] = d;
+        if (d !== undefined) actorProps[k] = d;
       }
       for (const [k, v] of Object.entries(obj(node.props) ?? {})) {
-        compProps[k] = resolveBinding(v, input.state, props) ?? v;
+        actorProps[k] = resolveBinding(v, input.state, props) ?? v;
       }
       const inner: JsonObject = { ...inst.root, rect: { anchor: "stretch" } };
       pointers.set(inner, "/root");
-      walk(inner, rect, trail, depth + 1, compProps, isVisible, inst.id);
+      walk(inner, rect, trail, depth + 1, actorProps, isVisible, inst.id);
     }
 
     const children: JsonObject[] = [];
@@ -539,19 +525,17 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
           });
         }
       }
-      stack(laid, rect, items, trail, depth, isVisible, component);
+      stack(laid, rect, items, trail, depth, isVisible, actor);
     } else {
-      for (const child of children)
-        walk(child, rect, trail, depth + 1, props, isVisible, component);
+      for (const child of children) walk(child, rect, trail, depth + 1, props, isVisible, actor);
     }
   };
 
   const naturalSize = (item: StackItem, dir: string, inner: Rect): [number, number] => {
     const own = pair(obj(item.node.rect)?.size);
     if (own) return own;
-    const comp = componentOf(item.node);
-    const fromComp = pair(obj(comp?.root.rect)?.size);
-    if (fromComp) return fromComp;
+    const fromActor = pair(obj(placedActor(item.node)?.root.rect)?.size);
+    if (fromActor) return fromActor;
     return dir === "row" ? [64, inner.h] : [inner.w, 64];
   };
 
@@ -562,7 +546,7 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
     trail: string,
     depth: number,
     visible: boolean,
-    component: string | undefined,
+    actor: string | undefined,
   ) => {
     const node = laid.node;
     const dir = node.dir === "row" ? "row" : node.dir === "grid" ? "grid" : "column";
@@ -658,13 +642,13 @@ export function computeLayout(input: LayoutInput): LaidNode[] {
 
     shown.forEach((item, i) => {
       const r = rects[i];
-      if (r) walk(item.node, r, trail, depth + 1, item.props, visible, component, r);
+      if (r) walk(item.node, r, trail, depth + 1, item.props, visible, actor, r);
     });
     // Hidden items take no room but stay in the tree (the editor lists them).
     const hidden: Rect = { x: inner.x, y: inner.y, w: 0, h: 0 };
     for (const item of items) {
       if (!shown.includes(item))
-        walk(item.node, hidden, trail, depth + 1, item.props, false, component, hidden);
+        walk(item.node, hidden, trail, depth + 1, item.props, false, actor, hidden);
     }
   };
 

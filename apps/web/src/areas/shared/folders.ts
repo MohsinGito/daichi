@@ -30,7 +30,7 @@ export function commonParts(lists: readonly (readonly string[])[]): string[] {
 }
 
 /**
- * Each item's folder below the folder they all share: the shared part (`.daichi/content/actors`) is
+ * Each item's folder below the folder they all share: the shared part (`src/actors`) is
  * the top, so only the folders the game made inside it show.
  */
 export function relativeDirs<T>(items: readonly T[], pathOf: (t: T) => string): Map<T, string[]> {
