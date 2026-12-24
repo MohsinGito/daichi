@@ -41,7 +41,15 @@ import {
   usePlayParams,
   useSession,
 } from "./link";
-import { ALONE, LATER, useAlone, useRunState, useShowScenario, useStartServer } from "./RunState";
+import {
+  ALONE,
+  LATER,
+  useAlone,
+  usePlayGame,
+  useRunState,
+  useShowScenario,
+  useStartServer,
+} from "./RunState";
 import { GameSlot } from "./SharedGame";
 
 /*
@@ -180,20 +188,15 @@ function OpenInBrowser({ url }: { url: string | null }) {
 function PlayButton({ session }: { session: GameSession }) {
   const projectId = useProjectId();
   const devUrl = useDevUrl();
-  const game = useSession(session);
   const play = usePlay();
-  const { start, stop, busy } = useStartServer();
+  const { stop, busy } = useStartServer();
+  const start = usePlayGame(session);
   if (!projectId) return null;
   const on = !!devUrl && play.playing;
   const toggle = () => {
-    if (on) {
-      play.setPlaying(false);
-      stop();
-      return;
-    }
-    play.setPlaying(true);
-    start();
-    if (game?.connected) void sendLink(projectId, session, { type: "play" });
+    if (!on) return start();
+    play.setPlaying(false);
+    stop();
   };
   return (
     <IconButton
@@ -427,8 +430,7 @@ export function LandscapeButton() {
  * The Game view (doc 28): the shared game over a slot, with landscape, safe area, Stats and the
  * tab's own `tools` floating top left, the tab's `banner` in the middle, safe area, mute and pop-out
  * top right, in one row that wraps when the view is narrow; the canvas pans and zooms (PanZoom).
- * Before Play, and for a game with nothing to run yet, the device shows blank; while starting, the
- * game's slot shows each step.
+ * Before Play the device holds a Play button; while starting, the game's slot shows each step.
  */
 export function GameView({
   owner,

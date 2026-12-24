@@ -9,7 +9,7 @@ import { useCodeReadsConfigs } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import type { HandEdit } from "@/generated/HandEdit";
 import { Badge, Button, Menu, type MenuItem } from "@/kit";
-import { FileCog, Sparkles } from "@/kit/icons";
+import { FileCog, Lock, Sparkles } from "@/kit/icons";
 import { type Session, sendLink } from "../link";
 import { configIdOf, MakeItDialog, type MakeTarget, plainly } from "./MakeItDialog";
 import { groupsOf, inText, inWords, type Shown, same } from "./model";
@@ -185,7 +185,26 @@ export function CodeValues({
       return why ? [[f.key, why]] : [];
     }),
   );
-  const locked = shown.filter((f) => !f.write).length;
+  const groups = groupsOf(shown, node.type || "Values");
+  // What a lock is, once: under the first values that have one.
+  const locks = line ? groups.find((g) => g.fields.some((f) => f.why)) : undefined;
+  if (locks)
+    locks.below = (
+      <div className="grid justify-items-start pt-1.5">
+        <p className="flex items-center gap-1.5 text-2xs text-faint">
+          <Lock aria-hidden className="size-3 shrink-0" />
+          Worked out by the game's code
+        </p>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="-ml-2"
+          onClick={() => ask(editableAsk(node, line, reasons))}
+        >
+          Ask the agent to unlock {shown.filter((f) => f.why).length === 1 ? "it" : "them"}
+        </Button>
+      </div>
+    );
   const at = line ?? place;
   const made = session.tree.filter(
     (n) => n.type !== "site" && at && "code" in n.source && n.source.code === at,
@@ -205,26 +224,28 @@ export function CodeValues({
           , so a change here changes all of them.
         </p>
       ) : null}
-      {!site.values || place ? null : !some ? (
-        <Note
-          says={
-            line
-              ? "Daichi can't change the code that made this by hand, so its values can only be read here."
-              : "Daichi doesn't know which line of the code made this, so its values can only be read here."
-          }
-          action={line ? "Ask the agent to fix it" : "Ask the agent to change it"}
-          onAsk={() =>
-            ask(line ? editableAsk(node, line, reasons) : `Change ${nameOf(node)} (${node.type}): `)
-          }
-        />
-      ) : locked > 0 ? (
-        <Note
-          says={`The game's code works out ${locked === 1 ? "one of these values" : `${locked} of these values`} itself: the ones with a lock can only be read here.`}
-          action="Ask the agent to fix it"
-          onAsk={() => ask(editableAsk(node, line, reasons))}
-        />
-      ) : null}
-      <Values groups={groupsOf(shown, node.type || "Values")} head={head} />
+      {!site.values || place || some ? null : (
+        <div className="grid grid-cols-[minmax(0,1fr)] justify-items-start gap-1.5 border-b border-line p-2.5">
+          <p className="text-xs text-muted">
+            {line
+              ? "The game's code works all of this out, so its values are only shown here."
+              : "Daichi doesn't know which line of the code made this, so its values are only shown here."}
+          </p>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={Sparkles}
+            onClick={() =>
+              ask(
+                line ? editableAsk(node, line, reasons) : `Change ${nameOf(node)} (${node.type}): `,
+              )
+            }
+          >
+            {line ? "Ask the agent to unlock them" : "Ask the agent to change it"}
+          </Button>
+        </div>
+      )}
+      <Values groups={groups} head={head} />
       {configurable.length > 0 ? (
         <div className="border-b border-line p-1.5">
           <Menu
@@ -253,16 +274,5 @@ export function CodeValues({
         />
       ) : null}
     </>
-  );
-}
-
-function Note({ says, action, onAsk }: { says: string; action: string; onAsk: () => void }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] justify-items-start gap-1.5 border-b border-line p-2.5">
-      <p className="text-xs text-muted">{says}</p>
-      <Button size="sm" variant="ghost" icon={Sparkles} onClick={onAsk}>
-        {action}
-      </Button>
-    </div>
   );
 }

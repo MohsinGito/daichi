@@ -97,19 +97,19 @@
   "look": {
     "pond": {
       "things": [
-        "scene.js:6 · camera | ArcRotateCamera | src/scene.js:6:16 | no outline",
-        "scene.js:15 · light | HemisphericLight | src/scene.js:15:15 | no outline",
-        "scene.js:18 · water | Mesh | src/scene.js:18:35 | 92,130 483x245",
-        "scene.js:23 · duck | Mesh | src/scene.js:23:34 | 271,177 51x34",
-        "scene.js:29 · leaf | Mesh | src/scene.js:29:27 | 389,168 53x26",
-        "scene.js:37 · stone | Mesh | src/scene.js:37:35 | 429,188 57x65",
-        "scene.js:41 · UI | UI | src/scene.js:41:47 | no outline",
-        "  scene.js:46 · count | TextBlock | src/scene.js:46:6 | 291,22 86x32"
+        "camera | ArcRotateCamera | src/scene.js:6:16 | no outline",
+        "light | HemisphericLight | src/scene.js:15:15 | no outline",
+        "water | Mesh | src/scene.js:18:35 | 92,130 483x245",
+        "duck | Mesh | src/scene.js:23:34 | 271,177 51x34",
+        "leaf | Mesh | src/scene.js:29:27 | 389,168 53x26",
+        "stone | Mesh | src/scene.js:37:35 | 429,188 57x65",
+        "UI | UI | src/scene.js:41:47 | no outline",
+        "  count | TextBlock | src/scene.js:46:6 | 291,22 86x32"
       ],
       "lint": [],
       "clicking on": {
         "water": {
-          "gives": "scene.js:18 · water",
+          "gives": "water",
           "its values": [
             "x",
             "y",
@@ -132,7 +132,7 @@
           ]
         },
         "duck": {
-          "gives": "scene.js:23 · duck",
+          "gives": "duck",
           "its values": [
             "x",
             "y",
@@ -155,7 +155,7 @@
           ]
         },
         "stone": {
-          "gives": "scene.js:37 · stone",
+          "gives": "stone",
           "its values": [
             "x",
             "y",
@@ -171,7 +171,7 @@
           ]
         },
         "count": {
-          "gives": "scene.js:46 · count",
+          "gives": "count",
           "its values": [
             "text",
             "color",
@@ -334,7 +334,7 @@
     "opens a Scenario": true,
     "things the first had": 8,
     "things it has": 8,
-    "a click gives": "scene.js:18 · water",
+    "a click gives": "water",
     "pauses": {
       "pace": 0
     },
@@ -344,19 +344,19 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "scene.js:6 · camera | ArcRotateCamera | src/scene.js:6:16 | no outline",
-        "scene.js:15 · light | HemisphericLight | src/scene.js:15:15 | no outline",
-        "scene.js:18 · water | Mesh | src/scene.js:18:35 | 92,130 483x245",
-        "scene.js:23 · duck | Mesh | src/scene.js:23:34 | 271,177 51x34",
-        "scene.js:29 · leaf | Mesh | src/scene.js:29:27 | 389,168 53x26",
-        "scene.js:37 · stone | Mesh | src/scene.js:37:35 | 429,188 57x65",
-        "scene.js:41 · UI | UI | src/scene.js:41:47 | no outline",
-        "  scene.js:46 · count | TextBlock | src/scene.js:46:6 | 291,22 86x32"
+        "camera | ArcRotateCamera | src/scene.js:6:16 | no outline",
+        "light | HemisphericLight | src/scene.js:15:15 | no outline",
+        "water | Mesh | src/scene.js:18:35 | 92,130 483x245",
+        "duck | Mesh | src/scene.js:23:34 | 271,177 51x34",
+        "leaf | Mesh | src/scene.js:29:27 | 389,168 53x26",
+        "stone | Mesh | src/scene.js:37:35 | 429,188 57x65",
+        "UI | UI | src/scene.js:41:47 | no outline",
+        "  count | TextBlock | src/scene.js:46:6 | 291,22 86x32"
       ]
     },
     "made by code": {
       "duck": {
-        "selected": "scene.js:23 · duck",
+        "selected": "duck",
         "shows": {
           "boxes": [
             "X: -1",
@@ -411,7 +411,7 @@
         }
       },
       "leaf": {
-        "selected": "scene.js:29 · leaf",
+        "selected": "leaf",
         "shows": {
           "boxes": [
             "X: 2.5",
@@ -460,7 +460,7 @@
         }
       },
       "stone": {
-        "selected": "scene.js:37 · stone",
+        "selected": "stone",
         "shows": {
           "boxes": [
             "X: 3",
@@ -507,7 +507,7 @@
         }
       },
       "count": {
-        "selected": "scene.js:46 · count",
+        "selected": "count",
         "shows": {
           "boxes": [
             "Text: Laps 2",
@@ -543,7 +543,7 @@
       }
     },
     "picked in the running game": {
-      "selects": "scene.js:23 · duck",
+      "selects": "duck",
       "the Inspector shows": {
         "boxes": [
           "X: -1",

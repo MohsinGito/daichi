@@ -97,34 +97,34 @@
   "look": {
     "yard": {
       "things": [
-        "yard.ts:42 · Camera | Camera | src/yard.ts:42:12 | no outline",
-        "yard.ts:48 · Sun | Light | src/yard.ts:48:9 | no outline",
-        "yard.ts:60 · Lamp | Light | src/yard.ts:60:10 | no outline",
-        "yard.ts:68 · Floor | Render | src/yard.ts:68:11 | 0,182 667x144",
-        "yard.ts:77 · Crate | Render | src/yard.ts:77:11 | 125,161 94x65",
-        "yard.ts:84 · Twin | Render | src/yard.ts:84:10 | 64,187 129x87",
-        "yard.ts:89 · Ball ×3 | site | src/yard.ts:89:12 | no outline",
+        "Camera | Camera | src/yard.ts:42:12 | no outline",
+        "Sun | Light | src/yard.ts:48:9 | no outline",
+        "Lamp | Light | src/yard.ts:60:10 | no outline",
+        "Floor | Render | src/yard.ts:68:11 | 0,182 667x144",
+        "Crate | Render | src/yard.ts:77:11 | 125,161 94x65",
+        "Twin | Render | src/yard.ts:84:10 | 64,187 129x87",
+        "Ball ×3 | site | src/yard.ts:89:12 | no outline",
         "  Ball #1 | Render | src/yard.ts:89:12 | 219,215 58x62",
         "  Ball #2 | Render | src/yard.ts:89:12 | 281,215 51x62",
         "  Ball #3 | Render | src/yard.ts:89:12 | 341,215 51x62",
-        "yard.ts:101 · Pillar | Render | src/yard.ts:101:14 | 466,131 43x81",
-        "yard.ts:108 · Toy | Entity | src/yard.ts:108:9 | moves",
-        "  yard.ts:113 · Body | Render | src/yard.ts:113:10 | moves",
-        "  yard.ts:118 · Head | Render | src/yard.ts:118:10 | moves",
-        "yard.ts:131 · Kite | Render | src/yard.ts:131:10 | moves",
-        "yard.ts:140 · Smoke | Particle System | src/yard.ts:140:11 | 472,118 38x24",
-        "yard.ts:156 · Sign | Screen | src/yard.ts:156:10 | 262,127 71x29",
-        "  yard.ts:161 · Price | Text | src/yard.ts:161:11 | 262,127 71x29",
-        "yard.ts:173 · Hud | Screen | src/yard.ts:173:9 | 0,0 667x375",
-        "  yard.ts:181 · Score | Text | src/yard.ts:181:16 | 21,15 86x29",
-        "  yard.ts:192 · More | Button | src/yard.ts:192:10 | 287,321 94x38",
-        "    yard.ts:206 · Label | Text | src/yard.ts:206:11 | 312,329 43x21",
-        "yard.ts:217 · Hero | Render | src/yard.ts:217:15 | 433,170 53x100"
+        "Pillar | Render | src/yard.ts:101:14 | 466,131 43x81",
+        "Toy | Entity | src/yard.ts:108:9 | moves",
+        "  Body | Render | src/yard.ts:113:10 | moves",
+        "  Head | Render | src/yard.ts:118:10 | moves",
+        "Kite | Render | src/yard.ts:131:10 | moves",
+        "Smoke | Particle System | src/yard.ts:140:11 | 472,118 38x24",
+        "Sign | Screen | src/yard.ts:156:10 | 262,127 71x29",
+        "  Price | Text | src/yard.ts:161:11 | 262,127 71x29",
+        "Hud | Screen | src/yard.ts:173:9 | 0,0 667x375",
+        "  Score | Text | src/yard.ts:181:16 | 21,15 86x29",
+        "  More | Button | src/yard.ts:192:10 | 287,321 94x38",
+        "    Label | Text | src/yard.ts:206:11 | 312,329 43x21",
+        "Hero | Render | src/yard.ts:217:15 | 433,170 53x100"
       ],
       "lint": [],
       "clicking on": {
         "Crate": {
-          "gives": "yard.ts:77 · Crate",
+          "gives": "Crate",
           "its values": [
             "enabled",
             "x",
@@ -149,7 +149,7 @@
           ]
         },
         "Twin": {
-          "gives": "yard.ts:84 · Twin",
+          "gives": "Twin",
           "its values": [
             "enabled",
             "x",
@@ -193,7 +193,7 @@
           ]
         },
         "Pillar": {
-          "gives": "yard.ts:101 · Pillar",
+          "gives": "Pillar",
           "its values": [
             "enabled",
             "x",
@@ -218,7 +218,7 @@
           ]
         },
         "Head": {
-          "gives": "yard.ts:118 · Head",
+          "gives": "Head",
           "its values": [
             "enabled",
             "x",
@@ -237,7 +237,7 @@
           ]
         },
         "Kite": {
-          "gives": "yard.ts:131 · Kite",
+          "gives": "Kite",
           "its values": [
             "enabled",
             "x",
@@ -267,7 +267,7 @@
           "its values": null
         },
         "Price": {
-          "gives": "yard.ts:161 · Price",
+          "gives": "Price",
           "its values": [
             "enabled",
             "x",
@@ -304,7 +304,7 @@
           ]
         },
         "Score": {
-          "gives": "yard.ts:181 · Score",
+          "gives": "Score",
           "its values": [
             "enabled",
             "x",
@@ -341,7 +341,7 @@
           ]
         },
         "More": {
-          "gives": "yard.ts:206 · Label",
+          "gives": "Label",
           "its values": [
             "enabled",
             "x",
@@ -529,7 +529,7 @@
     "opens a Scenario": true,
     "things the first had": 23,
     "things it has": 23,
-    "a click gives": "yard.ts:77 · Crate",
+    "a click gives": "Crate",
     "pauses": {
       "pace": 0
     },
@@ -539,34 +539,34 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "yard.ts:42 · Camera | Camera | src/yard.ts:42:12 | no outline",
-        "yard.ts:48 · Sun | Light | src/yard.ts:48:9 | no outline",
-        "yard.ts:60 · Lamp | Light | src/yard.ts:60:10 | no outline",
-        "yard.ts:68 · Floor | Render | src/yard.ts:68:11 | 0,182 667x144",
-        "yard.ts:77 · Crate | Render | src/yard.ts:77:11 | 125,161 94x65",
-        "yard.ts:84 · Twin | Render | src/yard.ts:84:10 | 64,187 129x87",
-        "yard.ts:89 · Ball ×3 | site | src/yard.ts:89:12 | no outline",
+        "Camera | Camera | src/yard.ts:42:12 | no outline",
+        "Sun | Light | src/yard.ts:48:9 | no outline",
+        "Lamp | Light | src/yard.ts:60:10 | no outline",
+        "Floor | Render | src/yard.ts:68:11 | 0,182 667x144",
+        "Crate | Render | src/yard.ts:77:11 | 125,161 94x65",
+        "Twin | Render | src/yard.ts:84:10 | 64,187 129x87",
+        "Ball ×3 | site | src/yard.ts:89:12 | no outline",
         "  Ball #1 | Render | src/yard.ts:89:12 | 219,215 58x62",
         "  Ball #2 | Render | src/yard.ts:89:12 | 281,215 51x62",
         "  Ball #3 | Render | src/yard.ts:89:12 | 341,215 51x62",
-        "yard.ts:101 · Pillar | Render | src/yard.ts:101:14 | 466,131 43x81",
-        "yard.ts:108 · Toy | Entity | src/yard.ts:108:9 | 370,154 42x57",
-        "  yard.ts:113 · Body | Render | src/yard.ts:113:10 | 370,175 42x36",
-        "  yard.ts:118 · Head | Render | src/yard.ts:118:10 | 378,154 27x28",
-        "yard.ts:131 · Kite | Render | src/yard.ts:131:10 | 229,98 43x41",
-        "yard.ts:140 · Smoke | Particle System | src/yard.ts:140:11 | 472,118 38x24",
-        "yard.ts:156 · Sign | Screen | src/yard.ts:156:10 | 262,127 71x29",
-        "  yard.ts:161 · Price | Text | src/yard.ts:161:11 | 262,127 71x29",
-        "yard.ts:173 · Hud | Screen | src/yard.ts:173:9 | 0,0 667x375",
-        "  yard.ts:181 · Score | Text | src/yard.ts:181:16 | 21,15 86x29",
-        "  yard.ts:192 · More | Button | src/yard.ts:192:10 | 287,321 94x38",
-        "    yard.ts:206 · Label | Text | src/yard.ts:206:11 | 312,329 43x21",
-        "yard.ts:217 · Hero | Render | src/yard.ts:217:15 | 433,170 53x100"
+        "Pillar | Render | src/yard.ts:101:14 | 466,131 43x81",
+        "Toy | Entity | src/yard.ts:108:9 | 370,154 42x57",
+        "  Body | Render | src/yard.ts:113:10 | 370,175 42x36",
+        "  Head | Render | src/yard.ts:118:10 | 378,154 27x28",
+        "Kite | Render | src/yard.ts:131:10 | 229,98 43x41",
+        "Smoke | Particle System | src/yard.ts:140:11 | 472,118 38x24",
+        "Sign | Screen | src/yard.ts:156:10 | 262,127 71x29",
+        "  Price | Text | src/yard.ts:161:11 | 262,127 71x29",
+        "Hud | Screen | src/yard.ts:173:9 | 0,0 667x375",
+        "  Score | Text | src/yard.ts:181:16 | 21,15 86x29",
+        "  More | Button | src/yard.ts:192:10 | 287,321 94x38",
+        "    Label | Text | src/yard.ts:206:11 | 312,329 43x21",
+        "Hero | Render | src/yard.ts:217:15 | 433,170 53x100"
       ]
     },
     "made by code": {
       "Crate": {
-        "selected": "yard.ts:77 · Crate",
+        "selected": "Crate",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -623,7 +623,7 @@
         }
       },
       "Twin": {
-        "selected": "yard.ts:84 · Twin",
+        "selected": "Twin",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -718,7 +718,7 @@
         }
       },
       "Pillar": {
-        "selected": "yard.ts:101 · Pillar",
+        "selected": "Pillar",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -775,7 +775,7 @@
         }
       },
       "Head": {
-        "selected": "yard.ts:118 · Head",
+        "selected": "Head",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -825,7 +825,7 @@
         }
       },
       "Price": {
-        "selected": "yard.ts:161 · Price",
+        "selected": "Price",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -894,7 +894,7 @@
         }
       },
       "Hero": {
-        "selected": "yard.ts:217 · Hero",
+        "selected": "Hero",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -952,7 +952,7 @@
         }
       },
       "Score": {
-        "selected": "yard.ts:181 · Score",
+        "selected": "Score",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -1022,7 +1022,7 @@
       }
     },
     "picked in the running game": {
-      "selects": "yard.ts:217 · Hero",
+      "selects": "Hero",
       "the Inspector shows": {
         "boxes": [
           "Enabled: true",

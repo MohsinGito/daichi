@@ -103,7 +103,7 @@
         "  wall | Render |  | 170,146 63x96",
         "  roof | Render |  | 165,103 61x52",
         "hero | Render |  | 308,186 51x61",
-        "main.ts:19 · bubble ×2 | site | src/main.ts:19:14 | no outline",
+        "bubble ×2 | site | src/main.ts:19:14 | no outline",
         "  bubble #1 | Render | src/main.ts:19:14 | 414,201 30x30",
         "  bubble #2 | Render | src/main.ts:19:14 | 506,201 36x30"
       ],
@@ -389,7 +389,7 @@
         "  wall | Render |  | 170,146 63x96",
         "  roof | Render |  | 165,103 61x52",
         "hero | Render |  | 308,186 51x61",
-        "main.ts:19 · bubble ×2 | site | src/main.ts:19:14 | no outline",
+        "bubble ×2 | site | src/main.ts:19:14 | no outline",
         "  bubble #1 | Render | src/main.ts:19:14 | 414,201 30x30",
         "  bubble #2 | Render | src/main.ts:19:14 | 506,201 36x30"
       ]

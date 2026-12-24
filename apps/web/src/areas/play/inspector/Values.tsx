@@ -240,6 +240,7 @@ export function Values({
               </div>
             ))}
         </PropGrid>
+        {g.below}
       </div>
     </InspectorSection>
   ));

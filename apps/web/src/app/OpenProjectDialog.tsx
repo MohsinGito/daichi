@@ -166,6 +166,7 @@ export function OpenProjectDialog() {
             mono
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
+            onBlur={() => typed !== current?.path && setPath(typed)}
             aria-label="Folder path"
           />
         </form>

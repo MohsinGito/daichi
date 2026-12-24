@@ -70,7 +70,14 @@ export function UnsavedBar({ session }: { session: Session | undefined }) {
     <div className="flex shrink-0 items-center gap-1.5 border-t border-line bg-bg-2 px-2.5 py-2">
       <span
         className="min-w-0 flex-1 truncate text-xs text-muted"
-        title={[...changes.map((c) => c.knob.name), ...drafts].join("\n")}
+        title={[
+          ...(changes.length > 0
+            ? ["Only in the game you have open until you save:", ...changes.map((c) => c.knob.name)]
+            : []),
+          ...(drafts.length > 0
+            ? ["Already in the game's files; Reset puts them back:", ...drafts]
+            : []),
+        ].join("\n")}
       >
         <span className="font-semibold text-fg">{count}</span> not saved
       </span>

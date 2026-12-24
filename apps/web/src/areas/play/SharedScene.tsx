@@ -609,7 +609,7 @@ function DragNote() {
           {note.says}
         </span>
         <Button size="sm" variant="ghost" icon={Sparkles} onClick={() => ask(note.ask)}>
-          Ask the agent to fix it
+          Ask the agent to change that
         </Button>
       </FloatBar>
     </div>

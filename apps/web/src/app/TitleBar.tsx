@@ -60,7 +60,7 @@ export function TitleBar() {
     {
       label: "Open folder…",
       icon: FolderOpen,
-      shortcut: "⌘O",
+      shortcut: "Mod+O",
       onSelect: () => setOpenDialog(true),
     },
     { label: "New game in a folder…", icon: Plus, onSelect: () => setOpenDialog(true) },

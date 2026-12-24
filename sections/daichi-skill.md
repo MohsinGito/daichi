@@ -89,8 +89,9 @@ The rail on the left, top to bottom:
 - **Play**: the game itself.
   - **Game view**: the running game. Over it: Play, Pause, one frame on, speed, Restart, **Pick** (press it, then click
     a thing in the game: the Inspector shows its values), Stats, pictures and clips. Only what the game's engine can do
-    is there. Left side tabs: **Scenarios** (jump anywhere; the VFX group plays each effect alone), **Configs** (tune
-    numbers live), **Actions** (buttons that change the game), **Devices** (the game on several screen
+    is there. Left side tabs: **Scenarios** (jump anywhere; the VFX group plays each effect alone; "Not checked yet" means only that
+    Daichi hasn't played it by itself since it changed: … › Check it), **Configs** (tune
+    numbers live: in the game's files once the user presses Save), **Actions** (buttons that change the game), **Devices** (the game on several screen
     sizes side by side; Add device picks a phone, tablet or own size). Bottom: Content, Console, Problems.
     A picked Scenario's right side: Jump to (its chapters), **Start with** (values it starts from),
     **Events** (buttons that fire while it runs), Moments (each opens its effects and **Frame by frame**, a
@@ -99,8 +100,8 @@ The rail on the left, top to bottom:
     tools, Inspector on the right (its **Moments** section previews effects). A game without such files shows
     here too: the game itself, standing still at its start or at a Scenario, with its things in the list. The
     library at the bottom lists **Scenes, Actors, Screens, Kits** (Slices, Colors, Text, Fonts: each opens its
-    own panel). Scene files of the engine's own, if it has them, are Scenes: what the user moves or types there is
-    written into that file at once.
+    own panel). Scene files of the engine's own, if it has them, are Scenes. What the user moves or types in
+    the Scene or the Inspector is in the game's files at once, before they press Save: Save keeps it, Reset puts it back.
 - **Assets**: every picture, video, 3D model, sound and font the game has, in one grid with a big preview and
   where each is used, biggest first (or A–Z). Effects are in Play › Scenarios › VFX instead. A tile's
   pencil opens a picture or video in Studio on its copy there (the game's file stays as it is). Any tile drags

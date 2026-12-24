@@ -6,7 +6,7 @@ import { useProcs, useProject, useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { ProcInfo } from "@/generated/ProcInfo";
 import { Button, Spinner } from "@/kit";
-import { CircleAlert, ExternalLink, RotateCw, ScrollText } from "@/kit/icons";
+import { CircleAlert, ExternalLink, Play, RotateCw, ScrollText } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { type GameSession, useGame } from "@/stores/game";
@@ -226,6 +226,39 @@ export function useShowScenario(): (id: string | null) => void {
     const path = route.area === "play" && route.path[0] === "split" ? route.path : ["game"];
     navigate("play", path, id ? { ...rest, scenario: id } : rest);
   };
+}
+
+/** What Play does: shows the game in the Game view, and starts it when it is off. */
+export function usePlayGame(session: GameSession = "game"): () => void {
+  const project = useProjectId();
+  const connected = useSession(session)?.connected;
+  const { start } = useStartServer();
+  return () => {
+    usePlay.getState().setPlaying(true);
+    start();
+    if (project && connected) void sendLink(project, session, { type: "play" });
+  };
+}
+
+/** On a screen that waits: a Play button, or what to do about a game with nothing to run yet. */
+export function BeforePlay({ session }: { session?: GameSession }) {
+  const play = usePlayGame(session);
+  return (
+    <div className="absolute inset-0 grid place-content-center justify-items-center gap-1 px-6 text-center text-sm">
+      {useDevUrl() ? (
+        <Button variant="primary" icon={Play} onClick={play}>
+          Play the game
+        </Button>
+      ) : (
+        <>
+          <p className="font-semibold text-fg">Nothing to play yet</p>
+          <p className="text-muted">
+            Press Ask Agent and say what to build, or how this game starts.
+          </p>
+        </>
+      )}
+    </div>
+  );
 }
 
 /** Comes in a moment later: between a page that has loaded and a game that joins is a blink. */

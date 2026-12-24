@@ -7,15 +7,17 @@ import type { PlayTool } from "@/stores/play";
 import type { Session } from "../link";
 import { inWords } from "./model";
 
-/** What a thing is called without the line that made it (`Level.ts:9 · coin #2` is `coin`). */
-export const nameOf = (node: TreeNode) =>
-  node.name.replace(/^[^·]+:\d+ · /, "").replace(/ (#|×)\d+$/, "");
+/** What a thing is called, whichever of its line's it is (`coin #2` is `coin`). */
+export const nameOf = (node: TreeNode) => node.name.replace(/ (#|×)\d+$/, "");
 
 /** The line of code that made it (`src/scenes/Level.ts:2:14`), when Daichi knows it. */
 export function lineOf(node: TreeNode | undefined): string | undefined {
   if (!node || !("code" in node.source)) return undefined;
   return /:\d+:\d+$/.test(node.source.code) ? node.source.code : undefined;
 }
+
+/** That line as it stands beside a name (`Level.ts:2`). */
+export const lineBeside = (node: TreeNode) => /[^/]+(?=:\d+$)/.exec(lineOf(node) ?? "")?.[0];
 
 /** Its place in one of the engine's own files (`scenes/main.level#Player`), when it is from one. */
 export function placeOf(node: TreeNode | undefined): string | undefined {

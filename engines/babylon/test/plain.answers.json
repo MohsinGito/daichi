@@ -97,39 +97,39 @@
   "look": {
     "shelf": {
       "things": [
-        "shelf.ts:38 · Camera | FreeCamera | src/shelf.ts:38:20 | no outline",
-        "shelf.ts:40 · Sky | HemisphericLight | src/shelf.ts:40:17 | no outline",
-        "shelf.ts:42 · Sun | DirectionalLight | src/shelf.ts:42:17 | no outline",
-        "shelf.ts:45 · Floor | GroundMesh | src/shelf.ts:45:31 | 0,182 667x141",
-        "shelf.ts:51 · Crate | Mesh | src/shelf.ts:51:31 | 141,161 73x63",
-        "shelf.ts:57 · Twin | InstancedMesh | src/shelf.ts:57:24 | 89,188 96x85",
-        "shelf.ts:61 · Ball ×3 | site | src/shelf.ts:61:32 | no outline",
+        "Camera | FreeCamera | src/shelf.ts:38:20 | no outline",
+        "Sky | HemisphericLight | src/shelf.ts:40:17 | no outline",
+        "Sun | DirectionalLight | src/shelf.ts:42:17 | no outline",
+        "Floor | GroundMesh | src/shelf.ts:45:31 | 0,182 667x141",
+        "Crate | Mesh | src/shelf.ts:51:31 | 141,161 73x63",
+        "Twin | InstancedMesh | src/shelf.ts:57:24 | 89,188 96x85",
+        "Ball ×3 | site | src/shelf.ts:61:32 | no outline",
         "  Ball #1 | Mesh | src/shelf.ts:61:32 | 228,221 47x46",
         "  Ball #2 | Mesh | src/shelf.ts:61:32 | 285,221 46x46",
         "  Ball #3 | Mesh | src/shelf.ts:61:32 | 341,221 46x46",
-        "shelf.ts:65 · Pillar | Mesh | src/shelf.ts:65:32 | 466,132 35x79",
-        "shelf.ts:75 · Toy | TransformNode | src/shelf.ts:75:17 | 365,144 49x67",
-        "  shelf.ts:78 · Body | Mesh | src/shelf.ts:78:30 | 365,170 49x42",
-        "  shelf.ts:81 · Head | Mesh | src/shelf.ts:81:30 | 374,144 32x31",
-        "shelf.ts:85 · Kite | Mesh | src/shelf.ts:85:30 | 222,73 60x64",
-        "shelf.ts:109 · Sign | Mesh | src/shelf.ts:109:30 | 263,132 71x34",
-        "  shelf.ts:111 · UI | UI | src/shelf.ts:111:43 | no outline",
-        "    shelf.ts:115 · Price | TextBlock | src/shelf.ts:115:12 | 276,140 44x18",
-        "shelf.ts:136 · Hero | Mesh | src/shelf.ts:136:29 | 435,194 39x68",
-        "shelf.ts:94 · Pictures | SpriteManager | src/shelf.ts:94:22 | no outline",
-        "  shelf.ts:95 · Bubble | Sprite | src/shelf.ts:95:20 | 334,88 36x36",
-        "shelf.ts:100 · Smoke | ParticleSystem | src/shelf.ts:100:19 | moves",
-        "shelf.ts:117 · Hud | UI | src/shelf.ts:117:40 | no outline",
-        "  shelf.ts:125 · Score | TextBlock | src/shelf.ts:125:9 | 20,14 83x28",
-        "  shelf.ts:126 · More | Button | src/shelf.ts:126:25 | 289,323 90x36",
-        "compass.ts:17 · Compass camera | FreeCamera | src/compass.ts:17:20 | no outline",
-        "compass.ts:19 · Compass light | HemisphericLight | src/compass.ts:19:5 | no outline",
-        "compass.ts:20 · Needle | Mesh | src/compass.ts:20:32 | 595,21 33x70"
+        "Pillar | Mesh | src/shelf.ts:65:32 | 466,132 35x79",
+        "Toy | TransformNode | src/shelf.ts:75:17 | 365,144 49x67",
+        "  Body | Mesh | src/shelf.ts:78:30 | 365,170 49x42",
+        "  Head | Mesh | src/shelf.ts:81:30 | 374,144 32x31",
+        "Kite | Mesh | src/shelf.ts:85:30 | 222,73 60x64",
+        "Sign | Mesh | src/shelf.ts:109:30 | 263,132 71x34",
+        "  UI | UI | src/shelf.ts:111:43 | no outline",
+        "    Price | TextBlock | src/shelf.ts:115:12 | 276,140 44x18",
+        "Hero | Mesh | src/shelf.ts:136:29 | 435,194 39x68",
+        "Pictures | SpriteManager | src/shelf.ts:94:22 | no outline",
+        "  Bubble | Sprite | src/shelf.ts:95:20 | 334,88 36x36",
+        "Smoke | ParticleSystem | src/shelf.ts:100:19 | moves",
+        "Hud | UI | src/shelf.ts:117:40 | no outline",
+        "  Score | TextBlock | src/shelf.ts:125:9 | 20,14 83x28",
+        "  More | Button | src/shelf.ts:126:25 | 289,323 90x36",
+        "Compass camera | FreeCamera | src/compass.ts:17:20 | no outline",
+        "Compass light | HemisphericLight | src/compass.ts:19:5 | no outline",
+        "Needle | Mesh | src/compass.ts:20:32 | 595,21 33x70"
       ],
       "lint": [],
       "clicking on": {
         "Crate": {
-          "gives": "shelf.ts:51 · Crate",
+          "gives": "Crate",
           "its values": [
             "x",
             "y",
@@ -152,7 +152,7 @@
           ]
         },
         "Twin": {
-          "gives": "shelf.ts:57 · Twin",
+          "gives": "Twin",
           "its values": [
             "x",
             "y",
@@ -191,7 +191,7 @@
           ]
         },
         "Toy": {
-          "gives": "shelf.ts:78 · Body",
+          "gives": "Body",
           "its values": [
             "x",
             "y",
@@ -207,7 +207,7 @@
           ]
         },
         "Kite": {
-          "gives": "shelf.ts:85 · Kite",
+          "gives": "Kite",
           "its values": [
             "x",
             "y",
@@ -225,7 +225,7 @@
           ]
         },
         "Bubble": {
-          "gives": "shelf.ts:95 · Bubble",
+          "gives": "Bubble",
           "its values": [
             "x",
             "y",
@@ -239,7 +239,7 @@
           ]
         },
         "Price": {
-          "gives": "shelf.ts:115 · Price",
+          "gives": "Price",
           "its values": [
             "text",
             "color",
@@ -255,7 +255,7 @@
           ]
         },
         "Score": {
-          "gives": "shelf.ts:125 · Score",
+          "gives": "Score",
           "its values": [
             "text",
             "color",
@@ -271,7 +271,7 @@
           ]
         },
         "More": {
-          "gives": "shelf.ts:126 · More",
+          "gives": "More",
           "its values": [
             "text",
             "color",
@@ -289,7 +289,7 @@
           ]
         },
         "Needle": {
-          "gives": "compass.ts:20 · Needle",
+          "gives": "Needle",
           "its values": [
             "x",
             "y",
@@ -461,7 +461,7 @@
     "opens a Scenario": true,
     "things the first had": 28,
     "things it has": 28,
-    "a click gives": "shelf.ts:51 · Crate",
+    "a click gives": "Crate",
     "pauses": {
       "pace": 0
     },
@@ -471,39 +471,39 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "shelf.ts:38 · Camera | FreeCamera | src/shelf.ts:38:20 | no outline",
-        "shelf.ts:40 · Sky | HemisphericLight | src/shelf.ts:40:17 | no outline",
-        "shelf.ts:42 · Sun | DirectionalLight | src/shelf.ts:42:17 | no outline",
-        "shelf.ts:45 · Floor | GroundMesh | src/shelf.ts:45:31 | 0,182 667x141",
-        "shelf.ts:51 · Crate | Mesh | src/shelf.ts:51:31 | 141,161 73x63",
-        "shelf.ts:57 · Twin | InstancedMesh | src/shelf.ts:57:24 | 89,188 96x85",
-        "shelf.ts:61 · Ball ×3 | site | src/shelf.ts:61:32 | no outline",
+        "Camera | FreeCamera | src/shelf.ts:38:20 | no outline",
+        "Sky | HemisphericLight | src/shelf.ts:40:17 | no outline",
+        "Sun | DirectionalLight | src/shelf.ts:42:17 | no outline",
+        "Floor | GroundMesh | src/shelf.ts:45:31 | 0,182 667x141",
+        "Crate | Mesh | src/shelf.ts:51:31 | 141,161 73x63",
+        "Twin | InstancedMesh | src/shelf.ts:57:24 | 89,188 96x85",
+        "Ball ×3 | site | src/shelf.ts:61:32 | no outline",
         "  Ball #1 | Mesh | src/shelf.ts:61:32 | 228,221 47x46",
         "  Ball #2 | Mesh | src/shelf.ts:61:32 | 285,221 46x46",
         "  Ball #3 | Mesh | src/shelf.ts:61:32 | 341,221 46x46",
-        "shelf.ts:65 · Pillar | Mesh | src/shelf.ts:65:32 | 466,132 35x79",
-        "shelf.ts:75 · Toy | TransformNode | src/shelf.ts:75:17 | 365,144 49x67",
-        "  shelf.ts:78 · Body | Mesh | src/shelf.ts:78:30 | 365,170 49x42",
-        "  shelf.ts:81 · Head | Mesh | src/shelf.ts:81:30 | 374,144 32x31",
-        "shelf.ts:85 · Kite | Mesh | src/shelf.ts:85:30 | 222,73 60x64",
-        "shelf.ts:109 · Sign | Mesh | src/shelf.ts:109:30 | 263,132 71x34",
-        "  shelf.ts:111 · UI | UI | src/shelf.ts:111:43 | no outline",
-        "    shelf.ts:115 · Price | TextBlock | src/shelf.ts:115:12 | 276,140 44x18",
-        "shelf.ts:136 · Hero | Mesh | src/shelf.ts:136:29 | 435,194 39x68",
-        "shelf.ts:94 · Pictures | SpriteManager | src/shelf.ts:94:22 | no outline",
-        "  shelf.ts:95 · Bubble | Sprite | src/shelf.ts:95:20 | 334,88 36x36",
-        "shelf.ts:100 · Smoke | ParticleSystem | src/shelf.ts:100:19 | hidden",
-        "shelf.ts:117 · Hud | UI | src/shelf.ts:117:40 | no outline",
-        "  shelf.ts:125 · Score | TextBlock | src/shelf.ts:125:9 | 20,14 83x28",
-        "  shelf.ts:126 · More | Button | src/shelf.ts:126:25 | 289,323 90x36",
-        "compass.ts:17 · Compass camera | FreeCamera | src/compass.ts:17:20 | no outline",
-        "compass.ts:19 · Compass light | HemisphericLight | src/compass.ts:19:5 | no outline",
-        "compass.ts:20 · Needle | Mesh | src/compass.ts:20:32 | 595,21 33x70"
+        "Pillar | Mesh | src/shelf.ts:65:32 | 466,132 35x79",
+        "Toy | TransformNode | src/shelf.ts:75:17 | 365,144 49x67",
+        "  Body | Mesh | src/shelf.ts:78:30 | 365,170 49x42",
+        "  Head | Mesh | src/shelf.ts:81:30 | 374,144 32x31",
+        "Kite | Mesh | src/shelf.ts:85:30 | 222,73 60x64",
+        "Sign | Mesh | src/shelf.ts:109:30 | 263,132 71x34",
+        "  UI | UI | src/shelf.ts:111:43 | no outline",
+        "    Price | TextBlock | src/shelf.ts:115:12 | 276,140 44x18",
+        "Hero | Mesh | src/shelf.ts:136:29 | 435,194 39x68",
+        "Pictures | SpriteManager | src/shelf.ts:94:22 | no outline",
+        "  Bubble | Sprite | src/shelf.ts:95:20 | 334,88 36x36",
+        "Smoke | ParticleSystem | src/shelf.ts:100:19 | hidden",
+        "Hud | UI | src/shelf.ts:117:40 | no outline",
+        "  Score | TextBlock | src/shelf.ts:125:9 | 20,14 83x28",
+        "  More | Button | src/shelf.ts:126:25 | 289,323 90x36",
+        "Compass camera | FreeCamera | src/compass.ts:17:20 | no outline",
+        "Compass light | HemisphericLight | src/compass.ts:19:5 | no outline",
+        "Needle | Mesh | src/compass.ts:20:32 | 595,21 33x70"
       ]
     },
     "made by code": {
       "Crate": {
-        "selected": "shelf.ts:51 · Crate",
+        "selected": "Crate",
         "shows": {
           "boxes": [
             "X: -4",
@@ -558,7 +558,7 @@
         }
       },
       "Twin": {
-        "selected": "shelf.ts:57 · Twin",
+        "selected": "Twin",
         "shows": {
           "boxes": [
             "X: -4",
@@ -648,7 +648,7 @@
         }
       },
       "Pillar": {
-        "selected": "shelf.ts:65 · Pillar",
+        "selected": "Pillar",
         "shows": {
           "boxes": [
             "X: 4",
@@ -704,7 +704,7 @@
         }
       },
       "Head": {
-        "selected": "shelf.ts:81 · Head",
+        "selected": "Head",
         "shows": {
           "boxes": [
             "X: 0",
@@ -751,7 +751,7 @@
         }
       },
       "Kite": {
-        "selected": "shelf.ts:85 · Kite",
+        "selected": "Kite",
         "shows": {
           "boxes": [
             "X: -2",
@@ -800,7 +800,7 @@
         }
       },
       "Bubble": {
-        "selected": "shelf.ts:95 · Bubble",
+        "selected": "Bubble",
         "shows": {
           "boxes": [
             "X: 0.4",
@@ -845,7 +845,7 @@
         }
       },
       "Hero": {
-        "selected": "shelf.ts:136 · Hero",
+        "selected": "Hero",
         "shows": {
           "boxes": [
             "X: 2.4",
@@ -900,7 +900,7 @@
         }
       },
       "Score": {
-        "selected": "shelf.ts:125 · Score",
+        "selected": "Score",
         "shows": {
           "boxes": [
             "Text: Score 5",
@@ -936,7 +936,7 @@
       }
     },
     "picked in the running game": {
-      "selects": "shelf.ts:136 · Hero",
+      "selects": "Hero",
       "the Inspector shows": {
         "boxes": [
           "X: 2.4",

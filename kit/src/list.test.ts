@@ -4,7 +4,7 @@ import { listOf } from "./list";
 const names = (list: ReturnType<typeof listOf>) =>
   list.map((n) => (n.parent ? `${n.parent} > ${n.name}` : n.name));
 
-test("a thing that code made is called by its line, and a line's things are together", () => {
+test("what one line of code made more than once is together", () => {
   const at = (line: number) => ({ source: { code: `src/scenes/Level.ts:${line}:14` } });
   const list = listOf([
     { id: "a", name: "coin", ...at(9) },
@@ -16,10 +16,10 @@ test("a thing that code made is called by its line, and a line's things are toge
     { id: "cube", name: "Cube" },
   ]);
   expect(names(list)).toEqual([
-    "Level.ts:9 · coin ×2",
+    "coin ×2",
     "site:src/scenes/Level.ts:9:14 > coin #1",
-    "Level.ts:4 · hero",
-    "b > Level.ts:5 · hat",
+    "hero",
+    "b > hat",
     "site:src/scenes/Level.ts:9:14 > coin #2",
     "Chest",
     "Door",

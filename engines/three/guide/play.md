@@ -1,6 +1,6 @@
 ## A place, in Three.js
 
-There are no scene files here: the loader doesn't read `<id>.scene.json`, and Play › Scenes stays empty. A place is laid
+There are no scene files here: the loader doesn't read `<id>.scene.json`, and Play lists no Scenes. A place is laid
 out in code, or is one model made in a 3D program:
 
 - **What stands in it are actors.** `content.actor("tree")` gives an `Object3D`: add it to the scene and place it. The

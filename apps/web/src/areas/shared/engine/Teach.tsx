@@ -158,7 +158,7 @@ export function TeachButton({ missing, children }: { missing?: string[]; childre
             </p>
           ) : (
             <p>
-              Your agent works on it for about 15 to 20 minutes. First you get one moment of your
+              Your agent works on it for about 15 to 25 minutes. First you get one moment of your
               game to jump to, then pause, live values and more.
             </p>
           )}

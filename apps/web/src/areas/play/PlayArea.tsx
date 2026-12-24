@@ -414,7 +414,7 @@ export default function PlayArea() {
     if (isContentTab(play.bottom)) setLastContent(play.bottom);
   }, [play.bottom]);
   const wanted = isContentTab(play.bottom) ? play.bottom : lastContent;
-  const contentTab = kinds.includes(wanted) ? wanted : "scenes";
+  const contentTab = kinds.includes(wanted) ? wanted : (kinds[0] ?? "scenes");
 
   if (!project || !projectId) return null;
   const lintCount = (showScene ? scene : game)?.lint.length ?? 0;

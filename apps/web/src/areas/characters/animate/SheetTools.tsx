@@ -148,7 +148,7 @@ export function SheetTools({
         size="sm"
         icon={KeyIcon}
         label="Key shown: key every row shown here, as it is now"
-        shortcut="⌘⇧L"
+        shortcut="Mod+Shift+L"
         onClick={onKeyShown}
       />
       <Sep />
@@ -156,7 +156,7 @@ export function SheetTools({
         size="sm"
         icon={Copy}
         label="Copy keys"
-        shortcut="⌘C"
+        shortcut="Mod+C"
         disabled={!picked}
         onClick={onCopy}
       />
@@ -164,7 +164,7 @@ export function SheetTools({
         size="sm"
         icon={Scissors}
         label="Cut keys"
-        shortcut="⌘X"
+        shortcut="Mod+X"
         disabled={!picked}
         onClick={onCut}
       />
@@ -180,7 +180,7 @@ export function SheetTools({
         size="sm"
         icon={ClipboardPasteIcon}
         label="Paste keys at the playhead"
-        shortcut="⌘V"
+        shortcut="Mod+V"
         disabled={!canPaste}
         onClick={onPaste}
       />

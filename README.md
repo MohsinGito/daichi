@@ -53,7 +53,8 @@ beside the running game. Drag one and feel the difference right away, no code an
 The beats a player feels (a hit, a crit, a coin pickup, a boss slam) are **Moments** you can fire as often
 as you like and tune: shake, flash, squash, particles and sound. Each kind of moment gets a **recipe**,
 its steps on one timeline from Light to Showpiece, and every agent reads it first, so the hundredth hit
-feels as good as the first.
+feels as good as the first. The timeline is in Phaser and Three.js games for now; in the others you tune the
+same beats with Configs.
 
 <p align="center"><img src="docs/media/recipe-hit.gif" width="900" alt="The Hit recipe board: a crit and a normal hit playing beside its nine steps"></p>
 
@@ -62,7 +63,7 @@ feels as good as the first.
 Agents paint a character, split it into parts, put it on bones and animate it, planning each move frame
 by frame like an animator. **Build** shows how the character stands, with its layers and joints; **Animate**
 is where it moves. You see every bone, pose and key, and you can change them by hand too: move joints, bend
-a picture, shape the curves, add hit boxes. The same rig plays in your game.
+a picture, shape the curves, add hit boxes. The same moves play in your game.
 
 <p align="center"><img src="docs/media/rig.png" width="900" alt="The Cowgirl's attack move in Animate, with its bones, poses and timeline"></p>
 
@@ -81,7 +82,9 @@ a picture, shape the curves, add hit boxes. The same rig plays in your game.
 ## Try it
 
 1. [Download Daichi](https://mosim-web.mohsin-iqbal0831.workers.dev/) and open it.
-2. Open a game folder, or the [demo game](engines/phaser/demo) in this repo.
+2. Open a game folder, or a demo game in this repo: [Phaser](engines/phaser/demo),
+   [Three.js](engines/three/demo), [PixiJS](engines/pixi/demo), [Babylon.js](engines/babylon/demo),
+   [PlayCanvas](engines/playcanvas/demo) or [Godot](engines/godot/demo).
 3. Tell your agent what you want to make. You need one installed, like Claude Code or Codex.
 
 If Daichi helps you, a star on GitHub helps other game makers find it.

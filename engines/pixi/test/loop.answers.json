@@ -96,19 +96,19 @@
   "look": {
     "loop": {
       "things": [
-        "main.js:23 · World | Container | src/main.js:23:15 | 78,91 404x240",
-        "  main.js:25 · Back | Sprite | src/main.js:25:14 | 130,130 188x187",
-        "  main.js:26 · Front | Sprite | src/main.js:26:15 | 156,143 188x187",
-        "  main.js:28 · Pane | Graphics | src/main.js:28:14 | 378,91 104x104",
-        "    main.js:27 · Graphics | Graphics | src/main.js:27:14 | no outline",
-        "  main.js:31 · Hero | Sprite | src/main.js:31:14 | 78,260 63x63",
-        "main.js:35 · RenderLayer | RenderLayer | src/main.js:35:15 | no outline",
-        "main.js:37 · Lives 3 | Text | src/main.js:37:15 | 10,10 79x28"
+        "World | Container | src/main.js:23:15 | 78,91 404x240",
+        "  Back | Sprite | src/main.js:25:14 | 130,130 188x187",
+        "  Front | Sprite | src/main.js:26:15 | 156,143 188x187",
+        "  Pane | Graphics | src/main.js:28:14 | 378,91 104x104",
+        "    Graphics | Graphics | src/main.js:27:14 | no outline",
+        "  Hero | Sprite | src/main.js:31:14 | 78,260 63x63",
+        "RenderLayer | RenderLayer | src/main.js:35:15 | no outline",
+        "Lives 3 | Text | src/main.js:37:15 | 10,10 79x28"
       ],
       "lint": [],
       "clicking on": {
         "Lives": {
-          "gives": "main.js:37 · Lives 3",
+          "gives": "Lives 3",
           "its values": [
             "x",
             "y",
@@ -128,7 +128,7 @@
           ]
         },
         "Back": {
-          "gives": "main.js:25 · Back",
+          "gives": "Back",
           "its values": [
             "x",
             "y",
@@ -145,7 +145,7 @@
           ]
         },
         "Front": {
-          "gives": "main.js:25 · Back",
+          "gives": "Back",
           "its values": [
             "x",
             "y",
@@ -162,7 +162,7 @@
           ]
         },
         "Pane": {
-          "gives": "main.js:28 · Pane",
+          "gives": "Pane",
           "its values": [
             "x",
             "y",
@@ -176,7 +176,7 @@
           ]
         },
         "Hero": {
-          "gives": "main.js:31 · Hero",
+          "gives": "Hero",
           "its values": [
             "x",
             "y",
@@ -330,7 +330,7 @@
     "opens a Scenario": true,
     "things the first had": 8,
     "things it has": 8,
-    "a click gives": "main.js:37 · Lives 3",
+    "a click gives": "Lives 3",
     "pauses": {
       "pace": 0
     },
@@ -340,19 +340,19 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "main.js:23 · World | Container | src/main.js:23:15 | 78,91 404x240",
-        "  main.js:25 · Back | Sprite | src/main.js:25:14 | 130,130 188x187",
-        "  main.js:26 · Front | Sprite | src/main.js:26:15 | 156,143 188x187",
-        "  main.js:28 · Pane | Graphics | src/main.js:28:14 | 378,91 104x104",
-        "    main.js:27 · Graphics | Graphics | src/main.js:27:14 | no outline",
-        "  main.js:31 · Hero | Sprite | src/main.js:31:14 | 78,260 63x63",
-        "main.js:35 · RenderLayer | RenderLayer | src/main.js:35:15 | no outline",
-        "main.js:37 · Lives 3 | Text | src/main.js:37:15 | 10,10 79x28"
+        "World | Container | src/main.js:23:15 | 78,91 404x240",
+        "  Back | Sprite | src/main.js:25:14 | 130,130 188x187",
+        "  Front | Sprite | src/main.js:26:15 | 156,143 188x187",
+        "  Pane | Graphics | src/main.js:28:14 | 378,91 104x104",
+        "    Graphics | Graphics | src/main.js:27:14 | no outline",
+        "  Hero | Sprite | src/main.js:31:14 | 78,260 63x63",
+        "RenderLayer | RenderLayer | src/main.js:35:15 | no outline",
+        "Lives 3 | Text | src/main.js:37:15 | 10,10 79x28"
       ]
     },
     "made by code": {
       "Lives": {
-        "selected": "main.js:37 · Lives 3",
+        "selected": "Lives 3",
         "shows": {
           "boxes": [
             "X: 10",
@@ -403,7 +403,7 @@
         }
       },
       "Pane": {
-        "selected": "main.js:28 · Pane",
+        "selected": "Pane",
         "shows": {
           "boxes": [
             "X: 280",
@@ -449,7 +449,7 @@
       }
     },
     "picked in the running game": {
-      "selects": "main.js:25 · Back",
+      "selects": "Back",
       "the Inspector shows": {
         "boxes": [
           "X: 100",
