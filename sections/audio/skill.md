@@ -5,10 +5,16 @@ description: Load when adding or changing sounds, music or the mix. Also holds t
 
 # Audio
 
-A few sounds are fine the plain way: `this.load.audio("coin", …)`, then `this.sound.play("coin", { volume: 0.6 })`.
-Volume and rate as literals let the user mix by hand. Several clips for one event, ducking, music that fades over, or
-a Three.js game: `daichi content add sound` copies a small player into the game's content loader, with the
-sounds in two files the user can tune. Generating (below) works the same either way.
+A few sounds are fine the plain way, played by the engine itself (below). For several clips for one event, ducking, or
+music that fades over, the sounds go in two files the user can tune, and the game plays them by event.
+<!-- loader -->
+`daichi content add sound` copies the small player that does it into the game's content loader.
+<!-- end -->
+<!-- no loader -->
+Daichi has no player to copy in for this game's engine: write the files the same way and read them in one small module of
+the game's own.
+<!-- end -->
+Generating (below) works the same either way.
 
 ## Files
 
@@ -26,6 +32,10 @@ In a folder named `audio` anywhere in the game's source:
 
 ## Code
 
+<!-- no loader -->
+With these names, so Daichi sees in JavaScript and TypeScript code which event is played where:
+<!-- end -->
+
 ```ts
 import { sound } from "./content-loader/sound";
 sound.play("ui.tap");               // a clip of the event, picked at random
@@ -34,10 +44,14 @@ sound.playMusic("music.frost");     // loops, and fades over from the track that
 sound.volume("music", 0.5);         // a settings slider; "master" is everything
 ```
 
+<!-- loader -->
 Effects name these events in their `sound` layers (`"type": "sound", "sound": "crit"`), so an effect plays its look and its
-sound together. Tell the loader once who plays them: Phaser `content.sounds((id) => sound.play(id))`, Three.js
-`content.attach({ …, sound: (id) => sound.play(id) })`. In Phaser, `sound.connect(this.sound.destination)` sends it all through
-Phaser's own sound, so its volume and mute count here too.
+sound together. Tell the loader once who plays them: `(id) => sound.play(id)`.
+<!-- end -->
+
+<!-- engine -->
+Loading and playing a sound the plain way is as this engine does it: the `daichi-engine` skill, when the game has it.
+<!-- end -->
 
 ## Buses
 

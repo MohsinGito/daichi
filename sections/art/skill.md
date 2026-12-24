@@ -1,6 +1,6 @@
 ---
 name: daichi-art
-description: Load for mockups, concept art, icons, panels, backgrounds, sprites, character paintings, rig parts and edits. Covers references, image files, Art tab versions and sprite sheets.
+description: Load for mockups, concept art, icons, panels, backgrounds, sprites, character paintings, rig parts and edits. Covers references, image files, Assets tab versions and sprite sheets.
 ---
 
 # Art
@@ -15,7 +15,7 @@ Use your own image generation and editing tools here, including for redraws, moc
 Skip the separate-agent steps below. Save ordinary images directly where they belong and pack game assets
 as described under Pack. You don't need to create a request just to generate an image.
 
-For an Art tab request or a task that needs an `art:<id>` reference, keep its version history. Read
+For a request from the Assets tab or a task that needs an `art:<id>` reference, keep its version history. Read
 `request.md` and view the images in `reference/`. Use `daichi art new` only if the request is missing and
 `daichi art redraw` to open a new version when changing existing results. Generate the named PNGs yourself
 in `.daichi/art/<id>/results/v<n>/` for the current version. Leave older versions intact.
@@ -45,7 +45,7 @@ mid-run. `daichi session show <session>` prints its transcript; `daichi session 
 - `.daichi/art/<id>/results/v<n>/`: generated images, one folder per version. These are the history the user
   compares, so they stay as returned.
 - Final images go to the game's images folder (`project.json` `assets.images`, e.g. `public/assets/PNG`) as
-  loose PNGs in a folder per kind, where screens, actors and the kit's slices point at them (`assets/PNG/ui/gem.png`). The Art tab
+  loose PNGs in a folder per kind, where screens, actors and the kit's slices point at them (`assets/PNG/ui/gem.png`). The Assets tab
   groups the game's art by its folders: `ui/`, `icons/`, `characters/`, `props/`, `backgrounds/`, `tiles/`,
   `effects/` (subfolders are fine: `icons/gear/`); art in other folders shows as Other. Characters keep their
   rig art in `.daichi/characters/<id>/`.
@@ -108,10 +108,11 @@ kind instead of a file per image). So:
    `trim` suits art nothing places by its canvas, not 9-slices). Folders it doesn't list stay loose files:
    big opaque backgrounds belong there. `daichi art sheets` shows each sheet's frames, pages, fill and whether
    it's out of date.
-3. **Draw from the sheet:** game code loads each sheet once in `preload`,
-   `this.load.multiatlas("ui", "assets/SpriteSheets/ui.json", "assets/SpriteSheets/")`, and draws a frame by
-   its path without `.png`: `this.add.image(x, y, "ui", "ui/gem")`. Content files keep the picture's path and draw it from
-   the sheet by themselves once that is loaded.
+<!-- engine -->
+3. **Draw from the sheet:** a sheet is one picture and a `.json` beside it with where each frame is; a frame's name is its path
+   without `.png` (`ui/gem`). Game code loads each sheet once, the engine's own way, and draws frames by name. An engine
+   that can't read such a sheet loads the loose pictures instead.
+<!-- end -->
 
 A slice image gets its own file (with insets), `kit/slices/<folder>/<id>.slice.json`.
 
@@ -132,7 +133,7 @@ redrawn with code. If you can't make an image, say which and why.
 
 ## The art agent: changing an image
 
-When the task is to change an image (the `change` job), the user asked it in the Art tab with the image open:
+When the task is to change an image (the `change` job), the user asked it in the Assets tab with the image open:
 you are talking to them directly. Start from that image (attached, or at the path the task names) and change only
 what they asked; everything else stays as it is. Save to the `results/v<n>/` path the task names; a later ask in
 the same chat names its own new version, so the older ones stay for the user to compare. Say in a line what you
@@ -145,7 +146,7 @@ recipes are the `direction-look` skill.
 
 ## For a task
 
-A release task can ask the Art tab for images: checklist items tagged `[art]`, listed in the tab as not made yet.
+A release task can ask the Assets tab for images: checklist items tagged `[art]`, listed in the tab as not made yet.
 `daichi task requests art` lists them as `<task> <n>`; `daichi task show <task> <n>` prints one, and `daichi task show <task>` the whole task, which gives the context: what the build does with the art and
 what the other tabs make. Other tabs' requests draw the art they need themselves (an `[animation]` item its
 character, a `[ui]` item its icons), so an `[art]` item is art that stands on its own. Ticking it with evidence (`art:<id>`, `character:<id>`, the
@@ -156,5 +157,5 @@ A release's **Pre-production** task (`kind: preproduction`) settles the release'
 a mockup of each new screen (the whole screen as it will look in the game, at the design size, with real labels and
 numbers), each new character's master, and anything else the release draws from. The screens go in one request,
 `mockups/<release>` with one `<screen>.png` per screen; masters go where they always do.
-Mockups are direction: they stay in the Art tab and never go into the game's assets. Later tasks name these
+Mockups are direction: they stay in the Assets tab and never go into the game's assets. Later tasks name these
 pictures in their references and draw from them, so the game looks like what was approved.

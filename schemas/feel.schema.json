@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/feel.json",
   "title": "Daichi feel sequence",
-  "description": "*.feel.json: the feedback for one moment, as a timeline of layers. Code plays it with the content loader: `content.feel(this, id, target)` in Phaser, `content.feel(id, target)` in Three.js.",
+  "description": "*.feel.json: the feedback for one moment, as a timeline of layers. Code plays it with the content loader's `content.feel(...)`.",
   "type": "object",
   "required": ["layers"],
   "properties": {

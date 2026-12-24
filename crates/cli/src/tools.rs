@@ -15,7 +15,7 @@ use crate::{daemon_client, session};
 pub enum ArtCommand {
     /// Write a new request: `.daichi/art/<id>/request.md`, references copied beside it.
     New {
-        /// `icons/gem`, `characters/wren/master` (folders group the Art tab).
+        /// `icons/gem`, `characters/wren/master` (folders group the Assets tab).
         id: String,
         /// What it is, in a few words.
         #[arg(long)]

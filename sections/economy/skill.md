@@ -8,8 +8,16 @@ description: Load when changing what players earn or spend, prices, rewards, XP 
 ## The rule
 
 A game's prices, rewards and curves are data files in its own source, and its code asks for each number by id. So
-the Economy and Progression tabs can show and tune them. `daichi content add economy` copies the small part that reads them
-into the game's content loader (the `daichi-content` skill).
+the Economy and Progression tabs can show and tune them.
+<!-- loader -->
+`daichi content add economy` copies the small part that reads them into the game's content loader (the `daichi-content`
+skill).
+<!-- end -->
+<!-- no loader -->
+Daichi has no part to copy in for this game's engine: write the files the same way (below) and read them in one small module
+of the game's own. Named `economy`, with the calls you need of these, Daichi sees in JavaScript and TypeScript code
+where each number is used.
+<!-- end -->
 
 ```ts
 import { economy } from "./content-loader/economy";   // keep the name: Daichi reads `economy.*("id")` calls
@@ -23,7 +31,9 @@ economy.rows("skus")                            // any other economy table
 economy.onChange(() => …)                       // re-read values cached at boot
 ```
 
-A game that already keeps its numbers in files of another shape can stay that way; the tabs just don't show them.
+One or two prices can just as well be Configs (`daichi-config`), beside the numbers they belong to; these files are
+for a game with something to balance. A game that already keeps its numbers in files of another shape can stay that
+way; the tabs just don't show them.
 
 ## What's in the game, not the plan
 
@@ -56,4 +66,3 @@ The user approves a before/after simulation of balance changes.
 
 The Economy tab's own pages cover most needs. When the user asks for a page of their own, it goes in `.daichi/sections/economy/views/<id>.html` (see the `daichi-liveops`
 skill, Pages); `daichi.call` runs `.daichi/adapters/economy.ts`, and `daichi.read` reads the economy files.
-

@@ -25,6 +25,11 @@ Everything you build gets a **Scenario** so the user can jump to it, and inside 
 | **Screen** | a screen, popup or HUD piece | a screen file (`daichi-ui`) |
 | **Action** | a button that changes the running game ("give 1000 coins") | `.daichi/actions/<group>/<id>.action.ts` (`daichi-test`) |
 
+<!-- no loader -->
+This game's engine has no content loader, so its scenes, actors, screens and moments aren't files but made the engine's
+own way (`daichi-engine`); the user sees them in the running game.
+
+<!-- end -->
 `daichi-content` has the file formats; each tab's skill (`daichi-<tab>`) has the details. This game's own look
 and feel are its directions: the user's decisions, the recipes for its moments and things, and the latest
 changes. Animation, UI, Feel and Sound are at the end of their tab's skill (`daichi-animation`, `daichi-ui`…); the

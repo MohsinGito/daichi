@@ -39,7 +39,7 @@ the user the scene, and when they approve it the character's art is done.
 
 Use `master.png` as the reference. When you fill both roles, generate the parts in this session.
 For a separate art agent follow `daichi-art` and name requests `characters/<char>/<what>` so they stay
-out of the Art tab.
+out of the Assets tab.
 
 What has worked best so far: all the parts (often 8–15) painted together on one sheet, laid out apart on a
 transparent background at one shared scale, with the painting attached for the look. Painted together they match
@@ -258,13 +258,26 @@ it by name and bakes it again a moment after any change to the sources (a move, 
 Scene), so what the user edits shows up in the game. That file is Daichi's output: anything changed in it directly, by
 hand or by a script, is lost at the next save, and the user's own edits would seem to never reach the game. So change the
 sources, never the baked file. To ship the pictures smaller (load size, or a page too big to fit), set `atlasScale` in
-the character's `character.json` (e.g. `0.5` of painted size) and bake; every later save keeps it. The player comes with the content loader (`daichi content add`, or `daichi content update` for
-an older copy): `import { characters } from "<loader>/characters"`, `await characters.load(["<id>"])`, then
-`characters.add(scene, "<id>", x, y)` gives a container with `play(name, { loop, mix })`, `queue(name)`, `wear(outfits)` (several at once: a hat from one, a coat from another; a later one covers an earlier one);
-`signal` beats arrive on the scene as `daichi:signal` (with the beat's `data`). It needs Phaser 4.
-In a Three.js game `characters.make("<id>")` gives an `Object3D` instead (`scene.add` it, `update(dt)` each frame), and
-the beats fire on it. A character placed in a content file (`{ "type": "sprite", "character": "<id>", "clip": "idle" }`, a `mesh` node in 3D)
+the character's `character.json` (e.g. `0.5` of painted size) and bake; every later save keeps it.
+
+<!-- engine -->
+<!-- loader -->
+The player comes with the content loader (`daichi content add characters`, when there is one for this engine;
+`daichi content update` for an older copy). `import { characters } from "<loader>/characters"`, `await characters.load(["<id>"])`, and the
+loader's `characters.ts` says how one is put in this engine's world. It has `play(name, { loop, mix })`, `queue(name)` and
+`wear(outfits)`.
+<!-- end -->
+<!-- no loader -->
+Daichi has no player of these characters for this game's engine: unless the `daichi-engine` skill says otherwise, nothing in
+the game draws a `<id>.rig.json`. Tell the user so before making a character for this game.
+<!-- end -->
+<!-- end -->
+
+<!-- loader -->
+A character placed in a content file (`{ "type": "sprite", "character": "<id>", "clip": "idle" }`, a `mesh` node in 3D)
 loads and plays by itself; `characters.of(<what the code got>)` is that character.
+<!-- end -->
+
 `daichi check` reports two characters with the same name and a character the game can't play.
 
 ## Verify a large rig

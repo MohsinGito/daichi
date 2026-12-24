@@ -8,8 +8,14 @@ description: Load when marking a new player's steps or levels in game code, addi
 Daichi measures where players are lost and which kind of player. You mark the game; `daichi sim` runs the
 simulation for 0 tokens and `daichi leaks` lists the leaks.
 
+<!-- loader -->
 `daichi content add retention` copies the small part that takes the marks into the game's content loader (the
 `daichi-content` skill). It records while the game is made and in a playtest build; the game players get records nothing.
+<!-- end -->
+<!-- no loader -->
+The small part that takes the marks comes with Daichi's content loader, which this game's engine doesn't have yet. So
+nothing is recorded here, and bots play without marks. The marks and split tests below are for games that have it.
+<!-- end -->
 
 ## Marks
 
@@ -34,15 +40,19 @@ A bot plays a level from a **Scenario with the level's id** (`.daichi/scenarios/
 `daichi-test` skill): `run` starts the level, `bot` says what can be done in it and when it's over. A kind of
 challenge many levels share is a helper in `.daichi/scenarios/shared/`. The game's own code has nothing of it.
 
+<!-- engine -->
 ```ts
+import { type Game, type Level, startLevel } from "../../shared/start"; // yours: the game's own functions and types
+
 let level: Level;
-export async function run(game: Phaser.Game) { level = await startLevel(game, "forest-1"); }
+export async function run(game: Game) { level = await startLevel(game, "forest-1"); }
 export const bot = {
   actions: () => [{ id: "left" }, { id: "right" }, { id: "jump", best: level.nearPit() }],
   act: (id: string) => level.press(id),
   state: () => ({ done: level.won, failed: level.lost, x: level.hero.x }), // extra fields: bots spot dead ends
 };
 ```
+<!-- end -->
 
 `best` is an optional hint (number or boolean) the bot follows when not erring. Fields that change as the player
 gets somewhere (`x`, `score`) next to `done`/`failed` matter: when nothing changes for 15 s, bots record a dead end.

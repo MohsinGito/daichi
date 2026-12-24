@@ -238,16 +238,21 @@ fn still_imported(dir: &Path, kept: &[String], had: &BTreeMap<String, String>) -
     found
 }
 
+/// Whether there is a content loader for an engine.
+#[must_use]
+pub fn is_for(engine: &EnginePack) -> bool {
+    engine.file(ENTRY).is_some()
+}
+
 /// The engine the game uses, when there is a content loader for it.
 fn engine_of(project: &Project) -> Result<&EnginePack> {
-    let has = |pack: &EnginePack| pack.file(ENTRY).is_some();
     let engine = project.engine();
-    if has(engine) {
+    if is_for(engine) {
         return Ok(engine);
     }
     let known: Vec<_> = EnginePack::all()
         .iter()
-        .filter(|pack| has(pack))
+        .filter(|pack| is_for(pack))
         .map(|pack| pack.label.as_str())
         .collect();
     Err(Error::Invalid(if engine.id.is_empty() {

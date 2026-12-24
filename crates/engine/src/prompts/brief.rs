@@ -15,6 +15,7 @@ use crate::recipes;
 use crate::sections::{BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, PLAY_BRIEF, Registry};
 use crate::sessions::harness::{self, Role};
 use crate::settings::{MediaWay, Settings};
+use crate::skills::for_engine;
 use crate::util::estimate_tokens;
 
 /// A coding job either draws in this session or delegates to a separate drawing job.
@@ -272,7 +273,7 @@ fn game_card(cx: &BriefContext<'_>, content: bool) -> String {
     );
     if content {
         out.push('\n');
-        out.push_str(MAKE_BRIEF.trim());
+        out.push_str(for_engine(MAKE_BRIEF, "brief", cx.project.engine()).trim());
         out.push('\n');
     }
     out

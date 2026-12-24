@@ -6,9 +6,16 @@ description: Load when adding or changing products, ad placements, offer trigger
 # Monetization
 
 What the game sells and which ads it shows is one file in its own source, and code asks for each by id, so the
-user sees and changes prices, contents and caps in the Monetization tab. `daichi content add catalog` copies the small
-part that reads it into the game's content loader (the `daichi-content` skill). A game that keeps its shop on a
+user sees and changes prices, contents and caps in the Monetization tab. A game that keeps its shop on a
 backend or in files of its own shows it with views instead (below).
+
+<!-- loader -->
+`daichi content add catalog` copies the small part that reads it into the game's content loader (the `daichi-content` skill).
+<!-- end -->
+<!-- no loader -->
+Daichi has no part to copy in for this game's engine: write the file the same way and read it in one small module of the
+game's own, named `catalog`, with the calls you need of those below.
+<!-- end -->
 
 ## File
 
@@ -62,4 +69,3 @@ the headline numbers it returns: `[{ label, value, format?: "int" | "money" | "p
 values only). Views (`.daichi/sections/monetization/views/<id>.json`) show as tabs beside it in Daichi's look; for a game
 without the catalog file they are how this tab shows its purchases and ads. A page you design (`views/<id>.html`,
 see the `daichi-liveops` skill, Pages) is for when the user asks for one.
-

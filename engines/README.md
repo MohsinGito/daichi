@@ -16,7 +16,7 @@ itself (below).
 | `loader/` | becomes the game's own code with `daichi content add`: `index.ts` opens the content files, `characters.ts` plays Daichi's 2D characters |
 | `demo/` | a small finished game, to try things on |
 | `test/` | the games `npm run test:engines` plays, and what they answered |
-| `guide.md` | how games are built with this engine. Agents get it in every such game as the skill `daichi-engine` |
+| `guide.md`, `guide/` | what agents read in every such game: how to build with this engine ([below](#the-guides)) |
 | `package.json` | the engine itself as a package, for types and unit tests (`*.test.ts` beside the code) |
 
 A part an engine doesn't have is simply not there: Three.js has no `stage.ts` yet. Which other files a folder has is up to the engine.
@@ -120,6 +120,41 @@ The editor asks the same with `host.writable(id)` before it draws a handle, so n
 
 `editor/` is what the hook `editor` gives, `stage.ts` exports `draw` and `version` ([`kit/src/stage.ts`](../kit/src/stage.ts)).
 
+## The guides
+
+Daichi gives agents a skill for each part of a game (`sections/`). Those texts say what Daichi is and what holds in any engine. What this engine does its own way is here, in small files an agent
+gets without looking for them:
+
+| File | What goes in it | Where the agent reads it |
+|---|---|---|
+| `guide.md` | the engine as a whole: how people build well with it, how a game is run and looked at, Daichi's words in this engine (what a Scene, an Actor, a Screen, a Moment is), what goes wrong, what Daichi can't do with it | the skill `daichi-engine`, with the game's own `.daichi/game/guide.md` after it |
+| `guide/brief.md` | a few lines that every agent needs before its first change, such as "a level is laid out in code". Keep it very short: it costs words in every session | the brief that jobs making something start with |
+| `guide/<name>.md` | how one skill's things are done here, with real code | the skill `daichi-<name>` |
+
+`<name>` is any skill of Daichi's without its `daichi-`. These are the ones where engines differ:
+
+| `guide/` | What goes in it |
+|---|---|
+| `content.md` | opening the content files in the game and using them: a screen, an actor, a scene, a moment. Which kinds of file this engine has, and what is done in code instead |
+| `config.md` | how the code reads a number so that it changes while the game runs; what chance to use so that a take plays the same again |
+| `test.md` | a Scenario and an Action that work, what `run` gets, what `settled` waits for |
+| `play.md` | how a level is made and shown, and what of it can be moved by hand |
+| `ui.md`, `feel.md` | only what differs from the shared text: parts or layers that this engine doesn't draw, what an effect does on an open screen |
+| `audio.md` | loading and playing a sound, and joining Daichi's mixer |
+| `art.md` | loading a picture, a sheet, a model |
+| `animation.md` | putting a character in the game and playing its moves |
+| `retention.md` | a bot that plays the game by itself |
+
+**How a part gets into a skill.** Where a shared text has the lines `<!-- engine -->` … `<!-- end -->`, the engine's file takes the place of what is between them; an engine without that file gets the
+words that stand there, which are true for any engine. Read them before writing a part: they say what it must answer, and which heading or list it stands in. A text without those lines gets the part
+at its end. A part holds only what an agent can't know from the shared text around it, and is Markdown as it is read there: `brief.md` is a few lines of a list.
+
+What is between `<!-- loader -->` and `<!-- end -->` is only for engines with a `loader/`, and between `<!-- no loader -->` and `<!-- end -->` only for those without. So an agent never
+reads about content files that this engine can't open. The top of a `loader/index.ts` shows how it is used in a few lines: the shared text sends agents there.
+
+**All of them are optional**, and `.daichi/engine/` in a game has the same ones. `guide.md` alone is enough to begin with. To see what an agent reads, run `daichi install` in a game and open
+`.daichi/local/agents/skills/`.
+
 ## Which way imports go
 
 | | may use | never |
@@ -141,5 +176,4 @@ Between these folders write the package's name (`@daichi/runtime/content/layout`
 3. `link/index.ts`. Start from the engine that is most like it. Then `loader/`, `editor/` and `stage.ts`, as far as the engine can.
 4. A game in `demo/` or `test/`, and `test/<name>.game.ts` that says what to try in it. `npm run test:engines -- <id> --write` keeps its answers.
 5. `touch crates/project/build.rs`, so Cargo sees the new folder.
-
-What the texts in `sections/` still say about Phaser and Three.js goes in phase 9 of [the plan](../docs/plans/engines/refactor.md).
+6. `guide.md`, then the parts of `guide/` where this engine differs ([above](#the-guides)).
