@@ -50,7 +50,7 @@ export function useTeaching(): Teaching | null {
   const seen = useSeen((s) => s.seen);
   if (!engine) return null;
   const name = engine.id ? engine.label : "this game's engine";
-  const known = engine.can.length > 0;
+  const known = engine.known || engine.can.length > 0;
   const session = teacher?.id;
   // An engine of Daichi's own, picked since, has nothing to do with that agent.
   if (teacher && (engine.folder || !known)) {

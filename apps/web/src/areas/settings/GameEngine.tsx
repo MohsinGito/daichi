@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useStartServer } from "@/areas/play/RunState";
+import { playedIn } from "@/areas/shared/engine/Elsewhere";
 import { EnginePicker } from "@/areas/shared/engine/EnginePicker";
 import {
   TeachButton,
@@ -9,7 +10,7 @@ import {
   useTeaching,
 } from "@/areas/shared/engine/Teach";
 import { rpc } from "@/data/core";
-import { whatWorks } from "@/data/engine";
+import { useElsewhere, whatWorks } from "@/data/engine";
 import { useRpc } from "@/data/queries";
 import type { EnginePack } from "@/generated/EnginePack";
 import type { ProjectSummary } from "@/generated/ProjectSummary";
@@ -41,6 +42,7 @@ export function GameEngine({ project }: { project: ProjectSummary }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const before = list.data?.before;
+  const elsewhere = useElsewhere();
   const { works, missing } = whatWorks(engine);
 
   /** Gives the game another engine. A game that runs stops: it starts with the new one. */
@@ -66,6 +68,7 @@ export function GameEngine({ project }: { project: ProjectSummary }) {
           <div className="grid min-w-0 flex-1 gap-0.5">
             <span className="flex items-center gap-2 font-medium text-fg">
               {engine.id ? engine.label : "Not picked yet"}
+              {list.data?.version ? ` ${list.data.version}` : ""}
               {engine.dimensions.length > 0 ? (
                 <Badge>{engine.dimensions.join(" and ").toUpperCase()}</Badge>
               ) : null}
@@ -105,7 +108,11 @@ export function GameEngine({ project }: { project: ProjectSummary }) {
             ))}
           </div>
         ) : null}
-        {teaching && teaching.at !== "done" ? (
+        {elsewhere ? (
+          <p className="px-4 py-3.5 text-sm text-muted">
+            Daichi can't run {elsewhere} games yet. {playedIn(elsewhere)}
+          </p>
+        ) : teaching && teaching.at !== "done" ? (
           <TeachingRow teaching={teaching} />
         ) : engine.can.length > 0 && missing.length > 0 ? (
           <div className="flex items-center gap-4 px-4 py-3.5 text-sm">

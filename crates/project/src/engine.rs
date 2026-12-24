@@ -38,6 +38,12 @@ pub struct EnginePack {
     pub code: Vec<String>,
     /// Folders it fills by itself.
     pub skip: Vec<String>,
+    /// Where a game says which version of the engine it is made with.
+    #[ts(optional)]
+    pub version: Option<EngineVersion>,
+    /// Where new files go in a game, when that isn't its `src/` or its top folder.
+    #[ts(optional)]
+    pub source: Option<String>,
     /// What a distance is counted in.
     pub unit: String,
     /// Where a game's first numbers file goes, when that isn't `tuning/` in its source.
@@ -79,6 +85,10 @@ pub struct EnginePack {
     /// How its games' code is written, from `code.json`.
     #[serde(skip)]
     pub rules: CodeRules,
+    /// Whether it is one Daichi comes with. When it can do nothing with a running game (`can`), its
+    /// games are played in the engine itself.
+    #[serde(skip_deserializing)]
+    pub known: bool,
     /// The game's own folder with it. None for one of Daichi's.
     #[serde(skip_deserializing)]
     #[ts(optional)]
@@ -95,6 +105,15 @@ pub struct EngineProgram {
     pub find: Vec<String>,
     /// The engine's own page to get it from.
     pub page: String,
+}
+
+/// A line of one of the engine's files in a game: the version is the word after `after`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EngineVersion {
+    /// As in [`EnginePack::files`].
+    pub file: String,
+    pub after: String,
 }
 
 /// An engine's own build.
@@ -138,7 +157,11 @@ static PACKS: LazyLock<Vec<EnginePack>> = LazyLock::new(|| {
                 id: id.to_owned(),
                 ..EnginePack::default()
             };
-            pack.read().expect("a built-in engine's facts can be read")
+            let pack = pack.read().expect("a built-in engine's facts can be read");
+            EnginePack {
+                known: true,
+                ..pack
+            }
         })
         .collect()
 });
@@ -278,11 +301,7 @@ mod tests {
                 "{} is in a folder of another name",
                 pack.id
             );
-            assert!(
-                !pack.label.is_empty() && !pack.can.is_empty(),
-                "{}",
-                pack.id
-            );
+            assert!(!pack.label.is_empty() && pack.known, "{}", pack.id);
             assert_eq!(
                 &EnginePack::load(Path::new("/nowhere"), Some(&pack.id)),
                 pack
@@ -298,7 +317,7 @@ mod tests {
             (pack.id.as_str(), pack.label.as_str()),
             ("anything", "anything")
         );
-        assert_eq!(pack.can, Vec::<String>::new());
+        assert!(!pack.known && pack.can.is_empty());
         assert!(pack.skips("node_modules") && !pack.skips("Library"));
         assert_eq!(EnginePack::load(nowhere, None).label, "no engine yet");
     }
@@ -323,7 +342,7 @@ mod tests {
         std::fs::write(folder.join("link/index.ts"), "// joins").unwrap();
         // It wins over one of Daichi's, whole.
         let pack = load(&known.id);
-        assert!(pack.is_own() && pack.can.is_empty());
+        assert!(pack.is_own() && !pack.known && pack.can.is_empty());
         assert!(pack.skips("Library") && pack.skips("dist"));
         assert!(pack.is_code("scripts/hero.gd") && !pack.is_code("scripts/hero.png"));
         assert_eq!(pack.run.as_ref().unwrap().port(), Some(8060));

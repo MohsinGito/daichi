@@ -72,6 +72,18 @@ export function useJoins(): boolean {
   return (useProject()?.engine.can.length ?? 0) > 0;
 }
 
+/**
+ * The name of an engine that Daichi knows and can't run the games of yet, when this game is made
+ * with it: it is played in the engine itself. Null for any other game, and for one that has a page
+ * all the same, which plays like any page.
+ */
+export function useElsewhere(): string | null {
+  const project = useProject();
+  if (!project?.engine.known || project.engine.can.length > 0 || project.config.run.client)
+    return null;
+  return project.engine.label;
+}
+
 /** The engines that draw a content file by themselves, without the game (`engines/<id>/stage.ts`). */
 const STAGES = Object.keys(import.meta.glob("../../../../engines/*/stage.ts")).map((path) =>
   path.split("/").at(-2),

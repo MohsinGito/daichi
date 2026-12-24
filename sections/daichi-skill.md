@@ -44,7 +44,8 @@ those of the user's other games. `daichi engine use <name or folder>` gives it a
 Does Daichi not know it, `daichi-bring-engine` says how to join it, from inside this game (`.daichi/engine/`, and `.daichi/game/` for what is only
 about this one). The user has the same without a command. A folder that doesn't show its engine is asked for it when Daichi is set up there ("Not sure
 yet" is fine: pick it with them when you start building). Play says when Daichi doesn't know the engine, with **Teach it**: an agent does that, and
-Play says when the first moment can be played. Settings › Project › **Engine**: what works, **Add more**, **Change** and **Go back**.
+Play says when the first moment can be played. Some engines Daichi knows and can't run the games of yet: Play, Build, Testing and Retention say so, the user
+plays in the engine itself, and `daichi-engine` says what there is here for such a game. Settings › Project › **Engine**: what works, **Add more**, **Change** and **Go back**.
 
 ## The game Daichi runs
 

@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use daichi_project::content::{self, ContentKind};
-use daichi_project::{Project, fsutil};
+use daichi_project::{Project, fsutil, recognise};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -114,7 +114,8 @@ pub fn place(project: &Project, kind: ContentKind, id: &str) -> String {
 }
 
 /// Where the game's source is, from the project's root with a trailing `/`: beside its content
-/// loader, else `src/` in its page's folder when there is one.
+/// loader, else where its engine wants files (`source`), else `src/` in its page's folder when there
+/// is one.
 #[must_use]
 pub fn source_folder(project: &Project) -> String {
     if let Some(folder) = loader::find(project)
@@ -122,6 +123,10 @@ pub fn source_folder(project: &Project) -> String {
         .filter(|folder| !folder.is_empty())
     {
         return format!("{folder}/");
+    }
+    let engine = project.engine();
+    if let Some(source) = &engine.source {
+        return format!("{}{source}/", recognise::folder(project.root(), engine));
     }
     let src = project.page_dir().join("src").is_dir();
     let page = project.config.page_folder();
@@ -373,5 +378,26 @@ mod tests {
             "client/src/economy/currencies.json"
         );
         assert_eq!(served(&project), "client/public/");
+    }
+
+    #[test]
+    fn an_engine_that_takes_files_from_one_folder_gets_them_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let write = |path: &str, text: &str| {
+            std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+            std::fs::write(root.join(path), text).unwrap();
+        };
+        write(".daichi/project.json", r#"{"name":"t","engine":"box"}"#);
+        write(
+            ".daichi/engine/engine.json",
+            r#"{ "id": "box", "files": ["box.txt"], "source": "Assets" }"#,
+        );
+        write("client/box.txt", "");
+        let project = Project::open(root).unwrap();
+        assert_eq!(
+            place(&project, ContentKind::Sheet, "hero"),
+            "client/Assets/characters/hero.sheet.json"
+        );
     }
 }

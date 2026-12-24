@@ -185,7 +185,7 @@ export function GameFrame(props: FrameProps) {
           src={props.src}
           className="origin-top-left border-0 bg-black"
           style={{ width, height, transform: `scale(${scale})` }}
-          allow="autoplay; fullscreen; gamepad"
+          allow="autoplay; fullscreen; gamepad; xr-spatial-tracking"
           onLoad={props.onLoad}
         />
       )}

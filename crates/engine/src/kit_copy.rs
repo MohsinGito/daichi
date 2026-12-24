@@ -152,10 +152,11 @@ mod tests {
             config.engine = Some(pack.id.clone());
             project.save_config(config).unwrap();
             ensure(&project).unwrap();
-            let link = std::fs::read_to_string(engine.join("link/index.ts")).unwrap();
-            let (_, own) =
+            // One whose games don't join has no link: then nothing of the one before is left either.
+            let link = std::fs::read_to_string(engine.join("link/index.ts")).ok();
+            let own =
                 daichi_project::sources::source(&format!("engines/{}/link/index.ts", pack.id))
-                    .unwrap();
+                    .map(|(_, text)| text.to_string());
             assert_eq!(link, own);
         }
         // The game brings its own: that one is used where it is.

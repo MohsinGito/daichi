@@ -126,6 +126,8 @@ var TYPES = {
 	".ttf": "font/ttf",
 	".otf": "font/otf"
 };
+/** The files of a web build that are packed for the browser. Others that end so are the game's to unpack. */
+var PACKED = /^(.*\.(?:js|wasm|data|symbols\.json))\.(br|gz)$/i;
 var { emitWarning } = process;
 process.emitWarning = ((warning, ...rest) => {
 	if (!String(warning).includes("stripTypeScriptTypes")) emitWarning(warning, ...rest);
@@ -276,6 +278,7 @@ function serveFolder({ folder, port, build, headers = {} }) {
 		if (!found?.isFile()) return send(".txt", `no ${rel || "index.html"} in ${folder}`, 404);
 		const isKit = path.startsWith(KIT_URL) && !path.startsWith(BUILT_IN_URL);
 		if (inDaichi && !isKit && /\.[jt]s$/.test(page)) return send(".js", forPage(page, rel, served));
+		const [, name = page, packed] = PACKED.exec(page) ?? [];
 		const etag = `"${found.mtimeMs}-${found.size}"`;
 		const kept = {
 			etag,
@@ -287,8 +290,9 @@ function serveFolder({ folder, port, build, headers = {} }) {
 		}
 		res.writeHead(200, {
 			...kept,
-			"content-type": TYPES[extname(page).toLowerCase()] ?? "application/octet-stream",
-			"content-length": found.size
+			"content-type": TYPES[extname(name).toLowerCase()] ?? "application/octet-stream",
+			"content-length": found.size,
+			...packed && { "content-encoding": packed === "br" ? "br" : "gzip" }
 		});
 		createReadStream(page).pipe(res);
 	}

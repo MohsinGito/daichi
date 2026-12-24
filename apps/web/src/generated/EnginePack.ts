@@ -2,6 +2,7 @@
 import type { EngineBuild } from "./EngineBuild";
 import type { EngineCommand } from "./EngineCommand";
 import type { EngineProgram } from "./EngineProgram";
+import type { EngineVersion } from "./EngineVersion";
 import type { RunCommand } from "./RunCommand";
 
 /**
@@ -36,6 +37,14 @@ code: Array<string>,
  * Folders it fills by itself.
  */
 skip: Array<string>, 
+/**
+ * Where a game says which version of the engine it is made with.
+ */
+version?: EngineVersion, 
+/**
+ * Where new files go in a game, when that isn't its `src/` or its top folder.
+ */
+source?: string, 
 /**
  * What a distance is counted in.
  */
@@ -89,6 +98,11 @@ from?: string,
  * Why the game's own pack can't be read, in words: Daichi then knows no more than its name.
  */
 problem?: string, 
+/**
+ * Whether it is one Daichi comes with. When it can do nothing with a running game (`can`), its
+ * games are played in the engine itself.
+ */
+known: boolean, 
 /**
  * The game's own folder with it. None for one of Daichi's.
  */

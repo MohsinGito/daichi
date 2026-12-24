@@ -39,7 +39,7 @@ pub fn cmd_engine(args: &ProjectArgs, command: Option<EngineCommand>) -> Result<
         print_json(&list)?;
         return Ok(true);
     }
-    print!("{}", about(&list.engine));
+    print!("{}", about(&list.engine, list.version.as_deref()));
     if let Some(before) = &list.before {
         println!("  before: {} (`daichi engine back`)", before.label);
     }
@@ -48,17 +48,22 @@ pub fn cmd_engine(args: &ProjectArgs, command: Option<EngineCommand>) -> Result<
         let dimensions = choice.dimensions.join(" and ").to_uppercase();
         let from = choice.from.as_ref();
         println!(
-            "  {}  {} {dimensions}{}",
+            "  {}  {} {dimensions}{}{}",
             choice.pick,
             choice.label,
             from.map_or_else(String::new, |game| format!(", from {game}")),
+            if choice.joins {
+                ""
+            } else {
+                ", its games don't run in Daichi yet"
+            },
         );
     }
     Ok(true)
 }
 
 /// Which engine it is, whose Daichi's knowledge of it is, and what the app offers with it.
-pub fn about(engine: &EnginePack) -> String {
+pub fn about(engine: &EnginePack, version: Option<&str>) -> String {
     let mut out = String::new();
     if engine.id.is_empty() {
         out.push_str(
@@ -74,18 +79,23 @@ pub fn about(engine: &EnginePack) -> String {
             "the game's own, .daichi/engine/{}",
             from.map_or_else(String::new, |game| format!(", from {game}"))
         )
-    } else if EnginePack::known(&engine.id).is_some() {
+    } else if engine.known {
         "Daichi knows it".to_owned()
     } else {
         "nobody has told Daichi about it: the skill daichi-bring-engine".to_owned()
     };
-    let _ = writeln!(out, "engine {} ({whose})", engine.label);
+    let version = version.map_or_else(String::new, |version| format!(" {version}"));
+    let _ = writeln!(out, "engine {}{version} ({whose})", engine.label);
     if let Some(problem) = &engine.problem {
         let _ = writeln!(out, "  {problem}");
     } else if !engine.can.is_empty() {
         let _ = writeln!(out, "  the app offers: {}", engine.can.join(", "));
     } else if engine.is_own() {
         out.push_str("  the app offers nothing yet: \"can\" in engine.json says what works\n");
+    } else if engine.known {
+        out.push_str(
+            "  its games don't run in Daichi yet: the skill daichi-engine says what does work\n",
+        );
     }
     out
 }

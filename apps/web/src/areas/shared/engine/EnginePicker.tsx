@@ -52,7 +52,7 @@ export function EnginePicker({
             <Tile
               key={c.pick}
               name={c.label}
-              says={c.from ? `from ${c.from}` : "ready now"}
+              says={c.from ? `from ${c.from}` : c.joins ? "ready now" : "doesn't run here yet"}
               on={!other && value === c.pick}
               onClick={() => pick(c.pick)}
             />

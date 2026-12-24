@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSy
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** The program as games get it (`npm run gen:bundles`). */
@@ -28,7 +29,7 @@ const freePort = () =>
 async function game(files: Record<string, string>, args: (port: number) => string[]) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "daichi-folder-")));
   stop.push(() => rmSync(dir, { recursive: true, force: true }));
-  const write = (path: string, text: string) => {
+  const write = (path: string, text: string | Uint8Array) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), text);
   };
@@ -80,6 +81,18 @@ describe("serve-folder.js", () => {
       "/%2e%2e%2f%2e%2e%2fetc/passwd",
     ])
       expect((await get(path)).status, path).toBe(404);
+  });
+
+  it("gives a packed web build so that the browser unpacks it, and the game's own files as they are", async () => {
+    const { write, get } = await game({ "index.html": PAGE }, folder("."));
+    write("Build/game.js.gz", gzipSync("let on = 1;"));
+    write("Build/game.data.br", brotliCompressSync("all of it"));
+    write("levels.json.gz", gzipSync("[]"));
+    const code = await get("/Build/game.js.gz");
+    expect(code.headers.get("content-type")).toContain("text/javascript");
+    expect(await code.text()).toBe("let on = 1;");
+    expect(await (await get("/Build/game.data.br")).text()).toBe("all of it");
+    expect((await get("/levels.json.gz")).headers.get("content-encoding")).toBe(null);
   });
 
   it("finds the game's content files, Scenarios and Actions", async () => {

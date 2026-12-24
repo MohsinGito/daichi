@@ -372,13 +372,13 @@ fn show(game: &Game, as_json: bool) -> Result<bool> {
         print_json(&json!({ "engine": engine, "own": engine.is_own(), "sessions": sessions }))?;
         return Ok(true);
     }
-    print!("{}", crate::engine::about(engine));
+    print!("{}", crate::engine::about(engine, None));
     let (open, closed): (Vec<_>, Vec<_>) = sessions.iter().partition(|s| s.connected);
     for s in &open {
         println!();
         print_session(s);
     }
-    if open.is_empty() {
+    if open.is_empty() && game.project.config.client().is_some() {
         println!("no page of the game is joined: `daichi link open` opens one for you");
     }
     for s in closed {

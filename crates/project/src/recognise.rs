@@ -51,6 +51,29 @@ pub fn client(root: &Path, engine: &EnginePack) -> Option<RunCommand> {
     start(root, &folders(root), Some(engine)).1
 }
 
+/// The folder the engine is in, from the root with a trailing `/`; empty for the root.
+#[must_use]
+pub fn folder(root: &Path, engine: &EnginePack) -> String {
+    start(root, &folders(root), Some(engine)).0
+}
+
+/// Which version of its engine the game in `root` is made with, as the engine's own file there says
+/// (`version` in `engine.json`). None when it says something else than a number.
+#[must_use]
+pub fn version(root: &Path, engine: &EnginePack) -> Option<String> {
+    let said = engine.version.as_ref()?;
+    let file = files_like(&root.join(folder(root, engine)), &said.file).next()?;
+    let text = std::fs::read_to_string(file).ok()?;
+    let (_, rest) = text.split_once(&said.after)?;
+    let version = rest
+        .trim_start_matches([' ', '"'])
+        .split(|c: char| c.is_whitespace() || "\",)".contains(c))
+        .next()?;
+    version
+        .starts_with(|c: char| c.is_ascii_digit())
+        .then(|| version.to_owned())
+}
+
 /// The folder the engine is in, else the first one with a page, else the root; and how the page
 /// there starts, unless the engine says that itself.
 fn start(
@@ -67,7 +90,8 @@ fn start(
         .map_or_else(String::new, |rel| format!("{rel}/"));
     let client = engine
         .and_then(|e| e.run.clone())
-        .or_else(|| page(dir, &folder));
+        .or_else(|| page(dir, &folder))
+        .or_else(|| finished_page(root));
     (folder, client)
 }
 
@@ -141,14 +165,21 @@ fn folders(root: &Path) -> Vec<PathBuf> {
 fn uses(dir: &Path, pack: &EnginePack) -> bool {
     let package = package(dir);
     pack.packages.iter().any(|name| lists(&package, name))
-        || pack.files.iter().any(|pattern| {
-            let (above, name) = pattern.rsplit_once('/').unwrap_or(("", pattern));
-            std::fs::read_dir(dir.join(above))
-                .into_iter()
-                .flatten()
-                .flatten()
-                .any(|e| matches(name, &e.file_name().to_string_lossy()))
-        })
+        || pack
+            .files
+            .iter()
+            .any(|pattern| files_like(dir, pattern).next().is_some())
+}
+
+/// The files in `dir` that `pattern` means: a path from it, `*` in the name standing for anything.
+fn files_like(dir: &Path, pattern: &str) -> impl Iterator<Item = PathBuf> {
+    let (above, name) = pattern.rsplit_once('/').unwrap_or(("", pattern));
+    std::fs::read_dir(dir.join(above))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(move |e| matches(name, &e.file_name().to_string_lossy()))
+        .map(|e| e.path())
 }
 
 /// Whether the last names of `path` are `pattern`; `*` in a name stands for anything.
@@ -204,6 +235,19 @@ fn page(dir: &Path, folder: &str) -> Option<RunCommand> {
         .or_else(|| config_port(&config?))
         .or_else(|| run.port());
     Some(run)
+}
+
+/// A folder that is a page as it is, such as an engine's finished web build: Daichi serves it.
+fn finished_page(root: &Path) -> Option<RunCommand> {
+    let is_one = root.join("index.html").is_file() && !root.join("package.json").exists();
+    is_one.then(|| RunCommand {
+        start: Start::Cmd {
+            cmd: "node .daichi/local/kit/serve-folder.js . $PORT".to_owned(),
+            cwd: None,
+        },
+        port: Some(5190),
+        url: None,
+    })
 }
 
 /// How the package manager of a folder runs a script, by its lock file there or above.
@@ -322,6 +366,53 @@ mod tests {
         let client = look(dir.path()).client.unwrap();
         assert_eq!(client.to_string(), "pnpm run dev");
         assert_eq!((client.folder().as_str(), client.port()), ("web/", None));
+    }
+
+    #[test]
+    fn a_folder_that_is_a_page_already_is_served() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), "index.html", "");
+        write(dir.path(), "Build/game.wasm", "");
+        let client = look(dir.path()).client.unwrap();
+        let served = "node .daichi/local/kit/serve-folder.js . $PORT";
+        assert_eq!(client.to_string(), served);
+        // One with a package is made with something: how it starts is for the game to say.
+        write(dir.path(), "package.json", "{}");
+        assert_eq!(look(dir.path()).client, None);
+    }
+
+    #[test]
+    fn an_engine_that_makes_no_page_is_known_by_its_files() {
+        // Made up: as much of each project as Daichi reads.
+        let unity =
+            "m_EditorVersion: 6000.3.31f1\nm_EditorVersionWithRevision: 6000.3.31f1 (0123)\n";
+        let unreal = |version: &str| {
+            format!("{{\n\t\"FileVersion\": 3,\n\t\"EngineAssociation\": \"{version}\",\n}}")
+        };
+        let built_from_source = unreal("{5C3D2A1B-0000-4000-8000-0123456789AB}");
+        for (file, text, id, version) in [
+            (
+                "ProjectSettings/ProjectVersion.txt",
+                unity,
+                "unity",
+                Some("6000.3.31f1"),
+            ),
+            ("RookRun.uproject", &unreal("5.6"), "unreal", Some("5.6")),
+            ("RookRun.uproject", &built_from_source, "unreal", None),
+            ("RookRun.uproject", &unreal(""), "unreal", None),
+        ] {
+            for folder in ["", "client/"] {
+                let dir = tempfile::tempdir().unwrap();
+                write(dir.path(), &format!("{folder}{file}"), text);
+                let found = look(dir.path());
+                let engine = found.engine.unwrap();
+                assert_eq!((engine.id.as_str(), found.folder.as_str()), (id, folder));
+                assert_eq!(super::version(dir.path(), &engine).as_deref(), version);
+                // Daichi can't run it: nothing to start, nothing to press.
+                assert_eq!((found.client, engine.can.len()), (None, 0));
+                assert!(tells_the_engine(&format!("{folder}{file}")));
+            }
+        }
     }
 
     #[test]

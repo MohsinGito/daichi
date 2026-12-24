@@ -30,6 +30,8 @@ pub struct EngineChoice {
     pub pick: String,
     pub label: String,
     pub dimensions: Vec<String>,
+    /// Whether Daichi can do something with its running games.
+    pub joins: bool,
     /// The user's game that has it. None: Daichi comes with it.
     #[ts(optional)]
     pub from: Option<String>,
@@ -40,6 +42,9 @@ pub struct EngineChoice {
 pub struct EngineList {
     /// The engine it has; for a folder that is no project yet, the one its files show.
     pub engine: EnginePack,
+    /// The version the game is made with, when the engine's own file in it says one.
+    #[ts(optional)]
+    pub version: Option<String>,
     /// The others it can have.
     pub choices: Vec<EngineChoice>,
     /// The one it had before.
@@ -70,6 +75,7 @@ pub fn list(root: &Path, games: &[PathBuf]) -> EngineList {
             pick: pack.id.clone(),
             label: pack.label.clone(),
             dimensions: pack.dimensions.clone(),
+            joins: !pack.can.is_empty(),
             from: None,
         })
         .collect();
@@ -87,6 +93,7 @@ pub fn list(root: &Path, games: &[PathBuf]) -> EngineList {
             pick: game.display().to_string(),
             label: pack.label,
             dimensions: pack.dimensions,
+            joins: !pack.can.is_empty(),
             from: Some(name),
         };
         match packs.iter_mut().find(|(there, _)| *there == files) {
@@ -98,6 +105,7 @@ pub fn list(root: &Path, games: &[PathBuf]) -> EngineList {
     }
     choices.extend(packs.into_iter().map(|(_, choice)| choice));
     EngineList {
+        version: recognise::version(root, &engine),
         engine,
         choices,
         before: project.as_ref().and_then(before),

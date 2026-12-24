@@ -67,6 +67,9 @@ const TYPES: Record<string, string> = {
   ".otf": "font/otf",
 };
 
+/** The files of a web build that are packed for the browser. Others that end so are the game's to unpack. */
+const PACKED = /^(.*\.(?:js|wasm|data|symbols\.json))\.(br|gz)$/i;
+
 // Node says of the types it takes off that this is new; nobody who plays a game needs to know.
 const { emitWarning } = process;
 process.emitWarning = ((warning: string | Error, ...rest: []) => {
@@ -221,6 +224,8 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
     // Of the pack, or this game's side of it. The rest of Daichi's copy is made for a page already.
     const isKit = path.startsWith(KIT_URL) && !path.startsWith(BUILT_IN_URL);
     if (inDaichi && !isKit && /\.[jt]s$/.test(page)) return send(".js", forPage(page, rel, served));
+    // A web build may come packed (`game.wasm.br`): the browser unpacks it when it hears how.
+    const [, name = page, packed] = PACKED.exec(page) ?? [];
     const etag = `"${found.mtimeMs}-${found.size}"`;
     const kept = { etag, "cache-control": "no-cache" };
     if (req.headers["if-none-match"] === etag) {
@@ -229,8 +234,9 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
     }
     res.writeHead(200, {
       ...kept,
-      "content-type": TYPES[extname(page).toLowerCase()] ?? "application/octet-stream",
+      "content-type": TYPES[extname(name).toLowerCase()] ?? "application/octet-stream",
       "content-length": found.size,
+      ...(packed && { "content-encoding": packed === "br" ? "br" : "gzip" }),
     });
     createReadStream(page).pipe(res);
   }

@@ -37,6 +37,8 @@ export interface AreaDef {
   hint: string;
   /** Whether the Make dock shows here (Play, the Plan, Tune and Make areas, game sections and Build, doc 01). */
   dock: boolean;
+  /** Is about the running game: nothing for a game Daichi can't run (`useElsewhere`). */
+  needsGame?: boolean;
   /** Not an icon of its own: game sections (`#/section/<id>`) each get one instead. */
   hidden?: boolean;
   load: () => Promise<{ default: ComponentType }>;
@@ -53,6 +55,7 @@ export const AREAS = [
     icon: PlayIcon,
     group: "top",
     dock: true,
+    needsGame: true,
     hint: "Scene view and Game view",
     load: () => import("@/areas/play/PlayArea"),
   }),
@@ -80,6 +83,7 @@ export const AREAS = [
     icon: HammerIcon,
     group: "top",
     dock: true,
+    needsGame: true,
     hint: "Targets, builds, size reports",
     load: () => import("@/areas/build/BuildArea"),
   }),
@@ -125,6 +129,7 @@ export const AREAS = [
     icon: BugIcon,
     group: "plan",
     dock: true,
+    needsGame: true,
     hint: "Agents play the game, often overnight, and save every problem with a picture",
     load: () => import("@/areas/testing/TestingArea"),
   }),
@@ -197,6 +202,7 @@ export const AREAS = [
     icon: UsersIcon,
     group: "game",
     dock: true,
+    needsGame: true,
     hint: "Where players are lost, which kind, and what changes that",
     load: () => import("@/areas/retention/RetentionArea"),
   }),

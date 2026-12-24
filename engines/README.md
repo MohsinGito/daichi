@@ -21,6 +21,9 @@ itself (below).
 
 A part an engine doesn't have is simply not there: Three.js has no `stage.ts` yet. Which other files a folder has is up to the engine.
 
+**An engine whose games Daichi can't run yet** has only its facts, with an empty `can`, and its guide: `unity/` and `unreal/`. The app then says so in Play and in every tab that needs the running game, and
+offers nobody to teach it; pictures, characters, design and the agent work as for any game. The guide says what an agent does without Play. What was never tried with the engine itself isn't written as if it was.
+
 ## The same folder in a game
 
 A game can bring its engine itself: `.daichi/engine/` has exactly this shape, and wins as a whole over a folder here with the same id. Beside it is `.daichi/game/`, what is only about that game:
@@ -58,7 +61,9 @@ or builds the game. Neither gets Daichi's key; a page has one that opens its own
 | `code` | endings of code files besides TypeScript and JavaScript: `["gd"]` |
 | `scenes` | endings of the files the engine keeps its own scenes in: `["level"]`. Daichi lists them in Play › Scenes as `<folder>.<name>`, and opens one alone with `?daichi=scene&scene=<folder>.<name>` |
 | `write` | `{ "cmd" }`: puts a value the user changed into such a file (below) |
-| `skip` | folders the engine fills by itself. They aren't read, watched or copied, like `node_modules` and `dist` anywhere |
+| `skip` | folders the engine fills by itself, by name, wherever they are in the game. They aren't read, watched or copied, like `node_modules` and `dist` anywhere |
+| `version` | `{ "file", "after" }`: where a game says which version of the engine it is made with: the word after `after` in that file (`*` in its name stands for anything). Settings and `daichi engine` show it when it begins with a number |
+| `source` | the folder the engine takes a game's files from, such as `Assets`: what Daichi puts in a game goes there. Left out: the game's `src/`, else its top folder |
 | `unit` | what a distance is counted in. "units" when left out. The app's grid steps follow it: 4 to 32 for `px`, 0.1 to 1 for anything else |
 | `tuning` | where a game's first numbers file goes, from its root. Left out: `tuning/` in its source |
 | `run` | for an engine that isn't on Vite: how a game's page starts, as in `run.client` of `project.json`. Daichi writes it there when it finds the engine |
@@ -67,9 +72,9 @@ or builds the game. Neither gets Daichi's key; a page has one that opens its own
 | `program` | `{ "find", "page" }`: a program a person installs by themselves, that the game can't be opened without (below) |
 | `copies` | `1` when a game can't be open twice at once |
 | `from` | only in a game's own folder: the game it was copied from. Daichi writes it |
-| `can` | what Daichi can do with a running game; the app shows only these (below) |
+| `can` | what Daichi can do with a running game; the app shows only these (below). Empty in a folder here: Daichi can't run its games yet |
 
-`can` is a list of these words. Without one its button, tab or list isn't in the app, so write only what works; nothing at all is a game that plays, in an app that shows just that.
+`can` is a list of these words. Without one its button, tab or list isn't in the app, so write only what works; nothing at all is a game that plays when it has a page, in an app that shows just that.
 
 | Word | What the app has with it |
 |---|---|
@@ -117,6 +122,7 @@ its sound; Scenarios, Actions, live numbers and configs; takes, pictures and cli
 
 **The page.** A game on Vite gets the kit and the link from Daichi's plugin. Any other gets them from `serve-folder.js` in Daichi's copy of the kit: a small server for a folder with a page, or for one
 the engine's own build makes first ([`kit/src/serveFolder.ts`](../kit/src/serveFolder.ts)). There `@daichi/kit` is one file, `kit.js`, and `.ts` files lose their types on the way.
+A folder with an `index.html` and no `package.json`, such as a finished web build, is started with it by itself.
 
 **An engine that isn't JavaScript**, or that runs in a worker, answers with promises, does Scenarios and Actions by their file's name (`scenario`, `action`: the files have no `run`) and gets the
 numbers through `config`. Tried with Godot's web export: it takes its time from the page, so pause, one frame on and slow motion need no hook. The hooks `pause`, `step` and `speed` are for one that doesn't, like Paper in `tests/engines/own/yard`.

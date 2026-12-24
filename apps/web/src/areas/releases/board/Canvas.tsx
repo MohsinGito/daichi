@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { useElsewhere } from "@/data/engine";
 import { FloatBar, FloatDivider, Tooltip } from "@/kit";
 import { ArrowLeft, ArrowRight, CrosshairIcon, Play, Redo2, Undo2, X } from "@/kit/icons";
 import { useUndoKeys } from "@/lib/history";
@@ -316,6 +317,7 @@ export function BoardCanvas({
   const world = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const live = useUi(plan, (s) => s.live);
+  const elsewhere = useElsewhere();
   const presenting = useUi(plan, (s) => s.present !== null);
   const ctx = useMemo(() => ({ plan, canvas }), [plan, canvas]);
 
@@ -609,7 +611,7 @@ export function BoardCanvas({
           </div>
         )}
         {board ? <Player plan={plan} /> : null}
-        {live && board ? (
+        {live && board && !elsewhere ? (
           <LiveGame plan={plan} {...(liveOwner ? { owner: liveOwner } : {})} />
         ) : null}
       </div>

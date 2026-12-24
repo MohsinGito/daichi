@@ -8,6 +8,9 @@ wire was built and run against a stand-in game. Everything inside Unreal is from
 
 > **Read [pattern.md](pattern.md) first; it wins.** What this plan found out about the engine stands. How it joins Daichi (its own clock and
 > client files, `Engine::…` in Rust, `can` in `hello`) is replaced by an engine pack and the kit: pattern, section 9.
+>
+> **What is built** is in [refactor.md](refactor.md), "Phases 15 and 16": facts and a guide in `engines/unreal/`, nothing that touches a running game. An engine joins as section 3 there says, so sections 5, 9 and 10 here
+> are wrong about files and names in Daichi (`crates/engine/src/engines/`, `daichi content add`), not about the engine.
 
 ## 1. In short
 

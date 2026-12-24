@@ -9,6 +9,10 @@ export type EngineChoice = {
  */
 pick: string, label: string, dimensions: Array<string>, 
 /**
+ * Whether Daichi can do something with its running games.
+ */
+joins: boolean, 
+/**
  * The user's game that has it. None: Daichi comes with it.
  */
 from?: string, };

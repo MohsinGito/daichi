@@ -708,8 +708,8 @@ report.** All seven plans end with a list "Changes in Daichi": it is out of date
 | **12** | **PlayCanvas** | M | everything for games made in code (MIT) | projects from its online editor (account) |
 | **13** | **Godot 4** | L | nearly everything with GDScript, after the free download. The trial's Dodge the Creeps is its demo (code MIT, pictures CC0, music CC-BY 3.0: needs a credit) | C# (can't run in a page), Windows, macOS, iOS builds |
 | **14** | **Cocos 4** | L | most of it. The tool is MIT, from GitHub, 2.2 GB; a beta whose inner files our server would use, so its version is pinned | Creator 3.8 (Windows/Mac and an account) |
-| **15** | **Unity 6** | S now, L later | recognising it, its skip folders, a guide, an empty `can`: "not joined yet". No Unity, no Hub, no `dotnet` here, so not even its C# can be compiled | everything else: an account and accepted terms, and seven questions Unity must answer first ([unity.md](unity.md), section 3) |
-| **16** | **Unreal 5** | M now, L later | the runner and its page, against a stand-in game: start, crash, restart, picture, clip | the engine, its C++ side, every hook inside a game: somebody must accept Epic's licence. No C++ goes in before someone can compile it |
+| **15** | **Unity 6** | S, done; L later | recognising it, its version, a guide, "Daichi can't run Unity games yet"; a finished web build of a Unity game plays ([below](#phases-15-and-16-unity-6-and-unreal-5)) | everything else: an account and accepted terms, and seven questions Unity must answer first ([unity.md](unity.md), section 3) |
+| **16** | **Unreal 5** | S, done; L later | the same, without a web build: Unreal 5 makes none. The runner and its stand-in game weren't made: nobody could say whether they fit the real engine | the engine, its C++ side, every hook inside a game: somebody must accept Epic's licence. No C++ goes in before someone can compile it |
 
 What is shared and only one of them needs first:
 
@@ -784,6 +784,50 @@ there is never disturbed. The place, turn, size and values of a node that stands
 | Godot versions | everything on 4.8; the page, the scripts, and moving and turning by hand also on 4.3, 4.4.1, 4.5.1, 4.6 and 4.7. A game of Godot 3 is recognised, and Daichi says that Godot 4 has to turn it into one of its own first |
 | macOS and Windows | the usual places are written down, **not tried** |
 
+### Phases 15 and 16. Unity 6 and Unreal 5
+
+`engines/unity/` and `engines/unreal/`: facts and a guide, no code. Neither engine was run, nor its licence accepted. What nobody has seen working with the real engine isn't in, apart from commands and code samples in the guides, which
+say so. [unity.md](unity.md) and [unreal.md](unreal.md) stay the plans for everything else.
+
+**What a person sees.** Daichi says which engine and version it is. Play, Build, Testing and Retention need the running game: in their place stands one card, "Daichi can't run Unity games yet", with what there is instead and a button to the
+agent. Settings says the same; nothing offers to teach an engine that no agent can teach here. The picker marks both "doesn't run here yet". Everything else is as in any game.
+
+**What an agent gets.** Both guides say first that the game doesn't run here, and which of the shared texts don't count because of it (no Scenarios, no tuning files). Then how such a project is arranged, what it writes itself and what
+only the engine may write, how it reaches the engine if the user has it, and how to say honestly that nothing was compiled.
+
+**Built with it, naming no engine**
+
+| | |
+|---|---|
+| An engine Daichi knows and can't run | one of Daichi's own with an empty `can`, in a game without a page: `known` in the pack, `joins` in the list of engines, `useElsewhere` in the app, `needsGame` for a tab |
+| `version` in `engine.json` | which version a game is made with, from the engine's own file. Settings and `daichi engine` show it |
+| `source` in `engine.json` | the folder an engine takes files from (`Assets`). "Use in game", `daichi anim export` and new files go there |
+| A folder that is a page already | `index.html` and no `package.json`: Daichi serves it itself. Before, Play said "Nothing to play yet" |
+| Packed web builds | `serve-folder.js` tells the browser how `game.wasm.br` or `game.data.gz` is packed. Unity packs its builds like that; without it they don't start |
+| VR and AR | a game in Play may ask the browser whether there are glasses. Before, it got an error, and the web build below stopped at it |
+
+**What works, and what doesn't**
+
+| | Unity | Unreal |
+|---|---|---|
+| Recognised, also in a subfolder, with its version | works, with made-up projects | works, with made-up projects. An engine built from source has no version, only a long number: none is shown |
+| Its own folders (`Library`, `Saved`…) left out | works | works |
+| A finished web build in Play | works, with a real one (Unity 2020.3, from an Apache-2.0 project), plain and packed; also from a Unity project's own `Builds/Web`. A build of Unity 6: **not tried** | there is none |
+| Pictures and sounds into the project | into `Assets/`; Unity taking them in: **not tried** | beside `Content/`; importing them: **not tried** |
+| A Daichi character | as pictures, with a small C# player in the guide. That was compiled and run on a real sheet with stand-ins for Unity's classes: the pictures, feet and beats are right. In Unity: **not tried** | only the pictures. No way into the engine was tried, and the guide says so |
+| The commands in the guide | from the official pages of December 2026, **not tried** | the same |
+| Play, Scenarios, Actions, Configs, Scenes, Testing, Build | not here | not here |
+
+**What has to be there before more is made**
+
+| | Unity | Unreal |
+|---|---|---|
+| Who | a person with a Unity account who accepts Unity's terms themselves, and **Unity's written answer** to the seven questions: since November 2026 the terms forbid agents and add-ons any way in but the ones Unity names | a person with an Epic account who reads and accepts Epic's licence themselves |
+| Where | one PC with Unity 6000.3 or newer and its web module, Unity's command line tool `unity`, and the package `com.unity.pipeline` in a test project | one PC with Unreal 5.6 or newer, a C++ compiler and a good graphics card. A finished engine from Epic is enough, no source |
+| Try first | the guide's commands, one after the other, on a real project: does each exist and answer as written? | the guide's commands: compile, run the example test, import one picture with Python |
+| Second | `SheetPlayer.cs` with a character from Daichi: feet on the ground, and the picture taken in again after a move changed | a game started with `-game`, hidden, with its picture in a page: the runner of [unreal.md](unreal.md), section 5.2 |
+| Third | a web build with Unity's own settings in Play; how long one takes decides whether that is a way to play while working | a Daichi character as a Paper 2D Flipbook |
+
 ## 5. What each file becomes
 
 `rt` = `runtime/src` as it was before phase 3.
@@ -849,7 +893,7 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 |---|---|---|
 | 1 | Games on the oldest way (`@daichi/runtime` in their `package.json`) show nothing in Play until they are changed by hand. Is there one that matters? | [moving-a-game.md](moving-a-game.md) says how to change it, step by step |
 | 2 | May Daichi fetch Godot (67 MB, free) by itself after one click? | **Decided by the owner, 24 December: no.** Daichi downloads and installs nothing. Without Godot it says so in plain words, with one button that opens Godot's own download page |
-| 3 | Unity: write to them with the seven questions, or leave it at "Daichi knows this is Unity, and can't join it yet"? | write to them; until they answer, only phase 15's small part |
-| 4 | Unreal: is there somebody who will read and accept Epic's licence on one PC? | not needed now; phase 16 stops at the stand-in |
+| 3 | Unity: write to them with the seven questions, or leave it at "Daichi knows this is Unity, and can't run it yet"? | write to them; the small part is made (phase 15), and more waits for their answer |
+| 4 | Unreal: is there somebody who will read and accept Epic's licence on one PC? | not needed now; the small part is made (phase 16), and nothing more without such a PC |
 | 5 | Cocos needs a 2.2 GB tool: should Daichi install it, or say how? | say how |
 | 6 | Do people come to Daichi with games from PlayCanvas's online editor? | assume no |

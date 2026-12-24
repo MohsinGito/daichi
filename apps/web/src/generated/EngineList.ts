@@ -8,6 +8,10 @@ export type EngineList = {
  */
 engine: EnginePack, 
 /**
+ * The version the game is made with, when the engine's own file in it says one.
+ */
+version?: string, 
+/**
  * The others it can have.
  */
 choices: Array<EngineChoice>, 
