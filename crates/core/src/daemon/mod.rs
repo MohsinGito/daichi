@@ -308,15 +308,17 @@ impl Daemon {
             if !self.hub.is_watched(&topic) {
                 continue;
             }
+            let seq = self.hub.next(&topic);
             match self.snapshot(&topic).await {
-                Ok(data) => self.hub.publish(&topic, data),
+                Ok(data) => self.hub.publish(&topic, seq, data),
                 Err(err) => tracing::warn!(topic, err = err.message, "snapshot failed"),
             }
         }
         if parts.contains(&"") && self.hub.is_watched("projects") {
+            let seq = self.hub.next("projects");
             let state = self.projects_state().await;
             if let Ok(data) = serde_json::to_value(state) {
-                self.hub.publish("projects", data);
+                self.hub.publish("projects", seq, data);
             }
         }
     }

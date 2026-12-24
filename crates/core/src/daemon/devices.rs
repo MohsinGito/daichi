@@ -235,9 +235,10 @@ impl Daemon {
     }
 
     fn publish_devices(&self) {
+        let seq = self.hub.next("devices");
         let mut state = self.devices.state.lock().expect("devices lock").clone();
         self.devices.mark_children(&mut state);
-        self.hub.publish("devices", json(&state));
+        self.hub.publish("devices", seq, json(&state));
     }
 
     /// Follows each platform's device watch while `devices` (or a device log) has listeners.
@@ -568,8 +569,9 @@ impl Daemon {
     }
 
     fn publish_toolchains(&self) {
+        let seq = self.hub.next("toolchains");
         let state = self.devices.tools.lock().expect("devices lock").clone();
-        self.hub.publish("toolchains", json(&state));
+        self.hub.publish("toolchains", seq, json(&state));
     }
 
     /// After tools change, every project's Ready rows may have too.
@@ -1149,12 +1151,13 @@ impl Daemon {
             };
             if publish {
                 last_publish = Instant::now();
+                let seq = self.hub.next(topic);
                 let data = {
                     let mut g = f.lock().expect("follower lock");
                     g.dirty = false;
                     snapshot(&g)
                 };
-                self.hub.publish(topic, json(&data));
+                self.hub.publish(topic, seq, json(&data));
             }
             std::thread::sleep(Duration::from_millis(250));
         }

@@ -165,9 +165,10 @@ impl Daemon {
         let mut recent = recent_projects(&self.config.data_dir);
         recent.retain(|r| r.path != params.path);
         self.save_recent(&recent);
+        let seq = self.hub.next("projects");
         let state = self.projects_state().await;
         if let Ok(data) = serde_json::to_value(&state) {
-            self.hub.publish("projects", data);
+            self.hub.publish("projects", seq, data);
         }
         Ok(state)
     }
@@ -301,9 +302,10 @@ impl Daemon {
             self.procs.stop_all(Some(&params.project));
             self.ptys.close_project(&params.project);
             self.publish_terminals();
+            let seq = self.hub.next("projects");
             let state = self.projects_state().await;
             if let Ok(data) = serde_json::to_value(state) {
-                self.hub.publish("projects", data);
+                self.hub.publish("projects", seq, data);
             }
         }
         Ok(Ack {

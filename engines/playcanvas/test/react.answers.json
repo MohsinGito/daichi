@@ -172,8 +172,7 @@
             "render.type",
             "render.castShadows",
             "render.receiveShadows",
-            "script.Bee.speed",
-            "script.Bee.ms"
+            "script.Bee.speed"
           ]
         }
       }
@@ -361,8 +360,7 @@
           "Type: capsule",
           "Cast shadows: Yes",
           "Receive shadows: Yes",
-          "Speed: 2",
-          "Ms: 1050"
+          "Speed: 2"
         ]
       }
     }

@@ -37,7 +37,7 @@
       "layouts": [],
       "paused": false
     },
-    "says its frames a second": true,
+    "says its frames a second": false,
     "Scenarios it lists": [
       {
         "id": "coin",

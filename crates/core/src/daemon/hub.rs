@@ -1,5 +1,5 @@
-//! Topics: a broadcast channel per topic, with a sequence number so a subscriber can drop
-//! events older than the snapshot it was sent.
+//! Topics: a broadcast channel per topic. A state gets its number before it is read, so a subscriber
+//! can drop one that is older than what it has, also when the older one was ready later.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -48,11 +48,18 @@ impl Hub {
         topics.get(topic).is_some_and(|t| t.tx.receiver_count() > 0)
     }
 
-    /// Publishes a new state of `topic`.
-    pub fn publish(&self, topic: &str, data: Value) {
+    /// The number for a state of `topic` that is read from here on.
+    pub fn next(&self, topic: &str) -> u64 {
         self.with_topic(topic, |t| {
             t.seq += 1;
-            let _ = t.tx.send(Arc::new(Event { seq: t.seq, data }));
+            t.seq
+        })
+    }
+
+    /// Publishes a state of `topic`, with the number asked for before it was read.
+    pub fn publish(&self, topic: &str, seq: u64, data: Value) {
+        self.with_topic(topic, |t| {
+            let _ = t.tx.send(Arc::new(Event { seq, data }));
         });
     }
 

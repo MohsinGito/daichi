@@ -1,6 +1,6 @@
 # Any engine: the shared plan
 
-23 December 2026 · plan only, nothing here is built.
+23 December 2026, from before the work. What is built since is in [refactor.md](refactor.md).
 
 **Start with [refactor.md](refactor.md)**: the folders, the contract and the phases we work by. It wins over every other page here, also over rules 1 and 2 below: Phaser
 and Three.js move into folders of their own. [phases.md](phases.md) is the plan before it, still good for the why. [pattern.md](pattern.md) says how every engine joins Daichi; it wins over

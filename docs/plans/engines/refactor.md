@@ -260,7 +260,7 @@ purpose (then the new answers are written, and the report says which changed). T
 | 7 | [Bring your own engine](#phase-7-bring-your-own-engine) | done | 5, 6 |
 | 8 | [Teach it, and use a pack again](#phase-8-teach-it-and-use-a-pack-again) | done | 7 |
 | 9 | [The shared texts](#phase-9-the-shared-texts) | done | 7 |
-| 10–16 | [The engines](#the-engines), one phase each | | 9 |
+| 10–16 | [The engines](#the-engines), one phase each | done, but for Cocos (later) and Unreal (left out) | 9 |
 
 Daichi is refactored now and does what it did before. 7 and 8 are the new thing. Passing packs on by a link ([phases.md](phases.md), phase 6) comes after the first
 engines and isn't in this list.
@@ -1031,6 +1031,12 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 | `daichi link set` can't write a value of a thing that an actor file made, in a Three.js game: it says nobody knows which line made it, though `daichi link --json` names the file | any |
 | Nothing takes a game off the list of games but the app: there is no command for it | any |
 | `daichi config set` writes the whole tuning file in its own layout | any |
+| `daichi run list` names a foreign program for a moment after a stop | any |
+| An empty stage waits 45 s before Daichi says so: it can't be told from a game that still loads | any |
+| No guide says how a build target is written (`web` is the only builder, `buildCmd` its setting) | any |
+| "Gate" in Settings › Project is jargon; some hover texts in Studio say ⌘ on every system | any |
+| A game that draws in a worker or on a timer shows no frames a second: the kit counts the page's frames, and has no hook for an engine to say its own | any |
+| A web game's Scenario has no `daichi.drag`, only `tap` and `press`; Godot's has it | any |
 
 ## 7. Questions for the owner
 
