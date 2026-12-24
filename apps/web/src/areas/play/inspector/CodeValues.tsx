@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useHandConflicts } from "@/areas/shared/HandConflicts";
 import { rpc } from "@/data/core";
+import { useCodeReadsConfigs } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import type { HandEdit } from "@/generated/HandEdit";
 import { Badge, Button, Menu, type MenuItem } from "@/kit";
@@ -100,6 +101,7 @@ export function CodeValues({
   const site = useSite(node, session.props);
   const conflicts = useHandConflicts((e) => e.kind === "code");
   const [making, setMaking] = useState<MakeTarget | null>(null);
+  const configs = useCodeReadsConfigs();
   const fields = session.props?.id === node.id ? session.props.fields : [];
   const { recent, overruled, wrote } = useOverruled(fields);
   const { line, place } = site;
@@ -148,7 +150,7 @@ export function CodeValues({
       ...(v.kind === "computed"
         ? [{ label: `Make it ${plainly(f.value)}`, onSelect: make("plain") }]
         : []),
-      { label: "Make it a config", onSelect: make("config") },
+      ...(configs ? [{ label: "Make it a config", onSelect: make("config") }] : []),
     ];
   };
   /** The game shows something else than what the user, or the code, set. */

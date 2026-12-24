@@ -1,0 +1,22 @@
+{
+  "id": "pixi",
+  "label": "PixiJS",
+  "dimensions": ["2d"],
+  "packages": ["pixi.js"],
+  "unit": "px",
+  "can": [
+    "pause",
+    "step",
+    "speed",
+    "scenario",
+    "action",
+    "config",
+    "watch",
+    "capture",
+    "record",
+    "tree",
+    "pick",
+    "props",
+    "edit"
+  ]
+}

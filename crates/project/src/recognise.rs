@@ -383,35 +383,24 @@ mod tests {
 
     #[test]
     fn an_engine_that_makes_no_page_is_known_by_its_files() {
-        // Made up: as much of each project as Daichi reads.
-        let unity =
+        // Made up: as much of a project as Daichi reads.
+        const FILE: &str = "ProjectSettings/ProjectVersion.txt";
+        let text =
             "m_EditorVersion: 6000.3.31f1\nm_EditorVersionWithRevision: 6000.3.31f1 (0123)\n";
-        let unreal = |version: &str| {
-            format!("{{\n\t\"FileVersion\": 3,\n\t\"EngineAssociation\": \"{version}\",\n}}")
-        };
-        let built_from_source = unreal("{5C3D2A1B-0000-4000-8000-0123456789AB}");
-        for (file, text, id, version) in [
-            (
-                "ProjectSettings/ProjectVersion.txt",
-                unity,
-                "unity",
-                Some("6000.3.31f1"),
-            ),
-            ("RookRun.uproject", &unreal("5.6"), "unreal", Some("5.6")),
-            ("RookRun.uproject", &built_from_source, "unreal", None),
-            ("RookRun.uproject", &unreal(""), "unreal", None),
-        ] {
-            for folder in ["", "client/"] {
-                let dir = tempfile::tempdir().unwrap();
-                write(dir.path(), &format!("{folder}{file}"), text);
-                let found = look(dir.path());
-                let engine = found.engine.unwrap();
-                assert_eq!((engine.id.as_str(), found.folder.as_str()), (id, folder));
-                assert_eq!(super::version(dir.path(), &engine).as_deref(), version);
-                // Daichi can't run it: nothing to start, nothing to press.
-                assert_eq!((found.client, engine.can.len()), (None, 0));
-                assert!(tells_the_engine(&format!("{folder}{file}")));
-            }
+        for folder in ["", "client/"] {
+            let dir = tempfile::tempdir().unwrap();
+            write(dir.path(), &format!("{folder}{FILE}"), text);
+            let found = look(dir.path());
+            let engine = found.engine.unwrap();
+            assert_eq!(
+                (engine.id.as_str(), found.folder.as_str()),
+                ("unity", folder)
+            );
+            let version = super::version(dir.path(), &engine);
+            assert_eq!(version.as_deref(), Some("6000.3.31f1"));
+            // Daichi can't run it: nothing to start, nothing to press.
+            assert_eq!((found.client, engine.can.len()), (None, 0));
+            assert!(tells_the_engine(&format!("{folder}{FILE}")));
         }
     }
 

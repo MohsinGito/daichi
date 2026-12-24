@@ -703,13 +703,13 @@ report.** All seven plans end with a list "Changes in Daichi": it is out of date
 
 | Phase | Engine | Size | On this PC, without a licence, purchase or sign-in | Not here |
 |---|---|---|---|---|
-| **10** | **PixiJS** | M | everything (MIT) | |
-| **11** | **Babylon.js** | S–M | everything (Apache-2.0). The trial's Gem Roller is its demo | Babylon Editor projects: need a plan of their own |
-| **12** | **PlayCanvas** | M | everything for games made in code (MIT) | projects from its online editor (account) |
-| **13** | **Godot 4** | L | nearly everything with GDScript, after the free download. The trial's Dodge the Creeps is its demo (code MIT, pictures CC0, music CC-BY 3.0: needs a credit) | C# (can't run in a page), Windows, macOS, iOS builds |
-| **14** | **Cocos 4** | L | most of it. The tool is MIT, from GitHub, 2.2 GB; a beta whose inner files our server would use, so its version is pinned | Creator 3.8 (Windows/Mac and an account) |
-| **15** | **Unity 6** | S, done; L later | recognising it, its version, a guide, "Daichi can't run Unity games yet"; a finished web build of a Unity game plays ([below](#phases-15-and-16-unity-6-and-unreal-5)) | everything else: an account and accepted terms, and seven questions Unity must answer first ([unity.md](unity.md), section 3) |
-| **16** | **Unreal 5** | S, done; L later | the same, without a web build: Unreal 5 makes none. The runner and its stand-in game weren't made: nobody could say whether they fit the real engine | the engine, its C++ side, every hook inside a game: somebody must accept Epic's licence. No C++ goes in before someone can compile it |
+| 10 | PixiJS, done | M | everything (MIT) | |
+| 11 | Babylon.js, done | S–M | everything (Apache-2.0). The trial's Gem Roller is its demo | Babylon Editor projects: need a plan of their own |
+| 12 | PlayCanvas, done | M | everything for games made in code (MIT) | projects from its online editor (account) |
+| 13 | Godot 4, done | L | nearly everything with GDScript, after the free download. The trial's Dodge the Creeps is its demo (code MIT, pictures CC0, music CC-BY 3.0: needs a credit) | C# (can't run in a page), Windows, macOS, iOS builds |
+| 14 | Cocos 4 | later | half built, on the branch `engines-cocos`; `cocos-where-it-stands.md` there says how to go on. The owner's decision, 25 December 2026 | |
+| 15 | Unity 6 | S, done; L later | recognising it, its version, a guide, "Daichi can't run Unity games yet"; a finished web build of a Unity game plays ([below](#phase-15-unity-6)) | everything else: an account and accepted terms, and seven questions Unity must answer first ([unity.md](unity.md), section 3) |
+| 16 | Unreal 5 | left out | the owner's decision, 25 December 2026. [unreal.md](unreal.md) keeps the plan | |
 
 What is shared and only one of them needs first:
 
@@ -719,8 +719,155 @@ What is shared and only one of them needs first:
 | 13 | where an engine is installed (one setting for each engine and PC); `daichi anim export <id>`: every move as one sheet and one small file; scenes listed from the engine's own files; undo for a file the engine wrote | Godot, then Cocos, Unity, Unreal |
 
 Decided where the plans disagree: numbers are imported directly (`import { values } from "./x.tuning.json"`), no copied loader · the link joins at page load · while a game is paused, clicks and keys don't reach it ·
-PixiJS doesn't write values back into code in its first version · Godot exports a copy each time, as in the trial; the hidden editor only comes when scenes are edited, and its debugger isn't used for pause ·
+Godot's debugger isn't used for pause ·
 their own `clock`, `hold`, `real` and `web` files aren't written.
+
+### Phase 10. PixiJS
+
+`engines/pixi/`: every game made with PixiJS 8, however it starts its `Application` or without one, most of it with 7, and Daichi's 2D characters for any web engine. [pixijs.md](pixijs.md) is the older plan; where the two differ, this one
+counts.
+
+**The way in**
+
+- PixiJS 8.2 and newer calls `globalThis.__PIXI_APP_INIT__(app)` for everybody who asks, also from inside a build. The link asks before the game starts, and passes on to a tool that asked first.
+- The others are seen when they draw: `Application.render` and the renderer's `render` of the PixiJS the page imports, or of the `PIXI` a script tag left. So a renderer without an `Application` and version 7 join too.
+- A game is there once something is on its stage, not when its `Application` is: a Scenario would start before the game exists.
+- A thing is known by what it has (`renderPipeId`, `text`, `texture`), never by its class: a build makes class names short.
+
+**Hand edits in code.** Every thing PixiJS shows comes from one base class. A class of the link goes between that and its events, and notes the line of the game that called the constructor (or `Sprite.from`); `code.json` says how such a line is
+written. `editor/` draws the handles over the picture and writes through the same way; only what a line says as plain values has handles.
+Two things came with it for every engine: `"passes"` names the calls that give back what they are handed (`const star = world.addChild(new Star())`), and a value the code doesn't set yet becomes a statement on the variable
+before the call gets options of its own (`hero.x = 5`, not `new Hero({ x: 5 })`, which a game's own class ignores). Phaser's `add.existing` passes its object on too; its `code.json` doesn't say so yet.
+
+**Characters, once for all web engines**
+
+| Before | Now |
+|---|---|
+| each engine turns the draw list into meshes itself, plays and queues itself, sends the beats itself | `runtime/src/rig/character.ts`: all of it. An engine's part gets triangles with one blend and one colour, and draws them |
+| masks: left out by every engine | the runtime cuts the triangles, so no engine needs to know about masks |
+| each engine decodes the picture and waits for it in its own way | `characters.load` waits for the picture too |
+| `daichi content add characters` only for an engine with a content loader | for every engine with a `loader/characters.ts`, a game's own too |
+
+**What works, and what doesn't**
+
+"All of it": Play, Scenarios, Actions, tuning, pause, one frame, speed, pictures and clips, the list of things, a click on one, its values, handles, and the change written into the code.
+
+| A game made with | In Daichi |
+|---|---|
+| 8 with Vite and an `Application` | all of it |
+| a renderer and a loop of its own without an `Application`; `RenderLayer` | all of it |
+| create-pixi's template, a page without a build (import map), a build of the game's own (esbuild, webpack), a script tag (`PIXI`) | it joins, and its things have their lines. The rest is the same code, not tried in the app. In a build or by a script tag its version isn't shown; in a build, what is made before `app.init()` is done has no line |
+| WebGPU | Scene view, a click, handles and the change in code; tried only on Chrome's processor drawing. Daichi's hidden copy has no WebGPU, so a game draws there with WebGL |
+| `@pixi/react` | all but the code: React makes the things, so nobody knows their line |
+| 7 (7.4.3) | it joins, its things have their lines, and the values in its code can be changed. Not tried in the app. Daichi's characters need 8. One trap: a new value for `addChild(new Graphics())` goes into the brackets, which 7 doesn't take. With a variable it is right |
+| several `Application`s | the newest one in the page that has something on its stage; the others aren't shown. Not tried in the app |
+| PixiJS in a Web Worker | the picture and the console only (tried for the older plan, not again) |
+
+| Part | How it is |
+|---|---|
+| values in code | place, angle, scale, anchor, size, alpha, tint, visible, order, words, letters: written where they stand, or added. The picture (`texture`) is shown, not changed |
+| a value the code works out, or a loop | shown with a lock; handles only for what is a plain value |
+| Daichi's characters | drawn as Phaser, Three.js and Daichi's own picture draw them; a move saved in the Animation tab is in the running game after about 5 s, by loading its page again |
+| tuning files, prices, sounds, marks | change in the running game |
+| `settled()` | waits for GSAP and for an `AnimatedSprite` that ends; not for what the game's own code moves |
+| scene, screen and effect files, `stage.ts` | none: see below |
+
+**Not in it**: a content loader and `stage.ts`: nobody making a PixiJS game expects scene files, so its things live in code, its numbers in tuning files.
+
+### Phase 11. Babylon.js
+
+`engines/babylon/`: every game made with Babylon.js 5 to 9, 3D, however it is started. It began with the pack of phase 7's trial, and Gem Roller is its demo. [babylon.md](babylon.md) is the older plan; where the two differ, this one counts.
+
+**The way in**
+
+- Babylon.js keeps a list of every engine in the page, and an engine one of its scenes. The link listens at both lists, in whichever library the game has: `@babylonjs/core`, `babylonjs`, or the `BABYLON` of a script tag. Engines made late, twice or thrown
+  away are followed, and so are several scenes drawn over each other.
+- Only files of Babylon.js that change nothing are imported (`Culling/ray.core`, not `Culling/ray`). Many others add a feature by being imported: the game would work in Daichi and miss it in its release.
+- A bundle of webpack or Rollup can't be looked into. One line in such a game puts Babylon.js on the page while developing; its guide has it.
+- Drawing a paused game again runs nothing the game hangs in its frames, moves no animation, particle or physics.
+
+**Handles** are Babylon's own (`PositionGizmo`, `RotationGizmo`, `ScaleGizmo`), in a layer of their own. They move a stand-in, never the thing: a gizmo leaves a quaternion on what it turns, and the game's `rotation.y += …` would stop working. A thing can also be
+taken hold of itself and slid over the ground; a part of a UI goes over the picture. An arrow that points at the camera isn't drawn.
+
+**Shared, for every engine**
+
+| Before | Now |
+|---|---|
+| the page of a game that lacks a package the link imports didn't load | such a package is an empty module (`vite.ts`), so one link serves a game with either package |
+| on a page with script tags the game ran before the link: nothing it made at once had a line | plain scripts wait for the link, in their order, also one that is written in the page (`serveFolder.ts`) |
+| the first time, a game's page loaded twice, and once more when Scene view opened: Vite only then met the packages the link and its editor import | Vite prepares them at the start with the game's own (`vite.ts`) |
+| Daichi stopping the game's sound looked to the game as if the phone had | the game isn't told (`sound.ts`) |
+
+**What works, and what doesn't**
+
+"All of it": Play, Scenarios, Actions, tuning files, pause, one frame, speed, pictures and clips, the list of things, a click on one, its values, handles, and the change written into the code. The demo, a plain game and one
+with script tags answer the engines' test. The others were tried by hand with a Scenario each, without an Action or a tuning file.
+
+| A game made with | In Daichi |
+|---|---|
+| `@babylonjs/core` 9 with deep imports and Vite (the demo; the official starter) | all of it |
+| the `babylonjs` package with Vite | all of it |
+| script tags, from the game's folder or a CDN, the code in files or in the page | all of it; its version isn't shown |
+| webpack | all but the code, once the game has the line that puts `BABYLON` on the page; without it only the picture and the console |
+| `react-babylonjs` 4 with React 19 | all but the code: React makes the things, so nobody knows their line |
+| 5.57, 6.49, 7.0, 8.0 | all of it |
+| an engine made late, twice or thrown away; a loop of its own; a scene made in a promise | all of it. In Scene view time stands still, so what a timer makes later isn't there |
+| WebGPU | joins, lists, pauses, drags, writes. Tried on the graphics card over OpenGL ES only, not over Vulkan |
+
+| Part | How it is |
+|---|---|
+| meshes, lights, cameras, sprites, particles, UI over the picture and on a mesh | in the list, outlined, clicked and read; a line for what the game's code makes |
+| place, turn, size, colours, numbers, words | written where they stand, or added after the thing |
+| a value the code works out, a colour handed in from elsewhere, a glow or shine the code doesn't set, a thing that is in no variable | shown with a lock |
+| `.glb` with bones and moves | plays, pauses, its parts are listed; what the loader makes often has no line |
+| physics (Havok) | plays, pauses and goes on one frame at a time; runs in the demo |
+| looking around in Scene view | no: it shows what the game's own camera sees |
+| node materials | drawn as ever; their numbers aren't in the Inspector |
+| WebXR, projects of the Babylon.js Editor, Babylon Native, a real phone | not tried |
+
+**Not in it**: a content loader and `stage.ts`: people lay out a place in code, or in the Babylon.js Editor, whose projects need a plan of their own.
+
+### Phase 12. PlayCanvas
+
+`engines/playcanvas/`: every game made with PlayCanvas in code, in all the ways that is done. [playcanvas.md](playcanvas.md) is the older plan; where the two differ, this one counts.
+
+**The way in**
+
+- Since 2.23 the engine tells every app's start to whoever asks (`Symbol.for("playcanvas.inspector")`), in builds too. The link asks before the game starts, and passes on to a tool that asked first. For older releases it listens at `AppBase.init`, of the package
+  or of a script tag's `pc`.
+- The game's app is the newest that has **drawn something**: React makes one and throws it away while it is empty, and a game may start another for a new round.
+- `run` of a Scenario or an Action gets `{ app, root, game }`; `game` is what the main file puts on the window.
+
+**Hand edits in code.** `new Entity` tells nobody, so an entity's line is the first call on it, and `code.json` leads from there to where it was made. That is why the guide has the game place a thing first and hand it to a helper after. The Inspector groups by component, in the engine's own words and units. `code.json` got what this needed, for every
+engine: a vector or colour as an argument, options in an object, a component or material reached from the thing, fields of a class (in the main line since `350c1bd`).
+
+**Handles** are PlayCanvas's own (`TranslateGizmo`, `RotateGizmo`, `ScaleGizmo`), in a layer of their own, listening on Daichi's surface instead of the canvas. An axis the code works out has no handle. Parts of the user interface move with Daichi's
+pointer, since the engine has no handles for them.
+
+**No loader**: PlayCanvas people lay out a place in code, or in the online editor. So there are no scene, screen, actor or effect files, and its numbers are tuning files the game imports.
+
+**What works, and what doesn't**
+
+| | npm and Vite | script tag, `createScript` | `<pc-app>` | React |
+|---|---|---|---|---|
+| Joins; pause, step, speed; console; live numbers | yes | yes | yes | yes |
+| Scenarios, Actions, takes, pictures, clips, films | yes | yes | yes | yes |
+| List, outlines, clicking a thing, reading its values | yes | yes | yes | yes |
+| Typing a value or dragging a handle, written into the code | yes | yes | only what code makes | no |
+| Tuning files, live | yes | not tried | not tried (the same Vite way) | not tried (the same Vite way) |
+| A picture file that changes, shown at once | yes | not tried | not tried | not tried |
+| Another app in the same page; the page or Daichi starting again | yes | yes | yes | yes |
+
+| | |
+|---|---|
+| WebGPU | joins, lists, picks, drags, writes. Only a software graphics card could be tried here |
+| Physics (Ammo), particles, 3D sound, world and screen interfaces, `.glb` with moves (`anim`) | seen working in the demo or in a test game |
+| Clicking a thing with a `ShaderMaterial` | only when its shader answers the engine's picker too; the guide says how. A click finds the piece that is hit, so a thing of several pieces is best one entity |
+| Release 1.77 from a script tag | joins, lists, picks, reads. No handles: they need 2.11 |
+| A build published by the online editor | tried with a small one made the same way: plays, Scenarios work, things can be read; there is no code to write into |
+| Projects of the online editor itself | no: they need its account |
+| A fresh agent with only the skills and the `daichi` command | built "Firefly Jar" in 20 minutes: it plays, and in the app its things are picked, typed and dragged into the code |
+| Splats, XR, `sprite` clips, physics with something else than Ammo, a real phone | not tried |
 
 ### Phase 13. Godot 4
 
@@ -784,15 +931,15 @@ there is never disturbed. The place, turn, size and values of a node that stands
 | Godot versions | everything on 4.8; the page, the scripts, and moving and turning by hand also on 4.3, 4.4.1, 4.5.1, 4.6 and 4.7. A game of Godot 3 is recognised, and Daichi says that Godot 4 has to turn it into one of its own first |
 | macOS and Windows | the usual places are written down, **not tried** |
 
-### Phases 15 and 16. Unity 6 and Unreal 5
+### Phase 15. Unity 6
 
-`engines/unity/` and `engines/unreal/`: facts and a guide, no code. Neither engine was run, nor its licence accepted. What nobody has seen working with the real engine isn't in, apart from commands and code samples in the guides, which
-say so. [unity.md](unity.md) and [unreal.md](unreal.md) stay the plans for everything else.
+`engines/unity/`: facts and a guide, no code. Unity was not run, nor its licence accepted. What nobody has seen working with the real engine isn't in, apart from commands and code samples in the guides, which
+say so. [unity.md](unity.md) stays the plan for everything else. Unreal (phase 16) was made the same way and taken out again: the owner's decision of 25 December 2026.
 
 **What a person sees.** Daichi says which engine and version it is. Play, Build, Testing and Retention need the running game: in their place stands one card, "Daichi can't run Unity games yet", with what there is instead and a button to the
-agent. Settings says the same; nothing offers to teach an engine that no agent can teach here. The picker marks both "doesn't run here yet". Everything else is as in any game.
+agent. Settings says the same; nothing offers to teach an engine that no agent can teach here. The picker marks it "doesn't run here yet". Everything else is as in any game.
 
-**What an agent gets.** Both guides say first that the game doesn't run here, and which of the shared texts don't count because of it (no Scenarios, no tuning files). Then how such a project is arranged, what it writes itself and what
+**What an agent gets.** The guide says first that the game doesn't run here, and which of the shared texts don't count because of it (no Scenarios, no tuning files). Then how such a project is arranged, what it writes itself and what
 only the engine may write, how it reaches the engine if the user has it, and how to say honestly that nothing was compiled.
 
 **Built with it, naming no engine**
@@ -808,25 +955,25 @@ only the engine may write, how it reaches the engine if the user has it, and how
 
 **What works, and what doesn't**
 
-| | Unity | Unreal |
-|---|---|---|
-| Recognised, also in a subfolder, with its version | works, with made-up projects | works, with made-up projects. An engine built from source has no version, only a long number: none is shown |
-| Its own folders (`Library`, `Saved`…) left out | works | works |
-| A finished web build in Play | works, with a real one (Unity 2020.3, from an Apache-2.0 project), plain and packed; also from a Unity project's own `Builds/Web`. A build of Unity 6: **not tried** | there is none |
-| Pictures and sounds into the project | into `Assets/`; Unity taking them in: **not tried** | beside `Content/`; importing them: **not tried** |
-| A Daichi character | as pictures, with a small C# player in the guide. That was compiled and run on a real sheet with stand-ins for Unity's classes: the pictures, feet and beats are right. In Unity: **not tried** | only the pictures. No way into the engine was tried, and the guide says so |
-| The commands in the guide | from the official pages of December 2026, **not tried** | the same |
-| Play, Scenarios, Actions, Configs, Scenes, Testing, Build | not here | not here |
+| | Unity |
+|---|---|
+| Recognised, also in a subfolder, with its version | works, with made-up projects |
+| Its own folders (`Library`, `Saved`…) left out | works |
+| A finished web build in Play | works, with a real one (Unity 2020.3, from an Apache-2.0 project), plain and packed; also from a Unity project's own `Builds/Web`. A build of Unity 6: **not tried** |
+| Pictures and sounds into the project | into `Assets/`; Unity taking them in: **not tried** |
+| A Daichi character | as pictures, with a small C# player in the guide. That was compiled and run on a real sheet with stand-ins for Unity's classes: the pictures, feet and beats are right. In Unity: **not tried** |
+| The commands in the guide | from the official pages of December 2026, **not tried** |
+| Play, Scenarios, Actions, Configs, Scenes, Testing, Build | not here |
 
 **What has to be there before more is made**
 
-| | Unity | Unreal |
-|---|---|---|
-| Who | a person with a Unity account who accepts Unity's terms themselves, and **Unity's written answer** to the seven questions: since November 2026 the terms forbid agents and add-ons any way in but the ones Unity names | a person with an Epic account who reads and accepts Epic's licence themselves |
-| Where | one PC with Unity 6000.3 or newer and its web module, Unity's command line tool `unity`, and the package `com.unity.pipeline` in a test project | one PC with Unreal 5.6 or newer, a C++ compiler and a good graphics card. A finished engine from Epic is enough, no source |
-| Try first | the guide's commands, one after the other, on a real project: does each exist and answer as written? | the guide's commands: compile, run the example test, import one picture with Python |
-| Second | `SheetPlayer.cs` with a character from Daichi: feet on the ground, and the picture taken in again after a move changed | a game started with `-game`, hidden, with its picture in a page: the runner of [unreal.md](unreal.md), section 5.2 |
-| Third | a web build with Unity's own settings in Play; how long one takes decides whether that is a way to play while working | a Daichi character as a Paper 2D Flipbook |
+| | Unity |
+|---|---|
+| Who | a person with a Unity account who accepts Unity's terms themselves, and **Unity's written answer** to the seven questions: since November 2026 the terms forbid agents and add-ons any way in but the ones Unity names |
+| Where | one PC with Unity 6000.3 or newer and its web module, Unity's command line tool `unity`, and the package `com.unity.pipeline` in a test project |
+| Try first | the guide's commands, one after the other, on a real project: does each exist and answer as written? |
+| Second | `SheetPlayer.cs` with a character from Daichi: feet on the ground, and the picture taken in again after a move changed |
+| Third | a web build with Unity's own settings in Play; how long one takes decides whether that is a way to play while working |
 
 ## 5. What each file becomes
 
@@ -894,6 +1041,6 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 | 1 | Games on the oldest way (`@daichi/runtime` in their `package.json`) show nothing in Play until they are changed by hand. Is there one that matters? | [moving-a-game.md](moving-a-game.md) says how to change it, step by step |
 | 2 | May Daichi fetch Godot (67 MB, free) by itself after one click? | **Decided by the owner, 24 December: no.** Daichi downloads and installs nothing. Without Godot it says so in plain words, with one button that opens Godot's own download page |
 | 3 | Unity: write to them with the seven questions, or leave it at "Daichi knows this is Unity, and can't run it yet"? | write to them; the small part is made (phase 15), and more waits for their answer |
-| 4 | Unreal: is there somebody who will read and accept Epic's licence on one PC? | not needed now; the small part is made (phase 16), and nothing more without such a PC |
+| 4 | Unreal: is there somebody who will read and accept Epic's licence on one PC? | **Decided by the owner, 25 December: Unreal is left out.** |
 | 5 | Cocos needs a 2.2 GB tool: should Daichi install it, or say how? | say how |
 | 6 | Do people come to Daichi with games from PlayCanvas's online editor? | assume no |

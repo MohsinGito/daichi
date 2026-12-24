@@ -17,7 +17,9 @@ still open and change by hand:
 - **Prices, products and sounds**: data files with a tab of their own (`daichi-economy`, `daichi-monetization`,
   `daichi-audio`).
 
-So a size, a colour or a place the user will want to try goes in a tuning file, and the code that builds the thing reads it.
+So a number that shapes the game (a speed, how many, how far apart) goes in a tuning file, and the code reads it. The place,
+the colour and the words of one thing can stay plain values in the line that makes it, where this engine's guide
+(`daichi-engine`) says the user can change them there by hand.
 <!-- end -->
 <!-- loader -->
 The user opens a scene, a screen, an actor or an effect in Daichi on its own, in an instant, and moves, resizes,

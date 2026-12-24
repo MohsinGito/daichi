@@ -395,6 +395,45 @@ fn a_chain_behind_the_call_that_makes_it() {
 }
 
 #[test]
+fn a_call_that_gives_back_what_it_is_handed() {
+    let p = Engine::new(json!({
+        "make": ["new Box(size)"], "set": [".x = x"], "passes": ["addChild"]
+    }));
+    let x = |code: &str| p.line(code, "new Box", &[("x", json!(5))]);
+    assert_eq!(
+        x("const box = world.addChild(new Box(2));\nbox.x = 1;\n"),
+        "box.x = 5;"
+    );
+    assert_eq!(
+        x("this.box = this.addChild(new Box(2));\n"),
+        "this.box = this.addChild(new Box(2)); this.box.x = 5;"
+    );
+    // The variable is the first of two, and what another call gives back isn't known.
+    let other = "! x isn't set in this call";
+    assert_eq!(x("const a = world.addChild(lamp, new Box(2));\n"), other);
+    assert_eq!(x("const a = world.wrap(new Box(2));\n"), other);
+}
+
+#[test]
+fn options_a_call_does_not_have_yet_come_last() {
+    let p = Engine::new(json!({ "make": ["new *({ x })"], "set": [".x = x"] }));
+    let x = |code: &str, at: &str| p.line(code, at, &[("x", json!(5))]);
+    assert_eq!(
+        x("const hero = new Hero({ size: 2 });\n", "new Hero"),
+        "const hero = new Hero({ size: 2, x: 5 });"
+    );
+    // The game's own class may take none.
+    assert_eq!(
+        x("const hero = new Hero();\n", "new Hero"),
+        "const hero = new Hero(); hero.x = 5;"
+    );
+    assert_eq!(
+        x("world.addChild(new Box());\n", "new Box"),
+        "world.addChild(new Box({ x: 5 }));"
+    );
+}
+
+#[test]
 fn one_value_for_two_and_a_key_in_two_shapes() {
     let p = pixi();
     let one = "const hero = new Sprite({ texture, scale: 2 });\n";
@@ -491,7 +530,8 @@ fn values_on_components() {
     // Or what it has in the game, as a model with a size of its own.
     let mut shown = playcanvas();
     shown.1 =
-        serde_json::from_value(json!({ "scaleX": 0.01, "scaleY": 0.01, "scaleZ": 0.01 })).unwrap();
+        serde_json::from_value(json!({ "scaleX": 0.01, "scaleY": 0.01, "scaleZ": 0.010_000_2 }))
+            .unwrap();
     assert_eq!(
         shown.line(code, "addChild", &[("scaleX", json!(0.02))]),
         "const light = new pc.Entity(\"light\"); light.setLocalScale(0.02, 0.01, 0.01);"

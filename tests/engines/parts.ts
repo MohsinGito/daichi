@@ -60,11 +60,13 @@ export async function parts(game: Game, app: App, server: Server, to: string): P
       return { "to start with": economy.start(), products: catalog.allProducts().length };
     })()`,
   );
-  out["how strong every moment is"] = await dragged(
-    game,
-    { file: profile ?? "", path: "/shake", value: 0.5 },
-    `import("${LOADER}/index.ts").then((m) => m.content.store.content.feelProfile)`,
-  );
+  // Only a content loader plays effects from files; an engine may have parts without one.
+  if (existsSync(game.file(join(game.test.web ?? "", LOADER, "index.ts"))))
+    out["how strong every moment is"] = await dragged(
+      game,
+      { file: profile ?? "", path: "/shake", value: 0.5 },
+      `import("${LOADER}/index.ts").then((m) => m.content.store.content.feelProfile)`,
+    );
   out["marks reach Daichi"] = await marks(game);
   out["a sound event"] = await game.read(`(async () => {
     const { sound } = await import("${LOADER}/sound.ts");

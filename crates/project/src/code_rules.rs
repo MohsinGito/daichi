@@ -15,6 +15,8 @@ pub struct CodeRules {
     pub set: Vec<Line>,
     /// Which calls give the object back, so the code goes on with it behind them.
     pub chains: Chains,
+    /// Which calls give back the object they are handed first: `const box = world.addChild(new Box())`.
+    pub passes: Vec<String>,
     /// Where a picture, a sound or a scene gets its name.
     pub loads: Vec<Line>,
     /// Calls that use one by its name, besides those in `make` and `set`.

@@ -1,0 +1,12 @@
+{
+  "name": "classic-pond",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "mkdir -p dist && cp -rL --parents index.html src node_modules/babylonjs/babylon.js node_modules/babylonjs-gui/babylon.gui.min.js dist"
+  },
+  "dependencies": {
+    "babylonjs": "^9.40.0",
+    "babylonjs-gui": "^9.40.0"
+  }
+}

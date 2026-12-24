@@ -17,9 +17,10 @@ afterEach(() => {
   stop = [];
 });
 
+/** Free on every address: on another one of this machine's, "localhost" may be somebody else. */
 const freePort = () =>
   new Promise<number>((done) => {
-    const server = createServer().listen(0, "localhost", () => {
+    const server = createServer().listen(0, () => {
       const { port } = server.address() as { port: number };
       server.close(() => done(port));
     });
@@ -64,12 +65,68 @@ describe("serve-folder.js", () => {
     expect(at).toEqual(at.toSorted((a, b) => a - b));
   });
 
+  it("lets the page's plain scripts wait for the link, in their order", async () => {
+    const page = `<!doctype html>
+<html><head><script src="lib.js"></script><script type="importmap">{}</script></head>
+<body><script>
+  start();
+</script><script type="module" src="main.js"></script></body></html>`;
+    const { text } = await game({ "web/index.html": page }, folder("web"));
+    expect(await text("/")).toBe(page);
+    const html = await text("/?daichi=game");
+    expect(html).toContain('<script defer src="lib.js"></script><script type="importmap">');
+    expect(html).toContain('<script type="module" src="main.js">');
+    const [, inline = ""] = /<script defer src="(\/index\.html\?script=\d+)">/.exec(html) ?? [];
+    expect((await text(inline)).split("\n")[3]).toBe("  start();");
+  });
+
   it("gives the page a module without its types, each at one address", async () => {
     const { text } = await game({ "web/index.html": PAGE, "web/level.js": "" }, folder("web"));
     expect(await text("/.daichi/engine/link/index.ts")).not.toContain("number");
     const side = await text("/.daichi/game/link.ts");
     expect(side).toContain('from "/.daichi/engine/link/index.ts"');
     expect(side).toContain('import "/level.js"');
+  });
+
+  it("gives the page a module that has more than types", async () => {
+    const file = ".daichi/engine/link/thing.ts";
+    const thing = "export class Thing {\n  constructor(private readonly id: string) {}\n}\n";
+    const { text } = await game({ "web/index.html": PAGE, [file]: thing }, folder("web"));
+    const module = await text(`/${file}`);
+    expect(module).toContain("this.id = id");
+    expect(module).toContain("sourceMappingURL=data:");
+  });
+
+  it("gives a page the link of an engine Daichi comes with", async () => {
+    const link = `${KIT}/engine/link/index.ts`;
+    const { text } = await game(
+      { "index.html": PAGE, [link]: 'import { x } from "./x";\nconst a: number = x;\n' },
+      folder("."),
+    );
+    const served = await text(`/${link}`);
+    expect(served).toContain(`from "/${KIT}/engine/link/x"`);
+    expect(served).not.toContain("number");
+  });
+
+  it("gives a module of .daichi an empty package where the page has none", async () => {
+    const link = [
+      'import { join } from "@daichi/kit";',
+      'import * as one from "engine";',
+      'import * as part from "engine/part";',
+      "// taken from 'the game'",
+    ].join("\n");
+    const map = (imports: object) =>
+      PAGE.replace("<title>", `<script type="importmap">${JSON.stringify({ imports })}</script>$&`);
+    const { text, write } = await game(
+      { "index.html": PAGE, ".daichi/engine/link/index.ts": link },
+      folder("."),
+    );
+    const served = () => text("/.daichi/engine/link/index.ts");
+    expect(await served()).toBe(link.replace(/"engine[^"]*"/g, '"data:text/javascript,"'));
+    write("index.html", map({ engine: "/engine.js" }));
+    expect(await served()).toBe(link.replace('"engine/part"', '"data:text/javascript,"'));
+    write("index.html", map({ engine: "/engine.js", "engine/": "/engine/" }));
+    expect(await served()).toBe(link);
   });
 
   it("gives a page nothing else of .daichi, and no hidden file", async () => {

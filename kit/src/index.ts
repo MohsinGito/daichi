@@ -11,6 +11,7 @@ import { type DrawStage, drawIn } from "./stage";
 
 export type * from "./hooks";
 export { madeBy, madeHere } from "./sites";
+export { noteSoundFiles } from "./soundFiles";
 export { watch } from "./watches";
 
 /** Joins this page to Daichi. Call it at once: the game needn't be there yet. */

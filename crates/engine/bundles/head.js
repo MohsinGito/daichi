@@ -314,6 +314,10 @@ var __daichiHead = (function(exports) {
 					resumed: []
 				};
 				speakers.set(context, s);
+				const stoppedByUs = (e) => {
+					if (held && s?.goesOn) e.stopImmediatePropagation();
+				};
+				context.addEventListener("statechange", stoppedByUs, true);
 				if (held) stop(context, s);
 				mix?.add(volume);
 			}
@@ -335,6 +339,14 @@ var __daichiHead = (function(exports) {
 			disconnect(to, ...rest) {
 				if (to === void 0) return disconnect.call(this);
 				return disconnect.call(this, through(this, to), ...rest);
+			}
+		});
+		const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state")?.get;
+		Object.defineProperty(AudioContext.prototype, "state", {
+			configurable: true,
+			enumerable: true,
+			get() {
+				return held && speakers.get(this)?.goesOn ? "running" : state?.call(this);
 			}
 		});
 		AudioContext.prototype.suspend = function() {

@@ -13,7 +13,7 @@ itself (below).
 | `link/` | says where things are in the running game: what is on screen and where, what a click means, how to draw it again. `index.ts` is loaded first in the game's page |
 | `editor/` | Scene view: handles, dragging, and what a drag writes |
 | `stage.ts` | draws one scene, screen or actor in Daichi's own page, without the game |
-| `loader/` | becomes the game's own code with `daichi content add`: `index.ts` opens the content files, `characters.ts` plays Daichi's 2D characters |
+| `loader/` | becomes the game's own code with `daichi content add`: `index.ts` opens the content files, `characters.ts` draws Daichi's 2D characters (what they do is shared, in `runtime/src/rig/`). An engine may have only the second |
 | `demo/` | a small finished game, to try things on |
 | `test/` | the games `npm run test:engines` plays, and what they answered |
 | `guide.md`, `guide/` | what agents read in every such game: how to build with this engine ([below](#the-guides)) |
@@ -21,7 +21,7 @@ itself (below).
 
 A part an engine doesn't have is simply not there: Three.js has no `stage.ts` yet. Which other files a folder has is up to the engine.
 
-**An engine whose games Daichi can't run yet** has only its facts, with an empty `can`, and its guide: `unity/` and `unreal/`. The app then says so in Play and in every tab that needs the running game, and
+**An engine whose games Daichi can't run yet** has only its facts, with an empty `can`, and its guide: `unity/`. The app then says so in Play and in every tab that needs the running game, and
 offers nobody to teach it; pictures, characters, design and the agent work as for any game. The guide says what an agent does without Play. What was never tried with the engine itself isn't written as if it was.
 
 ## The same folder in a game
@@ -172,7 +172,7 @@ gets without looking for them:
 words that stand there, which are true for any engine. Read them before writing a part: they say what it must answer, and which heading or list it stands in. A text without those lines gets the part
 at its end. A part holds only what an agent can't know from the shared text around it, and is Markdown as it is read there: `brief.md` is a few lines of a list.
 
-What is between `<!-- loader -->` and `<!-- end -->` is only for engines with a `loader/`, and between `<!-- no loader -->` and `<!-- end -->` only for those without. So an agent never
+What is between `<!-- loader -->` and `<!-- end -->` is only for engines with a `loader/`, and between `<!-- no loader -->` and `<!-- end -->` only for those without. `<!-- parts -->` and `<!-- no parts -->` say the same of what `daichi content add <part>` copies in, which an engine with only a `loader/characters.ts` has too. So an agent never
 reads about content files that this engine can't open. The top of a `loader/index.ts` shows how it is used in a few lines: the shared text sends agents there.
 
 **All of them are optional**, and `.daichi/engine/` in a game has the same ones. `guide.md` alone is enough to begin with. To see what an agent reads, run `daichi install` in a game and open

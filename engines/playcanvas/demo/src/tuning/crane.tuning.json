@@ -1,0 +1,85 @@
+{
+  "name": "Crane",
+  "says": "How the cargo swings on the rope, and how it falls when you let go.",
+  "see": "fresh-ship",
+  "values": {
+    "swing": { "wide": 38, "seconds": 3.2, "quicker": 0.06 },
+    "rope": 3.4,
+    "carry": 0.35,
+    "heavy": 16,
+    "next": 0.35
+  },
+  "knobs": {
+    "swing.wide": {
+      "name": "How far it swings",
+      "says": "The angle of the rope at the end of a swing.",
+      "min": 10,
+      "max": 60,
+      "unit": "°",
+      "low": "easy",
+      "high": "wild",
+      "key": true
+    },
+    "swing.seconds": {
+      "name": "Time of a swing",
+      "says": "One swing, there and back.",
+      "min": 1.5,
+      "max": 6,
+      "step": 0.1,
+      "unit": "s",
+      "low": "frantic",
+      "high": "sleepy",
+      "key": true
+    },
+    "swing.quicker": {
+      "name": "Quicker with each crate",
+      "says": "How much faster every loaded crate makes the next swing.",
+      "min": 0,
+      "max": 0.2,
+      "step": 0.01,
+      "low": "stays the same",
+      "high": "gets hectic"
+    },
+    "rope": {
+      "name": "Rope",
+      "says": "How long the rope is.",
+      "min": 2,
+      "max": 5,
+      "step": 0.1,
+      "unit": "m"
+    },
+    "carry": {
+      "name": "Keeps swinging",
+      "says": "How much of its swing the cargo keeps when you let go.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "low": "drops straight",
+      "high": "flies off",
+      "key": true
+    },
+    "heavy": {
+      "name": "Gravity",
+      "says": "How fast things fall.",
+      "min": 5,
+      "max": 30,
+      "unit": "m/s²",
+      "low": "feathers",
+      "high": "lead",
+      "key": true
+    },
+    "next": {
+      "name": "Until the next one",
+      "says": "The wait after a landing.",
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "unit": "s",
+      "advanced": true
+    }
+  },
+  "presets": {
+    "Calm": { "swing.wide": 26, "swing.seconds": 4.4, "carry": 0.15 },
+    "Storm": { "swing.wide": 52, "swing.seconds": 2.3, "carry": 0.6 }
+  }
+}

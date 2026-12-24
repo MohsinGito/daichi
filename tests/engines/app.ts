@@ -178,6 +178,8 @@ export class App {
   async over(session: Session): Promise<string | null> {
     return this.page.eval(`(() => {
       const frame = document.querySelector('iframe[title="${FRAME[session]}"]');
+      // The app's page may only just be loading.
+      if (!document.body) return null;
       const { left, right } = (frame ?? document.body).getBoundingClientRect();
       const says = [...document.querySelectorAll("[role=status], [role=alert]")].filter((e) => {
         const at = e.getBoundingClientRect();
@@ -225,7 +227,11 @@ export class App {
 
   async drag(name: string, by: [number, number], along?: number): Promise<void> {
     const [x, y] = await this.point("scene", name, along);
+    const steps = () => JSON.stringify(this.daichi.part("edits").undo);
+    const before = steps();
     await this.page.drag([x, y], [x + by[0], y + by[1]]);
+    // On a busy PC it takes longer until the change is written; some drags change nothing.
+    await until(() => steps() !== before, 4000);
     await sleep(1200);
   }
 }

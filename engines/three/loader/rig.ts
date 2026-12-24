@@ -1,24 +1,23 @@
 /**
- * Rigged 2D characters in Three.js: the character's `<id>.rig.json` drawn as one dynamic mesh
- * (positions, UVs and colours rebuilt each update) on the XY plane, facing +z, feet at the
- * object's origin. A content file places one with a `mesh` node:
- * `{ "type": "mesh", "character": "wren", "clip": "idle" }`. Beats fire as its moves play: moments
- * and sounds are played (`content/beats.ts`), every beat is a `daichi:beat` event on the object, and
- * `signal` beats are `daichi:signal`.
+ * Rigged 2D characters in Three.js: flat meshes on the XY plane, facing +z, drawn again at every
+ * update. A content file places one with a `mesh` node:
+ * `{ "type": "mesh", "character": "wren", "clip": "idle" }`. What a character does is the same in
+ * every engine (`runtime/src/rig/character.ts`).
  */
 
-import { beat } from "@daichi/runtime/content/beats";
 import type { JsonObject } from "@daichi/runtime/content/json";
 import { num, str } from "@daichi/runtime/content/json";
-import { type BeatEvent, type LivePlayOptions, LiveRig } from "@daichi/runtime/rig/live";
+import { character } from "@daichi/runtime/rig/character";
+import { pictureOf } from "@daichi/runtime/rig/files";
 import type { Blend } from "@daichi/runtime/rig/model";
+import type { Run } from "@daichi/runtime/rig/runs";
 import type { ShippedRig } from "@daichi/runtime/rig/shipped";
 import {
   AdditiveBlending,
   type Blending,
-  Box3,
   BufferAttribute,
   BufferGeometry,
+  CustomBlending,
   DoubleSide,
   Group,
   Mesh,
@@ -26,184 +25,130 @@ import {
   MultiplyBlending,
   NormalBlending,
   type Object3D,
+  OneFactor,
+  OneMinusSrcColorFactor,
   type Scene,
-  Sphere,
   SRGBColorSpace,
   Texture,
-  Vector3,
 } from "three";
 import type { WorldCtx } from "./world";
 
-const point = new Vector3();
 const textures = new WeakMap<ShippedRig, Texture>();
 
-function atlasTexture(file: ShippedRig): Texture {
-  let tex = textures.get(file);
-  if (tex) return tex;
-  tex = new Texture();
-  tex.colorSpace = SRGBColorSpace;
-  // Our UVs run top-down, as the image does.
-  tex.flipY = false;
-  textures.set(file, tex);
-  if (typeof Image !== "undefined") {
-    const img = new Image();
-    img.onload = () => {
-      const t = tex as Texture;
-      t.image = img;
-      t.needsUpdate = true;
-    };
-    img.src = file.atlas.image;
-  }
-  return tex;
+function textureOf(file: ShippedRig): Texture {
+  const made = textures.get(file);
+  if (made) return made;
+  const texture = new Texture(pictureOf(file));
+  texture.colorSpace = SRGBColorSpace;
+  // Our UVs run top-down, as the picture does.
+  texture.flipY = false;
+  texture.needsUpdate = true;
+  textures.set(file, texture);
+  return texture;
 }
 
-const BLENDING: Record<Blend, Blending> = {
+const BLENDS: Record<Blend, Blending> = {
   normal: NormalBlending,
   additive: AdditiveBlending,
   multiply: MultiplyBlending,
-  screen: NormalBlending,
+  // Three.js has none: the material's two factors below are it.
+  screen: CustomBlending,
 };
+
+type Flat = Mesh<BufferGeometry, MeshBasicMaterial>;
 
 /**
  * A playing character. `play`, `queue` and `wear` drive it; `update(dt)` moves it on, like an
  * animation mixer (one a content file placed is moved on by the content loader's clock).
  */
-export class RigObject extends Group {
-  readonly character: string;
-  readonly live: LiveRig;
-  /** Playback speed (1 = authored). */
-  timeScale = 1;
-  /** On its own, not as `geometry` here: Three.js would measure and pick this group by that. */
-  private readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
-  private readonly box = new Box3();
-  private readonly sphere = new Sphere();
-  private capacity = 0;
-  private positions = new Float32Array(0);
-  private uvs = new Float32Array(0);
-  private colors = new Float32Array(0);
-  private indices = new Uint32Array(0);
+export class RigObject extends character(Group) {
+  /** On their own, not as `geometry` here: Three.js would measure and pick this group by that. */
+  private readonly meshes: Flat[] = [];
+  private readonly size: number;
 
   /** `size`: world units per pixel of the character's art. */
-  constructor(character: string, file: ShippedRig, size: number) {
+  constructor(id: string, file: ShippedRig, size: number) {
     super();
-    this.name = character;
-    this.character = character;
-    this.live = new LiveRig(file);
-    const material = new MeshBasicMaterial({
-      map: atlasTexture(file),
-      transparent: true,
-      vertexColors: true,
-      side: DoubleSide,
-      depthWrite: false,
-    });
-    this.mesh = new Mesh(new BufferGeometry(), material);
-    this.mesh.geometry.boundingBox = this.box;
-    this.mesh.geometry.boundingSphere = this.sphere;
-    this.mesh.scale.set(size, size, 1);
-    this.mesh.frustumCulled = false;
-    this.add(this.mesh);
-    this.live.onBeat((e) => this.beat(e));
+    this.name = id;
+    this.size = size;
+    this.become(id, file);
     this.update(0);
-  }
-
-  /** Plays a move by name (crossfades 0.1 s). False when the rig has no such move. */
-  play(name: string, options: LivePlayOptions = {}): boolean {
-    return this.live.play(name, options);
-  }
-
-  /** Plays a move after the current one ends (back to `idle` after an attack). */
-  queue(name: string, options: LivePlayOptions = {}): this {
-    this.live.queue(name, options);
-    return this;
-  }
-
-  /** Wears outfits over the base. */
-  wear(outfits: string[]): this {
-    this.live.wear(outfits);
-    return this;
-  }
-
-  /** Lets go of what it holds on the graphics card, once the game is done with it. */
-  override dispose(): void {
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
-  }
-
-  private beat(e: BeatEvent): void {
-    const send = (type: string, what: object) =>
-      this.dispatchEvent({ type, character: this.character, ...what } as never);
-    send("daichi:beat", { beat: e });
-    if (e.kind === "moment") beat({ moment: e.value, at: this });
-    else if (e.kind === "sound") beat({ sound: e.value, at: this });
-    else if (e.kind === "signal")
-      send("daichi:signal", {
-        signal: e.value,
-        move: e.move,
-        ...(e.data !== undefined ? { data: e.data } : {}),
-      });
-  }
-
-  private grow(verts: number, tris: number): void {
-    if (verts <= this.capacity && tris * 3 <= this.indices.length) return;
-    const { geometry } = this.mesh;
-    this.capacity = Math.max(verts, this.capacity * 2, 64);
-    this.positions = new Float32Array(this.capacity * 3);
-    this.uvs = new Float32Array(this.capacity * 2);
-    this.colors = new Float32Array(this.capacity * 4);
-    this.indices = new Uint32Array(Math.max(tris * 3, this.indices.length * 2, 192));
-    geometry.setAttribute("position", new BufferAttribute(this.positions, 3));
-    geometry.setAttribute("uv", new BufferAttribute(this.uvs, 2));
-    geometry.setAttribute("color", new BufferAttribute(this.colors, 4));
-    geometry.setIndex(new BufferAttribute(this.indices, 1));
   }
 
   /** Moves on by `dt` seconds and draws what it looks like then. */
   update(dt: number): void {
-    const list = this.live.update(Math.min(0.1, dt * this.timeScale));
-    let verts = 0;
-    let tris = 0;
-    let blend: Blend = "normal";
-    for (const c of list) {
-      if (c.kind !== "draw") continue;
-      verts += c.positions.length / 2;
-      tris += c.triangles.length / 3;
-      if (c.blend !== "normal") blend = c.blend;
-    }
-    this.grow(verts, tris);
-    const { positions, uvs, colors, indices } = this;
-    const { geometry, material } = this.mesh;
-    let v = 0;
-    let t = 0;
-    for (const c of list) {
-      if (c.kind !== "draw") continue;
-      const n = c.positions.length / 2;
-      const [r, g, b, a] = c.color;
-      for (let i = 0; i < n; i++) {
-        positions[(v + i) * 3] = c.positions[i * 2] ?? 0;
-        positions[(v + i) * 3 + 1] = c.positions[i * 2 + 1] ?? 0;
-        positions[(v + i) * 3 + 2] = 0;
-        uvs[(v + i) * 2] = c.uvs[i * 2] ?? 0;
-        uvs[(v + i) * 2 + 1] = c.uvs[i * 2 + 1] ?? 0;
-        colors.set([r, g, b, a], (v + i) * 4);
-      }
-      for (let j = 0; j < c.triangles.length; j++) indices[t + j] = v + (c.triangles[j] ?? 0);
-      v += n;
-      t += c.triangles.length;
-    }
-    // One mesh, one blend: the body's (pieces that add light are rare on bodies).
-    material.blending = BLENDING[blend];
-    for (const name of ["position", "uv", "color"]) {
-      const attr = geometry.getAttribute(name);
-      if (attr) attr.needsUpdate = true;
-    }
-    const index = geometry.getIndex();
-    if (index) index.needsUpdate = true;
-    geometry.setDrawRange(0, t);
-    // Three.js measures a geometry once, with the room it has to spare; this is what is drawn now.
-    this.box.makeEmpty();
-    for (let i = 0; i < v; i++) this.box.expandByPoint(point.fromArray(positions, i * 3));
-    this.box.getBoundingSphere(this.sphere);
+    this.advance(dt);
   }
+
+  /** Lets go of what it holds on the graphics card, once the game is done with it. */
+  override dispose(): void {
+    for (const { geometry, material } of this.meshes) {
+      geometry.dispose();
+      material.dispose();
+    }
+  }
+
+  protected override tell(event: string, what: object): void {
+    this.dispatchEvent({ ...what, type: event } as never);
+  }
+
+  protected override show(runs: readonly Run[]): void {
+    runs.forEach((run, i) => {
+      const { geometry, material } = this.mesh(i);
+      const [r, g, b, a] = run.color;
+      material.blending = BLENDS[run.blend];
+      material.color.setRGB(r, g, b, SRGBColorSpace);
+      material.opacity = a;
+      const place = put(geometry, "position", run.positions.length / 2, 3);
+      for (let v = 0; v < place.count; v++)
+        place.setXY(v, run.positions[v * 2] ?? 0, run.positions[v * 2 + 1] ?? 0);
+      put(geometry, "uv", run.uvs.length / 2, 2).set(run.uvs);
+      let index = geometry.index;
+      if (index?.count !== run.triangles.length) {
+        index = new BufferAttribute(new Uint32Array(run.triangles.length), 1);
+        geometry.setIndex(index);
+      }
+      index.set(run.triangles).needsUpdate = true;
+      // Three.js measures a geometry only once by itself.
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
+    });
+    this.meshes.forEach((mesh, i) => {
+      mesh.visible = i < runs.length;
+    });
+  }
+
+  private mesh(i: number): Flat {
+    let mesh = this.meshes[i];
+    if (!mesh) {
+      const material = new MeshBasicMaterial({
+        map: textureOf(this.live.file),
+        transparent: true,
+        premultipliedAlpha: true,
+        side: DoubleSide,
+        depthWrite: false,
+        blendSrc: OneFactor,
+        blendDst: OneMinusSrcColorFactor,
+      });
+      mesh = new Mesh(new BufferGeometry(), material);
+      mesh.scale.set(this.size, this.size, 1);
+      mesh.frustumCulled = false;
+      this.meshes[i] = mesh;
+      this.add(mesh);
+    }
+    return mesh;
+  }
+}
+
+/** A geometry's list for `count` points, to be filled now. */
+function put(geometry: BufferGeometry, name: string, count: number, size: number) {
+  let list = geometry.getAttribute(name) as BufferAttribute | undefined;
+  if (list?.count !== count) {
+    list = new BufferAttribute(new Float32Array(count * size), size);
+    geometry.setAttribute(name, list);
+  }
+  list.needsUpdate = true;
+  return list;
 }
 
 /** The character inside an object built from a content file, or the object itself. */

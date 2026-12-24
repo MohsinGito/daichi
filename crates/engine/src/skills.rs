@@ -86,11 +86,14 @@ const GUIDES: &[Guide] = &[
 /// - `<!-- loader -->`: only with a content loader. A game without an engine reads it too: it may get
 ///   one that has a loader.
 /// - `<!-- no loader -->`: only without one.
+/// - `<!-- parts -->`, `<!-- no parts -->`: the same for what `daichi content add <part>` copies,
+///   which an engine without a content loader may have too.
 #[must_use]
 pub fn for_engine(text: &str, name: &str, engine: &EnginePack) -> String {
     let own = engine.file(&format!("guide/{name}.md"));
     let mut own = own.as_deref().map(str::trim);
     let loader = engine.id.is_empty() || loader::is_for(engine);
+    let parts = loader || loader::has_parts(engine);
     let mut out = String::with_capacity(text.len());
     // Whether each mark that is open shows its words.
     let mut open: Vec<bool> = Vec::new();
@@ -105,6 +108,8 @@ pub fn for_engine(text: &str, name: &str, engine: &EnginePack) -> String {
             }
             "<!-- loader -->" => open.push(loader),
             "<!-- no loader -->" => open.push(!loader),
+            "<!-- parts -->" => open.push(parts),
+            "<!-- no parts -->" => open.push(!parts),
             "<!-- end -->" => {
                 open.pop();
             }
@@ -531,6 +536,14 @@ mod tests {
         // A game that has no engine yet reads what one with a loader would.
         let (_dir, project) = project();
         assert!(for_engine(TEXT, "test", project.engine()).contains("With files."));
+
+        // An engine may have parts to copy in without a content loader.
+        let parts =
+            "<!-- parts -->\nCopied.\n<!-- end -->\n<!-- no parts -->\nBy hand.\n<!-- end -->\n";
+        let (_dir, paper) = own_engine(&[("loader/characters.ts", "")]);
+        assert_eq!(for_engine(parts, "audio", &paper), "Copied.\n");
+        let (_dir, paper) = own_engine(&[]);
+        assert_eq!(for_engine(parts, "audio", &paper), "By hand.\n");
     }
 
     #[test]
@@ -572,12 +585,9 @@ mod tests {
             )
             .chain([("brief", crate::sections::MAKE_BRIEF)]);
         for (name, text) in texts {
-            let count = |mark: &str| text.lines().filter(|l| *l == mark).count();
-            assert_eq!(
-                count("<!-- engine -->") + count("<!-- loader -->") + count("<!-- no loader -->"),
-                count("<!-- end -->"),
-                "{name}"
-            );
+            let marks = text.lines().filter(|l| l.starts_with("<!-- ")).count();
+            let ends = text.lines().filter(|l| *l == "<!-- end -->").count();
+            assert_eq!(marks, 2 * ends, "{name}");
             for id in ["paper", ""] {
                 id.clone_into(&mut paper.id);
                 assert!(!for_engine(text, name, &paper).contains("<!--"), "{name}");

@@ -1,0 +1,11 @@
+{
+  "name": "classic-lane",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "mkdir -p dist && cp -rL --parents index.html src node_modules/playcanvas/build/playcanvas.min.js dist"
+  },
+  "dependencies": {
+    "playcanvas": "^2.25.0"
+  }
+}

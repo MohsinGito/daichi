@@ -22,8 +22,8 @@ where this engine has them (below). Behaviour stays in code; placement and look 
 
 Daichi draws scenes and actors from their files on its own stage, without the game running; the game's code
 doesn't run there. What a scene or actor looks like when the game opens it should be what its file says.
-
 <!-- end -->
+
 <!-- engine -->
 <!-- loader -->
 ## Scene files

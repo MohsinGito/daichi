@@ -1,25 +1,19 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * Rigged 2D characters in Phaser: a container of `Mesh2D`s drawn from the character's
- * `<id>.rig.json` every frame. A content file places one with a `sprite` node:
- * `{ "type": "sprite", "character": "wren", "clip": "idle" }`. Beats fire as its moves play:
- * moments and sounds are played (`content/beats.ts`), `signal` beats are `RIG_SIGNAL`.
+ * Rigged 2D characters in Phaser: a container of `Mesh2D`s, drawn again every frame. A content file
+ * places one with a `sprite` node: `{ "type": "sprite", "character": "wren", "clip": "idle" }`.
+ * What a character does is the same in every engine (`runtime/src/rig/character.ts`).
  */
 
-import { beat } from "../content/beats";
 import { num, str } from "../content/json";
-import { type DrawCommand, drawBounds } from "../rig/draw";
-import { type BeatEvent, type LivePlayOptions, LiveRig } from "../rig/live";
+import { character2d } from "../rig/character";
+import { pictureOf } from "../rig/files";
 import type { Blend } from "../rig/model";
+import type { Run } from "../rig/runs";
 import type { ShippedRig } from "../rig/shipped";
 import Phaser from "phaser";
 import type { VisualCtx, VisualSpec } from "./visuals";
-
-/** Scene event for `signal` beats: `{ signal, character, move, sprite, data? }` (gameplay hooks: `hit`). */
-export const RIG_SIGNAL = "daichi:signal";
-/** Scene event for every beat: `{ ...BeatEvent, character, sprite }` (fx, flash, camera). */
-export const RIG_BEAT = "daichi:beat";
 
 const BLENDS: Record<Blend, number> = {
   normal: Phaser.BlendModes.NORMAL,
@@ -28,130 +22,49 @@ const BLENDS: Record<Blend, number> = {
   screen: Phaser.BlendModes.SCREEN,
 };
 
-/** One texture per rig file (keyed by character and content), shared by every sprite. */
-function textureKey(id: string, file: ShippedRig): string {
-  const img = file.atlas.image;
+/** The texture of a rig file, by its character and content, for every sprite of it. */
+function textureOf({ textures }: Phaser.Scene, id: string, file: ShippedRig): string {
+  const { image } = file.atlas;
   let h = 0;
-  for (let i = 0; i < img.length; i += 97) h = (h * 31 + img.charCodeAt(i)) | 0;
-  return `daichi-rig:${id}:${img.length}:${(h >>> 0).toString(36)}`;
+  for (let i = 0; i < image.length; i += 97) h = (h * 31 + image.charCodeAt(i)) | 0;
+  const key = `daichi-rig:${id}:${image.length}:${(h >>> 0).toString(36)}`;
+  if (!textures.exists(key)) textures.addImage(key, pictureOf(file));
+  return key;
 }
 
-/** Rig textures asked for and still decoding, per game. */
-const askedTextures = new WeakMap<Phaser.Textures.TextureManager, Set<string>>();
+/** Phaser's typings don't have what `Mesh2D` multiplies by yet. */
+type Mesh = Phaser.GameObjects.Mesh2D & { tint: number };
 
-/**
- * A playing rig. `play`, `queue`, `wear` and `reset` drive it; it advances on the scene's
- * update. The origin is the character's feet.
- */
-export class RigSprite extends Phaser.GameObjects.Container {
-  readonly character: string;
-  readonly live: LiveRig;
-  /** Playback speed (1 = authored). */
-  timeScale = 1;
-  private meshes: Phaser.GameObjects.Mesh2D[] = [];
-  private drawn: DrawCommand[] = [];
-  private key: string;
-  private ready = false;
-  private paused = false;
+/** A playing character; its origin is its feet. It moves on with the scene's update. */
+export class RigSprite extends character2d(Phaser.GameObjects.Container) {
+  private readonly meshes: Mesh[] = [];
+  private readonly key: string;
 
-  constructor(scene: Phaser.Scene, character: string, file: ShippedRig) {
+  constructor(scene: Phaser.Scene, id: string, file: ShippedRig) {
     super(scene, 0, 0);
-    this.character = character;
-    this.live = new LiveRig(file);
-    this.key = textureKey(character, file);
+    this.become(id, file);
+    this.key = textureOf(scene, id, file);
     const h = this.live.height;
     this.setSize(h * 0.8, h);
-    this.live.onBeat((e) => this.beat(e));
-    if (scene.textures.exists(this.key)) this.ready = true;
-    else {
-      scene.textures.once(`${Phaser.Textures.Events.ADD_KEY}${this.key}`, () => {
-        this.ready = true;
-      });
-      // A second sprite of the same rig may already have asked: the image decodes later, so
-      // `exists` stays false until then and a second ask would clash.
-      const asked = askedTextures.get(scene.textures) ?? new Set<string>();
-      askedTextures.set(scene.textures, asked);
-      if (!scene.textures.exists(this.key) && !asked.has(this.key)) {
-        asked.add(this.key);
-        scene.textures.once(`${Phaser.Textures.Events.ADD_KEY}${this.key}`, () =>
-          asked.delete(this.key),
-        );
-        scene.textures.addBase64(this.key, file.atlas.image);
-      }
-    }
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
     this.once(Phaser.GameObjects.Events.DESTROY, () => {
       scene.events.off(Phaser.Scenes.Events.UPDATE, this.tick, this);
     });
   }
 
-  /** Plays a move by name (crossfades 0.1 s). False when the rig has no such move. */
-  play(name: string, options: LivePlayOptions = {}): boolean {
-    return this.live.play(name, options);
-  }
-
-  /** Plays a move after the current one ends (back to `idle` after an attack). */
-  queue(name: string, options: LivePlayOptions = {}): this {
-    this.live.queue(name, options);
-    return this;
-  }
-
-  /** Wears outfits over the base. */
-  wear(outfits: string[]): this {
-    this.live.wear(outfits);
-    return this;
-  }
-
-  /** After a teleport: dangles restart from the pose instead of swinging there. */
-  reset(): this {
-    this.live.reset();
-    return this;
-  }
-
-  /** The move playing on a track, with its time. */
-  current(track = 0): ReturnType<LiveRig["player"]["current"]> {
-    return this.live.player.current(track);
-  }
-
-  /** A scene point in rig space (pixels, y up, feet at 0, 0). */
-  toRig(x: number, y: number): { x: number; y: number } {
+  override toRig(x: number, y: number) {
     const p = this.getWorldTransformMatrix().applyInverse(x, y);
     return { x: p.x, y: -p.y };
   }
 
-  /** A rig-space point in the scene. */
-  toScene(x: number, y: number): { x: number; y: number } {
+  override toScene(x: number, y: number) {
     const p = this.getWorldTransformMatrix().transformPoint(x, -y);
     return { x: p.x, y: p.y };
   }
 
-  /** Points a handle at a scene point every frame (a gun at the pointer) until `release`. */
-  aim(handle: string, x: number, y: number, mix = 1): boolean {
-    const p = this.toRig(x, y);
-    return this.live.aim(handle, p.x, p.y, mix);
-  }
-
-  release(handle?: string): this {
-    this.live.release(handle);
-    return this;
-  }
-
-  /** Names of this rig's hit boxes holding a scene point. */
-  hitsAt(x: number, y: number): string[] {
-    const p = this.toRig(x, y);
-    return this.live.hitsAt(p.x, p.y);
-  }
-
-  /** Where a point (muzzle, hand) is in the scene now, or null. */
-  point(name: string): { x: number; y: number } | null {
-    const p = this.live.point(name);
-    return p ? this.toScene(p.x, p.y) : null;
-  }
-
   /** The box of what is drawn now, in the scene (a mesh has no size of its own). */
   override getBounds(output = new Phaser.Geom.Rectangle()): Phaser.Geom.Rectangle {
-    const h = this.live.height;
-    const b = drawBounds(this.drawn) ?? { x: -0.4 * h, y: 0, width: 0.8 * h, height: h };
+    const b = this.box();
     const corners = [
       this.toScene(b.x, b.y),
       this.toScene(b.x + b.width, b.y),
@@ -163,94 +76,54 @@ export class RigSprite extends Phaser.GameObjects.Container {
     return output.setTo(left, top, Math.max(...x) - left, Math.max(...y) - top);
   }
 
-  pause(paused = true): this {
-    this.paused = paused;
-    return this;
+  /** An actor's character is the actor to the game. */
+  protected override get stand(): Phaser.GameObjects.Container {
+    return this.parentContainer ?? this;
   }
 
-  private beat(e: BeatEvent): void {
-    const events = this.scene?.events;
-    if (!events) return;
-    const at = this.parentContainer ?? this;
-    events.emit(RIG_BEAT, { ...e, character: this.character, sprite: at });
-    if (e.kind === "moment") beat({ moment: e.value, at });
-    else if (e.kind === "sound") beat({ sound: e.value, at });
-    else if (e.kind === "signal")
-      events.emit(RIG_SIGNAL, {
-        signal: e.value,
-        character: this.character,
-        move: e.move,
-        sprite: at,
-        ...(e.data !== undefined ? { data: e.data } : {}),
-      });
+  /** Beats are the scene's events, with the `sprite` they are from. */
+  protected override tell(event: string, what: object): void {
+    this.scene?.events.emit(event, { ...what, sprite: this.stand });
+  }
+
+  protected override show(runs: readonly Run[]): void {
+    runs.forEach((run, i) => {
+      const [r, g, b, a] = run.color;
+      const mesh = this.mesh(i);
+      mesh.setVisible(true).setBlendMode(BLENDS[run.blend]).setAlpha(a);
+      mesh.tint = Phaser.Display.Color.GetColor(r * 255, g * 255, b * 255);
+      const { positions, uvs, triangles } = run;
+      const vertices = mesh.vertices as number[];
+      for (let v = 0; v < positions.length; v += 2) {
+        vertices[v * 2] = positions[v] ?? 0;
+        // Phaser is y down.
+        vertices[v * 2 + 1] = -(positions[v + 1] ?? 0);
+        vertices[v * 2 + 2] = uvs[v] ?? 0;
+        vertices[v * 2 + 3] = uvs[v + 1] ?? 0;
+      }
+      const indices = mesh.indices as number[];
+      let at = 0;
+      for (let t = 0; t < triangles.length; t += 3) {
+        for (let k = 0; k < 3; k++) indices[at++] = triangles[t + k] ?? 0;
+        indices[at++] = 0;
+      }
+    });
+    for (const spare of this.meshes.slice(runs.length)) spare.setVisible(false);
+  }
+
+  private mesh(i: number): Mesh {
+    let mesh = this.meshes[i];
+    if (!mesh) {
+      mesh = new Phaser.GameObjects.Mesh2D(this.scene, 0, 0, this.key, [], [], true) as Mesh;
+      mesh.setRenderAsTriangles(true);
+      this.meshes[i] = mesh;
+      this.add(mesh);
+    }
+    return mesh;
   }
 
   private tick(_time: number, delta: number): void {
-    if (!this.active) return;
-    const dt = this.paused ? 0 : Math.min(0.1, (delta / 1000) * this.timeScale);
-    this.drawn = this.live.update(dt);
-    if (this.ready) this.draw(this.drawn);
-  }
-
-  private mesh(i: number): Phaser.GameObjects.Mesh2D {
-    let m = this.meshes[i];
-    if (!m) {
-      m = new Phaser.GameObjects.Mesh2D(this.scene, 0, 0, this.key, [], [], true);
-      m.setRenderAsTriangles(true);
-      this.meshes[i] = m;
-      this.add(m);
-    }
-    return m;
-  }
-
-  /** Draw items as meshes: one per run of the same blend and colour, in draw order. */
-  private draw(list: DrawCommand[]): void {
-    let used = 0;
-    let current: Phaser.GameObjects.Mesh2D | null = null;
-    let runKey = "";
-    let base = 0;
-    let verts: number[] = [];
-    let index: number[] = [];
-    const flush = () => {
-      if (!current) return;
-      current.vertices = verts;
-      current.indices = index;
-      current.setVisible(index.length > 0);
-    };
-    for (const cmd of list) {
-      if (cmd.kind !== "draw") continue; // clipping masks: not in game rigs (Daichi bodies have none)
-      const [r, g, b, a] = cmd.color;
-      const key = `${cmd.blend}|${r.toFixed(3)}|${g.toFixed(3)}|${b.toFixed(3)}|${a.toFixed(3)}`;
-      if (!current || key !== runKey) {
-        flush();
-        current = this.mesh(used++);
-        runKey = key;
-        current.setBlendMode(BLENDS[cmd.blend] ?? Phaser.BlendModes.NORMAL);
-        // Mesh2D multiplies by `tint` (Phaser's typings don't list it yet).
-        (current as Phaser.GameObjects.Mesh2D & { tint: number }).tint =
-          Phaser.Display.Color.GetColor(r * 255, g * 255, b * 255);
-        current.setAlpha(a);
-        verts = Array.isArray(current.vertices) ? current.vertices : [];
-        index = Array.isArray(current.indices) ? current.indices : [];
-        verts.length = 0;
-        index.length = 0;
-        base = 0;
-      }
-      const p = cmd.positions;
-      const uv = cmd.uvs;
-      const n = p.length / 2;
-      for (let v = 0; v < n; v++) {
-        // Rig space is y up; Phaser is y down.
-        verts.push(p[v * 2] ?? 0, -(p[v * 2 + 1] ?? 0), uv[v * 2] ?? 0, uv[v * 2 + 1] ?? 0);
-      }
-      const t = cmd.triangles;
-      for (let k = 0; k + 2 < t.length; k += 3) {
-        index.push(base + (t[k] ?? 0), base + (t[k + 1] ?? 0), base + (t[k + 2] ?? 0), 0);
-      }
-      base += n;
-    }
-    flush();
-    for (let i = used; i < this.meshes.length; i++) this.meshes[i]?.setVisible(false);
+    if (this.active) this.advance(delta / 1000);
   }
 }
 

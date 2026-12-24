@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page of Elements</title>
+    <style>
+      html,
+      body,
+      pc-app {
+        display: block;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <pc-app>
+      <pc-asset id="pop" src="./pop.wav" type="audio"></pc-asset>
+      <pc-material id="grass" diffuse="#479e57"></pc-material>
+      <pc-material id="stone" diffuse="#8b8f99"></pc-material>
+      <pc-scene>
+        <pc-entity name="camera" position="0 4 10" rotation="-16 0 0">
+          <pc-camera clear-color="#a6d4ef" fov="45"></pc-camera>
+        </pc-entity>
+        <pc-entity name="sun" rotation="45 30 0">
+          <pc-light type="directional" intensity="1.4"></pc-light>
+        </pc-entity>
+        <pc-entity name="ground" scale="12 1 8">
+          <pc-render type="plane" material="grass"></pc-render>
+        </pc-entity>
+        <pc-entity name="tower" position="-3 0 0">
+          <pc-entity name="wall" position="0 1 0" scale="1 2 1">
+            <pc-render type="box" material="stone"></pc-render>
+          </pc-entity>
+          <pc-entity name="roof" position="0 2.5 0">
+            <pc-render type="cone"></pc-render>
+          </pc-entity>
+        </pc-entity>
+        <pc-entity name="hero" position="0 0.8 1">
+          <pc-render type="sphere"></pc-render>
+          <pc-sounds>
+            <pc-sound asset="pop" name="pop"></pc-sound>
+          </pc-sounds>
+        </pc-entity>
+      </pc-scene>
+    </pc-app>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

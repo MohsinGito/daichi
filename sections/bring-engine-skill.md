@@ -228,6 +228,48 @@ See each one work before the next. Stop where it stops being worth it, and say w
 How to find out how the engine does a thing: read the docs and the source of the version **this game** uses (web engines have theirs in `node_modules`). For each hook ask one question: where does the engine keep this? Then write a
 small probe and look, before the real thing. Keep private names of the engine in one place, that does nothing when they are gone.
 
+**Daichi's 2D characters** (skill `daichi-animation`), when the game wants one and the engine can draw triangles of a picture: Daichi plays the moves, your part only draws. Write `.daichi/engine/loader/characters.ts`;
+`daichi content add characters` then copies it into the game with what it imports, and the game says `import { characters } from "<loader>/characters"`.
+
+```ts
+import { character2d } from "@daichi/runtime/rig/character";
+import { pictureOf, RigFiles } from "@daichi/runtime/rig/files";
+import { rigFiles } from "@daichi/runtime/rig/gameFiles";
+import type { Run } from "@daichi/runtime/rig/runs";
+import type { ShippedRig } from "@daichi/runtime/rig/shipped";
+import { Thing } from "the-engine"; // what stands in its scenes
+
+export class Character extends character2d(Thing) {
+  constructor(id: string, file: ShippedRig) {
+    super();
+    this.become(id, file);
+  }
+  /** Each frame: these triangles, in this order, cut from `pictureOf(this.live.file)`, an <img>. */
+  protected override show(runs: readonly Run[]): void {
+    // run.positions: x, y of each point in pixels, y up, the feet at 0, 0 · run.uvs: 0, 0 is the picture's top left
+    // run.triangles: three points each · run.color: r, g, b, a to multiply with · run.blend: "normal", "additive"…
+  }
+  /** "daichi:signal" and "daichi:beat": an event of the engine, for the game's rules. */
+  protected override tell(event: string, what: object): void { this.emit(event, what); }
+  /** A point of the scene in those pixels, and back. */
+  override toRig(x: number, y: number) { return { x: x - this.x, y: this.y - y }; }
+  override toScene(x: number, y: number) { return { x: this.x + x, y: this.y - y }; }
+}
+
+class Characters extends RigFiles {
+  /** A loaded character: `await characters.load(["wren"])` came first. */
+  make(id: string): Character {
+    const made = new Character(id, this.rig(id));
+    made.play("idle");
+    made.advance(0);
+    return made;
+  }
+}
+export const characters = new Characters(rigFiles);        // a game that isn't on Vite: { "/src/wren.rig.json": () => fetch(…).then((r) => r.json()) }
+```
+
+`play`, `queue`, `wear`, `aim`, `hitsAt` and the beats come with it. Whoever owns the frame calls `made.advance(seconds)`. Compare it with Daichi's own picture: `daichi show move:<id>/idle`.
+
 ## 7. See it work
 
 You have a hidden copy of the game of your own. The user's is never touched.

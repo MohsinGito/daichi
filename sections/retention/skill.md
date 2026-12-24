@@ -8,12 +8,11 @@ description: Load when marking a new player's steps or levels in game code, addi
 Daichi measures where players are lost and which kind of player. You mark the game; `daichi sim` runs the
 simulation for 0 tokens and `daichi leaks` lists the leaks.
 
-<!-- loader -->
-`daichi content add retention` copies the small part that takes the marks into the game's content loader (the
-`daichi-content` skill). It records while the game is made and in a playtest build; the game players get records nothing.
+<!-- parts -->
+`daichi content add retention` copies the small part that takes the marks into the game (`src/content-loader/`). It records while the game is made and in a playtest build; the game players get records nothing.
 <!-- end -->
-<!-- no loader -->
-The small part that takes the marks comes with Daichi's content loader, which this game's engine doesn't have yet. So
+<!-- no parts -->
+Daichi has no part that takes the marks for this game's engine yet. So
 nothing is recorded here, and bots play without marks. The marks and split tests below are for games that have it.
 <!-- end -->
 

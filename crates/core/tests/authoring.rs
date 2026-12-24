@@ -22,19 +22,16 @@ const LEVEL: &str = r#"export class Level extends Phaser.Scene {
 }
 "#;
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_computed_value_becomes_a_config_in_one_undo_step() {
+/// A game of these files, open in a daemon of its own.
+async fn open(files: &[(&str, &str)]) -> (tempfile::TempDir, Arc<Daemon>, String) {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let root = dir.path().join("game");
-    std::fs::create_dir_all(root.join("src/scenes")).unwrap();
-    std::fs::write(
-        root.join("package.json"),
-        r#"{ "dependencies": { "phaser": "4" } }"#,
-    )
-    .unwrap();
-    let level = root.join("src/scenes/Level.ts");
-    std::fs::write(&level, LEVEL).unwrap();
+    for (file, text) in files {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
     let config =
         Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
             .unwrap();
@@ -47,6 +44,18 @@ async fn a_computed_value_becomes_a_config_in_one_undo_step() {
     .await
     .unwrap();
     let project = summary["id"].as_str().unwrap().to_owned();
+    (dir, daemon, project)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_computed_value_becomes_a_config_in_one_undo_step() {
+    let (dir, daemon, project) = open(&[
+        ("package.json", r#"{ "dependencies": { "phaser": "4" } }"#),
+        ("src/scenes/Level.ts", LEVEL),
+    ])
+    .await;
+    let root = dir.path().join("game");
+    let level = root.join("src/scenes/Level.ts");
 
     let out = call(
         &daemon,
@@ -88,5 +97,37 @@ async fn a_computed_value_becomes_a_config_in_one_undo_step() {
     .await
     .unwrap();
     assert_eq!(doc["value"], json!({}));
+    daemon.shutdown();
+}
+
+/// An engine without a content loader: the code reads the tuning file itself.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_config_in_a_game_without_a_content_loader() {
+    let (dir, daemon, project) = open(&[
+        ("package.json", r#"{ "devDependencies": { "vite": "8" } }"#),
+        (".daichi/engine/engine.json", r#"{ "id": "mine" }"#),
+        (
+            ".daichi/engine/code.json",
+            r#"{ "make": ["add.image(x, y)"] }"#,
+        ),
+        ("src/scenes/Level.ts", LEVEL),
+    ])
+    .await;
+    let out = call(
+        &daemon,
+        "code.rewrite",
+        json!({ "project": project, "site": "src/scenes/Level.ts:3:14", "prop": "x",
+                "value": 640, "config": "level", "path": "dino.x" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(out["wrote"], "levelTuning.dino.x");
+    let root = dir.path().join("game");
+    let text = std::fs::read_to_string(root.join("src/scenes/Level.ts")).unwrap();
+    assert!(
+        text.starts_with(r#"import { values as levelTuning } from "../tuning/level.tuning.json";"#),
+        "{text}"
+    );
+    assert!(!root.join("src/content-loader").exists());
     daemon.shutdown();
 }
