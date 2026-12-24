@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { rpc } from "@/data/core";
-import { useProcs, useProjectId } from "@/data/project";
+import { useProcs, useProject, useProjectId } from "@/data/project";
 import type { ProcInfo } from "@/generated/ProcInfo";
 import { Button, Spinner } from "@/kit";
 import { CircleAlert, RotateCw, ScrollText } from "@/kit/icons";
@@ -26,7 +26,7 @@ export type RunPhase =
   | "server"
   /** The server answers; the game page is loading and hasn't connected back yet. */
   | "loading"
-  /** The game is connected. */
+  /** The game is connected, or its page is up and Daichi has no link for its engine. */
   | "running"
   /** The server exited or failed to start. */
   | "failed"
@@ -58,6 +58,8 @@ export function useRunState(session: Session | undefined, asked: boolean): RunSt
   // Without a known process (a URL-only run command) the server counts as up.
   const mine = proc?.status === "running";
   const up = proc ? mine && proc.portOpen : !!devUrl;
+  // Daichi can't do anything with a game of this engine: nothing will connect back.
+  const unlinked = useProject()?.engine.can.length === 0;
   const failed = !!proc && !mine && (proc.status === "failed" || proc.status === "exited");
   const starting = useStarting((s) => s.starting);
   const off = !!proc && !mine && proc.status === "stopped" && !starting;
@@ -71,7 +73,9 @@ export function useRunState(session: Session | undefined, asked: boolean): RunSt
           : off
             ? "off"
             : up
-              ? "loading"
+              ? unlinked
+                ? "running"
+                : "loading"
               : "server";
   return { phase, proc, up };
 }

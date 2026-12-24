@@ -20,7 +20,7 @@
     ]
   },
   "joins": {
-    "Daichi starts it with its link": false,
+    "Daichi starts it with": "$ node ../.daichi/local/kit/serve.js <port>",
     "joined": true,
     "hello": {
       "engine": "phaser",
@@ -33,7 +33,12 @@
       "paused": false
     },
     "says its frames a second": true,
-    "Scenarios it lists": [],
+    "Scenarios it lists": [
+      {
+        "id": "yard",
+        "name": "The yard"
+      }
+    ],
     "page errors": [],
     "opened without Daichi": {
       "game": true,
@@ -91,16 +96,16 @@
   "look": {
     "yard": {
       "things": [
-        "yard.ts:17 · Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
-        "yard.ts:18 · Score | Text | src/yard.ts:18:14 | 25,21 105x26",
-        "yard.ts:19 · Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
-        "yard.ts:20 · Ball ×3 | site | src/yard.ts:20:42 | no outline",
-        "  Ball #1 | Image | src/yard.ts:20:42 | 100,236 50x50",
-        "  Ball #2 | Image | src/yard.ts:20:42 | 183,236 50x50",
-        "  Ball #3 | Image | src/yard.ts:20:42 | 267,236 50x50",
-        "yard.ts:21 · Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
-        "yard.ts:23 · Star | Star | src/yard.ts:23:14 | 233,67 54x54",
-        "yard.ts:43 · Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
+        "yard.ts:17 · Ground | Rectangle | client/src/yard.ts:17:14 | 0,313 667x63",
+        "yard.ts:18 · Score | Text | client/src/yard.ts:18:14 | 25,21 105x26",
+        "yard.ts:19 · Sun | Arc | client/src/yard.ts:19:14 | 548,38 71x71",
+        "yard.ts:20 · Ball ×3 | site | client/src/yard.ts:20:42 | no outline",
+        "  Ball #1 | Image | client/src/yard.ts:20:42 | 100,236 50x50",
+        "  Ball #2 | Image | client/src/yard.ts:20:42 | 183,236 50x50",
+        "  Ball #3 | Image | client/src/yard.ts:20:42 | 267,236 50x50",
+        "yard.ts:21 · Kite | Sprite | client/src/yard.ts:21:15 | 413,100 50x50",
+        "yard.ts:23 · Star | Star | client/src/yard.ts:23:14 | 233,67 54x54",
+        "yard.ts:43 · Hero | Image | client/src/yard.ts:43:15 | 463,254 75x75"
       ],
       "lint": [],
       "clicking on": {
@@ -178,10 +183,11 @@
       ],
       "quickJump": true,
       "on a fresh page": {
-        "ok": false,
+        "ok": true,
         "status": {
           "layouts": [],
-          "paused": false
+          "paused": true,
+          "scenario": "yard"
         },
         "things": {
           "Arc from code": 1,
@@ -194,7 +200,7 @@
         }
       },
       "as a jump": {
-        "ok": null,
+        "ok": true,
         "screens": []
       }
     },
@@ -202,7 +208,7 @@
       "set": {
         "score": 42
       },
-      "the game has": 0
+      "the game has": 42
     },
     "one that isn't there": {
       "ok": null
@@ -211,8 +217,8 @@
   "actions": {
     "add-score": {
       "name": "Add score",
-      "with its boxes filled in": "error: No action \"add-score\" in the game.",
-      "with nothing filled in": "error: No action \"add-score\" in the game."
+      "with its boxes filled in": "Score: 15",
+      "with nothing filled in": "Score: NaN"
     },
     "one that isn't there": {
       "ok": false,
@@ -242,27 +248,74 @@
       "kind": "shot",
       "error": "couldn't read the canvas"
     },
-    "Scenario pictures it sent": []
+    "Scenario pictures it sent": [
+      "yard.live.png"
+    ]
   },
   "more": {
-    "failed": "Inspected target navigated or closed"
+    "take": {
+      "scenario": "yard",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "restart-scene": {
+      "starts its time over": true,
+      "in the same page": true
+    },
+    "a click after it": {
+      "selects something": true,
+      "that the list has": false,
+      "objects its line has made": 2
+    },
+    "page errors": []
   },
   "scene view": {
     "made by code": {
       "Score": {
-        "selected": null,
+        "selected": "yard.ts:18 · Score",
         "shows": {
-          "says": [
-            "Inspector",
-            "Select a node",
-            "Click something to edit it."
-          ]
+          "boxes": [
+            "X: 24",
+            "Y: 20",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0",
+            "Y: 0",
+            "text: Score 5",
+            "fontSize: 24px",
+            "fontFamily: Courier",
+            "color: #ffffff",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true",
+            "flipX: false",
+            "flipY: false"
+          ],
+          "locked": []
         },
-        "dragged": {
-          "code": [],
+        "X set to 200": {
+          "code": [
+            "- this.add.text(24, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");",
+            "+ this.add.text(200, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");"
+          ],
           "outline": [
             "25,21 105x26",
-            "25,21 105x26"
+            "208,21 105x26"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "25,21 105x26"
+        },
+        "dragged": {
+          "code": [
+            "- this.add.text(24, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");",
+            "+ this.add.text(72, 48, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");"
+          ],
+          "outline": [
+            "25,21 105x26",
+            "75,50 105x26"
           ]
         },
         "after Reset": {
@@ -271,19 +324,47 @@
         }
       },
       "Sun": {
-        "selected": null,
+        "selected": "yard.ts:19 · Sun",
         "shows": {
-          "says": [
-            "Inspector",
-            "Select a node",
-            "Click something to edit it."
-          ]
+          "boxes": [
+            "X: 560",
+            "Y: 70",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "radius: 34",
+            "fillColor: 0xffd34d",
+            "fillAlpha: 1",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true"
+          ],
+          "locked": []
         },
-        "dragged": {
-          "code": [],
+        "X set to 200": {
+          "code": [
+            "- this.add.circle(560, 70, 34, 0xffd34d).setName(\"Sun\");",
+            "+ this.add.circle(200, 70, 34, 0xffd34d).setName(\"Sun\");"
+          ],
           "outline": [
             "548,38 71x71",
-            "548,38 71x71"
+            "173,38 71x71"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "548,38 71x71"
+        },
+        "dragged": {
+          "code": [
+            "- this.add.circle(560, 70, 34, 0xffd34d).setName(\"Sun\");",
+            "+ this.add.circle(608, 96, 34, 0xffd34d).setName(\"Sun\");"
+          ],
+          "outline": [
+            "548,38 71x71",
+            "598,65 71x71"
           ]
         },
         "after Reset": {
@@ -292,19 +373,36 @@
         }
       },
       "Ball": {
-        "selected": null,
+        "selected": "Ball #1",
         "shows": {
-          "says": [
-            "Inspector",
-            "Select a node",
-            "Click something to edit it."
+          "boxes": [
+            "Y: 250",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "texture: ball",
+            "frame: __BASE",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true",
+            "flipX: false",
+            "flipY: false",
+            "tint: 0xffffff"
+          ],
+          "locked": [
+            "X120: Worked out in the code from 120 + i * 80. Click for options"
           ]
         },
         "dragged": {
-          "code": [],
+          "code": [
+            "- for (let i = 0; i < 3; i++) this.add.image(120 + i * 80, 250, \"ball\").setName(\"Ball\");",
+            "+ for (let i = 0; i < 3; i++) this.add.image(120 + i * 80, 280, \"ball\").setName(\"Ball\");"
+          ],
           "outline": [
             "100,236 50x50",
-            "100,236 50x50"
+            "100,267 50x50"
           ]
         },
         "after Reset": {
@@ -313,19 +411,49 @@
         }
       },
       "Kite": {
-        "selected": null,
+        "selected": "yard.ts:21 · Kite",
         "shows": {
-          "says": [
-            "Inspector",
-            "Select a node",
-            "Click something to edit it."
-          ]
+          "boxes": [
+            "X: 420",
+            "Y: 120",
+            "angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "texture: ball",
+            "frame: __BASE",
+            "alpha: 1",
+            "depth: 0",
+            "visible: true",
+            "flipX: false",
+            "flipY: false",
+            "tint: 0xffffff"
+          ],
+          "locked": []
         },
-        "dragged": {
-          "code": [],
+        "X set to 200": {
+          "code": [
+            "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+            "+ this.make.sprite({ x: 200, y: 120, key: \"ball\", add: true }).setName(\"Kite\");"
+          ],
           "outline": [
             "413,100 50x50",
-            "413,100 50x50"
+            "183,100 50x50"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "413,100 50x50"
+        },
+        "dragged": {
+          "code": [
+            "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+            "+ this.make.sprite({ x: 464, y: 144, key: \"ball\", add: true }).setName(\"Kite\");"
+          ],
+          "outline": [
+            "413,100 50x50",
+            "459,125 50x50"
           ]
         },
         "after Reset": {
@@ -334,45 +462,62 @@
         }
       },
       "Star": {
-        "selected": null,
+        "selected": "yard.ts:23 · Star",
         "shows": {
           "says": [
             "Inspector",
-            "Select a node",
-            "Click something to edit it."
+            "Star",
+            "Star",
+            "·",
+            "yard.ts:23:14",
+            "Daichi can't edit a Star by hand yet.",
+            "Ask the agent"
           ]
         },
         "dragged": {
           "code": [],
           "outline": [
             "233,67 54x54",
-            "233,67 54x54"
+            "281,98 54x54"
           ]
         },
         "after Reset": {
           "code": [],
-          "outline": "233,67 54x54"
+          "outline": "281,98 54x54"
         }
       },
       "Hero": {
-        "selected": null,
+        "selected": "yard.ts:43 · Hero",
         "shows": {
-          "says": [
-            "Inspector",
-            "Select a node",
-            "Click something to edit it."
+          "boxes": [],
+          "locked": [
+            "X480: Daichi couldn't find it in the code",
+            "Y280: Daichi couldn't find it in the code",
+            "0: Daichi couldn't find it in the code",
+            "X1.5: Daichi couldn't find it in the code",
+            "Y1.5: Daichi couldn't find it in the code",
+            "X0.5: Daichi couldn't find it in the code",
+            "Y0.5: Daichi couldn't find it in the code",
+            "ball: Daichi couldn't find it in the code",
+            "__BASE: Daichi couldn't find it in the code",
+            "1: Daichi couldn't find it in the code",
+            "0: Daichi couldn't find it in the code",
+            "true: Daichi couldn't find it in the code",
+            "false: Daichi couldn't find it in the code",
+            "false: Daichi couldn't find it in the code",
+            "0xff8866: Daichi couldn't find it in the code"
           ]
         },
         "dragged": {
           "code": [],
           "outline": [
             "463,254 75x75",
-            "463,254 75x75"
+            "513,279 75x75"
           ]
         },
         "after Reset": {
           "code": [],
-          "outline": "463,254 75x75"
+          "outline": "513,279 75x75"
         }
       }
     }
@@ -388,5 +533,159 @@
     },
     "the game's own build holds Daichi's link": false,
     "the game's own build names .daichi": false
+  },
+  "parts": {
+    "the command says": [
+      "client/src/content-loader · phaser · added",
+      "  wrote    catalog.ts",
+      "  wrote    content/actorOverrides.ts",
+      "  wrote    content/beats.ts",
+      "  wrote    content/config.ts",
+      "  wrote    content/content.ts",
+      "  wrote    content/dev.ts",
+      "  wrote    content/feelArt.ts",
+      "  wrote    content/feelProfile.ts",
+      "  wrote    content/feelTargets.ts",
+      "  wrote    content/ids.ts",
+      "  wrote    content/json.ts",
+      "  wrote    content/layout.ts",
+      "  wrote    content/measure.ts",
+      "  wrote    content/patch.ts",
+      "  wrote    content/store.ts",
+      "  wrote    economy.ts",
+      "  wrote    index.ts",
+      "  wrote    parts/catalog/catalog.ts",
+      "  wrote    parts/economy/economy.ts",
+      "  wrote    parts/retention/playtest.ts",
+      "  wrote    parts/retention/retention.ts",
+      "  wrote    parts/retention/splitTests.ts",
+      "  wrote    parts/retention/strip.ts",
+      "  wrote    parts/sound/audio.ts",
+      "  wrote    parts/sound/sound.ts",
+      "  wrote    phaser/assets.ts",
+      "  wrote    phaser/feel.ts",
+      "  wrote    phaser/loader.ts",
+      "  wrote    phaser/ui.ts",
+      "  wrote    phaser/visuals.ts",
+      "  wrote    phaser/world.ts",
+      "  wrote    retention.ts",
+      "  wrote    sound.ts",
+      "the game imports it: import { content } from \"<path to>/client/src/content-loader\"",
+      "and the part: import { economy } from \"<path to>/client/src/content-loader/economy\"",
+      "and the part: import { catalog } from \"<path to>/client/src/content-loader/catalog\"",
+      "and the part: import { sound } from \"<path to>/client/src/content-loader/sound\"",
+      "and the part: import { retention } from \"<path to>/client/src/content-loader/retention\"",
+      "the `daichi-content` skill says what the files are and how code uses them"
+    ],
+    "Add a currency": {
+      "client/src/economy/currencies.json": {
+        "$schema": "https://daichi.dev/schema/economy.json",
+        "currencies": [
+          {
+            "id": "gold",
+            "name": "Gold",
+            "kind": "soft",
+            "start": 100
+          }
+        ]
+      }
+    },
+    "Create the catalog": {
+      "client/src/catalog/monetization.json": {
+        "$schema": "https://daichi.dev/schema/monetization.json",
+        "products": [],
+        "placements": [],
+        "triggers": [],
+        "rules": {}
+      }
+    },
+    "a step added by hand": {
+      ".daichi/retention/steps.json": {
+        "$schema": "https://daichi.dev/schema/retention.json",
+        "steps": [
+          {
+            "id": "start",
+            "says": "Opens the game"
+          }
+        ]
+      }
+    },
+    "prices and products": {
+      "first": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      },
+      "dragged": {
+        "to start with": {
+          "gold": 25
+        },
+        "products": 0
+      },
+      "in the same page": true,
+      "after Reset": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      }
+    },
+    "how strong every moment is": {
+      "first": {
+        "shake": 2
+      },
+      "dragged": {
+        "shake": 0.5
+      },
+      "in the same page": true,
+      "after Reset": {
+        "shake": 2
+      }
+    },
+    "marks reach Daichi": {
+      "steps": [
+        {
+          "id": "start",
+          "says": "Opens the game"
+        }
+      ],
+      "levels": [
+        {
+          "id": "one",
+          "name": "One"
+        }
+      ],
+      "player": {
+        "steps": [
+          "start"
+        ],
+        "one": {
+          "starts": 2,
+          "fails": 1,
+          "dones": 1
+        },
+        "origin": "dev"
+      }
+    },
+    "a sound event": {
+      "heard": 1,
+      "with its bus at a half": 0.5
+    },
+    "page errors": [],
+    "the game's build": {
+      "for players": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": false,
+        "sends what players do": false
+      },
+      "as a playtest": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": false,
+        "sends what players do": true
+      }
+    }
   }
 }

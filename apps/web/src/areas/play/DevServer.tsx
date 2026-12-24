@@ -7,10 +7,9 @@ import { Button, Dialog, IconButton, Status, VirtualList } from "@/kit";
 import { Play, RotateCw, ScrollText, Square } from "@/kit/icons";
 import { useStartServer } from "./RunState";
 
-/** The game's dev server (`run.client`, else the first run command). */
+/** The server of the game's page (`run.client`). */
 export function useDevProc(): ProcInfo | undefined {
-  const procs = useProcs();
-  return procs?.find((p) => p.name === "client") ?? procs?.[0];
+  return useProcs()?.find((p) => p.name === "client");
 }
 
 /**

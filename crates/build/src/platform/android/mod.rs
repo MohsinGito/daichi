@@ -231,10 +231,8 @@ impl Platform for AndroidPlatform {
         ));
         let dev_port = project
             .config
-            .run
-            .get("client")
-            .or_else(|| project.config.run.values().next())
-            .and_then(|r| r.port);
+            .client()
+            .and_then(daichi_project::RunCommand::port);
         rows.push(match dev_port {
             Some(port) => ReadyRow::new(
                 "dev-link",

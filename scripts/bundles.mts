@@ -2,7 +2,7 @@
  * Builds the programs Daichi's core runs under Node, each one file without imports, into
  * `crates/engine/bundles/`. They are in git, so building the core needs no Node.
  *
- *   npm run gen:bundles               after changing kit/src/vite.ts, runtime/tools/ or what they use
+ *   npm run gen:bundles               after changing kit/src/vite.ts or serve.ts, runtime/tools/ or what they use
  *   node scripts/bundles.mts --check   (part of `npm test`) fails when one is older than its source
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +18,8 @@ const BUNDLES = [
   { file: "retention.js", from: "runtime/tools/retention/main.ts", format: "cjs" },
   // The Vite plugin that joins a game to Daichi.
   { file: "vite.js", from: "kit/src/vite.ts", format: "es" },
+  // Starts the game's page with it.
+  { file: "serve.js", from: "kit/src/serve.ts", format: "es" },
 ] as const;
 
 const root = join(import.meta.dirname, "..");
@@ -33,7 +35,7 @@ async function bundle({ from, format }: (typeof BUNDLES)[number]): Promise<strin
       write: false,
       minify: false,
       target: "node22",
-      rollupOptions: { external: [/^node:/, "vite"] },
+      rollupOptions: { external: [/^node:/, "vite", "./vite.js"] },
       lib: { entry: from, formats: [format], fileName: () => "bundle.js" },
     },
   });

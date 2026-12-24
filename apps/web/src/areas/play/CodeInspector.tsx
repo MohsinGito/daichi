@@ -10,7 +10,6 @@ import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { useDock } from "@/dock/store";
-import type { CodeMap } from "@/generated/CodeMap";
 import type { HandEdit } from "@/generated/HandEdit";
 import type { SiteValue } from "@/generated/SiteValue";
 import {
@@ -79,12 +78,11 @@ type Access =
   | { mode: "loading" }
   | { mode: "locked"; why: string; formula?: string };
 
-function accessOf(v: SiteValue | undefined, loading: boolean, canAdd: boolean): Access {
+function accessOf(v: SiteValue | undefined, loading: boolean): Access {
   if (v?.kind === "literal" || v?.kind === "constant") return { mode: "edit" };
   if (v?.kind === "computed")
     return { mode: "locked", why: `Worked out in the code from ${v.text}`, formula: v.text };
-  if (v?.kind === "absent")
-    return canAdd ? { mode: "add" } : { mode: "locked", why: "Not set on the line that makes it" };
+  if (v?.kind === "absent") return { mode: "add" };
   if (loading) return { mode: "loading" };
   return { mode: "locked", why: "Daichi couldn't find it in the code" };
 }
@@ -260,12 +258,10 @@ function FieldCell({
   );
 }
 
-/** `src/scenes/Level.ts:2:14` and `client/src/scenes/Level.ts:2:9` are the same line. */
+/** Whether two sites (`src/scenes/Level.ts:2:14`) are on the same line. */
 function sameLine(a: string, b: string): boolean {
-  const [pa, la] = [a.split(":").slice(0, -1), b.split(":").slice(0, -1)];
-  const [fa, ka] = [pa.slice(0, -1).join(":"), pa.at(-1)];
-  const [fb, kb] = [la.slice(0, -1).join(":"), la.at(-1)];
-  return ka === kb && (fa.endsWith(fb) || fb.endsWith(fa));
+  const line = (site: string) => site.slice(0, site.lastIndexOf(":"));
+  return line(a) === line(b);
 }
 
 /** The agent wrote over a value the user set here by hand (doc 25 Part D). */
@@ -297,7 +293,6 @@ interface MakeTarget {
   mode: "number" | "config";
   site: string;
   prop: string;
-  code: CodeMap;
   /** The value the game shows now. */
   value: Json | undefined;
   /** The expression as written. */
@@ -351,7 +346,6 @@ function MakeItDialog({
         project,
         site: target.site,
         prop: target.prop,
-        code: target.code,
         value: target.value ?? null,
         ...(isConfig ? { config, path } : {}),
         draft: true,
@@ -464,12 +458,7 @@ export function CodeInspector({
   const toggleDock = useApp((s) => s.toggleDock);
   const reported = session?.props?.id === node.id ? session.props.info : undefined;
   const def = reported ? typeDef(reported.type) : undefined;
-  const codes: Record<string, CodeMap> = {};
-  for (const p of def?.props ?? []) codes[p.name] = p.code as CodeMap;
-  const site = useRpc(
-    "code.site",
-    reported?.site && def ? { project, site: reported.site, props: codes } : null,
-  );
+  const site = useRpc("code.site", reported?.site && def ? { project, site: reported.site } : null);
   const conflicts = useHandConflicts((e) => e.kind === "code");
   const [making, setMaking] = useState<MakeTarget | null>(null);
   /** Values just written, not compared yet (so the code/game gap while they land isn't flagged). */
@@ -553,7 +542,6 @@ export function CodeInspector({
       mode,
       site: madeHere,
       prop: p.name,
-      code: p.code as CodeMap,
       value: reported.values[p.name],
       text: values[p.name]?.text ?? "",
       config: configIdOf(madeHere),
@@ -565,8 +553,7 @@ export function CodeInspector({
   });
   const changed = (prop: string) =>
     conflicts.find((e) => e.prop === prop && e.site && sameLine(e.site, madeHere));
-  const accessFor = (p: PropDef) =>
-    accessOf(values[p.name], site.isPending, Boolean((p.code as CodeMap).setters?.length));
+  const accessFor = (p: PropDef) => accessOf(values[p.name], site.isPending);
   /** Why the game shows something other than what Daichi (or the code) set, when it does. */
   const flagFor = (p: PropDef): string | undefined => {
     const now = reported.values[p.name];
@@ -586,9 +573,7 @@ export function CodeInspector({
       const res = await rpc("code.edit", {
         project,
         site: madeHere,
-        changes: [
-          { prop: p.name, before: reported.values[p.name] ?? null, after, code: p.code as CodeMap },
-        ],
+        changes: [{ prop: p.name, before: reported.values[p.name] ?? null, after }],
         label: `Set ${p.name}`,
         draft: true,
       });

@@ -528,7 +528,7 @@ fn sdks(project: &Project) -> Vec<String> {
         ),
         ("@revenuecat/", "RevenueCat"),
     ];
-    let pkg: Value = std::fs::read_to_string(project.root().join("package.json"))
+    let pkg: Value = std::fs::read_to_string(project.package_dir().join("package.json"))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();

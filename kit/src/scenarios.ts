@@ -109,7 +109,7 @@ const CHAPTER_KEY = /^[A-Za-z0-9_-]+$/;
 
 export type ScenarioFiles = Record<string, () => Promise<ScenarioModule>>;
 
-/** `boss` for `/.daichi/scenarios/fights/boss.scenario.ts`. */
+/** `boss` for `.daichi/scenarios/fights/boss.scenario.ts`. */
 export function scenarioId(path: string): string | undefined {
   const m = /([^/]+)\.scenario\.(?:ts|tsx|js|mjs)$/.exec(path);
   return m?.[1] || undefined;
@@ -169,7 +169,7 @@ export function registerScenarios(
     const start = (inputs?: Inputs) =>
       traced(id, async () => {
         const m = await load();
-        if (typeof m.run !== "function") throw new Error(`${path} doesn't export run`);
+        if (typeof m.run !== "function") throw new Error(`Scenario ${id} doesn't export run`);
         await m.run(game as never, kit(), withDefaults(m.inputs, inputs));
       });
     runners.set(id, start);

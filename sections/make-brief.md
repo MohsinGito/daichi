@@ -50,5 +50,7 @@ let the user tune it:
 
 Only what the game loads ships; raw art and rig sources live in `.daichi/`, tries in the scratch folder.
 
-`.daichi/project.json` says how Daichi opens the game: `engine` (`phaser` or `three`; a new project says `other`
-until the game has one) and `run.client`, its dev server (`{ "cmd": "npm run dev", "port": 5173 }`).
+`.daichi/project.json` says how Daichi opens the game: `engine` (its id; Daichi writes it when you install one it
+knows) and `run.client`, the game's page: `{ "vite": ".", "port": 5173 }` when it is on Vite in that folder, else the
+command that starts it, `{ "cmd": "npm run serve -- --port $PORT", "port": 5173 }`. A server beside it is one more
+command in `run`.

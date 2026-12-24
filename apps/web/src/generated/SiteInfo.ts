@@ -3,6 +3,10 @@ import type { EditSite } from "./EditSite";
 import type { SiteValue } from "./SiteValue";
 
 /**
- * A site found at `line:col`, with each requested property's value.
+ * A site found at `line:col`, with the value of each property.
  */
-export type SiteInfo = { site: EditSite, props: { [key in string]?: SiteValue }, };
+export type SiteInfo = { site: EditSite, 
+/**
+ * Only what a hand edit could be told about: set here, or by a call that can be added.
+ */
+props: { [key in string]?: SiteValue }, };

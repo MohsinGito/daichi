@@ -48,9 +48,8 @@ function kitSlot(rel) {
 // kit/src/vite.ts
 /**
 * `daichiLink()`: the Vite plugin that joins a game to Daichi. Daichi starts the game's dev server
-* with its own Vite config (`.daichi/local/kit/vite.config.mjs`: the game's config plus this
-* plugin), so the game's code, `package.json` and `vite.config` know nothing of Daichi. It only
-* runs under `vite serve`; the game's own builds never see it.
+* with it (`serve.ts`), so the game's code, `package.json` and `vite.config` know nothing of
+* Daichi. It only runs under `vite serve`; the game's own builds never see it.
 *
 * - Adds one module script to the page: the link of the game's engine (`engine/link/index.ts` in
 *   Daichi's copy), which hooks the running game and loads the Scenario files in
@@ -73,9 +72,16 @@ function isLiveWrite(root, file, text) {
 		return false;
 	}
 }
-/** `copy` is Daichi's copy in the game (`kit/`, `runtime/`, `engine/`): this file's folder there. */
-function daichiLink(options = {}, copy = dirname(fileURLToPath(import.meta.url))) {
-	let root = options.root ? resolve(options.root) : process.cwd();
+/** `client/` for the folder `client` in `root`; empty for `root` itself. */
+function folder(root, inner) {
+	const rel = relative(root, inner).split(sep).join("/");
+	return rel ? `${rel}/` : "";
+}
+/** `copy` is Daichi's copy in the game, `.daichi/local/kit/`: this file's folder there. */
+function daichiLink(copy = dirname(fileURLToPath(import.meta.url))) {
+	/** The project's folder. */
+	const root = resolve(copy, "../../..");
+	/** The page's folder: the project's own, or one in it (`client/`). */
 	let viteRoot = root;
 	const link = join(copy, "engine", "link", "index.ts");
 	const linked = existsSync(link);
@@ -85,8 +91,10 @@ function daichiLink(options = {}, copy = dirname(fileURLToPath(import.meta.url))
 		enforce: "pre",
 		configResolved(config) {
 			viteRoot = config.root;
-			if (!options.root) root = config.root;
-			if (!linked) config.logger.warn("[daichi] Daichi doesn't know this game's engine: the game runs without its link");
+			if (!linked) config.logger.warn("[daichi] Daichi has no link for this game's engine: it plays, and Daichi can't look inside");
+		},
+		configureServer(server) {
+			server.watcher.add(["scenarios", "actions"].map((dir) => join(root, ".daichi", dir)));
 		},
 		resolveId(id) {
 			if (linked && (id === `/${LINK_URL}` || id === LINK_URL)) return link;
@@ -101,7 +109,8 @@ function daichiLink(options = {}, copy = dirname(fileURLToPath(import.meta.url))
 					tag: "script",
 					attrs: {
 						type: "module",
-						src: `/${LINK_URL}`
+						src: `/${LINK_URL}`,
+						"data-daichi-folder": folder(root, viteRoot)
 					},
 					injectTo: "head-prepend"
 				}];

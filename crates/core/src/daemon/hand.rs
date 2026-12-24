@@ -11,7 +11,8 @@
 use std::path::Path;
 
 use daichi_index::Lang;
-use daichi_index::sites::{self, CodeMap, EditSite, ValueKind};
+use daichi_index::sites::{self, EditSite, ValueKind};
+use daichi_project::code_rules::CodeRules;
 use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -60,11 +61,9 @@ pub struct HandEdit {
     /// Code: the call, to find it again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub call: Option<EditSite>,
-    /// Code: the property (`x`) and where the property table says it is written.
+    /// Code: the property (`x`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prop: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<CodeMap>,
     /// Content: the JSON pointer inside the file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pointer: Option<String>,
@@ -175,10 +174,10 @@ impl HandEdit {
     #[must_use]
     pub fn what(&self) -> String {
         if let (Some(prop), Some(call)) = (&self.prop, &self.call) {
-            let who = call
-                .var
-                .as_deref()
-                .map_or(call.factory.as_str(), |v| v.trim_start_matches("this."));
+            let who = call.var.as_deref().map_or_else(
+                || call.name.rsplit(['.', ' ']).next().unwrap_or_default(),
+                |v| v.trim_start_matches("this."),
+            );
             return format!("{who} {prop}");
         }
         format!(
@@ -265,11 +264,11 @@ pub fn note_code(
     file: &str,
     site: &str,
     call: &EditSite,
-    changes: &[(String, CodeMap, Value, Value)],
+    changes: &[(String, Value, Value)],
 ) -> Vec<HandEdit> {
     let mut list = load(root);
     let mut out = Vec::new();
-    for (prop, code, was, value) in changes {
+    for (prop, was, value) in changes {
         let kept = upsert(
             &mut list,
             |e| {
@@ -285,7 +284,6 @@ pub fn note_code(
                 site: Some(site.to_owned()),
                 call: Some(call.clone()),
                 prop: Some(prop.clone()),
-                code: Some(code.clone()),
                 pointer: None,
                 was: was.clone(),
                 value: value.clone(),
@@ -326,7 +324,6 @@ pub fn note_content(root: &Path, file: &str, changes: &[(String, Value, Value)])
                 site: None,
                 call: None,
                 prop: None,
-                code: None,
                 pointer: Some(pointer.clone()),
                 was: was.clone(),
                 value: value.clone(),
@@ -348,25 +345,22 @@ struct Now {
     text: String,
 }
 
-fn read_code(e: &HandEdit, text: &str) -> Now {
+fn read_code(rules: &CodeRules, e: &HandEdit, text: &str) -> Now {
     let gone = Now {
         site: None,
         value: None,
         text: "removed".to_owned(),
     };
-    let (Some(site), Some(call), Some(prop), Some(code)) = (&e.site, &e.call, &e.prop, &e.code)
-    else {
+    let (Some(site), Some(call), Some(prop)) = (&e.site, &e.call, &e.prop) else {
         return gone;
     };
     let (Some((path, line, col)), Some(lang)) = (split_site(site), Lang::from_path(&e.file)) else {
         return gone;
     };
-    let Some((line, col)) = sites::locate(lang, text, line, col, call) else {
+    let Some((line, col)) = sites::locate(rules, lang, text, line, col, call) else {
         return gone;
     };
-    let mut props = std::collections::BTreeMap::new();
-    props.insert(prop.clone(), code.clone());
-    let Some(info) = sites::describe_site(lang, text, line, col, &props) else {
+    let Some(info) = sites::describe_site(rules, lang, text, line, col) else {
         return gone;
     };
     let site = Some(format!("{path}:{line}:{col}"));
@@ -438,6 +432,7 @@ pub fn has_file(list: &HandEdits, file: &str) -> bool {
 #[must_use]
 pub fn observe(
     root: &Path,
+    rules: &CodeRules,
     file: &str,
     text: Option<&str>,
     who: Option<&Who>,
@@ -459,7 +454,7 @@ pub fn observe(
                 value: None,
                 text: "removed".to_owned(),
             },
-            Some(t) if e.kind == "code" => read_code(e, t),
+            Some(t) if e.kind == "code" => read_code(rules, e, t),
             Some(t) => read_content(e, t),
         };
         if let Some(site) = now.site.filter(|s| e.site.as_ref() != Some(s)) {
@@ -618,21 +613,21 @@ mod tests {
 
     use super::*;
 
-    fn code_x() -> CodeMap {
-        serde_json::from_value(json!({ "ctorArg": 0, "assign": "x" })).unwrap()
+    fn rules() -> CodeRules {
+        daichi_project::EnginePack::load(Some("phaser")).rules
     }
 
     const LEVEL: &str = "export class Level {\n  create() {\n    const dino = this.add.image(700, 288, \"dino\");\n  }\n}\n";
 
     fn noted(root: &Path) -> HandEdit {
-        let call = sites::scan(Lang::TypeScript, LEVEL).remove(0);
+        let call = sites::scan(&rules(), Lang::TypeScript, LEVEL).remove(0);
         let site = format!("src/Level.ts:3:{}", call.col);
         note_code(
             root,
             "src/Level.ts",
             &site,
             &call,
-            &[("x".into(), code_x(), json!(640), json!(700))],
+            &[("x".into(), json!(640), json!(700))],
         )
         .remove(0)
     }
@@ -654,7 +649,13 @@ mod tests {
             session: "s1".into(),
             task: Some("t1".into()),
         };
-        let (conflicts, changed) = observe(dir.path(), "src/Level.ts", Some(&agent), Some(&who));
+        let (conflicts, changed) = observe(
+            dir.path(),
+            &rules(),
+            "src/Level.ts",
+            Some(&agent),
+            Some(&who),
+        );
         assert!(changed);
         assert_eq!(conflicts.len(), 1);
         assert_eq!(conflicts_of(dir.path(), "s1"), vec!["dino x 700→500"]);

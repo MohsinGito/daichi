@@ -98,6 +98,12 @@ pub fn own_group(c: &mut std::process::Command) {
     let _ = c;
 }
 
+/// How Daichi starts the game's own programs (its page, checks, actions, builds): without Daichi's
+/// key, and without opening a browser window by themselves.
+pub fn game_env(c: &mut std::process::Command) {
+    c.env_remove("DAICHI_TOKEN").env("BROWSER", "none");
+}
+
 /// Kills a process and everything it started (the child must lead its own group, [`own_group`]).
 pub fn kill_tree(pid: u32) {
     use std::process::Stdio;

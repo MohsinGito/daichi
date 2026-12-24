@@ -10,6 +10,7 @@ import { captureConsole } from "@daichi/kit/console";
 import { forwardIssues, forwardProbes, forwardRetention } from "@daichi/kit/forward";
 import { Link } from "@daichi/kit/link";
 import type { MomentAt, TreeNode } from "@daichi/kit/messages";
+import { names } from "@daichi/kit/names";
 import { onPart } from "@daichi/kit/parts";
 import { retentionMoments } from "@daichi/kit/recorder";
 import { shrinkShot } from "@daichi/kit/shot";
@@ -110,7 +111,9 @@ export function connect(m: DaichiThree): Link | undefined {
           type: n.type,
           ...(n.parent !== undefined ? { parent: `ui:${h.id}/${n.parent}` } : {}),
           source:
-            n.pointer !== undefined ? { file, pointer: n.pointer } : { code: `repeat in ${file}` },
+            n.pointer !== undefined
+              ? { file, pointer: n.pointer }
+              : { code: `repeat in ${names.toDaichi(file)}` },
           visible: n.visible,
         });
       }

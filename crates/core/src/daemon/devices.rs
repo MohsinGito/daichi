@@ -331,29 +331,25 @@ impl Daemon {
         reach: Reach,
     ) -> RpcResult<(String, u16)> {
         let config = handle.project().config;
-        let (name, run) = config
-            .run
-            .get_key_value("client")
-            .or_else(|| config.run.iter().next())
-            .ok_or_else(|| {
-                rpc_error(
-                    RpcErrorCode::Invalid,
-                    "no dev server in project.json (run.client with a port): dev builds load the game from it",
-                )
-            })?;
-        let port = run.port.ok_or_else(|| {
+        let run = config.client().ok_or_else(|| {
             rpc_error(
                 RpcErrorCode::Invalid,
-                format!("run.{name} in project.json has no port"),
+                "no run.client in project.json: dev builds load the game from its page",
+            )
+        })?;
+        let port = run.port().ok_or_else(|| {
+            rpc_error(
+                RpcErrorCode::Invalid,
+                "run.client in project.json has no port",
             )
         })?;
         let running = self
             .procs
             .infos(&handle.id, &config)
             .iter()
-            .any(|p| p.name == *name && (p.port_open || p.pid.is_some()));
+            .any(|p| p.name == "client" && (p.port_open || p.pid.is_some()));
         if !running {
-            self.start_proc(&handle.id, name).await?;
+            self.start_proc(&handle.id, "client").await?;
         }
         let token = {
             let project = handle.project();
@@ -993,10 +989,8 @@ impl Daemon {
         let session = format!("device-{target_id}");
         let dev_origin = project
             .config
-            .run
-            .get("client")
-            .or_else(|| project.config.run.values().next())
-            .and_then(|r| r.port)
+            .client()
+            .and_then(daichi_project::RunCommand::port)
             .map(|p| format!("http://localhost:{p}"));
         let symbols = daichi_build::run::list(&project, target_id, 3)
             .into_iter()

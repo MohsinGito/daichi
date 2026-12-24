@@ -69,7 +69,7 @@ fn stage_files(project: &Project) -> BTreeMap<String, PathBuf> {
             out.insert(format!("{tile}~{id}"), project.root().join(path));
         }
     }
-    for path in daichi_index::scene_files(project.root()) {
+    for path in daichi_index::scene_files(project) {
         if let Some(id) = daichi_index::scene_file_id(&path) {
             out.entry(format!("scene~{id}"))
                 .or_insert_with(|| project.root().join(path));

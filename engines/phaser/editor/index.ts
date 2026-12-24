@@ -601,10 +601,9 @@ export class PhaserEditor {
     // Scale goes as a pair: a call without one gets `setScale(x, y)`, which needs both.
     const scaled = now.scaleX !== before.scaleX || now.scaleY !== before.scaleY;
     for (const k of CODE_KEYS) {
-      const def = propDef(t.object.type, k);
       const pair = scaled && (k === "scaleX" || k === "scaleY");
-      if (def && (pair || now[k] !== before[k]))
-        changes.push({ prop: k, before: before[k], after: now[k], code: def.code });
+      if (propDef(t.object.type, k) && (pair || now[k] !== before[k]))
+        changes.push({ prop: k, before: before[k], after: now[k] });
     }
     if (!t.site || changes.length === 0) return;
     this.host.link.send({

@@ -1,5 +1,22 @@
 {
   "id": "three",
   "label": "Three.js",
-  "packages": ["three"]
+  "dimensions": ["3d"],
+  "packages": ["three"],
+  "unit": "units",
+  "can": [
+    "pause",
+    "step",
+    "speed",
+    "scenario",
+    "action",
+    "config",
+    "watch",
+    "capture",
+    "record",
+    "tree",
+    "pick",
+    "edit",
+    "content"
+  ]
 }

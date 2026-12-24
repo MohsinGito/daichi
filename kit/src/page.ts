@@ -10,6 +10,7 @@ import { expandStates } from "@daichi/runtime/content/states";
 import { ContentStore } from "@daichi/runtime/content/store";
 import type { LinkMode } from "./messages";
 import { readMode } from "./messages";
+import { names } from "./names";
 import { Probes } from "./probes";
 
 export class DaichiPage extends ContentStore {
@@ -28,7 +29,7 @@ export class DaichiPage extends ContentStore {
         ? jumpWhenRegistered(this.probes, mode.scenario, mode.inputs)
         : Promise.resolve(true);
     // Daichi's captures read the issues from the page.
-    (globalThis as Record<string, unknown>).__daichiIssues = () => this.issues();
+    (globalThis as Record<string, unknown>).__daichiIssues = () => this.issues().map(names.issue);
     // A content file saved on disk (the link's Vite plugin sends it).
     if (typeof window === "undefined") return;
     window.addEventListener("daichi:reload", (e) => {

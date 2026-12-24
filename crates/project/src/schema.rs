@@ -46,7 +46,6 @@ schemas![
     "retention",
     "retention-player",
     "plan-board",
-    "phaser-props",
 ];
 
 /// The public URL a schema is published under (and referenced by `$schema` in content files).

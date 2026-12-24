@@ -1432,19 +1432,23 @@ pub fn adopt_look(project: &Project, id: &str) -> Result<Skin> {
 // ---------------------------------------------------------------------------------------------
 // A copy
 
-/// Folders a copy leaves out (from the root): builds, Daichi's machine-local state, git.
-/// Installed packages (`node_modules`) are left out wherever they are.
-const COPY_SKIP: [&str; 4] = ["dist", "build", ".git", ".daichi/local"];
-
-fn copy_tree(from: &Path, to: &Path, root: &Path) -> Result<()> {
+/// Copies the game without what isn't its own (installed packages, builds, git, what the engine
+/// fills by itself) and without Daichi's machine-local state.
+fn copy_tree(from: &Path, to: &Path, project: &Project) -> Result<()> {
     std::fs::create_dir_all(to).map_err(|e| daichi_project::Error::io(to, e))?;
     for entry in std::fs::read_dir(from)
         .map_err(|e| daichi_project::Error::io(from, e))?
         .flatten()
     {
         let path = entry.path();
-        let rel = fsutil::relative_slash(root, &path).unwrap_or_default();
-        if COPY_SKIP.contains(&rel.as_str()) || entry.file_name() == "node_modules" {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        // A build's folder is beside the game's `package.json`; deeper, one of that name is the
+        // game's own code.
+        let top = from == project.root() || from == project.page_dir();
+        if name == "node_modules"
+            || (top && project.engine().skips(&name))
+            || path == project.local_dir()
+        {
             continue;
         }
         let dest = to.join(entry.file_name());
@@ -1452,7 +1456,7 @@ fn copy_tree(from: &Path, to: &Path, root: &Path) -> Result<()> {
             .file_type()
             .map_err(|e| daichi_project::Error::io(&path, e))?;
         if kind.is_dir() {
-            copy_tree(&path, &dest, root)?;
+            copy_tree(&path, &dest, project)?;
         } else if kind.is_file() {
             std::fs::copy(&path, &dest).map_err(|e| daichi_project::Error::io(&dest, e))?;
         }
@@ -1489,7 +1493,7 @@ pub fn create_copy(project: &Project, new: &NewSkin) -> Result<(PathBuf, Skin)> 
     let id = id_for(&new.title);
     skin_dir(project, &id)?;
     let to = copy_path(project, &id);
-    copy_tree(project.root(), &to, project.root())?;
+    copy_tree(project.root(), &to, project)?;
     let mut copy = Project::open(&to)?;
     let mut config = copy.config.clone();
     config.name = format!("{} · {}", config.name, new.title.trim());

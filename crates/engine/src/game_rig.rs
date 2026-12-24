@@ -1,6 +1,6 @@
 //! The game's copy of a rigged character (doc 19, doc 29). Its sources stay in Daichi's folder
 //! (`.daichi/characters/<id>/`: body, moves, parts); the bake writes one file the game plays,
-//! `<id>.rig.json`, wherever the game keeps it already, else in [`GAME_DIR`].
+//! `<id>.rig.json`, wherever the game keeps it already, else in [`GAME_DIR`] of its page's folder.
 //!
 //! The file names its sources and carries their fingerprint (`"daichi": { "from", "source" }`),
 //! so Daichi can tell a copy that is current from one behind its sources. The file is Daichi's
@@ -59,9 +59,12 @@ pub fn game_files(project: &Project) -> BTreeMap<String, PathBuf> {
 /// that ask for many characters.
 #[must_use]
 pub fn path_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> PathBuf {
-    game.get(id)
-        .cloned()
-        .unwrap_or_else(|| project.root().join(GAME_DIR).join(format!("{id}.rig.json")))
+    game.get(id).cloned().unwrap_or_else(|| {
+        project
+            .page_dir()
+            .join(GAME_DIR)
+            .join(format!("{id}.rig.json"))
+    })
 }
 
 /// Where the game's copy of `id` is, or goes.
@@ -334,7 +337,8 @@ fn stamped_source(bytes: &[u8]) -> Option<String> {
     Some(value[..value.find('"')?].to_owned())
 }
 
-/// Character files the game can't play yet: it has no character player beside its content loader.
+/// Character files the game can't play yet: its engine has a character player, and it isn't beside
+/// the game's content loader.
 #[must_use]
 pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
     use crate::checks::{Issue, Severity};
@@ -343,7 +347,8 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    if !crate::loader::parts(project).contains(&"characters") {
+    let playable = crate::loader::parts_for(&project.engine().id).any(|p| p.id == "characters");
+    if playable && !crate::loader::parts(project).contains(&"characters") {
         out.push(Issue {
             severity: Severity::Error,
             code: "character.no-player".into(),
@@ -431,8 +436,14 @@ mod tests {
         .unwrap();
         assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Behind));
 
-        // No character player beside a content loader yet: said, with the fix.
+        // No character player beside a content loader yet: said, with the fix, when its engine has
+        // one.
         let codes = |p: &Project| findings(p).into_iter().map(|i| i.code).collect::<Vec<_>>();
+        assert_eq!(codes(&project), Vec::<String>::new());
+        let mut project = project;
+        let mut config = project.config.clone();
+        config.engine = Some("phaser".into());
+        project.save_config(config).unwrap();
         assert_eq!(codes(&project), ["character.no-player"]);
         let loader = project.root().join("src/content-loader");
         std::fs::create_dir_all(&loader).unwrap();

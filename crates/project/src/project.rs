@@ -1,8 +1,10 @@
 //! An opened project: its root, its config and the folders Daichi uses.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::config::ProjectConfig;
+use crate::engine::EnginePack;
 use crate::error::{Error, Result};
 use crate::fsutil;
 
@@ -16,6 +18,7 @@ pub const CONFIG_FILE: &str = "project.json";
 pub struct Project {
     root: PathBuf,
     pub config: ProjectConfig,
+    engine: Arc<EnginePack>,
 }
 
 impl Project {
@@ -28,7 +31,16 @@ impl Project {
             return Err(Error::NotAProject(root));
         }
         let config = fsutil::read_json(&config_path)?;
-        Ok(Self { root, config })
+        Ok(Self::with(root, config))
+    }
+
+    fn with(root: PathBuf, config: ProjectConfig) -> Self {
+        let engine = Arc::new(EnginePack::load(config.engine.as_deref()));
+        Self {
+            root,
+            config,
+            engine,
+        }
     }
 
     /// Walks up from `start` to the nearest folder with `.daichi/project.json`.
@@ -42,7 +54,8 @@ impl Project {
 
     /// Re-reads `project.json` from disk.
     pub fn reload(&mut self) -> Result<()> {
-        self.config = fsutil::read_json(&self.config_path())?;
+        let config = fsutil::read_json(&self.config_path())?;
+        *self = Self::with(std::mem::take(&mut self.root), config);
         Ok(())
     }
 
@@ -52,13 +65,37 @@ impl Project {
             return Err(Error::Invalid("project name cannot be empty".into()));
         }
         fsutil::write_json(&self.config_path(), &config)?;
-        self.config = config;
+        *self = Self::with(std::mem::take(&mut self.root), config);
         Ok(())
     }
 
     #[must_use]
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// What Daichi knows about the game's engine.
+    #[must_use]
+    pub fn engine(&self) -> &Arc<EnginePack> {
+        &self.engine
+    }
+
+    /// The folder the game's page is made in: its `package.json`, `public/` and build are there.
+    #[must_use]
+    pub fn page_dir(&self) -> PathBuf {
+        self.root.join(self.config.page_folder())
+    }
+
+    /// The folder with the page's `package.json`: the page's own, else the nearest above it in the
+    /// project (the root when there is none).
+    #[must_use]
+    pub fn package_dir(&self) -> PathBuf {
+        self.page_dir()
+            .ancestors()
+            .take_while(|dir| dir.starts_with(&self.root))
+            .find(|dir| dir.join("package.json").is_file())
+            .unwrap_or(&self.root)
+            .to_owned()
     }
 
     #[must_use]

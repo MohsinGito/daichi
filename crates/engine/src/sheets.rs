@@ -6,7 +6,7 @@
 //! - Which folders make which sheet: `<images>/sheets.json` when there is one
 //!   (`{ "padding": 2, "max": 2048, "sheets": [{ "name": "ui", "dirs": ["ui"], "trim": false }] }`),
 //!   otherwise one sheet per top-level folder. Files outside those folders stay loose.
-//! - Each sheet is a Phaser multi-atlas: `<name>.json` with one or more pages (`<name>.webp`,
+//! - Each sheet is an atlas of several pages: `<name>.json` with one or more pages (`<name>.webp`,
 //!   `<name>-2.webp`, …; `"format": "png"` in the manifest for lossless pages), so the game loads
 //!   it with one key whatever its size. A frame's name is its path under the images folder without
 //!   `.png` (`ui/gem`).

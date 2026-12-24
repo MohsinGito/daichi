@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use daichi_index::Index;
 
@@ -49,7 +50,8 @@ fn finds_plans_art_and_content_by_id_and_title() {
         "src/events.tuning.json",
         r#"{ "name": "Event calendar" }"#,
     );
-    let mut index = Index::open_at(root, &root.join(".daichi/local/index.db")).unwrap();
+    let mut index =
+        Index::open_at(root, &root.join(".daichi/local/index.db"), Arc::default()).unwrap();
     index.refresh().unwrap();
 
     assert_eq!(refs(&index, "shop")[..2], ["ui:shop", "task:shop-screen"]);
@@ -69,7 +71,7 @@ fn items_say_which_scenario_shows_them_without_reading_every_ref() {
     write(root, "src/ui/shop.screen.json", r#"{ "see": "shop-open" }"#);
     write(root, "src/ui/menu.screen.json", "{}");
     let db = root.join("index.db");
-    let mut index = Index::open_at(root, &db).unwrap();
+    let mut index = Index::open_at(root, &db, Arc::default()).unwrap();
     index.refresh().unwrap();
     let see: Vec<_> = index
         .items(&["ui"])

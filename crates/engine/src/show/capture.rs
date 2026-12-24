@@ -204,14 +204,14 @@ pub fn find_chrome() -> Option<PathBuf> {
     .find(|p| p.is_file())
 }
 
-/// The game's dev server URL (`run.client`, else the first run command with a port or URL).
+/// The address of the game's page.
 #[must_use]
 pub fn dev_url(project: &Project) -> Option<String> {
-    let run = &project.config.run;
-    let cmd = run.get("client").or_else(|| run.values().next())?;
-    cmd.url
+    let client = project.config.client()?;
+    client
+        .url
         .clone()
-        .or_else(|| cmd.port.map(|p| format!("http://localhost:{p}/")))
+        .or_else(|| client.port().map(|p| format!("http://localhost:{p}/")))
 }
 
 /// Whether the game's dev server answers.
@@ -228,14 +228,8 @@ pub fn game_base(project: &Project) -> Result<String> {
         )
     })?;
     if !reachable(&base) {
-        let cmd = project
-            .config
-            .run
-            .get("client")
-            .map_or("npm run dev", |c| c.cmd.as_str())
-            .to_owned();
         return Err(Error::Invalid(format!(
-            "the game's dev server isn't running at {base}; start it (`{cmd}`) and try again"
+            "the game's dev server isn't running at {base}; start it (`daichi run restart client`) and try again"
         )));
     }
     Ok(base)

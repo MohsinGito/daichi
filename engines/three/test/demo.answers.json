@@ -56,7 +56,7 @@
     ]
   },
   "joins": {
-    "Daichi starts it with its link": "[daichi] with the dev link: vite --config .daichi/local/kit/vite.config.mjs --port <port> --strictPort",
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
     "joined": true,
     "hello": {
       "engine": "three",
@@ -1176,8 +1176,8 @@
       "joined": true,
       "mode": "actor",
       "things": [
-        "Root | group | /src/content/actors/boar.actor.json#/root | 172,139 263x248",
-        "  Boar | mesh | /src/content/actors/boar.actor.json#/root/children/0 | 172,139 263x248"
+        "Root | group | /src/content/actors/boar.actor.json#/root | 171,139 264x248",
+        "  Boar | mesh | /src/content/actors/boar.actor.json#/root/children/0 | 171,139 264x248"
       ],
       "errors": []
     },

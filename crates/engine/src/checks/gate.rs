@@ -42,7 +42,9 @@ fn shell(cmd: &str) -> Command {
 /// Runs one command in the project root, killing it after `timeout`.
 fn run_step(project: &Project, cmd: &str, timeout: Duration) -> GateStep {
     let started = Instant::now();
-    let child = shell(&format!("{cmd} 2>&1"))
+    let mut command = shell(&format!("{cmd} 2>&1"));
+    crate::util::game_env(&mut command);
+    let child = command
         .current_dir(project.root())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

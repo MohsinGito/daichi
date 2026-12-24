@@ -46,7 +46,7 @@ export async function files(game: Game, server: Server): Promise<object> {
 
 /** The page opened with Daichi, and without it. */
 export async function joins(game: Game): Promise<object> {
-  const log = game.daichi.proc.lines.find((l) => l.startsWith("[daichi]"));
+  const [started] = game.daichi.proc.lines;
   const joined = await game.goto(game.url());
   await game.frames(120);
   await game.settle();
@@ -57,7 +57,7 @@ export async function joins(game: Game): Promise<object> {
     `({ game: Boolean(document.querySelector("canvas")), link: "__daichi_live_link__" in window })`,
   );
   return {
-    "Daichi starts it with its link": log ? plain(game, log) : false,
+    "Daichi starts it with": plain(game, started ?? ""),
     joined,
     hello: { engine: s?.engine, version: s?.version, mode: s?.mode },
     status: s?.status ?? null,

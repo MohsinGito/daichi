@@ -321,7 +321,7 @@ fn game(
 ) -> Result<Shown> {
     let device = device_of(project, req)?;
     let base = capture::game_base(project)?;
-    crate::kit_copy::ensure_link(project)?;
+    crate::kit_copy::ensure(project)?;
     let mut page = page_for(&device);
     page.url = capture::game_url(
         &base,
@@ -389,11 +389,6 @@ fn shoot(project: &Project, page: Page, device: Option<String>) -> Result<Shown>
             .collect(),
     };
     let timed = !got.frames.is_empty();
-    let unit = if project.config.engine == daichi_project::Engine::Three {
-        "units"
-    } else {
-        "px"
-    };
     let mut notes: Vec<String> = got
         .console
         .iter()
@@ -404,7 +399,7 @@ fn shoot(project: &Project, page: Page, device: Option<String>) -> Result<Shown>
         frames,
         device,
         numbers: if timed && has_check(&got.frames) {
-            numbers::lines(&got.played, &got.frames, unit)
+            numbers::lines(&got.played, &got.frames, &project.engine().unit)
         } else {
             Vec::new()
         },

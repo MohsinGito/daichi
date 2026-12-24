@@ -9,7 +9,7 @@ pub fn source(path: &str) -> Option<(&'static str, &'static str)> {
     SOURCES.iter().find(|(p, _)| *p == path).copied()
 }
 
-/// The files of a folder (`engines/phaser/`), by their path in it.
+/// The files of a folder (`kit/src/`), by their path in it.
 pub fn sources_in(folder: &str) -> impl Iterator<Item = (&'static str, &'static str)> {
     SOURCES
         .iter()

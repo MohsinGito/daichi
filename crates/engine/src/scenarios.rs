@@ -446,7 +446,7 @@ pub fn link_check(
         if !matches!(kind, "scene" | "sound" | "texture") || id.contains('*') {
             continue;
         }
-        if !index.defined(kind, id)? {
+        if index.sees(kind)? && !index.defined(kind, id)? {
             let what = if kind == "texture" { "image" } else { kind };
             out.push(problem(
                 format!("uses {what} \"{id}\", which no code defines any more"),
@@ -734,7 +734,7 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
         return Ok(Vec::new());
     }
     // The running dev server serves the link from this copy: keep it this Daichi's.
-    crate::kit_copy::ensure_link(project)?;
+    crate::kit_copy::ensure(project)?;
     let device = capture::default_device(project);
     let base = capture::game_base(project)?;
     let dir = checked_dir(project);
@@ -948,9 +948,11 @@ mod tests {
 
     fn game() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
-        let project =
-            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
-                .unwrap();
+        let options = daichi_project::init::InitOptions {
+            engine: Some("phaser".into()),
+            ..Default::default()
+        };
+        let project = daichi_project::init::init(dir.path(), options).unwrap();
         (dir, project)
     }
 

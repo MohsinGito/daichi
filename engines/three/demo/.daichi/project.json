@@ -3,7 +3,7 @@
   "engine": "three",
   "run": {
     "client": {
-      "cmd": "npm run dev",
+      "vite": ".",
       "port": 5174
     }
   },

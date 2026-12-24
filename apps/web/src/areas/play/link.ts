@@ -110,19 +110,15 @@ export function linkUrl(project: string, session: string): string {
 }
 
 /**
- * The game's dev server URL from `project.json` `run`, if any, on the port Daichi gave its run
+ * The address of the game's page (`run.client` in `project.json`), on the port Daichi gave its run
  * (another one when the project's was taken).
  */
 export function useDevUrl(): string | null {
-  const project = useProject();
+  const client = useProject()?.config.run.client;
   const procs = useProcs();
-  if (!project) return null;
-  const runs = project.config.run;
-  const name = runs.client ? "client" : Object.keys(runs)[0];
-  const run = name ? runs[name] : undefined;
-  if (!run) return null;
-  const port = procs?.find((p) => p.name === name)?.port ?? run.port;
-  return run.url ?? (port ? `http://localhost:${port}` : null);
+  if (!client) return null;
+  const port = procs?.find((p) => p.name === "client")?.port ?? client.port;
+  return client.url ?? (port ? `http://localhost:${port}` : null);
 }
 
 export interface GameParams {

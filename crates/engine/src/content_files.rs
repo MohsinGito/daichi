@@ -15,7 +15,7 @@ use crate::loader;
 /// Every content file of the game, sorted by path.
 #[must_use]
 pub fn files(project: &Project) -> Vec<String> {
-    let mut out = daichi_index::content_files(project.root());
+    let mut out = daichi_index::content_files(project);
     out.sort();
     out
 }
@@ -84,7 +84,13 @@ pub fn place(project: &Project, kind: ContentKind, id: &str) -> String {
         ContentKind::Feel => format!("feel/{id}.feel.json"),
         ContentKind::FeelProfile => "feel/profile.json".to_owned(),
         ContentKind::SplitTests => "split-tests.json".to_owned(),
-        ContentKind::Config => format!("tuning/{id}.tuning.json"),
+        ContentKind::Config => match &project.engine().tuning {
+            Some(folder) if of_kind.is_empty() => {
+                let page = project.config.page_folder();
+                return format!("{page}{folder}/{id}.tuning.json");
+            }
+            _ => format!("tuning/{id}.tuning.json"),
+        },
         _ => "theme.json".to_owned(),
     };
     if let Some((sibling, _)) = of_kind.first() {
@@ -107,29 +113,25 @@ pub fn place(project: &Project, kind: ContentKind, id: &str) -> String {
 }
 
 /// Where the game's source is, from the project's root with a trailing `/`: beside its content
-/// loader, else `src/` when there is one.
-fn source_folder(project: &Project) -> String {
+/// loader, else `src/` in its page's folder when there is one.
+#[must_use]
+pub fn source_folder(project: &Project) -> String {
     if let Some(folder) = loader::find(project)
         .and_then(|dir| project.relative(dir.parent()?))
         .filter(|folder| !folder.is_empty())
     {
         return format!("{folder}/");
     }
-    let src = project.root().join("src").is_dir();
-    if src { "src/" } else { "" }.to_owned()
+    let src = project.page_dir().join("src").is_dir();
+    let page = project.config.page_folder();
+    format!("{page}{}", if src { "src/" } else { "" })
 }
 
 /// The folder the game is served from (`public/`, or `client/public/` when its page is in
 /// `client/`), with a trailing `/`: content files name pictures, sounds and models from here.
 #[must_use]
 pub fn served(project: &Project) -> String {
-    let source = source_folder(project);
-    let page = source
-        .match_indices('/')
-        .map(|(at, _)| &source[..=at])
-        .rfind(|folder| project.root().join(folder).join("index.html").is_file())
-        .unwrap_or("");
-    format!("{page}public/")
+    format!("{}public/", project.config.page_folder())
 }
 
 /// Where the files a tab edits are, or go when the game has none yet, by the name edits use.
@@ -358,12 +360,13 @@ mod tests {
         // The plan's own tables say nothing about where the game keeps its.
         std::fs::create_dir_all(root.join("docs/economy")).unwrap();
         std::fs::write(root.join("docs/economy/prices.csv"), "id,gold\n").unwrap();
-        std::fs::create_dir_all(root.join("client/src/content-loader")).unwrap();
-        std::fs::write(root.join("client/index.html"), "").unwrap();
-        let manifest = root
-            .join("client/src/content-loader")
-            .join(loader::MANIFEST);
-        std::fs::write(manifest, "{}").unwrap();
+        std::fs::create_dir_all(root.join("client/src")).unwrap();
+        std::fs::write(
+            root.join(".daichi/project.json"),
+            r#"{"name":"t","engine":"phaser","run":{"client":{"vite":"client"}}}"#,
+        )
+        .unwrap();
+        let project = Project::open(root).unwrap();
         assert_eq!(
             place(&project, ContentKind::Economy, "currencies"),
             "client/src/economy/currencies.json"

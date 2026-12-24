@@ -1,12 +1,14 @@
 # The engines
 
-One folder for each game engine. Everything Daichi knows about an engine is in its folder; `kit/` and `runtime/` name none.
+One folder for each game engine. Everything Daichi knows about an engine is in its folder; `crates/`, `kit/` and `runtime/` name none.
+A game says in `.daichi/project.json` which engine it has (`"engine": "phaser"`). One without a folder here is fine too: the game opens and plays.
 
 ## What a folder holds
 
 | Part | What it is |
 |---|---|
-| `engine.json` | its name, and the npm packages that say a game uses it |
+| `engine.json` | the facts: its name, what says that a game uses it, its unit, what Daichi can do with a running game |
+| `code.json` | how its games' code is written: what makes an object, sets a value, loads a picture |
 | `link/` | joins a running game to Daichi: what is on screen and where, picking, pause, pictures. `index.ts` is loaded first in the game's page |
 | `editor/` | Scene view: handles, dragging, and what a drag writes |
 | `stage.ts` | draws one scene, screen or actor in Daichi's own page, without the game |
@@ -16,6 +18,77 @@ One folder for each game engine. Everything Daichi knows about an engine is in i
 | `package.json` | the engine itself as a package, for types and unit tests (`*.test.ts` beside the code) |
 
 A part an engine doesn't have is simply not there: Three.js has no `stage.ts` yet. Which other files a folder has is up to the engine.
+
+## `engine.json`
+
+```json
+{
+  "id": "phaser",
+  "label": "Phaser",
+  "dimensions": ["2d"],
+  "packages": ["phaser"],
+  "unit": "px",
+  "can": ["pause", "step", "tree", "pick"]
+}
+```
+
+| Field | What it says |
+|---|---|
+| `id`, `label` | the folder's name, as `project.json` writes it, and the name people know. Only these two must be there |
+| `dimensions` | `"2d"`, `"3d"` or both |
+| `packages`, `files` | how a game shows that it uses this engine: an npm package it needs, or a file it has (`project.godot`, `*.uproject`). Daichi looks for them only while `project.json` names no engine, then writes it there |
+| `code` | endings of code files besides TypeScript and JavaScript: `["gd"]` |
+| `skip` | folders the engine fills by itself. They aren't read, watched or copied, like `node_modules` and `dist` anywhere |
+| `unit` | what a distance is counted in. "units" when left out |
+| `tuning` | where a game's first numbers file goes, from its root. Left out: `tuning/` in its source |
+| `run` | for an engine with a page server of its own: how a game's page starts, as in `run.client` of `project.json` |
+| `build` | `{ "cmd", "out" }`: how a release is made and the folder it fills. Left out: the `build` script in the game's `package.json` |
+| `copies` | `1` when a game can't be open twice at once |
+| `can` | what Daichi can do with a running game; the app shows only these |
+
+## `code.json`
+
+For an engine whose objects are made by JavaScript calls. Daichi reads a game's code with it: which line made the thing you drag, where its X
+stands there, which pictures, sounds and scenes the code names, and which words the player sees. Each entry is a line of that code, with a name where the value is:
+
+```json
+{
+  "make": [
+    "add.image|sprite(x, y, texture, frame)",
+    "add.text(x, y, text, { fontSize, color })",
+    "make.*({ x, y, key: texture })",
+    "new Image(_, x, y, texture)",
+    "add.existing(made)"
+  ],
+  "set": [".setX(x)", ".setScale(scaleX, scaleY = scaleX)", ".x = x"],
+  "chains": true,
+  "loads": ["load.image(texture)", "load.pack(_)", "new Scene({ key: scene })"],
+  "uses": ["scene.start|launch(scene)"]
+}
+```
+
+| List | Lines that |
+|---|---|
+| `make` | make an object |
+| `set` | set a value on one: a call, or an assignment |
+| `loads` | give a `texture`, `sound` or `scene` its name. Daichi says "no code loads it" only for the kinds named here. A line that names nothing (`load.pack(_)`) loads pictures and sounds the code doesn't list |
+| `uses` | use one by its name, besides the lines in `make` and `set` |
+
+`"chains": true` when every call in `set` gives the object back: then Daichi writes `.setAngle(45)` behind the line that makes it, for a value it doesn't set yet.
+
+How a line is written:
+
+- **The name** is the end of the name in the code: `add.image` fits `this.add.image` and `scene.physics.add.image`. `image|sprite` is one of these, `*` any. A dot in front (`.setX`) means on an object.
+- **A name in the brackets** says what stands there. It is the name the object's value has in the Inspector (`x`, `scaleX`, `fillColor`). Some mean something to Daichi itself: `x`, `y` and `z`
+  (the place), `text` (words the player sees), `texture`, `sound` and `scene`.
+- `_` is something else. `scaleY = scaleX`: left out, it is the same as `scaleX`. `{ x, key: texture }`: an object written out there, with these keys, also one in another.
+- `made` is an object made before: `add.existing(made)` is about the `new …` in that variable.
+- The first line that fits counts, so write the special ones above the general ones. A line with `{ … }` doesn't fit a call with a plain value there, nor the other way round.
+- `super(…)` in a class that extends the engine's `Scene`, also by way of the game's own classes, is `new Scene(…)`.
+
+Other engines read the same way. PixiJS: `new Sprite(texture)`, `Sprite.from(texture)`, `new Text({ text, style: { fontSize, fill: color } })`, `addChild(made)`; `.position.set(x, y = x)`, `.scale.set(scaleX, scaleY = scaleX)`,
+`.x = x`, `.text = text`; `Assets.load(texture)`. Three.js: `new Mesh(_, _)`, `add(made)`; `.position.set(x, y, z)`, `.position.x = x`, `.scale.setScalar(scaleX, scaleY = scaleX, scaleZ = scaleX)`; `TextureLoader.load(texture)`.
+Neither chains, so a value the code doesn't set yet stays as it is.
 
 ## Which way imports go
 
@@ -31,11 +104,10 @@ Between these folders write the package's name (`@daichi/runtime/content/layout`
 
 ## Add one
 
-1. `engines/<id>/engine.json`: `{ "id": "<id>", "label": "<Name>", "packages": ["<npm package>"] }`. `id` is the folder's name.
+1. `engines/<id>/engine.json`, and `code.json` when its objects are made by JavaScript calls.
 2. `package.json` and `tsconfig.json` as in `three/`, then `npm install`.
 3. `link/index.ts`. Start from the engine that is most like it. Then `loader/`, `editor/` and `stage.ts`, as far as the engine can.
 4. A game in `demo/` or `test/`, and `test/<name>.game.ts` that says what to try in it. `npm run test:engines -- <id> --write` keeps its answers.
 5. `touch crates/project/build.rs`, so Cargo sees the new folder.
 
-One list of engines is left: `Engine` in `crates/project/src/config.rs`. It goes in phase 4 of [the plan](../docs/plans/engines/refactor.md), and what
-the crates, the app and the texts still say about Phaser and Three.js goes in phases 4, 6 and 9.
+What the app and the texts still say about Phaser and Three.js goes in phases 6 and 9 of [the plan](../docs/plans/engines/refactor.md).

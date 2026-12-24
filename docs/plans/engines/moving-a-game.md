@@ -138,3 +138,27 @@ A game made that way opens, but its Play tab is empty until this is done. In thi
 - A file in `core/` that the game changed itself stays too (the command says `kept`), but nothing uses it any more: make the same change in the file at its new place, then delete the old one.
 
 **The demos**: `demo/prairie-panic` is `engines/phaser/demo` now. Its `vite.config.ts` and the imports in its own `phaser/feel.ts` changed as above. In both demos `daichi content update` did the rest.
+
+## Phase 4. Rust knows no engine
+
+**Every game**, in `.daichi/project.json`:
+
+- `"engine": "other"` goes. Write the engine's id (`"phaser"`, `"three"`, or any other), or leave the line out: Daichi then looks for one when it opens the game, and writes it there.
+- `run.client` is the game's page, also when another program in `run` stands first. A game on Vite says the folder Vite runs in: `"client": { "vite": ".", "port": 5173 }` instead of `"cmd": "npm run dev"`; for a
+  game in a subfolder `{ "vite": "client", "port": 5173 }`, without `"cwd"`. Daichi starts that folder's own Vite with the game's own `vite.config`.
+  - What the npm script gave Vite (`--host`, `--mode`, variables) goes in `vite.config`. A config with another name is renamed, or the page keeps a `"cmd"`.
+  - A server the page needs is one more entry in `run`, with a `"cmd"` and a `"port"` of its own.
+- Any other page keeps `"cmd"`. With `$PORT` in it, Daichi can start it on another port when the first is taken.
+- `.daichi/local/kit/vite.config.mjs` and `DAICHI_GAME_VITE_CONFIG` are gone: take what loads them out of the game's `vite.config` and scripts. Only a game that starts Vite itself, under `"cmd"`, still adds `.daichi/local/kit/vite.js`.
+
+**A game in a subfolder**
+
+- `daichi content add` puts the loader in that folder's source (`client/src/content-loader/`). One that landed in `src/` beside it is moved there, or deleted.
+- What Daichi keeps names files from the project's folder: `client/src/content/hall.scene.json`, not `src/content/hall.scene.json`.
+
+**What Daichi keeps about the game**
+
+- `.daichi/hand-edits.json` says which call a value stands in by its name (`"call": { "name": "add.image", … }`), without `form`, `factory` and `code`. Delete the file: it only lists edits that are still to be looked at.
+- A Scenario, an Action or a check that read `DAICHI_TOKEN` no longer gets it.
+
+**The demos** and the test games: `"run"` in their `project.json`. `engines/phaser/demo` also lost what loaded Daichi's plugin by hand in its `vite.config.ts`.

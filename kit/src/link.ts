@@ -5,8 +5,47 @@
  */
 import type { Rect } from "@daichi/runtime/content/layout";
 import type { DaichiMessage, PageMessage } from "./messages";
+import { names } from "./names";
 
 type Handler<T extends DaichiMessage["type"]> = (msg: Extract<DaichiMessage, { type: T }>) => void;
+
+/** What the page says, with its files as Daichi names them. */
+function toDaichi(msg: PageMessage): PageMessage {
+  switch (msg.type) {
+    case "tree":
+      return {
+        ...msg,
+        nodes: msg.nodes.map((n) =>
+          "file" in n.source
+            ? { ...n, source: { ...n.source, file: names.toDaichi(n.source.file) } }
+            : n,
+        ),
+      };
+    case "patch":
+      return { ...msg, file: names.toDaichi(msg.file) };
+    case "issue":
+      return { type: "issue", ...names.issue(msg) };
+    default:
+      return msg;
+  }
+}
+
+/** What Daichi says, with the files as the page names them. */
+function toPage(msg: DaichiMessage): DaichiMessage {
+  switch (msg.type) {
+    case "patch":
+      return { ...msg, file: names.toPage(msg.file) };
+    case "reload":
+      return {
+        ...msg,
+        files: Object.fromEntries(
+          Object.entries(msg.files).map(([file, json]) => [names.toPage(file), json]),
+        ),
+      };
+    default:
+      return msg;
+  }
+}
 
 /** Set by every `Link`: how the engines' test tells a linked page, and a build without the link. */
 const LINK_MARKER = "__daichi_live_link__";
@@ -35,7 +74,7 @@ export class Link {
     ws.onmessage = (e) => {
       let msg: DaichiMessage;
       try {
-        msg = JSON.parse(String(e.data)) as DaichiMessage;
+        msg = toPage(JSON.parse(String(e.data)) as DaichiMessage);
       } catch {
         return;
       }
@@ -61,7 +100,7 @@ export class Link {
   }
 
   send(msg: PageMessage): void {
-    const text = JSON.stringify(msg);
+    const text = JSON.stringify(toDaichi(msg));
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(text);
     else if (this.queue.length < 500) this.queue.push(text);
   }

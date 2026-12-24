@@ -19,11 +19,13 @@ afterEach(async () => {
 interface Setup {
   /** Whether Daichi's copy has a link for the game's engine. */
   linked?: boolean;
+  /** Where the page is in the game. */
+  page?: string;
   files?: Record<string, string>;
 }
 
 /** A game on disk with Daichi's copy in it, and a dev server for it with Daichi's link. */
-async function serve({ linked = true, files = {} }: Setup = {}) {
+async function serve({ linked = true, page = "", files = {} }: Setup = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "daichi-link-")));
   clean.push(() => rmSync(dir, { recursive: true, force: true }));
   const write = (path: string, text: string) => {
@@ -32,11 +34,11 @@ async function serve({ linked = true, files = {} }: Setup = {}) {
   };
   const copy = join(dir, ".daichi/local/kit");
   if (linked) write(".daichi/local/kit/engine/link/index.ts", "");
-  write("index.html", PAGE);
+  write(join(page, "index.html"), PAGE);
   for (const [path, text] of Object.entries(files)) write(path, text);
-  const plugin = () => daichiLink({}, copy);
+  const plugin = () => daichiLink(copy);
   const server = await createServer({
-    root: dir,
+    root: join(dir, page),
     configFile: false,
     logLevel: "silent",
     server: { middlewareMode: true, ws: false, watch: null },
@@ -78,6 +80,14 @@ describe("daichiLink", () => {
     expect(await id("/@daichi-link")).toBe(join(copy, "engine/link/index.ts"));
     expect(await id("@daichi/kit/link")).toBe(join(copy, "kit/link.ts"));
     expect(await id("@daichi/runtime/content/json")).toBe(join(copy, "runtime/content/json.ts"));
+  });
+
+  it("says where the page is in the game", async () => {
+    const game = await serve({ page: "client" });
+    const html = await game.server.transformIndexHtml("/", PAGE);
+    expect(html).toContain('data-daichi-folder="client/"');
+    const { sent } = await changed(game, `client/${SCREEN}`, "{}");
+    expect(sent).toMatchObject([{ data: { files: { [`/${SCREEN}`]: {} } } }]);
   });
 
   it("leaves the page alone when Daichi doesn't know the engine", async () => {

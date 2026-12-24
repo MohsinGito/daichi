@@ -203,34 +203,11 @@ export type PageMessage =
  */
 export type ApplyLevel = "now" | "rebuild" | "restart" | "reload";
 
-/** A setter call that sets a property: `setScale(2, 3)` sets `scaleY` from argument 1. */
-export interface SetterRef {
-  name: string;
-  arg: number;
-  /** The argument that sets it when `arg` is left out (`setScale(2)` sets both from 0). */
-  shared?: number;
-}
-
-/** Where the game's code can write a property of an object it makes (doc 25 Part B). */
-export interface CodeMap {
-  /** Position in the call that makes the object, the scene argument not counted. */
-  ctorArg?: number;
-  /** A key inside that argument when it is an object literal (`text(x, y, s, { fontSize })`). */
-  ctorKey?: string;
-  /** The key when the object is made from one object literal. */
-  config?: string;
-  /** Setter calls on the object, chained or later on its variable. */
-  setters?: SetterRef[];
-  /** A plain assignment: `dino.x = 640`. */
-  assign?: string;
-}
-
-/** One property change to write into code. `code` is the property table's mapping. */
+/** One value to write into code. Where it stands there, the engine's `code.json` says. */
 export interface CodeChange {
   prop: string;
   before: Json;
   after: Json;
-  code: CodeMap;
 }
 
 /** What the inspector shows for a code-made object. */

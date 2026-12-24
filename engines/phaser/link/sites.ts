@@ -4,6 +4,7 @@
  * stack when an object is added to a scene and mapped through the dev server's source map once
  * per call site. Only installed when the live link is on; never in production.
  */
+import { names } from "@daichi/kit/names";
 import type Phaser from "phaser";
 
 /** One call site in the game's code. */
@@ -51,15 +52,11 @@ export function gameFrame(
     const m = /((?:https?:\/\/[^/\s]+)?\/[^\s?)]+?)(?:\?[^:\s)]*)?:(\d+):(\d+)\)?\s*$/.exec(line);
     if (!m) continue;
     const url = m[1] ?? "";
-    if (/node_modules|\/\.vite\/|\/@fs\/|\/@vite\/|\/@id\/|\/\.daichi\/local\//.test(url)) continue;
+    if (/node_modules|\/\.vite\/|\/@vite\/|\/@id\/|\/\.daichi\/local\//.test(url)) continue;
+    if (!names.served(url)) continue;
     return { url, line: Number(m[2]), col: Number(m[3]) };
   }
   return undefined;
-}
-
-/** `src/scenes/Level.ts` from a served URL. */
-export function urlPath(url: string): string {
-  return url.replace(/^https?:\/\/[^/]+/, "").replace(/^\/+/, "");
 }
 
 // --- source maps -------------------------------------------------------------------------------
@@ -160,7 +157,7 @@ function resolve(rec: SiteRecord, f: Frame): void {
     const pos = lines ? mapPosition(lines, f.line, f.col) : undefined;
     // Without a map (plain JS served as is) the served position is the source position.
     const [line, col] = pos ?? [f.line, f.col];
-    rec.site = `${urlPath(f.url)}:${line}:${col}`;
+    rec.site = `${names.served(f.url)}:${line}:${col}`;
     rec.resolved = true;
     onResolve?.();
   });
@@ -192,7 +189,7 @@ function recordSite(
   const key = `${f.url}:${f.line}:${f.col}`;
   let rec = records.get(key);
   if (!rec) {
-    rec = { site: `${urlPath(f.url)}:${f.line}:${f.col}`, resolved: false, count: 0 };
+    rec = { site: `${names.served(f.url)}:${f.line}:${f.col}`, resolved: false, count: 0 };
     records.set(key, rec);
     resolve(rec, f);
   }

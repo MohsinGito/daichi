@@ -14,17 +14,19 @@ import type { ScenarioModule } from "./scenarios";
 import { happened, played } from "./take";
 import { trace } from "./trace";
 
-// Scenarios live in Daichi's folder, never in the game's code.
+// Scenarios live in Daichi's folder, never in the game's code: beside `local/kit/`, where this file
+// is in a game.
 export const scenarioFiles = import.meta.glob<ScenarioModule>(
-  "/.daichi/scenarios/**/*.scenario.{ts,tsx,js,mjs}",
+  "../../../scenarios/**/*.scenario.{ts,tsx,js,mjs}",
 );
 
 // Actions too: buttons the user clicks in Play › Actions.
 export const actionFiles = import.meta.glob<ActionModule>(
-  "/.daichi/actions/**/*.action.{ts,tsx,js,mjs}",
+  "../../../actions/**/*.action.{ts,tsx,js,mjs}",
 );
 
-// The game's content files, by path from its root (the same files its own loader and parts read).
+// The game's content files, by path from its page's folder (the same files its own loader and parts
+// read).
 export const content = contentFromFiles({
   ...import.meta.glob<Json>(
     [

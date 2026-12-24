@@ -5,7 +5,8 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
 ## Layout
 
 - `crates/project` (`daichi-project`): `project.json`, `.daichi/`, the game's content files and their names, content kinds and
-  `kind:id` refs, device presets, and the JSON Schemas in `schemas/` (embedded with `include_str!`).
+  `kind:id` refs, device presets, the JSON Schemas in `schemas/` (embedded with `include_str!`), and `EnginePack`: what
+  `engines/<id>/` says of the game's engine (`project.engine()`).
 - `crates/index` (`daichi-index`): the SQLite index (`.daichi/local/index.db`), tree-sitter code scan, and the
   `where/uses/missing/map` queries. Bump `SCHEMA_VERSION` in `store.rs` when analyzers change.
 - `crates/engine` (`daichi-engine`): Direction, Sections (built-ins from `sections/`), the brief compiler,
@@ -32,7 +33,7 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
   folder per area, `src/dock/` the Make dock, `src/kit/` Daichi's components and `tokens.css`, `src/data/`
   the core client (`client.ts`), topics (`useTopic`) and RPC hooks. `src/generated/` is written by ts-rs.
 - `engines/<id>/`: everything Daichi knows of one engine, the same shape in each ([engines/README.md](engines/README.md)
-  has it, and which way imports go). No other folder's TypeScript names an engine, except `apps/web` for now.
+  has it, and which way imports go). No other folder names an engine, except `apps/web` and `sections/` for now.
 - `kit/` (`@daichi/kit`): what runs in a game's page while Daichi has it open, for every engine: the live link,
   Scenarios, Actions, takes, recordings, the Vite plugin. `kit_copy.rs` writes it into the game's `.daichi/local/kit/`.
   It never ships.

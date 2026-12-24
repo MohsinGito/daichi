@@ -131,21 +131,23 @@ async function writes(game: Game, act: () => Promise<void>): Promise<object> {
 
 /** A level for the marks, how strong moments are, and a sound event with its clip. */
 function prepare(game: Game): void {
+  /** A file beside the game's page. */
+  const own = (path: string) => join(game.test.web ?? "", path);
   const write = (path: string, json: object) => {
     const file = game.file(path);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(json, null, 2));
   };
   write(".daichi/retention/levels.json", { levels: [{ id: "one", name: "One" }] });
-  write("src/feel/profile.json", { shake: 2 });
+  write(own("src/feel/profile.json"), { shake: 2 });
   const events =
-    files(game).find((f) => f.endsWith("audio/events.json")) ?? "src/audio/events.json";
+    files(game).find((f) => f.endsWith("audio/events.json")) ?? own("src/audio/events.json");
   const was = existsSync(game.file(events))
     ? JSON.parse(readFileSync(game.file(events), "utf8"))
     : {};
   write(events, { ...was, ping: { clips: ["sounds/ping.wav"] } });
-  mkdirSync(game.file("public/sounds"), { recursive: true });
-  copyFileSync(SOUND, game.file("public/sounds/ping.wav"));
+  mkdirSync(game.file(own("public/sounds")), { recursive: true });
+  copyFileSync(SOUND, game.file(own("public/sounds/ping.wav")));
 }
 
 /** What the game reads (`read`), also while the user drags a number of a file, and after Reset. */

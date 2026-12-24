@@ -43,7 +43,7 @@ export function registerActions(
     if (!id) continue;
     probes.action(id, async (inputs) => {
       const m = await load();
-      if (typeof m.run !== "function") throw new Error(`${path} doesn't export run`);
+      if (typeof m.run !== "function") throw new Error(`action ${id} doesn't export run`);
       return m.run(game as never, inputs as never, kit());
     });
   }

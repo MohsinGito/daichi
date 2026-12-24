@@ -415,7 +415,7 @@ fn print_sheets(
     if !states.is_empty() {
         let name = &states[0].name;
         println!(
-            "sheets in {rel}; the game loads one with this.load.multiatlas(\"{name}\", \"{url}/{name}.json\", \"{url}/\") and draws this.add.image(x, y, \"{name}\", \"<path without .png>\")"
+            "sheets in {rel}; the game loads {url}/{name}.json, its pages are beside it, and a frame's name is its path without .png"
         );
     }
 }

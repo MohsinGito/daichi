@@ -2,29 +2,18 @@
 
 use std::path::Path;
 
-use crate::config::{Engine, ProjectConfig, RunCommand};
-use crate::engine::EnginePack;
+use crate::config::ProjectConfig;
 use crate::error::{Error, Result};
 use crate::fsutil;
 use crate::project::{CONFIG_FILE, META_DIR, Project};
+use crate::recognise;
 
-/// Options for [`init`]. Anything left `None` is detected from the folder.
+/// Options for [`init`]. Anything left `None` is found in the folder.
 #[derive(Debug, Clone, Default)]
 pub struct InitOptions {
     pub name: Option<String>,
-    pub engine: Option<Engine>,
-}
-
-/// Detects the engine from the game's `package.json` dependencies.
-#[must_use]
-pub fn detect_engine(root: &Path) -> Engine {
-    EnginePack::in_folder(root)
-        .and_then(|pack| {
-            [Engine::Phaser, Engine::Three]
-                .into_iter()
-                .find(|engine| engine.id() == pack.id)
-        })
-        .unwrap_or_default()
+    /// The engine's id.
+    pub engine: Option<String>,
 }
 
 /// A readable project name from the folder name (`wren-hollow` → `Wren Hollow`).
@@ -54,13 +43,16 @@ pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
     if config_path.exists() {
         return Err(Error::AlreadyInitialized(root.to_owned()));
     }
-    let engine = options.engine.unwrap_or_else(|| detect_engine(root));
     let name = options.name.unwrap_or_else(|| name_from_folder(root));
-    let mut config = ProjectConfig::new(name, engine);
-    if let Some(dev) = detect_dev_command(root) {
-        config.run.insert("client".to_owned(), dev);
-    }
-    config.gate = detect_gate(root);
+    let mut config = ProjectConfig::new(name);
+    let found = recognise::look(root);
+    config.engine = options
+        .engine
+        .or_else(|| found.engine.map(|engine| engine.id.clone()));
+    config.gate = gate(root, &found.folder);
+    config
+        .run
+        .extend(found.client.map(|run| ("client".to_owned(), run)));
 
     fsutil::write_json(&config_path, &config)?;
     write_if_missing(&meta.join(".gitignore"), "local/\n")?;
@@ -74,77 +66,26 @@ fn write_if_missing(path: &Path, text: &str) -> Result<()> {
     fsutil::write_atomic(path, text.as_bytes())
 }
 
-fn package_scripts(root: &Path) -> Option<serde_json::Map<String, serde_json::Value>> {
-    let pkg: serde_json::Value = fsutil::read_json(&root.join("package.json")).ok()?;
-    pkg.get("scripts")?.as_object().cloned()
-}
-
-fn package_runner(root: &Path) -> &'static str {
-    if root.join("bun.lock").exists() || root.join("bun.lockb").exists() {
-        "bun run"
-    } else if root.join("pnpm-lock.yaml").exists() {
-        "pnpm run"
-    } else if root.join("yarn.lock").exists() {
-        "yarn"
-    } else {
-        "npm run"
-    }
-}
-
-fn detect_dev_command(root: &Path) -> Option<RunCommand> {
-    let scripts = package_scripts(root)?;
-    let dev = scripts.get("dev")?.as_str().unwrap_or_default();
-    Some(RunCommand {
-        cmd: format!("{} dev", package_runner(root)),
-        port: Some(dev_port(root, dev)),
-        url: None,
-    })
-}
-
-/// The dev server's port: `--port N` / `-p N` in the dev script, else `port: N` in the Vite
-/// config, else Vite's default.
-fn dev_port(root: &Path, script: &str) -> u16 {
-    let mut words = script.split_whitespace();
-    while let Some(w) = words.next() {
-        let value = match w.split_once('=') {
-            Some(("--port", v)) => Some(v),
-            _ if w == "--port" || w == "-p" => words.next(),
-            _ => None,
-        };
-        if let Some(port) = value.and_then(|v| v.parse().ok()) {
-            return port;
-        }
-    }
-    [
-        "vite.config.ts",
-        "vite.config.mts",
-        "vite.config.js",
-        "vite.config.mjs",
-    ]
-    .iter()
-    .filter_map(|f| std::fs::read_to_string(root.join(f)).ok())
-    .find_map(|text| config_port(&text))
-    .unwrap_or(5173)
-}
-
-/// The first `port: N` in a config file's text.
-fn config_port(text: &str) -> Option<u16> {
-    text.match_indices("port").find_map(|(i, _)| {
-        let rest = text[i + 4..].trim_start().strip_prefix(':')?.trim_start();
-        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-        digits.parse().ok()
-    })
-}
-
-fn detect_gate(root: &Path) -> Vec<String> {
-    let Some(scripts) = package_scripts(root) else {
-        return Vec::new();
+/// The game's own checks: the scripts of its `package.json`, or of the one its page has.
+fn gate(root: &Path, folder: &str) -> Vec<String> {
+    let scripts = |dir: &Path| -> Vec<String> {
+        let package: serde_json::Value =
+            fsutil::read_json(&dir.join("package.json")).unwrap_or_default();
+        let runner = recognise::runner(dir);
+        ["typecheck", "test", "build"]
+            .into_iter()
+            .filter(|script| package["scripts"].get(script).is_some())
+            .map(|script| format!("{runner} {script}"))
+            .collect()
     };
-    let runner = package_runner(root);
-    ["typecheck", "test", "build"]
+    let own = scripts(root);
+    if !own.is_empty() || folder.is_empty() {
+        return own;
+    }
+    let folder = folder.trim_end_matches('/');
+    scripts(&root.join(folder))
         .into_iter()
-        .filter(|s| scripts.contains_key(*s))
-        .map(|s| format!("{runner} {s}"))
+        .map(|cmd| format!("cd {folder} && {cmd}"))
         .collect()
 }
 
@@ -159,16 +100,17 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(
             root.join("package.json"),
-            r#"{ "scripts": { "dev": "vite", "test": "vitest" }, "dependencies": { "three": "1" } }"#,
+            r#"{ "scripts": { "dev": "vite", "test": "vitest" }, "dependencies": { "three": "1" },
+                "devDependencies": { "vite": "8" } }"#,
         )
         .unwrap();
 
         let project = init(&root, InitOptions::default()).unwrap();
         assert_eq!(project.config.name, "Frost Tale");
-        assert_eq!(project.config.engine, Engine::Three);
+        assert_eq!(project.engine().id, "three");
         assert_eq!(project.config.gate, vec!["npm run test".to_owned()]);
-        assert_eq!(project.config.run["client"].cmd, "npm run dev");
-        assert_eq!(project.config.run["client"].port, Some(5173));
+        assert_eq!(project.config.run["client"].to_string(), "Vite");
+        assert_eq!(project.config.run["client"].port(), Some(5173));
         assert!(root.join(".daichi/.gitignore").is_file());
         assert!(matches!(
             init(&root, InitOptions::default()),

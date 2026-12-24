@@ -6,10 +6,9 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::path::PathBuf;
 
 use daichi_index::Lang;
-use daichi_index::sites::{self, CodeMap, ValueKind};
+use daichi_index::sites::{self, ValueKind};
 use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -91,35 +90,8 @@ fn short_site(site: &str) -> String {
     format!("{}:{line}", file.rsplit('/').next().unwrap_or(file))
 }
 
-/// The property table's code mapping for `x` and `y` of a Phaser type, from the generated
-/// `phaser-props` schema (`x-code`), so Rust never repeats the table.
-fn position_codes(kind: &str) -> Option<BTreeMap<String, CodeMap>> {
-    static TABLE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    let table = TABLE.get_or_init(|| {
-        daichi_project::schema::SCHEMAS
-            .iter()
-            .find(|(n, _)| *n == "phaser-props")
-            .and_then(|(_, src)| serde_json::from_str(src).ok())
-            .unwrap_or(Value::Null)
-    });
-    let props = table.pointer(&format!("/$defs/{kind}/properties"))?;
-    let mut out = BTreeMap::new();
-    for p in ["x", "y"] {
-        let code = props.get(p)?.get("x-code")?;
-        out.insert(p.to_owned(), serde_json::from_value(code.clone()).ok()?);
-    }
-    Some(out)
-}
-
 /// How one code site writes its objects' position: `None` when hand-editable, else why not.
-fn computed_why(
-    site: &str,
-    kind: &str,
-    resolve: &dyn Fn(&str) -> Option<(PathBuf, String)>,
-) -> Option<String> {
-    let Some(codes) = position_codes(kind) else {
-        return Some(format!("Daichi can't edit a {kind} by hand yet"));
-    };
+fn computed_why(project: &Project, site: &str) -> Option<String> {
     let mut parts = site.rsplitn(3, ':');
     let col = parts.next().and_then(|c| c.parse().ok());
     let line = parts.next().and_then(|l| l.parse().ok());
@@ -127,34 +99,32 @@ fn computed_why(
     let (Some(col), Some(line), Some(path)) = (col, line, path) else {
         return Some("unreadable site".to_owned());
     };
-    let Some((abs, rel)) = resolve(path) else {
-        return Some(format!("{path} isn't in this project"));
+    let text = project
+        .resolve(path)
+        .ok()
+        .and_then(|abs| std::fs::read_to_string(abs).ok());
+    let (Some(lang), Some(text)) = (Lang::from_path(path), text) else {
+        return Some(format!("can't read {path}"));
     };
-    let (Some(lang), Ok(text)) = (Lang::from_path(&rel), std::fs::read_to_string(abs)) else {
-        return Some(format!("can't read {rel}"));
-    };
-    let Some(info) = sites::describe_site(lang, &text, line, col, &codes) else {
+    let Some(info) = sites::describe_site(&project.engine().rules, lang, &text, line, col) else {
         return Some(format!("line {line} isn't a call Daichi can edit"));
     };
-    info.props
-        .iter()
+    ["x", "y", "z"]
+        .into_iter()
+        .filter_map(|p| Some((p, info.props.get(p)?)))
         .find(|(_, v)| v.kind == ValueKind::Computed)
         .map(|(p, v)| format!("{p} = {}", v.text))
 }
 
-/// Measures the report from the live link's hierarchies (one per connected game). `resolve`
-/// maps a path the game reports to the code file in the project.
+/// Measures the report from the live link's hierarchies (one per connected game).
 #[must_use]
-pub fn measure(
-    trees: &[Vec<Value>],
-    resolve: &dyn Fn(&str) -> Option<(PathBuf, String)>,
-) -> TraceReport {
+pub fn measure(project: &Project, trees: &[Vec<Value>]) -> TraceReport {
     let mut report = TraceReport {
         at: crate::util::now_ms(),
         ..TraceReport::default()
     };
-    // Site → (Phaser type, objects).
-    let mut by_site: BTreeMap<String, (String, u32)> = BTreeMap::new();
+    // Site → objects.
+    let mut by_site: BTreeMap<String, u32> = BTreeMap::new();
     for tree in trees {
         for node in tree {
             let kind = node.get("type").and_then(Value::as_str).unwrap_or_default();
@@ -180,14 +150,11 @@ pub fn measure(
                 }
                 continue;
             }
-            let entry = by_site
-                .entry(code.to_owned())
-                .or_insert_with(|| (kind.to_owned(), 0));
-            entry.1 += 1;
+            *by_site.entry(code.to_owned()).or_default() += 1;
         }
     }
-    for (site, (kind, count)) in by_site {
-        match computed_why(&site, &kind, resolve) {
+    for (site, count) in by_site {
+        match computed_why(project, &site) {
             None => report.editable += count,
             Some(why) => {
                 report.computed += count;
@@ -229,11 +196,14 @@ mod tests {
             "export function f(s, w) {\n  s.add.image(640, 288, 'dino');\n  for (let i = 0; i < 2; i++) s.add.image(w / 2, 10, 'coin');\n}\n",
         )
         .unwrap();
-        let root = dir.path().to_path_buf();
-        let resolve = move |p: &str| {
-            let abs = root.join(p);
-            abs.is_file().then(|| (abs, p.to_owned()))
-        };
+        let project = daichi_project::init::init(
+            dir.path(),
+            daichi_project::init::InitOptions {
+                engine: Some("phaser".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
         let tree = vec![
             json!({ "id": "a", "type": "Image", "visible": true,
                     "source": { "file": "scenes/a.scene.json", "pointer": "/root" } }),
@@ -250,7 +220,7 @@ mod tests {
             json!({ "id": "e", "type": "Image", "visible": false,
                     "source": { "code": "src/Level.ts:2:3" } }),
         ];
-        let r = measure(&[tree], &resolve);
+        let r = measure(&project, &[tree]);
         assert_eq!(
             (r.objects, r.content, r.editable, r.computed, r.untraced),
             (5, 1, 1, 2, 1)

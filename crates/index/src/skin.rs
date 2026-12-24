@@ -3,14 +3,17 @@
 //! never count.
 //!
 //! - A colour is a string literal like `"#ffd27a"` or a number literal like `0xffd27a`.
-//! - A word is a string given to a Text object: `this.add.text(x, y, "Play")`,
-//!   `this.make.text({ text: "Play" })`, `new Text(scene, x, y, "Play")` or `.setText("Play")`.
+//! - A word is a string that stands where the engine's `code.json` says `text`:
+//!   `this.add.text(x, y, "Play")`, `.setText("Play")`, `title.text = "Play"`.
 
 use serde::{Deserialize, Serialize};
 use tree_sitter::Node;
 use ts_rs::TS;
 
+use daichi_project::code_rules::CodeRules;
+
 use crate::code::{Lang, parse};
+use crate::rules::{named, text_of};
 
 /// What kind of thing is written in code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -34,10 +37,6 @@ pub struct Hardcoded {
     pub text: String,
     /// The line of code, trimmed.
     pub snippet: String,
-}
-
-fn text_of<'a>(node: Node<'_>, src: &'a str) -> &'a str {
-    node.utf8_text(src.as_bytes()).unwrap_or_default()
 }
 
 /// The value of a string literal or a template string with no substitutions.
@@ -70,7 +69,7 @@ pub fn is_hex_colour(s: &str) -> bool {
     })
 }
 
-/// `0xrrggbb`: how Phaser and Three.js take a colour.
+/// `0xrrggbb`: how drawing code takes a colour.
 fn is_hex_number(s: &str) -> bool {
     s.strip_prefix("0x")
         .or_else(|| s.strip_prefix("0X"))
@@ -82,97 +81,9 @@ fn is_words(s: &str) -> bool {
     s.chars().any(char::is_alphabetic)
 }
 
-/// `this.add.text` → `["this", "add", "text"]`, innermost last.
-fn chain<'a>(node: Node<'_>, src: &'a str) -> Vec<&'a str> {
-    let mut out = Vec::new();
-    let mut current = Some(node);
-    while let Some(n) = current {
-        match n.kind() {
-            "member_expression" => {
-                if let Some(prop) = n.child_by_field_name("property") {
-                    out.push(text_of(prop, src));
-                }
-                current = n.child_by_field_name("object");
-            }
-            "identifier" | "this" | "property_identifier" => {
-                out.push(text_of(n, src));
-                current = None;
-            }
-            "call_expression" => current = n.child_by_field_name("function"),
-            "non_null_expression" | "parenthesized_expression" => current = n.named_child(0),
-            _ => current = None,
-        }
-    }
-    out.reverse();
-    out
-}
-
-fn args(node: Node<'_>) -> Vec<Node<'_>> {
-    node.child_by_field_name("arguments")
-        .map(|a| {
-            let mut cursor = a.walk();
-            a.named_children(&mut cursor).collect()
-        })
-        .unwrap_or_default()
-}
-
-/// The `text:` value of an object literal (`make.text({ text: "Play" })`).
-fn text_key<'t>(obj: Node<'t>, src: &str) -> Option<Node<'t>> {
-    let mut cursor = obj.walk();
-    obj.named_children(&mut cursor)
-        .filter(|p| p.kind() == "pair")
-        .find(|p| {
-            p.child_by_field_name("key")
-                .is_some_and(|k| text_of(k, src).trim_matches(['"', '\'']) == "text")
-        })
-        .and_then(|p| p.child_by_field_name("value"))
-}
-
-/// The string nodes a call gives a Text object as its words.
-fn word_nodes<'t>(node: Node<'t>, src: &str) -> Vec<Node<'t>> {
-    let all = args(node);
-    let strings = |nodes: &[Node<'t>]| -> Vec<Node<'t>> {
-        nodes
-            .iter()
-            .copied()
-            .filter(|n| matches!(n.kind(), "string" | "template_string"))
-            .collect()
-    };
-    match node.kind() {
-        "call_expression" => {
-            let Some(function) = node.child_by_field_name("function") else {
-                return Vec::new();
-            };
-            let names = chain(function, src);
-            match names.as_slice() {
-                [.., "add", "text" | "bitmapText"] | [.., "setText"] => strings(&all),
-                [.., "make", "text" | "bitmapText"] => all
-                    .first()
-                    .filter(|o| o.kind() == "object")
-                    .and_then(|o| text_key(*o, src))
-                    .into_iter()
-                    .collect(),
-                _ => Vec::new(),
-            }
-        }
-        "new_expression" => {
-            let class = node
-                .child_by_field_name("constructor")
-                .map(|c| chain(c, src).last().copied().unwrap_or_default())
-                .unwrap_or_default();
-            if matches!(class, "Text" | "BitmapText") {
-                strings(&all)
-            } else {
-                Vec::new()
-            }
-        }
-        _ => Vec::new(),
-    }
-}
-
 /// Colours and words written in one source file, in file order: `(kind, line, text)`.
 #[must_use]
-pub fn scan(lang: Lang, src: &str) -> Vec<(HardcodedKind, u32, String)> {
+pub fn scan(rules: &CodeRules, lang: Lang, src: &str) -> Vec<(HardcodedKind, u32, String)> {
     let Some(tree) = parse(lang, src) else {
         return Vec::new();
     };
@@ -193,8 +104,11 @@ pub fn scan(lang: Lang, src: &str) -> Vec<(HardcodedKind, u32, String)> {
                     out.push((HardcodedKind::Colour, line, raw.to_owned()));
                 }
             }
-            "call_expression" | "new_expression" => {
-                for word in word_nodes(node, src) {
+            "call_expression" | "new_expression" | "assignment_expression" => {
+                for (_, word) in named(rules, node, src)
+                    .into_iter()
+                    .filter(|(n, _)| *n == "text")
+                {
                     if let Some(v) = string_value(word, src).filter(|v| is_words(v)) {
                         let at = u32::try_from(word.start_position().row + 1).unwrap_or(line);
                         out.push((HardcodedKind::Word, at, v));
@@ -242,7 +156,11 @@ export class Shop {
   }
 }
 "##;
-        let found = scan(Lang::TypeScript, src);
+        let found = scan(
+            &daichi_project::EnginePack::load(Some("phaser")).rules,
+            Lang::TypeScript,
+            src,
+        );
         let got: Vec<String> = found
             .iter()
             .map(|(k, l, t)| format!("{k:?} {l} {t}"))

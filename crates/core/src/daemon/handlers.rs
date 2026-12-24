@@ -225,7 +225,7 @@ impl Daemon {
             RecentProject {
                 path,
                 name: project.config.name.clone(),
-                engine: project.config.engine,
+                engine: project.engine().label.clone(),
                 opened_at: unix_ms(),
                 exists: true,
             },

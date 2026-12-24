@@ -20,7 +20,7 @@
     ]
   },
   "joins": {
-    "Daichi starts it with its link": "[daichi] with the dev link: vite --config .daichi/local/kit/vite.config.mjs --port <port> --strictPort",
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
     "joined": true,
     "hello": {
       "engine": "phaser",

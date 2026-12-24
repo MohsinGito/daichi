@@ -3,29 +3,12 @@
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use daichi_project::content;
+use daichi_project::{EnginePack, Project, content};
 
 use crate::code::{self, Lang};
 use crate::facts::{FileEntry, FileFacts};
 use crate::markdown;
 use crate::model::{Asset, AssetKind, FileClass};
-
-/// Folders never indexed, wherever they appear.
-const SKIP_DIRS: [&str; 13] = [
-    ".git",
-    "node_modules",
-    "dist",
-    "build",
-    "target",
-    "coverage",
-    ".vite",
-    ".next",
-    ".turbo",
-    ".cache",
-    ".claude",
-    ".agents",
-    ".idea",
-];
 
 /// What an asset file is, by its ending.
 #[must_use]
@@ -48,7 +31,7 @@ fn has_ext(path: &str, ext: &str) -> bool {
 
 /// Decides whether and how a project-relative path is indexed.
 #[must_use]
-pub fn classify(rel: &str) -> Option<FileClass> {
+pub fn classify(engine: &EnginePack, rel: &str) -> Option<FileClass> {
     // Intake sources are another game's files and the user's raw docs, not this game's.
     if rel.starts_with(".daichi/local/") || rel.starts_with(".daichi/reference/") {
         return None;
@@ -71,7 +54,7 @@ pub fn classify(rel: &str) -> Option<FileClass> {
     if asset_kind(rel).is_some() {
         return Some(FileClass::Asset);
     }
-    if Lang::from_path(rel).is_some()
+    if (Lang::from_path(rel).is_some() || engine.is_code(rel))
         && !rel.starts_with(".daichi/")
         && !rel.to_ascii_lowercase().ends_with(".d.ts")
     {
@@ -82,8 +65,8 @@ pub fn classify(rel: &str) -> Option<FileClass> {
 
 /// The game's content files (doc 30), by path from the root.
 #[must_use]
-pub fn content_files(root: &Path) -> Vec<String> {
-    walk_game(root)
+pub fn content_files(project: &Project) -> Vec<String> {
+    walk_game(project.root(), project.engine())
         .into_iter()
         .filter(|e| e.class == FileClass::Content)
         .map(|e| e.path)
@@ -92,8 +75,8 @@ pub fn content_files(root: &Path) -> Vec<String> {
 
 /// The game's scene files (`<id>.scene.ts`, doc 29), by path from the root.
 #[must_use]
-pub fn scene_files(root: &Path) -> Vec<String> {
-    walk_game(root)
+pub fn scene_files(project: &Project) -> Vec<String> {
+    walk_game(project.root(), project.engine())
         .into_iter()
         .filter(|e| e.class == FileClass::Code && crate::code::scene_file_id(&e.path).is_some())
         .map(|e| e.path)
@@ -104,28 +87,32 @@ pub fn scene_files(root: &Path) -> Vec<String> {
 /// in `.daichi/`: what it keeps out of git (art requests, demo characters, rig work) is still
 /// Daichi's to show.
 #[must_use]
-pub fn walk(root: &Path) -> Vec<FileEntry> {
-    walk_with(root, true)
+pub fn walk(root: &Path, engine: &EnginePack) -> Vec<FileEntry> {
+    walk_with(root, engine, true)
 }
 
 /// [`walk`] without `.daichi/`: the game's own files, which is all the content and scene lookups
 /// read (Daichi's folder holds none of the game's content or scenes).
 #[must_use]
-pub fn walk_game(root: &Path) -> Vec<FileEntry> {
-    walk_with(root, false)
+fn walk_game(root: &Path, engine: &EnginePack) -> Vec<FileEntry> {
+    walk_with(root, engine, false)
 }
 
-fn walk_with(root: &Path, with_daichi: bool) -> Vec<FileEntry> {
+fn walk_with(root: &Path, engine: &EnginePack, with_daichi: bool) -> Vec<FileEntry> {
     let meta_dir = root.join(".daichi");
+    // The walker keeps its filter for itself.
+    let (outside, inside) = (engine.clone(), engine.clone());
     let game = walker(root, true)
-        .filter_entry(move |entry| entry.path() != meta_dir && keep(entry))
+        .filter_entry(move |entry| entry.path() != meta_dir && keep(&outside, entry))
         .build();
     // Intake sources (another game's dump, the user's raw docs) are never indexed (see
     // `classify`); don't walk them either: one can hold hundreds of thousands of files.
     let sources = [root.join(".daichi/local"), root.join(".daichi/reference")];
     let daichi = with_daichi.then(|| {
         walker(&root.join(".daichi"), false)
-            .filter_entry(move |entry| keep(entry) && !sources.iter().any(|s| entry.path() == s))
+            .filter_entry(move |entry| {
+                keep(&inside, entry) && !sources.iter().any(|s| entry.path() == s)
+            })
             .build()
     });
     let mut entries = Vec::new();
@@ -136,7 +123,7 @@ fn walk_with(root: &Path, with_daichi: bool) -> Vec<FileEntry> {
         let Some(rel) = daichi_project::fsutil::relative_slash(root, entry.path()) else {
             continue;
         };
-        let Some(class) = classify(&rel) else {
+        let Some(class) = classify(engine, &rel) else {
             continue;
         };
         let Ok(meta) = entry.metadata() else {
@@ -156,7 +143,11 @@ fn walk_with(root: &Path, with_daichi: bool) -> Vec<FileEntry> {
 /// list. `None` overall when a path is a folder or an ignore file, whose change can alter what
 /// the walk finds elsewhere; the caller walks then.
 #[must_use]
-pub fn stat_paths(root: &Path, rels: &[String]) -> Option<Vec<(String, Option<FileEntry>)>> {
+pub fn stat_paths(
+    root: &Path,
+    engine: &EnginePack,
+    rels: &[String],
+) -> Option<Vec<(String, Option<FileEntry>)>> {
     let mut ignores = Ignores::default();
     let mut out = Vec::with_capacity(rels.len());
     for rel in rels {
@@ -171,11 +162,11 @@ pub fn stat_paths(root: &Path, rels: &[String]) -> Option<Vec<(String, Option<Fi
         }
         let entry = meta
             .filter(std::fs::Metadata::is_file)
-            .filter(|_| walkable(root, rel, &path, &mut ignores))
+            .filter(|_| walkable(root, engine, rel, &path, &mut ignores))
             .and_then(|meta| {
                 Some(FileEntry {
                     path: rel.clone(),
-                    class: classify(rel)?,
+                    class: classify(engine, rel)?,
                     size: meta.len(),
                     mtime: mtime_nanos(&meta),
                 })
@@ -187,13 +178,19 @@ pub fn stat_paths(root: &Path, rels: &[String]) -> Option<Vec<(String, Option<Fi
 
 /// Whether the walk descends to this file: no skipped folder or symlink above it, and (outside
 /// `.daichi/`) no ignore rule against it or a folder above it.
-fn walkable(root: &Path, rel: &str, path: &Path, ignores: &mut Ignores) -> bool {
+fn walkable(
+    root: &Path,
+    engine: &EnginePack,
+    rel: &str,
+    path: &Path,
+    ignores: &mut Ignores,
+) -> bool {
     let parts: Vec<&str> = rel.split('/').collect();
     let mut dir = root.to_path_buf();
     let in_daichi = parts.first() == Some(&".daichi");
     for part in &parts[..parts.len() - 1] {
         dir.push(part);
-        if SKIP_DIRS.contains(part)
+        if engine.skips(part)
             || std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_symlink())
             || (!in_daichi && ignores.ignored(root, &dir, true))
         {
@@ -262,9 +259,9 @@ fn walker(dir: &Path, git_ignore: bool) -> ignore::WalkBuilder {
     builder
 }
 
-fn keep(entry: &ignore::DirEntry) -> bool {
+fn keep(engine: &EnginePack, entry: &ignore::DirEntry) -> bool {
     let name = entry.file_name().to_str().unwrap_or_default();
-    !(entry.file_type().is_some_and(|t| t.is_dir()) && SKIP_DIRS.contains(&name))
+    !(entry.file_type().is_some_and(|t| t.is_dir()) && engine.skips(name))
 }
 
 fn mtime_nanos(meta: &std::fs::Metadata) -> i64 {
@@ -279,7 +276,7 @@ const MAX_TEXT_BYTES: u64 = 2 * 1024 * 1024;
 
 /// Reads and analyzes one file.
 #[must_use]
-pub fn analyze(root: &Path, entry: &FileEntry) -> FileFacts {
+pub fn analyze(root: &Path, engine: &EnginePack, entry: &FileEntry) -> FileFacts {
     let path = root.join(&entry.path);
     if entry.class == FileClass::Asset {
         let kind = asset_kind(&entry.path).unwrap_or(AssetKind::Image);
@@ -317,7 +314,7 @@ pub fn analyze(root: &Path, entry: &FileEntry) -> FileFacts {
                 crate::studio::analyze(&file, &text)
             }),
         FileClass::Code => Lang::from_path(&entry.path).map_or_else(FileFacts::default, |lang| {
-            code::analyze_file(&entry.path, lang, &text)
+            code::analyze_file(&engine.rules, &entry.path, lang, &text)
         }),
         FileClass::Doc => markdown::classify(&entry.path)
             .map_or_else(FileFacts::default, |kind| markdown::analyze(&kind, &text)),
@@ -343,8 +340,44 @@ mod tests {
             std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
             std::fs::write(root.join(path), text).unwrap();
         }
-        let mut paths: Vec<_> = walk(root).into_iter().map(|e| e.path).collect();
+        let mut paths: Vec<_> = walk(root, &EnginePack::default())
+            .into_iter()
+            .map(|e| e.path)
+            .collect();
         paths.sort();
         assert_eq!(paths, [".daichi/art/gem/results/1.png", "public/a.png"]);
+    }
+
+    #[test]
+    fn reads_the_code_of_the_engine_and_not_what_it_fills_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for path in [
+            "hero.gd",
+            "Library/cache.png",
+            "node_modules/a.ts",
+            "main.ts",
+        ] {
+            std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+            std::fs::write(root.join(path), "x").unwrap();
+        }
+        let seen = |engine: &EnginePack| {
+            let mut paths: Vec<_> = walk(root, engine).into_iter().map(|e| e.path).collect();
+            paths.sort();
+            paths
+        };
+        assert_eq!(
+            seen(&EnginePack::default()),
+            ["Library/cache.png", "main.ts"]
+        );
+        let engine = EnginePack {
+            code: vec!["gd".into()],
+            skip: vec!["Library".into()],
+            ..EnginePack::default()
+        };
+        assert_eq!(seen(&engine), ["hero.gd", "main.ts"]);
+        let rels = ["hero.gd".to_owned(), "Library/cache.png".to_owned()];
+        let known = stat_paths(root, &engine, &rels).unwrap();
+        assert!(known[0].1.is_some() && known[1].1.is_none());
     }
 }

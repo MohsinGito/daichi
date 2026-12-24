@@ -268,7 +268,7 @@ fn game_card(cx: &BriefContext<'_>, content: bool) -> String {
     let mut out = format!(
         "# This game: {} ({})\n`docs/` says what it is, `.daichi/releases/` what's planned.\n",
         c.name,
-        c.engine.label()
+        cx.project.engine().label
     );
     if content {
         out.push('\n');

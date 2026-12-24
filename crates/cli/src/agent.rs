@@ -53,7 +53,8 @@ pub fn open_project(args: &ProjectArgs) -> Result<Project> {
             start.display()
         )
     })?;
-    let project = Project::open(root)?;
+    let mut project = Project::open(root)?;
+    daichi_project::recognise::recognise(&mut project)?;
     Ok(project)
 }
 

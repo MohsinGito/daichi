@@ -7,7 +7,7 @@ use daichi_engine::checks::{CheckKind, CheckReport, CheckStatus};
 use daichi_engine::settings::Settings;
 use daichi_index::IndexStats;
 use daichi_project::devices::Device;
-use daichi_project::{Engine, ProjectConfig};
+use daichi_project::{EnginePack, ProjectConfig};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -134,7 +134,8 @@ pub struct RpcError {
 pub struct RecentProject {
     pub path: String,
     pub name: String,
-    pub engine: Engine,
+    /// The engine's name as people know it.
+    pub engine: String,
     /// Unix milliseconds.
     pub opened_at: f64,
     /// False when the folder no longer exists.
@@ -168,6 +169,8 @@ pub struct ProjectSummary {
     pub id: String,
     pub root: String,
     pub config: ProjectConfig,
+    /// What Daichi knows about its engine.
+    pub engine: EnginePack,
     pub devices: Vec<Device>,
     pub stats: IndexStats,
     pub health: ProjectHealth,
@@ -284,7 +287,8 @@ pub struct ProjectInitParams {
     #[serde(default)]
     pub name: Option<String>,
     #[serde(default)]
-    pub engine: Option<Engine>,
+    /// The engine's id. Unset: the one the folder shows.
+    pub engine: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

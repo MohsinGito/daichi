@@ -10,8 +10,7 @@ You play and check the game your own way; Daichi doesn't play it for you.
 
 ## The running game
 
-Daichi serves the game from its dev server: `.daichi/project.json` `run.client` has the command and port (or
-`url`).
+Daichi starts the game's page: `.daichi/project.json` `run.client` says how, and on which port (or `url`).
 
 - Real input: keys, clicks, taps, drags, on the project's `devices` sizes, with whatever browser tool your CLI
   has (a short Playwright script in `$DAICHI_SCRATCH` works anywhere). Pictures go in `$DAICHI_SCRATCH` too.
@@ -19,7 +18,7 @@ Daichi serves the game from its dev server: `.daichi/project.json` `run.client` 
   game can expose any value you want to read.
 - `globalThis.__daichiIssues()` lists problems Daichi noticed; read the console too.
 - `?daichi=game&scenario=<id>` starts at a Scenario, so a deep state is reached fast and the same way each time.
-  Daichi's link (and with it Scenarios) is in the game when Daichi started its dev server (`daichi run list`,
+  Daichi's link (and with it Scenarios) is in the game when Daichi started its page (`daichi run list`,
   `daichi run restart <name>`).
 - `daichi show device:<id>` pictures a real phone; `daichi device list` shows phones, emulators and browsers,
   `daichi device log <device>` a device's log.

@@ -116,7 +116,7 @@ function RecentRow({ project: r }: { project: RecentProject }) {
               <Spinner /> Opening…
             </span>
           ) : r.exists ? (
-            `${engineLabel(r.engine)} · ${ago(r.openedAt)}`
+            `${r.engine} · ${ago(r.openedAt)}`
           ) : (
             <span className="text-bad">Folder missing</span>
           )}
@@ -176,8 +176,4 @@ function AgentsLine() {
 /** `/Users/name/…` → `~/…`, so the list shows the part that matters. */
 function shortPath(path: string): string {
   return path.replace(/^\/(Users|home)\/[^/]+/, "~");
-}
-
-function engineLabel(engine: string): string {
-  return engine === "phaser" ? "Phaser" : engine === "three" ? "Three.js" : "Other engine";
 }

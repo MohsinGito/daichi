@@ -103,7 +103,7 @@ enum Command {
         /// Project name (default: from the folder name).
         #[arg(long)]
         name: Option<String>,
-        /// Engine: phaser, three or other (default: detected from package.json).
+        /// The engine's id, one Daichi knows or any other (default: the one the folder shows).
         #[arg(long)]
         engine: Option<String>,
         #[command(flatten)]
@@ -464,7 +464,7 @@ fn main() -> Result<()> {
             name,
             engine,
             project,
-        } => init(&project, name, engine.as_deref())?,
+        } => init(&project, name, engine)?,
         Command::Install {
             game_files,
             project,
@@ -531,17 +531,10 @@ fn parse_check(kind: &str) -> Result<CheckKind> {
     })
 }
 
-fn init(args: &ProjectArgs, name: Option<String>, engine: Option<&str>) -> Result<bool> {
+fn init(args: &ProjectArgs, name: Option<String>, engine: Option<String>) -> Result<bool> {
     let root = match &args.project {
         Some(path) => path.clone(),
         None => std::env::current_dir()?,
-    };
-    let engine = match engine {
-        None => None,
-        Some("phaser") => Some(daichi_project::Engine::Phaser),
-        Some("three") => Some(daichi_project::Engine::Three),
-        Some("other") => Some(daichi_project::Engine::Other),
-        Some(other) => bail!("unknown engine {other:?} (phaser, three, other)"),
     };
     let project =
         daichi_project::init::init(&root, daichi_project::init::InitOptions { name, engine })?;
@@ -554,7 +547,7 @@ fn init(args: &ProjectArgs, name: Option<String>, engine: Option<&str>) -> Resul
     println!(
         "Created {} ({}) with {} Direction cards and {} agent skills.",
         project.config.name,
-        project.config.engine.label(),
+        project.engine().label,
         cards.len(),
         report.skills.len()
     );

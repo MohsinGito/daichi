@@ -1,12 +1,11 @@
 /**
  * The property table (doc 25 C1): every editable property of every Phaser type Daichi supports.
- * One entry drives the inspector field, the live apply in the game, which code text a hand edit
- * rewrites (`code`), and the property docs.
+ * One entry drives the inspector field, the live apply in the game and the property docs. Where the
+ * game's code writes it, `../code.json` says, by the same name.
  *
  * Engine-free on purpose: `get`/`set` read and call the object's own fields and setters, so this
  * file never imports Phaser and the editor UI can load it too.
  */
-import type { CodeMap } from "@daichi/kit/messages";
 import type { Json } from "@daichi/runtime/content/json";
 
 export type PropType = "number" | "string" | "boolean" | "color" | "texture";
@@ -32,15 +31,12 @@ export interface PropDef {
   pair?: string;
   get: (o: GameObj) => Json | undefined;
   set: (o: GameObj, v: Json) => void;
-  code: CodeMap;
   doc: string;
 }
 
 export interface TypeDef {
   /** Phaser's `type` string (`Image`). */
   type: string;
-  /** The factory method (`this.add.image`). */
-  factory: string;
   props: PropDef[];
 }
 
@@ -64,37 +60,27 @@ const n = (v: Json): number => (typeof v === "number" ? v : Number(v) || 0);
 const s = (v: Json): string => (typeof v === "string" ? v : String(v ?? ""));
 const b = (v: Json): boolean => v === true;
 
-type Extra = Partial<Omit<PropDef, "name" | "type" | "default" | "get" | "set" | "code" | "doc">>;
+type Extra = Partial<Omit<PropDef, "name" | "type" | "default" | "get" | "set" | "doc">>;
 
 function prop(
   name: string,
   type: PropType,
   def: Json,
-  code: CodeMap,
   doc: string,
   get: PropDef["get"],
   set: PropDef["set"],
   extra: Extra = {},
 ): PropDef {
-  return { name, type, default: def, applies: "now", ...extra, get, set, code, doc };
+  return { name, type, default: def, applies: "now", ...extra, get, set, doc };
 }
 
 // --- shared properties -------------------------------------------------------------------------
 
-const position = (x: number | undefined, y: number | undefined): PropDef[] => [
+const position: PropDef[] = [
   prop(
     "x",
     "number",
     0,
-    {
-      ...(x !== undefined ? { ctorArg: x } : {}),
-      config: "x",
-      setters: [
-        { name: "setX", arg: 0 },
-        { name: "setPosition", arg: 0 },
-      ],
-      assign: "x",
-    },
     "Horizontal position in world pixels.",
     (o) => read(o, "x"),
     (o, v) => call(o, "setX", n(v)),
@@ -104,15 +90,6 @@ const position = (x: number | undefined, y: number | undefined): PropDef[] => [
     "y",
     "number",
     0,
-    {
-      ...(y !== undefined ? { ctorArg: y } : {}),
-      config: "y",
-      setters: [
-        { name: "setY", arg: 0 },
-        { name: "setPosition", arg: 1, shared: 0 },
-      ],
-      assign: "y",
-    },
     "Vertical position in world pixels.",
     (o) => read(o, "y"),
     (o, v) => call(o, "setY", n(v)),
@@ -124,7 +101,6 @@ const angle = prop(
   "angle",
   "number",
   0,
-  { config: "angle", setters: [{ name: "setAngle", arg: 0 }], assign: "angle" },
   "Rotation in degrees, clockwise.",
   (o) => read(o, "angle"),
   (o, v) => call(o, "setAngle", n(v)),
@@ -136,7 +112,6 @@ const scale: PropDef[] = [
     "scaleX",
     "number",
     1,
-    { setters: [{ name: "setScale", arg: 0 }], assign: "scaleX" },
     "Horizontal scale; 1 is the natural size.",
     (o) => read(o, "scaleX"),
     (o, v) => {
@@ -148,7 +123,6 @@ const scale: PropDef[] = [
     "scaleY",
     "number",
     1,
-    { setters: [{ name: "setScale", arg: 1, shared: 0 }], assign: "scaleY" },
     "Vertical scale; 1 is the natural size.",
     (o) => read(o, "scaleY"),
     (o, v) => {
@@ -163,7 +137,6 @@ const origin: PropDef[] = [
     "originX",
     "number",
     0.5,
-    { setters: [{ name: "setOrigin", arg: 0 }], assign: "originX" },
     "Horizontal pivot, 0 (left) to 1 (right).",
     (o) => read(o, "originX"),
     (o, v) => call(o, "setOrigin", n(v), read(o, "originY") ?? 0.5),
@@ -173,7 +146,6 @@ const origin: PropDef[] = [
     "originY",
     "number",
     0.5,
-    { setters: [{ name: "setOrigin", arg: 1, shared: 0 }], assign: "originY" },
     "Vertical pivot, 0 (top) to 1 (bottom).",
     (o) => read(o, "originY"),
     (o, v) => call(o, "setOrigin", read(o, "originX") ?? 0.5, n(v)),
@@ -185,7 +157,6 @@ const alpha = prop(
   "alpha",
   "number",
   1,
-  { config: "alpha", setters: [{ name: "setAlpha", arg: 0 }], assign: "alpha" },
   "Opacity, 0 (invisible) to 1 (opaque).",
   (o) => read(o, "alpha"),
   (o, v) => call(o, "setAlpha", n(v)),
@@ -196,7 +167,6 @@ const depth = prop(
   "depth",
   "number",
   0,
-  { config: "depth", setters: [{ name: "setDepth", arg: 0 }], assign: "depth" },
   "Draw order in the scene; higher draws on top.",
   (o) => read(o, "depth"),
   (o, v) => call(o, "setDepth", n(v)),
@@ -207,7 +177,6 @@ const visible = prop(
   "visible",
   "boolean",
   true,
-  { config: "visible", setters: [{ name: "setVisible", arg: 0 }], assign: "visible" },
   "Whether it is drawn.",
   (o) => read(o, "visible"),
   (o, v) => call(o, "setVisible", b(v)),
@@ -218,14 +187,6 @@ const flip: PropDef[] = [
     "flipX",
     "boolean",
     false,
-    {
-      config: "flipX",
-      setters: [
-        { name: "setFlipX", arg: 0 },
-        { name: "setFlip", arg: 0 },
-      ],
-      assign: "flipX",
-    },
     "Mirror left to right.",
     (o) => read(o, "flipX"),
     (o, v) => call(o, "setFlipX", b(v)),
@@ -234,14 +195,6 @@ const flip: PropDef[] = [
     "flipY",
     "boolean",
     false,
-    {
-      config: "flipY",
-      setters: [
-        { name: "setFlipY", arg: 0 },
-        { name: "setFlip", arg: 1 },
-      ],
-      assign: "flipY",
-    },
     "Mirror top to bottom.",
     (o) => read(o, "flipY"),
     (o, v) => call(o, "setFlipY", b(v)),
@@ -252,18 +205,16 @@ const tint = prop(
   "tint",
   "color",
   0xffffff,
-  { setters: [{ name: "setTint", arg: 0 }], assign: "tint" },
   "Colour multiplied into the texture (0xffffff is none).",
   (o) => read(o, "tint"),
   (o, v) => call(o, "setTint", n(v)),
 );
 
-const texture = (keyArg: number, frameArg: number): PropDef[] => [
+const texture: PropDef[] = [
   prop(
     "texture",
     "texture",
     "",
-    { ctorArg: keyArg, config: "key", setters: [{ name: "setTexture", arg: 0 }] },
     "Texture key, as loaded by the scene.",
     (o) => read(o, "texture.key"),
     (o, v) => call(o, "setTexture", s(v)),
@@ -272,50 +223,38 @@ const texture = (keyArg: number, frameArg: number): PropDef[] => [
     "frame",
     "string",
     "",
-    {
-      ctorArg: frameArg,
-      config: "frame",
-      setters: [
-        { name: "setFrame", arg: 0 },
-        { name: "setTexture", arg: 1 },
-      ],
-    },
     "Frame name inside the texture (atlases and sheets).",
     (o) => read(o, "frame.name"),
     (o, v) => call(o, "setFrame", s(v)),
   ),
 ];
 
-const size = (w: number, h: number, setter: string): PropDef[] => [
+const size: PropDef[] = [
   prop(
     "width",
     "number",
     0,
-    { ctorArg: w, setters: [{ name: setter, arg: 0 }] },
     "Width in pixels.",
     (o) => read(o, "width"),
-    (o, v) => call(o, setter, n(v), read(o, "height") ?? 0),
+    (o, v) => call(o, "setSize", n(v), read(o, "height") ?? 0),
     { step: 1, min: 0, pair: "size" },
   ),
   prop(
     "height",
     "number",
     0,
-    { ctorArg: h, setters: [{ name: setter, arg: 1 }] },
     "Height in pixels.",
     (o) => read(o, "height"),
-    (o, v) => call(o, setter, read(o, "width") ?? 0, n(v)),
+    (o, v) => call(o, "setSize", read(o, "width") ?? 0, n(v)),
     { step: 1, min: 0, pair: "size" },
   ),
 ];
 
-/** Fill colour and opacity, given at `colorArg` and `colorArg + 1` in the factory call. */
-const fillAt = (colorArg: number): PropDef[] => [
+const fill: PropDef[] = [
   prop(
     "fillColor",
     "color",
     0xffffff,
-    { ctorArg: colorArg, setters: [{ name: "setFillStyle", arg: 0 }], assign: "fillColor" },
     "Fill colour.",
     (o) => read(o, "fillColor"),
     (o, v) => call(o, "setFillStyle", n(v), read(o, "fillAlpha") ?? 1),
@@ -324,7 +263,6 @@ const fillAt = (colorArg: number): PropDef[] => [
     "fillAlpha",
     "number",
     1,
-    { ctorArg: colorArg + 1, setters: [{ name: "setFillStyle", arg: 1 }], assign: "fillAlpha" },
     "Fill opacity, 0 to 1.",
     (o) => read(o, "fillAlpha"),
     (o, v) => call(o, "setFillStyle", read(o, "fillColor") ?? 0xffffff, n(v)),
@@ -332,16 +270,7 @@ const fillAt = (colorArg: number): PropDef[] => [
   ),
 ];
 
-const fill = fillAt(4);
-
-const common = (x: number | undefined, y: number | undefined): PropDef[] => [
-  ...position(x, y),
-  angle,
-  ...scale,
-  alpha,
-  depth,
-  visible,
-];
+const common: PropDef[] = [...position, angle, ...scale, alpha, depth, visible];
 
 // --- the table -----------------------------------------------------------------------------------
 
@@ -350,7 +279,6 @@ const textStyle = (key: string, setter: string, doc: string, def: string): PropD
     key,
     "string",
     def,
-    { ctorArg: 3, ctorKey: key, setters: [{ name: setter, arg: 0 }] },
     doc,
     (o) => read(o, `style.${key}`),
     (o, v) => call(o, setter, s(v)),
@@ -360,26 +288,22 @@ const textStyle = (key: string, setter: string, doc: string, def: string): PropD
 export const TYPES: readonly TypeDef[] = [
   {
     type: "Image",
-    factory: "image",
-    props: [...common(0, 1), ...origin, ...flip, tint, ...texture(2, 3)],
+    props: [...common, ...origin, ...flip, tint, ...texture],
   },
   {
     type: "Sprite",
-    factory: "sprite",
-    props: [...common(0, 1), ...origin, ...flip, tint, ...texture(2, 3)],
+    props: [...common, ...origin, ...flip, tint, ...texture],
   },
   {
     type: "Text",
-    factory: "text",
     props: [
-      ...common(0, 1),
+      ...common,
       ...origin,
       ...flip,
       prop(
         "text",
         "string",
         "",
-        { ctorArg: 2, config: "text", setters: [{ name: "setText", arg: 0 }], assign: "text" },
         "The text shown.",
         (o) => read(o, "text"),
         (o, v) => call(o, "setText", s(v)),
@@ -391,9 +315,8 @@ export const TYPES: readonly TypeDef[] = [
   },
   {
     type: "BitmapText",
-    factory: "bitmapText",
     props: [
-      ...common(0, 1),
+      ...common,
       ...origin,
       ...flip,
       tint,
@@ -401,7 +324,6 @@ export const TYPES: readonly TypeDef[] = [
         "font",
         "string",
         "",
-        { ctorArg: 2, setters: [{ name: "setFont", arg: 0 }] },
         "Bitmap font key.",
         (o) => read(o, "font"),
         (o, v) => call(o, "setFont", s(v)),
@@ -410,7 +332,6 @@ export const TYPES: readonly TypeDef[] = [
         "text",
         "string",
         "",
-        { ctorArg: 3, setters: [{ name: "setText", arg: 0 }], assign: "text" },
         "The text shown.",
         (o) => read(o, "text"),
         (o, v) => call(o, "setText", s(v)),
@@ -419,7 +340,6 @@ export const TYPES: readonly TypeDef[] = [
         "fontSize",
         "number",
         0,
-        { ctorArg: 4, setters: [{ name: "setFontSize", arg: 0 }], assign: "fontSize" },
         "Font size in pixels.",
         (o) => read(o, "fontSize"),
         (o, v) => call(o, "setFontSize", n(v)),
@@ -427,27 +347,24 @@ export const TYPES: readonly TypeDef[] = [
       ),
     ],
   },
-  { type: "Container", factory: "container", props: common(0, 1) },
+  { type: "Container", props: common },
   {
     type: "NineSlice",
-    factory: "nineslice",
-    props: [...common(0, 1), ...origin, ...texture(2, 3), ...size(4, 5, "setSize")],
+    props: [...common, ...origin, ...texture, ...size],
   },
   {
     type: "TileSprite",
-    factory: "tileSprite",
     props: [
-      ...common(0, 1),
+      ...common,
       ...origin,
       ...flip,
       tint,
-      ...size(2, 3, "setSize"),
-      ...texture(4, 5),
+      ...size,
+      ...texture,
       prop(
         "tilePositionX",
         "number",
         0,
-        { setters: [{ name: "setTilePosition", arg: 0 }], assign: "tilePositionX" },
         "Horizontal scroll of the tiled texture.",
         (o) => read(o, "tilePositionX"),
         (o, v) => {
@@ -459,7 +376,6 @@ export const TYPES: readonly TypeDef[] = [
         "tilePositionY",
         "number",
         0,
-        { setters: [{ name: "setTilePosition", arg: 1 }], assign: "tilePositionY" },
         "Vertical scroll of the tiled texture.",
         (o) => read(o, "tilePositionY"),
         (o, v) => {
@@ -471,37 +387,32 @@ export const TYPES: readonly TypeDef[] = [
   },
   {
     type: "Rectangle",
-    factory: "rectangle",
-    props: [...common(0, 1), ...origin, ...size(2, 3, "setSize"), ...fill],
+    props: [...common, ...origin, ...size, ...fill],
   },
   {
     type: "Ellipse",
-    factory: "ellipse",
-    props: [...common(0, 1), ...origin, ...size(2, 3, "setSize"), ...fill],
+    props: [...common, ...origin, ...size, ...fill],
   },
   {
-    // `this.add.circle(x, y, radius, color, alpha)` makes an Arc; games use it far more than
-    // `this.add.arc`, whose colour comes later (after the angles).
+    // A circle too.
     type: "Arc",
-    factory: "circle",
     props: [
-      ...common(0, 1),
+      ...common,
       ...origin,
       prop(
         "radius",
         "number",
         128,
-        { ctorArg: 2, setters: [{ name: "setRadius", arg: 0 }], assign: "radius" },
         "Radius in pixels.",
         (o) => read(o, "radius"),
         (o, v) => call(o, "setRadius", n(v)),
         { step: 1, min: 0 },
       ),
-      ...fillAt(3),
+      ...fill,
     ],
   },
   // Drawn with calls (`fillRect`, `lineTo`…); only where it sits and how it shows are props.
-  { type: "Graphics", factory: "graphics", props: common(undefined, undefined) },
+  { type: "Graphics", props: common },
 ];
 
 const byType = new Map(TYPES.map((t) => [t.type, t]));

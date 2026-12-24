@@ -97,6 +97,8 @@ impl Daemon {
             skipped: Vec::new(),
         };
         let mut reload = serde_json::Map::new();
+        let project = handle.project();
+        let rules = &project.engine().rules;
         for (file, draft) in drafts {
             match draft {
                 Draft::Json { before, after } => {
@@ -112,7 +114,7 @@ impl Daemon {
                     }
                     let text = fsutil::format_json(&before);
                     let rel = daichi_project::content::rel_of(&file);
-                    let _ = super::hand::observe(&root, rel, Some(&text), None);
+                    let _ = super::hand::observe(&root, rules, rel, Some(&text), None);
                     reload.insert(file.clone(), before);
                     out.reset.push(file);
                 }
@@ -179,7 +181,13 @@ fn reset_code(
         tracing::warn!(%err, file, "could not reset");
         return false;
     }
-    let _ = super::hand::observe(&root, file, Some(&before), None);
+    let _ = super::hand::observe(
+        &root,
+        &handle.project().engine().rules,
+        file,
+        Some(&before),
+        None,
+    );
     handle
         .edits
         .record_code(file, now, before, reset_note(group), None);

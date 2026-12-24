@@ -3,7 +3,7 @@
   "engine": "phaser",
   "run": {
     "client": {
-      "cmd": "npm run dev",
+      "vite": ".",
       "port": 5173
     }
   },

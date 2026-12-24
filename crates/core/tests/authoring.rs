@@ -52,7 +52,7 @@ async fn a_computed_value_becomes_a_config_in_one_undo_step() {
         &daemon,
         "code.rewrite",
         json!({ "project": project, "site": "src/scenes/Level.ts:3:14", "prop": "x",
-                "code": { "ctorArg": 0 }, "value": 640, "config": "level", "path": "dino.x" }),
+                "value": 640, "config": "level", "path": "dino.x" }),
     )
     .await
     .unwrap();

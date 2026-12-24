@@ -140,15 +140,6 @@ fn error_path(project: &Project) -> PathBuf {
     bots_dir(project).join("error.json")
 }
 
-const SKIP_DIRS: [&str; 7] = [
-    "node_modules",
-    "dist",
-    "build",
-    "target",
-    "out",
-    "coverage",
-    "public",
-];
 const SOURCE_EXT: [&str; 12] = [
     "ts", "tsx", "js", "jsx", "mjs", "cjs", "json", "html", "css", "glsl", "wgsl", "csv",
 ];
@@ -178,7 +169,8 @@ pub fn source_hash(project: &Project) -> String {
                 let keep = if in_meta {
                     name == "scenarios"
                 } else {
-                    !SKIP_DIRS.contains(&name.as_str())
+                    !project.engine().skips(&name)
+                        && name != "public"
                         && (!name.starts_with('.') || name == ".daichi")
                 };
                 if keep {
@@ -191,7 +183,7 @@ pub fn source_hash(project: &Project) -> String {
                 continue;
             }
             let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
-            if !SOURCE_EXT.contains(&ext) {
+            if !SOURCE_EXT.contains(&ext) && !project.engine().is_code(&name) {
                 continue;
             }
             let Ok(meta) = e.metadata() else { continue };

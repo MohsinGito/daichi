@@ -10,8 +10,8 @@ use daichi_engine::sections::Registry;
 use daichi_engine::settings::Settings;
 use daichi_engine::{direction, docs, releases};
 use daichi_index::Index;
-use daichi_project::Project;
 use daichi_project::content::{self, ContentKind};
+use daichi_project::{EnginePack, Project, recognise};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, NoCache, new_debouncer_opt};
 use serde_json::Value;
@@ -19,20 +19,6 @@ use tokio::sync::mpsc;
 
 use super::{Daemon, RpcResult, internal, rpc_error};
 use crate::api::{ChecksState, FileVersions, ProjectHealth, ProjectSummary, RpcErrorCode};
-
-/// Top-level folders never watched (dependencies, build output, VCS).
-const UNWATCHED: [&str; 10] = [
-    ".git",
-    "node_modules",
-    "dist",
-    "build",
-    "target",
-    "coverage",
-    ".vite",
-    ".next",
-    ".turbo",
-    ".cache",
-];
 
 /// How often test runs are re-published while their files change.
 const TESTS_EVERY: Duration = Duration::from_secs(1);
@@ -133,7 +119,8 @@ pub fn project_id(root: &Path) -> String {
 
 impl ProjectHandle {
     /// Opens a project and brings its index up to date (blocking).
-    pub fn open(project: Project) -> RpcResult<Self> {
+    pub fn open(mut project: Project) -> RpcResult<Self> {
+        recognise::recognise(&mut project)?;
         // Comments and their pictures left by sessions from before (Daichi quit or crashed).
         daichi_engine::sessions::drop_all_comments(&project);
         let mut index = Index::open(&project)?;
@@ -208,6 +195,7 @@ impl ProjectHandle {
             root: project.root().display().to_string(),
             devices: daichi_project::devices::resolve_devices(&project.config.devices),
             config: project.config.clone(),
+            engine: EnginePack::clone(project.engine()),
             stats,
             health: self.health(&project),
             served: daichi_engine::content_files::served(&project),
@@ -422,6 +410,8 @@ impl ProjectHandle {
     ) {
         let source = if who.is_some() { "agent" } else { "disk" };
         let hand = super::hand::load(root);
+        let project = self.project();
+        let rules = &project.engine().rules;
         for rel in rels {
             let text = std::fs::read_to_string(root.join(rel)).ok();
             let name = content::classify(rel).map(|_| content::name_of(rel));
@@ -439,7 +429,7 @@ impl ProjectHandle {
             // A content file with unsaved Daichi edits is about to be overwritten by them.
             if super::hand::has_file(&hand, rel) && !self.edits.is_dirty(key) {
                 let (conflicts, changed) =
-                    super::hand::observe(root, rel, text.as_deref(), who.filter(|_| !own));
+                    super::hand::observe(root, rules, rel, text.as_deref(), who.filter(|_| !own));
                 if changed {
                     parts.insert("hand");
                 }
@@ -476,7 +466,17 @@ impl ProjectHandle {
             return Ok(batch);
         }
         batch.big = rels.len() > BIG_BATCH;
+        // The game's engine was just installed: `project.json` says so from now on.
+        if rels.iter().any(|rel| recognise::tells_the_engine(rel)) {
+            let mut project = self.project.write().expect("project lock poisoned");
+            match recognise::recognise(&mut project) {
+                Ok(true) => rels.push(".daichi/project.json".to_owned()),
+                Ok(false) => {}
+                Err(err) => tracing::warn!(%err, "could not write the game's engine"),
+            }
+        }
         let project = self.project();
+        let is_code = |path: &str| is_code(path) || project.engine().is_code(path);
         let served = daichi_engine::content_files::served(&project);
         for rel in &rels {
             if content::classify(rel).is_some() {
@@ -517,8 +517,10 @@ impl ProjectHandle {
         let (changes, caps_changed) = {
             let mut index = self.index.lock().expect("index lock poisoned");
             let before = index.capabilities().unwrap_or_default();
-            // Look at the changed paths; walk everything only for a big batch.
-            let changes = if batch.big {
+            let other = index.set_engine(Arc::clone(self.project().engine()))?;
+            // Look at the changed paths; walk everything only for a big batch, or when the files of
+            // another engine count.
+            let changes = if batch.big || other {
                 index.refresh()?
             } else {
                 index.refresh_paths(&rels)?
@@ -600,10 +602,11 @@ impl ProjectHandle {
         debouncer
             .watch(&root, RecursiveMode::NonRecursive)
             .map_err(internal)?;
+        let project = self.project();
         for entry in std::fs::read_dir(&root).map_err(internal)?.flatten() {
             let path = entry.path();
             let name = entry.file_name();
-            if path.is_dir() && !UNWATCHED.contains(&name.to_str().unwrap_or_default()) {
+            if path.is_dir() && !project.engine().skips(&name.to_string_lossy()) {
                 if let Err(err) = watch_folder(&mut debouncer, &root, &path) {
                     tracing::warn!(%err, path = %path.display(), "cannot watch folder");
                 }
@@ -633,6 +636,8 @@ impl ProjectHandle {
     /// into one before its watch began sent no event of their own, so they are returned to be
     /// handled as changed.
     fn watch_new_dirs(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
+        let project = self.project();
+        let engine = project.engine();
         let root = self.root();
         let daichi = root.join(".daichi");
         let mut watcher = self.watcher.lock().expect("watcher lock poisoned");
@@ -648,9 +653,9 @@ impl ProjectHandle {
                     .file_name()
                     .and_then(|n| n.to_str())
                     .unwrap_or_default();
-                if !UNWATCHED.contains(&name) && watch_folder(debouncer, &root, path).is_ok() {
+                if !engine.skips(name) && watch_folder(debouncer, &root, path).is_ok() {
                     found.extend(
-                        daichi_project::fsutil::files_under(path, |d| UNWATCHED.contains(&d))
+                        daichi_project::fsutil::files_under(path, |d| engine.skips(d))
                             .into_iter()
                             .filter(|f| {
                                 daichi_project::fsutil::relative_slash(&root, f)
@@ -737,7 +742,7 @@ fn folder_parts(rels: &[String]) -> BTreeSet<&'static str> {
         parts.insert("scenarios");
     }
     // package.json names the build script the Ready card shows.
-    if any(".daichi/build/") || rels.iter().any(|r| r == "package.json") {
+    if any(".daichi/build/") || rels.iter().any(|r| r.ends_with("package.json")) {
         parts.insert("build");
         parts.insert("publish");
     }

@@ -295,8 +295,8 @@ fn run_step(
         });
     }
     let mut cmd = shell(&step.cmd);
+    daichi_engine::util::game_env(&mut cmd);
     cmd.current_dir(&step.cwd)
-        .env_remove("DAICHI_TOKEN")
         .env("FORCE_COLOR", "0")
         .env("CI", "1")
         .stdin(Stdio::null())

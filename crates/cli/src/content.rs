@@ -16,9 +16,10 @@ pub enum ContentCommand {
     Add {
         /// Parts to bring along: `economy`, `sound`…
         parts: Vec<String>,
-        /// Where the loader goes, from the game's root (its first copy).
-        #[arg(long, default_value = loader::DEFAULT_DIR)]
-        dir: String,
+        /// Where the loader's first copy goes, from the game's root (default: `src/content-loader` in
+        /// the folder of its page).
+        #[arg(long)]
+        dir: Option<String>,
     },
     /// Bring the game's loader up to this Daichi's. Files the game changed are left alone.
     Update {
@@ -68,7 +69,7 @@ pub fn cmd_content(args: &ProjectArgs, command: ContentCommand) -> Result<bool> 
     let project = open_project(args)?;
     match command {
         ContentCommand::Add { parts, dir } => {
-            let report = loader::add(&project, &parts, Some(&dir))?;
+            let report = loader::add(&project, &parts, dir.as_deref())?;
             if args.json {
                 print_json(&report)?;
             } else {

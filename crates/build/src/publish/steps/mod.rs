@@ -145,8 +145,8 @@ impl StepCtx<'_> {
         cwd: Option<&Path>,
     ) -> Result<Vec<String>> {
         let mut cmd = Command::new(program);
+        daichi_engine::util::game_env(&mut cmd);
         cmd.args(args)
-            .env_remove("DAICHI_TOKEN")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

@@ -6,6 +6,7 @@
 //! content files into kinds and ids, validates them against the JSON Schemas, and knows the
 //! device presets used by Game view and lint.
 
+pub mod code_rules;
 pub mod config;
 pub mod content;
 pub mod devices;
@@ -14,11 +15,12 @@ pub mod error;
 pub mod fsutil;
 pub mod init;
 pub mod project;
+pub mod recognise;
 pub mod schema;
 pub mod sources;
 pub mod states;
 
-pub use config::{Design, Engine, ProjectConfig, RunCommand};
+pub use config::{Design, ProjectConfig, RunCommand, Start};
 pub use content::{ContentKind, ContentRef};
 pub use devices::{Device, builtin_devices};
 pub use engine::EnginePack;

@@ -169,7 +169,7 @@
     ]
   },
   "joins": {
-    "Daichi starts it with its link": false,
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
     "joined": true,
     "hello": {
       "engine": "phaser",
@@ -441,9 +441,9 @@
         "Cloud | Container | /src/content/scenes/arena.scene.json#/root/children/1 | -51,-2 234x104",
         "Cloud2 | Container | /src/content/scenes/arena.scene.json#/root/children/2 | 278,91 122x53",
         "Cloud3 | Container | /src/content/scenes/arena.scene.json#/root/children/3 | 483,-7 178x84",
-        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 727,85 159x24",
-        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 1023,35 141x61",
-        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -279,74 141x66",
+        "Cloud4 | Container | /src/content/scenes/arena.scene.json#/root/children/4 | 728,85 159x24",
+        "Cloud5 | Container | /src/content/scenes/arena.scene.json#/root/children/5 | 1024,35 141x61",
+        "Cloud6 | Container | /src/content/scenes/arena.scene.json#/root/children/6 | -278,74 141x66",
         "Barnyard | Container | /src/content/scenes/arena.scene.json#/root/children/7 | -15,156 384x127",
         "Barnyard2 | Container | /src/content/scenes/arena.scene.json#/root/children/8 | 369,156 384x127",
         "Barnyard3 | Container | /src/content/scenes/arena.scene.json#/root/children/9 | 753,156 384x127",
@@ -1392,7 +1392,7 @@
       "things": [
         "Boarlet | Container | /src/content/actors/boarlet.actor.json#/root | 281,242 41x37",
         "  Shadow | Container | /src/content/actors/boarlet.actor.json#/root/children/0 | 281,271 41x9",
-        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 284,242 39x36"
+        "  Body | Container | /src/content/actors/boarlet.actor.json#/root/children/1 | 283,242 39x36"
       ],
       "errors": []
     },

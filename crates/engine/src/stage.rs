@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use daichi_project::content::{self, ContentKind};
-use daichi_project::{Engine, Project, fsutil};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -16,7 +16,8 @@ use crate::content_files;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct StageContent {
-    pub engine: Engine,
+    /// The engine's id: the stage draws with `engines/<id>/stage.ts`.
+    pub engine: String,
     /// By name (`/src/hero.actor.json`): a file's JSON, or a CSV's text.
     #[ts(type = "Record<string, unknown>")]
     pub files: BTreeMap<String, Value>,
@@ -49,7 +50,7 @@ pub fn content(project: &Project) -> StageContent {
         }
     }
     StageContent {
-        engine: project.config.engine,
+        engine: project.engine().id.clone(),
         files,
         rigs,
         served: content_files::served(project),

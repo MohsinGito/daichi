@@ -18,8 +18,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 
-/// Where `daichi content add` puts the loader unless told otherwise.
-pub const DEFAULT_DIR: &str = "src/content-loader";
+/// Where `daichi content add` puts the loader unless told otherwise, in the folder of the game's
+/// page.
+const DEFAULT_DIR: &str = "src/content-loader";
 /// Written in the loader's folder: how Daichi finds it again (the game may move the folder) and
 /// tells the files the game changed from the ones it didn't.
 pub const MANIFEST: &str = "content-loader.json";
@@ -80,7 +81,7 @@ pub fn parts_for(engine: &str) -> impl Iterator<Item = &'static Part> + use<'_> 
 }
 
 /// Leads every copied file. The loader is type-checked where it is made; a game's own compiler
-/// settings (and its Phaser version's types) don't apply to it, so its build can't fail on it.
+/// settings (and its engine version's types) don't apply to it, so its build can't fail on it.
 const HEADER: &str = "// @ts-nocheck\n// Part of this game's content loader (`daichi content update` brings a newer copy).\n";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -135,8 +136,8 @@ fn along(path: &str, to: &str) -> Option<String> {
     Some(at.join("/"))
 }
 
-/// The source file an import names, from the file that has it. None for another package
-/// (`phaser`).
+/// The source file an import names, from the file that has it. None for another package (the
+/// engine itself).
 fn resolve(from: &str, import: &str) -> Option<&'static str> {
     let base = if import.starts_with('.') {
         along(from, import)?
@@ -150,7 +151,7 @@ fn resolve(from: &str, import: &str) -> Option<&'static str> {
 }
 
 /// Where a source file goes in the loader's folder. What the game imports is at the top
-/// (`index.ts`, `economy.ts`); the rest is in the engine's folder (`phaser/world.ts`) or keeps its
+/// (`index.ts`, `economy.ts`); the rest is in a folder named after the engine (`<id>/world.ts`) or keeps its
 /// place in the runtime (`content/layout.ts`).
 fn place(engine: &str, file: &str) -> String {
     if let Some(part) = PARTS.iter().find(|p| p.entry(engine) == Some(file)) {
@@ -226,25 +227,37 @@ fn still_imported(dir: &Path, kept: &[String], had: &BTreeMap<String, String>) -
     found
 }
 
-/// The engine the game uses.
+/// The engine the game uses, when Daichi has a content loader for it.
 fn engine_of(project: &Project) -> Result<String> {
-    EnginePack::of(project)
-        .map(|pack| pack.id.clone())
-        .ok_or_else(|| {
-            let known: Vec<_> = EnginePack::all().iter().map(|p| p.label.as_str()).collect();
-            Error::Invalid(format!(
-                "Daichi doesn't know this game's engine, so it has no content loader for it (it knows {})",
-                known.join(", ")
-            ))
-        })
+    let has = |id: &str| source(&format!("engines/{id}/loader/index.ts")).is_some();
+    let engine = project.engine();
+    if has(&engine.id) {
+        return Ok(engine.id.clone());
+    }
+    let known: Vec<_> = EnginePack::all()
+        .iter()
+        .filter(|pack| has(&pack.id))
+        .map(|pack| pack.label.as_str())
+        .collect();
+    Err(Error::Invalid(if engine.id.is_empty() {
+        format!(
+            "this game has no engine yet: install one, or write its id as \"engine\" in \
+             .daichi/project.json (Daichi has a content loader for {})",
+            known.join(", ")
+        )
+    } else {
+        format!(
+            "Daichi has no content loader for {} games, only for {}",
+            engine.label,
+            known.join(", ")
+        )
+    }))
 }
-
-const SKIP: [&str; 6] = ["node_modules", ".daichi", ".git", "dist", "build", "public"];
 
 /// The loader's folder in the game, wherever the game keeps it.
 #[must_use]
 pub fn find(project: &Project) -> Option<PathBuf> {
-    fn look(dir: &Path, depth: usize) -> Option<PathBuf> {
+    fn look(engine: &EnginePack, dir: &Path, depth: usize) -> Option<PathBuf> {
         if dir.join(MANIFEST).is_file() {
             return Some(dir.to_owned());
         }
@@ -260,13 +273,13 @@ pub fn find(project: &Project) -> Option<PathBuf> {
                 p.is_dir()
                     && p.file_name()
                         .and_then(|n| n.to_str())
-                        .is_some_and(|n| !SKIP.contains(&n))
+                        .is_some_and(|n| !n.starts_with('.') && n != "public" && !engine.skips(n))
             })
             .collect();
         folders.sort();
-        folders.iter().find_map(|f| look(f, depth - 1))
+        folders.iter().find_map(|f| look(engine, f, depth - 1))
     }
-    look(project.root(), 6)
+    look(project.engine(), project.root(), 6)
 }
 
 /// The parts the game's loader has, by id.
@@ -300,7 +313,10 @@ pub fn add(project: &Project, ids: &[String], dir: Option<&str>) -> Result<Repor
             (at, manifest)
         }
         None => (
-            project.resolve(dir.unwrap_or(DEFAULT_DIR))?,
+            match dir {
+                Some(dir) => project.resolve(dir)?,
+                None => project.page_dir().join(DEFAULT_DIR),
+            },
             Manifest {
                 engine: engine_of(project)?,
                 ..Manifest::default()
@@ -471,6 +487,36 @@ mod tests {
 
         let forced = update(&project, true).unwrap();
         assert_eq!(forced.written, ["index.ts"]);
+    }
+
+    #[test]
+    fn goes_beside_the_code_of_the_games_page() {
+        let (_dir, mut project) = game();
+        let mut config = project.config.clone();
+        let client = serde_json::json!({ "vite": "client" });
+        config
+            .run
+            .insert("client".into(), serde_json::from_value(client).unwrap());
+        project.save_config(config).unwrap();
+        let added = add(&project, &[], None).unwrap();
+        assert_eq!(added.dir, "client/src/content-loader");
+        assert_eq!(
+            add(&project, &["sound".into()], None).unwrap().dir,
+            added.dir
+        );
+    }
+
+    #[test]
+    fn says_which_engines_it_is_for() {
+        let (_dir, mut project) = game();
+        let says = |project: &Project| add(project, &[], None).unwrap_err().to_string();
+        let mut config = project.config.clone();
+        config.engine = Some("anything".into());
+        project.save_config(config.clone()).unwrap();
+        assert!(says(&project).contains("no content loader for anything games"));
+        config.engine = None;
+        project.save_config(config).unwrap();
+        assert!(says(&project).contains("no engine yet"));
     }
 
     #[test]

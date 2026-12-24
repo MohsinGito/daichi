@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
+import type { RunCommand } from "@/generated/RunCommand";
 import { Badge, Button, Card, EmptyState, Field, Input, Segmented, Switch } from "@/kit";
 import { Wand2 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
@@ -13,8 +14,11 @@ export function ProjectSettings() {
   const projectId = useProjectId();
   const [name, setName] = useState(project?.config.name ?? "");
   const [gate, setGate] = useState(project?.config.gate.join("\n") ?? "");
-  const [cmd, setCmd] = useState(project?.config.run.client?.cmd ?? "");
-  const [port, setPort] = useState(String(project?.config.run.client?.port ?? ""));
+  const client = project?.config.run.client;
+  const [onVite, setOnVite] = useState(!client || "vite" in client);
+  const [folder, setFolder] = useState(client && "vite" in client ? client.vite : "");
+  const [cmd, setCmd] = useState(client && "cmd" in client ? client.cmd : "");
+  const [port, setPort] = useState(String(client?.port ?? ""));
   const [installing, setInstalling] = useState<"daichi" | "game" | null>(null);
   if (!project || !projectId)
     return <EmptyState title="No project open">Open a game folder (⌘O).</EmptyState>;
@@ -34,7 +38,17 @@ export function ProjectSettings() {
       setInstalling(null);
     }
   };
+  const page = (): RunCommand | undefined => {
+    const at = {
+      ...(port ? { port: Number(port) } : {}),
+      ...(client?.url ? { url: client.url } : {}),
+    };
+    if (onVite) return folder ? { vite: folder, ...at } : undefined;
+    const cwd = client && "cmd" in client && client.cwd ? { cwd: client.cwd } : {};
+    return cmd ? { cmd, ...cwd, ...at } : undefined;
+  };
   const save = async () => {
+    const client = page();
     const config = {
       ...project.config,
       name,
@@ -42,10 +56,7 @@ export function ProjectSettings() {
         .split("\n")
         .map((l) => l.trim())
         .filter(Boolean),
-      run: {
-        ...project.config.run,
-        ...(cmd ? { client: { cmd, ...(port ? { port: Number(port) } : {}) } } : {}),
-      },
+      run: { ...project.config.run, ...(client ? { client } : {}) },
     };
     try {
       await rpc("project.config.save", { project: projectId, config });
@@ -61,15 +72,38 @@ export function ProjectSettings() {
           <Field label="Name">
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <div className="grid grid-cols-[1fr_120px] gap-3">
-            <Field label="Dev server command">
-              <Input
-                mono
-                value={cmd}
-                onChange={(e) => setCmd(e.target.value)}
-                placeholder="npm run dev"
+          <div className="grid grid-cols-[auto_1fr_120px] gap-3">
+            <Field label="The game's page">
+              <Segmented
+                size="sm"
+                label="How the game's page starts"
+                value={onVite ? "vite" : "cmd"}
+                onChange={(v) => setOnVite(v === "vite")}
+                options={[
+                  { value: "vite", label: "Vite" },
+                  { value: "cmd", label: "Command" },
+                ]}
               />
             </Field>
+            {onVite ? (
+              <Field label="Folder">
+                <Input
+                  mono
+                  value={folder}
+                  onChange={(e) => setFolder(e.target.value)}
+                  placeholder="."
+                />
+              </Field>
+            ) : (
+              <Field label="Command">
+                <Input
+                  mono
+                  value={cmd}
+                  onChange={(e) => setCmd(e.target.value)}
+                  placeholder="npm run dev"
+                />
+              </Field>
+            )}
             <Field label="Port">
               <Input mono value={port} onChange={(e) => setPort(e.target.value)} />
             </Field>
@@ -86,7 +120,7 @@ export function ProjectSettings() {
             />
           </Field>
           <div className="flex items-center gap-2 text-sm text-faint">
-            Engine <Badge>{project.config.engine}</Badge> · design {project.config.design.width}×
+            Engine <Badge>{project.engine.label}</Badge> · design {project.config.design.width}×
             {project.config.design.height} · match {project.config.design.match}
             <Button variant="primary" className="ml-auto" onClick={save}>
               Save

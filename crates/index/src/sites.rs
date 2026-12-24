@@ -1,58 +1,26 @@
 //! Edit sites (plan doc 25 Part B): places in game code where a hand edit can safely change a
-//! value. A site is the call that made an object (`this.add.image(640, 288, "dino")`,
-//! `this.make.image({ … })`, `new Phaser.GameObjects.Image(this, …)`), plus the setters chained on
-//! it or called later on its variable (`.setScale(2)`, `dino.setDepth(3)`) and assignments
-//! (`dino.x = 640`).
+//! value. A site is the call that made an object (`this.add.image(640, 288, "dino")`), plus the
+//! setters chained on it or called later on its variable (`.setScale(2)`, `dino.setDepth(3)`) and
+//! assignments (`dino.x = 640`).
 //!
 //! Each value is a **literal** (editable), a **constant** (`const JUMP = 300` in the same file,
-//! edited at the constant) or **computed** (read-only). Which argument or setter holds a property
-//! comes from the runtime's property table ([`CodeMap`]), so Rust never repeats it.
+//! edited at the constant) or **computed** (read-only). Which calls make objects and where they
+//! hold a value is the engine's to say ([`CodeRules`]).
 //!
 //! Sites are found again from the current text on every edit (by position, then by kind), and an
 //! edit only ever replaces a literal's bytes. A result that doesn't parse is refused.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+use daichi_project::code_rules::{Arg, CodeRules, Gives, Line, What};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tree_sitter::{Node, Point, Tree};
 use ts_rs::TS;
 
 use crate::code::{Lang, parse};
-
-/// A setter call that sets a property (`setScale(2, 3)` sets `scaleY` from argument 1).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SetterRef {
-    pub name: String,
-    pub arg: u32,
-    /// The argument that sets it when `arg` is left out (`setScale(2)` sets both from 0).
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shared: Option<u32>,
-}
-
-/// Where a property's value is written in code: the property table's `code` entry.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export, optional_fields)]
-pub struct CodeMap {
-    /// Position in `this.add.<factory>(…)` (the scene argument of `new X(scene, …)` not counted).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ctor_arg: Option<u32>,
-    /// A key inside that argument when it is an object literal.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ctor_key: Option<String>,
-    /// The key in `this.make.<factory>({ … })`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub config: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub setters: Vec<SetterRef>,
-    /// A plain assignment: `dino.x = 640`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub assign: Option<String>,
-}
+use crate::rules::{Call, Place, args_of, each, place, text_of};
 
 /// How a property's value is written in code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -65,7 +33,7 @@ pub enum ValueKind {
     Constant,
     /// Anything else: read-only.
     Computed,
-    /// Not set at this site (the object keeps its default).
+    /// Not set at this site (the object keeps its default); an edit adds the call that sets it.
     Absent,
 }
 
@@ -80,14 +48,6 @@ pub struct SiteValue {
     #[ts(optional, type = "unknown")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<Value>,
-    /// Where it is: `argument 1`, `setScale(…)`, `dino.x =`, `const JUMP`.
-    pub at: String,
-    /// 1-based line of the value.
-    pub line: u32,
-    /// Other places that read the same constant.
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uses: Option<u32>,
     /// The same argument also sets another property (`setScale(2)` sets x and y).
     pub shared: bool,
 }
@@ -99,10 +59,8 @@ pub struct EditSite {
     /// 1-based line and column of the call.
     pub line: u32,
     pub col: u32,
-    /// `add`, `make` or `new`.
-    pub form: String,
-    /// `image`, `text`, … (for `new`, the class name: `Image`).
-    pub factory: String,
+    /// Its name: `add.image`, `new Image`.
+    pub name: String,
     /// The variable it is stored in (`dino`, `this.dino`), if any.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -115,7 +73,6 @@ pub struct EditSite {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Change {
     pub prop: String,
-    pub code: CodeMap,
     pub value: Value,
 }
 
@@ -132,10 +89,6 @@ pub struct EditOutcome {
 
 // --- finding sites -----------------------------------------------------------------------------
 
-fn text_of<'a>(node: Node<'_>, src: &'a str) -> &'a str {
-    &src[node.byte_range()]
-}
-
 fn line_of(node: Node<'_>) -> u32 {
     u32::try_from(node.start_position().row + 1).unwrap_or(u32::MAX)
 }
@@ -144,227 +97,153 @@ fn col_of(node: Node<'_>) -> u32 {
     u32::try_from(node.start_position().column + 1).unwrap_or(u32::MAX)
 }
 
-/// `this.add.image` → `["this", "add", "image"]`; empty when the callee isn't a plain chain.
-fn chain<'a>(node: Node<'_>, src: &'a str) -> Vec<&'a str> {
-    match node.kind() {
-        "identifier" | "this" | "property_identifier" => vec![text_of(node, src)],
-        "member_expression" => {
-            let (Some(object), Some(property)) = (
-                node.child_by_field_name("object"),
-                node.child_by_field_name("property"),
-            ) else {
-                return Vec::new();
-            };
-            let mut out = chain(object, src);
-            if out.is_empty() {
-                return out;
-            }
-            out.push(text_of(property, src));
-            out
-        }
-        _ => Vec::new(),
-    }
-}
-
-/// The Phaser types `new X(scene, …)` is recognised for without a `GameObjects.` prefix.
-const PHASER_TYPES: &[&str] = &[
-    "Image",
-    "Sprite",
-    "Text",
-    "BitmapText",
-    "Container",
-    "NineSlice",
-    "TileSprite",
-    "Rectangle",
-    "Ellipse",
-];
-
-/// `(form, factory)` when `node` is a call that makes an object.
-fn classify<'a>(node: Node<'_>, src: &'a str) -> Option<(&'static str, &'a str)> {
-    match node.kind() {
-        "call_expression" => {
-            let names = chain(node.child_by_field_name("function")?, src);
-            let [.., owner, factory] = names.as_slice() else {
-                return None;
-            };
-            match *owner {
-                "add" if *factory != "existing" => Some(("add", factory)),
-                "make" => Some(("make", factory)),
-                _ => None,
-            }
-        }
-        "new_expression" => {
-            let names = chain(node.child_by_field_name("constructor")?, src);
-            let last = *names.last()?;
-            let phaser = names.contains(&"GameObjects")
-                || (names.len() == 1 && PHASER_TYPES.contains(&last));
-            phaser.then_some(("new", last))
-        }
-        _ => None,
-    }
-}
-
-fn args_of(node: Node<'_>) -> Vec<Node<'_>> {
-    let Some(args) = node.child_by_field_name("arguments") else {
-        return Vec::new();
-    };
-    let mut cursor = args.walk();
-    args.named_children(&mut cursor)
-        .filter(|n| n.kind() != "comment")
-        .collect()
-}
-
-/// Every node of a kind, depth first.
-fn each<'t>(root: Node<'t>, f: &mut impl FnMut(Node<'t>)) {
-    f(root);
-    let mut cursor = root.walk();
-    for child in root.children(&mut cursor) {
-        each(child, f);
-    }
-}
-
-/// A call site as found in the tree.
-struct Call<'t> {
+/// A call that made an object, as found in the tree.
+struct Site<'t, 'r> {
     node: Node<'t>,
-    form: &'static str,
-    factory: String,
+    /// `add.image`, `new Image`.
+    name: String,
+    /// What its line says stands between the brackets, and what does.
+    given: &'r [Arg],
     args: Vec<Node<'t>>,
     var: Option<String>,
-    /// Setters and assignments after the call, in source order.
+    /// What is called and assigned on the object after that, in source order.
     later: Vec<Later<'t>>,
     /// Where the call and its chained setters end: a missing setter is added here.
     chain_end: usize,
 }
 
+/// `position.set(1, 2)`, `x = 5`: the name from the object on, and what it gets.
 enum Later<'t> {
-    Setter(String, Vec<Node<'t>>),
-    Assign(String, Node<'t>),
+    Call(Vec<String>, Vec<Node<'t>>),
+    Assign(Vec<String>, Node<'t>),
 }
 
-fn call_at<'t>(node: Node<'t>, src: &str) -> Option<Call<'t>> {
-    let (form, factory) = classify(node, src)?;
-    let mut args = args_of(node);
-    if form == "new" && !args.is_empty() {
-        args.remove(0); // the scene
+fn site_at<'t, 'r>(node: Node<'t>, rules: &'r CodeRules, src: &str) -> Option<Site<'t, 'r>> {
+    let call = Call::at(node, src)?;
+    let line = call.line(&rules.make)?;
+    let Gives::Args(given) = &line.gives else {
+        return None;
+    };
+    if let Some(i) = given.iter().position(|a| a.what == What::Made) {
+        return site_at(made(*call.args.get(i)?, src)?, rules, src);
     }
     let mut later = Vec::new();
     // Setters chained on the call: `.setScale(2).setOrigin(0.5, 1)`.
-    let mut top = node;
-    while let Some(member) = top.parent().filter(|p| p.kind() == "member_expression") {
-        if member.child_by_field_name("object") != Some(top) {
-            break;
-        }
-        let Some(call) = member.parent().filter(|p| {
+    let behind = |top: Node<'t>| {
+        let member = top.parent().filter(|p| {
+            p.kind() == "member_expression" && p.child_by_field_name("object") == Some(top)
+        })?;
+        let call = member.parent().filter(|p| {
             p.kind() == "call_expression" && p.child_by_field_name("function") == Some(member)
-        }) else {
-            break;
-        };
-        let name = member
-            .child_by_field_name("property")
-            .map(|p| text_of(p, src).to_owned())
-            .unwrap_or_default();
-        later.push(Later::Setter(name, args_of(call)));
+        })?;
+        Some((member.child_by_field_name("property")?, call))
+    };
+    let mut top = node;
+    while let Some((name, call)) = behind(top).filter(|_| rules.chains) {
+        let name = vec![text_of(name, src).to_owned()];
+        later.push(Later::Call(name, args_of(call)));
         top = call;
     }
     // The variable it lands in: `const dino = …` or `this.dino = …`.
     let mut var = None;
-    let mut statement = None;
     if let Some(parent) = top.parent() {
-        match parent.kind() {
-            "variable_declarator" if parent.child_by_field_name("value") == Some(top) => {
-                var = parent
-                    .child_by_field_name("name")
-                    .filter(|n| n.kind() == "identifier")
-                    .map(|n| text_of(n, src).to_owned());
-                statement = parent.parent();
+        let (name, value) = match parent.kind() {
+            "variable_declarator" => ("name", "value"),
+            "assignment_expression" => ("left", "right"),
+            _ => ("", ""),
+        };
+        if parent.child_by_field_name(value) == Some(top) {
+            var = parent
+                .child_by_field_name(name)
+                .filter(|n| !matches!(n.kind(), "object_pattern" | "array_pattern"))
+                .map(|n| text_of(n, src).to_owned());
+        }
+        let mut next = parent
+            .parent()
+            .and_then(|statement| statement.next_named_sibling());
+        while let (Some(var), Some(statement)) = (var.as_deref(), next) {
+            if statement.kind() == "expression_statement"
+                && let Some(expr) = statement.named_child(0)
+            {
+                later_uses(expr, var, src, &mut later);
             }
-            "assignment_expression" if parent.child_by_field_name("right") == Some(top) => {
-                var = parent
-                    .child_by_field_name("left")
-                    .map(|n| text_of(n, src).to_owned());
-                statement = parent.parent();
-            }
-            _ => {}
+            next = statement.next_named_sibling();
         }
     }
-    if let (Some(var), Some(statement)) = (var.as_deref(), statement) {
-        let mut next = statement.next_named_sibling();
-        while let Some(s) = next {
-            if s.kind() == "expression_statement" {
-                if let Some(expr) = s.named_child(0) {
-                    later_uses(expr, var, src, &mut later);
-                }
-            }
-            next = s.next_named_sibling();
-        }
-    }
-    Some(Call {
+    let name = &call.name[call.name.len() - line.name.len()..];
+    Some(Site {
         node,
-        form,
-        factory: factory.to_owned(),
-        args,
+        name: format!("{}{}", if line.new { "new " } else { "" }, name.join(".")),
+        given,
+        args: call.args,
         var,
         later,
         chain_end: top.end_byte(),
     })
 }
 
+/// The `new …` that made what is handed over: itself, or what the variable was declared with.
+fn made<'t>(handed: Node<'t>, src: &str) -> Option<Node<'t>> {
+    if handed.kind() != "identifier" {
+        return (handed.kind() == "new_expression").then_some(handed);
+    }
+    let mut root = handed;
+    while let Some(p) = root.parent() {
+        root = p;
+    }
+    let mut found = None;
+    each(root, &mut |n| {
+        if n.kind() == "variable_declarator"
+            && n.start_byte() < handed.start_byte()
+            && n.child_by_field_name("name")
+                .is_some_and(|i| text_of(i, src) == text_of(handed, src))
+        {
+            found = n
+                .child_by_field_name("value")
+                .filter(|v| v.kind() == "new_expression")
+                .or(found);
+        }
+    });
+    found
+}
+
+/// The name from an object on (`position.x` in `mesh.position.x`), and the object.
+fn from_object<'t>(member: Node<'t>, var: &str, src: &str) -> Option<(Vec<String>, Node<'t>)> {
+    let mut name = Vec::new();
+    let mut node = member;
+    while node.kind() == "member_expression" {
+        let property = node.child_by_field_name("property")?;
+        name.insert(0, text_of(property, src).to_owned());
+        node = node.child_by_field_name("object")?;
+        if text_of(node, src) == var {
+            break;
+        }
+    }
+    (!name.is_empty()).then_some((name, node))
+}
+
 /// `dino.setScale(2).setDepth(1)` and `dino.x = 640` on the site's variable.
 fn later_uses<'t>(expr: Node<'t>, var: &str, src: &str, out: &mut Vec<Later<'t>>) {
-    match expr.kind() {
+    let read = || match expr.kind() {
         "assignment_expression" => {
-            let (Some(left), Some(right)) = (
-                expr.child_by_field_name("left"),
-                expr.child_by_field_name("right"),
-            ) else {
-                return;
-            };
-            if left.kind() != "member_expression" {
-                return;
-            }
-            let (Some(object), Some(property)) = (
-                left.child_by_field_name("object"),
-                left.child_by_field_name("property"),
-            ) else {
-                return;
-            };
-            if text_of(object, src) == var {
-                out.push(Later::Assign(text_of(property, src).to_owned(), right));
-            }
+            let (name, on) = from_object(expr.child_by_field_name("left")?, var, src)?;
+            let value = expr.child_by_field_name("right")?;
+            (text_of(on, src) == var).then(|| vec![Later::Assign(name, value)])
         }
         "call_expression" => {
             // Unwind the chain from the outside in, then keep it in source order.
             let mut calls = Vec::new();
             let mut node = expr;
-            loop {
-                let Some(member) = node
-                    .child_by_field_name("function")
-                    .filter(|f| f.kind() == "member_expression")
-                else {
-                    return;
-                };
-                let (Some(object), Some(property)) = (
-                    member.child_by_field_name("object"),
-                    member.child_by_field_name("property"),
-                ) else {
-                    return;
-                };
-                calls.push((text_of(property, src).to_owned(), args_of(node)));
-                if object.kind() == "call_expression" {
-                    node = object;
-                    continue;
-                }
-                if text_of(object, src) != var {
-                    return;
-                }
-                break;
+            while node.kind() == "call_expression" {
+                let (name, on) = from_object(node.child_by_field_name("function")?, var, src)?;
+                calls.insert(0, Later::Call(name, args_of(node)));
+                node = on;
             }
-            for (name, args) in calls.into_iter().rev() {
-                out.push(Later::Setter(name, args));
-            }
+            (text_of(node, src) == var).then_some(calls)
         }
-        _ => {}
-    }
+        _ => None,
+    };
+    out.extend(read().into_iter().flatten());
 }
 
 /// The byte offset of a 1-based line and column (columns count UTF-16 units, as in stacks).
@@ -389,7 +268,13 @@ fn contains(node: Node<'_>, p: Point) -> bool {
 }
 
 /// The site whose call holds `line:col` (the position a stack frame reports).
-fn find_call<'t>(tree: &'t Tree, src: &str, line: u32, col: u32) -> Option<Call<'t>> {
+fn find<'t, 'r>(
+    tree: &'t Tree,
+    rules: &'r CodeRules,
+    src: &str,
+    line: u32,
+    col: u32,
+) -> Option<Site<'t, 'r>> {
     let point = point_at(src, line, col)?;
     let mut hits: Vec<Node<'t>> = Vec::new();
     each(tree.root_node(), &mut |n| {
@@ -399,52 +284,7 @@ fn find_call<'t>(tree: &'t Tree, src: &str, line: u32, col: u32) -> Option<Call<
     });
     // Innermost first.
     hits.sort_by_key(|n| n.byte_range().len());
-    for node in hits {
-        if let Some(call) = call_at(node, src) {
-            return Some(call);
-        }
-        // `this.add.existing(img)`: the object was made by `const img = new …` earlier.
-        if let Some(made) = existing_target(node, src) {
-            return call_at(made, src);
-        }
-    }
-    None
-}
-
-/// For `….add.existing(name)`, the `new` expression `name` was declared with in this file.
-fn existing_target<'t>(node: Node<'t>, src: &str) -> Option<Node<'t>> {
-    if node.kind() != "call_expression" {
-        return None;
-    }
-    let names = chain(node.child_by_field_name("function")?, src);
-    if !names.ends_with(&["add", "existing"]) {
-        return None;
-    }
-    let arg = *args_of(node).first()?;
-    if arg.kind() != "identifier" {
-        return None;
-    }
-    let name = text_of(arg, src);
-    let mut root = node;
-    while let Some(p) = root.parent() {
-        root = p;
-    }
-    let mut found = None;
-    each(root, &mut |n| {
-        if n.kind() == "variable_declarator"
-            && n.start_byte() < node.start_byte()
-            && n.child_by_field_name("name")
-                .is_some_and(|i| text_of(i, src) == name)
-        {
-            if let Some(v) = n
-                .child_by_field_name("value")
-                .filter(|v| v.kind() == "new_expression")
-            {
-                found = Some(v);
-            }
-        }
-    });
-    found
+    hits.into_iter().find_map(|n| site_at(n, rules, src))
 }
 
 fn short(text: &str) -> String {
@@ -457,123 +297,69 @@ fn short(text: &str) -> String {
     out
 }
 
-fn site_of(call: &Call<'_>, src: &str) -> EditSite {
-    EditSite {
-        line: line_of(call.node),
-        col: col_of(call.node),
-        form: call.form.to_owned(),
-        factory: call.factory.clone(),
-        var: call.var.clone(),
-        text: short(text_of(call.node, src)),
+impl Site<'_, '_> {
+    fn describe(&self, src: &str) -> EditSite {
+        EditSite {
+            line: line_of(self.node),
+            col: col_of(self.node),
+            name: self.name.clone(),
+            var: self.var.clone(),
+            text: short(text_of(self.node, src)),
+        }
     }
 }
 
 /// Every object-making call in a file.
 #[must_use]
-pub fn scan(lang: Lang, src: &str) -> Vec<EditSite> {
+pub fn scan(rules: &CodeRules, lang: Lang, src: &str) -> Vec<EditSite> {
     let Some(tree) = parse(lang, src) else {
         return Vec::new();
     };
     let mut out = Vec::new();
     each(tree.root_node(), &mut |n| {
-        if let Some(call) = call_at(n, src) {
-            out.push(site_of(&call, src));
-        }
+        out.extend(site_at(n, rules, src).map(|site| site.describe(src)));
     });
     out
 }
 
 // --- values ------------------------------------------------------------------------------------
 
-/// Where a property's value lives at a site.
-struct Slot<'t> {
-    node: Node<'t>,
-    at: String,
-    shared: bool,
+/// Where a property's value stands: what is said last counts, the call that made it first.
+fn value_at<'t>(
+    site: &Site<'t, '_>,
+    rules: &CodeRules,
+    prop: &str,
+    src: &str,
+) -> Option<Place<'t>> {
+    let later = site.later.iter().rev().find_map(|later| {
+        let (Later::Call(name, _) | Later::Assign(name, _)) = later;
+        let name: Vec<&str> = name.iter().map(String::as_str).collect();
+        let mut said = rules.set.iter().filter(|line| line.is(&name));
+        said.find_map(|line| match (&line.gives, later) {
+            (Gives::Args(given), Later::Call(_, args)) => place(given, args, prop, src),
+            (Gives::Assigned(value), Later::Assign(_, node)) => {
+                let node = *node;
+                (value == prop).then_some(Place {
+                    node,
+                    shared: false,
+                })
+            }
+            _ => None,
+        })
+    });
+    later.or_else(|| place(site.given, &site.args, prop, src))
 }
 
-fn object_field<'t>(obj: Node<'t>, key: &str, src: &str) -> Option<Node<'t>> {
-    if obj.kind() != "object" {
-        return None;
-    }
-    let mut cursor = obj.walk();
-    for pair in obj.named_children(&mut cursor) {
-        if pair.kind() != "pair" {
-            continue;
-        }
-        let k = pair.child_by_field_name("key")?;
-        let name = text_of(k, src).trim_matches(|c| c == '"' || c == '\'');
-        if name == key {
-            return pair.child_by_field_name("value");
-        }
-    }
-    None
-}
-
-fn slot<'t>(call: &Call<'t>, code: &CodeMap, src: &str) -> Option<Slot<'t>> {
-    let mut last = None;
-    for l in &call.later {
-        match l {
-            Later::Setter(name, args) => {
-                for s in code.setters.iter().filter(|s| &s.name == name) {
-                    let own = usize::try_from(s.arg).ok().and_then(|i| args.get(i));
-                    let shared = s
-                        .shared
-                        .and_then(|i| usize::try_from(i).ok())
-                        .and_then(|i| args.get(i));
-                    if let Some(&node) = own {
-                        last = Some(Slot {
-                            node,
-                            at: format!("{name}(…)"),
-                            shared: false,
-                        });
-                    } else if let Some(&node) = shared {
-                        last = Some(Slot {
-                            node,
-                            at: format!("{name}(…)"),
-                            shared: true,
-                        });
-                    }
-                }
-            }
-            Later::Assign(prop, node) => {
-                if code.assign.as_deref() == Some(prop.as_str()) {
-                    let var = call.var.as_deref().unwrap_or("it");
-                    last = Some(Slot {
-                        node: *node,
-                        at: format!("{var}.{prop} ="),
-                        shared: false,
-                    });
-                }
-            }
-        }
-    }
-    if last.is_some() {
-        return last;
-    }
-    if call.form == "make" {
-        let key = code.config.as_deref()?;
-        let node = object_field(*call.args.first()?, key, src)?;
-        return Some(Slot {
-            node,
-            at: format!("{{ {key} }}"),
-            shared: false,
-        });
-    }
-    let i = usize::try_from(code.ctor_arg?).ok()?;
-    let arg = *call.args.get(i)?;
-    if let Some(key) = code.ctor_key.as_deref() {
-        let node = object_field(arg, key, src)?;
-        return Some(Slot {
-            node,
-            at: format!("argument {} {{ {key} }}", i + 1),
-            shared: false,
-        });
-    }
-    Some(Slot {
-        node: arg,
-        at: format!("argument {}", i + 1),
-        shared: false,
+/// The call that sets a property the code doesn't set yet, and which argument of it.
+fn setter<'r>(rules: &'r CodeRules, prop: &str) -> Option<(&'r Line, &'r [Arg], usize)> {
+    rules.set.iter().filter(|_| rules.chains).find_map(|line| {
+        let Gives::Args(given) = &line.gives else {
+            return None;
+        };
+        let i = given
+            .iter()
+            .position(|a| matches!(&a.what, What::Value(n) if n == prop))?;
+        Some((line, given.as_slice(), i))
     })
 }
 
@@ -702,8 +488,8 @@ fn json_num(n: serde_json::Number) -> Value {
     }
 }
 
-/// A `const` bound to a literal: its literal node and how many other places read it.
-fn constant<'t>(ident: Node<'t>, src: &str) -> Option<(Node<'t>, u32)> {
+/// The literal of a `const` bound to one.
+fn constant<'t>(ident: Node<'t>, src: &str) -> Option<Node<'t>> {
     let name = text_of(ident, src);
     let mut root = ident;
     while let Some(p) = root.parent() {
@@ -711,7 +497,6 @@ fn constant<'t>(ident: Node<'t>, src: &str) -> Option<(Node<'t>, u32)> {
     }
     let mut decls = 0;
     let mut value = None;
-    let mut reads = 0u32;
     each(root, &mut |n| match n.kind() {
         "variable_declarator" => {
             if n.child_by_field_name("name")
@@ -727,122 +512,99 @@ fn constant<'t>(ident: Node<'t>, src: &str) -> Option<(Node<'t>, u32)> {
                     .filter(|v| is_const && literal(*v, src).is_some());
             }
         }
-        "required_parameter" | "optional_parameter" | "formal_parameters" => {
-            if n.kind() != "formal_parameters"
-                && n.child_by_field_name("pattern")
-                    .is_some_and(|p| text_of(p, src) == name)
-            {
-                decls += 1;
-            }
-        }
-        "identifier" | "shorthand_property_identifier" if text_of(n, src) == name => {
-            reads += 1;
+        "required_parameter" | "optional_parameter"
+            if n.child_by_field_name("pattern")
+                .is_some_and(|p| text_of(p, src) == name) =>
+        {
+            decls += 1;
         }
         _ => {}
     });
-    // The declaration's own name is one of the identifiers.
-    (decls == 1).then_some(())?;
-    Some((value?, reads.saturating_sub(1)))
+    value.filter(|_| decls == 1)
 }
 
-fn describe(slot: &Slot<'_>, src: &str) -> SiteValue {
-    let node = slot.node;
-    let base = |kind, value, at: String, line, uses| SiteValue {
+fn describe(place: &Place<'_>, src: &str) -> SiteValue {
+    let node = place.node;
+    let (kind, value) = if let Some(v) = literal(node, src) {
+        (ValueKind::Literal, Some(v))
+    } else if let Some(at) = Some(node)
+        .filter(|n| n.kind() == "identifier")
+        .and_then(|n| constant(n, src))
+    {
+        (ValueKind::Constant, literal(at, src))
+    } else {
+        (ValueKind::Computed, None)
+    };
+    SiteValue {
         kind,
         text: short(text_of(node, src)),
         value,
-        at,
-        line,
-        uses,
-        shared: slot.shared,
-    };
-    if let Some(v) = literal(node, src) {
-        return base(
-            ValueKind::Literal,
-            Some(v),
-            slot.at.clone(),
-            line_of(node),
-            None,
-        );
+        shared: place.shared,
     }
-    if node.kind() == "identifier" {
-        if let Some((lit, uses)) = constant(node, src) {
-            return base(
-                ValueKind::Constant,
-                literal(lit, src),
-                format!("const {}", text_of(node, src)),
-                line_of(lit),
-                Some(uses),
-            );
-        }
-    }
-    base(
-        ValueKind::Computed,
-        None,
-        slot.at.clone(),
-        line_of(node),
-        None,
-    )
 }
 
-/// A site found at `line:col`, with each requested property's value.
+/// A site found at `line:col`, with the value of each property.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SiteInfo {
     pub site: EditSite,
+    /// Only what a hand edit could be told about: set here, or by a call that can be added.
     pub props: BTreeMap<String, SiteValue>,
 }
 
-/// The site at `line:col` and how each property in `props` is written there.
+/// The site at `line:col` and how each property is written there.
 #[must_use]
 pub fn describe_site(
+    rules: &CodeRules,
     lang: Lang,
     src: &str,
     line: u32,
     col: u32,
-    props: &BTreeMap<String, CodeMap>,
 ) -> Option<SiteInfo> {
     let tree = parse(lang, src)?;
-    let call = find_call(&tree, src, line, col)?;
-    let props = props
-        .iter()
-        .map(|(name, code)| {
-            let value = slot(&call, code, src).map_or_else(
-                || SiteValue {
+    let site = find(&tree, rules, src, line, col)?;
+    let names: BTreeSet<&str> = (rules.make.iter().chain(&rules.set))
+        .flat_map(Line::names)
+        .collect();
+    let props = names
+        .into_iter()
+        .filter_map(|name| {
+            let value = match value_at(&site, rules, name, src) {
+                Some(place) => describe(&place, src),
+                None => setter(rules, name).map(|_| SiteValue {
                     kind: ValueKind::Absent,
                     text: String::new(),
                     value: None,
-                    at: String::new(),
-                    line: line_of(call.node),
-                    uses: None,
                     shared: false,
-                },
-                |s| describe(&s, src),
-            );
-            (name.clone(), value)
+                })?,
+            };
+            Some((name.to_owned(), value))
         })
         .collect();
     Some(SiteInfo {
-        site: site_of(&call, src),
+        site: site.describe(src),
         props,
     })
 }
 
 /// Finds a site again after the file changed (lines added above it, the call reformatted): the
 /// call at `line:col` when it is still the same kind of call, else the nearest call of the same
-/// form, factory and variable. `None` when no such call is left; nothing is guessed across
-/// variables.
+/// name and variable. `None` when no such call is left; nothing is guessed across variables.
 #[must_use]
-pub fn locate(lang: Lang, src: &str, line: u32, col: u32, was: &EditSite) -> Option<(u32, u32)> {
+pub fn locate(
+    rules: &CodeRules,
+    lang: Lang,
+    src: &str,
+    line: u32,
+    col: u32,
+    was: &EditSite,
+) -> Option<(u32, u32)> {
     let tree = parse(lang, src)?;
-    let same = |s: &EditSite| s.form == was.form && s.factory == was.factory && s.var == was.var;
-    if let Some(call) = find_call(&tree, src, line, col) {
-        let here = site_of(&call, src);
-        if same(&here) {
-            return Some((line, col));
-        }
+    let same = |s: &EditSite| s.name == was.name && s.var == was.var;
+    if find(&tree, rules, src, line, col).is_some_and(|site| same(&site.describe(src))) {
+        return Some((line, col));
     }
-    scan(lang, src)
+    scan(rules, lang, src)
         .into_iter()
         .filter(same)
         .min_by_key(|s| s.line.abs_diff(was.line))
@@ -923,53 +685,55 @@ fn format_value(value: &Value, old: &str) -> Result<String, String> {
     }
 }
 
-/// A setter to chain on a call: argument → (text, prop, the argument it can share).
-type SetterArgs = BTreeMap<u32, (String, String, Option<u32>)>;
+/// A setter to chain on the call: what each of its arguments gets, by place.
+struct Added<'r> {
+    line: &'r Line,
+    given: &'r [Arg],
+    /// Place → (text, prop).
+    args: BTreeMap<usize, (String, String)>,
+}
 
 /// `.setAngle(45).setScale(1.5)` for values the call doesn't set yet; a setter missing an
 /// earlier argument is refused instead.
 fn chain_setters(
-    added: &[(String, SetterArgs)],
+    added: &[Added<'_>],
     written: &mut Vec<String>,
     refused: &mut Vec<(String, String)>,
 ) -> String {
     let mut chained = String::new();
-    for (name, args) in added {
-        let props = || args.values().map(|(_, p, _)| p.clone());
+    for Added { line, given, args } in added {
+        let props = args.values().map(|(_, prop)| prop.clone());
         // Every argument up to the last one is needed (`setScale(x, y)`, not `setScale(, y)`).
-        if args
-            .keys()
-            .copied()
-            .ne(0..u32::try_from(args.len()).unwrap_or(u32::MAX))
-        {
-            for prop in props() {
-                refused.push((prop.clone(), format!("{prop} isn't set in this call")));
-            }
+        if args.keys().copied().ne(0..args.len()) {
+            refused.extend(props.map(|p| (p.clone(), not_set(&p))));
             continue;
         }
-        let mut texts: Vec<&str> = args.values().map(|(t, _, _)| t.as_str()).collect();
+        let mut texts: Vec<&str> = args.values().map(|(text, _)| text.as_str()).collect();
         // `setScale(2, 2)` reads as `setScale(2)` when the second can share the first.
-        let last = args
-            .values()
-            .last()
-            .map(|(t, _, shared)| (t.as_str(), *shared));
-        if let Some((t, Some(from))) = last {
-            if texts.len() == 2 && from == 0 && texts[0] == t {
-                texts.truncate(1);
-            }
+        while let Some(shares) = given[texts.len() - 1].or.as_deref()
+            && let Some((text, _)) = args.values().find(|(_, prop)| prop == shares)
+            && texts.last() == Some(&text.as_str())
+        {
+            texts.pop();
         }
-        let _ = write!(chained, ".{name}({})", texts.join(", "));
-        written.extend(props());
+        let name: Vec<&str> = line.name.iter().map(|may| may[0].as_str()).collect();
+        let _ = write!(chained, ".{}({})", name.join("."), texts.join(", "));
+        written.extend(props);
     }
     chained
 }
 
+fn not_set(prop: &str) -> String {
+    format!("{prop} isn't set in this call")
+}
+
 /// Writes literal values at the site at `line:col`. A value the object call doesn't set yet gets
-/// its setter chained on the call (`.setAngle(30)`); computed values are refused with a reason. Errs when the site can't be found or the result wouldn't parse.
+/// its setter chained on the call (`.setAngle(30)`); computed values are refused with a reason.
 ///
 /// # Errors
 /// The site isn't in the text any more, or the edited text doesn't parse.
 pub fn edit(
+    rules: &CodeRules,
     lang: Lang,
     src: &str,
     line: u32,
@@ -977,46 +741,45 @@ pub fn edit(
     changes: &[Change],
 ) -> Result<EditOutcome, String> {
     let tree = parse(lang, src).ok_or("the file doesn't parse")?;
-    let call = find_call(&tree, src, line, col).ok_or_else(|| missing_call(line))?;
+    let site = find(&tree, rules, src, line, col).ok_or_else(|| missing_call(line))?;
     let mut refused = Vec::new();
     let mut written = Vec::new();
     // (start, end, text, prop)
     let mut writes: Vec<(usize, usize, String, String)> = Vec::new();
-    let mut added: Vec<(String, SetterArgs)> = Vec::new();
+    let mut added: Vec<Added<'_>> = Vec::new();
     for change in changes {
-        let Some(slot) = slot(&call, &change.code, src) else {
-            if let Some(setter) = change.code.setters.first() {
-                match format_value(&change.value, "0") {
-                    Ok(text) => {
-                        let at = if let Some(i) = added.iter().position(|(n, _)| n == &setter.name)
-                        {
-                            i
-                        } else {
-                            added.push((setter.name.clone(), BTreeMap::new()));
-                            added.len() - 1
-                        };
-                        added[at]
-                            .1
-                            .insert(setter.arg, (text, change.prop.clone(), setter.shared));
-                    }
-                    Err(e) => refused.push((change.prop.clone(), e)),
-                }
+        let Some(place) = value_at(&site, rules, &change.prop, src) else {
+            let Some((line, given, i)) = setter(rules, &change.prop) else {
+                refused.push((change.prop.clone(), not_set(&change.prop)));
                 continue;
+            };
+            match format_value(&change.value, "0") {
+                Ok(text) => {
+                    let at = added
+                        .iter()
+                        .position(|a| a.line == line)
+                        .unwrap_or_else(|| {
+                            added.push(Added {
+                                line,
+                                given,
+                                args: BTreeMap::new(),
+                            });
+                            added.len() - 1
+                        });
+                    added[at].args.insert(i, (text, change.prop.clone()));
+                }
+                Err(e) => refused.push((change.prop.clone(), e)),
             }
-            refused.push((
-                change.prop.clone(),
-                format!("{} isn't set in this call", change.prop),
-            ));
             continue;
         };
-        let info = describe(&slot, src);
+        let info = describe(&place, src);
         let target = match info.kind {
-            ValueKind::Literal => slot.node,
+            ValueKind::Literal => place.node,
             ValueKind::Constant => {
-                let Some((lit, _)) = constant(slot.node, src) else {
+                let Some(literal) = constant(place.node, src) else {
                     continue;
                 };
-                lit
+                literal
             }
             ValueKind::Computed | ValueKind::Absent => {
                 refused.push((
@@ -1058,7 +821,7 @@ pub fn edit(
     }
     let chained = chain_setters(&added, &mut written, &mut refused);
     if !chained.is_empty() {
-        writes.push((call.chain_end, call.chain_end, chained, String::new()));
+        writes.push((site.chain_end, site.chain_end, chained, String::new()));
     }
     writes.sort_by_key(|w| std::cmp::Reverse(w.0));
     let mut out = src.to_owned();
@@ -1140,29 +903,30 @@ fn config_expr(id: &str, path: &[String]) -> String {
 /// # Errors
 /// The site or the value isn't there, or the result wouldn't parse.
 pub fn rewrite(
+    rules: &CodeRules,
     lang: Lang,
     src: &str,
     line: u32,
     col: u32,
-    code: &CodeMap,
+    prop: &str,
     to: &Rewrite,
 ) -> Result<Rewritten, String> {
     let tree = parse(lang, src).ok_or("the file doesn't parse")?;
-    let call = find_call(&tree, src, line, col).ok_or_else(|| missing_call(line))?;
-    let slot = slot(&call, code, src).ok_or("that value isn't set in this call")?;
-    if slot.shared {
+    let site = find(&tree, rules, src, line, col).ok_or_else(|| missing_call(line))?;
+    let place = value_at(&site, rules, prop, src).ok_or_else(|| not_set(prop))?;
+    if place.shared {
         return Err(format!(
             "{} also sets another value; split it first",
-            text_of(slot.node, src)
+            text_of(place.node, src)
         ));
     }
-    let was = text_of(slot.node, src).to_owned();
+    let was = text_of(place.node, src).to_owned();
     let wrote = match to {
         Rewrite::Number(v) => format_value(v, "")?,
         Rewrite::Config { id, path, .. } => config_expr(id, path),
     };
     let mut text = src.to_owned();
-    text.replace_range(slot.node.byte_range(), &wrote);
+    text.replace_range(place.node.byte_range(), &wrote);
     if let Rewrite::Config { loader, .. } = to {
         text = with_content_import(&text, loader);
     }
@@ -1222,26 +986,13 @@ mod tests {
 
     use super::*;
 
-    fn map(json: Value) -> CodeMap {
-        serde_json::from_value(json).unwrap()
+    fn rules() -> CodeRules {
+        daichi_project::EnginePack::load(Some("phaser")).rules
     }
 
-    fn x() -> CodeMap {
-        map(json!({ "ctorArg": 0, "config": "x",
-            "setters": [{ "name": "setX", "arg": 0 }, { "name": "setPosition", "arg": 0 }],
-            "assign": "x" }))
-    }
-
-    fn y() -> CodeMap {
-        map(json!({ "ctorArg": 1, "config": "y",
-            "setters": [{ "name": "setY", "arg": 0 }, { "name": "setPosition", "arg": 1, "shared": 0 }],
-            "assign": "y" }))
-    }
-
-    fn change(prop: &str, code: CodeMap, value: Value) -> Change {
+    fn change(prop: &str, value: Value) -> Change {
         Change {
             prop: prop.to_owned(),
-            code,
             value,
         }
     }
@@ -1250,7 +1001,7 @@ mod tests {
     fn locates_a_site_after_lines_move() {
         let src = "function a(s) {\n  const dino = s.add.image(640, 288, \"dino\");\n  const coin = s.add.image(1, 2, \"coin\");\n}\n";
         let tree_site = |text: &str, line: u32| {
-            scan(Lang::TypeScript, text)
+            scan(&rules(), Lang::TypeScript, text)
                 .into_iter()
                 .find(|s| s.line == line)
                 .unwrap()
@@ -1261,17 +1012,20 @@ mod tests {
             "function a(s) {\n  // a comment\n  // two\n",
         );
         assert_eq!(
-            locate(Lang::TypeScript, &moved, 2, dino.col, &dino),
+            locate(&rules(), Lang::TypeScript, &moved, 2, dino.col, &dino),
             Some((4, dino.col))
         );
         // The same line still holds the call: kept as reported.
         assert_eq!(
-            locate(Lang::TypeScript, src, 2, dino.col + 6, &dino),
+            locate(&rules(), Lang::TypeScript, src, 2, dino.col + 6, &dino),
             Some((2, dino.col + 6))
         );
         // Gone: not guessed from another variable.
         let gone = src.replace("const dino = s.add.image(640, 288, \"dino\");", "");
-        assert_eq!(locate(Lang::TypeScript, &gone, 2, dino.col, &dino), None);
+        assert_eq!(
+            locate(&rules(), Lang::TypeScript, &gone, 2, dino.col, &dino),
+            None
+        );
     }
 
     #[test]
@@ -1279,18 +1033,15 @@ mod tests {
         let src =
             "function f(s, w) {\n  s.add.rectangle(w / 2, 10, 4, 4, 0xFF00aa).setPosition(5);\n}\n";
         let out = edit(
+            &rules(),
             Lang::JavaScript,
             src,
             2,
             9,
             &[
-                change("x", x(), json!(7)),
-                change("y", y(), json!(9)),
-                change(
-                    "fillColor",
-                    map(json!({ "ctorArg": 4 })),
-                    json!(0x0011_22ff),
-                ),
+                change("x", json!(7)),
+                change("y", json!(9)),
+                change("fillColor", json!(0x0011_22ff)),
             ],
         )
         .unwrap();
@@ -1302,25 +1053,34 @@ mod tests {
 
         let computed = "function f(s, w) {\n  s.add.image(w / 2, 1, 'a');\n}\n";
         let out = edit(
+            &rules(),
             Lang::JavaScript,
             computed,
             2,
             9,
-            &[change("x", x(), json!(3))],
+            &[change("x", json!(3))],
         )
         .unwrap();
         assert_eq!(out.written, Vec::<String>::new());
         assert_eq!(out.text, computed);
         assert!(out.refused[0].1.contains("computed here (w / 2)"));
 
-        assert!(edit(Lang::JavaScript, computed, 1, 1, &[]).is_err());
+        assert!(edit(&rules(), Lang::JavaScript, computed, 1, 1, &[]).is_err());
     }
 
     #[test]
     fn utf16_columns() {
         let src = "const s = \"é😀\"; this.add.image(1, 2, 'a');\n";
         // `this` is at UTF-16 column 18 (the emoji is 2 units, 4 bytes).
-        let out = edit(Lang::JavaScript, src, 1, 18, &[change("x", x(), json!(5))]).unwrap();
+        let out = edit(
+            &rules(),
+            Lang::JavaScript,
+            src,
+            1,
+            18,
+            &[change("x", json!(5))],
+        )
+        .unwrap();
         assert!(out.text.contains("image(5, 2"));
     }
 }

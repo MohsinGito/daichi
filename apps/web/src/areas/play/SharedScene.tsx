@@ -577,7 +577,7 @@ function FloatingTools({
   see: string[] | undefined;
 }) {
   const play = usePlay();
-  const engine = useProject()?.config.engine;
+  const edits = useProject()?.engine.can.includes("edit");
   const showScenario = useShowScenario();
   return (
     <>
@@ -593,7 +593,7 @@ function FloatingTools({
           />
         ))}
         <FloatDivider />
-        {engine !== "other" ? (
+        {edits ? (
           <Button
             size="sm"
             variant="ghost"

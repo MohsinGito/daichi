@@ -6,12 +6,11 @@
 //!
 //! `code.rewrite` is "Make it a number" and "Make it a config" (0 tokens, one undo step).
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use daichi_index::Lang;
-use daichi_index::sites::{self, CodeMap, SiteInfo};
+use daichi_index::sites::{self, SiteInfo};
 use daichi_project::content::{self, ContentKind};
 use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
@@ -32,15 +31,13 @@ fn invalid(msg: impl Into<String>) -> crate::api::RpcError {
 /// The file Daichi notes its live-applied code writes in (read by the Vite plugin).
 pub const LIVE_WRITES: &str = "live-writes.json";
 
-/// `code.site`: how each property is written at a site.
+/// `code.site`: how each value is written at a site.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CodeSiteParams {
     pub project: String,
     /// `src/scenes/Level.ts:2:14`, as the game reports it.
     pub site: String,
-    /// Property name → the property table's code mapping.
-    pub props: BTreeMap<String, CodeMap>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -63,7 +60,6 @@ pub struct CodeChange {
     pub before: Value,
     #[ts(type = "unknown")]
     pub after: Value,
-    pub code: CodeMap,
 }
 
 /// `code.edit`: write property values into the code at a site.
@@ -114,8 +110,6 @@ pub struct CodeRewriteParams {
     pub site: String,
     #[ts(optional = false)]
     pub prop: String,
-    #[ts(optional = false)]
-    pub code: CodeMap,
     /// The value the game shows now: the literal written, or the knob's value.
     #[ts(optional = false, type = "unknown")]
     pub value: Value,
@@ -151,35 +145,12 @@ pub struct TraceMeasureParams {
     pub task: Option<String>,
 }
 
-/// The code file a game path names: under the project root, or under one of its folders when
-/// the dev server runs from a subfolder (`client/`).
-fn code_file(root: &Path, path: &str) -> Option<(PathBuf, String)> {
+/// The code file a site names, when it is one of the project.
+fn code_file(root: &Path, path: &str) -> Option<PathBuf> {
     Lang::from_path(path)?;
-    let mut bases = vec![PathBuf::new()];
-    if let Ok(entries) = std::fs::read_dir(root) {
-        let mut dirs: Vec<PathBuf> = entries
-            .flatten()
-            .filter(|e| e.path().is_dir())
-            .map(|e| PathBuf::from(e.file_name()))
-            .filter(|d| {
-                let name = d.to_string_lossy();
-                !name.starts_with('.') && name != "node_modules"
-            })
-            .collect();
-        dirs.sort();
-        bases.extend(dirs);
-    }
-    for base in bases {
-        let rel = base.join(path);
-        let rel = rel.to_string_lossy().replace('\\', "/");
-        let Ok(abs) = fsutil::join_inside(root, &rel) else {
-            continue;
-        };
-        if abs.is_file() {
-            return Some((abs, rel));
-        }
-    }
-    None
+    fsutil::join_inside(root, path)
+        .ok()
+        .filter(|abs| abs.is_file())
 }
 
 fn sha256(text: &str) -> String {
@@ -227,20 +198,22 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
     let (path, line, col) =
         split_site(&params.site).ok_or_else(|| invalid(format!("bad site {:?}", params.site)))?;
     let root = handle.root();
-    let (abs, rel) = code_file(&root, path)
+    let abs = code_file(&root, path)
         .ok_or_else(|| invalid(format!("{path} isn't a code file in this project")))?;
+    let rel = path.to_owned();
     let lang = Lang::from_path(&rel).ok_or_else(|| invalid(format!("{rel} isn't code")))?;
     let before = std::fs::read_to_string(&abs).map_err(|e| invalid(format!("{rel}: {e}")))?;
+    let project = handle.project();
+    let rules = &project.engine().rules;
     let changes: Vec<sites::Change> = params
         .changes
         .iter()
         .map(|c| sites::Change {
             prop: c.prop.clone(),
-            code: c.code.clone(),
             value: c.after.clone(),
         })
         .collect();
-    let out = sites::edit(lang, &before, line, col, &changes).map_err(invalid)?;
+    let out = sites::edit(rules, lang, &before, line, col, &changes).map_err(invalid)?;
     let mut written = Map::new();
     let mut was = Map::new();
     for prop in &out.written {
@@ -257,22 +230,15 @@ fn apply(handle: &ProjectHandle, params: &CodeEditParams) -> RpcResult<Applied> 
     }
     let mut noted = Vec::new();
     if out.text != before {
-        let local = handle.project().local_dir();
+        let local = project.local_dir();
         write_code(&local, &abs, &rel, &out.text, true).map_err(invalid)?;
         // Remembered in `.daichi/hand-edits.json` (doc 25 Part D).
-        if let Some(info) = sites::describe_site(lang, &out.text, line, col, &BTreeMap::new()) {
+        if let Some(info) = sites::describe_site(rules, lang, &out.text, line, col) {
             let values: Vec<_> = params
                 .changes
                 .iter()
                 .filter(|c| out.written.contains(&c.prop))
-                .map(|c| {
-                    (
-                        c.prop.clone(),
-                        c.code.clone(),
-                        c.before.clone(),
-                        c.after.clone(),
-                    )
-                })
+                .map(|c| (c.prop.clone(), c.before.clone(), c.after.clone()))
                 .collect();
             noted = super::hand::note_code(&root, &rel, &params.site, &info.site, &values);
         }
@@ -318,9 +284,7 @@ pub(super) fn write_back(
     handle: &ProjectHandle,
     entry: &super::hand::HandEdit,
 ) -> Result<(), String> {
-    let (Some(site), Some(call), Some(prop), Some(code)) =
-        (&entry.site, &entry.call, &entry.prop, &entry.code)
-    else {
+    let (Some(site), Some(call), Some(prop)) = (&entry.site, &entry.call, &entry.prop) else {
         return Err("not a code value".to_owned());
     };
     let (_, line, col) = split_site(site).ok_or("bad site")?;
@@ -328,25 +292,20 @@ pub(super) fn write_back(
     let abs = fsutil::join_inside(&root, &entry.file).map_err(|e| e.to_string())?;
     let lang = Lang::from_path(&entry.file).ok_or("not code")?;
     let before = std::fs::read_to_string(&abs).map_err(|e| format!("{}: {e}", entry.file))?;
-    let (line, col) = sites::locate(lang, &before, line, col, call)
+    let project = handle.project();
+    let rules = &project.engine().rules;
+    let (line, col) = sites::locate(rules, lang, &before, line, col, call)
         .ok_or_else(|| format!("{} isn't in {} any more", entry.what(), entry.file))?;
     let change = sites::Change {
         prop: prop.clone(),
-        code: code.clone(),
         value: entry.value.clone(),
     };
-    let out = sites::edit(lang, &before, line, col, &[change])?;
+    let out = sites::edit(rules, lang, &before, line, col, &[change])?;
     if let Some((_, why)) = out.refused.first() {
         return Err(why.clone());
     }
     if out.text != before {
-        write_code(
-            &handle.project().local_dir(),
-            &abs,
-            &entry.file,
-            &out.text,
-            false,
-        )?;
+        write_code(&project.local_dir(), &abs, &entry.file, &out.text, false)?;
         let note = Note {
             label: "Keep my value",
             ..Note::default()
@@ -428,8 +387,9 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
     let (path, line, col) =
         split_site(&params.site).ok_or_else(|| invalid(format!("bad site {:?}", params.site)))?;
     let root = handle.root();
-    let (abs, rel) = code_file(&root, path)
+    let abs = code_file(&root, path)
         .ok_or_else(|| invalid(format!("{path} isn't a code file in this project")))?;
+    let rel = path.to_owned();
     let lang = Lang::from_path(&rel).ok_or_else(|| invalid(format!("{rel} isn't code")))?;
     let before = std::fs::read_to_string(&abs).map_err(|e| invalid(format!("{rel}: {e}")))?;
     let group = format!("rewrite-{}", daichi_engine::util::now_ms());
@@ -462,7 +422,16 @@ fn rewrite(handle: &ProjectHandle, params: &CodeRewriteParams) -> RpcResult<Rewr
         (None, None) => sites::Rewrite::Number(params.value.clone()),
         _ => return Err(invalid("a config needs both its id and the knob's path")),
     };
-    let out = sites::rewrite(lang, &before, line, col, &params.code, &to).map_err(invalid)?;
+    let out = sites::rewrite(
+        &handle.project().engine().rules,
+        lang,
+        &before,
+        line,
+        col,
+        &params.prop,
+        &to,
+    )
+    .map_err(invalid)?;
     // The game already shows this value: no page reload for the code write.
     write_code(&handle.project().local_dir(), &abs, &rel, &out.text, true).map_err(invalid)?;
     let label = if config.is_some() {
@@ -528,10 +497,10 @@ pub(crate) fn measure_trace(
     if trees.iter().all(Vec::is_empty) {
         return None;
     }
-    let root = handle.root();
-    Some(daichi_engine::releases::trace::measure(&trees, &|p| {
-        code_file(&root, p)
-    }))
+    Some(daichi_engine::releases::trace::measure(
+        &handle.project(),
+        &trees,
+    ))
 }
 
 impl Daemon {
@@ -611,15 +580,17 @@ impl Daemon {
             let Some((path, line, col)) = split_site(&params.site) else {
                 return Ok(fail(None, format!("bad site {:?}", params.site)));
             };
-            let Some((abs, rel)) = code_file(&handle.root(), path) else {
+            let Some(abs) = code_file(&handle.root(), path) else {
                 return Ok(fail(None, format!("{path} isn't in this project")));
             };
+            let rel = path.to_owned();
             let (Some(lang), Ok(text)) = (Lang::from_path(&rel), std::fs::read_to_string(&abs))
             else {
                 return Ok(fail(Some(rel), "can't read it".to_owned()));
             };
             Ok(
-                match sites::describe_site(lang, &text, line, col, &params.props) {
+                match sites::describe_site(&handle.project().engine().rules, lang, &text, line, col)
+                {
                     Some(info) => CodeSiteResult {
                         file: Some(rel),
                         info: Some(info),

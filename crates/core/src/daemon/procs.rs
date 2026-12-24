@@ -7,6 +7,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use daichi_project::{RunCommand, Start};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use ts_rs::TS;
@@ -203,8 +204,8 @@ fn port_free(port: u16) -> bool {
     !port_open(port) && std::net::TcpListener::bind(("127.0.0.1", port)).is_ok()
 }
 
-/// The port a run starts on: the project's when free, else (when the command takes Daichi's
-/// port) the next free one, so several games and stray copies never collide. `taken` are ports
+/// The port a run starts on: the project's when free, else (when it is `movable`) the next free
+/// one, so several games and stray copies never collide. `taken` are ports
 /// Daichi's other runs hold; `released` waits for a run Daichi just stopped to let go.
 fn pick_port(wanted: u16, taken: &[u16], movable: bool, released: bool) -> Result<u16, String> {
     let deadline = std::time::Instant::now() + RELEASE;
@@ -217,8 +218,8 @@ fn pick_port(wanted: u16, taken: &[u16], movable: bool, released: bool) -> Resul
     }
     if !movable {
         return Err(format!(
-            "Port {wanted} is used by something Daichi didn't start, and this command can't move \
-             to another port. Stop it and try again."
+            "Port {wanted} is used by something Daichi didn't start. Stop it and try again, or \
+             write $PORT in the command in .daichi/project.json, so Daichi can give it another port."
         ));
     }
     (wanted.saturating_add(1)..=wanted.saturating_add(200))
@@ -392,10 +393,10 @@ impl Procs {
                 let port = p
                     .filter(|p| p.status == ProcStatus::Running)
                     .and_then(|p| p.port)
-                    .or(run.port);
+                    .or(run.port());
                 ProcInfo {
                     name: name.clone(),
-                    cmd: run.cmd.clone(),
+                    cmd: run.to_string(),
                     port,
                     status: p.map(|p| p.status).unwrap_or_default(),
                     pid: p.and_then(|p| p.pid),
@@ -614,30 +615,22 @@ pub fn strip_ansi(s: &str) -> String {
     out
 }
 
-/// The run command with Daichi's dev link, when it starts Vite (doc 29).
-fn linked_command(
-    game: &daichi_project::Project,
-    cmd: &str,
-) -> Option<daichi_engine::kit_copy::DevCommand> {
-    match daichi_engine::kit_copy::ensure_link(game) {
-        Ok(config) => daichi_engine::kit_copy::dev_command(game, cmd, &config),
-        Err(e) => {
-            tracing::warn!(error = %e, "could not write the dev link");
-            None
+/// The command that starts a run, in its own folder.
+fn command_line(run: &RunCommand, port: Option<u16>) -> String {
+    match (&run.start, port) {
+        (Start::Vite { .. }, _) => {
+            daichi_engine::kit_copy::serve(&run.folder(), port.unwrap_or_default())
         }
+        (Start::Cmd { cmd, .. }, Some(port)) => cmd.replace("$PORT", &port.to_string()),
+        (Start::Cmd { cmd, .. }, None) => cmd.clone(),
     }
 }
 
-/// `node_modules/.bin` first on `PATH` (as package managers do), and the game's own Vite
-/// config when its script names one.
-fn with_link_env(cmd: &mut tokio::process::Command, l: &daichi_engine::kit_copy::DevCommand) {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    let joined =
-        std::env::join_paths(std::iter::once(l.bin.clone()).chain(std::env::split_paths(&path)))
-            .unwrap_or(path);
-    cmd.env("PATH", joined);
-    if let Some(c) = &l.game_config {
-        cmd.env(daichi_engine::kit_copy::GAME_CONFIG_ENV, c);
+/// Whether Daichi can give a run another port than the project's.
+fn movable(run: &RunCommand) -> bool {
+    match &run.start {
+        Start::Vite { .. } => true,
+        Start::Cmd { cmd, .. } => cmd.contains("$PORT"),
     }
 }
 
@@ -648,34 +641,14 @@ impl Daemon {
         }
     }
 
-    /// The port a run starts on (see [`pick_port`]), pinned on a linked command.
-    async fn run_port(
-        &self,
-        key: &(String, String),
-        wanted: u16,
-        linked: &mut Option<daichi_engine::kit_copy::DevCommand>,
-        takes_port: bool,
-        released: bool,
-    ) -> RpcResult<u16> {
-        let taken = self.procs.ports_taken(key);
-        let movable = linked.is_some() || takes_port;
-        let port =
-            tokio::task::spawn_blocking(move || pick_port(wanted, &taken, movable, released))
-                .await
-                .map_err(|e| rpc_error(RpcErrorCode::Internal, e.to_string()))?
-                .map_err(|e| rpc_error(RpcErrorCode::Invalid, e))?;
-        if let Some(l) = linked {
-            l.cmd = daichi_engine::kit_copy::on_port(&l.cmd, port);
-        }
-        Ok(port)
-    }
-
     /// Starts a run command (stops its old process first).
     pub(crate) async fn start_proc(self: &Arc<Self>, project: &str, name: &str) -> RpcResult<()> {
         let handle = self.project(project)?;
-        let game = handle.project();
-        let config = &game.config;
-        let run = config.run.get(name).cloned().ok_or_else(|| {
+        // As the file says it now: it may have changed a moment ago, for this very start.
+        let mut game = handle.project();
+        game.reload()
+            .map_err(|e| rpc_error(RpcErrorCode::Invalid, e.to_string()))?;
+        let run = game.config.run.get(name).cloned().ok_or_else(|| {
             rpc_error(
                 RpcErrorCode::NotFound,
                 format!("project.json has no run command {name:?}"),
@@ -683,29 +656,30 @@ impl Daemon {
         })?;
         let key = (project.to_owned(), name.to_owned());
         let released = self.procs.stop(project, name);
-        if let Some(port) = run.port {
-            self.end_stray_copy(&key, port, handle.root().clone())
+        let mut port = run.port();
+        if let Some(wanted) = port {
+            self.end_stray_copy(&key, wanted, handle.root().clone())
                 .await?;
+            let taken = self.procs.ports_taken(&key);
+            let movable = movable(&run);
+            port = Some(
+                blocking(move || {
+                    pick_port(wanted, &taken, movable, released)
+                        .map_err(|e| rpc_error(RpcErrorCode::Invalid, e))
+                })
+                .await?,
+            );
         }
-        // The game gets Daichi's dev link from Daichi's own Vite config (doc 29); its files stay as
-        // they are.
-        let mut linked = linked_command(&game, &run.cmd);
-        // Daichi hands out the port: the project's, or the next free one when it is taken and the
-        // command takes Daichi's (a linked Vite does, and one that reads `PORT`). Others keep theirs.
-        let takes_port = daichi_engine::kit_copy::takes_port(&game, &run.cmd);
-        let port = match run.port {
-            Some(wanted) => Some(
-                self.run_port(&key, wanted, &mut linked, takes_port, released)
-                    .await?,
-            ),
-            None => None,
-        };
-        let mut cmd = shell_command(linked.as_ref().map_or(&run.cmd, |l| &l.cmd));
-        if let Some(l) = &linked {
-            with_link_env(&mut cmd, l);
-        }
-        cmd.current_dir(handle.root())
-            .env_remove("DAICHI_TOKEN")
+        let folder = game.root().join(run.folder());
+        blocking(move || {
+            daichi_engine::kit_copy::ensure(&game)
+                .map_err(|e| rpc_error(RpcErrorCode::Internal, e.to_string()))
+        })
+        .await?;
+        let line = command_line(&run, port);
+        let mut cmd = shell_command(&line);
+        daichi_engine::util::game_env(cmd.as_std_mut());
+        cmd.current_dir(folder)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -716,7 +690,7 @@ impl Daemon {
         let mut child = cmd.spawn().map_err(|e| {
             rpc_error(
                 RpcErrorCode::Internal,
-                format!("could not start {:?}: {e}", run.cmd),
+                format!("could not start {run}: {e}"),
             )
         })?;
         let generation = {
@@ -728,16 +702,10 @@ impl Daemon {
             p.started = Some(daichi_engine::sessions::now());
             p.exit_code = None;
             p.port = port;
+            p.lines.push_back(format!("$ {line}"));
             // What actually runs, so a later daemon recognises it in the ledger.
-            p.cmd = linked
-                .as_ref()
-                .map_or_else(|| run.cmd.clone(), |l| l.cmd.clone());
-            p.lines.push_back(format!("$ {}", run.cmd));
-            if let Some(l) = &linked {
-                p.lines
-                    .push_back(format!("[daichi] with the dev link: {}", l.cmd));
-            }
-            if let (Some(wanted), Some(port)) = (run.port, port)
+            p.cmd = line;
+            if let (Some(wanted), Some(port)) = (run.port(), port)
                 && wanted != port
             {
                 p.lines.push_back(format!(
@@ -818,7 +786,7 @@ impl Daemon {
             .config
             .run
             .get(&params.name)
-            .and_then(|r| r.port);
+            .and_then(RunCommand::port);
         self.procs.stop(&params.project, &params.name);
         if let Some(port) = port {
             blocking(move || {
@@ -835,6 +803,23 @@ impl Daemon {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_gets_its_port_where_it_says_so() {
+        let run = |json: &str| serde_json::from_str::<RunCommand>(json).unwrap();
+        let page = run(r#"{ "vite": "client" }"#);
+        assert!(movable(&page));
+        assert_eq!(
+            command_line(&page, page.port()),
+            "node ../.daichi/local/kit/serve.js 5173"
+        );
+        let own = run(r#"{ "cmd": "python serve.py $PORT", "port": 80 }"#);
+        assert!(movable(&own));
+        assert_eq!(command_line(&own, Some(81)), "python serve.py 81");
+        let fixed = run(r#"{ "cmd": "npm run server", "port": 80 }"#);
+        assert!(!movable(&fixed));
+        assert_eq!(command_line(&fixed, Some(80)), "npm run server");
+    }
 
     #[tokio::test]
     async fn only_a_copy_of_the_game_gives_up_its_port() {
