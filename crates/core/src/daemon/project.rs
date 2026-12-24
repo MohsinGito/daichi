@@ -128,7 +128,8 @@ impl ProjectHandle {
             .iter()
             .filter(|rel| {
                 // Characters are big and nobody edits them by hand: Daichi makes them.
-                content::classify(rel).is_none_or(|f| f.kind != ContentKind::Rig)
+                content::classify(rel)
+                    .is_none_or(|f| !matches!(f.kind, ContentKind::Rig | ContentKind::Sheet))
             })
             .map(|rel| content::name_of(rel))
             .chain(daichi_engine::retention::edit_names(&project))
@@ -688,7 +689,7 @@ impl ProjectHandle {
             let Some(rel) = project.relative(path) else {
                 continue;
             };
-            if let Some(id) = daichi_index::scene_file_id(&rel) {
+            if let Some(id) = daichi_index::scene_id(project.engine(), &rel) {
                 ids.push(format!("scene~{id}"));
             }
             match content::classify(&rel).map(|f| (f.kind, f.id)) {
@@ -770,7 +771,7 @@ fn folder_parts(rels: &[String]) -> BTreeSet<&'static str> {
     if rels
         .iter()
         .any(|r| r.starts_with(".daichi/characters/") && !super::anim::rig_work(r))
-        || any_content(|kind| kind == ContentKind::Rig)
+        || any_content(|kind| matches!(kind, ContentKind::Rig | ContentKind::Sheet))
     {
         parts.insert("characters");
     }

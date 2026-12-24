@@ -1,0 +1,1346 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "# Dodge (/dodge.tuning.json)",
+      "dodge.player.speed = 420 (100–1000 px/s) ★ · How fast the player runs with the keys or a gamepad.  → swarm",
+      "dodge.player.finger_speed = 900 (200–2000 px/s) · How fast the player can follow a finger.  → swarm",
+      "dodge.player.close_call = 2 (0–20 points) · Points for letting a creep pass right beside the player.  → swarm",
+      "dodge.creeps.every = 0.75 (0.1–2 s) ★ · The time between two creeps when a round starts.  → swarm",
+      "dodge.creeps.every_hardest = 0.28 (0.05–1 s) · The same, once the round is as hard as it gets.  → swarm",
+      "dodge.creeps.hardest_after = 75 (10–300 s) ★ · How long a round takes to get as hard as it gets.  → swarm",
+      "dodge.creeps.speed = 190 (50–800 px/s) ★ · How fast creeps go when a round starts. Counts for those that come in from now on.  → swarm",
+      "dodge.creeps.speed_hardest = 330 (50–1000 px/s) · The same, once the round is as hard as it gets.  → swarm",
+      "dodge.creeps.aimed = 0.3 (0–1) · How many of them come right at the player.  → swarm",
+      "dodge.coins.every = 1.6 (0.3–6 s) · The time between two coins.  → swarm",
+      "dodge.coins.stays = 5 (1–15 s) ★ · How long a coin lies there before it has melted away.  → swarm",
+      "dodge.coins.for_shield = 5 (1–10 coins) · How many coins make a shield.  → swarm"
+    ],
+    "scenario list": [
+      "first-seconds  A round begins  link ok · play not checked",
+      "moments  Coins, close calls and shields  link ok · play not checked",
+      "moments.broken  The shield breaks  link ok · play not checked",
+      "moments.close  A close call  link ok · play not checked",
+      "moments.coin  A chain of coins  link ok · play not checked",
+      "moments.shield  Five coins make a shield  link ok · play not checked",
+      "paused  Paused  link ok · play not checked",
+      "result  They got you  link ok · play not checked",
+      "swarm  In the middle of the swarm  link ok · play not checked",
+      "title  The title  link ok · play not checked"
+    ],
+    "action list": [
+      "add-score  \"Add score\"  needs the game  (.daichi/actions/round/add-score.action.ts)",
+      "  inputs: amount",
+      "cannot-be-hit  \"Can't be hit\"  needs the game  (.daichi/actions/round/cannot-be-hit.action.ts)",
+      "  inputs: on",
+      "clear-creeps  \"Clear the field\"  needs the game  (.daichi/actions/round/clear-creeps.action.ts)",
+      "give-shield  \"Give a shield\"  needs the game  (.daichi/actions/round/give-shield.action.ts)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/engine/page/serve.mjs <port>",
+    "joined": true,
+    "hello": {
+      "engine": "godot",
+      "version": "4",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "scene": "game.main",
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "first-seconds",
+        "name": "A round begins"
+      },
+      {
+        "id": "moments",
+        "name": "Coins, close calls and shields"
+      },
+      {
+        "id": "moments.broken",
+        "name": "The shield breaks"
+      },
+      {
+        "id": "moments.close",
+        "name": "A close call"
+      },
+      {
+        "id": "moments.coin",
+        "name": "A chain of coins"
+      },
+      {
+        "id": "moments.shield",
+        "name": "Five coins make a shield"
+      },
+      {
+        "id": "paused",
+        "name": "Paused"
+      },
+      {
+        "id": "result",
+        "name": "They got you"
+      },
+      {
+        "id": "swarm",
+        "name": "In the middle of the swarm"
+      },
+      {
+        "id": "title",
+        "name": "The title"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 46,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "first-seconds": {
+      "things": [
+        "Probe | Node |  | no outline",
+        "Numbers | Node |  | no outline",
+        "Save | Node |  | no outline",
+        "Main | Node2D | game/main.tscn#. | moves",
+        "  Background | CanvasLayer | game/main.tscn#Background | no outline",
+        "    Color | ColorRect | game/main.tscn#Background/Color | 0,0 667x375",
+        "  Camera | Camera2D | game/main.tscn#Camera | -6,-6 12x12",
+        "  Field | Node2D | game/main.tscn#Field | moves",
+        "    Coin | Area2D | game/coin.tscn#. | moves",
+        "      Sprite | Sprite2D | game/coin.tscn#Sprite | moves",
+        "      Shape | CollisionShape2D | game/coin.tscn#Shape | moves",
+        "    Creep | RigidBody2D | game/creep.tscn#. | moves",
+        "      Sprite | AnimatedSprite2D | game/creep.tscn#Sprite | moves",
+        "      Shape | CollisionShape2D | game/creep.tscn#Shape | moves",
+        "      OnScreen | VisibleOnScreenNotifier2D | game/creep.tscn#OnScreen | moves",
+        "    Creep | RigidBody2D | game/creep.tscn#. | moves",
+        "      Sprite | AnimatedSprite2D | game/creep.tscn#Sprite | moves",
+        "      Shape | CollisionShape2D | game/creep.tscn#Shape | moves",
+        "      OnScreen | VisibleOnScreenNotifier2D | game/creep.tscn#OnScreen | moves",
+        "  Player | Area2D | game/main.tscn#Player | 293,184 81x81",
+        "    Trail | CPUParticles2D | game/player.tscn#Trail | 328,219 12x12",
+        "    Sprite | AnimatedSprite2D | game/player.tscn#Sprite | 319,207 28x35",
+        "    Shield | Node2D | game/player.tscn#Shield | hidden",
+        "    Shape | CollisionShape2D | game/player.tscn#Shape | 322,210 24x30",
+        "    Near | Area2D | game/player.tscn#Near | 293,184 81x81",
+        "      Shape | CollisionShape2D | game/player.tscn#Near/Shape | 293,184 81x81",
+        "  Effects | Node2D | game/main.tscn#Effects | -6,-6 12x12",
+        "  Hud | CanvasLayer | game/main.tscn#Hud | no outline",
+        "    Score | Label | ui/hud.tscn#Score | moves",
+        "    Coins | HBoxContainer | ui/hud.tscn#Coins | 9,14 64x11",
+        "      Coin | TextureRect | ui/hud.tscn#Coins/Coin | 9,14 11x11",
+        "      TextureRect | TextureRect |  | 22,14 11x11",
+        "      TextureRect | TextureRect |  | 35,14 11x11",
+        "      TextureRect | TextureRect |  | 48,14 11x11",
+        "      TextureRect | TextureRect |  | 61,14 11x11",
+        "    PauseButton | Button | ui/hud.tscn#PauseButton | 627,5 34x34",
+        "  Title | CanvasLayer | game/main.tscn#Title | hidden",
+        "    Screen | CenterContainer | ui/title.tscn#Screen | hidden",
+        "      Lines | VBoxContainer | ui/title.tscn#Screen/Lines | hidden",
+        "        Name | Label | ui/title.tscn#Screen/Lines/Name | hidden",
+        "        How | Label | ui/title.tscn#Screen/Lines/How | hidden",
+        "        Gap | Control | ui/title.tscn#Screen/Lines/Gap | hidden",
+        "        Start | Button | ui/title.tscn#Screen/Lines/Start | hidden",
+        "        Best | Label | ui/title.tscn#Screen/Lines/Best | hidden",
+        "  Result | CanvasLayer | game/main.tscn#Result | hidden",
+        "    Shade | ColorRect | ui/result.tscn#Shade | hidden",
+        "    Screen | CenterContainer | ui/result.tscn#Screen | hidden",
+        "      Panel | PanelContainer | ui/result.tscn#Screen/Panel | hidden",
+        "        Lines | VBoxContainer | ui/result.tscn#Screen/Panel/Lines | hidden",
+        "          Caption | Label | ui/result.tscn#Screen/Panel/Lines/Caption | hidden",
+        "          Score | Label | ui/result.tscn#Screen/Panel/Lines/Score | hidden",
+        "          Best | Label | ui/result.tscn#Screen/Panel/Lines/Best | hidden",
+        "          Gap | Control | ui/result.tscn#Screen/Panel/Lines/Gap | hidden",
+        "          Again | Button | ui/result.tscn#Screen/Panel/Lines/Again | hidden",
+        "          ToTitle | Button | ui/result.tscn#Screen/Panel/Lines/ToTitle | hidden",
+        "  Pause | CanvasLayer | game/main.tscn#Pause | hidden",
+        "    Shade | ColorRect | ui/pause.tscn#Shade | hidden",
+        "    Screen | CenterContainer | ui/pause.tscn#Screen | hidden",
+        "      Panel | PanelContainer | ui/pause.tscn#Screen/Panel | hidden",
+        "        Lines | VBoxContainer | ui/pause.tscn#Screen/Panel/Lines | hidden",
+        "          Caption | Label | ui/pause.tscn#Screen/Panel/Lines/Caption | hidden",
+        "          Continue | Button | ui/pause.tscn#Screen/Panel/Lines/Continue | hidden",
+        "          ToTitle | Button | ui/pause.tscn#Screen/Panel/Lines/ToTitle | hidden",
+        "  CreepTimer | Timer | game/main.tscn#CreepTimer | no outline",
+        "  CoinTimer | Timer | game/main.tscn#CoinTimer | no outline",
+        "  Music | AudioStreamPlayer | game/main.tscn#Music | no outline",
+        "  Sounds | Node | game/main.tscn#Sounds | no outline",
+        "    Start | AudioStreamPlayer | game/main.tscn#Sounds/Start | no outline",
+        "    Coin | AudioStreamPlayer | game/main.tscn#Sounds/Coin | no outline",
+        "    Close | AudioStreamPlayer | game/main.tscn#Sounds/Close | no outline",
+        "    ShieldUp | AudioStreamPlayer | game/main.tscn#Sounds/ShieldUp | no outline",
+        "    ShieldBreak | AudioStreamPlayer | game/main.tscn#Sounds/ShieldBreak | no outline",
+        "    GameOver | AudioStreamPlayer | game/main.tscn#Sounds/GameOver | no outline"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Score": {
+          "gives": "Score",
+          "its values": [
+            "size.x",
+            "size.y",
+            "x",
+            "y",
+            "rotation",
+            "scale.x",
+            "scale.y",
+            "visible",
+            "modulate",
+            "z_index",
+            "anchor_right",
+            "grow_horizontal",
+            "pivot_offset.x",
+            "pivot_offset.y",
+            "mouse_filter",
+            "theme_override_colors/font_shadow_color",
+            "theme_override_constants/shadow_offset_x",
+            "theme_override_constants/shadow_offset_y",
+            "theme_override_font_sizes/font_size",
+            "text",
+            "horizontal_alignment"
+          ]
+        },
+        "Player": {
+          "gives": "Player",
+          "its values": [
+            "x",
+            "y",
+            "rotation",
+            "scale.x",
+            "scale.y",
+            "has_shield",
+            "visible",
+            "modulate",
+            "z_index",
+            "collision_layer",
+            "script",
+            "scene"
+          ]
+        }
+      }
+    },
+    "title": {
+      "things": [
+        "Probe | Node |  | no outline",
+        "Numbers | Node |  | no outline",
+        "Save | Node |  | no outline",
+        "Main | Node2D | game/main.tscn#. | moves",
+        "  Background | CanvasLayer | game/main.tscn#Background | no outline",
+        "    Color | ColorRect | game/main.tscn#Background/Color | 0,0 667x375",
+        "  Camera | Camera2D | game/main.tscn#Camera | -6,-6 12x12",
+        "  Field | Node2D | game/main.tscn#Field | moves",
+        "    Creep | RigidBody2D | game/creep.tscn#. | moves",
+        "      Sprite | AnimatedSprite2D | game/creep.tscn#Sprite | moves",
+        "      Shape | CollisionShape2D | game/creep.tscn#Shape | moves",
+        "      OnScreen | VisibleOnScreenNotifier2D | game/creep.tscn#OnScreen | moves",
+        "    Creep | RigidBody2D | game/creep.tscn#. | moves",
+        "      Sprite | AnimatedSprite2D | game/creep.tscn#Sprite | moves",
+        "      Shape | CollisionShape2D | game/creep.tscn#Shape | moves",
+        "      OnScreen | VisibleOnScreenNotifier2D | game/creep.tscn#OnScreen | moves",
+        "  Player | Area2D | game/main.tscn#Player | hidden",
+        "    Trail | CPUParticles2D | game/player.tscn#Trail | hidden",
+        "    Sprite | AnimatedSprite2D | game/player.tscn#Sprite | hidden",
+        "    Shield | Node2D | game/player.tscn#Shield | hidden",
+        "    Shape | CollisionShape2D | game/player.tscn#Shape | hidden",
+        "    Near | Area2D | game/player.tscn#Near | hidden",
+        "      Shape | CollisionShape2D | game/player.tscn#Near/Shape | hidden",
+        "  Effects | Node2D | game/main.tscn#Effects | -6,-6 12x12",
+        "  Hud | CanvasLayer | game/main.tscn#Hud | hidden",
+        "    Score | Label | ui/hud.tscn#Score | hidden",
+        "    Coins | HBoxContainer | ui/hud.tscn#Coins | hidden",
+        "      Coin | TextureRect | ui/hud.tscn#Coins/Coin | hidden",
+        "    PauseButton | Button | ui/hud.tscn#PauseButton | hidden",
+        "  Title | CanvasLayer | game/main.tscn#Title | no outline",
+        "    Screen | CenterContainer | ui/title.tscn#Screen | 0,0 667x375",
+        "      Lines | VBoxContainer | ui/title.tscn#Screen/Lines | 227,107 212x161",
+        "        Name | Label | ui/title.tscn#Screen/Lines/Name | 227,107 212x69",
+        "        How | Label | ui/title.tscn#Screen/Lines/How | 227,184 212x28",
+        "        Gap | Control | ui/title.tscn#Screen/Lines/Gap | 227,220 212x4",
+        "        Start | Button | ui/title.tscn#Screen/Lines/Start | 278,232 109x36",
+        "        Best | Label | ui/title.tscn#Screen/Lines/Best | hidden",
+        "  Result | CanvasLayer | game/main.tscn#Result | hidden",
+        "    Shade | ColorRect | ui/result.tscn#Shade | hidden",
+        "    Screen | CenterContainer | ui/result.tscn#Screen | hidden",
+        "      Panel | PanelContainer | ui/result.tscn#Screen/Panel | hidden",
+        "        Lines | VBoxContainer | ui/result.tscn#Screen/Panel/Lines | hidden",
+        "          Caption | Label | ui/result.tscn#Screen/Panel/Lines/Caption | hidden",
+        "          Score | Label | ui/result.tscn#Screen/Panel/Lines/Score | hidden",
+        "          Best | Label | ui/result.tscn#Screen/Panel/Lines/Best | hidden",
+        "          Gap | Control | ui/result.tscn#Screen/Panel/Lines/Gap | hidden",
+        "          Again | Button | ui/result.tscn#Screen/Panel/Lines/Again | hidden",
+        "          ToTitle | Button | ui/result.tscn#Screen/Panel/Lines/ToTitle | hidden",
+        "  Pause | CanvasLayer | game/main.tscn#Pause | hidden",
+        "    Shade | ColorRect | ui/pause.tscn#Shade | hidden",
+        "    Screen | CenterContainer | ui/pause.tscn#Screen | hidden",
+        "      Panel | PanelContainer | ui/pause.tscn#Screen/Panel | hidden",
+        "        Lines | VBoxContainer | ui/pause.tscn#Screen/Panel/Lines | hidden",
+        "          Caption | Label | ui/pause.tscn#Screen/Panel/Lines/Caption | hidden",
+        "          Continue | Button | ui/pause.tscn#Screen/Panel/Lines/Continue | hidden",
+        "          ToTitle | Button | ui/pause.tscn#Screen/Panel/Lines/ToTitle | hidden",
+        "  CreepTimer | Timer | game/main.tscn#CreepTimer | no outline",
+        "  CoinTimer | Timer | game/main.tscn#CoinTimer | no outline",
+        "  Music | AudioStreamPlayer | game/main.tscn#Music | no outline",
+        "  Sounds | Node | game/main.tscn#Sounds | no outline",
+        "    Start | AudioStreamPlayer | game/main.tscn#Sounds/Start | no outline",
+        "    Coin | AudioStreamPlayer | game/main.tscn#Sounds/Coin | no outline",
+        "    Close | AudioStreamPlayer | game/main.tscn#Sounds/Close | no outline",
+        "    ShieldUp | AudioStreamPlayer | game/main.tscn#Sounds/ShieldUp | no outline",
+        "    ShieldBreak | AudioStreamPlayer | game/main.tscn#Sounds/ShieldBreak | no outline",
+        "    GameOver | AudioStreamPlayer | game/main.tscn#Sounds/GameOver | no outline"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Start": {
+          "gives": "Start",
+          "its values": [
+            "size.x",
+            "size.y",
+            "x",
+            "y",
+            "rotation",
+            "scale.x",
+            "scale.y",
+            "visible",
+            "modulate",
+            "z_index",
+            "custom_minimum_size.x",
+            "custom_minimum_size.y",
+            "size_flags_horizontal",
+            "focus_mode",
+            "text"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "first-seconds": {
+      "name": "A round begins",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "first-seconds"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 1,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 2,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments": {
+      "name": "Coins, close calls and shields",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 2,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 3,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "RigidBody2D from code": 1,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3,
+          "VisibleOnScreenNotifier2D from code": 1
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments.broken": {
+      "name": "The shield breaks",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "chapterOf": "moments",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments.broken"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 8,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 9,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 2,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "RigidBody2D from code": 7,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3,
+          "VisibleOnScreenNotifier2D from code": 7
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments.close": {
+      "name": "A close call",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "chapterOf": "moments",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments.close"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 2,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 3,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "RigidBody2D from code": 1,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3,
+          "VisibleOnScreenNotifier2D from code": 1
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments.coin": {
+      "name": "A chain of coins",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "chapterOf": "moments",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments.coin"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 1,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 2,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments.shield": {
+      "name": "Five coins make a shield",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "chapterOf": "moments",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments.shield"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 1,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 2,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "paused": {
+      "name": "Paused",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "paused"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 6,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 7,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "RigidBody2D from code": 5,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3,
+          "VisibleOnScreenNotifier2D from code": 5
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "result": {
+      "name": "They got you",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "score",
+        "best"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "result"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 7,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 8,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "RigidBody2D from code": 6,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3,
+          "VisibleOnScreenNotifier2D from code": 6
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "swarm": {
+      "name": "In the middle of the swarm",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "seconds",
+        "score",
+        "creeps"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "swarm"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 10,
+          "Area2D from code": 5,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 14,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "RigidBody2D from code": 9,
+          "Sprite2D from code": 3,
+          "TextureRect from code": 5,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3,
+          "VisibleOnScreenNotifier2D from code": 9
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "title": {
+      "name": "The title",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "game.main",
+          "layouts": [],
+          "paused": true,
+          "scenario": "title"
+        },
+        "things": {
+          "AnimatedSprite2D from code": 1,
+          "Area2D from code": 2,
+          "AudioStreamPlayer from code": 7,
+          "Button from code": 6,
+          "Camera2D from code": 1,
+          "CanvasLayer from code": 5,
+          "CenterContainer from code": 3,
+          "CollisionShape2D from code": 2,
+          "ColorRect from code": 3,
+          "Control from code": 2,
+          "CPUParticles2D from code": 1,
+          "HBoxContainer from code": 1,
+          "Label from code": 8,
+          "Node from code": 4,
+          "Node2D from code": 4,
+          "PanelContainer from code": 2,
+          "TextureRect from code": 1,
+          "Timer from code": 2,
+          "VBoxContainer from code": 3
+        }
+      },
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 85,
+      "set": {
+        "score": 7,
+        "creeps": 0
+      },
+      "the game has": 9
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "add-score": {
+      "name": "Add score",
+      "with its boxes filled in": "error: Nobody is playing: press Start first.",
+      "with nothing filled in": "error: Nobody is playing: press Start first."
+    },
+    "cannot-be-hit": {
+      "name": "Can't be hit",
+      "with its boxes filled in": "error: Nobody is playing: press Start first.",
+      "with nothing filled in": "error: Nobody is playing: press Start first."
+    },
+    "clear-creeps": {
+      "name": "Clear the field",
+      "answered": "1 creeps gone"
+    },
+    "give-shield": {
+      "name": "Give a shield",
+      "answered": "error: Nobody is playing: press Start first."
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {
+      "dodge": [
+        "player.speed",
+        "player.finger_speed",
+        "player.close_call",
+        "creeps.every",
+        "creeps.every_hardest",
+        "creeps.hardest_after",
+        "creeps.speed",
+        "creeps.speed_hardest",
+        "creeps.aimed",
+        "coins.every",
+        "coins.stays",
+        "coins.for_shield"
+      ]
+    },
+    "knob": {
+      "path": "player.speed",
+      "pointer": "/values/player/speed",
+      "name": "Player speed",
+      "says": "How fast the player runs with the keys or a gamepad.",
+      "low": "sluggish",
+      "high": "darting",
+      "min": 100,
+      "max": 1000,
+      "step": 10,
+      "unit": "px/s",
+      "view": "slider",
+      "options": [],
+      "key": true,
+      "advanced": false,
+      "see": "swarm",
+      "apply": "live",
+      "tags": [],
+      "ranged": true,
+      "needsWords": false,
+      "columns": []
+    },
+    "at first": 420,
+    "dragged": {
+      "the game uses": 640,
+      "on disk": 640,
+      "unsaved": [
+        "/dodge.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Reset": {
+      "the game uses": 420,
+      "on disk": 420,
+      "unsaved": [],
+      "same page": true
+    },
+    "dragged again": {
+      "the game uses": 640,
+      "on disk": 640,
+      "unsaved": [
+        "/dodge.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Save": {
+      "the game uses": 640,
+      "on disk": 640,
+      "unsaved": [],
+      "same page": true
+    },
+    "after undo": {
+      "the game uses": 420,
+      "on disk": 420,
+      "unsaved": [
+        "/dodge.tuning.json"
+      ],
+      "same page": true
+    },
+    "after redo": {
+      "the game uses": 640,
+      "on disk": 640,
+      "unsaved": [],
+      "same page": true
+    },
+    "its file changed on disk": {
+      "the game uses": 420,
+      "on disk": 420,
+      "unsaved": [],
+      "same page": true
+    }
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "first-seconds.live.png",
+      "moments.broken.live.png",
+      "moments.close.live.png",
+      "moments.coin.live.png",
+      "moments.live.png",
+      "moments.shield.live.png",
+      "paused.live.png",
+      "result.live.png",
+      "swarm.live.png",
+      "title.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {
+      "scene:game.creep": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "scene:ui.hud": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "scene:ui.title": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      }
+    }
+  },
+  "more": {
+    "take": {
+      "scenario": "title",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 62,
+      "things it has now": 62
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "skipped": "its page holds one game"
+  },
+  "scene view": {
+    "scene:game.creep": {
+      "joined": true,
+      "mode": "scene",
+      "things": [
+        "Creep | RigidBody2D | game/creep.tscn#. | 36,82 532x387",
+        "  Sprite | AnimatedSprite2D | game/creep.tscn#Sprite | 36,82 532x387",
+        "  Shape | CollisionShape2D | game/creep.tscn#Shape | 68,100 468x351",
+        "  OnScreen | VisibleOnScreenNotifier2D | game/creep.tscn#OnScreen | 290,263 24x24"
+      ],
+      "errors": [],
+      "place": "game/creep.tscn#Sprite",
+      "at first": "36,82 532x387",
+      "clicked": {
+        "selects": "Sprite",
+        "the Inspector shows": {
+          "boxes": [
+            "X: 0",
+            "Y: 0",
+            "Angle: 0",
+            "X: 0.62",
+            "Y: 0.62",
+            "Visible: true",
+            "Modulate: #ffffff",
+            "Z index: 0",
+            "Animation: walk",
+            "Speed scale: 1",
+            "Flip h: false"
+          ],
+          "text": [
+            "Sprite frames: game/creep.tscn::frames"
+          ]
+        }
+      },
+      "dragged": {
+        "changes": [
+          "+ position = Vector2(8, 8)"
+        ],
+        "outline": "88,134 532x387",
+        "label": "Move Sprite"
+      },
+      "after undo": {
+        "changes": [],
+        "outline": "36,82 532x387"
+      }
+    },
+    "scene:ui.hud": {
+      "joined": true,
+      "mode": "scene",
+      "things": [
+        "Hud | CanvasLayer | ui/hud.tscn#. | no outline",
+        "  Score | Label | ui/hud.tscn#Score | 141,42 323x49",
+        "  Coins | HBoxContainer | ui/hud.tscn#Coins | 153,50 67x15",
+        "    Coin | TextureRect | ui/hud.tscn#Coins/Coin | 153,50 15x15",
+        "  PauseButton | Button | ui/hud.tscn#PauseButton | 412,40 44x44"
+      ],
+      "errors": [],
+      "place": "ui/hud.tscn#PauseButton",
+      "at first": "412,40 44x44",
+      "clicked": {
+        "selects": "PauseButton",
+        "the Inspector shows": {
+          "boxes": [
+            "X: 66",
+            "Y: 66",
+            "X: 404",
+            "Y: 10",
+            "Angle: 0",
+            "X: 1",
+            "Y: 1",
+            "Visible: true",
+            "Modulate: #ffffff",
+            "Z index: 0",
+            "Anchor left: 1",
+            "Anchor right: 1",
+            "Grow horizontal: Left",
+            "Focus mode: None",
+            "Theme type variation: QuietButton",
+            "Text: ",
+            "Icon alignment: Center"
+          ],
+          "text": [
+            "Icon: art/pause.svg"
+          ]
+        }
+      },
+      "dragged": {
+        "changes": [
+          "- offset_left = -76.0",
+          "- offset_top = 10.0",
+          "- offset_right = -10.0",
+          "- offset_bottom = 76.0",
+          "+ offset_left = -8.0",
+          "+ offset_top = 56.0",
+          "+ offset_right = 58.0",
+          "+ offset_bottom = 122.0"
+        ],
+        "outline": "458,71 44x44",
+        "label": "Move PauseButton"
+      },
+      "after undo": {
+        "changes": [],
+        "outline": "412,40 44x44"
+      }
+    },
+    "scene:ui.title": {
+      "joined": true,
+      "mode": "scene",
+      "things": [
+        "Title | CanvasLayer | ui/title.tscn#. | no outline",
+        "  Screen | CenterContainer | ui/title.tscn#Screen | 141,33 323x484",
+        "    Lines | VBoxContainer | ui/title.tscn#Screen/Lines | 165,155 274x239",
+        "      Name | Label | ui/title.tscn#Screen/Lines/Name | 165,155 274x89",
+        "      How | Label | ui/title.tscn#Screen/Lines/How | 165,255 274x36",
+        "      Gap | Control | ui/title.tscn#Screen/Lines/Gap | 165,301 274x5",
+        "      Start | Button | ui/title.tscn#Screen/Lines/Start | 231,317 141x46",
+        "      Best | Label | ui/title.tscn#Screen/Lines/Best | 165,374 274x20"
+      ],
+      "errors": []
+    },
+    "picked in the running game": {
+      "selects": "PauseButton",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 66",
+          "Y: 66",
+          "X: 1204",
+          "Y: 10",
+          "Angle: 0",
+          "X: 1",
+          "Y: 1",
+          "Visible: true",
+          "Modulate: #ffffff",
+          "Z index: 0",
+          "Anchor left: 1",
+          "Anchor right: 1",
+          "Grow horizontal: Left",
+          "Focus mode: None",
+          "Theme type variation: QuietButton",
+          "Text: ",
+          "Icon alignment: Center"
+        ],
+        "text": [
+          "Icon: art/pause.svg"
+        ]
+      },
+      "X set to 40": [
+        "- offset_left = -76.0",
+        "- offset_right = -10.0",
+        "+ offset_left = -1240.0",
+        "+ offset_right = -1174.0"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-own-file",
+    "scene-scenario"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "skipped": "its page is made by its engine's folder"
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "godot",
+      "status": {
+        "up": true,
+        "scene": "game.main",
+        "layouts": [],
+        "paused": true
+      },
+      "things": 62,
+      "outlines": 15,
+      "scenarios": 10,
+      "live numbers": [
+        "Score",
+        "Seconds played",
+        "Creeps"
+      ]
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

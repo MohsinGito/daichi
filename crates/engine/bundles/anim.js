@@ -5113,6 +5113,368 @@ var RigConverter = class {
 		return out;
 	}
 };
+var round$1 = (v, places) => {
+	const k = 10 ** places;
+	return Math.round(v * k) / k;
+};
+/**
+* Keeps only the keys linear interpolation can't rebuild within `tolerance` (per value), so a
+* baked move ships its poses and the turns between them, not every frame.
+*/
+function reduceKeys(keys, tolerance) {
+	const { n, times, values } = keys;
+	const count = times.length;
+	if (count <= 2) return keys;
+	const keep = new Uint8Array(count);
+	keep[0] = 1;
+	keep[count - 1] = 1;
+	const stack = [[0, count - 1]];
+	while (stack.length) {
+		const [a, b] = stack.pop();
+		if (b - a < 2) continue;
+		const ta = times[a] ?? 0;
+		const tb = times[b] ?? 0;
+		let worst = 0;
+		let at = -1;
+		for (let i = a + 1; i < b; i++) {
+			const u = tb > ta ? ((times[i] ?? 0) - ta) / (tb - ta) : 0;
+			for (let k = 0; k < n; k++) {
+				const va = values[a * n + k] ?? 0;
+				const vb = values[b * n + k] ?? 0;
+				const d = Math.abs((values[i * n + k] ?? 0) - (va + (vb - va) * u));
+				if (d > worst) {
+					worst = d;
+					at = i;
+				}
+			}
+		}
+		if (worst > tolerance && at > 0) {
+			keep[at] = 1;
+			stack.push([a, at], [at, b]);
+		}
+	}
+	const frames = [];
+	for (let i = 0; i < count; i++) {
+		if (!keep[i]) continue;
+		const v = [];
+		for (let k = 0; k < n; k++) v.push(values[i * n + k] ?? 0);
+		frames.push({
+			t: times[i] ?? 0,
+			v
+		});
+	}
+	return keysOf(n, frames);
+}
+function ship(keys, tolerance, places) {
+	const r = reduceKeys(keys, tolerance);
+	return {
+		n: r.n,
+		t: Array.from(r.times, (t) => round$1(t, 4)),
+		v: Array.from(r.values, (v) => round$1(v, places))
+	};
+}
+var TOLERANCE = {
+	rotate: .05,
+	translate: .05,
+	scale: 5e-4
+};
+/** Colour keys as linear keys: a held gap gets a key just before the next. */
+function shipColor(keys) {
+	const t = [];
+	const v = [];
+	const n = keys.n;
+	for (let i = 0; i < keys.times.length; i++) {
+		const at = keys.times[i] ?? 0;
+		const vals = Array.from(keys.values.subarray(i * n, i * n + n), (x) => round$1(x, 3));
+		t.push(round$1(at, 4));
+		v.push(...vals);
+		const next = keys.times[i + 1];
+		if (keys.curves[i] === 1 && next !== void 0 && next - at > .002) {
+			t.push(round$1(next - .001, 4));
+			v.push(...vals);
+		}
+	}
+	return {
+		n,
+		t,
+		v
+	};
+}
+/** A clip as shipped keys (joint names, reduced). */
+function shipClip(rig, clip, kind, fps, dangleWeight, additive) {
+	const joints = {};
+	for (const [j, track] of clip.joints) {
+		const name = rig.joints[j]?.name;
+		if (!name) continue;
+		const out = {};
+		if (track.rotate) out.rotate = ship(track.rotate, TOLERANCE.rotate, 2);
+		if (track.translate) out.translate = ship(track.translate, TOLERANCE.translate, 2);
+		if (track.scale) out.scale = ship(track.scale, TOLERANCE.scale, 4);
+		if (track.shear) out.shear = ship(track.shear, TOLERANCE.rotate, 2);
+		if (Object.keys(out).length) joints[name] = out;
+	}
+	const deforms = clip.deforms.flatMap((d) => {
+		const piece = rig.pieces[d.piece]?.name;
+		return piece ? [{
+			outfit: d.outfit,
+			piece,
+			look: d.look,
+			keys: ship(d.keys, TOLERANCE.translate, 2)
+		}] : [];
+	});
+	const named = (list, m) => {
+		const out = {};
+		for (const [i, k] of m) {
+			const name = list[i]?.name;
+			if (name && k.times.length) out[name] = ship(k, .001, 4);
+		}
+		return out;
+	};
+	const reaches = named(rig.reaches, clip.reaches);
+	const follows = named(rig.follows, clip.follows);
+	const looks = {};
+	const colors = {};
+	const darks = {};
+	const paths = {};
+	for (const [i, track] of clip.paths ?? []) {
+		const name = rig.paths?.[i]?.name;
+		if (!name) continue;
+		const out = {};
+		if (track.position?.times.length) out.position = ship(track.position, 5e-4, 4);
+		if (track.spacing?.times.length) out.spacing = ship(track.spacing, 5e-4, 4);
+		if (track.mix?.times.length) out.mix = ship(track.mix, .001, 4);
+		if (Object.keys(out).length) paths[name] = out;
+	}
+	for (const [p, track] of clip.pieces) {
+		const name = rig.pieces[p]?.name;
+		if (name && track.look) looks[name] = {
+			t: track.look.times.map((t) => round$1(t, 4)),
+			v: track.look.values
+		};
+		if (name && track.color?.times.length) colors[name] = shipColor(track.color);
+		if (name && track.dark?.times.length) darks[name] = shipColor(track.dark);
+	}
+	const order = clip.drawOrder ? {
+		t: clip.drawOrder.times.map((t) => round$1(t, 4)),
+		v: clip.drawOrder.values.map((o) => o?.map((i) => rig.pieces[i]?.name ?? "") ?? null)
+	} : void 0;
+	return {
+		kind,
+		length: round$1(clip.length, 4),
+		fps,
+		joints,
+		...Object.keys(looks).length ? { looks } : {},
+		...Object.keys(colors).length ? { colors } : {},
+		...Object.keys(darks).length ? { darks } : {},
+		...Object.keys(paths).length ? { paths } : {},
+		...order ? { order } : {},
+		...deforms.length ? { deforms } : {},
+		...Object.keys(reaches).length ? { reaches } : {},
+		...Object.keys(follows).length ? { follows } : {},
+		...clip.events.length ? { events: clip.events.map((e) => ({
+			...e,
+			t: round$1(e.t, 4)
+		})) } : {},
+		...dangleWeight !== void 0 && dangleWeight !== 1 ? { dangleWeight } : {},
+		...additive ? { additive: true } : {}
+	};
+}
+function roundLook(look) {
+	const r = (a) => a?.map((v) => round$1(v, 3));
+	switch (look.type) {
+		case "mesh": return {
+			...look,
+			uvs: r(look.uvs) ?? [],
+			...look.vertices ? { vertices: r(look.vertices) ?? [] } : {},
+			...look.weights ? { weights: r(look.weights) ?? [] } : {}
+		};
+		case "region": return {
+			...look,
+			x: round$1(look.x, 3),
+			y: round$1(look.y, 3),
+			rotate: round$1(look.rotate, 3)
+		};
+		default: return look;
+	}
+}
+/** The rig file for a built body, its moves and a packed atlas. */
+function shipRig(id, built, moves, atlas) {
+	const rig = built.rig;
+	const jointName = (i) => rig.joints[i]?.name ?? "";
+	const outfits = rig.outfits.map((o) => {
+		const looks = {};
+		for (const [p, byName] of o.looks) {
+			const piece = rig.pieces[p]?.name;
+			if (!piece) continue;
+			const entry = {};
+			for (const [name, look] of byName) entry[name] = roundLook(look);
+			looks[piece] = entry;
+		}
+		const tints = {};
+		for (const [p, c] of o.tints ?? []) {
+			const piece = rig.pieces[p]?.name;
+			if (piece) tints[piece] = c.map((v) => round$1(v, 3));
+		}
+		return {
+			name: o.name,
+			looks,
+			...o.joints.length ? { joints: o.joints.map(jointName) } : {},
+			...o.dangles.length ? { dangles: o.dangles.map((d) => jointName(rig.dangles[d]?.joint ?? -1)) } : {},
+			...o.paths?.length ? { paths: o.paths.map((p) => rig.paths?.[p]?.name ?? "") } : {},
+			...Object.keys(tints).length ? { tints } : {}
+		};
+	});
+	return {
+		format: 1,
+		id,
+		fps: rig.fps,
+		height: round$1(built.height, 2),
+		joints: rig.joints.map((j) => ({
+			name: j.name,
+			...j.parent >= 0 ? { parent: jointName(j.parent) } : {},
+			x: round$1(j.x, 3),
+			y: round$1(j.y, 3),
+			rotate: round$1(j.rotate, 3),
+			length: round$1(j.length, 3),
+			...j.scaleX !== 1 ? { scaleX: round$1(j.scaleX, 4) } : {},
+			...j.scaleY !== 1 ? { scaleY: round$1(j.scaleY, 4) } : {},
+			...j.shearX !== 0 ? { shearX: round$1(j.shearX, 3) } : {},
+			...j.shearY !== 0 ? { shearY: round$1(j.shearY, 3) } : {},
+			...j.inherit !== "normal" ? { inherit: j.inherit } : {},
+			...j.outfit ? { outfit: true } : {}
+		})),
+		pieces: rig.pieces.map((p) => ({
+			name: p.name,
+			joint: jointName(p.joint),
+			look: p.look,
+			...p.blend !== "normal" ? { blend: p.blend } : {},
+			...p.color.some((c) => c !== 1) ? { color: [...p.color] } : {},
+			...p.dark ? { dark: p.dark.slice(0, 3).map((v) => round$1(v, 3)) } : {}
+		})),
+		outfits,
+		dangles: rig.dangles.map(({ joint, outfit, order: _r, ...d }) => ({
+			...d,
+			joint: jointName(joint),
+			...outfit ? { outfit: true } : {}
+		})),
+		...rig.reaches.length ? { reaches: rig.reaches.map(({ joints, target, outfit, ...r }) => ({
+			...r,
+			joints: joints.map(jointName),
+			target: jointName(target),
+			...outfit ? { outfit: true } : {}
+		})) } : {},
+		...rig.follows.length ? { follows: rig.follows.map(({ joints, target, outfit, ...f }) => ({
+			...f,
+			joints: joints.map(jointName),
+			target: jointName(target),
+			...outfit ? { outfit: true } : {}
+		})) } : {},
+		...rig.paths?.length ? { paths: rig.paths.map(({ joints, piece, outfit, ...p }) => ({
+			...p,
+			joints: joints.map(jointName),
+			piece: rig.pieces[piece]?.name ?? "",
+			...outfit ? { outfit: true } : {}
+		})) } : {},
+		atlas,
+		moves: Object.fromEntries(moves.map((m) => [m.name, shipClip(rig, m.clip, m.kind, m.fps, m.dangleWeight, m.additive)]))
+	};
+}
+// runtime/tools/anim/check.ts
+var area$1 = (v, a, b, c) => ((v[b * 2] ?? 0) - (v[a * 2] ?? 0)) * ((v[c * 2 + 1] ?? 0) - (v[a * 2 + 1] ?? 0)) - ((v[b * 2 + 1] ?? 0) - (v[a * 2 + 1] ?? 0)) * ((v[c * 2] ?? 0) - (v[a * 2] ?? 0));
+/** Share of a mesh piece's triangles turned inside out in the rig's current pose. */
+function foldShare(poser, piece) {
+	const rig = poser.rig;
+	const look = rig.lookOf(piece);
+	if (look?.type !== "mesh" || !look.weights) return 0;
+	const now = lookVertices(rig, rig.data.pieces[piece]?.joint ?? 0, look);
+	let flipped = 0;
+	let total = 0;
+	const tri = look.triangles;
+	for (let t = 0; t + 2 < tri.length; t += 3) {
+		const a = tri[t] ?? 0;
+		const b = tri[t + 1] ?? 0;
+		const c = tri[t + 2] ?? 0;
+		const bind = -area$1(look.uvs, a, b, c);
+		const live = area$1(now, a, b, c);
+		if (Math.abs(bind) < 1e-9) continue;
+		total++;
+		if (Math.sign(bind) !== Math.sign(live) && Math.abs(live) > 1e-6) flipped++;
+	}
+	return total ? flipped / total : 0;
+}
+/** Fit issues for a body: joints off their art, and folds or reach problems in test poses. */
+function fitIssues(body, built, poser, template, bitmaps) {
+	const out = [];
+	for (const j of body.joints) {
+		if (!j.parent) continue;
+		const own = body.pieces.filter((p) => p.joint === j.name || p.to === j.name);
+		if (own.length === 0) continue;
+		if (!own.some((p) => {
+			const b = bitmaps.get(p.image);
+			if (!b) return true;
+			const x = Math.round(j.at[0]);
+			const y = Math.round(j.at[1]);
+			for (let dy = -6; dy <= 6; dy += 3) for (let dx = -6; dx <= 6; dx += 3) {
+				const px = x + dx;
+				const py = y + dy;
+				if (px < 0 || py < 0 || px >= b.width || py >= b.height) continue;
+				if ((b.data[(py * b.width + px) * 4 + 3] ?? 0) > 40) return true;
+			}
+			return false;
+		})) out.push({
+			code: "fit.outside",
+			target: j.name,
+			message: `${j.name} sits outside its piece: drag it onto the joint in the art`
+		});
+	}
+	for (const e of built.ruleErrors) out.push({
+		code: "fit.rule",
+		target: e.split(":")[0] ?? "",
+		message: `rule ${e}`
+	});
+	const handles = new Set(poser.handles.map((h) => h.name));
+	for (const p of body.pieces) {
+		const looks = /* @__PURE__ */ new Set([p.name, ...Object.keys(p.looks ?? {})]);
+		for (const o of body.outfits ?? []) for (const key of Object.keys(o.looks ?? {})) {
+			const [piece, look] = key.split("--");
+			if (piece === p.name && look) looks.add(look);
+		}
+		for (const r of p.rules ?? []) {
+			if (!looks.has(r.look)) out.push({
+				code: "fit.rule",
+				target: p.name,
+				message: `${p.name} rule picks "${r.look}", which it has no picture for (looks: ${[...looks].join(", ")})`
+			});
+			for (const m of (r.when ?? "").matchAll(/\b(?:pinned|free)\s+(\S+)/g)) if (!handles.has(m[1] ?? "")) out.push({
+				code: "fit.rule",
+				target: p.name,
+				message: `${p.name} rule names handle "${m[1] ?? ""}" (handles: ${[...handles].join(", ")})`
+			});
+		}
+	}
+	const k = built.height / (template.unit || 100);
+	for (const test of template.tests) {
+		const state = poser.solve(scaleGoals(test.pose, k), poser.stance());
+		poser.apply(state);
+		for (const note of state.notes) out.push({
+			code: "fit.reach",
+			target: note.split(" ")[0] ?? "",
+			pose: test.name,
+			message: note
+		});
+		body.pieces.forEach((p) => {
+			const share = foldShare(poser, built.piece(p.name));
+			if (share > .03) out.push({
+				code: "fit.fold",
+				target: p.name,
+				pose: test.name,
+				message: `${p.name} folds in "${test.name}" (${Math.round(share * 100)}% of the mesh turns over): move ${p.to ?? p.joint} or soften its weights`
+			});
+		});
+	}
+	poser.apply(poser.stance());
+	return out;
+}
 // runtime/tools/anim/xray.ts
 /**
 * X-ray (doc 19, engine split): what a posed rig is made of, as plain lines in world space (rig space,
@@ -5923,448 +6285,85 @@ function renderGraph(ours, vs, pairs = []) {
 		lines
 	};
 }
-// runtime/tools/anim/joints.ts
-/** `p` with `change` on top; fields set to undefined are left out. */
-function withChange(p, change) {
-	const next = {
-		...p,
-		...change
-	};
-	for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
-	return next;
+// runtime/tools/anim/measure.ts
+function gapBucket(frames) {
+	if (frames <= 1) return 0;
+	if (frames <= 2) return 1;
+	if (frames <= 5) return 2;
+	if (frames <= 10) return 3;
+	if (frames <= 20) return 4;
+	return 5;
 }
-/** The joint a scene piece moves with: its own, else the body's for it. */
-var pieceJoint = (body, scene, name) => scene.pieces.find((p) => p.name === name)?.joint ?? body.pieces.find((p) => p.name === name)?.joint;
-function renameKeys(m, key) {
-	if (!m) return m;
-	let changed = false;
-	const out = {};
-	for (const [k, v] of Object.entries(m)) {
-		const n = key(k);
-		if (n !== k) changed = true;
-		if (n !== null) out[n] = v;
-	}
-	return changed ? out : m;
+function changes(k) {
+	const { n, values } = k;
+	for (let i = n; i < values.length; i++) if (Math.abs((values[i] ?? 0) - (values[i % n] ?? 0)) > 1e-4) return true;
+	return false;
 }
-function list(names, key) {
-	if (!names) return names;
-	const out = names.map(key).filter((n) => n !== null);
-	return out.length === names.length && out.every((n, i) => n === names[i]) ? names : out;
-}
-/** Mesh weights `[joint, w]` with joints moved by `ref` (two on one joint add up). */
-function weights(w, ref) {
-	return w.map((vertex) => {
-		const out = /* @__PURE__ */ new Map();
-		for (const [j, v] of vertex) {
-			const n = ref(j) ?? j;
-			out.set(n, (out.get(n) ?? 0) + v);
-		}
-		return [...out];
-	});
-}
-var mesh = (m, ref) => ({
-	...m,
-	weights: weights(m.weights, ref)
-});
-/**
-* The body with joint names changed: `key` for what belongs to a joint (its stance, a chain, a
-* follow's joints) and drops with it; `ref` for what sits on a joint and moves to another
-* (pieces, points, a handle's space).
-*/
-function remapBody(b, key, ref) {
-	const on = (j) => ref(j) ?? j;
-	const out = {
-		...b,
-		pieces: b.pieces.map((p) => {
-			const to = p.to === void 0 ? void 0 : key(p.to) ?? void 0;
-			const bones = p.bones && [...new Set(p.bones.map(on))];
-			let shapes = p.shapes;
-			if (shapes && Object.values(shapes).some((s) => s.pull)) shapes = Object.fromEntries(Object.entries(shapes).map(([k, s]) => [k, s.pull ? {
-				...s,
-				pull: {
-					...s.pull,
-					joint: on(s.pull.joint)
-				}
-			} : s]));
-			return withChange(p, {
-				joint: on(p.joint),
-				to,
-				bones: bones && bones.length >= 2 ? bones : void 0,
-				mesh: p.mesh ? mesh(p.mesh, ref) : void 0,
-				meshes: p.meshes ? Object.fromEntries(Object.entries(p.meshes).map(([k, m]) => [k, mesh(m, ref)])) : void 0,
-				shapes
-			});
-		})
-	};
-	const stance = renameKeys(b.stance, key);
-	if (stance) out.stance = stance;
-	if (b.handles) out.handles = b.handles.flatMap((h) => {
-		const joint = key(h.joint);
-		if (joint === null) return [];
-		const chain = list(h.chain, key);
-		return [withChange(h, {
-			joint,
-			chain: chain?.length ? chain : void 0,
-			in: h.in === void 0 ? void 0 : ref(h.in) ?? void 0
-		})];
-	});
-	if (b.follows) out.follows = b.follows.flatMap((f) => {
-		const target = key(f.target);
-		const joints = list(f.joints, key) ?? [];
-		return target === null || !joints.length ? [] : [{
-			...f,
-			target,
-			joints
-		}];
-	});
-	if (b.dangles) out.dangles = b.dangles.flatMap((d) => {
-		const bones = list(d.bones, key);
-		if (d.bones?.length && !bones?.length) return [];
-		return [withChange(d, {
-			parent: on(d.parent),
-			bones
-		})];
-	});
-	if (b.points) out.points = b.points.map((p) => ({
-		...p,
-		joint: on(p.joint)
-	}));
-	if (b.hitboxes) out.hitboxes = b.hitboxes.map((p) => ({
-		...p,
-		joint: on(p.joint)
-	}));
-	if (b.masks) out.masks = b.masks.map((p) => ({
-		...p,
-		joint: on(p.joint)
-	}));
-	if (b.paths) out.paths = b.paths.flatMap((p) => {
-		const joints = list(p.joints, key) ?? [];
-		return joints.length ? [{
-			...p,
-			joint: on(p.joint),
-			joints
-		}] : [];
-	});
-	return out;
-}
-/** A move with joint names changed; goals named after a handle that still exists keep their name. */
-function remapMove(m, key, ref, handles) {
-	const goalKey = (k) => handles.has(k) ? k : key(k);
-	const poses = m.poses.map((p) => {
-		const out = { at: p.at };
-		for (const [k, v] of Object.entries(p)) if (v && typeof v === "object" && !Array.isArray(v)) {
-			const n = goalKey(k);
-			if (n === null) continue;
-			const g = v;
-			out[n] = g.in === void 0 ? g : withChange(g, { in: ref(g.in) ?? void 0 });
-		} else out[k] = v;
-		return out;
-	});
-	const next = {
-		...m,
-		poses
-	};
-	const curves = renameKeys(m.curves, key);
-	if (curves) next.curves = curves;
-	if (m.layers) next.layers = m.layers.map((l) => ({
-		...l,
-		curves: renameKeys(l.curves, key) ?? {}
-	}));
-	const offsets = renameKeys(m.offsets, key);
-	if (offsets) next.offsets = offsets;
-	const mask = list(m.mask, key);
-	if (mask) next.mask = mask;
-	if (m.beats) next.beats = m.beats.map((b) => b.on === void 0 ? b : withChange(b, { on: ref(b.on) ?? void 0 }));
-	return next;
-}
-/** The handle names the Pose tool has for a body (its template's and its own). */
-function handleNames(body, template) {
-	const joints = new Set(body.joints.map((j) => j.name));
-	return /* @__PURE__ */ new Set([...(body.handles ?? []).map((h) => h.name), ...(template?.handles ?? []).filter((h) => joints.has(h.joint)).map((h) => h.name)]);
-}
-/** The scene with each piece on a remapped joint saying so itself (the body's guess goes stale). */
-function remapScene(scene, body, ref) {
-	if (!scene) return null;
-	let changed = false;
-	const pieces = scene.pieces.map((p) => {
-		const j = pieceJoint(body, scene, p.name);
-		if (!j) return p;
-		const n = ref(j);
-		if (n === null || n === j) return p;
-		changed = true;
-		return {
-			...p,
-			joint: n
-		};
-	});
-	return changed ? {
-		...scene,
-		pieces
-	} : scene;
-}
-function remapMoves(moves, key, ref, handles) {
-	const out = {};
-	for (const [name, m] of Object.entries(moves)) {
-		const next = remapMove(m, key, ref, handles);
-		out[name] = JSON.stringify(next) === JSON.stringify(m) ? m : next;
-	}
-	return out;
-}
-/**
-* Renames a joint everywhere its name appears: the body (joints, stance, pieces, meshes, handles,
-* follows, dangles, points, paths), the scene and every move. The Pose tool's handles from the
-* template find joints by name: one on the renamed joint is written into the body, so it follows.
-*/
-function renameJoint(r, from, to, template) {
-	if (from === to || !r.body.joints.some((j) => j.name === from)) return r;
-	const nm = (n) => n === from ? to : n;
-	let body = remapBody({
-		...r.body,
-		joints: r.body.joints.map((j) => withChange(j, {
-			name: nm(j.name) ?? j.name,
-			parent: j.parent && (nm(j.parent) ?? void 0)
-		}))
-	}, nm, nm);
-	const own = new Set((body.handles ?? []).map((h) => h.name));
-	const follow = (template?.handles ?? []).filter((h) => !own.has(h.name) && !h.body && !h.tip && (h.joint === from || h.in === from || h.chain?.includes(from)));
-	if (follow.length) body = {
-		...body,
-		handles: [...body.handles ?? [], ...follow.map((h) => withChange({
-			name: h.name,
-			joint: nm(h.joint) ?? h.joint
-		}, {
-			chain: h.chain?.map((c) => nm(c) ?? c),
-			in: h.in ? nm(h.in) ?? h.in : void 0,
-			pin: h.pin || void 0
-		}))]
-	};
-	return {
-		body,
-		scene: remapScene(r.scene, r.body, nm),
-		moves: remapMoves(r.moves, nm, nm, handleNames(body, template))
-	};
-}
-/**
-* Deletes a joint and everything under it, as Spine does: the joints below, the pieces, hit
-* boxes, masks and points on them; moves drop their keys. Weights and other things that only
-* point at a gone joint go to the joint above. A string says why it can't go (no joint would be
-* left: pieces need one).
-*/
-function deleteJoint(r, name, template) {
-	const joints = r.body.joints;
-	const j = joints.find((x) => x.name === name);
-	if (!j) return r;
-	const gone = /* @__PURE__ */ new Set([name]);
-	for (let grew = true; grew;) {
-		grew = false;
-		for (const x of joints) if (x.parent && gone.has(x.parent) && !gone.has(x.name)) {
-			gone.add(x.name);
-			grew = true;
-		}
-	}
-	const heir = j.parent && joints.some((x) => x.name === j.parent) ? j.parent : joints.find((x) => !gone.has(x.name))?.name;
-	if (!heir) return "A character needs at least one joint.";
-	const on = (p) => !gone.has(p.joint);
-	const pieceGone = (n) => {
-		const at = r.scene ? pieceJoint(r.body, r.scene, n) : r.body.pieces.find((p) => p.name === n)?.joint;
-		return at !== void 0 && gone.has(at);
-	};
-	const key = (n) => gone.has(n) ? null : n;
-	const ref = (n) => gone.has(n) ? heir : n;
-	const b = r.body;
-	const body = remapBody(withChange(b, {
-		joints: joints.filter((x) => !gone.has(x.name)),
-		pieces: b.pieces.filter((p) => !pieceGone(p.name)),
-		points: b.points?.filter(on),
-		hitboxes: b.hitboxes?.filter(on),
-		masks: b.masks?.filter(on)
-	}), key, ref);
-	const scene = r.scene && {
-		...r.scene,
-		pieces: r.scene.pieces.filter((p) => !pieceGone(p.name))
-	};
-	const left = new Set(namesIn(body, scene));
-	const dropped = new Set(namesIn(r.body, r.scene).filter((n) => !left.has(n)));
-	const moves = Object.fromEntries(Object.entries(r.moves).map(([k, m]) => [k, dropKeysOf(m, dropped)]));
-	return {
-		body,
-		scene: remapScene(scene, r.body, ref),
-		moves: remapMoves(moves, key, ref, handleNames(body, template))
-	};
-}
-/** Everything a move can key by name besides joints: pieces, hit boxes, masks, follows, paths. */
-function namesIn(b, scene) {
-	return [
-		...b.pieces.map((p) => p.name),
-		...(scene?.pieces ?? []).map((p) => p.name),
-		...[
-			b.hitboxes,
-			b.masks,
-			b.points,
-			b.follows,
-			b.paths
-		].flatMap((l) => (l ?? []).map((x) => x.name))
+function measureClip(clip, fps = 30) {
+	const gaps = [
+		0,
+		0,
+		0,
+		0,
+		0,
+		0
 	];
-}
-/** A move without the keys of `gone` names (the same move when it had none). */
-function dropKeysOf(m, gone) {
-	if (!gone.size) return m;
-	const keep = (r, name = (k) => k) => r && Object.fromEntries(Object.entries(r).filter(([k]) => !gone.has(name(k))));
-	const next = withChange(m, {
-		colors: keep(m.colors),
-		looks: keep(m.looks),
-		shapes: keep(m.shapes, (k) => k.includes(".") ? k.slice(0, k.lastIndexOf(".")) : k),
-		paths: keep(m.paths),
-		follows: keep(m.follows),
-		deforms: keep(m.deforms),
-		order: m.order?.map((o) => withChange(o, {
-			front: o.front?.filter((n) => !gone.has(n)),
-			back: o.back?.filter((n) => !gone.has(n)),
-			above: o.above && Object.fromEntries(Object.entries(o.above).filter(([k, v]) => !gone.has(k) && !gone.has(v)))
-		}))
-	});
-	return JSON.stringify(next) === JSON.stringify(m) ? m : next;
-}
-// runtime/tools/anim/lag.ts
-/**
-* Follow-through as keys (`daichi anim lag <char> <move> <chain…>`): each joint down a chain
-* follows the one before it like a damped spring, so it drags, overshoots and settles, a little
-* later at each joint. The result is written as a layer of smooth keys (`lag:<base>`) the agent
-* can see in `--graph`, edit, mute or delete. Dangles do the same thing at play time; a chain gets
-* one or the other, since both add on top of the keyed motion.
-*/
-/** The chain from a base joint: it and each only child after it, or the joints listed (`a,b,c`). */
-function chainFrom(joints, spec) {
-	const index = (n) => {
-		const i = joints.findIndex((j) => j.name === n);
-		if (i < 0) throw new Error(`no joint ${JSON.stringify(n)}`);
-		return i;
+	const curves = {
+		linear: 0,
+		stepped: 0,
+		bezier: 0
 	};
-	if (spec.includes(",")) return spec.split(",").map((s) => index(s.trim()));
-	const run = [index(spec)];
-	for (;;) {
-		const last = run[run.length - 1] ?? -1;
-		const kids = joints.flatMap((j, i) => j.parent === last ? [i] : []);
-		if (kids.length !== 1) break;
-		run.push(kids[0]);
-	}
-	return run;
-}
-/** Keys that redraw `values` within `tolerance` with smooth keys: turning points first, then the worst frame. */
-function thin(values, tolerance) {
-	const n = values.length - 1;
-	const picked = /* @__PURE__ */ new Set([0, n]);
-	for (let f = 1; f < n; f++) if (((values[f] ?? 0) - (values[f - 1] ?? 0)) * ((values[f + 1] ?? 0) - (values[f] ?? 0)) < 0) picked.add(f);
-	const keys = () => [...picked].sort((x, y) => x - y).map((f) => [
-		f,
-		round$1(values[f] ?? 0),
-		"smooth"
-	]);
-	for (let guard = 0; guard < n; guard++) {
-		const k = keys();
-		let worst = -1;
-		let err = tolerance;
-		for (let f = 0; f <= n; f++) {
-			const e = Math.abs(keyValue(k, f) - (values[f] ?? 0));
-			if (e > err) {
-				err = e;
-				worst = f;
-			}
+	const all = [];
+	let keys = 0;
+	let timelines = 0;
+	let moved = 0;
+	const visit = (k) => {
+		if (!k || k.times.length === 0) return false;
+		timelines++;
+		keys += k.times.length;
+		for (let i = 0; i + 1 < k.times.length; i++) {
+			const g = Math.round(((k.times[i + 1] ?? 0) - (k.times[i] ?? 0)) * fps);
+			const b = gapBucket(g);
+			gaps[b] = (gaps[b] ?? 0) + 1;
+			all.push(g);
+			const c = k.curves[i];
+			if (c === 1) curves.stepped++;
+			else if (Array.isArray(c)) curves.bezier++;
+			else curves.linear++;
 		}
-		if (worst < 0) return k;
-		picked.add(worst);
-	}
-	return keys();
-}
-var round$1 = (v) => Math.round(v * 100) / 100;
-/**
-* Follow-through for the chains starting at `bases` in a move: the base keeps its own motion,
-* every joint after it lags behind the one before. Loops run a few cycles first and keep the last,
-* so the end meets the start.
-*/
-function lagChains(c, move, bases, options = {}) {
-	const found = c.input.moves.find((m) => m.name === move);
-	if (!found) throw new Error(`no move "${move}" in ${c.input.id}`);
-	const names = /* @__PURE__ */ new Set();
-	const m = motionOf(c, move);
-	const chains = bases.map((b) => chainFrom(m.joints, b));
-	for (const ch of chains) names.add(`lag:${m.joints[ch[0] ?? 0]?.name}`);
-	const motion = motionOf({
-		...c,
-		input: {
-			...c.input,
-			moves: c.input.moves.map((x) => x.name === move ? {
-				...x,
-				layers: (x.layers ?? []).filter((l) => !names.has(l.name))
-			} : x)
-		}
-	}, move);
-	const delay = Math.max(.5, options.delay ?? 3);
-	const os = Math.min(.9, Math.max(.01, options.overshoot ?? .3));
-	const grow = options.grow ?? 1;
-	const cap = Math.max(1, options.cap ?? 40);
-	const zeta = -Math.log(os) / Math.sqrt(Math.PI ** 2 + Math.log(os) ** 2);
-	const omega = Math.PI / (2 * delay);
-	const frames = motion.frames;
-	const loop = found.kind === "loop";
-	const cycles = loop ? 3 : 1;
-	const steps = 8;
-	const h = 1 / steps;
-	const world = (j, f) => {
-		let sum = 0;
-		for (let k = j; k >= 0; k = motion.joints[k]?.parent ?? -1) sum += motion.turn[k]?.[f] ?? 0;
-		return sum;
+		return changes(k);
 	};
-	return chains.map((chain) => {
-		const base = chain[0] ?? 0;
-		const layer = `lag:${motion.joints[base]?.name}`;
-		const curves = {};
-		const notes = [];
-		let extra = new Float64Array(frames + 1);
-		const toWritten = (f) => round$1(f * found.length / Math.max(1, frames));
-		chain.slice(1).forEach((j, k) => {
-			const own = Float64Array.from({ length: frames + 1 }, (_, f) => world(j, f));
-			const goal = (f) => (own[f] ?? 0) - (own[0] ?? 0) + (extra[f] ?? 0);
-			let x = 0;
-			let v = 0;
-			const at = new Float64Array(frames + 1);
-			for (let cycle = 0; cycle < cycles; cycle++) for (let f = 0; f <= frames; f++) {
-				if (f > 0 || cycle > 0) {
-					const a = goal(f > 0 ? f - 1 : frames);
-					const b = goal(f);
-					for (let s = 1; s <= steps; s++) {
-						const g = a + (b - a) * (s * h);
-						const acc = omega * omega * (g - x) - 2 * zeta * omega * v;
-						v += acc * h;
-						x += v * h;
-					}
-				}
-				if (cycle === cycles - 1) at[f] = x;
-			}
-			const change = new Float64Array(frames + 1);
-			const grown = grow ** (k + 1);
-			for (let f = 0; f <= frames; f++) change[f] = cap * Math.tanh(((at[f] ?? 0) - goal(f)) * grown / cap);
-			if (loop) change[0] = change[frames] ?? 0;
-			const most = Math.max(...change.map(Math.abs));
-			const name = motion.joints[j]?.name ?? "";
-			const end = Math.abs(change[frames] ?? 0);
-			if (most < .05) notes.push(`${name}: the joint before it hardly turns here, so no lag`);
-			else {
-				curves[name] = { rotate: thin(change, Math.max(.3, most * .03)).map((key) => [
-					toWritten(key[0]),
-					key[1],
-					"smooth"
-				]) };
-				if (!loop && end > Math.max(.5, most * .1)) notes.push(`${name}: still ${end.toFixed(1)}° off at the end (a smaller --delay or --overshoot settles sooner)`);
-			}
-			extra = Float64Array.from({ length: frames + 1 }, (_, f) => (extra[f] ?? 0) + (change[f] ?? 0));
-		});
-		return {
-			layer,
-			curves,
-			notes
-		};
-	});
+	for (const track of clip.joints.values()) {
+		let any = false;
+		for (const k of Object.values(track)) any = visit(k) || any;
+		if (any) moved++;
+	}
+	for (const track of clip.pieces.values()) visit(track.color);
+	for (const k of clip.reaches.values()) visit(k);
+	const segs = curves.linear + curves.stepped + curves.bezier || 1;
+	all.sort((a, b) => a - b);
+	return {
+		name: clip.name,
+		length: clip.length,
+		frames: Math.round(clip.length * fps),
+		jointsMoved: moved,
+		timelines,
+		keys,
+		keysPerSecond: clip.length > 0 ? keys / clip.length : keys,
+		gaps,
+		curves: {
+			linear: curves.linear / segs,
+			stepped: curves.stepped / segs,
+			bezier: curves.bezier / segs
+		},
+		medianGap: all.length ? all[all.length >> 1] ?? 0 : 0
+	};
+}
+/** Joints a clip actually moves (x-ray: posed vs left to dangles). */
+function movedJoints(clip) {
+	const out = /* @__PURE__ */ new Set();
+	for (const [joint, track] of clip.joints) if (Object.values(track).some((k) => k && changes(k))) out.add(joint);
+	return out;
 }
 // runtime/tools/anim/outfit.ts
 /**
@@ -6387,7 +6386,7 @@ function splitPartName(name) {
 function cleanName(name) {
 	return name.toLowerCase().replace(/[^a-z0-9_.]+/g, "_").replace(/^[^a-z]+/, "").replace(/_+$/, "") || "part";
 }
-var area$1 = (b) => Math.max(0, b[2]) * Math.max(0, b[3]);
+var area = (b) => Math.max(0, b[2]) * Math.max(0, b[3]);
 function overlap(a, b) {
 	const x0 = Math.max(a[0], b[0]);
 	const y0 = Math.max(a[1], b[1]);
@@ -6459,8 +6458,8 @@ function outfitIssues(body, built, images, moves) {
 			return;
 		}
 		const baseBox = base ? base.box ?? boxOf(images.get(base.image)) : null;
-		if (baseBox && area$1(baseBox) > 0) {
-			const share = overlap(box, baseBox) / Math.min(area$1(box), area$1(baseBox));
+		if (baseBox && area(baseBox) > 0) {
+			const share = overlap(box, baseBox) / Math.min(area(box), area(baseBox));
 			if (share < .5) out.push({
 				code: "outfit.fit",
 				outfit: o,
@@ -6729,440 +6728,6 @@ function partsGuide(body, built, poser, images, moves, outfit) {
 	return {
 		image: img,
 		text
-	};
-}
-// runtime/tools/anim/png.ts
-var SIGNATURE = [
-	137,
-	80,
-	78,
-	71,
-	13,
-	10,
-	26,
-	10
-];
-var crcTable = null;
-function crc32(bytes) {
-	if (!crcTable) {
-		crcTable = /* @__PURE__ */ new Uint32Array(256);
-		for (let n = 0; n < 256; n++) {
-			let c = n;
-			for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
-			crcTable[n] = c >>> 0;
-		}
-	}
-	let c = 4294967295;
-	for (const b of bytes) c = (crcTable[(c ^ b) & 255] ?? 0) ^ c >>> 8;
-	return (c ^ 4294967295) >>> 0;
-}
-var u32 = (b, o) => ((b[o] ?? 0) << 24 | (b[o + 1] ?? 0) << 16 | (b[o + 2] ?? 0) << 8 | (b[o + 3] ?? 0)) >>> 0;
-/** Decodes 8-bit (and 16-bit) non-interlaced PNGs of any colour type to straight RGBA. */
-function decodePng(bytes, zlib) {
-	if (!SIGNATURE.every((v, i) => bytes[i] === v)) throw new Error("not a PNG");
-	let o = 8;
-	let width = 0;
-	let height = 0;
-	let depth = 8;
-	let type = 6;
-	let interlace = 0;
-	let palette = null;
-	let trns = null;
-	const idat = [];
-	while (o < bytes.length) {
-		const len = u32(bytes, o);
-		const kind = String.fromCharCode(...bytes.subarray(o + 4, o + 8));
-		const body = bytes.subarray(o + 8, o + 8 + len);
-		if (kind === "IHDR") {
-			width = u32(body, 0);
-			height = u32(body, 4);
-			depth = body[8] ?? 8;
-			type = body[9] ?? 6;
-			interlace = body[12] ?? 0;
-		} else if (kind === "PLTE") palette = body;
-		else if (kind === "tRNS") trns = body;
-		else if (kind === "IDAT") idat.push(body);
-		else if (kind === "IEND") break;
-		o += 12 + len;
-	}
-	if (interlace) throw new Error("interlaced PNGs are not supported");
-	const total = idat.reduce((s, c) => s + c.length, 0);
-	const packed = new Uint8Array(total);
-	let p = 0;
-	for (const c of idat) {
-		packed.set(c, p);
-		p += c.length;
-	}
-	const raw = zlib.inflate(packed);
-	const channels = {
-		0: 1,
-		2: 3,
-		3: 1,
-		4: 2,
-		6: 4
-	}[type] ?? 4;
-	const bpp = Math.max(1, channels * depth / 8);
-	const stride = Math.ceil(width * channels * depth / 8);
-	const pixels = new Uint8Array(stride * height);
-	let prev = new Uint8Array(stride);
-	for (let y = 0; y < height; y++) {
-		const f = raw[y * (stride + 1)] ?? 0;
-		const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-		const out = pixels.subarray(y * stride, (y + 1) * stride);
-		for (let x = 0; x < stride; x++) {
-			const a = x >= bpp ? out[x - bpp] ?? 0 : 0;
-			const b = prev[x] ?? 0;
-			const c = x >= bpp ? prev[x - bpp] ?? 0 : 0;
-			const v = line[x] ?? 0;
-			let r;
-			switch (f) {
-				case 1:
-					r = v + a;
-					break;
-				case 2:
-					r = v + b;
-					break;
-				case 3:
-					r = v + (a + b >> 1);
-					break;
-				case 4: {
-					const pa = Math.abs(b - c);
-					const pb = Math.abs(a - c);
-					const pc = Math.abs(a + b - 2 * c);
-					r = v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
-					break;
-				}
-				default: r = v;
-			}
-			out[x] = r & 255;
-		}
-		prev = out;
-	}
-	const data = new Uint8Array(width * height * 4);
-	const sampleAt = (row, i) => {
-		if (depth === 8) return row[i] ?? 0;
-		if (depth === 16) return row[i * 2] ?? 0;
-		const per = 8 / depth;
-		return (row[Math.floor(i / per)] ?? 0) >> 8 - depth * (i % per + 1) & (1 << depth) - 1;
-	};
-	const scale = depth < 8 && type !== 3 ? 255 / ((1 << depth) - 1) : 1;
-	for (let y = 0; y < height; y++) {
-		const row = pixels.subarray(y * stride, (y + 1) * stride);
-		for (let x = 0; x < width; x++) {
-			const d = (y * width + x) * 4;
-			if (type === 3) {
-				const idx = sampleAt(row, x);
-				data[d] = palette?.[idx * 3] ?? 0;
-				data[d + 1] = palette?.[idx * 3 + 1] ?? 0;
-				data[d + 2] = palette?.[idx * 3 + 2] ?? 0;
-				data[d + 3] = trns?.[idx] ?? 255;
-			} else if (type === 0 || type === 4) {
-				const g = sampleAt(row, x * (type === 4 ? 2 : 1)) * scale;
-				data[d] = g;
-				data[d + 1] = g;
-				data[d + 2] = g;
-				data[d + 3] = type === 4 ? sampleAt(row, x * 2 + 1) : 255;
-			} else {
-				for (let k = 0; k < channels; k++) data[d + k] = sampleAt(row, x * channels + k);
-				if (channels === 3) data[d + 3] = 255;
-			}
-		}
-	}
-	return {
-		width,
-		height,
-		data
-	};
-}
-function chunk(kind, body) {
-	const out = new Uint8Array(12 + body.length);
-	const view = new DataView(out.buffer);
-	view.setUint32(0, body.length);
-	for (let i = 0; i < 4; i++) out[4 + i] = kind.charCodeAt(i);
-	out.set(body, 8);
-	view.setUint32(8 + body.length, crc32(out.subarray(4, 8 + body.length)));
-	return out;
-}
-/** Encodes straight RGBA as an 8-bit PNG. */
-function encodePng(img, zlib) {
-	const { width, height } = img;
-	const raw = new Uint8Array((width * 4 + 1) * height);
-	for (let y = 0; y < height; y++) {
-		raw[y * (width * 4 + 1)] = 0;
-		raw.set(img.data.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
-	}
-	const ihdr = /* @__PURE__ */ new Uint8Array(13);
-	const v = new DataView(ihdr.buffer);
-	v.setUint32(0, width);
-	v.setUint32(4, height);
-	ihdr[8] = 8;
-	ihdr[9] = 6;
-	const parts = [
-		new Uint8Array(SIGNATURE),
-		chunk("IHDR", ihdr),
-		chunk("IDAT", zlib.deflate(raw)),
-		chunk("IEND", /* @__PURE__ */ new Uint8Array(0))
-	];
-	const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
-	let o = 0;
-	for (const p of parts) {
-		out.set(p, o);
-		o += p.length;
-	}
-	return out;
-}
-// runtime/tools/anim/parity.ts
-/**
-* Parity jobs (doc 19, engine split): runs a TypeScript builder job on the inputs the Rust builder gets,
-* so `crates/engine` tests can compare both (`anim_tool::parity`). Each job leaves with its
-* TypeScript code once the Rust version has replaced it; what is left is the PNG reader and the
-* opaque bounds the player and the editor still use.
-*/
-var zlib$1 = {
-	inflate: (d) => new Uint8Array((0, node_zlib.inflateSync)(d)),
-	deflate: () => {
-		throw new Error("parity jobs only read");
-	}
-};
-/** FNV-1a over the pixels (the Rust side hashes the same way). */
-function pixelHash(img) {
-	let h = 2166136261;
-	for (const b of img.data) h = Math.imul(h ^ b, 16777619) >>> 0;
-	return h;
-}
-var read = (path) => decodePng(new Uint8Array((0, node_fs.readFileSync)(path)), zlib$1);
-function run(j) {
-	switch (j.job) {
-		case "png": {
-			const img = read(j.path);
-			return {
-				width: img.width,
-				height: img.height,
-				hash: pixelHash(img)
-			};
-		}
-		case "opaqueBox": return opaqueBox(read(j.path), j.threshold);
-	}
-}
-/** Runs each job; a job that throws answers `{ error }`. */
-function parity(jobs) {
-	return jobs.map((j) => {
-		try {
-			return run(j);
-		} catch (err) {
-			return { error: err instanceof Error ? err.message : String(err) };
-		}
-	});
-}
-// runtime/tools/anim/profile.ts
-var inRange = (v, r) => v >= r[0] && v <= r[1];
-var fmt = (r) => r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`;
-function matchesName(pattern, name) {
-	return pattern.endsWith("*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
-}
-/** Written frames at 30 fps. */
-var at30 = (move, frame) => frame * 30 / (move.fps ?? 30);
-/** The profile's checks for one character's moves. */
-function profileIssues(profile, moves) {
-	const out = [];
-	const code = "anim.profile";
-	for (const a of profile.actions) {
-		const hits = moves.filter((m) => matchesName(a.name, m.name));
-		const need = a.count ?? 1;
-		if (hits.length < need && !a.optional) out.push({
-			code,
-			severity: "info",
-			target: a.name,
-			message: `${profile.name} wants ${need > 1 ? `${need}× ` : ""}${a.name} (has ${hits.length})`
-		});
-		for (const m of hits) {
-			const len = at30(m, m.length);
-			if (a.length && !inRange(len, a.length)) out.push({
-				code,
-				severity: "info",
-				move: m.name,
-				message: `${m.name} is ${Math.round(len)} frames; ${profile.name} ${a.name} runs ${fmt(a.length)}`
-			});
-			if (a.kind && m.kind !== a.kind) out.push({
-				code,
-				severity: "warning",
-				move: m.name,
-				message: `${m.name} is a ${m.kind}; ${profile.name} plays ${a.name} as a ${a.kind}`
-			});
-		}
-	}
-	const t = profile.targets;
-	for (const m of moves) {
-		const poses = [...m.poses].sort((p, q) => p.at - q.at);
-		if (m.kind === "loop" && t.loopLength && !inRange(at30(m, m.length), t.loopLength)) out.push({
-			code,
-			severity: "info",
-			move: m.name,
-			message: `loop ${m.name} is ${Math.round(at30(m, m.length))} frames (target ${fmt(t.loopLength)})`
-		});
-		if (m.kind === "loop") continue;
-		const ant = poses.findIndex((p) => p.role === "anticipation");
-		const con = poses.findIndex((p, i) => i > ant && p.role === "contact");
-		const antAt = poses[ant]?.at;
-		const conAt = poses[con]?.at;
-		if (t.windup && ant > 0 && antAt !== void 0) {
-			const w = at30(m, antAt - (poses[0]?.at ?? 0));
-			if (!inRange(w, t.windup)) out.push({
-				code,
-				severity: "warning",
-				move: m.name,
-				frame: antAt,
-				message: `${m.name}: wind-up ${Math.round(w)} frames (target ${fmt(t.windup)})`
-			});
-		}
-		const struck = ant >= 0 && con > ant && poses.slice(ant + 1, con).every((p) => p.role === "breakdown");
-		if (t.strike && struck && antAt !== void 0 && conAt !== void 0) {
-			const s = at30(m, conAt - antAt);
-			if (!inRange(s, t.strike)) out.push({
-				code,
-				severity: "warning",
-				move: m.name,
-				frame: conAt,
-				message: `${m.name}: strike ${Math.round(s)} frames from anticipation to contact (target ${fmt(t.strike)})`
-			});
-		}
-		if (t.contactHold && conAt !== void 0) {
-			const next = poses.slice(con + 1).find((p) => p.role !== "overshoot")?.at;
-			const h = next !== void 0 ? at30(m, next - conAt) : at30(m, m.length - conAt);
-			if (h < t.contactHold[0]) out.push({
-				code,
-				severity: "warning",
-				move: m.name,
-				frame: conAt,
-				message: `${m.name}: contact holds ${Math.round(h)} frames, too short to read (target ${fmt(t.contactHold)})`
-			});
-		}
-		if (t.contactBeat && conAt !== void 0) {
-			if (!(m.beats ?? []).some((b) => Math.abs(b.at - conAt) <= 2)) out.push({
-				code,
-				severity: "warning",
-				move: m.name,
-				frame: conAt,
-				message: `${m.name}: the contact at ${conAt} has no beat (moment, flash or camera)`
-			});
-		}
-		if (t.landSquash) {
-			const down = poses.findIndex((p) => p.role === "down" || p.label === "land");
-			if (down >= 0) {
-				const next = poses[down + 1]?.at;
-				const dAt = poses[down]?.at ?? 0;
-				const sq = next !== void 0 ? at30(m, next - dAt) : 0;
-				if (!inRange(sq, t.landSquash)) out.push({
-					code,
-					severity: "warning",
-					move: m.name,
-					frame: dAt,
-					message: `${m.name}: landing squash ${Math.round(sq)} frames (target ${fmt(t.landSquash)})`
-				});
-			}
-		}
-	}
-	return out;
-}
-// runtime/tools/anim/skills.ts
-var sorted = (poses) => [...poses].sort((a, b) => a.at - b.at);
-/** A move from a row and its base move. */
-function skillMove(base, row) {
-	const poses = sorted(base.poses).map((p) => ({ ...p }));
-	const ant = poses.findIndex((p) => p.role === "anticipation");
-	const con = poses.findIndex((p, i) => i > ant && (p.role === "contact" || p.role === "extreme"));
-	const old = poses.map((p) => p.at);
-	const gaps = old.slice(1).map((t, i) => t - (old[i] ?? 0));
-	if (ant > 0 && row.windup !== void 0) {
-		const total = (old[ant] ?? 0) - (old[0] ?? 0);
-		for (let i = 0; i < ant; i++) gaps[i] = total > 0 ? (gaps[i] ?? 0) / total * row.windup : row.windup / ant;
-	}
-	if (ant >= 0 && con > ant && row.strike !== void 0) {
-		const total = (old[con] ?? 0) - (old[ant] ?? 0);
-		for (let i = ant; i < con; i++) gaps[i] = total > 0 ? (gaps[i] ?? 0) / total * row.strike : row.strike / (con - ant);
-	}
-	if (con >= 0 && con < gaps.length && row.hold !== void 0) gaps[con] = row.hold;
-	let t = old[0] ?? 0;
-	poses.forEach((p, i) => {
-		if (i > 0) t += gaps[i - 1] ?? 0;
-		p.at = Math.round(t * 10) / 10;
-	});
-	const lastAt = poses[poses.length - 1]?.at ?? 0;
-	const tail = Math.max(0, base.length - (old[old.length - 1] ?? 0));
-	const length = Math.max(row.length ?? Math.round(lastAt + tail), Math.ceil(lastAt) + 1);
-	const contactAt = con >= 0 ? poses[con]?.at ?? 0 : Math.round(length / 2);
-	const shift = (frame) => {
-		for (let i = 0; i + 1 < old.length; i++) {
-			const a = old[i] ?? 0;
-			const b = old[i + 1] ?? 0;
-			if (frame >= a && frame <= b) {
-				const u = b > a ? (frame - a) / (b - a) : 0;
-				return (poses[i]?.at ?? 0) + u * ((poses[i + 1]?.at ?? 0) - (poses[i]?.at ?? 0));
-			}
-		}
-		return frame + (lastAt - (old[old.length - 1] ?? 0));
-	};
-	const beats = (base.beats ?? []).map((b) => ({
-		...b,
-		at: Math.round(shift(b.at))
-	}));
-	const hits = Math.max(1, row.hits ?? 1);
-	const every = row.every ?? 4;
-	for (let h = 0; h < hits; h++) {
-		const at = Math.min(length - 1, Math.round(contactAt + h * every));
-		beats.push({
-			at,
-			moment: row.moment ?? `${row.name}.hit`
-		});
-		if (row.flash) beats.push({
-			at,
-			flash: row.flash
-		});
-		if (row.camera) beats.push({
-			at,
-			camera: row.camera
-		});
-		if (row.fx) beats.push({
-			at,
-			fx: row.fx,
-			...row.on ? { on: row.on } : {}
-		});
-		if (row.sound) beats.push({
-			at,
-			sound: row.sound
-		});
-	}
-	const feel = {
-		...base.feel ?? {},
-		...row.feel ?? {},
-		...row.reach !== void 0 ? { size: Math.max(0, Math.min(1, .5 + (row.reach - 1) / 1.2)) } : {}
-	};
-	return {
-		...base,
-		name: row.name,
-		kind: "action",
-		length,
-		...Object.keys(feel).length ? { feel } : {},
-		poses,
-		beats: beats.sort((a, b) => a.at - b.at),
-		notes: row.notes ?? `Skill from ${row.from} (table): polish the strike pose and the hit beats.`
-	};
-}
-/** Moves for every row whose base move exists; rows it can't build say why. */
-function skillMoves(table, base) {
-	const moves = [];
-	const skipped = [];
-	for (const row of table.skills) {
-		const b = base(row.from);
-		if (!b) {
-			skipped.push(`${row.name}: no base move "${row.from}"`);
-			continue;
-		}
-		moves.push(skillMove(b, row));
-	}
-	return {
-		moves,
-		skipped
 	};
 }
 // runtime/tools/anim/spine-json.ts
@@ -7939,510 +7504,6 @@ function reorder(count, moved) {
 	}
 	return out;
 }
-// runtime/tools/anim/measure.ts
-function gapBucket(frames) {
-	if (frames <= 1) return 0;
-	if (frames <= 2) return 1;
-	if (frames <= 5) return 2;
-	if (frames <= 10) return 3;
-	if (frames <= 20) return 4;
-	return 5;
-}
-function changes(k) {
-	const { n, values } = k;
-	for (let i = n; i < values.length; i++) if (Math.abs((values[i] ?? 0) - (values[i % n] ?? 0)) > 1e-4) return true;
-	return false;
-}
-function measureClip(clip, fps = 30) {
-	const gaps = [
-		0,
-		0,
-		0,
-		0,
-		0,
-		0
-	];
-	const curves = {
-		linear: 0,
-		stepped: 0,
-		bezier: 0
-	};
-	const all = [];
-	let keys = 0;
-	let timelines = 0;
-	let moved = 0;
-	const visit = (k) => {
-		if (!k || k.times.length === 0) return false;
-		timelines++;
-		keys += k.times.length;
-		for (let i = 0; i + 1 < k.times.length; i++) {
-			const g = Math.round(((k.times[i + 1] ?? 0) - (k.times[i] ?? 0)) * fps);
-			const b = gapBucket(g);
-			gaps[b] = (gaps[b] ?? 0) + 1;
-			all.push(g);
-			const c = k.curves[i];
-			if (c === 1) curves.stepped++;
-			else if (Array.isArray(c)) curves.bezier++;
-			else curves.linear++;
-		}
-		return changes(k);
-	};
-	for (const track of clip.joints.values()) {
-		let any = false;
-		for (const k of Object.values(track)) any = visit(k) || any;
-		if (any) moved++;
-	}
-	for (const track of clip.pieces.values()) visit(track.color);
-	for (const k of clip.reaches.values()) visit(k);
-	const segs = curves.linear + curves.stepped + curves.bezier || 1;
-	all.sort((a, b) => a - b);
-	return {
-		name: clip.name,
-		length: clip.length,
-		frames: Math.round(clip.length * fps),
-		jointsMoved: moved,
-		timelines,
-		keys,
-		keysPerSecond: clip.length > 0 ? keys / clip.length : keys,
-		gaps,
-		curves: {
-			linear: curves.linear / segs,
-			stepped: curves.stepped / segs,
-			bezier: curves.bezier / segs
-		},
-		medianGap: all.length ? all[all.length >> 1] ?? 0 : 0
-	};
-}
-/** Joints a clip actually moves (x-ray: posed vs left to dangles). */
-function movedJoints(clip) {
-	const out = /* @__PURE__ */ new Set();
-	for (const [joint, track] of clip.joints) if (Object.values(track).some((k) => k && changes(k))) out.add(joint);
-	return out;
-}
-// runtime/tools/anim/target.ts
-/** Meshes and the most influences on a vertex, over every outfit's looks. */
-function meshNumbers(rig) {
-	let meshes = 0;
-	let most = 0;
-	for (const o of rig.outfits) for (const looks of o.looks.values()) for (const look of looks.values()) {
-		if (look.type !== "mesh") continue;
-		meshes++;
-		const w = look.weights;
-		if (!w) {
-			most = Math.max(most, 1);
-			continue;
-		}
-		for (let i = 0; i < w.length;) {
-			const n = w[i] ?? 0;
-			most = Math.max(most, n);
-			i += 1 + n * 4;
-		}
-	}
-	return {
-		meshes,
-		bonesPerVertex: most
-	};
-}
-function rigNumbers(rig, handles) {
-	return {
-		joints: rig.joints.length,
-		pieces: rig.pieces.length,
-		...meshNumbers(rig),
-		handles,
-		follows: rig.follows.length,
-		paths: rig.paths?.length ?? 0,
-		dangles: rig.dangles.length
-	};
-}
-/**
-* Our character's built body. Its moves are measured as keyed by the Rust builder
-* (`rig::measure`), which adds `moves` and `perMove`.
-*/
-function characterNumbers(c) {
-	const rig = c.built.rig;
-	return rigNumbers(rig, rig.reaches.length + c.poser.handles.length);
-}
-/** A reference rig's numbers (imported Spine JSON), each move measured from its keys. */
-function referenceNumbers(rig) {
-	const perMove = rig.clipNames.flatMap((name) => {
-		const clip = rig.clip(name);
-		if (!clip) return [];
-		const x = measureClip(clip, rig.fps);
-		return [{
-			name,
-			seconds: x.length,
-			keysPerSecond: x.keysPerSecond,
-			jointsMoved: x.jointsMoved
-		}];
-	});
-	return {
-		...rigNumbers(rig, rig.reaches.length),
-		moves: perMove.length,
-		perMove
-	};
-}
-var round = (v, places) => {
-	const k = 10 ** places;
-	return Math.round(v * k) / k;
-};
-/**
-* Keeps only the keys linear interpolation can't rebuild within `tolerance` (per value), so a
-* baked move ships its poses and the turns between them, not every frame.
-*/
-function reduceKeys(keys, tolerance) {
-	const { n, times, values } = keys;
-	const count = times.length;
-	if (count <= 2) return keys;
-	const keep = new Uint8Array(count);
-	keep[0] = 1;
-	keep[count - 1] = 1;
-	const stack = [[0, count - 1]];
-	while (stack.length) {
-		const [a, b] = stack.pop();
-		if (b - a < 2) continue;
-		const ta = times[a] ?? 0;
-		const tb = times[b] ?? 0;
-		let worst = 0;
-		let at = -1;
-		for (let i = a + 1; i < b; i++) {
-			const u = tb > ta ? ((times[i] ?? 0) - ta) / (tb - ta) : 0;
-			for (let k = 0; k < n; k++) {
-				const va = values[a * n + k] ?? 0;
-				const vb = values[b * n + k] ?? 0;
-				const d = Math.abs((values[i * n + k] ?? 0) - (va + (vb - va) * u));
-				if (d > worst) {
-					worst = d;
-					at = i;
-				}
-			}
-		}
-		if (worst > tolerance && at > 0) {
-			keep[at] = 1;
-			stack.push([a, at], [at, b]);
-		}
-	}
-	const frames = [];
-	for (let i = 0; i < count; i++) {
-		if (!keep[i]) continue;
-		const v = [];
-		for (let k = 0; k < n; k++) v.push(values[i * n + k] ?? 0);
-		frames.push({
-			t: times[i] ?? 0,
-			v
-		});
-	}
-	return keysOf(n, frames);
-}
-function ship(keys, tolerance, places) {
-	const r = reduceKeys(keys, tolerance);
-	return {
-		n: r.n,
-		t: Array.from(r.times, (t) => round(t, 4)),
-		v: Array.from(r.values, (v) => round(v, places))
-	};
-}
-var TOLERANCE = {
-	rotate: .05,
-	translate: .05,
-	scale: 5e-4
-};
-/** Colour keys as linear keys: a held gap gets a key just before the next. */
-function shipColor(keys) {
-	const t = [];
-	const v = [];
-	const n = keys.n;
-	for (let i = 0; i < keys.times.length; i++) {
-		const at = keys.times[i] ?? 0;
-		const vals = Array.from(keys.values.subarray(i * n, i * n + n), (x) => round(x, 3));
-		t.push(round(at, 4));
-		v.push(...vals);
-		const next = keys.times[i + 1];
-		if (keys.curves[i] === 1 && next !== void 0 && next - at > .002) {
-			t.push(round(next - .001, 4));
-			v.push(...vals);
-		}
-	}
-	return {
-		n,
-		t,
-		v
-	};
-}
-/** A clip as shipped keys (joint names, reduced). */
-function shipClip(rig, clip, kind, fps, dangleWeight, additive) {
-	const joints = {};
-	for (const [j, track] of clip.joints) {
-		const name = rig.joints[j]?.name;
-		if (!name) continue;
-		const out = {};
-		if (track.rotate) out.rotate = ship(track.rotate, TOLERANCE.rotate, 2);
-		if (track.translate) out.translate = ship(track.translate, TOLERANCE.translate, 2);
-		if (track.scale) out.scale = ship(track.scale, TOLERANCE.scale, 4);
-		if (track.shear) out.shear = ship(track.shear, TOLERANCE.rotate, 2);
-		if (Object.keys(out).length) joints[name] = out;
-	}
-	const deforms = clip.deforms.flatMap((d) => {
-		const piece = rig.pieces[d.piece]?.name;
-		return piece ? [{
-			outfit: d.outfit,
-			piece,
-			look: d.look,
-			keys: ship(d.keys, TOLERANCE.translate, 2)
-		}] : [];
-	});
-	const named = (list, m) => {
-		const out = {};
-		for (const [i, k] of m) {
-			const name = list[i]?.name;
-			if (name && k.times.length) out[name] = ship(k, .001, 4);
-		}
-		return out;
-	};
-	const reaches = named(rig.reaches, clip.reaches);
-	const follows = named(rig.follows, clip.follows);
-	const looks = {};
-	const colors = {};
-	const darks = {};
-	const paths = {};
-	for (const [i, track] of clip.paths ?? []) {
-		const name = rig.paths?.[i]?.name;
-		if (!name) continue;
-		const out = {};
-		if (track.position?.times.length) out.position = ship(track.position, 5e-4, 4);
-		if (track.spacing?.times.length) out.spacing = ship(track.spacing, 5e-4, 4);
-		if (track.mix?.times.length) out.mix = ship(track.mix, .001, 4);
-		if (Object.keys(out).length) paths[name] = out;
-	}
-	for (const [p, track] of clip.pieces) {
-		const name = rig.pieces[p]?.name;
-		if (name && track.look) looks[name] = {
-			t: track.look.times.map((t) => round(t, 4)),
-			v: track.look.values
-		};
-		if (name && track.color?.times.length) colors[name] = shipColor(track.color);
-		if (name && track.dark?.times.length) darks[name] = shipColor(track.dark);
-	}
-	const order = clip.drawOrder ? {
-		t: clip.drawOrder.times.map((t) => round(t, 4)),
-		v: clip.drawOrder.values.map((o) => o?.map((i) => rig.pieces[i]?.name ?? "") ?? null)
-	} : void 0;
-	return {
-		kind,
-		length: round(clip.length, 4),
-		fps,
-		joints,
-		...Object.keys(looks).length ? { looks } : {},
-		...Object.keys(colors).length ? { colors } : {},
-		...Object.keys(darks).length ? { darks } : {},
-		...Object.keys(paths).length ? { paths } : {},
-		...order ? { order } : {},
-		...deforms.length ? { deforms } : {},
-		...Object.keys(reaches).length ? { reaches } : {},
-		...Object.keys(follows).length ? { follows } : {},
-		...clip.events.length ? { events: clip.events.map((e) => ({
-			...e,
-			t: round(e.t, 4)
-		})) } : {},
-		...dangleWeight !== void 0 && dangleWeight !== 1 ? { dangleWeight } : {},
-		...additive ? { additive: true } : {}
-	};
-}
-function roundLook(look) {
-	const r = (a) => a?.map((v) => round(v, 3));
-	switch (look.type) {
-		case "mesh": return {
-			...look,
-			uvs: r(look.uvs) ?? [],
-			...look.vertices ? { vertices: r(look.vertices) ?? [] } : {},
-			...look.weights ? { weights: r(look.weights) ?? [] } : {}
-		};
-		case "region": return {
-			...look,
-			x: round(look.x, 3),
-			y: round(look.y, 3),
-			rotate: round(look.rotate, 3)
-		};
-		default: return look;
-	}
-}
-/** The rig file for a built body, its moves and a packed atlas. */
-function shipRig(id, built, moves, atlas) {
-	const rig = built.rig;
-	const jointName = (i) => rig.joints[i]?.name ?? "";
-	const outfits = rig.outfits.map((o) => {
-		const looks = {};
-		for (const [p, byName] of o.looks) {
-			const piece = rig.pieces[p]?.name;
-			if (!piece) continue;
-			const entry = {};
-			for (const [name, look] of byName) entry[name] = roundLook(look);
-			looks[piece] = entry;
-		}
-		const tints = {};
-		for (const [p, c] of o.tints ?? []) {
-			const piece = rig.pieces[p]?.name;
-			if (piece) tints[piece] = c.map((v) => round(v, 3));
-		}
-		return {
-			name: o.name,
-			looks,
-			...o.joints.length ? { joints: o.joints.map(jointName) } : {},
-			...o.dangles.length ? { dangles: o.dangles.map((d) => jointName(rig.dangles[d]?.joint ?? -1)) } : {},
-			...o.paths?.length ? { paths: o.paths.map((p) => rig.paths?.[p]?.name ?? "") } : {},
-			...Object.keys(tints).length ? { tints } : {}
-		};
-	});
-	return {
-		format: 1,
-		id,
-		fps: rig.fps,
-		height: round(built.height, 2),
-		joints: rig.joints.map((j) => ({
-			name: j.name,
-			...j.parent >= 0 ? { parent: jointName(j.parent) } : {},
-			x: round(j.x, 3),
-			y: round(j.y, 3),
-			rotate: round(j.rotate, 3),
-			length: round(j.length, 3),
-			...j.scaleX !== 1 ? { scaleX: round(j.scaleX, 4) } : {},
-			...j.scaleY !== 1 ? { scaleY: round(j.scaleY, 4) } : {},
-			...j.shearX !== 0 ? { shearX: round(j.shearX, 3) } : {},
-			...j.shearY !== 0 ? { shearY: round(j.shearY, 3) } : {},
-			...j.inherit !== "normal" ? { inherit: j.inherit } : {},
-			...j.outfit ? { outfit: true } : {}
-		})),
-		pieces: rig.pieces.map((p) => ({
-			name: p.name,
-			joint: jointName(p.joint),
-			look: p.look,
-			...p.blend !== "normal" ? { blend: p.blend } : {},
-			...p.color.some((c) => c !== 1) ? { color: [...p.color] } : {},
-			...p.dark ? { dark: p.dark.slice(0, 3).map((v) => round(v, 3)) } : {}
-		})),
-		outfits,
-		dangles: rig.dangles.map(({ joint, outfit, order: _r, ...d }) => ({
-			...d,
-			joint: jointName(joint),
-			...outfit ? { outfit: true } : {}
-		})),
-		...rig.reaches.length ? { reaches: rig.reaches.map(({ joints, target, outfit, ...r }) => ({
-			...r,
-			joints: joints.map(jointName),
-			target: jointName(target),
-			...outfit ? { outfit: true } : {}
-		})) } : {},
-		...rig.follows.length ? { follows: rig.follows.map(({ joints, target, outfit, ...f }) => ({
-			...f,
-			joints: joints.map(jointName),
-			target: jointName(target),
-			...outfit ? { outfit: true } : {}
-		})) } : {},
-		...rig.paths?.length ? { paths: rig.paths.map(({ joints, piece, outfit, ...p }) => ({
-			...p,
-			joints: joints.map(jointName),
-			piece: rig.pieces[piece]?.name ?? "",
-			...outfit ? { outfit: true } : {}
-		})) } : {},
-		atlas,
-		moves: Object.fromEntries(moves.map((m) => [m.name, shipClip(rig, m.clip, m.kind, m.fps, m.dangleWeight, m.additive)]))
-	};
-}
-// runtime/tools/anim/check.ts
-var area = (v, a, b, c) => ((v[b * 2] ?? 0) - (v[a * 2] ?? 0)) * ((v[c * 2 + 1] ?? 0) - (v[a * 2 + 1] ?? 0)) - ((v[b * 2 + 1] ?? 0) - (v[a * 2 + 1] ?? 0)) * ((v[c * 2] ?? 0) - (v[a * 2] ?? 0));
-/** Share of a mesh piece's triangles turned inside out in the rig's current pose. */
-function foldShare(poser, piece) {
-	const rig = poser.rig;
-	const look = rig.lookOf(piece);
-	if (look?.type !== "mesh" || !look.weights) return 0;
-	const now = lookVertices(rig, rig.data.pieces[piece]?.joint ?? 0, look);
-	let flipped = 0;
-	let total = 0;
-	const tri = look.triangles;
-	for (let t = 0; t + 2 < tri.length; t += 3) {
-		const a = tri[t] ?? 0;
-		const b = tri[t + 1] ?? 0;
-		const c = tri[t + 2] ?? 0;
-		const bind = -area(look.uvs, a, b, c);
-		const live = area(now, a, b, c);
-		if (Math.abs(bind) < 1e-9) continue;
-		total++;
-		if (Math.sign(bind) !== Math.sign(live) && Math.abs(live) > 1e-6) flipped++;
-	}
-	return total ? flipped / total : 0;
-}
-/** Fit issues for a body: joints off their art, and folds or reach problems in test poses. */
-function fitIssues(body, built, poser, template, bitmaps) {
-	const out = [];
-	for (const j of body.joints) {
-		if (!j.parent) continue;
-		const own = body.pieces.filter((p) => p.joint === j.name || p.to === j.name);
-		if (own.length === 0) continue;
-		if (!own.some((p) => {
-			const b = bitmaps.get(p.image);
-			if (!b) return true;
-			const x = Math.round(j.at[0]);
-			const y = Math.round(j.at[1]);
-			for (let dy = -6; dy <= 6; dy += 3) for (let dx = -6; dx <= 6; dx += 3) {
-				const px = x + dx;
-				const py = y + dy;
-				if (px < 0 || py < 0 || px >= b.width || py >= b.height) continue;
-				if ((b.data[(py * b.width + px) * 4 + 3] ?? 0) > 40) return true;
-			}
-			return false;
-		})) out.push({
-			code: "fit.outside",
-			target: j.name,
-			message: `${j.name} sits outside its piece: drag it onto the joint in the art`
-		});
-	}
-	for (const e of built.ruleErrors) out.push({
-		code: "fit.rule",
-		target: e.split(":")[0] ?? "",
-		message: `rule ${e}`
-	});
-	const handles = new Set(poser.handles.map((h) => h.name));
-	for (const p of body.pieces) {
-		const looks = /* @__PURE__ */ new Set([p.name, ...Object.keys(p.looks ?? {})]);
-		for (const o of body.outfits ?? []) for (const key of Object.keys(o.looks ?? {})) {
-			const [piece, look] = key.split("--");
-			if (piece === p.name && look) looks.add(look);
-		}
-		for (const r of p.rules ?? []) {
-			if (!looks.has(r.look)) out.push({
-				code: "fit.rule",
-				target: p.name,
-				message: `${p.name} rule picks "${r.look}", which it has no picture for (looks: ${[...looks].join(", ")})`
-			});
-			for (const m of (r.when ?? "").matchAll(/\b(?:pinned|free)\s+(\S+)/g)) if (!handles.has(m[1] ?? "")) out.push({
-				code: "fit.rule",
-				target: p.name,
-				message: `${p.name} rule names handle "${m[1] ?? ""}" (handles: ${[...handles].join(", ")})`
-			});
-		}
-	}
-	const k = built.height / (template.unit || 100);
-	for (const test of template.tests) {
-		const state = poser.solve(scaleGoals(test.pose, k), poser.stance());
-		poser.apply(state);
-		for (const note of state.notes) out.push({
-			code: "fit.reach",
-			target: note.split(" ")[0] ?? "",
-			pose: test.name,
-			message: note
-		});
-		body.pieces.forEach((p) => {
-			const share = foldShare(poser, built.piece(p.name));
-			if (share > .03) out.push({
-				code: "fit.fold",
-				target: p.name,
-				pose: test.name,
-				message: `${p.name} folds in "${test.name}" (${Math.round(share * 100)}% of the mesh turns over): move ${p.to ?? p.joint} or soften its weights`
-			});
-		});
-	}
-	poser.apply(poser.stance());
-	return out;
-}
 // runtime/tools/anim/tool.ts
 function loadCharacter(input) {
 	const built = buildBody(input.body);
@@ -8643,6 +7704,7 @@ function characterPartsGuide(c, outfit) {
 		notes: []
 	};
 }
+/** Every move as its clip, and the ones that can't be made. */
 function solveMoves(c) {
 	const failed = [];
 	const moves = [];
@@ -8680,6 +7742,1139 @@ function bakeForPacking(c, available) {
 		}),
 		images,
 		failed
+	};
+}
+// runtime/tools/anim/export.ts
+/**
+* A character as pictures (`daichi anim export`), for engines that can't play the rig: every move
+* drawn picture by picture, for each outfit. A picture is cut to what it shows and placed from the
+* feet, and the same picture is drawn once however often it is shown. The core packs them
+* (`crates/engine/src/anim_sheet.rs`).
+*/
+/** How tall a character is drawn when nobody says a size, pixels. One painted smaller stays so. */
+var HEIGHT = 256;
+/** How long a loop runs before its first picture, so hair and cloth swing as they do in the game. */
+var SETTLE = 2;
+/** Dangles are stepped at least this often a second, as a game does. */
+var STEPS = 60;
+var short = (v) => Math.round(v * 1e4) / 1e4;
+/** Draws every move; `keep` gets the pictures (straight alpha) in the order of `frames`. */
+function exportCharacter(c, options, keep) {
+	const scale = options.scale ?? Math.min(1, Math.max(1, Math.round(HEIGHT / c.built.height * 1e3)) / 1e3);
+	const sharp = scale < 1 ? 2 : 1;
+	const zoom = scale * sharp;
+	const drawn = zoom < 1 ? loadCharacter({
+		...c.input,
+		images: new Map([...c.input.images].map(([name, img]) => [name, shrink(img, zoom)]))
+	}) : c;
+	const { moves, failed } = solveMoves(drawn);
+	const frames = [];
+	const known = /* @__PURE__ */ new Map();
+	const picture = (list) => {
+		const key = keyOf(list);
+		let at = known.get(key);
+		if (at === void 0) {
+			const { image, ...frame } = draw(list, drawn.pages, scale, sharp);
+			at = frames.push(frame) - 1;
+			known.set(key, at);
+			keep(image);
+		}
+		return at;
+	};
+	const out = {
+		scale,
+		height: Math.round(c.built.height * scale),
+		frames,
+		moves: {},
+		outfits: {},
+		failed
+	};
+	const wanted = moves.filter((m) => !options.moves || options.moves.includes(m.name));
+	for (const move of wanted) {
+		const { rate, count, loop } = timing(move, options.fps);
+		out.moves[move.name] = {
+			fps: short(rate),
+			loop,
+			frames: posed(drawn, move, options.fps).map(picture),
+			beats: move.clip.events.map((e) => {
+				const near = Math.round(e.t * rate);
+				return {
+					t: short(e.t),
+					frame: loop ? near % count : Math.min(near, count - 1),
+					kind: e.name,
+					value: e.string ?? "",
+					...e.data !== void 0 ? { data: e.data } : {}
+				};
+			})
+		};
+	}
+	for (const { name, support } of drawn.built.rig.outfits.slice(1)) {
+		if (support || options.outfits && !options.outfits.includes(name)) continue;
+		out.outfits[name] = Object.fromEntries(wanted.map((m) => [m.name, posed(drawn, m, options.fps, name).map(picture)]));
+	}
+	return out;
+}
+/**
+* How a move is cut into pictures. A loop's last picture is the one before it starts again; any
+* other move ends on its last pose.
+*/
+function timing(move, fps) {
+	const loop = move.kind === "loop";
+	const steps = Math.max(1, Math.round(move.clip.length * fps));
+	return {
+		loop,
+		steps,
+		count: loop ? steps : steps + 1,
+		rate: steps / move.clip.length
+	};
+}
+/** What a move shows, picture by picture. */
+function posed(c, move, fps, outfit) {
+	const { loop, steps, count, rate } = timing(move, fps);
+	const rig = new Rig(c.built.rig);
+	if (outfit) rig.wear([outfit]);
+	rig.dangleWeight = move.dangleWeight ?? 1;
+	const per = Math.ceil(STEPS / rate);
+	const before = loop && rig.data.dangles.length ? Math.ceil(SETTLE * rate / steps) * steps : 0;
+	const out = [];
+	for (let i = 0; i <= (before + count - 1) * per; i++) {
+		const frame = loop ? i / per % steps : i / per;
+		rig.pose();
+		applyClip(rig, move.clip, Math.min(frame / rate + 1e-6, move.clip.length), { pieces: true });
+		rig.update(i === 0 ? 0 : 1 / rate / per, i === 0 ? "off" : "step");
+		if (i % per === 0 && i / per >= before) out.push(drawList(rig, c.resolve));
+	}
+	return out;
+}
+/** The same text for the same picture. */
+function keyOf(list) {
+	return list.map((d) => d.kind === "draw" ? [
+		d.page,
+		d.blend,
+		d.color,
+		d.dark,
+		d.positions,
+		d.uvs
+	].join() : d.kind === "clip" ? `clip ${d.polygon.join()}` : d.kind).join("|");
+}
+/** A draw list as a picture cut to what it shows. One that shows nothing is a clear pixel. */
+function draw(list, pages, scale, sharp) {
+	const b = drawBounds(list) ?? {
+		x: 0,
+		y: 0,
+		width: 0,
+		height: 0
+	};
+	const left = Math.floor(b.x * scale);
+	const top = Math.floor(-(b.y + b.height) * scale);
+	const w = Math.max(1, Math.ceil((b.x + b.width) * scale) - left);
+	const h = Math.max(1, Math.ceil(-b.y * scale) - top);
+	const target = blank(w * sharp, h * sharp);
+	rasterize(target, list, {
+		x: (left + w / 2) / scale,
+		y: -(top + h / 2) / scale,
+		zoom: scale * sharp
+	}, { pages });
+	const whole = averaged(target, sharp);
+	const [x, y, width, height] = opaqueBox(whole, 0) ?? [
+		0,
+		0,
+		1,
+		1
+	];
+	const image = blank(width, height);
+	for (let row = 0; row < height; row++) {
+		const from = ((y + row) * w + x) * 4;
+		image.data.set(whole.data.subarray(from, from + width * 4), row * width * 4);
+	}
+	return {
+		size: [width, height],
+		at: [left + x, top + y],
+		image: straight(image)
+	};
+}
+/** `by` × `by` pixels as one (premultiplied). */
+function averaged(img, by) {
+	if (by === 1) return img;
+	const out = blank(img.width / by, img.height / by);
+	for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) for (let k = 0; k < 4; k++) {
+		let sum = 0;
+		for (let i = 0; i < by * by; i++) {
+			const from = (y * by + Math.floor(i / by)) * img.width + x * by + i % by;
+			sum += img.data[from * 4 + k] ?? 0;
+		}
+		out.data[(y * out.width + x) * 4 + k] = Math.round(sum / (by * by));
+	}
+	return out;
+}
+/** A painting made smaller: each pixel is the mean of what it covers, clear pixels without colour. */
+function shrink(img, by) {
+	const out = blank(Math.max(1, Math.round(img.width * by)), Math.max(1, Math.round(img.height * by)));
+	const kx = img.width / out.width;
+	const ky = img.height / out.height;
+	for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
+		const sum = [
+			0,
+			0,
+			0,
+			0
+		];
+		for (let sy = Math.floor(y * ky); sy < Math.min(img.height, (y + 1) * ky); sy++) {
+			const tall = Math.min(sy + 1, (y + 1) * ky) - Math.max(sy, y * ky);
+			for (let sx = Math.floor(x * kx); sx < Math.min(img.width, (x + 1) * kx); sx++) {
+				const from = (sy * img.width + sx) * 4;
+				const a = img.data[from + 3] ?? 0;
+				if (a === 0) continue;
+				const part = tall * (Math.min(sx + 1, (x + 1) * kx) - Math.max(sx, x * kx)) * a;
+				for (let k = 0; k < 3; k++) sum[k] = (sum[k] ?? 0) + (img.data[from + k] ?? 0) * part;
+				sum[3] = (sum[3] ?? 0) + part;
+			}
+		}
+		const alpha = sum[3] ?? 0;
+		if (alpha === 0) continue;
+		const to = (y * out.width + x) * 4;
+		for (let k = 0; k < 3; k++) out.data[to + k] = Math.round((sum[k] ?? 0) / alpha);
+		out.data[to + 3] = Math.round(alpha / (kx * ky));
+	}
+	return out;
+}
+// runtime/tools/anim/joints.ts
+/** `p` with `change` on top; fields set to undefined are left out. */
+function withChange(p, change) {
+	const next = {
+		...p,
+		...change
+	};
+	for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
+	return next;
+}
+/** The joint a scene piece moves with: its own, else the body's for it. */
+var pieceJoint = (body, scene, name) => scene.pieces.find((p) => p.name === name)?.joint ?? body.pieces.find((p) => p.name === name)?.joint;
+function renameKeys(m, key) {
+	if (!m) return m;
+	let changed = false;
+	const out = {};
+	for (const [k, v] of Object.entries(m)) {
+		const n = key(k);
+		if (n !== k) changed = true;
+		if (n !== null) out[n] = v;
+	}
+	return changed ? out : m;
+}
+function list(names, key) {
+	if (!names) return names;
+	const out = names.map(key).filter((n) => n !== null);
+	return out.length === names.length && out.every((n, i) => n === names[i]) ? names : out;
+}
+/** Mesh weights `[joint, w]` with joints moved by `ref` (two on one joint add up). */
+function weights(w, ref) {
+	return w.map((vertex) => {
+		const out = /* @__PURE__ */ new Map();
+		for (const [j, v] of vertex) {
+			const n = ref(j) ?? j;
+			out.set(n, (out.get(n) ?? 0) + v);
+		}
+		return [...out];
+	});
+}
+var mesh = (m, ref) => ({
+	...m,
+	weights: weights(m.weights, ref)
+});
+/**
+* The body with joint names changed: `key` for what belongs to a joint (its stance, a chain, a
+* follow's joints) and drops with it; `ref` for what sits on a joint and moves to another
+* (pieces, points, a handle's space).
+*/
+function remapBody(b, key, ref) {
+	const on = (j) => ref(j) ?? j;
+	const out = {
+		...b,
+		pieces: b.pieces.map((p) => {
+			const to = p.to === void 0 ? void 0 : key(p.to) ?? void 0;
+			const bones = p.bones && [...new Set(p.bones.map(on))];
+			let shapes = p.shapes;
+			if (shapes && Object.values(shapes).some((s) => s.pull)) shapes = Object.fromEntries(Object.entries(shapes).map(([k, s]) => [k, s.pull ? {
+				...s,
+				pull: {
+					...s.pull,
+					joint: on(s.pull.joint)
+				}
+			} : s]));
+			return withChange(p, {
+				joint: on(p.joint),
+				to,
+				bones: bones && bones.length >= 2 ? bones : void 0,
+				mesh: p.mesh ? mesh(p.mesh, ref) : void 0,
+				meshes: p.meshes ? Object.fromEntries(Object.entries(p.meshes).map(([k, m]) => [k, mesh(m, ref)])) : void 0,
+				shapes
+			});
+		})
+	};
+	const stance = renameKeys(b.stance, key);
+	if (stance) out.stance = stance;
+	if (b.handles) out.handles = b.handles.flatMap((h) => {
+		const joint = key(h.joint);
+		if (joint === null) return [];
+		const chain = list(h.chain, key);
+		return [withChange(h, {
+			joint,
+			chain: chain?.length ? chain : void 0,
+			in: h.in === void 0 ? void 0 : ref(h.in) ?? void 0
+		})];
+	});
+	if (b.follows) out.follows = b.follows.flatMap((f) => {
+		const target = key(f.target);
+		const joints = list(f.joints, key) ?? [];
+		return target === null || !joints.length ? [] : [{
+			...f,
+			target,
+			joints
+		}];
+	});
+	if (b.dangles) out.dangles = b.dangles.flatMap((d) => {
+		const bones = list(d.bones, key);
+		if (d.bones?.length && !bones?.length) return [];
+		return [withChange(d, {
+			parent: on(d.parent),
+			bones
+		})];
+	});
+	if (b.points) out.points = b.points.map((p) => ({
+		...p,
+		joint: on(p.joint)
+	}));
+	if (b.hitboxes) out.hitboxes = b.hitboxes.map((p) => ({
+		...p,
+		joint: on(p.joint)
+	}));
+	if (b.masks) out.masks = b.masks.map((p) => ({
+		...p,
+		joint: on(p.joint)
+	}));
+	if (b.paths) out.paths = b.paths.flatMap((p) => {
+		const joints = list(p.joints, key) ?? [];
+		return joints.length ? [{
+			...p,
+			joint: on(p.joint),
+			joints
+		}] : [];
+	});
+	return out;
+}
+/** A move with joint names changed; goals named after a handle that still exists keep their name. */
+function remapMove(m, key, ref, handles) {
+	const goalKey = (k) => handles.has(k) ? k : key(k);
+	const poses = m.poses.map((p) => {
+		const out = { at: p.at };
+		for (const [k, v] of Object.entries(p)) if (v && typeof v === "object" && !Array.isArray(v)) {
+			const n = goalKey(k);
+			if (n === null) continue;
+			const g = v;
+			out[n] = g.in === void 0 ? g : withChange(g, { in: ref(g.in) ?? void 0 });
+		} else out[k] = v;
+		return out;
+	});
+	const next = {
+		...m,
+		poses
+	};
+	const curves = renameKeys(m.curves, key);
+	if (curves) next.curves = curves;
+	if (m.layers) next.layers = m.layers.map((l) => ({
+		...l,
+		curves: renameKeys(l.curves, key) ?? {}
+	}));
+	const offsets = renameKeys(m.offsets, key);
+	if (offsets) next.offsets = offsets;
+	const mask = list(m.mask, key);
+	if (mask) next.mask = mask;
+	if (m.beats) next.beats = m.beats.map((b) => b.on === void 0 ? b : withChange(b, { on: ref(b.on) ?? void 0 }));
+	return next;
+}
+/** The handle names the Pose tool has for a body (its template's and its own). */
+function handleNames(body, template) {
+	const joints = new Set(body.joints.map((j) => j.name));
+	return /* @__PURE__ */ new Set([...(body.handles ?? []).map((h) => h.name), ...(template?.handles ?? []).filter((h) => joints.has(h.joint)).map((h) => h.name)]);
+}
+/** The scene with each piece on a remapped joint saying so itself (the body's guess goes stale). */
+function remapScene(scene, body, ref) {
+	if (!scene) return null;
+	let changed = false;
+	const pieces = scene.pieces.map((p) => {
+		const j = pieceJoint(body, scene, p.name);
+		if (!j) return p;
+		const n = ref(j);
+		if (n === null || n === j) return p;
+		changed = true;
+		return {
+			...p,
+			joint: n
+		};
+	});
+	return changed ? {
+		...scene,
+		pieces
+	} : scene;
+}
+function remapMoves(moves, key, ref, handles) {
+	const out = {};
+	for (const [name, m] of Object.entries(moves)) {
+		const next = remapMove(m, key, ref, handles);
+		out[name] = JSON.stringify(next) === JSON.stringify(m) ? m : next;
+	}
+	return out;
+}
+/**
+* Renames a joint everywhere its name appears: the body (joints, stance, pieces, meshes, handles,
+* follows, dangles, points, paths), the scene and every move. The Pose tool's handles from the
+* template find joints by name: one on the renamed joint is written into the body, so it follows.
+*/
+function renameJoint(r, from, to, template) {
+	if (from === to || !r.body.joints.some((j) => j.name === from)) return r;
+	const nm = (n) => n === from ? to : n;
+	let body = remapBody({
+		...r.body,
+		joints: r.body.joints.map((j) => withChange(j, {
+			name: nm(j.name) ?? j.name,
+			parent: j.parent && (nm(j.parent) ?? void 0)
+		}))
+	}, nm, nm);
+	const own = new Set((body.handles ?? []).map((h) => h.name));
+	const follow = (template?.handles ?? []).filter((h) => !own.has(h.name) && !h.body && !h.tip && (h.joint === from || h.in === from || h.chain?.includes(from)));
+	if (follow.length) body = {
+		...body,
+		handles: [...body.handles ?? [], ...follow.map((h) => withChange({
+			name: h.name,
+			joint: nm(h.joint) ?? h.joint
+		}, {
+			chain: h.chain?.map((c) => nm(c) ?? c),
+			in: h.in ? nm(h.in) ?? h.in : void 0,
+			pin: h.pin || void 0
+		}))]
+	};
+	return {
+		body,
+		scene: remapScene(r.scene, r.body, nm),
+		moves: remapMoves(r.moves, nm, nm, handleNames(body, template))
+	};
+}
+/**
+* Deletes a joint and everything under it, as Spine does: the joints below, the pieces, hit
+* boxes, masks and points on them; moves drop their keys. Weights and other things that only
+* point at a gone joint go to the joint above. A string says why it can't go (no joint would be
+* left: pieces need one).
+*/
+function deleteJoint(r, name, template) {
+	const joints = r.body.joints;
+	const j = joints.find((x) => x.name === name);
+	if (!j) return r;
+	const gone = /* @__PURE__ */ new Set([name]);
+	for (let grew = true; grew;) {
+		grew = false;
+		for (const x of joints) if (x.parent && gone.has(x.parent) && !gone.has(x.name)) {
+			gone.add(x.name);
+			grew = true;
+		}
+	}
+	const heir = j.parent && joints.some((x) => x.name === j.parent) ? j.parent : joints.find((x) => !gone.has(x.name))?.name;
+	if (!heir) return "A character needs at least one joint.";
+	const on = (p) => !gone.has(p.joint);
+	const pieceGone = (n) => {
+		const at = r.scene ? pieceJoint(r.body, r.scene, n) : r.body.pieces.find((p) => p.name === n)?.joint;
+		return at !== void 0 && gone.has(at);
+	};
+	const key = (n) => gone.has(n) ? null : n;
+	const ref = (n) => gone.has(n) ? heir : n;
+	const b = r.body;
+	const body = remapBody(withChange(b, {
+		joints: joints.filter((x) => !gone.has(x.name)),
+		pieces: b.pieces.filter((p) => !pieceGone(p.name)),
+		points: b.points?.filter(on),
+		hitboxes: b.hitboxes?.filter(on),
+		masks: b.masks?.filter(on)
+	}), key, ref);
+	const scene = r.scene && {
+		...r.scene,
+		pieces: r.scene.pieces.filter((p) => !pieceGone(p.name))
+	};
+	const left = new Set(namesIn(body, scene));
+	const dropped = new Set(namesIn(r.body, r.scene).filter((n) => !left.has(n)));
+	const moves = Object.fromEntries(Object.entries(r.moves).map(([k, m]) => [k, dropKeysOf(m, dropped)]));
+	return {
+		body,
+		scene: remapScene(scene, r.body, ref),
+		moves: remapMoves(moves, key, ref, handleNames(body, template))
+	};
+}
+/** Everything a move can key by name besides joints: pieces, hit boxes, masks, follows, paths. */
+function namesIn(b, scene) {
+	return [
+		...b.pieces.map((p) => p.name),
+		...(scene?.pieces ?? []).map((p) => p.name),
+		...[
+			b.hitboxes,
+			b.masks,
+			b.points,
+			b.follows,
+			b.paths
+		].flatMap((l) => (l ?? []).map((x) => x.name))
+	];
+}
+/** A move without the keys of `gone` names (the same move when it had none). */
+function dropKeysOf(m, gone) {
+	if (!gone.size) return m;
+	const keep = (r, name = (k) => k) => r && Object.fromEntries(Object.entries(r).filter(([k]) => !gone.has(name(k))));
+	const next = withChange(m, {
+		colors: keep(m.colors),
+		looks: keep(m.looks),
+		shapes: keep(m.shapes, (k) => k.includes(".") ? k.slice(0, k.lastIndexOf(".")) : k),
+		paths: keep(m.paths),
+		follows: keep(m.follows),
+		deforms: keep(m.deforms),
+		order: m.order?.map((o) => withChange(o, {
+			front: o.front?.filter((n) => !gone.has(n)),
+			back: o.back?.filter((n) => !gone.has(n)),
+			above: o.above && Object.fromEntries(Object.entries(o.above).filter(([k, v]) => !gone.has(k) && !gone.has(v)))
+		}))
+	});
+	return JSON.stringify(next) === JSON.stringify(m) ? m : next;
+}
+// runtime/tools/anim/lag.ts
+/**
+* Follow-through as keys (`daichi anim lag <char> <move> <chain…>`): each joint down a chain
+* follows the one before it like a damped spring, so it drags, overshoots and settles, a little
+* later at each joint. The result is written as a layer of smooth keys (`lag:<base>`) the agent
+* can see in `--graph`, edit, mute or delete. Dangles do the same thing at play time; a chain gets
+* one or the other, since both add on top of the keyed motion.
+*/
+/** The chain from a base joint: it and each only child after it, or the joints listed (`a,b,c`). */
+function chainFrom(joints, spec) {
+	const index = (n) => {
+		const i = joints.findIndex((j) => j.name === n);
+		if (i < 0) throw new Error(`no joint ${JSON.stringify(n)}`);
+		return i;
+	};
+	if (spec.includes(",")) return spec.split(",").map((s) => index(s.trim()));
+	const run = [index(spec)];
+	for (;;) {
+		const last = run[run.length - 1] ?? -1;
+		const kids = joints.flatMap((j, i) => j.parent === last ? [i] : []);
+		if (kids.length !== 1) break;
+		run.push(kids[0]);
+	}
+	return run;
+}
+/** Keys that redraw `values` within `tolerance` with smooth keys: turning points first, then the worst frame. */
+function thin(values, tolerance) {
+	const n = values.length - 1;
+	const picked = /* @__PURE__ */ new Set([0, n]);
+	for (let f = 1; f < n; f++) if (((values[f] ?? 0) - (values[f - 1] ?? 0)) * ((values[f + 1] ?? 0) - (values[f] ?? 0)) < 0) picked.add(f);
+	const keys = () => [...picked].sort((x, y) => x - y).map((f) => [
+		f,
+		round(values[f] ?? 0),
+		"smooth"
+	]);
+	for (let guard = 0; guard < n; guard++) {
+		const k = keys();
+		let worst = -1;
+		let err = tolerance;
+		for (let f = 0; f <= n; f++) {
+			const e = Math.abs(keyValue(k, f) - (values[f] ?? 0));
+			if (e > err) {
+				err = e;
+				worst = f;
+			}
+		}
+		if (worst < 0) return k;
+		picked.add(worst);
+	}
+	return keys();
+}
+var round = (v) => Math.round(v * 100) / 100;
+/**
+* Follow-through for the chains starting at `bases` in a move: the base keeps its own motion,
+* every joint after it lags behind the one before. Loops run a few cycles first and keep the last,
+* so the end meets the start.
+*/
+function lagChains(c, move, bases, options = {}) {
+	const found = c.input.moves.find((m) => m.name === move);
+	if (!found) throw new Error(`no move "${move}" in ${c.input.id}`);
+	const names = /* @__PURE__ */ new Set();
+	const m = motionOf(c, move);
+	const chains = bases.map((b) => chainFrom(m.joints, b));
+	for (const ch of chains) names.add(`lag:${m.joints[ch[0] ?? 0]?.name}`);
+	const motion = motionOf({
+		...c,
+		input: {
+			...c.input,
+			moves: c.input.moves.map((x) => x.name === move ? {
+				...x,
+				layers: (x.layers ?? []).filter((l) => !names.has(l.name))
+			} : x)
+		}
+	}, move);
+	const delay = Math.max(.5, options.delay ?? 3);
+	const os = Math.min(.9, Math.max(.01, options.overshoot ?? .3));
+	const grow = options.grow ?? 1;
+	const cap = Math.max(1, options.cap ?? 40);
+	const zeta = -Math.log(os) / Math.sqrt(Math.PI ** 2 + Math.log(os) ** 2);
+	const omega = Math.PI / (2 * delay);
+	const frames = motion.frames;
+	const loop = found.kind === "loop";
+	const cycles = loop ? 3 : 1;
+	const steps = 8;
+	const h = 1 / steps;
+	const world = (j, f) => {
+		let sum = 0;
+		for (let k = j; k >= 0; k = motion.joints[k]?.parent ?? -1) sum += motion.turn[k]?.[f] ?? 0;
+		return sum;
+	};
+	return chains.map((chain) => {
+		const base = chain[0] ?? 0;
+		const layer = `lag:${motion.joints[base]?.name}`;
+		const curves = {};
+		const notes = [];
+		let extra = new Float64Array(frames + 1);
+		const toWritten = (f) => round(f * found.length / Math.max(1, frames));
+		chain.slice(1).forEach((j, k) => {
+			const own = Float64Array.from({ length: frames + 1 }, (_, f) => world(j, f));
+			const goal = (f) => (own[f] ?? 0) - (own[0] ?? 0) + (extra[f] ?? 0);
+			let x = 0;
+			let v = 0;
+			const at = new Float64Array(frames + 1);
+			for (let cycle = 0; cycle < cycles; cycle++) for (let f = 0; f <= frames; f++) {
+				if (f > 0 || cycle > 0) {
+					const a = goal(f > 0 ? f - 1 : frames);
+					const b = goal(f);
+					for (let s = 1; s <= steps; s++) {
+						const g = a + (b - a) * (s * h);
+						const acc = omega * omega * (g - x) - 2 * zeta * omega * v;
+						v += acc * h;
+						x += v * h;
+					}
+				}
+				if (cycle === cycles - 1) at[f] = x;
+			}
+			const change = new Float64Array(frames + 1);
+			const grown = grow ** (k + 1);
+			for (let f = 0; f <= frames; f++) change[f] = cap * Math.tanh(((at[f] ?? 0) - goal(f)) * grown / cap);
+			if (loop) change[0] = change[frames] ?? 0;
+			const most = Math.max(...change.map(Math.abs));
+			const name = motion.joints[j]?.name ?? "";
+			const end = Math.abs(change[frames] ?? 0);
+			if (most < .05) notes.push(`${name}: the joint before it hardly turns here, so no lag`);
+			else {
+				curves[name] = { rotate: thin(change, Math.max(.3, most * .03)).map((key) => [
+					toWritten(key[0]),
+					key[1],
+					"smooth"
+				]) };
+				if (!loop && end > Math.max(.5, most * .1)) notes.push(`${name}: still ${end.toFixed(1)}° off at the end (a smaller --delay or --overshoot settles sooner)`);
+			}
+			extra = Float64Array.from({ length: frames + 1 }, (_, f) => (extra[f] ?? 0) + (change[f] ?? 0));
+		});
+		return {
+			layer,
+			curves,
+			notes
+		};
+	});
+}
+// runtime/tools/anim/png.ts
+var SIGNATURE = [
+	137,
+	80,
+	78,
+	71,
+	13,
+	10,
+	26,
+	10
+];
+var crcTable = null;
+function crc32(bytes) {
+	if (!crcTable) {
+		crcTable = /* @__PURE__ */ new Uint32Array(256);
+		for (let n = 0; n < 256; n++) {
+			let c = n;
+			for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+			crcTable[n] = c >>> 0;
+		}
+	}
+	let c = 4294967295;
+	for (const b of bytes) c = (crcTable[(c ^ b) & 255] ?? 0) ^ c >>> 8;
+	return (c ^ 4294967295) >>> 0;
+}
+var u32 = (b, o) => ((b[o] ?? 0) << 24 | (b[o + 1] ?? 0) << 16 | (b[o + 2] ?? 0) << 8 | (b[o + 3] ?? 0)) >>> 0;
+/** Decodes 8-bit (and 16-bit) non-interlaced PNGs of any colour type to straight RGBA. */
+function decodePng(bytes, zlib) {
+	if (!SIGNATURE.every((v, i) => bytes[i] === v)) throw new Error("not a PNG");
+	let o = 8;
+	let width = 0;
+	let height = 0;
+	let depth = 8;
+	let type = 6;
+	let interlace = 0;
+	let palette = null;
+	let trns = null;
+	const idat = [];
+	while (o < bytes.length) {
+		const len = u32(bytes, o);
+		const kind = String.fromCharCode(...bytes.subarray(o + 4, o + 8));
+		const body = bytes.subarray(o + 8, o + 8 + len);
+		if (kind === "IHDR") {
+			width = u32(body, 0);
+			height = u32(body, 4);
+			depth = body[8] ?? 8;
+			type = body[9] ?? 6;
+			interlace = body[12] ?? 0;
+		} else if (kind === "PLTE") palette = body;
+		else if (kind === "tRNS") trns = body;
+		else if (kind === "IDAT") idat.push(body);
+		else if (kind === "IEND") break;
+		o += 12 + len;
+	}
+	if (interlace) throw new Error("interlaced PNGs are not supported");
+	const total = idat.reduce((s, c) => s + c.length, 0);
+	const packed = new Uint8Array(total);
+	let p = 0;
+	for (const c of idat) {
+		packed.set(c, p);
+		p += c.length;
+	}
+	const raw = zlib.inflate(packed);
+	const channels = {
+		0: 1,
+		2: 3,
+		3: 1,
+		4: 2,
+		6: 4
+	}[type] ?? 4;
+	const bpp = Math.max(1, channels * depth / 8);
+	const stride = Math.ceil(width * channels * depth / 8);
+	const pixels = new Uint8Array(stride * height);
+	let prev = new Uint8Array(stride);
+	for (let y = 0; y < height; y++) {
+		const f = raw[y * (stride + 1)] ?? 0;
+		const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+		const out = pixels.subarray(y * stride, (y + 1) * stride);
+		for (let x = 0; x < stride; x++) {
+			const a = x >= bpp ? out[x - bpp] ?? 0 : 0;
+			const b = prev[x] ?? 0;
+			const c = x >= bpp ? prev[x - bpp] ?? 0 : 0;
+			const v = line[x] ?? 0;
+			let r;
+			switch (f) {
+				case 1:
+					r = v + a;
+					break;
+				case 2:
+					r = v + b;
+					break;
+				case 3:
+					r = v + (a + b >> 1);
+					break;
+				case 4: {
+					const pa = Math.abs(b - c);
+					const pb = Math.abs(a - c);
+					const pc = Math.abs(a + b - 2 * c);
+					r = v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
+					break;
+				}
+				default: r = v;
+			}
+			out[x] = r & 255;
+		}
+		prev = out;
+	}
+	const data = new Uint8Array(width * height * 4);
+	const sampleAt = (row, i) => {
+		if (depth === 8) return row[i] ?? 0;
+		if (depth === 16) return row[i * 2] ?? 0;
+		const per = 8 / depth;
+		return (row[Math.floor(i / per)] ?? 0) >> 8 - depth * (i % per + 1) & (1 << depth) - 1;
+	};
+	const scale = depth < 8 && type !== 3 ? 255 / ((1 << depth) - 1) : 1;
+	for (let y = 0; y < height; y++) {
+		const row = pixels.subarray(y * stride, (y + 1) * stride);
+		for (let x = 0; x < width; x++) {
+			const d = (y * width + x) * 4;
+			if (type === 3) {
+				const idx = sampleAt(row, x);
+				data[d] = palette?.[idx * 3] ?? 0;
+				data[d + 1] = palette?.[idx * 3 + 1] ?? 0;
+				data[d + 2] = palette?.[idx * 3 + 2] ?? 0;
+				data[d + 3] = trns?.[idx] ?? 255;
+			} else if (type === 0 || type === 4) {
+				const g = sampleAt(row, x * (type === 4 ? 2 : 1)) * scale;
+				data[d] = g;
+				data[d + 1] = g;
+				data[d + 2] = g;
+				data[d + 3] = type === 4 ? sampleAt(row, x * 2 + 1) : 255;
+			} else {
+				for (let k = 0; k < channels; k++) data[d + k] = sampleAt(row, x * channels + k);
+				if (channels === 3) data[d + 3] = 255;
+			}
+		}
+	}
+	return {
+		width,
+		height,
+		data
+	};
+}
+function chunk(kind, body) {
+	const out = new Uint8Array(12 + body.length);
+	const view = new DataView(out.buffer);
+	view.setUint32(0, body.length);
+	for (let i = 0; i < 4; i++) out[4 + i] = kind.charCodeAt(i);
+	out.set(body, 8);
+	view.setUint32(8 + body.length, crc32(out.subarray(4, 8 + body.length)));
+	return out;
+}
+/** Encodes straight RGBA as an 8-bit PNG. */
+function encodePng(img, zlib) {
+	const { width, height } = img;
+	const raw = new Uint8Array((width * 4 + 1) * height);
+	for (let y = 0; y < height; y++) {
+		raw[y * (width * 4 + 1)] = 0;
+		raw.set(img.data.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
+	}
+	const ihdr = /* @__PURE__ */ new Uint8Array(13);
+	const v = new DataView(ihdr.buffer);
+	v.setUint32(0, width);
+	v.setUint32(4, height);
+	ihdr[8] = 8;
+	ihdr[9] = 6;
+	const parts = [
+		new Uint8Array(SIGNATURE),
+		chunk("IHDR", ihdr),
+		chunk("IDAT", zlib.deflate(raw)),
+		chunk("IEND", /* @__PURE__ */ new Uint8Array(0))
+	];
+	const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
+	let o = 0;
+	for (const p of parts) {
+		out.set(p, o);
+		o += p.length;
+	}
+	return out;
+}
+// runtime/tools/anim/parity.ts
+/**
+* Parity jobs (doc 19, engine split): runs a TypeScript builder job on the inputs the Rust builder gets,
+* so `crates/engine` tests can compare both (`anim_tool::parity`). Each job leaves with its
+* TypeScript code once the Rust version has replaced it; what is left is the PNG reader and the
+* opaque bounds the player and the editor still use.
+*/
+var zlib$1 = {
+	inflate: (d) => new Uint8Array((0, node_zlib.inflateSync)(d)),
+	deflate: () => {
+		throw new Error("parity jobs only read");
+	}
+};
+/** FNV-1a over the pixels (the Rust side hashes the same way). */
+function pixelHash(img) {
+	let h = 2166136261;
+	for (const b of img.data) h = Math.imul(h ^ b, 16777619) >>> 0;
+	return h;
+}
+var read = (path) => decodePng(new Uint8Array((0, node_fs.readFileSync)(path)), zlib$1);
+function run(j) {
+	switch (j.job) {
+		case "png": {
+			const img = read(j.path);
+			return {
+				width: img.width,
+				height: img.height,
+				hash: pixelHash(img)
+			};
+		}
+		case "opaqueBox": return opaqueBox(read(j.path), j.threshold);
+	}
+}
+/** Runs each job; a job that throws answers `{ error }`. */
+function parity(jobs) {
+	return jobs.map((j) => {
+		try {
+			return run(j);
+		} catch (err) {
+			return { error: err instanceof Error ? err.message : String(err) };
+		}
+	});
+}
+// runtime/tools/anim/profile.ts
+var inRange = (v, r) => v >= r[0] && v <= r[1];
+var fmt = (r) => r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`;
+function matchesName(pattern, name) {
+	return pattern.endsWith("*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
+}
+/** Written frames at 30 fps. */
+var at30 = (move, frame) => frame * 30 / (move.fps ?? 30);
+/** The profile's checks for one character's moves. */
+function profileIssues(profile, moves) {
+	const out = [];
+	const code = "anim.profile";
+	for (const a of profile.actions) {
+		const hits = moves.filter((m) => matchesName(a.name, m.name));
+		const need = a.count ?? 1;
+		if (hits.length < need && !a.optional) out.push({
+			code,
+			severity: "info",
+			target: a.name,
+			message: `${profile.name} wants ${need > 1 ? `${need}× ` : ""}${a.name} (has ${hits.length})`
+		});
+		for (const m of hits) {
+			const len = at30(m, m.length);
+			if (a.length && !inRange(len, a.length)) out.push({
+				code,
+				severity: "info",
+				move: m.name,
+				message: `${m.name} is ${Math.round(len)} frames; ${profile.name} ${a.name} runs ${fmt(a.length)}`
+			});
+			if (a.kind && m.kind !== a.kind) out.push({
+				code,
+				severity: "warning",
+				move: m.name,
+				message: `${m.name} is a ${m.kind}; ${profile.name} plays ${a.name} as a ${a.kind}`
+			});
+		}
+	}
+	const t = profile.targets;
+	for (const m of moves) {
+		const poses = [...m.poses].sort((p, q) => p.at - q.at);
+		if (m.kind === "loop" && t.loopLength && !inRange(at30(m, m.length), t.loopLength)) out.push({
+			code,
+			severity: "info",
+			move: m.name,
+			message: `loop ${m.name} is ${Math.round(at30(m, m.length))} frames (target ${fmt(t.loopLength)})`
+		});
+		if (m.kind === "loop") continue;
+		const ant = poses.findIndex((p) => p.role === "anticipation");
+		const con = poses.findIndex((p, i) => i > ant && p.role === "contact");
+		const antAt = poses[ant]?.at;
+		const conAt = poses[con]?.at;
+		if (t.windup && ant > 0 && antAt !== void 0) {
+			const w = at30(m, antAt - (poses[0]?.at ?? 0));
+			if (!inRange(w, t.windup)) out.push({
+				code,
+				severity: "warning",
+				move: m.name,
+				frame: antAt,
+				message: `${m.name}: wind-up ${Math.round(w)} frames (target ${fmt(t.windup)})`
+			});
+		}
+		const struck = ant >= 0 && con > ant && poses.slice(ant + 1, con).every((p) => p.role === "breakdown");
+		if (t.strike && struck && antAt !== void 0 && conAt !== void 0) {
+			const s = at30(m, conAt - antAt);
+			if (!inRange(s, t.strike)) out.push({
+				code,
+				severity: "warning",
+				move: m.name,
+				frame: conAt,
+				message: `${m.name}: strike ${Math.round(s)} frames from anticipation to contact (target ${fmt(t.strike)})`
+			});
+		}
+		if (t.contactHold && conAt !== void 0) {
+			const next = poses.slice(con + 1).find((p) => p.role !== "overshoot")?.at;
+			const h = next !== void 0 ? at30(m, next - conAt) : at30(m, m.length - conAt);
+			if (h < t.contactHold[0]) out.push({
+				code,
+				severity: "warning",
+				move: m.name,
+				frame: conAt,
+				message: `${m.name}: contact holds ${Math.round(h)} frames, too short to read (target ${fmt(t.contactHold)})`
+			});
+		}
+		if (t.contactBeat && conAt !== void 0) {
+			if (!(m.beats ?? []).some((b) => Math.abs(b.at - conAt) <= 2)) out.push({
+				code,
+				severity: "warning",
+				move: m.name,
+				frame: conAt,
+				message: `${m.name}: the contact at ${conAt} has no beat (moment, flash or camera)`
+			});
+		}
+		if (t.landSquash) {
+			const down = poses.findIndex((p) => p.role === "down" || p.label === "land");
+			if (down >= 0) {
+				const next = poses[down + 1]?.at;
+				const dAt = poses[down]?.at ?? 0;
+				const sq = next !== void 0 ? at30(m, next - dAt) : 0;
+				if (!inRange(sq, t.landSquash)) out.push({
+					code,
+					severity: "warning",
+					move: m.name,
+					frame: dAt,
+					message: `${m.name}: landing squash ${Math.round(sq)} frames (target ${fmt(t.landSquash)})`
+				});
+			}
+		}
+	}
+	return out;
+}
+// runtime/tools/anim/skills.ts
+var sorted = (poses) => [...poses].sort((a, b) => a.at - b.at);
+/** A move from a row and its base move. */
+function skillMove(base, row) {
+	const poses = sorted(base.poses).map((p) => ({ ...p }));
+	const ant = poses.findIndex((p) => p.role === "anticipation");
+	const con = poses.findIndex((p, i) => i > ant && (p.role === "contact" || p.role === "extreme"));
+	const old = poses.map((p) => p.at);
+	const gaps = old.slice(1).map((t, i) => t - (old[i] ?? 0));
+	if (ant > 0 && row.windup !== void 0) {
+		const total = (old[ant] ?? 0) - (old[0] ?? 0);
+		for (let i = 0; i < ant; i++) gaps[i] = total > 0 ? (gaps[i] ?? 0) / total * row.windup : row.windup / ant;
+	}
+	if (ant >= 0 && con > ant && row.strike !== void 0) {
+		const total = (old[con] ?? 0) - (old[ant] ?? 0);
+		for (let i = ant; i < con; i++) gaps[i] = total > 0 ? (gaps[i] ?? 0) / total * row.strike : row.strike / (con - ant);
+	}
+	if (con >= 0 && con < gaps.length && row.hold !== void 0) gaps[con] = row.hold;
+	let t = old[0] ?? 0;
+	poses.forEach((p, i) => {
+		if (i > 0) t += gaps[i - 1] ?? 0;
+		p.at = Math.round(t * 10) / 10;
+	});
+	const lastAt = poses[poses.length - 1]?.at ?? 0;
+	const tail = Math.max(0, base.length - (old[old.length - 1] ?? 0));
+	const length = Math.max(row.length ?? Math.round(lastAt + tail), Math.ceil(lastAt) + 1);
+	const contactAt = con >= 0 ? poses[con]?.at ?? 0 : Math.round(length / 2);
+	const shift = (frame) => {
+		for (let i = 0; i + 1 < old.length; i++) {
+			const a = old[i] ?? 0;
+			const b = old[i + 1] ?? 0;
+			if (frame >= a && frame <= b) {
+				const u = b > a ? (frame - a) / (b - a) : 0;
+				return (poses[i]?.at ?? 0) + u * ((poses[i + 1]?.at ?? 0) - (poses[i]?.at ?? 0));
+			}
+		}
+		return frame + (lastAt - (old[old.length - 1] ?? 0));
+	};
+	const beats = (base.beats ?? []).map((b) => ({
+		...b,
+		at: Math.round(shift(b.at))
+	}));
+	const hits = Math.max(1, row.hits ?? 1);
+	const every = row.every ?? 4;
+	for (let h = 0; h < hits; h++) {
+		const at = Math.min(length - 1, Math.round(contactAt + h * every));
+		beats.push({
+			at,
+			moment: row.moment ?? `${row.name}.hit`
+		});
+		if (row.flash) beats.push({
+			at,
+			flash: row.flash
+		});
+		if (row.camera) beats.push({
+			at,
+			camera: row.camera
+		});
+		if (row.fx) beats.push({
+			at,
+			fx: row.fx,
+			...row.on ? { on: row.on } : {}
+		});
+		if (row.sound) beats.push({
+			at,
+			sound: row.sound
+		});
+	}
+	const feel = {
+		...base.feel ?? {},
+		...row.feel ?? {},
+		...row.reach !== void 0 ? { size: Math.max(0, Math.min(1, .5 + (row.reach - 1) / 1.2)) } : {}
+	};
+	return {
+		...base,
+		name: row.name,
+		kind: "action",
+		length,
+		...Object.keys(feel).length ? { feel } : {},
+		poses,
+		beats: beats.sort((a, b) => a.at - b.at),
+		notes: row.notes ?? `Skill from ${row.from} (table): polish the strike pose and the hit beats.`
+	};
+}
+/** Moves for every row whose base move exists; rows it can't build say why. */
+function skillMoves(table, base) {
+	const moves = [];
+	const skipped = [];
+	for (const row of table.skills) {
+		const b = base(row.from);
+		if (!b) {
+			skipped.push(`${row.name}: no base move "${row.from}"`);
+			continue;
+		}
+		moves.push(skillMove(b, row));
+	}
+	return {
+		moves,
+		skipped
+	};
+}
+// runtime/tools/anim/target.ts
+/** Meshes and the most influences on a vertex, over every outfit's looks. */
+function meshNumbers(rig) {
+	let meshes = 0;
+	let most = 0;
+	for (const o of rig.outfits) for (const looks of o.looks.values()) for (const look of looks.values()) {
+		if (look.type !== "mesh") continue;
+		meshes++;
+		const w = look.weights;
+		if (!w) {
+			most = Math.max(most, 1);
+			continue;
+		}
+		for (let i = 0; i < w.length;) {
+			const n = w[i] ?? 0;
+			most = Math.max(most, n);
+			i += 1 + n * 4;
+		}
+	}
+	return {
+		meshes,
+		bonesPerVertex: most
+	};
+}
+function rigNumbers(rig, handles) {
+	return {
+		joints: rig.joints.length,
+		pieces: rig.pieces.length,
+		...meshNumbers(rig),
+		handles,
+		follows: rig.follows.length,
+		paths: rig.paths?.length ?? 0,
+		dangles: rig.dangles.length
+	};
+}
+/**
+* Our character's built body. Its moves are measured as keyed by the Rust builder
+* (`rig::measure`), which adds `moves` and `perMove`.
+*/
+function characterNumbers(c) {
+	const rig = c.built.rig;
+	return rigNumbers(rig, rig.reaches.length + c.poser.handles.length);
+}
+/** A reference rig's numbers (imported Spine JSON), each move measured from its keys. */
+function referenceNumbers(rig) {
+	const perMove = rig.clipNames.flatMap((name) => {
+		const clip = rig.clip(name);
+		if (!clip) return [];
+		const x = measureClip(clip, rig.fps);
+		return [{
+			name,
+			seconds: x.length,
+			keysPerSecond: x.keysPerSecond,
+			jointsMoved: x.jointsMoved
+		}];
+	});
+	return {
+		...rigNumbers(rig, rig.reaches.length),
+		moves: perMove.length,
+		perMove
 	};
 }
 // runtime/tools/anim/track.ts
@@ -8988,9 +9183,10 @@ function moveFromKeypoints(poser, track, options) {
 * shipped rig where the request says; nothing else on disk is touched.
 *
 * Requests: `{ op: "render" | "pose" | "lint" | "measure" | "bake" | "parts" | "outfit" |
-* "track" | "skills" | "film" | "joint" | "import", dir, … }`, see `Request` below. `import` turns a
-* Spine rig the rig kit built (`rig/spine/`) into the character's files; `film` draws every frame
-* of a move at 1:1 on the body's canvas, for close-up review. Fitting, look sheets and the
+* "track" | "skills" | "film" | "export" | "joint" | "import", dir, … }`, see `Request` below. `import`
+* turns a Spine rig the rig kit built (`rig/spine/`) into the character's files; `film` draws every
+* frame of a move at 1:1 on the body's canvas, for close-up review; `export` draws every move as
+* pictures, for engines that can't play the rig. Fitting, look sheets and the
 * scene plan run in the Rust builder (`crates/engine/src/rig/`).
 * `{ op: "parity", jobs }` runs TypeScript builder jobs for the Rust parity tests (`./parity.ts`).
 */
@@ -9323,6 +9519,13 @@ function handle(req) {
 				width: w,
 				height: h
 			};
+		}
+		case "export": {
+			const c = loadCharacter(readInput(req, true));
+			const file = (0, node_fs.openSync)(req.out, "w");
+			const made = exportCharacter(c, req.options, (picture) => (0, node_fs.writeSync)(file, picture.data));
+			(0, node_fs.closeSync)(file);
+			return made;
 		}
 		case "bake": {
 			const available = /* @__PURE__ */ new Set();

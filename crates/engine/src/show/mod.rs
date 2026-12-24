@@ -249,6 +249,17 @@ fn staged(project: &Project, req: &ShowRequest, dir: &Path) -> Result<Shown> {
         what = format!("{what}@{s}");
     }
     let r: ContentRef = what.parse().map_err(Error::Invalid)?;
+    if matches!(r.kind, RefKind::Scene) && !project.engine().scenes.is_empty() {
+        let all = daichi_index::scene_files(project);
+        if !all.iter().any(|(id, _)| *id == r.id) {
+            let ids: Vec<&str> = all.iter().map(|(id, _)| id.as_str()).collect();
+            let ids = ids.join(", ");
+            return Err(Error::Invalid(format!(
+                "there is no scene {}. There are: {ids}",
+                r.id
+            )));
+        }
+    }
     let device = device_of(project, req)?;
     let base = capture::game_base(project)?;
     let mut page = page_for(&device);

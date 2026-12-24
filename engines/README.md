@@ -56,11 +56,15 @@ or builds the game. Neither gets Daichi's key; a page has one that opens its own
 | `dimensions` | `"2d"`, `"3d"` or both |
 | `packages`, `files` | how a game shows that it uses this engine: an npm package it needs, or a file it has (`project.godot`, `*.uproject`). Daichi looks for them only while `project.json` names no engine, then writes it there |
 | `code` | endings of code files besides TypeScript and JavaScript: `["gd"]` |
+| `scenes` | endings of the files the engine keeps its own scenes in: `["level"]`. Daichi lists them in Play › Scenes as `<folder>.<name>`, and opens one alone with `?daichi=scene&scene=<folder>.<name>` |
+| `write` | `{ "cmd" }`: puts a value the user changed into such a file (below) |
 | `skip` | folders the engine fills by itself. They aren't read, watched or copied, like `node_modules` and `dist` anywhere |
 | `unit` | what a distance is counted in. "units" when left out. The app's grid steps follow it: 4 to 32 for `px`, 0.1 to 1 for anything else |
 | `tuning` | where a game's first numbers file goes, from its root. Left out: `tuning/` in its source |
 | `run` | for an engine that isn't on Vite: how a game's page starts, as in `run.client` of `project.json`. Daichi writes it there when it finds the engine |
 | `build` | `{ "cmd", "out" }`: how a release is made and the folder it fills, from the game's folder. Left out: the `build` script in the game's `package.json` |
+| `sheet` | `{ "cmd" }`: for an engine without a character player, which gets a rigged character as pictures (`<id>.sheet.json` and its `<id>.png`). The command makes the engine's own file of them, or takes it away when `$FILE` is gone. Left out: the game reads `<id>.sheet.json` itself |
+| `program` | `{ "find", "page" }`: a program a person installs by themselves, that the game can't be opened without (below) |
 | `copies` | `1` when a game can't be open twice at once |
 | `can` | what Daichi can do with a running game; the app shows only these (below) |
 
@@ -76,6 +80,14 @@ or builds the game. Neither gets Daichi's key; a page has one that opens its own
 | `props` | the values of what is picked (`props`) |
 | `edit` | the tools and handles in Scene view (`editor`) |
 | `content` | scene, screen and actor files: the engine has a `loader/` |
+
+### A program the user installs
+
+Some engines are a program on the user's PC, and not a package of the game. `find` says how it is called on the `PATH` and where it usually is: `~` is the user's folder, `*` stands for anything, and the last by name
+is taken. When it is somewhere else, the user says where in Settings › Project, once for every game. The commands `run`, `build`, `sheet` and `write` find it in `DAICHI_ENGINE_PROGRAM`.
+
+Daichi never downloads or installs one. When it isn't there, the page's program prints `[daichi] missing: <what, in words>` and ends: the app says so, with one button that opens `page`, the engine's own.
+Any other reason why no page can come goes in a last line `[daichi] <why, in words>`: the app shows that sentence.
 
 ## `code.json`
 
@@ -117,6 +129,10 @@ and how to show it when that isn't plain from the value (`kind: "color"`, `unit`
 
 A field never says whether it can be changed. Daichi finds that out: it can where `code.json` finds the value written out in the line that made the thing, under the same name as `key`. Then there is a box, and else the value is text with the reason beside it.
 The editor asks the same with `host.writable(id)` before it draws a handle, so nothing can be dragged that would jump back.
+
+A thing from **one of the engine's own files** (`scenes`) says so in its `source`: `{ code: "levels/one.level#Lamps/West" }`, the file and its place in it. Of those the engine's side knows itself what can be
+changed: a field that can't has `fixed`, the reason in words. When the user changes a value, by typing or by a drag, the game takes it (`set`), the hook `write` says what is to be written, and the command
+`write` gets `{ text, place, change }` as JSON and prints the file's new text. It must leave every other letter of the file as it is. The change is one step of undo, and the page doesn't load again for it.
 
 `editor/` is what the hook `editor` gives, `stage.ts` exports `draw` and `version` ([`kit/src/stage.ts`](../kit/src/stage.ts)).
 

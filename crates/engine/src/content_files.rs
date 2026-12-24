@@ -84,6 +84,7 @@ pub fn place(project: &Project, kind: ContentKind, id: &str) -> String {
         ContentKind::Feel => format!("feel/{id}.feel.json"),
         ContentKind::FeelProfile => "feel/profile.json".to_owned(),
         ContentKind::SplitTests => "split-tests.json".to_owned(),
+        ContentKind::Sheet => format!("characters/{id}.sheet.json"),
         ContentKind::Config => match &project.engine().tuning {
             Some(folder) if of_kind.is_empty() => {
                 let page = project.config.page_folder();

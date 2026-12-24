@@ -1,4 +1,5 @@
 /** Where the code sets the values of a thing it made, and which of them Daichi can write there. */
+import type { Field } from "@daichi/kit";
 import type { TreeNode } from "@daichi/kit/messages";
 import type { Json } from "@daichi/runtime";
 import type { SiteValue } from "@/generated/SiteValue";
@@ -16,8 +17,16 @@ export function lineOf(node: TreeNode | undefined): string | undefined {
   return /:\d+:\d+$/.test(node.source.code) ? node.source.code : undefined;
 }
 
+/** Its place in one of the engine's own files (`scenes/main.level#Player`), when it is from one. */
+export function placeOf(node: TreeNode | undefined): string | undefined {
+  if (!node || !("code" in node.source)) return undefined;
+  return node.source.code.includes("#") ? node.source.code : undefined;
+}
+
 export interface Site {
   line: string | undefined;
+  /** Instead of a line: the engine says itself what can be written there (`Field.fixed`). */
+  place?: string | undefined;
   /** What the code says for each value; undefined while Daichi reads it. */
   values: Record<string, SiteValue | undefined> | undefined;
   /** The variable the thing is in. */
@@ -35,8 +44,20 @@ export function whyNot(site: Site, key: string): string | undefined {
   if (!site.values) return "Daichi is reading the code";
   const v = site.values[key];
   if (isWritable(v)) return undefined;
+  if (site.place) return v?.text ?? "Daichi couldn't find it in the file";
   if (!site.line) return "Daichi doesn't know which line of the code made this";
   return v ? `The code works it out: ${v.text}` : "Daichi couldn't find it in the code";
+}
+
+/** What the engine says of the values of a thing in one of its own files. */
+export function inPlace(place: string, fields: readonly Field[]): Site {
+  const values = Object.fromEntries(
+    fields.map(({ key, fixed, value }): [string, SiteValue] => [
+      key,
+      { kind: fixed ? "computed" : "literal", text: fixed ?? "", value, shared: false },
+    ]),
+  );
+  return { line: undefined, place, values, owner: undefined };
 }
 
 /** The value as the code has it, when it is a plain one. */
@@ -84,10 +105,12 @@ export function dragNote(
     site.line,
     Object.fromEntries(locked.map((f) => [f.key, whyNot(site, f.key) ?? ""])),
   );
-  if (!site.line)
+  if (!site.line && !site.place)
     return { says: `Daichi doesn't know which line of the code made this, so ${drag.so}`, ask };
-  if (locked.length === row.length)
-    return { says: `The game's code works out ${drag.is}, so ${drag.so}`, ask };
+  if (locked.length === row.length) {
+    const why = site.place && locked[0] && whyNot(site, locked[0].key);
+    return { says: `${why || `The game's code works out ${drag.is}`}, so ${drag.so}`, ask };
+  }
   const names = (of: typeof row) => of.map((f) => f.label ?? inWords(f.key)).join(" and ");
   const free = row.filter((f) => !locked.includes(f));
   return {

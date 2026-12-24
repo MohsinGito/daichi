@@ -491,6 +491,7 @@ export async function sounds(game: Game): Promise<object> {
 
 /** The game makes a new one of itself in the same page, as after a hot reload. */
 export async function anotherGame(game: Game): Promise<object> {
+  if (!game.test.end) return { skipped: "its page holds one game" };
   await game.open({ scenario: game.test.still });
   const first = things(game.daichi.session("game"));
   await game.page.eval(game.test.end);
@@ -601,15 +602,14 @@ export async function changes(game: Game): Promise<object> {
   };
   const { image } = game.test;
   const painted = image && (await repainted(game, image));
-  const changed = await write(`${text}\n// changed\n`);
+  const changed = await write(`${text}\n${game.test.remark ?? "// changed"}\n`);
   await write(text);
   await release(game);
-  const files = readdirSync(join(game.web, "dist"), { recursive: true, encoding: "utf8" });
+  const out = join(game.web, game.test.out ?? "dist");
+  const files = readdirSync(out, { recursive: true, encoding: "utf8" });
   const holds = (word: string) =>
     files.some(
-      (f) =>
-        /\.(js|html|css)$/.test(f) &&
-        readFileSync(join(game.web, "dist", f), "utf8").includes(word),
+      (f) => /\.(js|html|css|pck)$/.test(f) && readFileSync(join(out, f), "latin1").includes(word),
     );
   return {
     ...(painted && { "a picture changed": painted }),

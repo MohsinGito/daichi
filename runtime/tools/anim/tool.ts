@@ -309,7 +309,8 @@ export interface BakeResult {
   failed: { move: string; error: string }[];
 }
 
-function solveMoves(c: Character) {
+/** Every move as its clip, and the ones that can't be made. */
+export function solveMoves(c: Character) {
   const failed: BakeResult["failed"] = [];
   const moves: Parameters<typeof shipRig>[2] = [];
   for (const move of c.input.moves) {

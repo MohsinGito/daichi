@@ -19,7 +19,7 @@ import { refOfNode } from "../refs";
 import { CodeValues } from "./CodeValues";
 import { ContentValues } from "./ContentValues";
 import { inText } from "./model";
-import { lineOf, nameOf } from "./site";
+import { lineOf, nameOf, placeOf } from "./site";
 import { useAsk } from "./useSite";
 
 /**
@@ -107,7 +107,9 @@ function Thing({
   const name = nameOf(node);
   const ref = refOfNode(source);
   const line = lineOf(node);
-  const file = "file" in source ? pathOf(source.file) : line?.replace(/:\d+$/, "");
+  const place = placeOf(node);
+  const file =
+    "file" in source ? pathOf(source.file) : (line?.replace(/:\d+$/, "") ?? place?.split("#")[0]);
   const spot =
     "file" in source
       ? source.pointer
@@ -142,7 +144,7 @@ function Thing({
                 <span aria-hidden>·</span>
                 <code
                   {...(spot ? dragRef(spot, name) : {})}
-                  title={"file" in source ? `${file}${source.pointer}` : line}
+                  title={"file" in source ? `${file}${source.pointer}` : (line ?? place)}
                   className="selectable truncate font-mono"
                 >
                   {file.split("/").at(-1)}
@@ -163,7 +165,10 @@ function Thing({
           size="sm"
           icon={Sparkles}
           label="Ask the agent to change it"
-          onClick={() => ask(`Change ${name} (${node.type}${line ? `, made in ${line}` : ""}): `)}
+          onClick={() => {
+            const at = line ?? place;
+            ask(`Change ${name} (${node.type}${at ? `, made in ${at}` : ""}): `);
+          }}
         />
       </div>
       {checks.length > 0 ? (

@@ -267,6 +267,12 @@ the beats fire on it. A character placed in a content file (`{ "type": "sprite",
 loads and plays by itself; `characters.of(<what the code got>)` is that character.
 `daichi check` reports two characters with the same name and a character the game can't play.
 
+**An engine without a character player** gets pictures instead: "Use in game" (or `daichi anim export <char>`) draws
+every move, in every outfit, into one sheet `<id>.png` and `<id>.sheet.json` beside it (each picture's place from the
+feet, speed, loop, beats), and into the engine's own animation file when Daichi knows how. They are made again after
+every change, the way they were made last. `--fps` (24) and `--scale` say how many and how large; `--moves a,b` and
+`--outfits a,b` (or `none`) keep it small, `all` takes them all again; `--to <folder>` moves it.
+
 ## Verify a large rig
 
 Compare each move or outfit by name with a boolean check such as

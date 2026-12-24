@@ -1,8 +1,8 @@
 // Generated from kit/src/vite.ts by `npm run gen:bundles`. Do not edit.
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 // runtime/src/content/content.ts
 /** Folders content files are never read from. */
 var NOT_CONTENT = /\/(?:node_modules|dist|public|docs|\.daichi)\//;
@@ -63,6 +63,21 @@ function modulesIn(copy) {
 	const game = join(gameOf(copy), ".daichi", "game", "link.ts");
 	return existsSync(link) ? [link, game].filter(existsSync) : [];
 }
+/**
+* Whether Daichi wrote this exact text as a hand edit the running game already applied
+* (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text). `text` is what is in
+* the file, unless somebody has read it already.
+*/
+function isLiveWrite(root, file, text) {
+	try {
+		const notes = JSON.parse(readFileSync(join(root, ".daichi", "local", "live-writes.json"), "utf8"));
+		const rel = relative(root, file).split(sep).join("/");
+		const now = text ?? readFileSync(file, "utf8");
+		return notes[rel] === createHash("sha256").update(now).digest("hex");
+	} catch {
+		return false;
+	}
+}
 // kit/src/vite.ts
 /**
 * `daichiLink()`: the Vite plugin that joins a game to Daichi. Daichi starts the game's dev server
@@ -80,17 +95,6 @@ function modulesIn(copy) {
 */
 /** What a page with the link tells the dev server (`index.ts`). */
 var JOINED = "daichi:joined";
-/**
-* Whether Daichi wrote this exact text as a hand edit the running game already applied
-* (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text).
-*/
-function isLiveWrite(root, file, text) {
-	try {
-		return JSON.parse(readFileSync(join(root, ".daichi", "local", "live-writes.json"), "utf8"))[relative(root, file).split(sep).join("/")] === createHash("sha256").update(text).digest("hex");
-	} catch {
-		return false;
-	}
-}
 /** `client/` for the folder `client` in `root`; empty for `root` itself. */
 function folder(root, inner) {
 	const rel = relative(root, inner).split(sep).join("/");

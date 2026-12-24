@@ -15,6 +15,7 @@ import {
 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { usePlay } from "@/stores/play";
+import { placeOf } from "./inspector/site";
 import { refOfNode } from "./refs";
 
 /** A node's icon by what it is: an actor, a picture, text, a screen, a group. */
@@ -25,7 +26,7 @@ function iconOf(n: TreeNode): IconType {
   if (/text|label|bitmap/.test(t)) return FileText;
   if (/layout|ui|screen|panel|stack/.test(t)) return LayoutTemplate;
   if (/container|group|scene|layer/.test(t)) return Layers;
-  return "code" in n.source ? Code2 : Circle;
+  return "code" in n.source && !placeOf(n) ? Code2 : Circle;
 }
 
 interface Line {
@@ -42,11 +43,16 @@ type Item = Line | "code";
  * The visible rows: top-level nodes, and the children of `expanded` ones only. A scene can hold
  * thousands of nodes, so nothing opens until asked.
  */
-function flatten(nodes: TreeNode[], expanded: Set<string>, fromFile: boolean): Line[] {
+function flatten(
+  nodes: TreeNode[],
+  expanded: Set<string>,
+  shows: (n: TreeNode) => boolean,
+  dim: (n: TreeNode) => boolean,
+): Line[] {
   const ids = new Set(nodes.map((n) => n.id));
   const kids = new Map<string | undefined, TreeNode[]>();
   for (const n of nodes) {
-    if ("file" in n.source !== fromFile) continue;
+    if (!shows(n)) continue;
     const parent = n.parent && ids.has(n.parent) ? n.parent : undefined;
     const list = kids.get(parent);
     if (list) list.push(n);
@@ -56,7 +62,7 @@ function flatten(nodes: TreeNode[], expanded: Set<string>, fromFile: boolean): L
   const walk = (parent: string | undefined, depth: number) => {
     for (const n of kids.get(parent) ?? []) {
       const has = (kids.get(n.id)?.length ?? 0) > 0;
-      out.push({ node: n, depth, hasKids: has, dim: !fromFile });
+      out.push({ node: n, depth, hasKids: has, dim: dim(n) });
       if (has && expanded.has(n.id)) walk(n.id, depth + 1);
     }
   };
@@ -73,7 +79,8 @@ interface Mods {
 
 /**
  * The node tree a running game reports. Nodes from content files are editable; nodes made by
- * code are a separate dimmed group, grouped by the line that made them (doc 25).
+ * code are a separate dimmed group, grouped by the line that made them (doc 25). An engine whose own
+ * files say what is where has one list, with what code made dimmed in it.
  *
  * Selection works like Unity's Hierarchy: click selects one row, ⌘/Ctrl-click toggles a row,
  * Shift-click selects the range from the last clicked row, a click on empty space clears.
@@ -113,9 +120,23 @@ export function Hierarchy({
     setExpanded((e) => (up.every((id) => e.has(id)) ? e : new Set([...e, ...up])));
   }, [selected, tree]);
   const items = useMemo((): Item[] => {
-    const code = flatten(tree, expanded, false);
+    // One tree in the engine's own files: what code added stands where it is in it.
+    if (tree.some(placeOf))
+      return flatten(
+        tree,
+        expanded,
+        () => true,
+        (n) => "code" in n.source && !placeOf(n),
+      );
+    const isFile = (n: TreeNode) => "file" in n.source;
+    const code = flatten(
+      tree,
+      expanded,
+      (n) => !isFile(n),
+      () => true,
+    );
     return [
-      ...flatten(tree, expanded, true),
+      ...flatten(tree, expanded, isFile, () => false),
       ...(code.length > 0 ? ["code" as const] : []),
       ...code,
     ];

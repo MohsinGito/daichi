@@ -1,0 +1,148 @@
+{
+  "id": "dodge",
+  "name": "Dodge",
+  "says": "How fast everything is, how crowded it gets, and what coins are worth.",
+  "see": "swarm",
+  "values": {
+    "player": {
+      "speed": 420,
+      "finger_speed": 900,
+      "close_call": 2
+    },
+    "creeps": {
+      "every": 0.75,
+      "every_hardest": 0.28,
+      "hardest_after": 75,
+      "speed": 190,
+      "speed_hardest": 330,
+      "aimed": 0.3
+    },
+    "coins": {
+      "every": 1.6,
+      "stays": 5,
+      "for_shield": 5
+    }
+  },
+  "knobs": {
+    "player.speed": {
+      "name": "Player speed",
+      "says": "How fast the player runs with the keys or a gamepad.",
+      "min": 100,
+      "max": 1000,
+      "step": 10,
+      "unit": "px/s",
+      "low": "sluggish",
+      "high": "darting",
+      "key": true
+    },
+    "player.finger_speed": {
+      "name": "Player speed, by finger",
+      "says": "How fast the player can follow a finger.",
+      "min": 200,
+      "max": 2000,
+      "step": 20,
+      "unit": "px/s",
+      "low": "trails behind",
+      "high": "sticks to the finger"
+    },
+    "player.close_call": {
+      "name": "Close call",
+      "says": "Points for letting a creep pass right beside the player.",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "points"
+    },
+    "creeps.every": {
+      "name": "A new creep every",
+      "says": "The time between two creeps when a round starts.",
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05,
+      "unit": "s",
+      "low": "crowded",
+      "high": "calm",
+      "key": true
+    },
+    "creeps.every_hardest": {
+      "name": "A new creep, at the hardest",
+      "says": "The same, once the round is as hard as it gets.",
+      "min": 0.05,
+      "max": 1,
+      "step": 0.01,
+      "unit": "s",
+      "low": "crowded",
+      "high": "calm"
+    },
+    "creeps.hardest_after": {
+      "name": "Hardest after",
+      "says": "How long a round takes to get as hard as it gets.",
+      "min": 10,
+      "max": 300,
+      "step": 5,
+      "unit": "s",
+      "low": "steep",
+      "high": "gentle",
+      "key": true
+    },
+    "creeps.speed": {
+      "name": "Creep speed",
+      "says": "How fast creeps go when a round starts. Counts for those that come in from now on.",
+      "min": 50,
+      "max": 800,
+      "step": 10,
+      "unit": "px/s",
+      "low": "slow",
+      "high": "fast",
+      "key": true
+    },
+    "creeps.speed_hardest": {
+      "name": "Creep speed, at the hardest",
+      "says": "The same, once the round is as hard as it gets.",
+      "min": 50,
+      "max": 1000,
+      "step": 10,
+      "unit": "px/s",
+      "low": "slow",
+      "high": "fast"
+    },
+    "creeps.aimed": {
+      "name": "Aimed at the player",
+      "says": "How many of them come right at the player.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "low": "none",
+      "high": "all"
+    },
+    "coins.every": {
+      "name": "A new coin every",
+      "says": "The time between two coins.",
+      "min": 0.3,
+      "max": 6,
+      "step": 0.1,
+      "unit": "s",
+      "low": "rich",
+      "high": "poor"
+    },
+    "coins.stays": {
+      "name": "A coin stays",
+      "says": "How long a coin lies there before it has melted away.",
+      "min": 1,
+      "max": 15,
+      "step": 0.5,
+      "unit": "s",
+      "low": "hurry",
+      "high": "relaxed",
+      "key": true
+    },
+    "coins.for_shield": {
+      "name": "Coins for a shield",
+      "says": "How many coins make a shield.",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "unit": "coins"
+    }
+  }
+}

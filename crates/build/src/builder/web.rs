@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use daichi_engine::{program, settings::Settings};
 use daichi_project::{Project, fsutil};
 use serde_json::Value;
 
@@ -164,6 +165,31 @@ fn toolchain_row(pm: PackageManager) -> ReadyRow {
     }
 }
 
+fn settings() -> Settings {
+    Settings::load(&toolchain::home().join("settings.json"))
+}
+
+/// Whether the engine's own program is here, for an engine that has one.
+fn program_row(project: &Project) -> Option<ReadyRow> {
+    let engine = project.engine();
+    let page = &engine.program.as_ref()?.page;
+    Some(match program::find(engine, &settings()) {
+        Some(path) => ReadyRow::new(
+            "engine",
+            &engine.label,
+            ReadyStatus::Ok,
+            path.display().to_string(),
+        ),
+        None => ReadyRow::new(
+            "engine",
+            &engine.label,
+            ReadyStatus::Error,
+            format!("{} isn't on this PC", engine.label),
+        )
+        .fix(&format!("Get {}", engine.label), FixAction::Open, page),
+    })
+}
+
 impl Builder for WebBuilder {
     fn id(&self) -> &'static str {
         "web"
@@ -187,6 +213,8 @@ impl Builder for WebBuilder {
         if project.package_dir().join("package.json").is_file() {
             rows.push(toolchain_row(PackageManager::detect(project)));
         }
+
+        rows.extend(program_row(project));
 
         rows.push(match build(project, target, Profile::Release) {
             Some(Build { cmd, from, .. }) => ReadyRow::new(
@@ -228,6 +256,10 @@ impl Builder for WebBuilder {
                 "no build script in package.json; set a build command in Settings".into(),
             )
         })?;
+        // The engine's own build is one of Daichi's files in the game, and the game may never have been open.
+        if project.engine().build.is_some() {
+            daichi_engine::kit_copy::ensure(project).map_err(|e| Error::Invalid(e.to_string()))?;
+        }
         let mut steps = Vec::new();
         if needs_install(project) {
             steps.push(Step::shell(
@@ -259,6 +291,9 @@ impl Builder for WebBuilder {
             "development"
         };
         let mut build = Step::shell("Build", cmd, folder).env("NODE_ENV", node_env);
+        if let Some(path) = program::find(project.engine(), &settings()) {
+            build = build.env(program::ENV, path.display().to_string());
+        }
         // A playtest build: the game's `content-loader/retention` records its players and sends what
         // they did there.
         if let Some(url) = target.setting_str(profile, "collect") {
@@ -354,5 +389,24 @@ mod tests {
         );
         let out = WebBuilder.output(&project, &target, Profile::Release);
         assert_eq!(out, project.root().join("export"));
+    }
+
+    #[test]
+    fn an_engines_own_build_finds_its_files_in_a_game_never_opened() {
+        let (_dir, project, target) = game(&[
+            (
+                ".daichi/project.json",
+                r#"{ "name": "A", "engine": "odd" }"#,
+            ),
+            (
+                ".daichi/engine/engine.json",
+                r#"{ "id": "odd", "label": "Odd", "build": { "cmd": "odd out", "out": "out" } }"#,
+            ),
+        ]);
+        assert_eq!(
+            commands(&project, &target),
+            [("odd out".to_owned(), String::new())]
+        );
+        assert!(project.local_dir().join("kit").is_dir());
     }
 }

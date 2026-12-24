@@ -20,6 +20,15 @@ function changed(a: unknown, b: unknown, at = ""): Record<string, [unknown, unkn
   );
 }
 
+/** The lines one text has and the other doesn't, when a line may come in between. */
+function moved(a: string, b: string): string[] {
+  const [was, now] = [a.split("\n"), b.split("\n")];
+  return [
+    ...was.filter((line) => !now.includes(line)).map((line) => `- ${line}`),
+    ...now.filter((line) => !was.includes(line)).map((line) => `+ ${line}`),
+  ];
+}
+
 /** The lines that differ between two texts of the same number of lines. */
 function lines(a: string, b: string): string[] {
   const [was, now] = [a.split("\n"), b.split("\n")];
@@ -66,6 +75,8 @@ export async function edits(game: Game, app: App): Promise<object> {
 async function change(game: Game, app: App, name: string, along?: number): Promise<object> {
   const project = game.daichi.project.id;
   const node = nodesOf(game.daichi.session("scene")).find((n) => n.name === name);
+  if (node && "code" in node.source && node.source.code.includes("#"))
+    return changeOwn(game, app, node, along);
   if (!node || !("file" in node.source)) return { [name]: "isn't a thing of a file" };
   const { file } = node.source;
   const disk = game.file(file);
@@ -114,6 +125,33 @@ async function change(game: Game, app: App, name: string, along?: number): Promi
     tools[key] = game.daichi.session("scene")?.tool ?? null;
   }
   out["tools by key"] = tools;
+  writeFileSync(disk, text);
+  await sleep(900);
+  return out;
+}
+
+/** The same for a thing in a scene file of the engine's own: that file, as text. */
+async function changeOwn(
+  game: Game,
+  app: App,
+  { id, name, source }: ReturnType<typeof nodesOf>[number],
+  along?: number,
+): Promise<object> {
+  const place = "code" in source ? source.code : "";
+  const disk = game.file(place.split("#")[0] ?? "");
+  const text = readFileSync(disk, "utf8");
+  const now = () => ({
+    changes: moved(text, readFileSync(disk, "utf8")),
+    outline: box(rectOf(game.daichi.session("scene"), id)),
+  });
+  const out: Record<string, unknown> = { place, "at first": now().outline };
+  out.clicked = { selects: await app.click(name), "the Inspector shows": await app.inspector() };
+  await app.drag(name, [48, 32], along);
+  await sleep(700);
+  out.dragged = { ...now(), label: game.daichi.part("edits").undo.at(-1)?.label ?? null };
+  await game.daichi.rpc("content.undo", { project: game.daichi.project.id });
+  await sleep(900);
+  out["after undo"] = now();
   writeFileSync(disk, text);
   await sleep(900);
   return out;
@@ -172,14 +210,16 @@ async function picked(game: Game, app: App): Promise<object> {
   if (!node) return { [thing]: "isn't there" };
   const { source } = node;
   const text =
-    "code" in source ? readFileSync(game.file(source.code.split(":")[0] ?? ""), "utf8") : "";
+    "code" in source ? readFileSync(game.file(source.code.split(/[:#]/)[0] ?? ""), "utf8") : "";
   const get = async () =>
     "file" in source
       ? (await game.daichi.rpc("content.get", { project, file: source.file })).value
-      : readFileSync(game.file(source.code.split(":")[0] ?? ""), "utf8");
+      : readFileSync(game.file(source.code.split(/[:#]/)[0] ?? ""), "utf8");
   const first = await get();
   const written = async () =>
-    "file" in source ? changed(first, await get()) : lines(text, String(await get()));
+    "file" in source
+      ? changed(first, await get())
+      : (source.code.includes("#") ? moved : lines)(text, String(await get()));
   const selects = await app.click(thing, "game");
   const out: Record<string, unknown> = { selects, "the Inspector shows": await app.inspector() };
   const [row, label] = node.id.startsWith("ui:") ? ["Pos X", "Pos X"] : ["Position", "X"];

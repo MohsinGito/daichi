@@ -52,9 +52,10 @@ import {
   ContentBrowser,
   type ContentTab,
   countBadge,
-  inPlay,
   isContentTab,
   LintList,
+  useContentKinds,
+  usePlayItems,
   useScenarios,
 } from "./Bottom";
 import { ConfigsPanel } from "./configs/ConfigsPanel";
@@ -118,7 +119,7 @@ export default function PlayArea() {
   const select = useApp((s) => s.select);
   const project = useProject();
   const projectId = useProjectId();
-  const content = useContent();
+  const items = usePlayItems();
   const devUrl = useDevUrl();
   const { device, zoom, safeOn } = useGameDevice();
   const playParams = usePlayParams();
@@ -143,8 +144,7 @@ export default function PlayArea() {
   const view = views.find((v) => v === route.path[0]) ?? "game";
   const gameSession: GameSession = "game";
   const game = link.find((x) => x.id === gameSession);
-  const items = content ?? [];
-  const editable = items.filter((i) => ["scene", "actor", "ui"].includes(i.kind) && inPlay(i));
+  const editable = items.filter((i) => ["scene", "actor", "ui"].includes(i.kind));
   // Without a file to open, the Scene view shows the game itself.
   const ref =
     route.path[1] ??
@@ -402,8 +402,9 @@ export default function PlayArea() {
   const [contentQuery, setContentQuery] = useState("");
   // The Content tab reopens on the kind last shown.
   const [lastContent, setLastContent] = useState<ContentTab>("scenes");
+  const kinds = useContentKinds();
   const bottoms = [
-    ...(can("content") || stage ? (["content"] as const) : []),
+    ...(kinds.length > 0 ? (["content"] as const) : []),
     ...(joins ? (["console"] as const) : []),
     ...(can("content") || stage ? (["lint"] as const) : []),
   ];
@@ -412,7 +413,8 @@ export default function PlayArea() {
   useEffect(() => {
     if (isContentTab(play.bottom)) setLastContent(play.bottom);
   }, [play.bottom]);
-  const contentTab = isContentTab(play.bottom) ? play.bottom : lastContent;
+  const wanted = isContentTab(play.bottom) ? play.bottom : lastContent;
+  const contentTab = kinds.includes(wanted) ? wanted : "scenes";
 
   if (!project || !projectId) return null;
   const lintCount = (showScene ? scene : game)?.lint.length ?? 0;

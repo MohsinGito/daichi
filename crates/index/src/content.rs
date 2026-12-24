@@ -86,7 +86,8 @@ pub fn analyze(file: &ContentFile, text: &str) -> FileFacts {
         | ContentKind::Curve
         | ContentKind::SplitTests
         | ContentKind::KitSizes
-        | ContentKind::Rig => {}
+        | ContentKind::Rig
+        | ContentKind::Sheet => {}
     }
     // A screen, actor, scene or moment may name the recipe it was made from
     // (`"recipe": "feel/run-attack"`).

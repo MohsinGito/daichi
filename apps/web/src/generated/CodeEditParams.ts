@@ -10,6 +10,10 @@ export type CodeEditParams = { project: string, site: string, changes: Array<Cod
  */
 id?: string, 
 /**
+ * For a site in one of the engine's own files: the change as its side in the page says it.
+ */
+write?: unknown, 
+/**
  * Edits with the same group make one undo step.
  */
 group?: string, label?: string, 

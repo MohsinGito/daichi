@@ -426,9 +426,11 @@ fn bake_tracks_masks_and_does_not_publish_after_cancellation() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
-    let project =
-        daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
-            .unwrap();
+    let options = daichi_project::init::InitOptions {
+        engine: Some("phaser".into()),
+        ..Default::default()
+    };
+    let project = daichi_project::init::init(dir.path(), options).unwrap();
     anim::create(&project, "wren", "blob", None, None).unwrap();
     let character = project.meta_dir().join("characters/wren");
     let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/tests/fixtures/wren");

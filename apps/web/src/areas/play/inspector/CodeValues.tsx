@@ -9,7 +9,7 @@ import { useProjectId } from "@/data/project";
 import type { HandEdit } from "@/generated/HandEdit";
 import { Badge, Button, Menu, type MenuItem } from "@/kit";
 import { FileCog, Sparkles } from "@/kit/icons";
-import type { Session } from "../link";
+import { type Session, sendLink } from "../link";
 import { configIdOf, MakeItDialog, type MakeTarget, plainly } from "./MakeItDialog";
 import { groupsOf, inText, inWords, type Shown, same } from "./model";
 import { editableAsk, inCode, nameOf, whyNot } from "./site";
@@ -97,21 +97,28 @@ export function CodeValues({
 }) {
   const project = useProjectId();
   const ask = useAsk();
-  const site = useSite(node);
+  const site = useSite(node, session.props);
   const conflicts = useHandConflicts((e) => e.kind === "code");
   const [making, setMaking] = useState<MakeTarget | null>(null);
   const fields = session.props?.id === node.id ? session.props.fields : [];
   const { recent, overruled, wrote } = useOverruled(fields);
-  const { line } = site;
+  const { line, place } = site;
   if (!project || fields.length === 0) return null;
 
   const write = async (f: Field, after: Json) => {
+    const changes = [{ prop: f.key, before: f.value, after }];
+    if (place) {
+      // The page knows how its engine writes it.
+      const edit = { site: place, id: node.id, changes, group: crypto.randomUUID() };
+      void sendLink(project, session.id, { type: "code-edit", ...edit, label: `Set ${f.key}` });
+      return wrote(f.key, after);
+    }
     if (!line) return;
     try {
       const { refused } = await rpc("code.edit", {
         project,
         site: line,
-        changes: [{ prop: f.key, before: f.value, after }],
+        changes,
         label: `Set ${f.key}`,
         draft: true,
       });
@@ -176,8 +183,9 @@ export function CodeValues({
     }),
   );
   const locked = shown.filter((f) => !f.write).length;
+  const at = line ?? place;
   const made = session.tree.filter(
-    (n) => n.type !== "site" && line && "code" in n.source && n.source.code === line,
+    (n) => n.type !== "site" && at && "code" in n.source && n.source.code === at,
   );
   const configurable = shown.filter((f) => f.write && ways(f).length > 0);
 
@@ -188,10 +196,13 @@ export function CodeValues({
           <Badge tone="neutral">
             #{made.findIndex((n) => n.id === node.id) + 1} of {made.length}
           </Badge>
-          One line of code makes {made.length} of these, so a change here changes all of them.
+          {place
+            ? `${made.length} of these come from the same place in ${place.split("#")[0]}`
+            : `One line of code makes ${made.length} of these`}
+          , so a change here changes all of them.
         </p>
       ) : null}
-      {!site.values ? null : !some ? (
+      {!site.values || place ? null : !some ? (
         <Note
           says={
             line

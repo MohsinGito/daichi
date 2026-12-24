@@ -89,7 +89,7 @@ export function readMode(search: string): LinkMode {
   return out;
 }
 
-/** Where a thing came from: a content file (editable), or a line of code. */
+/** Where a thing came from: a content file (editable), or a line of code, or of the engine's file. */
 export type NodeSource = { file: string; pointer: string } | { code: string };
 
 /** One line of the list of what is in the game. */
@@ -220,6 +220,8 @@ export interface CodeEdit {
   group: string;
   /** What the undo step says (`Move`). */
   label: string;
+  /** For a thing from one of the engine's own files: what the engine says of it (`Hooks.write`). */
+  write?: Json;
 }
 
 /** Scene view tools (doc 05): hand pans, the rest edit the selection. */
@@ -282,6 +284,11 @@ export type DaichiMessage =
       values: Record<string, Json>;
       id?: string;
     }
+  /**
+   * The user typed values of a thing from one of the engine's own files. The game takes them, and
+   * the page answers with the same message, which says how they are written there.
+   */
+  | ({ type: "code-edit" } & CodeEdit)
   /** Many files changed at once (a branch switch): reload the page. */
   | { type: "reload-page" }
   /** Take a screenshot of the game for Studio, saved as `name` (doc 08). */

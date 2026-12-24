@@ -185,7 +185,7 @@ export class Scenarios {
   private async start(id: string, run: ScenarioRun | undefined, inputs: Inputs): Promise<void> {
     const { hooks } = this.running;
     if (run) await run(hooks.game as never, this.kit(), inputs);
-    else if (hooks.scenario) await hooks.scenario(id, inputs as JsonObject);
+    else if (hooks.scenario) await hooks.scenario(id, inputs as JsonObject, this.kit());
     else throw new Error(`Scenario ${id} doesn't export run`);
   }
 

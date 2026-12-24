@@ -1,10 +1,10 @@
 //! Characters (doc 08): `.daichi/characters/<id>/character.json` describes a 2D (sprite sheet),
 //! rigged (doc 19) or 3D (glTF) character, its clips and clip events. "Use in game" gives the game
 //! a rigged one as a file of its own, `<id>.rig.json` ([`crate::game_rig`]), which its content
-//! loader's character player plays; edits made in Daichi keep that copy in step. Sheets and models
-//! the game loads itself.
+//! loader's character player plays, or as pictures, `<id>.sheet.json` ([`crate::anim_sheet`]), when
+//! its engine has no such player; edits made in Daichi keep that copy in step. Sheets and models the
+//! game loads itself.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use daichi_project::{Project, fsutil, schema};
@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use ts_rs::TS;
 
 use crate::error::{Error, Result};
-use crate::game_rig::{self, GameCopy};
+use crate::game_rig::{self, GameCopy, GameFiles};
 
 /// One character as the Animation tab sees it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -23,7 +23,7 @@ pub struct CharacterEntry {
     pub id: String,
     /// Project-relative `character.json`.
     pub path: String,
-    /// Whether the game has it: an `<id>.rig.json` among its files.
+    /// Whether the game has it: an `<id>.rig.json` or `<id>.sheet.json` among its files.
     pub registered: bool,
     /// The game's copy, when registered.
     pub shipped_path: Option<String>,
@@ -51,12 +51,12 @@ fn check_id(id: &str) -> Result<()> {
 }
 
 fn entry(project: &Project, id: &str) -> CharacterEntry {
-    entry_in(project, &game_rig::game_files(project), id)
+    entry_in(project, &GameFiles::of(project), id)
 }
 
-fn entry_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> CharacterEntry {
+fn entry_in(project: &Project, game: &GameFiles, id: &str) -> CharacterEntry {
     let file = characters_dir(project).join(id).join("character.json");
-    let shipped = game_rig::path_in(project, game, id);
+    let shipped = game.get(id).next();
     let (data, error) = match fsutil::read_json::<Value>(&file) {
         Ok(v) => {
             let issues = schema::validate("character", &v);
@@ -67,17 +67,16 @@ fn entry_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> Ch
         }
         Err(e) => (Value::Null, Some(e.to_string())),
     };
-    let registered = shipped.is_file();
-    let game_copy = if registered && is_rig(&data) {
-        game_rig::compare(project, id, &shipped)
+    let game_copy = if is_rig(&data) {
+        copy_in(project, game, id)
     } else {
         None
     };
     CharacterEntry {
         id: id.to_owned(),
         path: project.relative(&file).unwrap_or_default(),
-        registered,
-        shipped_path: registered.then(|| project.relative(&shipped)).flatten(),
+        registered: shipped.is_some(),
+        shipped_path: shipped.and_then(|file| project.relative(file)),
         game_copy,
         data,
         error,
@@ -95,20 +94,27 @@ pub fn list(project: &Project) -> Vec<CharacterEntry> {
         .filter_map(|e| e.file_name().to_str().map(str::to_owned))
         .collect();
     ids.sort();
-    let game = game_rig::game_files(project);
+    let game = GameFiles::of(project);
     ids.iter().map(|id| entry_in(project, &game, id)).collect()
 }
 
 /// Whether the game has it.
 #[must_use]
 pub fn is_registered(project: &Project, id: &str) -> bool {
-    game_rig::path(project, id).is_file()
+    GameFiles::of(project).get(id).next().is_some()
 }
 
 /// How a registered rig's copy in the game compares with its sources (`None` when it has none).
 #[must_use]
 pub fn game_copy(project: &Project, id: &str) -> Option<GameCopy> {
-    game_rig::compare(project, id, &game_rig::path(project, id))
+    copy_in(project, &GameFiles::of(project), id)
+}
+
+/// Behind as soon as one of its files is.
+fn copy_in(project: &Project, game: &GameFiles, id: &str) -> Option<GameCopy> {
+    game.get(id)
+        .filter_map(|file| game_rig::compare(project, id, file))
+        .max()
 }
 
 fn validate(data: &Value) -> Result<()> {
@@ -135,8 +141,8 @@ pub fn save(project: &Project, id: &str, data: &Value) -> Result<CharacterEntry>
     Ok(entry(project, id))
 }
 
-/// "Use in game": solves every move, packs the art (doc 19, A5) and gives the game the file its
-/// character player plays.
+/// "Use in game": solves every move and gives the game the file its character player plays, with the
+/// art packed (doc 19, A5), or pictures of them when its engine has no such player.
 pub fn register(project: &Project, id: &str) -> Result<CharacterEntry> {
     let guard = game_rig::Writer::acquire(project, id)?;
     let current = entry(project, id);
@@ -159,7 +165,11 @@ pub fn register(project: &Project, id: &str) -> Result<CharacterEntry> {
              Daichi."
         )));
     }
-    crate::anim_tool::bake_locked(&guard, || true)?;
+    if game_rig::plays(project.engine()) {
+        crate::anim_tool::bake_locked(&guard, || true)?;
+    } else {
+        crate::anim_sheet::export_locked(&guard, &crate::anim_sheet::Options::default(), || true)?;
+    }
     Ok(entry(project, id))
 }
 
@@ -179,6 +189,7 @@ fn unregister_locked(guard: &game_rig::Writer<'_>) -> Result<CharacterEntry> {
     if copy.is_file() {
         std::fs::remove_file(&copy).map_err(|e| daichi_project::Error::io(&copy, e))?;
     }
+    crate::anim_sheet::remove(project, &crate::anim_sheet::path(project, id))?;
     Ok(entry(project, id))
 }
 

@@ -1,0 +1,10 @@
+{
+  "id": "garden",
+  "name": "Garden",
+  "says": "How fast the gardener walks and how bright a lamp is.",
+  "values": { "hero": { "speed": 4 }, "lamp": { "energy": 2.5 } },
+  "knobs": {
+    "hero.speed": { "name": "Walking speed", "min": 1, "max": 12, "unit": "m/s", "key": true },
+    "lamp.energy": { "name": "Lamp light", "min": 0, "max": 8, "low": "dim", "high": "bright" }
+  }
+}

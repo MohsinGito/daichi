@@ -134,7 +134,7 @@ fn call(project: &Project, id: &str, op: &str, extra: Map<String, Value>) -> Res
     call_in(&character_dir(project, id), id, op, extra)
 }
 
-fn call_in(dir: &Path, id: &str, op: &str, extra: Map<String, Value>) -> Result<Value> {
+pub(crate) fn call_in(dir: &Path, id: &str, op: &str, extra: Map<String, Value>) -> Result<Value> {
     let mut req = Map::new();
     req.insert("op".into(), json!(op));
     req.insert("dir".into(), json!(dir.to_string_lossy()));
@@ -525,11 +525,11 @@ pub fn rebake_if_needed(
     id: &str,
     current: impl Fn() -> bool,
 ) -> Result<Option<Baked>> {
-    let guard = crate::game_rig::Writer::acquire(project, id)?;
-    let active = || current() && crate::characters::is_registered(project, id);
-    if !active()
-        || crate::characters::game_copy(project, id) != Some(crate::game_rig::GameCopy::Behind)
-    {
+    use crate::game_rig;
+    let guard = game_rig::Writer::acquire(project, id)?;
+    let file = || game_rig::path(project, id);
+    let active = || current() && file().is_file();
+    if !active() || game_rig::compare(project, id, &file()) != Some(game_rig::GameCopy::Behind) {
         return Ok(None);
     }
     bake_locked(&guard, active).map(Some)
@@ -540,6 +540,50 @@ pub(crate) fn bake_locked(
     current: impl Fn() -> bool,
 ) -> Result<Baked> {
     let (project, id) = (guard.project, guard.id);
+    from_sources(
+        guard,
+        current,
+        || crate::game_rig::path(project, id),
+        |inputs, out, source| {
+            let parent = out
+                .parent()
+                .ok_or_else(|| Error::Invalid("Missing rig output folder".into()))?;
+            let mut builder = tempfile::Builder::new();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt as _;
+                // Same mode as the former Node writer, subject to the process umask.
+                builder.permissions(std::fs::Permissions::from_mode(0o666));
+            }
+            let draft = builder
+                .prefix(".rig-")
+                .suffix(".daichi-tmp")
+                .tempfile_in(parent)
+                .map_err(|e| daichi_project::Error::io(parent, e))?
+                .into_temp_path();
+            let built = build_draft(project, id, inputs, &draft, out, source)?;
+            Ok((built, draft))
+        },
+        |(built, draft), out| {
+            draft
+                .persist(out)
+                .map_err(|e| daichi_project::Error::io(out, e.error))?;
+            Ok(built)
+        },
+    )
+}
+
+/// Makes a character's file in the game, `out`, from its sources as they are at one moment, and
+/// again when they are edited meanwhile. `make` gets a copy of the sources, the file and the
+/// sources' fingerprint; `publish` puts what it made in its place.
+pub(crate) fn from_sources<Draft, Made>(
+    guard: &crate::game_rig::Writer<'_>,
+    current: impl Fn() -> bool,
+    out: impl Fn() -> PathBuf,
+    make: impl Fn(&Path, &Path, &str) -> Result<Draft>,
+    publish: impl Fn(Draft, &Path) -> Result<Made>,
+) -> Result<Made> {
+    let (project, id) = (guard.project, guard.id);
     let live = character_dir(project, id);
     let started = std::time::Instant::now();
     // Explicit callers can race an edit even with the writer lock: source saves stay immediate.
@@ -547,46 +591,28 @@ pub(crate) fn bake_locked(
         if !current() {
             break;
         }
-        let out = crate::game_rig::path(project, id);
-        let parent = out
-            .parent()
-            .ok_or_else(|| Error::Invalid("Missing rig output folder".into()))?;
-        ensure_dir(parent)?;
+        let file = out();
+        if let Some(parent) = file.parent() {
+            ensure_dir(parent)?;
+        }
         remesh_missing(project, id)?;
         let inputs = tempfile::Builder::new()
             .prefix("rig-inputs-")
             .tempdir_in(project.local_dir())
             .map_err(|e| daichi_project::Error::io(project.local_dir(), e))?;
         let source = crate::game_rig::fingerprint(&live, Some(inputs.path()))?;
-        let mut builder = tempfile::Builder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt as _;
-            // Same mode as the former Node writer, subject to the process umask.
-            builder.permissions(std::fs::Permissions::from_mode(0o666));
-        }
-        let draft = builder
-            .prefix(".rig-")
-            .suffix(".daichi-tmp")
-            .tempfile_in(parent)
-            .map_err(|e| daichi_project::Error::io(parent, e))?
-            .into_temp_path();
-        let built = build_draft(project, id, inputs.path(), &draft, &out, &source)?;
+        let draft = make(inputs.path(), &file, &source)?;
         if !current() {
             break;
         }
-        if source != crate::game_rig::fingerprint(&live, None)?
-            || out != crate::game_rig::path(project, id)
-        {
+        if source != crate::game_rig::fingerprint(&live, None)? || file != out() {
             tracing::debug!(id, attempt, "rig edited while baking, discarded draft");
             continue;
         }
         if !current() {
             break;
         }
-        draft
-            .persist(&out)
-            .map_err(|e| daichi_project::Error::io(&out, e.error))?;
+        let published = publish(draft, &file)?;
         if source == crate::game_rig::fingerprint(&live, None)? {
             tracing::debug!(
                 id,
@@ -594,7 +620,7 @@ pub(crate) fn bake_locked(
                 elapsed_ms = started.elapsed().as_millis(),
                 "published rig"
             );
-            return Ok(built);
+            return Ok(published);
         }
     }
     Err(Error::Invalid(format!(
@@ -643,6 +669,24 @@ fn read_draft(path: &Path, id: &str, result: &BakeOutput) -> Result<String> {
     Ok(text)
 }
 
+/// Moves whose file doesn't match the schema: they are left out of what the game gets.
+pub(crate) fn invalid_moves(project: &Project, dir: &Path) -> Vec<BakeFailure> {
+    crate::anim::moves_in(project, dir)
+        .into_iter()
+        .filter_map(|m| {
+            m.error.map(|e| BakeFailure {
+                r#move: m.name,
+                error: format!("not baked, the file doesn't match the move schema: {e}"),
+            })
+        })
+        .collect()
+}
+
+/// The moves' names, as the tool's `skip`.
+pub(crate) fn names(moves: &[BakeFailure]) -> Value {
+    moves.iter().map(|f| f.r#move.as_str()).collect()
+}
+
 fn build_draft(
     project: &Project,
     id: &str,
@@ -651,21 +695,10 @@ fn build_draft(
     out: &Path,
     source: &str,
 ) -> Result<Baked> {
-    let mut invalid: Vec<BakeFailure> = crate::anim::moves_in(project, dir)
-        .into_iter()
-        .filter_map(|m| {
-            m.error.map(|e| BakeFailure {
-                r#move: m.name,
-                error: format!("not baked, the file doesn't match the move schema: {e}"),
-            })
-        })
-        .collect();
+    let mut invalid = invalid_moves(project, dir);
     let mut extra = Map::new();
     extra.insert("out".into(), json!(tmp.to_string_lossy()));
-    if !invalid.is_empty() {
-        let skip: Vec<&str> = invalid.iter().map(|f| f.r#move.as_str()).collect();
-        extra.insert("skip".into(), json!(skip));
-    }
+    extra.insert("skip".into(), names(&invalid));
     let mixes = mixes_in(project, dir)?;
     if !mixes.is_empty() {
         let list: Vec<Value> = mixes

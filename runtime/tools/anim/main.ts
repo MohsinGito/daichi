@@ -4,13 +4,24 @@
  * shipped rig where the request says; nothing else on disk is touched.
  *
  * Requests: `{ op: "render" | "pose" | "lint" | "measure" | "bake" | "parts" | "outfit" |
- * "track" | "skills" | "film" | "joint" | "import", dir, … }`, see `Request` below. `import` turns a
- * Spine rig the rig kit built (`rig/spine/`) into the character's files; `film` draws every frame
- * of a move at 1:1 on the body's canvas, for close-up review. Fitting, look sheets and the
+ * "track" | "skills" | "film" | "export" | "joint" | "import", dir, … }`, see `Request` below. `import`
+ * turns a Spine rig the rig kit built (`rig/spine/`) into the character's files; `film` draws every
+ * frame of a move at 1:1 on the body's canvas, for close-up review; `export` draws every move as
+ * pictures, for engines that can't play the rig. Fitting, look sheets and the
  * scene plan run in the Rust builder (`crates/engine/src/rig/`).
  * `{ op: "parity", jobs }` runs TypeScript builder jobs for the Rust parity tests (`./parity.ts`).
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { deflateSync, gunzipSync, inflateSync } from "node:zlib";
 import { parseAtlas } from "../../src/rig/atlas";
@@ -18,6 +29,7 @@ import { type BodyFile, type BodyJoint, bodyImages, type Template } from "../../
 import type { Bitmap } from "../../src/rig/raster";
 import { blank, rasterize, straight } from "../../src/rig/raster";
 import { RigConverter } from "./convert";
+import { type ExportOptions, exportCharacter } from "./export";
 import { renderGraph } from "./graph";
 import { deleteJoint, type Rigging, renameJoint } from "./joints";
 import { type LagOptions, lagChains } from "./lag";
@@ -90,6 +102,8 @@ type Request =
   | (Base & { op: "track"; keypoints: string; options: TrackOptions })
   | (Base & { op: "skills"; table: string; library: MoveFile[] })
   | (Base & { op: "film"; move: string; out: string })
+  /** `out` gets the pictures' pixels (straight RGBA), one after the other. */
+  | (Base & { op: "export"; options: ExportOptions; out: string })
   | (Base & { op: "lag"; move: string; chains: string[]; options?: LagOptions })
   /** Renames (`to`) or deletes a joint everywhere; answers only the files that changed. */
   | (Base & { op: "joint"; name: string; to?: string })
@@ -451,6 +465,13 @@ function handle(req: Request): unknown {
         writeFileSync(join(req.out, `f${String(f).padStart(4, "0")}.png`), encodePng(target, zlib));
       }
       return { out: req.out, frames: all.length, width: w, height: h };
+    }
+    case "export": {
+      const c = loadCharacter(readInput(req, true));
+      const file = openSync(req.out, "w");
+      const made = exportCharacter(c, req.options, (picture) => writeSync(file, picture.data));
+      closeSync(file);
+      return made;
     }
     case "bake": {
       const available = new Set<string>();

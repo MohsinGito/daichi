@@ -35,7 +35,7 @@ pub use code::{
 };
 pub use markdown::{frontmatter, inline_list};
 pub use model::*;
-pub use scan::{asset_kind, content_files, scene_files};
+pub use scan::{asset_kind, content_files, scene_files, scene_id};
 
 /// Errors from the index.
 #[derive(Debug, Error)]
@@ -101,7 +101,10 @@ impl Index {
     /// Reads the game as one of this engine from now on. True when that changes which files count or
     /// what their code says: the next [`Index::refresh`] then reads every file again.
     pub fn set_engine(&mut self, engine: Arc<EnginePack>) -> Result<bool> {
-        let reads = format!("{:?} {:?} {:?}", engine.skip, engine.code, engine.rules);
+        let reads = format!(
+            "{:?} {:?} {:?} {:?}",
+            engine.skip, engine.code, engine.scenes, engine.rules
+        );
         self.engine = engine;
         Ok(store::read_as(&self.conn, &reads)?)
     }

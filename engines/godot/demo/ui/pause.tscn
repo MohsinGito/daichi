@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://334xlxn5o6vb"]
+
+[ext_resource type="Script" uid="uid://b0mtxaxxe3qm2" path="res://ui/pause.gd" id="1"]
+
+[node name="Pause" type="CanvasLayer"]
+process_mode = 2
+layer = 5
+script = ExtResource("1")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.070588, 0.047059, 0.043137, 0.5)
+
+[node name="Screen" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Screen"]
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+
+[node name="Lines" type="VBoxContainer" parent="Screen/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Caption" type="Label" parent="Screen/Panel/Lines"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="Continue" type="Button" parent="Screen/Panel/Lines"]
+layout_mode = 2
+focus_mode = 0
+text = "Go on"
+
+[node name="ToTitle" type="Button" parent="Screen/Panel/Lines"]
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"QuietButton"
+text = "To the title"
+
+[connection signal="pressed" from="Screen/Panel/Lines/Continue" to="." method="close"]
+[connection signal="pressed" from="Screen/Panel/Lines/ToTitle" to="." method="_on_title_pressed"]

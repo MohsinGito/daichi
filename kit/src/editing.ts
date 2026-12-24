@@ -154,8 +154,24 @@ export class Editing implements EditorHost {
     };
   }
 
-  code(edit: CodeEdit): void {
-    this.link.send({ type: "code-edit", ...edit });
+  async code(edit: CodeEdit): Promise<void> {
+    const { id, site, changes } = edit;
+    let write: Json | undefined;
+    if (this.running.hooks.write) {
+      await this.set(site, Object.fromEntries(changes.map((c) => [c.prop, c.after])));
+      const keys = changes.map((c) => c.prop);
+      write = await this.running.ask("write", id, keys);
+    }
+    this.link.send({ type: "code-edit", ...edit, ...(write !== undefined && { write }) });
+    this.look();
+  }
+
+  /** Changes every thing made at a place in the game's files, or `only` one of them. */
+  async set(site: string, values: Record<string, Json>, only?: string): Promise<void> {
+    for (const { id, source } of this.look_.things)
+      if ("code" in source && source.code === site && (!only || only === id))
+        for (const [key, value] of Object.entries(values))
+          await this.running.ask("set", id, key, value);
     this.look();
   }
 

@@ -668,6 +668,68 @@ Decided where the plans disagree: numbers are imported directly (`import { value
 PixiJS doesn't write values back into code in its first version · Godot exports a copy each time, as in the trial; the hidden editor only comes when scenes are edited, and its debugger isn't used for pause ·
 their own `clock`, `hold`, `real` and `web` files aren't written.
 
+### Phase 13. Godot 4
+
+`engines/godot/`, for GDScript games of Godot 4.3 to 4.8, 2D and 3D. It began with the pack of phase 7's trial. [godot.md](godot.md) is the older plan; where the two differ, this one counts.
+
+**How the game gets into the page.** Not with an export, as the trial did it (2 to 6 s for each change), but with a pack Daichi writes itself: Godot's web player for debugging runs a project's own files as they are.
+Godot itself runs only when a picture, sound or model, a class name or an import setting changed; for anything else the pack is written again in about 30 ms and the page loads. It all happens in a copy in
+`.daichi/local/godot/`: the game's own folder is only read, so an open Godot editor never notices. A release is a real export of Godot's, from another copy, into `build/web`.
+
+**A value back into the scene file.** The game in the page knows what Godot would write; `write.mjs` puts that into the text of the `.tscn` and changes nothing else. Godot's open editor asks before it reads a changed file again, so unsaved work
+there is never disturbed. The place, turn, size and values of a node that stands in a `.tscn` can be changed; not what code made or keeps setting, what a container places, nor animations, tile maps and themes.
+
+**A scene alone** is the game's own page with another first scene: our node loads the `.tscn` with scripts that don't run, puts it in the middle (or at the design's size, for a screen), and lets the view be moved.
+
+**Built with it, naming no engine**
+
+| | |
+|---|---|
+| Where the engine's program is | `program` in `engine.json`: what it is called on the PATH, where it usually stands, and its download page. People unzip Godot anywhere, so there is one setting for its place too (Settings › Project). The engine's own commands get what was found in `DAICHI_ENGINE_PROGRAM` |
+| Nothing found | the owner's decision of 24 December: **Daichi downloads and installs nothing.** It says so in plain words and has one button, to the engine's own download page. The page's program says it, with `[daichi] missing: …`; the same for a part only the engine can miss, like Godot's web export templates |
+| No page for another reason | a last line `[daichi] …` is what the app shows: C#, a game of Godot 3, or no project yet |
+| Scenes from the engine's own files | `scenes` in `engine.json`: their endings. `levels/first.tscn` is the scene `levels.first` in Play › Scenes, and opens in Scene view alone; `daichi show scene:levels.first` pictures it for an agent |
+| Values in the engine's own files | a thing's `source` can say `{ code: "main.tscn#Player" }`. The hook `write` says what to write, the command `write` gives the file's new text, and Daichi keeps the step to undo. The page doesn't load again. `daichi link set` says to an agent what the user can change there |
+| `daichi anim export <id>` | every move of a character as one sheet and one small file; `sheet` in `engine.json` makes the engine's own format of it, again after every change |
+| Scenarios in another language | the hook `scenario` gets the toolkit as a third argument, for `step` |
+| Threads | `serveFolder` takes `headers`: a page has threads only with two of them, and only in a tab of its own |
+| Two games open | pictures of a game whose port another game has came from that other game. Daichi now writes down where a game's page really is (`.daichi/local/page.port`), and `daichi show`, the tiles and the bots look there |
+| Configs | where Daichi can't tell which numbers the open scene reads, Configs showed none ("No knobs for game.main yet"); now it shows them all |
+| A release | works too for a game that was never open on this PC: the engine's own build is put in the game first |
+| The engines' test | games whose page an engine's folder makes; edits in the engine's own scene files; games skipped in words when their engine isn't on this PC |
+
+**How long it takes** (Dodge the Creeps, Godot 4.8, this PC)
+
+| | |
+|---|---|
+| the very first open, with Godot's import | 2.9 s, up to 5 s while the PC is busy |
+| opened again | 0.33 s |
+| a changed script or scene, until the game is there again | 0.9 to 1.0 s |
+| a new picture | 3.0 s |
+| a value typed or dragged, until it is in the `.tscn` | 0.03 s, without a reload |
+| `daichi link open`, an agent's own look, which starts a browser each time | 5 to 10 s |
+| a release | 4 to 7 s, 34 MB (32 MB of it Godot); 11 MB to download when the web server packs it |
+
+**What works, and what doesn't**
+
+| | |
+|---|---|
+| Play, pause, one step, speed (0.25 to 2, kept exactly), pictures, recording | works; also in a game that pauses its own tree |
+| Scenarios, Events, Actions, live numbers, Configs | work; written in the `.daichi/` files like any game's, or in GDScript beside them |
+| Outliner, picking, Inspector | work, 2D and 3D, with Godot's own types; autoloads and instanced scenes stand under their names |
+| Dragging: move, turn, size | works for what stands in a `.tscn`, 2D and 3D, and undo gives the file back byte for byte |
+| Scenes alone, their pictures in Play › Scenes | work; their scripts don't run there, so what code makes isn't seen |
+| A Daichi character in a Godot game | works, as `SpriteFrames`, with its beats (a foot on the ground, a hit) beside them; made again when a move changes |
+| A release from Build | works: a plain web folder without anything of Daichi's. One with threads starts only where the web server sends two headers, and says so |
+| Threads | work in a tab of the game's own. Inside Daichi's window the game runs without them |
+| Forward+ and Mobile renderers | Godot's web has only Compatibility: the game is shown in that, so it can look plainer than on a desktop |
+| Animations, tile maps, themes, curves, what a container places | seen, not changed here: Godot's editor does that better |
+| C# | can't run in a page (Godot's own limit): Daichi recognises it and says so |
+| GDExtension | the page asks for the right Godot player; **not tried** with a real add-on |
+| Android, iOS, desktop releases of Godot's own | not made: Build makes the web one |
+| Godot versions | everything on 4.8; the page, the scripts, and moving and turning by hand also on 4.3, 4.4.1, 4.5.1, 4.6 and 4.7. A game of Godot 3 is recognised, and Daichi says that Godot 4 has to turn it into one of its own first |
+| macOS and Windows | the usual places are written down, **not tried** |
+
 ## 5. What each file becomes
 
 `rt` = `runtime/src` as it was before phase 3.
@@ -731,7 +793,7 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 | | Question | Recommendation |
 |---|---|---|
 | 1 | Games on the oldest way (`@daichi/runtime` in their `package.json`) show nothing in Play until they are changed by hand. Is there one that matters? | [moving-a-game.md](moving-a-game.md) says how to change it, step by step |
-| 2 | May Daichi fetch Godot (67 MB, free) by itself after one click? | yes, before phase 13 |
+| 2 | May Daichi fetch Godot (67 MB, free) by itself after one click? | **Decided by the owner, 24 December: no.** Daichi downloads and installs nothing. Without Godot it says so in plain words, with one button that opens Godot's own download page |
 | 3 | Unity: write to them with the seven questions, or leave it at "Daichi knows this is Unity, and can't join it yet"? | write to them; until they answer, only phase 15's small part |
 | 4 | Unreal: is there somebody who will read and accept Epic's licence on one PC? | not needed now; phase 16 stops at the stand-in |
 | 5 | Cocos needs a 2.2 GB tool: should Daichi install it, or say how? | say how |

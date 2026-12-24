@@ -44,9 +44,25 @@ pub struct EnginePack {
     /// `run.client` for a game of an engine with a page server of its own.
     #[ts(optional)]
     pub run: Option<RunCommand>,
+    /// Endings of the files it keeps its own scenes in: Daichi lists them.
+    pub scenes: Vec<String>,
+    /// What writes a value the user changed into such a file. It gets `{ text, place, change }` as
+    /// JSON and prints the file's new text: `text` is what is in the file, `place` where the thing is
+    /// in it (`Player` for `main.level#Player`), and `change` what the engine's side in the page says
+    /// (`Hooks.write`).
+    #[ts(optional)]
+    pub write: Option<EngineCommand>,
+    /// The program its games are made with, when a person installs that by themselves.
+    #[ts(optional)]
+    pub program: Option<EngineProgram>,
     /// How a release is made, when that isn't the `build` script of the game's `package.json`.
     #[ts(optional)]
     pub build: Option<EngineBuild>,
+    /// What makes the engine's own file of a character's pictures, when it has no player for the
+    /// rig and doesn't read `<id>.sheet.json` itself. Run whenever that was written, and when it was
+    /// taken out of the game; `$FILE` in it is the file, from the game's folder.
+    #[ts(optional)]
+    pub sheet: Option<EngineCommand>,
     /// How many copies of a game may run at once.
     #[ts(optional)]
     pub copies: Option<u32>,
@@ -63,6 +79,18 @@ pub struct EnginePack {
     pub folder: Option<PathBuf>,
 }
 
+/// An engine's program on this PC. Daichi finds it and tells `run` and `build` where it is
+/// (`DAICHI_ENGINE_PROGRAM`); it never installs one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EngineProgram {
+    /// Its names on the `PATH`, and the places it usually is: `~` is the user's folder, `*` in a
+    /// name stands for anything.
+    pub find: Vec<String>,
+    /// The engine's own page to get it from.
+    pub page: String,
+}
+
 /// An engine's own build.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -70,6 +98,13 @@ pub struct EngineBuild {
     pub cmd: String,
     /// The folder it fills, from the game's folder.
     pub out: String,
+}
+
+/// A command of the engine's, run in the game's folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EngineCommand {
+    pub cmd: String,
 }
 
 /// Folders no game keeps its own files in: installed packages, builds, caches, tools.
@@ -198,9 +233,26 @@ impl EnginePack {
     /// Whether a file is code in the engine's own language.
     #[must_use]
     pub fn is_code(&self, path: &str) -> bool {
-        path.rsplit_once('.')
-            .is_some_and(|(_, ending)| self.code.iter().any(|c| c == ending))
+        ends_in(path, &self.code)
     }
+
+    /// Whether a file is a scene of the engine's own kind.
+    #[must_use]
+    pub fn is_scene(&self, path: &str) -> bool {
+        !path.starts_with('.') && ends_in(path, &self.scenes)
+    }
+
+    /// `levels.first` for its own `levels/first.level`: two folders often have a scene of one name.
+    #[must_use]
+    pub fn scene_id(&self, path: &str) -> Option<String> {
+        let (place, _) = path.rsplit_once('.').filter(|_| self.is_scene(path))?;
+        Some(place.replace('/', "."))
+    }
+}
+
+fn ends_in(path: &str, endings: &[String]) -> bool {
+    path.rsplit_once('.')
+        .is_some_and(|(_, ending)| endings.iter().any(|e| e == ending))
 }
 
 #[cfg(test)]
@@ -254,7 +306,8 @@ mod tests {
             folder.join("engine.json"),
             r#"{ "id": "own", "files": ["*.own"], "code": ["gd"],
             "skip": ["Library"], "run": { "cmd": "own-server $PORT", "port": 8060 },
-            "build": { "cmd": "own export", "out": "out/web" }, "copies": 1 }"#,
+            "build": { "cmd": "own export", "out": "out/web" }, "copies": 1,
+            "sheet": { "cmd": "own frames $FILE" } }"#,
         )
         .unwrap();
         std::fs::write(folder.join("link/index.ts"), "// joins").unwrap();
@@ -264,6 +317,7 @@ mod tests {
         assert!(pack.skips("Library") && pack.skips("dist"));
         assert!(pack.is_code("scripts/hero.gd") && !pack.is_code("scripts/hero.png"));
         assert_eq!(pack.run.as_ref().unwrap().port(), Some(8060));
+        assert_eq!(pack.sheet.as_ref().unwrap().cmd, "own frames $FILE");
         assert_eq!((pack.label.as_str(), pack.unit.as_str()), ("own", "units"));
         assert_eq!(pack.file("link/index.ts").unwrap(), "// joins");
         assert_eq!(pack.file("loader/index.ts"), None);

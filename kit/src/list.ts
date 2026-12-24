@@ -6,8 +6,8 @@
 import type { Thing } from "./hooks";
 import type { TreeNode } from "./messages";
 
-/** `Level.ts:9` for `src/scenes/Level.ts:9:14`. */
-const short = (code: string) => /([^/]+:\d+):\d+$/.exec(code)?.[1] ?? code;
+/** `Level.ts:9` for `src/scenes/Level.ts:9:14`. One made in a file of the engine's has no line. */
+const line = (code: string) => /([^/]+:\d+):\d+$/.exec(code)?.[1];
 
 export function listOf(things: readonly Thing[]): TreeNode[] {
   const nodes = things.map(
@@ -29,7 +29,8 @@ export function listOf(things: readonly Thing[]): TreeNode[] {
   for (const node of nodes) {
     const code = "code" in node.source ? node.source.code : "";
     const together = node.parent === undefined ? (made.get(code) ?? []) : [];
-    const name = code ? `${short(code)} · ${node.name}` : node.name;
+    const at = line(code);
+    const name = at ? `${at} · ${node.name}` : node.name;
     if (together.length < 2) {
       list.push({ ...node, name });
       continue;

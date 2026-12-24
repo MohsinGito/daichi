@@ -11,8 +11,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use daichi_project::Project;
 use daichi_project::content::ContentKind;
+use daichi_project::{EnginePack, Project};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
@@ -24,7 +24,7 @@ pub const GAME_DIR: &str = "src/characters";
 const SOURCES: [&str; 3] = ["mixes.json", "moves", "parts"];
 
 /// How the game's copy compares with the character's sources.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum GameCopy {
@@ -49,17 +49,43 @@ fn character_dir(project: &Project, id: &str) -> PathBuf {
 /// The game's rig files by character id (absolute paths).
 #[must_use]
 pub fn game_files(project: &Project) -> BTreeMap<String, PathBuf> {
-    crate::content_files::list(project, ContentKind::Rig)
-        .into_iter()
-        .map(|(id, rel)| (id, project.root().join(rel)))
-        .collect()
+    GameFiles::of(project).rigs
 }
 
-/// Where the game's copy of `id` is, or goes: `game` is [`game_files`], walked once by callers
-/// that ask for many characters.
+/// What the game has of its characters, by id (absolute paths): the rigs its player plays, and
+/// the pictures it shows without one ([`crate::anim_sheet`]).
+#[derive(Debug)]
+pub struct GameFiles {
+    rigs: BTreeMap<String, PathBuf>,
+    sheets: BTreeMap<String, PathBuf>,
+}
+
+impl GameFiles {
+    #[must_use]
+    pub fn of(project: &Project) -> Self {
+        let files = crate::content_files::files(project);
+        let of_kind = |kind| {
+            crate::content_files::list_in(&files, kind)
+                .into_iter()
+                .map(|(id, rel)| (id, project.root().join(rel)))
+                .collect()
+        };
+        Self {
+            rigs: of_kind(ContentKind::Rig),
+            sheets: of_kind(ContentKind::Sheet),
+        }
+    }
+
+    /// One character's files, the rig first.
+    pub fn get(&self, id: &str) -> impl Iterator<Item = &PathBuf> + use<'_> {
+        self.rigs.get(id).into_iter().chain(self.sheets.get(id))
+    }
+}
+
+/// Where the game's copy of `id` is, or goes.
 #[must_use]
-pub fn path_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> PathBuf {
-    game.get(id).cloned().unwrap_or_else(|| {
+pub fn path(project: &Project, id: &str) -> PathBuf {
+    game_files(project).remove(id).unwrap_or_else(|| {
         project
             .page_dir()
             .join(GAME_DIR)
@@ -67,10 +93,10 @@ pub fn path_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) ->
     })
 }
 
-/// Where the game's copy of `id` is, or goes.
+/// Whether the engine's part of the content loader plays rigs. The others show pictures.
 #[must_use]
-pub fn path(project: &Project, id: &str) -> PathBuf {
-    path_in(project, &game_files(project), id)
+pub fn plays(engine: &EnginePack) -> bool {
+    crate::loader::parts_for(engine).any(|p| p.id == "characters")
 }
 
 /// Publication and removal share a stable per-character lock across GUI and CLI processes.
@@ -347,8 +373,7 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let playable = crate::loader::parts_for(project.engine()).any(|p| p.id == "characters");
-    if playable && !crate::loader::parts(project).contains(&"characters") {
+    if plays(project.engine()) && !crate::loader::parts(project).contains(&"characters") {
         out.push(Issue {
             severity: Severity::Error,
             code: "character.no-player".into(),

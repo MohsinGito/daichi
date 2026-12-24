@@ -80,6 +80,10 @@ async fn configs_topic_presets_and_knobs_for() {
     .await
     .unwrap();
     assert_eq!(reads["reads"], json!(["player"]));
+    // A place in one of the engine's own files: nobody knows what it reads.
+    let place = json!({ "project": project, "code": "main.level#Hero" });
+    let reads = call(&daemon, "config.knobsFor", place).await.unwrap();
+    assert_eq!(reads["code"], json!([]));
     daemon.shutdown();
 }
 

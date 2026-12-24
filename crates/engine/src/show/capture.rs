@@ -203,14 +203,26 @@ pub fn find_chrome() -> Option<PathBuf> {
     .find(|p| p.is_file())
 }
 
+/// In `.daichi/local/`: the port of the game's page, which isn't the project's when another game
+/// has that one.
+const PAGE_PORT: &str = "page.port";
+
+/// Writes down where the game's page is served now.
+pub fn page_is_at(project: &Project, port: u16) -> std::io::Result<()> {
+    std::fs::create_dir_all(project.local_dir())?;
+    std::fs::write(project.local_dir().join(PAGE_PORT), port.to_string())
+}
+
 /// The address of the game's page.
 #[must_use]
 pub fn dev_url(project: &Project) -> Option<String> {
     let client = project.config.client()?;
+    let now = std::fs::read_to_string(project.local_dir().join(PAGE_PORT));
+    let port = now.ok().and_then(|p| p.parse().ok()).or(client.port());
     client
         .url
         .clone()
-        .or_else(|| client.port().map(|p| format!("http://localhost:{p}/")))
+        .or_else(|| port.map(|p| format!("http://localhost:{p}/")))
 }
 
 /// Whether the game's dev server answers.
@@ -296,4 +308,24 @@ fn reachable(url: &str) -> bool {
 #[must_use]
 pub fn is_loopback(url: &str) -> bool {
     host_port(url).is_some_and(|(h, _)| matches!(h.as_str(), "localhost" | "127.0.0.1" | "::1"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_is_where_it_was_started() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".daichi")).unwrap();
+        std::fs::write(
+            dir.path().join(".daichi/project.json"),
+            r#"{ "name": "A", "run": { "client": { "cmd": "serve $PORT", "port": 5190 } } }"#,
+        )
+        .unwrap();
+        let project = Project::open(dir.path()).unwrap();
+        assert_eq!(dev_url(&project).unwrap(), "http://localhost:5190/");
+        page_is_at(&project, 5191).unwrap();
+        assert_eq!(dev_url(&project).unwrap(), "http://localhost:5191/");
+    }
 }

@@ -114,13 +114,8 @@ export function joinGame(engine: Engine, files: GameFiles): Daichi {
     await Promise.all(m.files.map((file) => running.ask("asset", file)));
     editing.look();
   });
-  on("code-set", async (m) => {
-    for (const { id, source } of look.things)
-      if ("code" in source && source.code === m.site && (!m.id || m.id === id))
-        for (const [key, value] of Object.entries(m.values))
-          await running.ask("set", id, key, value);
-    editing.look();
-  });
+  on("code-set", (m) => editing.set(m.site, m.values, m.id));
+  on("code-edit", (m) => editing.code(m));
   on("state", (m) => {
     const data = page.states(m.layout)[m.state];
     const { content } = running.hooks;

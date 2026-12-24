@@ -1,0 +1,791 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "# Garden (/garden.tuning.json)",
+      "garden.hero.speed = 4 (1–12 m/s) ★ · needs words  → no Scenario",
+      "garden.lamp.energy = 2.5 (0–8) · needs words  → no Scenario"
+    ],
+    "scenario list": [
+      "held  The garden stands still  link ok · play not checked",
+      "lamps  In the garden  link ok · play not checked",
+      "menu  The menu  link ok · play not checked"
+    ],
+    "action list": [
+      "light-all  \"Light every lamp\"  needs the game  (.daichi/actions/lamps/light-all.action.ts)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/engine/page/serve.mjs <port>",
+    "joined": true,
+    "hello": {
+      "engine": "godot",
+      "version": "4",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "scene": "menu.menu",
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "held",
+        "name": "The garden stands still"
+      },
+      {
+        "id": "lamps",
+        "name": "In the garden"
+      },
+      {
+        "id": "menu",
+        "name": "The menu"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 46,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "lamps": {
+      "things": [
+        "Probe | Node |  | no outline",
+        "Garden | Node |  | no outline",
+        "First | Node3D | levels/first.tscn#. | -92,-86 851x422",
+        "  Night | WorldEnvironment | levels/first.tscn#Night | no outline",
+        "  Moon | DirectionalLight3D | levels/first.tscn#Moon | 328,-86 12x12",
+        "  Camera | Camera3D | levels/first.tscn#Camera | no outline",
+        "  Ground | MeshInstance3D | levels/first.tscn#Ground | -92,91 851x244",
+        "  Lamps | Node3D | levels/first.tscn#Lamps | 175,60 336x126",
+        "    West | Area3D | levels/first.tscn#Lamps/West | 175,89 30x65",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 185,103 20x51",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 175,89 24x22",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | 180,89 12x12",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 188,117 12x12",
+        "    North | Area3D | levels/first.tscn#Lamps/North | 342,60 15x60",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 345,73 7x47",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 342,60 15x19",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | hidden",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 343,85 12x12",
+        "    East | Area3D | levels/first.tscn#Lamps/East | 475,116 35x69",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 475,132 24x54",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 483,116 28x25",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | hidden",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 483,148 12x12",
+        "  Hero | CharacterBody3D | levels/first.tscn#Hero | 318,156 31x63",
+        "    Body | MeshInstance3D | things/hero.tscn#Body | 318,156 31x63",
+        "    Shape | CollisionShape3D | things/hero.tscn#Shape | 328,182 12x12",
+        "  Hud | CanvasLayer | levels/first.tscn#Hud | no outline",
+        "    Count | Label | levels/first.tscn#Hud/Count | 17,13 139x22",
+        "    Held | CenterContainer | levels/first.tscn#Hud/Held | hidden",
+        "      GoOn | Button | levels/first.tscn#Hud/Held/GoOn | hidden"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Globe": {
+          "gives": "West",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotation.x",
+            "rotation.y",
+            "rotation.z",
+            "scale.x",
+            "scale.y",
+            "scale.z",
+            "warmth",
+            "is_lit",
+            "visible",
+            "script",
+            "scene"
+          ]
+        },
+        "Body": {
+          "gives": "Hero",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotation.x",
+            "rotation.y",
+            "rotation.z",
+            "scale.x",
+            "scale.y",
+            "scale.z",
+            "visible",
+            "script",
+            "scene"
+          ]
+        }
+      }
+    },
+    "menu": {
+      "things": [
+        "Probe | Node |  | no outline",
+        "Garden | Node |  | no outline",
+        "Menu | Control | menu/menu.tscn#. | 0,0 667x375",
+        "  Night | ColorRect | menu/menu.tscn#Night | 0,0 667x375",
+        "  Lines | VBoxContainer | menu/menu.tscn#Lines | 229,139 208x97",
+        "    Name | Label | menu/menu.tscn#Lines/Name | 229,139 208x42",
+        "    Play | Button | menu/menu.tscn#Lines/Play | 229,198 208x38"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Play": {
+          "gives": "Play",
+          "its values": [
+            "size.x",
+            "size.y",
+            "x",
+            "y",
+            "rotation",
+            "scale.x",
+            "scale.y",
+            "visible",
+            "modulate",
+            "z_index",
+            "text"
+          ]
+        }
+      }
+    },
+    "held": {
+      "things": [
+        "Probe | Node |  | no outline",
+        "Garden | Node |  | no outline",
+        "First | Node3D | levels/first.tscn#. | -92,-86 851x422",
+        "  Night | WorldEnvironment | levels/first.tscn#Night | no outline",
+        "  Moon | DirectionalLight3D | levels/first.tscn#Moon | 328,-86 12x12",
+        "  Camera | Camera3D | levels/first.tscn#Camera | no outline",
+        "  Ground | MeshInstance3D | levels/first.tscn#Ground | -92,91 851x244",
+        "  Lamps | Node3D | levels/first.tscn#Lamps | 175,60 336x126",
+        "    West | Area3D | levels/first.tscn#Lamps/West | 175,89 30x65",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 185,103 20x51",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 175,89 24x22",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | hidden",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 188,117 12x12",
+        "    North | Area3D | levels/first.tscn#Lamps/North | 342,60 15x60",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 345,73 7x47",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 342,60 15x19",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | hidden",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 343,85 12x12",
+        "    East | Area3D | levels/first.tscn#Lamps/East | 475,116 35x69",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 475,132 24x54",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 483,116 28x25",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | hidden",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 483,148 12x12",
+        "  Hero | CharacterBody3D | levels/first.tscn#Hero | 318,156 31x63",
+        "    Body | MeshInstance3D | things/hero.tscn#Body | 318,156 31x63",
+        "    Shape | CollisionShape3D | things/hero.tscn#Shape | 328,182 12x12",
+        "  Hud | CanvasLayer | levels/first.tscn#Hud | no outline",
+        "    Count | Label | levels/first.tscn#Hud/Count | 17,13 139x22",
+        "    Held | CenterContainer | levels/first.tscn#Hud/Held | 0,0 667x375",
+        "      GoOn | Button | levels/first.tscn#Hud/Held/GoOn | 293,168 82x38"
+      ],
+      "lint": [],
+      "clicking on": {
+        "GoOn": {
+          "gives": "GoOn",
+          "its values": [
+            "size.x",
+            "size.y",
+            "x",
+            "y",
+            "rotation",
+            "scale.x",
+            "scale.y",
+            "visible",
+            "modulate",
+            "z_index",
+            "text"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "held": {
+      "name": "The garden stands still",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "levels.first",
+          "layouts": [],
+          "paused": true,
+          "scenario": "held"
+        },
+        "things": {
+          "Area3D from code": 3,
+          "Button from code": 1,
+          "Camera3D from code": 1,
+          "CanvasLayer from code": 1,
+          "CenterContainer from code": 1,
+          "CharacterBody3D from code": 1,
+          "CollisionShape3D from code": 4,
+          "DirectionalLight3D from code": 1,
+          "Label from code": 1,
+          "MeshInstance3D from code": 8,
+          "Node from code": 2,
+          "Node3D from code": 2,
+          "OmniLight3D from code": 3,
+          "WorldEnvironment from code": 1
+        }
+      },
+      "live numbers": [
+        "Lamps lit"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "lamps": {
+      "name": "In the garden",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "lit"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "levels.first",
+          "layouts": [],
+          "paused": true,
+          "scenario": "lamps"
+        },
+        "things": {
+          "Area3D from code": 3,
+          "Button from code": 1,
+          "Camera3D from code": 1,
+          "CanvasLayer from code": 1,
+          "CenterContainer from code": 1,
+          "CharacterBody3D from code": 1,
+          "CollisionShape3D from code": 4,
+          "DirectionalLight3D from code": 1,
+          "Label from code": 1,
+          "MeshInstance3D from code": 8,
+          "Node from code": 2,
+          "Node3D from code": 2,
+          "OmniLight3D from code": 3,
+          "WorldEnvironment from code": 1
+        }
+      },
+      "live numbers": [
+        "Lamps lit"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "menu": {
+      "name": "The menu",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "menu.menu",
+          "layouts": [],
+          "paused": true,
+          "scenario": "menu"
+        },
+        "things": {
+          "Button from code": 1,
+          "ColorRect from code": 1,
+          "Control from code": 1,
+          "Label from code": 1,
+          "Node from code": 2,
+          "VBoxContainer from code": 1
+        }
+      },
+      "live numbers": [
+        "Lamps lit"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 1,
+      "set": {
+        "lit": 3
+      },
+      "the game has": 3
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "light-all": {
+      "name": "Light every lamp",
+      "answered": "3 lamps are lit"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {
+      "garden": [
+        "hero.speed",
+        "lamp.energy"
+      ]
+    },
+    "knob": {
+      "path": "lamp.energy",
+      "pointer": "/values/lamp/energy",
+      "name": "Lamp light",
+      "low": "dim",
+      "high": "bright",
+      "min": 0,
+      "max": 8,
+      "step": 0.1,
+      "view": "slider",
+      "options": [],
+      "key": false,
+      "advanced": false,
+      "apply": "live",
+      "tags": [],
+      "ranged": true,
+      "needsWords": true,
+      "columns": []
+    },
+    "at first": 2.5,
+    "dragged": {
+      "the game uses": 6,
+      "on disk": 6,
+      "unsaved": [
+        "/garden.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Reset": {
+      "the game uses": 2.5,
+      "on disk": 2.5,
+      "unsaved": [],
+      "same page": true
+    },
+    "dragged again": {
+      "the game uses": 6,
+      "on disk": 6,
+      "unsaved": [
+        "/garden.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Save": {
+      "the game uses": 6,
+      "on disk": 6,
+      "unsaved": [],
+      "same page": true
+    },
+    "after undo": {
+      "the game uses": 2.5,
+      "on disk": 2.5,
+      "unsaved": [
+        "/garden.tuning.json"
+      ],
+      "same page": true
+    },
+    "after redo": {
+      "the game uses": 6,
+      "on disk": 6,
+      "unsaved": [],
+      "same page": true
+    },
+    "its file changed on disk": {
+      "the game uses": 2.5,
+      "on disk": 2.5,
+      "unsaved": [],
+      "same page": true
+    }
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "held.live.png",
+      "lamps.live.png",
+      "menu.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: none drawing",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {
+      "scene:levels.first": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "scene:things.lamp": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      },
+      "scene:menu.menu": {
+        "frames": [
+          {
+            "t": 0,
+            "not empty": true
+          }
+        ],
+        "numbers": []
+      }
+    }
+  },
+  "more": {
+    "take": {
+      "scenario": "lamps",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 30,
+      "things it has now": 30
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "skipped": "its page holds one game"
+  },
+  "scene view": {
+    "scene:levels.first": {
+      "joined": true,
+      "mode": "scene",
+      "things": [
+        "First | Node3D | levels/first.tscn#. | 12,140 501x329",
+        "  Night | WorldEnvironment | levels/first.tscn#Night | no outline",
+        "  Moon | DirectionalLight3D | levels/first.tscn#Moon | 290,142 24x24",
+        "  Camera | Camera3D | levels/first.tscn#Camera | 12,140 24x24",
+        "  Ground | MeshInstance3D | levels/first.tscn#Ground | 90,233 422x237",
+        "  Lamps | Node3D | levels/first.tscn#Lamps | 232,221 169x108",
+        "    West | Area3D | levels/first.tscn#Lamps/West | 232,221 25x48",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 242,238 7x31",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 238,229 13x12",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | 232,221 24x24",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 233,238 24x24",
+        "    North | Area3D | levels/first.tscn#Lamps/North | 331,225 25x49",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 339,242 6x32",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 337,234 13x13",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | 331,225 24x24",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 331,242 24x24",
+        "    East | Area3D | levels/first.tscn#Lamps/East | 375,271 27x58",
+        "      Post | MeshInstance3D | things/lamp.tscn#Post | 381,288 11x40",
+        "      Globe | MeshInstance3D | things/lamp.tscn#Globe | 380,277 17x19",
+        "      Light | OmniLight3D | things/lamp.tscn#Light | 377,271 24x24",
+        "      Shape | CollisionShape3D | things/lamp.tscn#Shape | 375,292 24x24",
+        "  Hero | CharacterBody3D | levels/first.tscn#Hero | 270,274 25x42",
+        "    Body | MeshInstance3D | things/hero.tscn#Body | 270,274 25x42",
+        "    Shape | CollisionShape3D | things/hero.tscn#Shape | 271,283 24x24",
+        "  Hud | CanvasLayer | levels/first.tscn#Hud | no outline",
+        "    Count | Label | levels/first.tscn#Hud/Count | 50,135 111x17",
+        "    Held | CenterContainer | levels/first.tscn#Hud/Held | hidden",
+        "      GoOn | Button | levels/first.tscn#Hud/Held/GoOn | hidden"
+      ],
+      "errors": [],
+      "place": "levels/first.tscn#Hero",
+      "at first": "270,274 25x42",
+      "clicked": {
+        "selects": "Hero",
+        "the Inspector shows": {
+          "boxes": [
+            "X: 0",
+            "Y: 0",
+            "Z: 1.5",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visible: true"
+          ],
+          "text": [
+            "Script: things/hero.gd",
+            "Scene: things/hero.tscn"
+          ]
+        }
+      },
+      "dragged": {
+        "changes": [
+          "- transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)",
+          "+ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, 1.5)"
+        ],
+        "outline": "271,306 24x40",
+        "label": "Move Hero"
+      },
+      "after undo": {
+        "changes": [],
+        "outline": "270,274 25x42"
+      }
+    },
+    "scene:things.lamp": {
+      "joined": true,
+      "mode": "scene",
+      "things": [
+        "Lamp | Area3D | things/lamp.tscn#. | 212,3 171x439",
+        "  Post | MeshInstance3D | things/lamp.tscn#Post | 270,134 62x309",
+        "  Globe | MeshInstance3D | things/lamp.tscn#Globe | 212,3 171x163",
+        "  Light | OmniLight3D | things/lamp.tscn#Light | 290,36 24x24",
+        "  Shape | CollisionShape3D | things/lamp.tscn#Shape | 290,260 24x24"
+      ],
+      "errors": []
+    },
+    "scene:menu.menu": {
+      "joined": true,
+      "mode": "scene",
+      "things": [
+        "Menu | Control | menu/menu.tscn#. | 36,126 532x299",
+        "  Night | ColorRect | menu/menu.tscn#Night | 36,126 532x299",
+        "  Lines | VBoxContainer | menu/menu.tscn#Lines | 219,236 166x78",
+        "    Name | Label | menu/menu.tscn#Lines/Name | 219,236 166x34",
+        "    Play | Button | menu/menu.tscn#Lines/Play | 219,283 166x30"
+      ],
+      "errors": []
+    },
+    "picked in the running game": {
+      "selects": "Hero",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 0",
+          "Y: 0",
+          "Z: 1.5",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 1",
+          "Y: 1",
+          "Z: 1",
+          "Visible: true"
+        ],
+        "text": [
+          "Script: things/hero.gd",
+          "Scene: things/hero.tscn"
+        ]
+      },
+      "X set to 2": [
+        "- transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)",
+        "+ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 1.5)"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-own-file"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "skipped": "its page is made by its engine's folder"
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "godot",
+      "status": {
+        "up": true,
+        "scene": "levels.first",
+        "layouts": [],
+        "paused": true
+      },
+      "things": 30,
+      "outlines": 21,
+      "scenarios": 3,
+      "live numbers": [
+        "Lamps lit"
+      ]
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

@@ -1,0 +1,83 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://levels/level.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/grass.gdshader" id="2"]
+[ext_resource type="PackedScene" path="res://things/lamp.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://things/hero.tscn" id="4"]
+[ext_resource type="Theme" path="res://menu/theme.tres" id="5"]
+
+[sub_resource type="Environment" id="night"]
+background_mode = 1
+background_color = Color(0.05, 0.08, 0.13, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.6, 0.9, 1)
+ambient_light_energy = 0.5
+
+[sub_resource type="PlaneMesh" id="ground"]
+size = Vector2(16, 10)
+
+[sub_resource type="ShaderMaterial" id="grass"]
+shader = ExtResource("2")
+shader_parameter/size = 40.0
+
+[node name="First" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Night" type="WorldEnvironment" parent="."]
+environment = SubResource("night")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 6, 0)
+light_color = Color(0.7, 0.8, 1, 1)
+light_energy = 0.6
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.766, 0.643, 0, -0.643, 0.766, 0, 7, 9)
+fov = 50.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+material_override = SubResource("grass")
+mesh = SubResource("ground")
+
+[node name="Lamps" type="Node3D" parent="."]
+
+[node name="West" parent="Lamps" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -1)
+
+[node name="North" parent="Lamps" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, -3)
+
+[node name="East" parent="Lamps" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0.5)
+warmth = Color(0.6, 0.8, 1, 1)
+
+[node name="Hero" parent="." instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Count" type="Label" parent="Hud"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 224.0
+offset_bottom = 49.0
+theme = ExtResource("5")
+text = "0 of 3 lamps"
+
+[node name="Held" type="CenterContainer" parent="Hud"]
+unique_name_in_owner = true
+process_mode = 2
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("5")
+
+[node name="GoOn" type="Button" parent="Hud/Held"]
+layout_mode = 2
+text = "Go on"
+
+[connection signal="pressed" from="Hud/Held/GoOn" to="." method="_on_go_on_pressed"]

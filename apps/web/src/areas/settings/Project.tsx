@@ -2,12 +2,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
+import type { EnginePack } from "@/generated/EnginePack";
 import type { RunCommand } from "@/generated/RunCommand";
 import { Badge, Button, Card, EmptyState, Field, Input, Segmented, Switch } from "@/kit";
 import { Wand2 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/stores/preferences";
-import { Group, SettingRow } from "./common";
+import { Group, SettingRow, TextCommit, useSettings } from "./common";
 
 export function ProjectSettings() {
   const project = useProject();
@@ -128,6 +129,7 @@ export function ProjectSettings() {
           </div>
         </Card>
       </Group>
+      {project.engine.program ? <ProgramPlace engine={project.engine} /> : null}
       <Group
         title="Agent files"
         description="Daichi keeps its section skills in .daichi/ and hands them to its own agents. Your CLAUDE.md, AGENTS.md and .claude/ stay yours."
@@ -163,6 +165,34 @@ export function ProjectSettings() {
         </Card>
       </Group>
     </>
+  );
+}
+
+/** Where the engine's own program is on this PC, for one that isn't where it usually is. */
+function ProgramPlace({ engine }: { engine: EnginePack }) {
+  const [settings, save] = useSettings();
+  const said = settings?.toolPaths[engine.id] ?? "";
+  const keep = (path: string) => {
+    const { [engine.id]: _, ...others } = settings?.toolPaths ?? {};
+    void save({ toolPaths: path.trim() ? { ...others, [engine.id]: path.trim() } : others });
+  };
+  return (
+    <Group title={engine.label}>
+      <Card>
+        <SettingRow
+          title={`Where ${engine.label} is`}
+          hint="Daichi finds it by itself where it usually is. Only for one that is somewhere else."
+        >
+          <TextCommit
+            mono
+            className="w-80"
+            value={said}
+            placeholder="Found by itself"
+            onCommit={keep}
+          />
+        </SettingRow>
+      </Card>
+    </Group>
   );
 }
 

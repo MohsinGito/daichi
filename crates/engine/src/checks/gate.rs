@@ -27,7 +27,7 @@ pub struct GateStep {
     pub timed_out: bool,
 }
 
-fn shell(cmd: &str) -> Command {
+pub(crate) fn shell(cmd: &str) -> Command {
     if cfg!(windows) {
         let mut c = Command::new("cmd");
         c.args(["/C", cmd]);
@@ -40,7 +40,7 @@ fn shell(cmd: &str) -> Command {
 }
 
 /// Runs one command in the project root, killing it after `timeout`.
-fn run_step(project: &Project, cmd: &str, timeout: Duration) -> GateStep {
+pub(crate) fn run_step(project: &Project, cmd: &str, timeout: Duration) -> GateStep {
     let started = Instant::now();
     let mut command = shell(&format!("{cmd} 2>&1"));
     crate::util::game_env(&mut command);

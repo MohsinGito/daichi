@@ -274,8 +274,10 @@ fn studio_details(project: &Project, kind: &str, id: &str) -> String {
             if dir.is_dir() {
                 let _ = writeln!(out, "  folder `{rel}/`: {}", listing(&dir).join(", "));
             }
-            if let Some(rel) = crate::content_files::find(project, ContentKind::Rig, id) {
-                let _ = writeln!(out, "  in the game: `{rel}`");
+            for kind in [ContentKind::Rig, ContentKind::Sheet] {
+                if let Some(rel) = crate::content_files::find(project, kind, id) {
+                    let _ = writeln!(out, "  in the game: `{rel}`");
+                }
             }
         }
         "move" => {

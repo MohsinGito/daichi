@@ -30,8 +30,11 @@ pages Daichi opens get them. The `.scenario.ts` and `.action.ts` files aren't in
 
 - **Export from a copy** of the game in `.daichi/local/…`, with your side of the link added there. The game's own folder never holds anything of yours, and the release is made without it.
 - Export to a new folder and swap it when it is done, so a page never gets half an export.
-- Take out what makes each export slow (compression, unused platforms). Threads in the browser need special headers: export without them.
-- Say in words what is missing when the engine or its export templates aren't there. Look for the engine on the `PATH` and in one environment variable.
+- Take out what makes each export slow (compression, unused platforms).
+- Is the engine a program the user installs? Say in `engine.json` where it usually is, and which page it is from: `"program": { "find": ["mygodot", "/Applications/MyGodot*.app"], "page": "https://…" }`. Daichi finds it and gives its
+  place to your programs in `DAICHI_ENGINE_PROGRAM`. Is it (or a part of it) not there, print `[daichi] missing: <what, in words>` and end: the user reads that, with a button to that page. Never download it yourself.
+- Can no page come for another reason, print `[daichi] <why, in words>` as the last line and end.
+- Threads: only with `headers` for `serveFolder` (`"Cross-Origin-Opener-Policy": "same-origin"`, `"Cross-Origin-Embedder-Policy": "require-corp"`), and only in a tab of its own: inside Daichi's window a page has none.
 
 ## The link
 
@@ -39,7 +42,7 @@ Most hooks may answer with a promise (`scene`, `numbers`, `point` and `seed` can
 
 | Hook | For |
 |---|---|
-| `scenario(id, inputs)` | opens the Scenario whose file has no `run`: there when the promise is kept. Throw what went wrong, in words the user can read |
+| `scenario(id, inputs, daichi)` | opens the Scenario whose file has no `run`: there when the promise is kept. Throw what went wrong, in words the user can read. `daichi` is what a `run` gets: hand its `step` on |
 | `action(id, inputs)` | the same for an Action; what it gives is shown |
 | `config(id, values)` | the numbers of `<id>.tuning.json`: each file once before anything opens, then after every change |
 | `pause(on)`, `step()`, `speed(times)` | **only** when its time isn't the page's. One in wasm mostly takes its time from the page: try pause without them first |
@@ -49,7 +52,10 @@ Most hooks may answer with a promise (`scene`, `numbers`, `point` and `seed` can
   When the engine answers a call at once, so can your hook. While the game stands still it gets frames, with no time in them, only to draw and until an Action is done.
 - Either side may be up first: each looks whether the other is there, and else waits to be told.
 - The engine may count the canvas's own pixels where Daichi counts the page's: another number on a sharp screen.
-- Values (`props`) are shown and can't be written back: Daichi reads and writes only TypeScript and JavaScript. Leave `set` out.
+- Values (`props`) of what the engine's own code made are shown and can't be written back: Daichi reads and writes only TypeScript and JavaScript.
+- **Scenes in files of the engine's own** (text, such as `.tscn`): name their ending in `scenes` and Daichi lists them; your page shows one alone at `?daichi=scene&scene=<folder>.<name>`. The user can change what stands in
+  them when a thing's `source` is `{ code: "<file>#<place in it>" }` and you have `set`, the hook `write` and the command `write`, which gets `{ text, place, change }` as JSON and prints the file's new text. Change that one value and
+  not a letter more. A field that can't be written says why in `fixed`. Only for a format you can write soundly; else leave all of it out.
 
 ## A Scenario in the engine's language
 
@@ -86,6 +92,7 @@ Actions the same way, in `.daichi/game/actions.gd`: the text a function returns 
 - `OS.delta_smoothing = false` in your side of it, or slow motion runs too fast.
 - It ends with exit code 0 though a script failed. Read what it printed.
 - C# games have no web export in Godot 4.
+- `OS.low_processor_usage_mode = true` stops the page before 4.8.
 - Slow motion doesn't slow its sound: it is mixed in wasm.
 
 **Any engine**

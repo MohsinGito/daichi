@@ -12,33 +12,15 @@
  * - Neither for one of the game's content files: Daichi sends it to its pages itself. Only a page
  *   Daichi didn't open loads again.
  */
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { classify } from "@daichi/runtime/content/content";
 import type { Plugin } from "vite";
-import { gameOf, modulesIn } from "./inPage";
+import { gameOf, isLiveWrite, modulesIn } from "./inPage";
 
 /** What a page with the link tells the dev server (`index.ts`). */
 const JOINED = "daichi:joined";
-
-/**
- * Whether Daichi wrote this exact text as a hand edit the running game already applied
- * (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text).
- */
-function isLiveWrite(root: string, file: string, text: string): boolean {
-  try {
-    const notes = JSON.parse(
-      readFileSync(join(root, ".daichi", "local", "live-writes.json"), "utf8"),
-    ) as Record<string, string>;
-    const rel = relative(root, file).split(sep).join("/");
-    return notes[rel] === createHash("sha256").update(text).digest("hex");
-  } catch {
-    // No hand edit yet.
-    return false;
-  }
-}
 
 /** `client/` for the folder `client` in `root`; empty for `root` itself. */
 function folder(root: string, inner: string): string {

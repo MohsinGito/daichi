@@ -29,7 +29,15 @@ fi
 "#;
 
 fn setup(dir: &Path) -> Project {
-    let project = init::init(dir, init::InitOptions::default()).unwrap();
+    setup_on(dir, "phaser")
+}
+
+fn setup_on(dir: &Path, engine: &str) -> Project {
+    let options = init::InitOptions {
+        engine: Some(engine.into()),
+        ..Default::default()
+    };
+    let project = init::init(dir, options).unwrap();
     anim::create(&project, "wren", "blob", None, None).unwrap();
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wren");
     let dest = dir.join(".daichi/characters/wren");
@@ -279,5 +287,44 @@ async fn watcher_and_two_cli_bakes_converge_on_last_edit() {
     )
     .unwrap();
     daemon.dispatch(close).await.unwrap();
+    daemon.shutdown();
+}
+
+/// An engine without a character player: the pictures follow the character's moves.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_watcher_makes_the_pictures_again() {
+    use daichi_core::{Config, daemon::Daemon, rpc::Request};
+    if node().is_none() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("game");
+    std::fs::create_dir(&root).unwrap();
+    let project = setup_on(&root, "paper");
+    let entry = daichi_engine::characters::register(&project, "wren").unwrap();
+    let sheet = root.join(entry.shipped_path.unwrap());
+    let shown = || -> usize {
+        let sheet: Value = daichi_project::fsutil::read_json(&sheet).unwrap();
+        sheet["moves"]["idle"]["frames"].as_array().unwrap().len()
+    };
+    // 80 frames at 30 a second, 24 pictures a second.
+    assert_eq!(shown(), 64);
+    let data = dir.path().join("data");
+    let daemon = Daemon::new(
+        Config::from_lookup(|key| (key == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
+            .unwrap(),
+    );
+    let open: Request =
+        serde_json::from_value(json!({"method":"project.open","params":{"path":root}})).unwrap();
+    daemon.dispatch(open).await.unwrap();
+    set_length(&project, 120);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while shown() != 96 {
+        assert!(
+            Instant::now() < deadline,
+            "the pictures never followed the edit"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
     daemon.shutdown();
 }

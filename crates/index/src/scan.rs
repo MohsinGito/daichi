@@ -6,7 +6,7 @@ use std::time::UNIX_EPOCH;
 use daichi_project::{EnginePack, Project, content};
 
 use crate::code::{self, Lang};
-use crate::facts::{FileEntry, FileFacts};
+use crate::facts::{FileEntry, FileFacts, ItemFact};
 use crate::markdown;
 use crate::model::{Asset, AssetKind, FileClass};
 
@@ -54,7 +54,7 @@ pub fn classify(engine: &EnginePack, rel: &str) -> Option<FileClass> {
     if asset_kind(rel).is_some() {
         return Some(FileClass::Asset);
     }
-    if (Lang::from_path(rel).is_some() || engine.is_code(rel))
+    if (Lang::from_path(rel).is_some() || engine.is_code(rel) || engine.is_scene(rel))
         && !rel.starts_with(".daichi/")
         && !rel.to_ascii_lowercase().ends_with(".d.ts")
     {
@@ -73,13 +73,21 @@ pub fn content_files(project: &Project) -> Vec<String> {
         .collect()
 }
 
-/// The game's scene files (`<id>.scene.ts`, doc 29), by path from the root.
+/// The id of a scene the game's page shows alone: one written as code (`<id>.scene.ts`, doc 29), or a
+/// file of the engine's own.
 #[must_use]
-pub fn scene_files(project: &Project) -> Vec<String> {
-    walk_game(project.root(), project.engine())
+pub fn scene_id(engine: &EnginePack, rel: &str) -> Option<String> {
+    code::scene_file_id(rel).or_else(|| engine.scene_id(rel))
+}
+
+/// The game's scene files as [`scene_id`] knows them: each id with its path from the root.
+#[must_use]
+pub fn scene_files(project: &Project) -> Vec<(String, String)> {
+    let engine = project.engine();
+    walk_game(project.root(), engine)
         .into_iter()
-        .filter(|e| e.class == FileClass::Code && crate::code::scene_file_id(&e.path).is_some())
-        .map(|e| e.path)
+        .filter(|e| e.class == FileClass::Code)
+        .filter_map(|e| Some((scene_id(engine, &e.path)?, e.path)))
         .collect()
 }
 
@@ -313,13 +321,30 @@ pub fn analyze(root: &Path, engine: &EnginePack, entry: &FileEntry) -> FileFacts
             .map_or_else(FileFacts::default, |file| {
                 crate::studio::analyze(&file, &text)
             }),
-        FileClass::Code => Lang::from_path(&entry.path).map_or_else(FileFacts::default, |lang| {
-            code::analyze_file(&engine.rules, &entry.path, lang, &text)
-        }),
+        FileClass::Code => match Lang::from_path(&entry.path) {
+            Some(lang) => code::analyze_file(&engine.rules, &entry.path, lang, &text),
+            None => FileFacts {
+                items: engine_scene(engine, &entry.path).into_iter().collect(),
+                ..FileFacts::default()
+            },
+        },
         FileClass::Doc => markdown::classify(&entry.path)
             .map_or_else(FileFacts::default, |kind| markdown::analyze(&kind, &text)),
         FileClass::Asset => unreachable!("handled above"),
     }
+}
+
+/// A scene in a file of the engine's own: all Daichi knows of it is that it is there.
+fn engine_scene(engine: &EnginePack, rel: &str) -> Option<ItemFact> {
+    let id = engine.scene_id(rel)?;
+    let title = id.rsplit('.').next().map(str::to_owned);
+    Some(ItemFact {
+        kind: "scene",
+        id,
+        line: None,
+        category: None,
+        title,
+    })
 }
 
 #[cfg(test)]
@@ -379,5 +404,28 @@ mod tests {
         let rels = ["hero.gd".to_owned(), "Library/cache.png".to_owned()];
         let known = stat_paths(root, &engine, &rels).unwrap();
         assert!(known[0].1.is_some() && known[1].1.is_none());
+    }
+
+    #[test]
+    fn lists_the_scenes_the_engine_keeps_in_its_own_files() {
+        let engine = EnginePack {
+            scenes: vec!["level".into()],
+            ..EnginePack::default()
+        };
+        let id = |rel| scene_id(&engine, rel);
+        assert_eq!(id("levels/first.level").unwrap(), "levels.first");
+        assert_eq!(id("main.level").unwrap(), "main");
+        assert_eq!(
+            id("src/Shop.scene.ts"),
+            code::scene_file_id("src/Shop.scene.ts")
+        );
+        assert_eq!(id("hero.gd"), None);
+        assert_eq!(id(".daichi/scenarios/room.level"), None);
+        let scene = engine_scene(&engine, "levels/first.level").unwrap();
+        assert_eq!(
+            (scene.kind, scene.title.as_deref()),
+            ("scene", Some("first"))
+        );
+        assert_eq!(scene_id(&EnginePack::default(), "main.level"), None);
     }
 }

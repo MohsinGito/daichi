@@ -106,7 +106,7 @@ pub struct ConfigKnobsForParams {
 pub struct KnobsFor {
     /// The configs the code reads, by id (`player`).
     pub reads: Vec<String>,
-    /// The code files followed.
+    /// The code files followed. None: nobody knows what it reads.
     pub code: Vec<String>,
 }
 
@@ -323,7 +323,8 @@ impl Daemon {
             let project = handle.project();
             let index = handle.index.lock().expect("index lock poisoned");
             let mut code: Vec<String> = Vec::new();
-            if let Some(site) = &params.code {
+            // A place in one of the engine's own files isn't code (`main.level#Player`).
+            if let Some(site) = params.code.as_ref().filter(|s| !s.contains('#')) {
                 let path = site.split(':').next().unwrap_or(site);
                 code.push(path.to_owned());
             }

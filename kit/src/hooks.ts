@@ -51,6 +51,7 @@ import type { LaidNode, Rect } from "@daichi/runtime/content/layout";
 import type { PatchOp } from "@daichi/runtime/content/patch";
 import type { CodeChange, CodeEdit, MomentAt, NodeSource, Space, Tool } from "./messages";
 import type { DaichiPage } from "./page";
+import type { ScenarioKit } from "./toolkit";
 
 export type { CodeChange, CodeEdit, MomentAt, NodeSource, Space, Tool };
 
@@ -125,6 +126,11 @@ export interface Hooks {
   /** Changes one of them in the running game, once Daichi has written it where the thing was made. */
   set?(id: string, key: string, value: Json): Soon<void>;
   /**
+   * For a thing from one of the engine's own files: what the command `write` in `engine.json` must
+   * know to put these values there, as the thing has them now. Nothing for any other thing.
+   */
+  write?(id: string, keys: string[]): Soon<Json | undefined>;
+  /**
    * A picture, sound or model changed on disk: the game shows the new one wherever it has it. Left
    * out, the page loads again.
    */
@@ -157,9 +163,10 @@ export interface Hooks {
   /**
    * Opens the Scenario whose file (`.daichi/scenarios/<group>/<id>.scenario.ts`) has no `run`: the
    * file says its name and inputs, the engine does it. It is there when this answers. Throw what
-   * went wrong: the user reads it. A chapter without a `run` comes as `<id>.<chapter>`.
+   * went wrong: the user reads it. A chapter without a `run` comes as `<id>.<chapter>`. `daichi` is
+   * what a `run` would get.
    */
-  scenario?(id: string, inputs: JsonObject): Soon<unknown>;
+  scenario?(id: string, inputs: JsonObject, daichi: ScenarioKit): Soon<unknown>;
   /**
    * The same for an Action's file without a `run`, and for a Scenario's event
    * (`<scenario>:<event>`). What it gives is shown to the user.
@@ -191,7 +198,8 @@ export interface Thing {
   visible?: boolean;
   /**
    * Where it was made: `{ file, pointer }` in a content file, or `{ code }`, the line that made it
-   * (`src/scenes/Level.ts:2:14`). Daichi can write a changed value back only where it knows this.
+   * (`src/scenes/Level.ts:2:14`), or its place in one of the engine's own files, after a `#`
+   * (`scenes/main.level#Player`). Daichi can write a changed value back only where it knows this.
    * In JavaScript the kit finds the line: call `madeHere(thing)` while the game's code makes it, then
    * `madeBy(thing)` is the line.
    */
@@ -202,8 +210,9 @@ export interface Thing {
  * One value of a thing. `key` and `value` are enough: a number, words or a switch is seen from the
  * value. The rest makes it nicer to read and to type.
  *
- * Whether the user can change it isn't yours to say: Daichi writes a value where it stands in the
- * game's files, and shows it as text when it finds no such place.
+ * Whether the user can change it isn't yours to say for a thing that code made: Daichi writes a value
+ * where it stands there, and shows it as text when it finds no such place. Only of a thing from one
+ * of the engine's own files you know it yourself (`fixed`).
  */
 export interface Field {
   /** Its name in code (`scaleX`), and in the engine's `code.json`. `x`, `y` and `z` are the place. */
@@ -229,6 +238,8 @@ export interface Field {
   max?: number;
   /** The only values it can have. */
   options?: string[];
+  /** Of a thing from one of the engine's own files: why the user can't change it there, in words. */
+  fixed?: string;
 }
 
 export interface Numbers {

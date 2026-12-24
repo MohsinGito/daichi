@@ -1,0 +1,51 @@
+{
+  "id": "godot",
+  "label": "Godot",
+  "dimensions": ["2d", "3d"],
+  "files": ["project.godot"],
+  "code": ["gd", "gdshader", "gdshaderinc"],
+  "skip": [".godot", "android"],
+  "unit": "px",
+  "scenes": ["tscn"],
+  "sheet": { "cmd": "node .daichi/local/kit/engine/frames.mjs $FILE" },
+  "write": { "cmd": "node .daichi/local/kit/engine/write.mjs" },
+  "program": {
+    "find": [
+      "godot",
+      "godot4",
+      "/Applications/Godot*.app",
+      "~/Applications/Godot*.app",
+      "~/Downloads/Godot*.app",
+      "~/.local/share/flatpak/exports/bin/org.godotengine.Godot",
+      "/var/lib/flatpak/exports/bin/org.godotengine.Godot",
+      "~/.local/share/Steam/steamapps/common/Godot Engine/godot.*.64",
+      "~/Library/Application Support/Steam/steamapps/common/Godot Engine/Godot.app",
+      "C:/Program Files (x86)/Steam/steamapps/common/Godot Engine/godot.*.exe",
+      "~/AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_*/Godot_v4*_win64.exe",
+      "~/scoop/apps/godot/current/godot.exe",
+      "~/.local/bin/Godot_v4*-stable_linux.*64",
+      "~/Downloads/Godot_v4*-stable_linux.*64",
+      "~/Downloads/Godot_v4*/Godot_v4*-stable_linux.*64",
+      "~/Downloads/Godot_v4*-stable_win64.exe",
+      "~/Downloads/Godot_v4*/Godot_v4*-stable_win64.exe"
+    ],
+    "page": "https://godotengine.org/download"
+  },
+  "run": { "cmd": "node .daichi/local/kit/engine/page/serve.mjs $PORT", "port": 5190 },
+  "build": { "cmd": "node .daichi/local/kit/engine/page/release.mjs", "out": "build/web" },
+  "can": [
+    "pause",
+    "step",
+    "speed",
+    "scenario",
+    "action",
+    "config",
+    "watch",
+    "capture",
+    "record",
+    "tree",
+    "pick",
+    "props",
+    "edit"
+  ]
+}

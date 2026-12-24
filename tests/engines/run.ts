@@ -63,7 +63,13 @@ const PLAY = {
   "another game in the same page": play.anotherGame,
 };
 
-async function ask(server: Server, chrome: Chrome, test: GameTest, out: string): Promise<object> {
+/** Every answer, or why the game can't be played here: what its engine needs isn't on this PC. */
+async function ask(
+  server: Server,
+  chrome: Chrome,
+  test: GameTest,
+  out: string,
+): Promise<object | string> {
   const answers: Record<string, unknown> = {};
   const shots = join(out, "pictures");
   const note = async (name: string, answer: () => Promise<unknown>) => {
@@ -73,8 +79,11 @@ async function ask(server: Server, chrome: Chrome, test: GameTest, out: string):
   };
   const game = await Game.start(REPO, join(out, "game"), server.host, chrome, test);
   try {
-    if (!(await game.serve()))
+    if (!(await game.serve())) {
+      const { missing } = game.daichi.proc;
+      if (missing) return missing;
       throw new Error(`its server didn't start:\n${game.daichi.proc.lines.join("\n")}`);
+    }
     await note("files", () => play.files(game, server));
     // The first page makes the dev server prepare the game's packages, which reloads it.
     await game.open();
@@ -127,6 +136,10 @@ try {
     const out = join(OUT, name.replace("/", "-"));
     rmSync(join(out, "pictures"), { recursive: true, force: true });
     const answers = await ask(server, chrome, test, out);
+    if (typeof answers === "string") {
+      console.log(`  skipped: ${answers}`);
+      continue;
+    }
     const text = `${JSON.stringify(answers, null, 2)}\n`;
     writeFileSync(join(out, "answers.json"), text);
     const kept = file.replace(/\.game\.ts$/, ".answers.json");

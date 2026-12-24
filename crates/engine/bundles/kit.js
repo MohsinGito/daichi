@@ -1313,7 +1313,7 @@ var Scenarios = class {
 	async start(id, run, inputs) {
 		const { hooks } = this.running;
 		if (run) await run(hooks.game, this.kit(), inputs);
-		else if (hooks.scenario) await hooks.scenario(id, inputs);
+		else if (hooks.scenario) await hooks.scenario(id, inputs, this.kit());
 		else throw new Error(`Scenario ${id} doesn't export run`);
 	}
 	/** What it uses is noted from its start until a little after it is there (doc 29). */
@@ -2667,11 +2667,24 @@ var Editing = class {
 			}
 		};
 	}
-	code(edit) {
+	async code(edit) {
+		const { id, site, changes } = edit;
+		let write;
+		if (this.running.hooks.write) {
+			await this.set(site, Object.fromEntries(changes.map((c) => [c.prop, c.after])));
+			const keys = changes.map((c) => c.prop);
+			write = await this.running.ask("write", id, keys);
+		}
 		this.link.send({
 			type: "code-edit",
-			...edit
+			...edit,
+			...write !== void 0 && { write }
 		});
+		this.look();
+	}
+	/** Changes every thing made at a place in the game's files, or `only` one of them. */
+	async set(site, values, only) {
+		for (const { id, source } of this.look_.things) if ("code" in source && source.code === site && (!only || only === id)) for (const [key, value] of Object.entries(values)) await this.running.ask("set", id, key, value);
 		this.look();
 	}
 	writable(id) {
@@ -3026,8 +3039,8 @@ var Link = class {
 	}
 };
 // kit/src/list.ts
-/** `Level.ts:9` for `src/scenes/Level.ts:9:14`. */
-var short = (code) => /([^/]+:\d+):\d+$/.exec(code)?.[1] ?? code;
+/** `Level.ts:9` for `src/scenes/Level.ts:9:14`. One made in a file of the engine's has no line. */
+var line = (code) => /([^/]+:\d+):\d+$/.exec(code)?.[1];
 function listOf(things) {
 	const nodes = things.map(({ type = "", visible = true, source = { code: "" }, ...thing }) => ({
 		...thing,
@@ -3046,7 +3059,8 @@ function listOf(things) {
 	for (const node of nodes) {
 		const code = "code" in node.source ? node.source.code : "";
 		const together = node.parent === void 0 ? made.get(code) ?? [] : [];
-		const name = code ? `${short(code)} · ${node.name}` : node.name;
+		const at = line(code);
+		const name = at ? `${at} · ${node.name}` : node.name;
 		if (together.length < 2) {
 			list.push({
 				...node,
@@ -4041,10 +4055,8 @@ function joinGame(engine, files) {
 		await Promise.all(m.files.map((file) => running.ask("asset", file)));
 		editing.look();
 	});
-	on("code-set", async (m) => {
-		for (const { id, source } of look.things) if ("code" in source && source.code === m.site && (!m.id || m.id === id)) for (const [key, value] of Object.entries(m.values)) await running.ask("set", id, key, value);
-		editing.look();
-	});
+	on("code-set", (m) => editing.set(m.site, m.values, m.id));
+	on("code-edit", (m) => editing.code(m));
 	on("state", (m) => {
 		const data = page.states(m.layout)[m.state];
 		const { content } = running.hooks;

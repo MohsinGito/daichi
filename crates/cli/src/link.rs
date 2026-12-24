@@ -608,6 +608,48 @@ fn changes(before: &LinkSession, after: &LinkSession) -> Vec<String> {
     out
 }
 
+/// Whether the user can change this value of a thing in the app, and where it stands.
+fn can_change(game: &Game, id: &str, key: &str, site: &str) -> Result<String> {
+    // In one of the engine's own files, the engine itself knows.
+    if site.contains('#') {
+        let started = Instant::now();
+        let props = loop {
+            let props = game.mine()?.and_then(|s| s.props).unwrap_or_default();
+            if props["id"] == id {
+                break props;
+            }
+            if started.elapsed() > THERE_WAIT {
+                bail!("the game doesn't say what values {id} has");
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        };
+        let field = (props["fields"].as_array().into_iter().flatten()).find(|f| f["key"] == key);
+        let field = field.with_context(|| format!("{id} has no {key}: {}", values(&props)))?;
+        return Ok(match field["fixed"].as_str() {
+            Some(why) => format!("only shown to the user: {why}"),
+            None => format!("the user can change it: Daichi writes it into {site}"),
+        });
+    }
+    let place = daemon_client::call("code.site", &json!({ "project": game.id, "site": site }))?;
+    let there = &place["info"]["props"][key];
+    Ok(match there["kind"].as_str() {
+        Some("literal" | "constant") => format!(
+            "the user can change it: {} says {}",
+            brief(&place["file"]),
+            brief(&there["text"])
+        ),
+        Some("absent") => format!("the user can change it: Daichi adds it where {site} made it"),
+        Some(_) => format!(
+            "only shown to the user: the code works it out, {}",
+            brief(&there["text"])
+        ),
+        None => match &place["error"] {
+            Value::String(error) => format!("only shown to the user: {error}"),
+            _ => format!("only shown to the user: code.json finds no {key} at {site}"),
+        },
+    })
+}
+
 /// Changes one value of a thing in the agent's copy, and says what the app could do with it.
 fn set(game: &Game, id: &str, key: &str, value: &str) -> Result<PeekDone> {
     let mine = game.mine()?.unwrap_or_default();
@@ -617,30 +659,9 @@ fn set(game: &Game, id: &str, key: &str, value: &str) -> Result<PeekDone> {
     let site = site.context(
         "nobody knows which line made it (`source` in the engine's `tree`), so it can't be changed",
     )?;
-    let place = daemon_client::call("code.site", &json!({ "project": game.id, "site": site }))?;
-    let there = &place["info"]["props"][key];
-    println!(
-        "{}",
-        match there["kind"].as_str() {
-            Some("literal" | "constant") => format!(
-                "the user can change it: {} says {}",
-                brief(&place["file"]),
-                brief(&there["text"])
-            ),
-            Some("absent") =>
-                format!("the user can change it: Daichi adds it where {site} made it"),
-            Some(_) => format!(
-                "only shown to the user: the code works it out, {}",
-                brief(&there["text"])
-            ),
-            None => match &place["error"] {
-                Value::String(error) => format!("only shown to the user: {error}"),
-                _ => format!("only shown to the user: code.json finds no {key} at {site}"),
-            },
-        }
-    );
-    let value = serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_owned()));
     game.send(&json!({ "type": "select", "id": id }))?;
+    println!("{}", can_change(game, id, key, site)?);
+    let value = serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_owned()));
     game.send(&json!({ "type": "code-set", "site": site, "id": id, "values": { key: value } }))?;
     game.act(&PeekAct::Eval {
         code: "undefined".to_owned(),
