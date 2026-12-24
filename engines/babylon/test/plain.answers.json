@@ -1,0 +1,1076 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "shelf  The shelf  link ok · play not checked"
+    ],
+    "action list": [
+      "add-score  \"Add score\"  needs the game, no picture  (.daichi/actions/add-score.action.ts)",
+      "  inputs: points"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "babylon",
+      "version": "9.40.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "shelf",
+        "name": "The shelf"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "shelf": {
+      "things": [
+        "shelf.ts:38 · Camera | FreeCamera | src/shelf.ts:38:20 | no outline",
+        "shelf.ts:40 · Sky | HemisphericLight | src/shelf.ts:40:17 | no outline",
+        "shelf.ts:42 · Sun | DirectionalLight | src/shelf.ts:42:17 | no outline",
+        "shelf.ts:45 · Floor | GroundMesh | src/shelf.ts:45:31 | 0,182 667x141",
+        "shelf.ts:51 · Crate | Mesh | src/shelf.ts:51:31 | 141,161 73x63",
+        "shelf.ts:57 · Twin | InstancedMesh | src/shelf.ts:57:24 | 89,188 96x85",
+        "shelf.ts:61 · Ball ×3 | site | src/shelf.ts:61:32 | no outline",
+        "  Ball #1 | Mesh | src/shelf.ts:61:32 | 228,221 47x46",
+        "  Ball #2 | Mesh | src/shelf.ts:61:32 | 285,221 46x46",
+        "  Ball #3 | Mesh | src/shelf.ts:61:32 | 341,221 46x46",
+        "shelf.ts:65 · Pillar | Mesh | src/shelf.ts:65:32 | 466,132 35x79",
+        "shelf.ts:75 · Toy | TransformNode | src/shelf.ts:75:17 | 365,144 49x67",
+        "  shelf.ts:78 · Body | Mesh | src/shelf.ts:78:30 | 365,170 49x42",
+        "  shelf.ts:81 · Head | Mesh | src/shelf.ts:81:30 | 374,144 32x31",
+        "shelf.ts:85 · Kite | Mesh | src/shelf.ts:85:30 | 222,73 60x64",
+        "shelf.ts:109 · Sign | Mesh | src/shelf.ts:109:30 | 263,132 71x34",
+        "  shelf.ts:111 · UI | UI | src/shelf.ts:111:43 | no outline",
+        "    shelf.ts:115 · Price | TextBlock | src/shelf.ts:115:12 | 276,140 44x18",
+        "shelf.ts:136 · Hero | Mesh | src/shelf.ts:136:29 | 435,194 39x68",
+        "shelf.ts:94 · Pictures | SpriteManager | src/shelf.ts:94:22 | no outline",
+        "  shelf.ts:95 · Bubble | Sprite | src/shelf.ts:95:20 | 334,88 36x36",
+        "shelf.ts:100 · Smoke | ParticleSystem | src/shelf.ts:100:19 | moves",
+        "shelf.ts:117 · Hud | UI | src/shelf.ts:117:40 | no outline",
+        "  shelf.ts:125 · Score | TextBlock | src/shelf.ts:125:9 | 20,14 83x28",
+        "  shelf.ts:126 · More | Button | src/shelf.ts:126:25 | 289,323 90x36",
+        "compass.ts:17 · Compass camera | FreeCamera | src/compass.ts:17:20 | no outline",
+        "compass.ts:19 · Compass light | HemisphericLight | src/compass.ts:19:5 | no outline",
+        "compass.ts:20 · Needle | Mesh | src/compass.ts:20:32 | 595,21 33x70"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Crate": {
+          "gives": "shelf.ts:51 · Crate",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "Twin": {
+          "gives": "shelf.ts:57 · Twin",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "Ball": {
+          "gives": "Ball #1",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible"
+          ]
+        },
+        "Toy": {
+          "gives": "shelf.ts:78 · Body",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible"
+          ]
+        },
+        "Kite": {
+          "gives": "shelf.ts:85 · Kite",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.alpha",
+            "material.wireframe"
+          ]
+        },
+        "Bubble": {
+          "gives": "shelf.ts:95 · Bubble",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "height",
+            "angle",
+            "cellIndex",
+            "isVisible",
+            "color"
+          ]
+        },
+        "Price": {
+          "gives": "shelf.ts:115 · Price",
+          "its values": [
+            "text",
+            "color",
+            "fontSize",
+            "alpha",
+            "left",
+            "top",
+            "width",
+            "height",
+            "rotation",
+            "zIndex",
+            "outlineWidth"
+          ]
+        },
+        "Score": {
+          "gives": "shelf.ts:125 · Score",
+          "its values": [
+            "text",
+            "color",
+            "fontSize",
+            "alpha",
+            "left",
+            "top",
+            "width",
+            "height",
+            "rotation",
+            "zIndex",
+            "outlineWidth"
+          ]
+        },
+        "More": {
+          "gives": "shelf.ts:126 · More",
+          "its values": [
+            "text",
+            "color",
+            "background",
+            "fontSize",
+            "alpha",
+            "left",
+            "top",
+            "width",
+            "height",
+            "rotation",
+            "zIndex",
+            "cornerRadius",
+            "thickness"
+          ]
+        },
+        "Needle": {
+          "gives": "compass.ts:20 · Needle",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "shelf": {
+      "name": "The shelf",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "score"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "shelf"
+        },
+        "things": {
+          "Button from code": 1,
+          "DirectionalLight from code": 1,
+          "FreeCamera from code": 2,
+          "GroundMesh from code": 1,
+          "HemisphericLight from code": 2,
+          "InstancedMesh from code": 1,
+          "Mesh from code": 11,
+          "ParticleSystem from code": 1,
+          "site from code": 1,
+          "Sprite from code": 1,
+          "SpriteManager from code": 1,
+          "TextBlock from code": 2,
+          "TransformNode from code": 1,
+          "UI from code": 2
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 5,
+      "set": {
+        "score": 42
+      },
+      "the game has": 42
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "add-score": {
+      "name": "Add score",
+      "with its boxes filled in": "Score: 15",
+      "with nothing filled in": "Score: 15"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "shelf.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera (Camera): didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "shelf",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 28,
+      "things it has now": 28
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 28,
+    "things it has": 28,
+    "a click gives": "shelf.ts:51 · Crate",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "shelf.ts:38 · Camera | FreeCamera | src/shelf.ts:38:20 | no outline",
+        "shelf.ts:40 · Sky | HemisphericLight | src/shelf.ts:40:17 | no outline",
+        "shelf.ts:42 · Sun | DirectionalLight | src/shelf.ts:42:17 | no outline",
+        "shelf.ts:45 · Floor | GroundMesh | src/shelf.ts:45:31 | 0,182 667x141",
+        "shelf.ts:51 · Crate | Mesh | src/shelf.ts:51:31 | 141,161 73x63",
+        "shelf.ts:57 · Twin | InstancedMesh | src/shelf.ts:57:24 | 89,188 96x85",
+        "shelf.ts:61 · Ball ×3 | site | src/shelf.ts:61:32 | no outline",
+        "  Ball #1 | Mesh | src/shelf.ts:61:32 | 228,221 47x46",
+        "  Ball #2 | Mesh | src/shelf.ts:61:32 | 285,221 46x46",
+        "  Ball #3 | Mesh | src/shelf.ts:61:32 | 341,221 46x46",
+        "shelf.ts:65 · Pillar | Mesh | src/shelf.ts:65:32 | 466,132 35x79",
+        "shelf.ts:75 · Toy | TransformNode | src/shelf.ts:75:17 | 365,144 49x67",
+        "  shelf.ts:78 · Body | Mesh | src/shelf.ts:78:30 | 365,170 49x42",
+        "  shelf.ts:81 · Head | Mesh | src/shelf.ts:81:30 | 374,144 32x31",
+        "shelf.ts:85 · Kite | Mesh | src/shelf.ts:85:30 | 222,73 60x64",
+        "shelf.ts:109 · Sign | Mesh | src/shelf.ts:109:30 | 263,132 71x34",
+        "  shelf.ts:111 · UI | UI | src/shelf.ts:111:43 | no outline",
+        "    shelf.ts:115 · Price | TextBlock | src/shelf.ts:115:12 | 276,140 44x18",
+        "shelf.ts:136 · Hero | Mesh | src/shelf.ts:136:29 | 435,194 39x68",
+        "shelf.ts:94 · Pictures | SpriteManager | src/shelf.ts:94:22 | no outline",
+        "  shelf.ts:95 · Bubble | Sprite | src/shelf.ts:95:20 | 334,88 36x36",
+        "shelf.ts:100 · Smoke | ParticleSystem | src/shelf.ts:100:19 | hidden",
+        "shelf.ts:117 · Hud | UI | src/shelf.ts:117:40 | no outline",
+        "  shelf.ts:125 · Score | TextBlock | src/shelf.ts:125:9 | 20,14 83x28",
+        "  shelf.ts:126 · More | Button | src/shelf.ts:126:25 | 289,323 90x36",
+        "compass.ts:17 · Compass camera | FreeCamera | src/compass.ts:17:20 | no outline",
+        "compass.ts:19 · Compass light | HemisphericLight | src/compass.ts:19:5 | no outline",
+        "compass.ts:20 · Needle | Mesh | src/compass.ts:20:32 | 595,21 33x70"
+      ]
+    },
+    "made by code": {
+      "Crate": {
+        "selected": "shelf.ts:51 · Crate",
+        "shows": {
+          "boxes": [
+            "X: -4",
+            "Y: 0.6",
+            "Z: 1",
+            "X: 0",
+            "Y: 0.524",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Color: #D9523F",
+            "Solid: 1",
+            "Rough: 0",
+            "Shine sharpness: 64",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Glow: #000000",
+            "Shine: #FFFFFF"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- crate.position = new Vector3(-4, 0.6, 1);",
+            "+ crate.position = new Vector3(1, 0.6, 1);"
+          ],
+          "outline": [
+            "141,161 73x63",
+            "340,161 63x63"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "141,161 73x63"
+        },
+        "dragged": {
+          "code": [
+            "- crate.position = new Vector3(-4, 0.6, 1);",
+            "+ crate.position = new Vector3(-2.3, 0.6, -1);"
+          ],
+          "outline": [
+            "141,161 73x63",
+            "183,181 84x79"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "141,161 73x63"
+        }
+      },
+      "Twin": {
+        "selected": "shelf.ts:57 · Twin",
+        "shows": {
+          "boxes": [
+            "X: -4",
+            "Y: 0.6",
+            "Z: -1.5",
+            "X: 0",
+            "Y: 0.524",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Solid: 1",
+            "Rough: 0",
+            "Shine sharpness: 64",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Color: #D9523F",
+            "Glow: #000000",
+            "Shine: #FFFFFF"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- twin.position.set(-4, 0.6, -1.5);",
+            "+ twin.position.set(1, 0.6, -1.5);"
+          ],
+          "outline": [
+            "89,188 96x85",
+            "342,188 79x85"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "89,188 96x85"
+        },
+        "dragged": {
+          "code": [
+            "- twin.position.set(-4, 0.6, -1.5);",
+            "+ twin.position.set(-2.6, 0.6, -2.8);"
+          ],
+          "outline": [
+            "89,188 96x85",
+            "131,207 107x102"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "89,188 96x85"
+        }
+      },
+      "Ball": {
+        "selected": "Ball #1",
+        "shows": {
+          "boxes": [
+            "Y: 0.45",
+            "Z: -2",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true"
+          ],
+          "text": [
+            "X: -1.6"
+          ]
+        },
+        "over the picture": "The game's code works out its X; only Y and Z can be dragged",
+        "dragged": {
+          "code": [
+            "- ball.position = new Vector3(-1.6 + i * 1.1, 0.45, -2);",
+            "+ ball.position = new Vector3(-1.6 + i * 1.1, 0.45, -3.2);"
+          ],
+          "outline": [
+            "228,221 47x46",
+            "212,246 54x54"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "228,221 47x46"
+        }
+      },
+      "Pillar": {
+        "selected": "shelf.ts:65 · Pillar",
+        "shows": {
+          "boxes": [
+            "X: 4",
+            "Y: 1",
+            "Z: 1.5",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Color: #FFC457",
+            "Solid: 1",
+            "Metal: 0.2",
+            "Rough: 0.4",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Glow: #000000"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- pillar.position.x = 4;",
+            "+ pillar.position.x = 1;"
+          ],
+          "outline": [
+            "466,132 35x79",
+            "357,132 28x79"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "466,132 35x79"
+        },
+        "dragged": {
+          "code": [
+            "- pillar.position.x = 4;",
+            "+ pillar.position.x = 4.2;",
+            "- pillar.position.z = 1.5;",
+            "+ pillar.position.z = -0.9;"
+          ],
+          "outline": [
+            "466,132 35x79",
+            "506,151 47x98"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "466,132 35x79"
+        }
+      },
+      "Head": {
+        "selected": "shelf.ts:81 · Head",
+        "shows": {
+          "boxes": [
+            "X: 0",
+            "Y: 1.1",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- head.position.set(0, 1.1, 0);",
+            "+ head.position.set(1, 1.1, 0);"
+          ],
+          "outline": [
+            "374,144 32x31",
+            "419,144 32x31"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "374,144 32x31"
+        },
+        "dragged": {
+          "code": [
+            "- head.position.set(0, 1.1, 0);",
+            "+ head.position.set(0.6, 1.1, -2.2);"
+          ],
+          "outline": [
+            "374,144 32x31",
+            "420,169 41x40"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "374,144 32x31"
+        }
+      },
+      "Kite": {
+        "selected": "shelf.ts:85 · Kite",
+        "shows": {
+          "boxes": [
+            "X: -2",
+            "Y: 2.8",
+            "Z: 1",
+            "X: 0",
+            "Y: 0.2",
+            "Z: 0.785",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Solid: 1",
+            "Only its lines: false"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- kite.position.set(-2, 2.8, 1);",
+            "+ kite.position.set(1, 2.8, 1);"
+          ],
+          "outline": [
+            "222,73 60x64",
+            "343,73 63x64"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "222,73 60x64"
+        },
+        "dragged": {
+          "code": [
+            "- kite.position.set(-2, 2.8, 1);",
+            "+ kite.position.set(-0.5, 2.8, -3.1);"
+          ],
+          "outline": [
+            "222,73 60x64",
+            "255,84 96x99"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "222,73 60x64"
+        }
+      },
+      "Bubble": {
+        "selected": "shelf.ts:95 · Bubble",
+        "shows": {
+          "boxes": [
+            "X: 0.4",
+            "Y: 2.9",
+            "Z: 0",
+            "Width: 0.8",
+            "Height: 0.8",
+            "Angle: 0",
+            "Picture: 0",
+            "Visible: true",
+            "Color: #FFFFFF"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- bubble.position = new Vector3(0.4, 2.9, 0);",
+            "+ bubble.position = new Vector3(1, 2.9, 0);"
+          ],
+          "outline": [
+            "334,88 36x36",
+            "360,88 36x36"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "334,88 36x36"
+        },
+        "dragged": {
+          "code": [
+            "- bubble.position = new Vector3(0.4, 2.9, 0);",
+            "+ bubble.position = new Vector3(0.9, 2.9, -3.6);"
+          ],
+          "outline": [
+            "334,88 36x36",
+            "368,106 55x55"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "334,88 36x36"
+        }
+      },
+      "Hero": {
+        "selected": "shelf.ts:136 · Hero",
+        "shows": {
+          "boxes": [
+            "X: 2.4",
+            "Y: 0.7",
+            "Z: -1.8",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Color: #4D8CF2",
+            "Solid: 1",
+            "Rough: 0",
+            "Shine sharpness: 64",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Glow: #000000",
+            "Shine: #FFFFFF"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- this.hero.position = new Vector3(2.4, 0.7, -1.8);",
+            "+ this.hero.position = new Vector3(1, 0.7, -1.8);"
+          ],
+          "outline": [
+            "435,194 39x68",
+            "366,194 36x68"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "435,194 39x68"
+        },
+        "dragged": {
+          "code": [
+            "- this.hero.position = new Vector3(2.4, 0.7, -1.8);",
+            "+ this.hero.position = new Vector3(2.9, 0.7, -3.1);"
+          ],
+          "outline": [
+            "435,194 39x68",
+            "480,217 48x79"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "435,194 39x68"
+        }
+      },
+      "Score": {
+        "selected": "shelf.ts:125 · Score",
+        "shows": {
+          "boxes": [
+            "Text: Score 5",
+            "Color: white",
+            "Font size: 24",
+            "Alpha: 1",
+            "Outline width: 0",
+            "Left: 20px",
+            "Top: 14px",
+            "Width: 100%",
+            "Height: 100%",
+            "Rotation: 0",
+            "Order: 0"
+          ],
+          "text": []
+        },
+        "dragged": {
+          "code": [
+            "- this.words.left = \"20px\";",
+            "+ this.words.left = \"67px\";",
+            "- this.words.top = \"14px\";",
+            "+ this.words.top = \"42px\";"
+          ],
+          "outline": [
+            "20,14 83x28",
+            "67,42 83x28"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "20,14 83x28"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "shelf.ts:136 · Hero",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 2.4",
+          "Y: 0.7",
+          "Z: -1.8",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 1",
+          "Y: 1",
+          "Z: 1",
+          "Visibility: 1",
+          "Visible: true",
+          "Color: #4D8CF2",
+          "Solid: 1",
+          "Rough: 0",
+          "Shine sharpness: 64",
+          "Only its lines: false"
+        ],
+        "text": [
+          "Glow: #000000",
+          "Shine: #FFFFFF"
+        ]
+      },
+      "X set to 1": [
+        "- this.hero.position = new Vector3(2.4, 0.7, -1.8);",
+        "+ this.hero.position = new Vector3(1, 0.7, -1.8);"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-code-made"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "babylon",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 28,
+      "outlines": 19,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

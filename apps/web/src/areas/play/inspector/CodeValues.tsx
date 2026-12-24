@@ -12,7 +12,7 @@ import { FileCog, Sparkles } from "@/kit/icons";
 import type { Session } from "../link";
 import { configIdOf, MakeItDialog, type MakeTarget, plainly } from "./MakeItDialog";
 import { groupsOf, inText, inWords, type Shown, same } from "./model";
-import { editableAsk, inCode, nameOf, whyNot } from "./site";
+import { editableAsk, inCode, nameOf, valueIn, whyNot } from "./site";
 import { useAsk, useSite } from "./useSite";
 import { Values } from "./Values";
 
@@ -111,6 +111,7 @@ export function CodeValues({
       const { refused } = await rpc("code.edit", {
         project,
         site: line,
+        id: node.id,
         changes: [{ prop: f.key, before: f.value, after }],
         label: `Set ${f.key}`,
         draft: true,
@@ -123,7 +124,7 @@ export function CodeValues({
   };
   /** Turning a value in the code into a plain number, or into a config. */
   const ways = (f: Pick<Shown, "key" | "value" | "label" | "row">): MenuItem[] => {
-    const v = site.values?.[f.key];
+    const v = valueIn(site, f.key);
     if (!line || !v || v.shared || (v.kind !== "computed" && v.kind !== "literal")) return [];
     const make = (mode: MakeTarget["mode"]) => () =>
       setMaking({

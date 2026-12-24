@@ -1,0 +1,1661 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "# Gem Roller (/src/settings.tuning.json)",
+      "settings.marble.push = 24 (4–80) ★ · How quickly the marble picks up speed.  → garden",
+      "settings.marble.topSpeed = 8.5 (2–20 units/s) ★ · The fastest the marble rolls by itself. A slope can make it faster.  → garden",
+      "settings.marble.grip = 2.6 (0–12) ★ · How soon the marble stops when nobody steers.  → garden",
+      "settings.marble.inAir = 0.55 (0–1) · How much of the push is left while the marble is in the air.  → garden",
+      "settings.marble.jump = 9 (2–18 units/s) ★ · How hard the marble jumps.  → garden",
+      "settings.world.gravity = 22 (6–50) ★ · How fast the marble comes down again.  → garden",
+      "settings.gems.reach = 0.75 (0.2–4 units) ★ · How near the marble must come to take a gem.  → garden",
+      "settings.gems.spin = 1.8 (0–10 rad/s) · How fast the gems turn.  → garden",
+      "settings.gems.sparkles = 36 (0–150) · How many sparkles a gem throws when it is taken.  → garden",
+      "settings.bumble.knock = 9 (0–25) ★ · How hard a bumble throws the marble back.  → garden",
+      "settings.bumble.dizzy = 3 (0.5–10 s) · How long a bumble stands still after the marble landed on it.  → garden",
+      "settings.camera.radius = 13 (5–40 units) · How far the camera is from the marble.  → garden",
+      "settings.camera.tilt = 0.95 (0.2–1.45 rad) · From straight above to along the ground.  → garden",
+      "settings.camera.follow = 5 (0.5–20) · How closely the camera keeps up with the marble.  → garden",
+      "settings.camera.ahead = 0.25 (0–1.5 s) · How far the camera looks to where the marble is going.  → garden",
+      "settings.sound.music = 0.35 (0–1) · How loud the music is.  → garden",
+      "settings.sound.effects = 0.8 (0–1) · How loud everything else is.  → garden"
+    ],
+    "scenario list": [
+      "burrow  Bumble Burrow  link ok · play not checked",
+      "burrow.ferries  At the two ferries  link ok · play not checked",
+      "burrow.lift  At the lift  link ok · play not checked",
+      "garden  Garden Steps  link ok · play not checked",
+      "garden.ferry  At the ferry  link ok · play not checked",
+      "paused  Paused  link ok · play not checked",
+      "result  Course done  link ok · play not checked",
+      "result.gems-missing  Some gems missing  link ok · play not checked",
+      "result.slow  All gems, but slow  link ok · play not checked",
+      "title  Title  link ok · play not checked",
+      "windmills  Windmill Row  link ok · play not checked",
+      "windmills.pad  Before the pad  link ok · play not checked"
+    ],
+    "action list": [
+      "fall  \"Fall off\"  needs the game  (.daichi/actions/course/fall.action.ts)",
+      "to-the-gate  \"Into the gate\"  needs the game  (.daichi/actions/course/to-the-gate.action.ts)",
+      "take-gems  \"Take gems\"  needs the game  (.daichi/actions/course/take-gems.action.ts)",
+      "  inputs: amount"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "babylon",
+      "version": "9.40.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "burrow",
+        "name": "Bumble Burrow"
+      },
+      {
+        "id": "burrow.ferries",
+        "name": "At the two ferries"
+      },
+      {
+        "id": "burrow.lift",
+        "name": "At the lift"
+      },
+      {
+        "id": "garden",
+        "name": "Garden Steps"
+      },
+      {
+        "id": "garden.ferry",
+        "name": "At the ferry"
+      },
+      {
+        "id": "paused",
+        "name": "Paused"
+      },
+      {
+        "id": "result",
+        "name": "Course done"
+      },
+      {
+        "id": "result.gems-missing",
+        "name": "Some gems missing"
+      },
+      {
+        "id": "result.slow",
+        "name": "All gems, but slow"
+      },
+      {
+        "id": "title",
+        "name": "Title"
+      },
+      {
+        "id": "windmills",
+        "name": "Windmill Row"
+      },
+      {
+        "id": "windmills.pad",
+        "name": "Before the pad"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "garden": {
+      "things": [
+        "course.ts:101 · Camera | ArcRotateCamera | src/course.ts:101:19 | no outline",
+        "looks.ts:45 · Air | HemisphericLight | src/looks.ts:45:17 | no outline",
+        "looks.ts:49 · Sun | DirectionalLight | src/looks.ts:49:16 | no outline",
+        "looks.ts:165 · Cloud | Mesh | src/looks.ts:165:18 | hidden",
+        "looks.ts:181 · Cloud ×78 | site | src/looks.ts:181:27 | no outline",
+        "  Cloud #1 | InstancedMesh | src/looks.ts:181:27 | 77,39 28x16",
+        "  Cloud #2 | InstancedMesh | src/looks.ts:181:27 | 87,32 39x22",
+        "  Cloud #3 | InstancedMesh | src/looks.ts:181:27 | 111,39 27x16",
+        "  Cloud #4 | InstancedMesh | src/looks.ts:181:27 | 430,330 69x45",
+        "  Cloud #5 | InstancedMesh | src/looks.ts:181:27 | 462,314 101x61",
+        "  Cloud #6 | InstancedMesh | src/looks.ts:181:27 | 517,330 72x45",
+        "  Cloud #7 | InstancedMesh | src/looks.ts:181:27 | 259,15 30x18",
+        "  Cloud #8 | InstancedMesh | src/looks.ts:181:27 | 272,7 42x25",
+        "  Cloud #9 | InstancedMesh | src/looks.ts:181:27 | 297,15 30x18",
+        "  Cloud #10 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #11 | InstancedMesh | src/looks.ts:181:27 | 0,268 47x83",
+        "  Cloud #12 | InstancedMesh | src/looks.ts:181:27 | 0,287 84x58",
+        "  Cloud #13 | InstancedMesh | src/looks.ts:181:27 | 253,38 23x14",
+        "  Cloud #14 | InstancedMesh | src/looks.ts:181:27 | 262,32 32x20",
+        "  Cloud #15 | InstancedMesh | src/looks.ts:181:27 | 282,38 23x14",
+        "  Cloud #16 | InstancedMesh | src/looks.ts:181:27 | 144,19 31x18",
+        "  Cloud #17 | InstancedMesh | src/looks.ts:181:27 | 156,11 43x26",
+        "  Cloud #18 | InstancedMesh | src/looks.ts:181:27 | 182,19 30x18",
+        "  Cloud #19 | InstancedMesh | src/looks.ts:181:27 | 99,134 41x25",
+        "  Cloud #20 | InstancedMesh | src/looks.ts:181:27 | 114,124 58x35",
+        "  Cloud #21 | InstancedMesh | src/looks.ts:181:27 | 150,134 40x25",
+        "  Cloud #22 | InstancedMesh | src/looks.ts:181:27 | 19,101 58x32",
+        "  Cloud #23 | InstancedMesh | src/looks.ts:181:27 | 39,87 81x46",
+        "  Cloud #24 | InstancedMesh | src/looks.ts:181:27 | 89,101 56x32",
+        "  Cloud #25 | InstancedMesh | src/looks.ts:181:27 | 196,76 39x24",
+        "  Cloud #26 | InstancedMesh | src/looks.ts:181:27 | 212,66 55x34",
+        "  Cloud #27 | InstancedMesh | src/looks.ts:181:27 | 247,76 39x24",
+        "  Cloud #28 | InstancedMesh | src/looks.ts:181:27 | 167,5 35x21",
+        "  Cloud #29 | InstancedMesh | src/looks.ts:181:27 | 181,0 49x25",
+        "  Cloud #30 | InstancedMesh | src/looks.ts:181:27 | 211,5 34x21",
+        "  Cloud #31 | InstancedMesh | src/looks.ts:181:27 | 129,63 50x29",
+        "  Cloud #32 | InstancedMesh | src/looks.ts:181:27 | 148,50 70x42",
+        "  Cloud #33 | InstancedMesh | src/looks.ts:181:27 | 192,63 49x29",
+        "  Cloud #34 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #35 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #36 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #37 | InstancedMesh | src/looks.ts:181:27 | 247,47 26x16",
+        "  Cloud #38 | InstancedMesh | src/looks.ts:181:27 | 258,40 37x23",
+        "  Cloud #39 | InstancedMesh | src/looks.ts:181:27 | 281,47 26x16",
+        "  Cloud #40 | InstancedMesh | src/looks.ts:181:27 | 153,45 40x24",
+        "  Cloud #41 | InstancedMesh | src/looks.ts:181:27 | 169,34 57x34",
+        "  Cloud #42 | InstancedMesh | src/looks.ts:181:27 | 204,45 39x24",
+        "  Cloud #43 | InstancedMesh | src/looks.ts:181:27 | 253,107 35x21",
+        "  Cloud #44 | InstancedMesh | src/looks.ts:181:27 | 268,98 50x30",
+        "  Cloud #45 | InstancedMesh | src/looks.ts:181:27 | 298,107 35x21",
+        "  Cloud #46 | InstancedMesh | src/looks.ts:181:27 | 297,92 43x26",
+        "  Cloud #47 | InstancedMesh | src/looks.ts:181:27 | 316,80 62x38",
+        "  Cloud #48 | InstancedMesh | src/looks.ts:181:27 | 353,92 43x26",
+        "  Cloud #49 | InstancedMesh | src/looks.ts:181:27 | 645,217 22x40",
+        "  Cloud #50 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #51 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #52 | InstancedMesh | src/looks.ts:181:27 | 416,125 61x38",
+        "  Cloud #53 | InstancedMesh | src/looks.ts:181:27 | 443,109 89x54",
+        "  Cloud #54 | InstancedMesh | src/looks.ts:181:27 | 493,125 63x38",
+        "  Cloud #55 | InstancedMesh | src/looks.ts:181:27 | 238,72 31x19",
+        "  Cloud #56 | InstancedMesh | src/looks.ts:181:27 | 251,64 44x27",
+        "  Cloud #57 | InstancedMesh | src/looks.ts:181:27 | 278,72 31x19",
+        "  Cloud #58 | InstancedMesh | src/looks.ts:181:27 | 376,47 39x24",
+        "  Cloud #59 | InstancedMesh | src/looks.ts:181:27 | 394,37 56x33",
+        "  Cloud #60 | InstancedMesh | src/looks.ts:181:27 | 427,47 39x24",
+        "  Cloud #61 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #62 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #63 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #64 | InstancedMesh | src/looks.ts:181:27 | 212,80 38x23",
+        "  Cloud #65 | InstancedMesh | src/looks.ts:181:27 | 228,70 54x33",
+        "  Cloud #66 | InstancedMesh | src/looks.ts:181:27 | 261,80 38x23",
+        "  Cloud #67 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #68 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #69 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #70 | InstancedMesh | src/looks.ts:181:27 | 406,15 20x12",
+        "  Cloud #71 | InstancedMesh | src/looks.ts:181:27 | 415,9 29x17",
+        "  Cloud #72 | InstancedMesh | src/looks.ts:181:27 | 432,15 20x12",
+        "  Cloud #73 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #74 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #75 | InstancedMesh | src/looks.ts:181:27 | 0,225 11x25",
+        "  Cloud #76 | InstancedMesh | src/looks.ts:181:27 | 390,156 67x42",
+        "  Cloud #77 | InstancedMesh | src/looks.ts:181:27 | 420,140 96x60",
+        "  Cloud #78 | InstancedMesh | src/looks.ts:181:27 | 475,156 69x42",
+        "course.ts:248 · Gem | Mesh | src/course.ts:248:17 | hidden",
+        "marble.ts:36 · Marble | Mesh | src/marble.ts:36:17 | 315,202 38x38",
+        "garden.ts:15 · Start | Mesh | src/courses/garden.ts:15:19 | 181,157 305x218",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 197,185 270x190",
+        "garden.ts:17 · Second island | Mesh | src/courses/garden.ts:17:20 | 265,43 137x70",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 271,61 126x93",
+        "garden.ts:23 · Step | Mesh | src/courses/garden.ts:23:18 | 400,20 95x47",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 403,37 84x68",
+        "garden.ts:25 · Ledge | Mesh | src/courses/garden.ts:25:19 | 400,0 78x14",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 403,0 70x51",
+        "garden.ts:27 · Meadow | Mesh | src/courses/garden.ts:27:20 | no outline",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 364,0 89x39",
+        "garden.ts:29 · Last island | Mesh | src/courses/garden.ts:29:18 | no outline",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 200,0 80x32",
+        "garden.ts:33 · Bridge | Mesh | src/courses/garden.ts:33:20 | 294,85 78x93",
+        "garden.ts:35 · Slope | Mesh | src/courses/garden.ts:35:19 | no outline",
+        "garden.ts:40 · Ferry | Mesh | src/courses/garden.ts:40:19 | no outline",
+        "garden.ts:44 · Flag | Mesh | src/courses/garden.ts:44:18 | no outline",
+        "  course.ts:184 · Cloth | Mesh | src/course.ts:184:19 | no outline",
+        "garden.ts:48 · Gate | Mesh | src/courses/garden.ts:48:18 | no outline",
+        "  course.ts:225 · Way out | Mesh | src/course.ts:225:20 | no outline",
+        "course.ts:206 · Gem ×9 | site | src/course.ts:206:28 | no outline",
+        "  Gem #1 | InstancedMesh | src/course.ts:206:28 | 322,111 24x27",
+        "  Gem #2 | InstancedMesh | src/course.ts:206:28 | 325,73 17x24",
+        "  Gem #3 | InstancedMesh | src/course.ts:206:28 | 295,36 15x21",
+        "  Gem #4 | InstancedMesh | src/course.ts:206:28 | 442,7 15x21",
+        "  Gem #5 | InstancedMesh | src/course.ts:206:28 | no outline",
+        "  Gem #6 | InstancedMesh | src/course.ts:206:28 | no outline",
+        "  Gem #7 | InstancedMesh | src/course.ts:206:28 | no outline",
+        "  Gem #8 | InstancedMesh | src/course.ts:206:28 | no outline",
+        "  Gem #9 | InstancedMesh | src/course.ts:206:28 | no outline",
+        "looks.ts:128 · Trunk | Mesh | src/looks.ts:128:19 | hidden",
+        "looks.ts:132 · Crown | Mesh | src/looks.ts:132:19 | hidden",
+        "looks.ts:115 · Tree ×8 | site | src/looks.ts:115:18 | no outline",
+        "  Tree #1 | TransformNode | src/looks.ts:115:18 | 183,196 67x88",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 215,244 18x40",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 183,196 67x71",
+        "  Tree #2 | TransformNode | src/looks.ts:115:18 | 408,144 39x56",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 419,174 10x26",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 408,144 39x43",
+        "  Tree #3 | TransformNode | src/looks.ts:115:18 | 280,16 23x39",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 290,37 5x18",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 280,16 23x28",
+        "  Tree #4 | TransformNode | src/looks.ts:115:18 | no outline",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "  Tree #5 | TransformNode | src/looks.ts:115:18 | no outline",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "  Tree #6 | TransformNode | src/looks.ts:115:18 | no outline",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "  Tree #7 | TransformNode | src/looks.ts:115:18 | no outline",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "  Tree #8 | TransformNode | src/looks.ts:115:18 | no outline",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "particles.ts:21 · Sparkles | ParticleSystem | src/particles.ts:21:18 | hidden",
+        "particles.ts:37 · Dust | ParticleSystem | src/particles.ts:37:17 | hidden",
+        "particles.ts:73 · Light | ParticleSystem | src/particles.ts:73:19 | no outline",
+        "game.ts:175 · UI | UI | src/game.ts:175:38 | no outline",
+        "  hud.ts:36 · Hud | Container | src/ui/hud.ts:36:8 | 0,0 667x375",
+        "    hud.ts:42 · Gem | Image | src/ui/hud.ts:42:15 | 15,14 28x28",
+        "    hud.ts:49 · Gems | TextBlock | src/ui/hud.ts:49:15 | 48,14 48x28",
+        "    hud.ts:56 · Time | TextBlock | src/ui/hud.ts:56:15 | 315,12 36x33",
+        "    hud.ts:63 · Pause | Button | src/ui/hud.ts:63:15 | 619,10 38x38",
+        "      hud.ts:58 · Pause_icon | Image | src/ui/hud.ts:58:25 | 619,10 38x38",
+        "    hud.ts:72 · Hint | TextBlock | src/ui/hud.ts:72:15 | 182,329 303x21",
+        "    hud.ts:78 · News | TextBlock | src/ui/hud.ts:78:15 | hidden",
+        "    hud.ts:88 · Stick | Ellipse | src/ui/hud.ts:88:73 | hidden",
+        "    hud.ts:88 · Thumb | Ellipse | src/ui/hud.ts:88:73 | hidden",
+        "    hud.ts:88 · Jump | Ellipse | src/ui/hud.ts:88:73 | hidden",
+        "      hud.ts:87 · Up | Image | src/ui/hud.ts:87:15 | hidden"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Marble": {
+          "gives": "marble.ts:36 · Marble",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "Start": {
+          "gives": "garden.ts:15 · Start",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "Step": {
+          "gives": "garden.ts:23 · Step",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "Gem": {
+          "gives": "Gem #1",
+          "its values": [
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "visibility",
+            "isVisible",
+            "material.diffuseColor",
+            "material.emissiveColor",
+            "material.specularColor",
+            "material.alpha",
+            "material.roughness",
+            "material.specularPower",
+            "material.wireframe"
+          ]
+        },
+        "Time": {
+          "gives": "hud.ts:56 · Time",
+          "its values": [
+            "text",
+            "color",
+            "fontSize",
+            "alpha",
+            "left",
+            "top",
+            "width",
+            "height",
+            "rotation",
+            "zIndex",
+            "outlineWidth"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "burrow": {
+      "name": "Bumble Burrow",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "burrow"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 1,
+          "Container from code": 1,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 3,
+          "InstancedMesh from code": 104,
+          "Mesh from code": 95,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "TextBlock from code": 4,
+          "TransformNode from code": 22,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "burrow.ferries": {
+      "name": "At the two ferries",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "chapterOf": "burrow",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "burrow.ferries"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 1,
+          "Container from code": 1,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 3,
+          "InstancedMesh from code": 97,
+          "Mesh from code": 95,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "TextBlock from code": 4,
+          "TransformNode from code": 22,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "burrow.lift": {
+      "name": "At the lift",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "chapterOf": "burrow",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "burrow.lift"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 1,
+          "Container from code": 1,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 3,
+          "InstancedMesh from code": 100,
+          "Mesh from code": 95,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "TextBlock from code": 4,
+          "TransformNode from code": 22,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "garden": {
+      "name": "Garden Steps",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "seconds",
+        "gems"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "garden"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 1,
+          "Container from code": 1,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 3,
+          "InstancedMesh from code": 103,
+          "Mesh from code": 24,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "TextBlock from code": 4,
+          "TransformNode from code": 8,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "garden.ferry": {
+      "name": "At the ferry",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "seconds",
+        "gems"
+      ],
+      "quickJump": true,
+      "chapterOf": "garden",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "garden.ferry"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 1,
+          "Container from code": 1,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 3,
+          "InstancedMesh from code": 97,
+          "Mesh from code": 24,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "TextBlock from code": 4,
+          "TransformNode from code": 8,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "paused": {
+      "name": "Paused",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "paused"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 5,
+          "Container from code": 2,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 4,
+          "InstancedMesh from code": 103,
+          "Mesh from code": 24,
+          "ParticleSystem from code": 3,
+          "Rectangle from code": 1,
+          "site from code": 3,
+          "TextBlock from code": 5,
+          "TransformNode from code": 8,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "result": {
+      "name": "Course done",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "result"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 4,
+          "Container from code": 2,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 6,
+          "InstancedMesh from code": 94,
+          "Mesh from code": 24,
+          "ParticleSystem from code": 3,
+          "Rectangle from code": 1,
+          "site from code": 2,
+          "StackPanel from code": 1,
+          "TextBlock from code": 7,
+          "TransformNode from code": 8,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "result.gems-missing": {
+      "name": "Some gems missing",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "result",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "result.gems-missing"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 4,
+          "Container from code": 2,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 6,
+          "InstancedMesh from code": 97,
+          "Mesh from code": 24,
+          "ParticleSystem from code": 3,
+          "Rectangle from code": 1,
+          "site from code": 3,
+          "StackPanel from code": 1,
+          "TextBlock from code": 7,
+          "TransformNode from code": 8,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "result.slow": {
+      "name": "All gems, but slow",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "result",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "result.slow"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 4,
+          "Container from code": 2,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 6,
+          "InstancedMesh from code": 94,
+          "Mesh from code": 24,
+          "ParticleSystem from code": 3,
+          "Rectangle from code": 1,
+          "site from code": 2,
+          "StackPanel from code": 1,
+          "TextBlock from code": 7,
+          "TransformNode from code": 8,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "title": {
+      "name": "Title",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "title"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 3,
+          "Container from code": 4,
+          "DirectionalLight from code": 1,
+          "HemisphericLight from code": 1,
+          "Image from code": 9,
+          "InstancedMesh from code": 103,
+          "Mesh from code": 24,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "StackPanel from code": 4,
+          "TextBlock from code": 8,
+          "TransformNode from code": 8,
+          "UI from code": 1
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "windmills": {
+      "name": "Windmill Row",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "windmills"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 1,
+          "Container from code": 1,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 3,
+          "InstancedMesh from code": 101,
+          "Mesh from code": 32,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "TextBlock from code": 4,
+          "TransformNode from code": 6,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "windmills.pad": {
+      "name": "Before the pad",
+      "link": "ok",
+      "problems": [],
+      "quickJump": true,
+      "chapterOf": "windmills",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "windmills.pad"
+        },
+        "things": {
+          "ArcRotateCamera from code": 1,
+          "Button from code": 1,
+          "Container from code": 1,
+          "DirectionalLight from code": 1,
+          "Ellipse from code": 3,
+          "HemisphericLight from code": 1,
+          "Image from code": 3,
+          "InstancedMesh from code": 95,
+          "Mesh from code": 32,
+          "ParticleSystem from code": 3,
+          "site from code": 3,
+          "TextBlock from code": 4,
+          "TransformNode from code": 6,
+          "UI from code": 1
+        }
+      },
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": {
+        "seconds": 0,
+        "gems": 0
+      },
+      "set": {
+        "seconds": 12,
+        "gems": 4
+      },
+      "the game has": {
+        "seconds": 12,
+        "gems": 4
+      }
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "fall": {
+      "name": "Fall off",
+      "answered": "Falls: 1"
+    },
+    "to-the-gate": {
+      "name": "Into the gate",
+      "answered": "0.0 s, 0 of 9 gems"
+    },
+    "take-gems": {
+      "name": "Take gems",
+      "with its boxes filled in": "Gems: 3 of 9",
+      "with nothing filled in": "Gems: 3 of 9"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {
+      "settings": [
+        "marble.push",
+        "marble.topSpeed",
+        "marble.grip",
+        "marble.inAir",
+        "marble.jump",
+        "world.gravity",
+        "gems.reach",
+        "gems.spin",
+        "gems.sparkles",
+        "bumble.knock",
+        "bumble.dizzy",
+        "camera.radius",
+        "camera.tilt",
+        "camera.follow",
+        "camera.ahead",
+        "sound.music",
+        "sound.effects"
+      ]
+    },
+    "knob": {
+      "path": "camera.radius",
+      "pointer": "/values/camera/radius",
+      "name": "Camera distance",
+      "says": "How far the camera is from the marble.",
+      "min": 5,
+      "max": 40,
+      "step": 0.5,
+      "unit": "units",
+      "view": "slider",
+      "options": [],
+      "key": false,
+      "advanced": false,
+      "see": "garden",
+      "apply": "live",
+      "tags": [],
+      "ranged": true,
+      "needsWords": false,
+      "columns": []
+    },
+    "at first": 13,
+    "dragged": {
+      "the game uses": 20,
+      "on disk": 20,
+      "unsaved": [
+        "/src/settings.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Reset": {
+      "the game uses": 13,
+      "on disk": 13,
+      "unsaved": [],
+      "same page": true
+    },
+    "dragged again": {
+      "the game uses": 20,
+      "on disk": 20,
+      "unsaved": [
+        "/src/settings.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Save": {
+      "the game uses": 20,
+      "on disk": 20,
+      "unsaved": [],
+      "same page": true
+    },
+    "after undo": {
+      "the game uses": 13,
+      "on disk": 13,
+      "unsaved": [
+        "/src/settings.tuning.json"
+      ],
+      "same page": true
+    },
+    "after redo": {
+      "the game uses": 20,
+      "on disk": 20,
+      "unsaved": [],
+      "same page": true
+    },
+    "its file changed on disk": {
+      "the game uses": 13,
+      "on disk": 13,
+      "unsaved": [],
+      "same page": true
+    }
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "burrow.ferries.live.png",
+      "burrow.lift.live.png",
+      "burrow.live.png",
+      "garden.ferry.live.png",
+      "garden.live.png",
+      "paused.live.png",
+      "result.gems-missing.live.png",
+      "result.live.png",
+      "result.slow.live.png",
+      "title.live.png",
+      "windmills.live.png",
+      "windmills.pad.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "garden",
+      "has events": true
+    },
+    "replay presses": "ArrowUp",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 157,
+      "things it has now": 157
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 157,
+    "things it has": 157,
+    "a click gives": "marble.ts:36 · Marble",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "course.ts:101 · Camera | ArcRotateCamera | src/course.ts:101:19 | no outline",
+        "looks.ts:45 · Air | HemisphericLight | src/looks.ts:45:17 | no outline",
+        "looks.ts:49 · Sun | DirectionalLight | src/looks.ts:49:16 | no outline",
+        "looks.ts:165 · Cloud | Mesh | src/looks.ts:165:18 | hidden",
+        "looks.ts:181 · Cloud ×78 | site | src/looks.ts:181:27 | no outline",
+        "  Cloud #1 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #2 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #3 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #4 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #5 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #6 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #7 | InstancedMesh | src/looks.ts:181:27 | 52,133 40x21",
+        "  Cloud #8 | InstancedMesh | src/looks.ts:181:27 | 69,120 54x29",
+        "  Cloud #9 | InstancedMesh | src/looks.ts:181:27 | 103,126 36x20",
+        "  Cloud #10 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #11 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #12 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #13 | InstancedMesh | src/looks.ts:181:27 | 47,161 31x17",
+        "  Cloud #14 | InstancedMesh | src/looks.ts:181:27 | 60,150 43x23",
+        "  Cloud #15 | InstancedMesh | src/looks.ts:181:27 | 88,154 29x16",
+        "  Cloud #16 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #17 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #18 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #19 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #20 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #21 | InstancedMesh | src/looks.ts:181:27 | 0,337 26x38",
+        "  Cloud #22 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #23 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #24 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #25 | InstancedMesh | src/looks.ts:181:27 | 0,226 50x34",
+        "  Cloud #26 | InstancedMesh | src/looks.ts:181:27 | 14,206 80x46",
+        "  Cloud #27 | InstancedMesh | src/looks.ts:181:27 | 66,211 53x31",
+        "  Cloud #28 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #29 | InstancedMesh | src/looks.ts:181:27 | 0,123 5x37",
+        "  Cloud #30 | InstancedMesh | src/looks.ts:181:27 | 0,130 29x25",
+        "  Cloud #31 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #32 | InstancedMesh | src/looks.ts:181:27 | 0,207 29x62",
+        "  Cloud #33 | InstancedMesh | src/looks.ts:181:27 | 0,214 63x42",
+        "  Cloud #34 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #35 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #36 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #37 | InstancedMesh | src/looks.ts:181:27 | 46,174 37x20",
+        "  Cloud #38 | InstancedMesh | src/looks.ts:181:27 | 61,162 50x27",
+        "  Cloud #39 | InstancedMesh | src/looks.ts:181:27 | 93,166 34x19",
+        "  Cloud #40 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #41 | InstancedMesh | src/looks.ts:181:27 | 0,175 17x46",
+        "  Cloud #42 | InstancedMesh | src/looks.ts:181:27 | 0,182 44x31",
+        "  Cloud #43 | InstancedMesh | src/looks.ts:181:27 | 99,253 47x30",
+        "  Cloud #44 | InstancedMesh | src/looks.ts:181:27 | 119,235 64x41",
+        "  Cloud #45 | InstancedMesh | src/looks.ts:181:27 | 159,238 43x28",
+        "  Cloud #46 | InstancedMesh | src/looks.ts:181:27 | 150,218 53x33",
+        "  Cloud #47 | InstancedMesh | src/looks.ts:181:27 | 172,198 71x45",
+        "  Cloud #48 | InstancedMesh | src/looks.ts:181:27 | 216,203 48x31",
+        "  Cloud #49 | InstancedMesh | src/looks.ts:181:27 | 535,261 50x36",
+        "  Cloud #50 | InstancedMesh | src/looks.ts:181:27 | 549,239 70x49",
+        "  Cloud #51 | InstancedMesh | src/looks.ts:181:27 | 577,243 48x33",
+        "  Cloud #52 | InstancedMesh | src/looks.ts:181:27 | 300,222 60x42",
+        "  Cloud #53 | InstancedMesh | src/looks.ts:181:27 | 324,197 82x56",
+        "  Cloud #54 | InstancedMesh | src/looks.ts:181:27 | 369,203 55x38",
+        "  Cloud #55 | InstancedMesh | src/looks.ts:181:27 | 56,212 44x25",
+        "  Cloud #56 | InstancedMesh | src/looks.ts:181:27 | 74,196 59x35",
+        "  Cloud #57 | InstancedMesh | src/looks.ts:181:27 | 112,200 40x24",
+        "  Cloud #58 | InstancedMesh | src/looks.ts:181:27 | 209,146 41x25",
+        "  Cloud #59 | InstancedMesh | src/looks.ts:181:27 | 226,131 56x34",
+        "  Cloud #60 | InstancedMesh | src/looks.ts:181:27 | 260,137 38x23",
+        "  Cloud #61 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #62 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #63 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #64 | InstancedMesh | src/looks.ts:181:27 | 15,226 57x32",
+        "  Cloud #65 | InstancedMesh | src/looks.ts:181:27 | 38,206 76x44",
+        "  Cloud #66 | InstancedMesh | src/looks.ts:181:27 | 87,211 50x30",
+        "  Cloud #67 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #68 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #69 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #70 | InstancedMesh | src/looks.ts:181:27 | 223,108 21x12",
+        "  Cloud #71 | InstancedMesh | src/looks.ts:181:27 | 232,101 29x17",
+        "  Cloud #72 | InstancedMesh | src/looks.ts:181:27 | 249,105 20x12",
+        "  Cloud #73 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #74 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #75 | InstancedMesh | src/looks.ts:181:27 | no outline",
+        "  Cloud #76 | InstancedMesh | src/looks.ts:181:27 | 294,264 68x50",
+        "  Cloud #77 | InstancedMesh | src/looks.ts:181:27 | 321,234 92x67",
+        "  Cloud #78 | InstancedMesh | src/looks.ts:181:27 | 372,240 62x44",
+        "course.ts:248 · Gem | Mesh | src/course.ts:248:17 | hidden",
+        "marble.ts:36 · Marble | Mesh | src/marble.ts:36:17 | no outline",
+        "garden.ts:15 · Start | Mesh | src/courses/garden.ts:15:19 | no outline",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | no outline",
+        "garden.ts:17 · Second island | Mesh | src/courses/garden.ts:17:20 | 206,194 171x117",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 214,215 158x122",
+        "garden.ts:23 · Step | Mesh | src/courses/garden.ts:23:18 | 335,145 99x59",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 338,163 91x74",
+        "garden.ts:25 · Ledge | Mesh | src/courses/garden.ts:25:19 | 293,99 79x40",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 295,114 74x58",
+        "garden.ts:27 · Meadow | Mesh | src/courses/garden.ts:27:20 | 207,77 103x38",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 212,88 95x63",
+        "garden.ts:29 · Last island | Mesh | src/courses/garden.ts:29:18 | 0,97 114x46",
+        "  looks.ts:99 · Rock | Mesh | src/looks.ts:99:19 | 0,110 111x69",
+        "garden.ts:33 · Bridge | Mesh | src/courses/garden.ts:33:20 | 291,258 204x117",
+        "garden.ts:35 · Slope | Mesh | src/courses/garden.ts:35:19 | 260,98 75x12",
+        "garden.ts:40 · Ferry | Mesh | src/courses/garden.ts:40:19 | 161,90 48x19",
+        "garden.ts:44 · Flag | Mesh | src/courses/garden.ts:44:18 | 279,65 3x26",
+        "  course.ts:184 · Cloth | Mesh | src/course.ts:184:19 | 280,70 10x8",
+        "garden.ts:48 · Gate | Mesh | src/courses/garden.ts:48:18 | 1,73 48x45",
+        "  course.ts:225 · Way out | Mesh | src/course.ts:225:20 | 6,77 38x36",
+        "course.ts:206 · Gem ×9 | site | src/course.ts:206:28 | no outline",
+        "  Gem #1 | InstancedMesh | src/course.ts:206:28 | 402,339 26x29",
+        "  Gem #2 | InstancedMesh | src/course.ts:206:28 | 337,267 22x26",
+        "  Gem #3 | InstancedMesh | src/course.ts:206:28 | 240,210 20x23",
+        "  Gem #4 | InstancedMesh | src/course.ts:206:28 | 378,139 14x20",
+        "  Gem #5 | InstancedMesh | src/course.ts:206:28 | 326,90 12x17",
+        "  Gem #6 | InstancedMesh | src/course.ts:206:28 | 291,83 11x14",
+        "  Gem #7 | InstancedMesh | src/course.ts:206:28 | 270,68 9x12",
+        "  Gem #8 | InstancedMesh | src/course.ts:206:28 | 225,72 9x12",
+        "  Gem #9 | InstancedMesh | src/course.ts:206:28 | 155,84 11x13",
+        "looks.ts:128 · Trunk | Mesh | src/looks.ts:128:19 | hidden",
+        "looks.ts:132 · Crown | Mesh | src/looks.ts:132:19 | hidden",
+        "looks.ts:115 · Tree ×8 | site | src/looks.ts:115:18 | no outline",
+        "  Tree #1 | TransformNode | src/looks.ts:115:18 | no outline",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "  Tree #2 | TransformNode | src/looks.ts:115:18 | 572,370 55x5",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | no outline",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 572,370 55x5",
+        "  Tree #3 | TransformNode | src/looks.ts:115:18 | 211,186 31x45",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 225,210 8x21",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 211,186 31x33",
+        "  Tree #4 | TransformNode | src/looks.ts:115:18 | 340,79 15x25",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 346,92 3x11",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 340,79 15x17",
+        "  Tree #5 | TransformNode | src/looks.ts:115:18 | 287,59 18x30",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 295,75 4x14",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 287,59 18x21",
+        "  Tree #6 | TransformNode | src/looks.ts:115:18 | 224,59 15x25",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 231,72 4x11",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 224,59 15x17",
+        "  Tree #7 | TransformNode | src/looks.ts:115:18 | 50,87 24x34",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 62,105 8x16",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 50,87 24x24",
+        "  Tree #8 | TransformNode | src/looks.ts:115:18 | 0,98 8x26",
+        "    looks.ts:120 · Trunk | InstancedMesh | src/looks.ts:120:25 | 0,112 5x12",
+        "    looks.ts:120 · Crown | InstancedMesh | src/looks.ts:120:25 | 0,98 8x18",
+        "particles.ts:21 · Sparkles | ParticleSystem | src/particles.ts:21:18 | hidden",
+        "particles.ts:37 · Dust | ParticleSystem | src/particles.ts:37:17 | hidden",
+        "particles.ts:73 · Light | ParticleSystem | src/particles.ts:73:19 | 8,90 35x14",
+        "game.ts:175 · UI | UI | src/game.ts:175:38 | no outline",
+        "  title.ts:18 · Title | Container | src/ui/title.ts:18:8 | 0,0 667x375",
+        "    title.ts:25 · Name | TextBlock | src/ui/title.ts:25:15 | 193,46 280x68",
+        "    title.ts:32 · Says | TextBlock | src/ui/title.ts:32:15 | 182,115 303x40",
+        "    title.ts:39 · Courses | StackPanel | src/ui/title.ts:39:15 | 76,217 516x123",
+        "      title.ts:41 · Garden Steps | Container | src/ui/title.ts:41:13 | 76,219 172x120",
+        "        title.ts:55 · Garden Steps | Button | src/ui/title.ts:55:10 | 82,226 159x106",
+        "          title.ts:60 · Course | TextBlock | src/ui/title.ts:60:10 | 104,240 115x23",
+        "          title.ts:63 · Stars | StackPanel | src/ui/title.ts:63:10 | 120,267 84x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 122,267 24x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 150,267 24x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 178,267 24x28",
+        "          title.ts:68 · Best | TextBlock | src/ui/title.ts:68:10 | 121,304 82x17",
+        "      title.ts:41 · Windmill Row | Container | src/ui/title.ts:41:13 | 248,219 172x120",
+        "        title.ts:55 · Windmill Row | Button | src/ui/title.ts:55:10 | 254,226 159x106",
+        "          title.ts:60 · Course | TextBlock | src/ui/title.ts:60:10 | 276,240 115x23",
+        "          title.ts:63 · Stars | StackPanel | src/ui/title.ts:63:10 | 292,267 84x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 294,267 24x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 322,267 24x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 350,267 24x28",
+        "          title.ts:68 · Best | TextBlock | src/ui/title.ts:68:10 | 293,304 82x17",
+        "      title.ts:41 · Bumble Burrow | Container | src/ui/title.ts:41:13 | 420,219 172x120",
+        "        title.ts:55 · Bumble Burrow | Button | src/ui/title.ts:55:10 | 426,226 159x106",
+        "          title.ts:60 · Course | TextBlock | src/ui/title.ts:60:10 | 439,240 132x23",
+        "          title.ts:63 · Stars | StackPanel | src/ui/title.ts:63:10 | 464,267 84x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 466,267 24x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 494,267 24x28",
+        "            stars.ts:19 · Star | Image | src/ui/stars.ts:19:17 | 522,267 24x28",
+        "          title.ts:68 · Best | TextBlock | src/ui/title.ts:68:10 | 465,304 82x17"
+      ]
+    },
+    "made by code": {
+      "Start": {
+        "selected": "garden.ts:15 · Start",
+        "shows": {
+          "boxes": [
+            "X: 0",
+            "Y: -0.5",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Solid: 1",
+            "Rough: 0",
+            "Shine sharpness: 64",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Color: #6FB757",
+            "Glow: #000000",
+            "Shine: #000000"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- start.position = new Vector3(0, -0.5, 0);",
+            "+ start.position = new Vector3(1, -0.5, 0);"
+          ],
+          "outline": [
+            "181,157 305x218",
+            "220,157 305x218"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "181,157 305x218"
+        },
+        "dragged": {
+          "code": [
+            "- start.position = new Vector3(0, -0.5, 0);",
+            "+ start.position = new Vector3(1.2, -0.5, -1);"
+          ],
+          "outline": [
+            "181,157 305x218",
+            "220,173 330x202"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "181,157 305x218"
+        }
+      },
+      "Step": {
+        "selected": "garden.ts:23 · Step",
+        "shows": {
+          "boxes": [
+            "X: 6.2",
+            "Y: 0.4",
+            "Z: 15.5",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Solid: 1",
+            "Rough: 0",
+            "Shine sharpness: 64",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Color: #6FB757",
+            "Glow: #000000",
+            "Shine: #000000"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- step.position = new Vector3(6.2, 0.4, 15.5);",
+            "+ step.position = new Vector3(1, 0.4, 15.5);"
+          ],
+          "outline": [
+            "400,20 95x47",
+            "306,20 92x47"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "400,20 95x47"
+        },
+        "dragged": {
+          "code": [
+            "- step.position = new Vector3(6.2, 0.4, 15.5);",
+            "+ step.position = new Vector3(7.5, 0.4, 11.3);"
+          ],
+          "outline": [
+            "400,20 95x47",
+            "437,42 114x59"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "400,20 95x47"
+        }
+      },
+      "Ledge": {
+        "selected": "garden.ts:25 · Ledge",
+        "shows": {
+          "boxes": [
+            "X: 7",
+            "Y: 1.2",
+            "Z: 22.5",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Visibility: 1",
+            "Visible: true",
+            "Solid: 1",
+            "Rough: 0",
+            "Shine sharpness: 64",
+            "Only its lines: false"
+          ],
+          "text": [
+            "Color: #6FB757",
+            "Glow: #000000",
+            "Shine: #000000"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- ledge.position = new Vector3(7, 1.2, 22.5);",
+            "+ ledge.position = new Vector3(1, 1.2, 22.5);"
+          ],
+          "outline": [
+            "400,0 78x14",
+            "311,0 75x14"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "400,0 78x14"
+        },
+        "dragged": {
+          "code": [
+            "- ledge.position = new Vector3(7, 1.2, 22.5);",
+            "+ ledge.position = new Vector3(8.3, 1.2, 16.8);"
+          ],
+          "outline": [
+            "400,0 78x14",
+            "435,0 95x43"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "400,0 78x14"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "garden.ts:15 · Start",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 0",
+          "Y: -0.5",
+          "Z: 0",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 1",
+          "Y: 1",
+          "Z: 1",
+          "Visibility: 1",
+          "Visible: true",
+          "Solid: 1",
+          "Rough: 0",
+          "Shine sharpness: 64",
+          "Only its lines: false"
+        ],
+        "text": [
+          "Color: #6FB757",
+          "Glow: #000000",
+          "Shine: #000000"
+        ]
+      },
+      "X set to 1": [
+        "- start.position = new Vector3(0, -0.5, 0);",
+        "+ start.position = new Vector3(1, -0.5, 0);"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-scenario"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "babylon",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 157,
+      "outlines": 96,
+      "scenarios": 12,
+      "live numbers": [
+        "gems",
+        "seconds",
+        "falls"
+      ]
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

@@ -254,6 +254,19 @@ impl Links {
             .collect()
     }
 
+    /// The values a thing shows, by name, in a game where it is selected.
+    #[must_use]
+    pub fn values_of(&self, id: &str) -> Map<String, Value> {
+        let sessions = self.sessions.lock().expect("links lock poisoned");
+        let mut all = sessions.values().filter_map(|s| s.info.props.as_ref());
+        let fields = all
+            .find(|props| props["id"] == id)
+            .and_then(|props| props["fields"].as_array());
+        let value =
+            |field: &Value| Some((field["key"].as_str()?.to_owned(), field["value"].clone()));
+        fields.into_iter().flatten().filter_map(value).collect()
+    }
+
     /// What is selected in a session, when Daichi says it: the page doesn't say it back.
     pub fn select(&self, session: &str, id: Option<String>) {
         if let Some(s) = self

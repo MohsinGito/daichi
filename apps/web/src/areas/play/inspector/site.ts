@@ -24,6 +24,10 @@ export interface Site {
   owner: string | undefined;
 }
 
+/** What the code says for a value. `light.*` stands for all of `light` it doesn't name. */
+export const valueIn = ({ values }: Site, key: string): SiteValue | undefined =>
+  values?.[key] ?? values?.[key.replace(/[^.]+$/, "*")];
+
 /** Daichi can write it: it is there as it is, or not there yet and can be added. */
 const isWritable = (v: SiteValue | undefined) => !!v && v.kind !== "computed";
 
@@ -33,15 +37,15 @@ export const writableKeys = ({ values }: Site): string[] | undefined =>
 /** Why a value can't be written, or nothing when it can. */
 export function whyNot(site: Site, key: string): string | undefined {
   if (!site.values) return "Daichi is reading the code";
-  const v = site.values[key];
+  const v = valueIn(site, key);
   if (isWritable(v)) return undefined;
   if (!site.line) return "Daichi doesn't know which line of the code made this";
   return v ? `The code works it out: ${v.text}` : "Daichi couldn't find it in the code";
 }
 
 /** The value as the code has it, when it is a plain one. */
-export const inCode = ({ values }: Site, key: string): Json | undefined =>
-  values?.[key]?.value as Json | undefined;
+export const inCode = (site: Site, key: string): Json | undefined =>
+  valueIn(site, key)?.value as Json | undefined;
 
 /** What the agent is asked for values the code works out: `reasons` by the value's name. */
 export function editableAsk(

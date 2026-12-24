@@ -631,7 +631,8 @@ mod tests {
     /// The loader and its parts are the game's own: every import is in the folder, or a package.
     #[test]
     fn the_copied_files_need_nothing_of_daichi() {
-        for pack in EnginePack::all() {
+        let with_loader = |p: &&EnginePack| p.file("loader/index.ts").is_some();
+        for pack in EnginePack::all().iter().filter(with_loader) {
             let all: Vec<_> = parts_for(pack).collect();
             let copied = files(pack, &all).unwrap();
             for (name, text) in &copied {

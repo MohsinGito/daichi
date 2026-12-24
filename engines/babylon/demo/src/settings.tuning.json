@@ -1,0 +1,190 @@
+{
+  "name": "Gem Roller",
+  "says": "How the marble rolls and jumps, how near a gem must be, and how the camera follows.",
+  "see": "garden",
+  "values": {
+    "marble": {
+      "push": 24,
+      "topSpeed": 8.5,
+      "grip": 2.6,
+      "inAir": 0.55,
+      "jump": 9
+    },
+    "world": {
+      "gravity": 22
+    },
+    "gems": {
+      "reach": 0.75,
+      "spin": 1.8,
+      "sparkles": 36
+    },
+    "bumble": {
+      "knock": 9,
+      "dizzy": 3
+    },
+    "camera": {
+      "radius": 13,
+      "tilt": 0.95,
+      "follow": 5,
+      "ahead": 0.25
+    },
+    "sound": {
+      "music": 0.35,
+      "effects": 0.8
+    }
+  },
+  "knobs": {
+    "marble.topSpeed": {
+      "name": "Top speed",
+      "says": "The fastest the marble rolls by itself. A slope can make it faster.",
+      "min": 2,
+      "max": 20,
+      "step": 0.5,
+      "unit": "units/s",
+      "low": "calm",
+      "high": "wild",
+      "key": true
+    },
+    "marble.push": {
+      "name": "Push",
+      "says": "How quickly the marble picks up speed.",
+      "min": 4,
+      "max": 80,
+      "step": 1,
+      "low": "heavy",
+      "high": "snappy",
+      "key": true
+    },
+    "marble.jump": {
+      "name": "Jump",
+      "says": "How hard the marble jumps.",
+      "min": 2,
+      "max": 18,
+      "step": 0.5,
+      "unit": "units/s",
+      "low": "a hop",
+      "high": "sky high",
+      "key": true
+    },
+    "marble.grip": {
+      "name": "Grip",
+      "says": "How soon the marble stops when nobody steers.",
+      "min": 0,
+      "max": 12,
+      "step": 0.1,
+      "low": "ice",
+      "high": "glue",
+      "key": true
+    },
+    "marble.inAir": {
+      "name": "Steering in the air",
+      "says": "How much of the push is left while the marble is in the air.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "world.gravity": {
+      "name": "Gravity",
+      "says": "How fast the marble comes down again.",
+      "min": 6,
+      "max": 50,
+      "step": 1,
+      "low": "floaty",
+      "high": "heavy",
+      "key": true
+    },
+    "gems.reach": {
+      "name": "Gem reach",
+      "says": "How near the marble must come to take a gem.",
+      "min": 0.2,
+      "max": 4,
+      "step": 0.05,
+      "unit": "units",
+      "low": "exact",
+      "high": "a magnet",
+      "key": true
+    },
+    "gems.spin": {
+      "name": "Gem spin",
+      "says": "How fast the gems turn.",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "unit": "rad/s"
+    },
+    "gems.sparkles": {
+      "name": "Sparkles",
+      "says": "How many sparkles a gem throws when it is taken.",
+      "min": 0,
+      "max": 150,
+      "step": 2
+    },
+    "bumble.knock": {
+      "name": "Bumble's knock",
+      "says": "How hard a bumble throws the marble back.",
+      "min": 0,
+      "max": 25,
+      "step": 0.5,
+      "low": "a nudge",
+      "high": "off the island",
+      "key": true
+    },
+    "bumble.dizzy": {
+      "name": "Bumble stays dizzy",
+      "says": "How long a bumble stands still after the marble landed on it.",
+      "min": 0.5,
+      "max": 10,
+      "step": 0.5,
+      "unit": "s"
+    },
+    "camera.radius": {
+      "name": "Camera distance",
+      "says": "How far the camera is from the marble.",
+      "min": 5,
+      "max": 40,
+      "step": 0.5,
+      "unit": "units"
+    },
+    "camera.tilt": {
+      "name": "Camera tilt",
+      "says": "From straight above to along the ground.",
+      "min": 0.2,
+      "max": 1.45,
+      "step": 0.05,
+      "unit": "rad",
+      "low": "from above",
+      "high": "along the ground"
+    },
+    "camera.follow": {
+      "name": "Camera follow",
+      "says": "How closely the camera keeps up with the marble.",
+      "min": 0.5,
+      "max": 20,
+      "step": 0.5,
+      "low": "lazy",
+      "high": "glued"
+    },
+    "camera.ahead": {
+      "name": "Look ahead",
+      "says": "How far the camera looks to where the marble is going.",
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05,
+      "unit": "s"
+    },
+    "sound.music": {
+      "name": "Music",
+      "says": "How loud the music is.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "sound.effects": {
+      "name": "Sounds",
+      "says": "How loud everything else is.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    }
+  }
+}
