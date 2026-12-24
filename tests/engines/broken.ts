@@ -81,6 +81,7 @@ export async function unlinked(game: Game, app: App): Promise<object> {
   const seen = async (session: "game" | "scene") => {
     await until(() => app.reaches(session), 20_000);
     await sleep(4000);
+    await until(async () => !(await app.over(session))?.startsWith("Loading"), 10_000);
     return {
       says: await app.over(session),
       "the game can be clicked": await app.reaches(session),
