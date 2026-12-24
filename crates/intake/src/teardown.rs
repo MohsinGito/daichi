@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 use crate::app::{self, Listing, Report};
 use crate::media;
 use crate::sources::{
-    Digest, Finding, Source, SourceStep, StepStatus, human_bytes, plural, rel, source_dir, step,
+    Digest, Finding, Source, SourceStep, SourceStepStatus, human_bytes, plural, rel, source_dir,
+    step,
 };
 use crate::systems;
 use crate::tables;
@@ -86,13 +87,13 @@ pub fn scan_files(project: &Project, source: &mut Source, root: &Path, mut steps
         Ok(s) => {
             steps.push(step(
                 "index tables",
-                StepStatus::Ok,
+                SourceStepStatus::Ok,
                 format!("{} tables · {} rows", s.tables, s.rows),
             ));
             s
         }
         Err(e) => {
-            steps.push(step("index tables", StepStatus::Failed, e));
+            steps.push(step("index tables", SourceStepStatus::Failed, e));
             tables::Summary::default()
         }
     };
@@ -173,13 +174,13 @@ fn sprite_sheets(
     let done = if sheets.is_empty() {
         step(
             "contact sheets",
-            StepStatus::Failed,
+            SourceStepStatus::Failed,
             "ffmpeg couldn't tile the sprites",
         )
     } else {
         step(
             "contact sheets",
-            StepStatus::Ok,
+            SourceStepStatus::Ok,
             format!(
                 "{} sheets of {} sprites",
                 sheets.len(),
@@ -459,7 +460,7 @@ fn app_findings(
     let failed: Vec<&SourceStep> = source
         .steps
         .iter()
-        .filter(|s| s.status == StepStatus::Failed)
+        .filter(|s| s.status == SourceStepStatus::Failed)
         .collect();
     if !failed.is_empty() {
         out.push(Finding {
@@ -486,7 +487,7 @@ pub fn scan_app(project: &Project, source: &mut Source, input: &Path) {
     let mut steps = Vec::new();
     let root = match crate::stamp::current(&raw, "unpack", version, print) {
         Some(s) if dest.is_dir() || !s.detail.starts_with("unpacked") => {
-            steps.push(step("unpack", StepStatus::Ok, s.detail));
+            steps.push(step("unpack", SourceStepStatus::Ok, s.detail));
             if dest.is_dir() {
                 dest
             } else {
@@ -515,11 +516,11 @@ pub fn scan_app(project: &Project, source: &mut Source, input: &Path) {
                         at: daichi_engine::sessions::now(),
                     },
                 );
-                steps.push(step("unpack", StepStatus::Ok, detail));
+                steps.push(step("unpack", SourceStepStatus::Ok, detail));
                 u.root
             }
             Err(why) => {
-                steps.push(step("unpack", StepStatus::Failed, why.clone()));
+                steps.push(step("unpack", SourceStepStatus::Failed, why.clone()));
                 source.steps = steps;
                 source.findings = vec![Finding {
                     group: "Not decoded".to_owned(),
@@ -565,13 +566,13 @@ pub fn scan_video(
         Ok(f) => {
             steps.push(step(
                 "keyframes",
-                StepStatus::Ok,
+                SourceStepStatus::Ok,
                 format!("{} scene changes", f.len()),
             ));
             f
         }
         Err(e) => {
-            steps.push(step("keyframes", StepStatus::Failed, e));
+            steps.push(step("keyframes", SourceStepStatus::Failed, e));
             source.steps = steps;
             return;
         }
@@ -580,9 +581,9 @@ pub fn scan_video(
     steps.push(step(
         "contact sheets",
         if sheets.is_empty() {
-            StepStatus::Failed
+            SourceStepStatus::Failed
         } else {
-            StepStatus::Ok
+            SourceStepStatus::Ok
         },
         format!("{} sheets (one per 2 min)", sheets.len()),
     ));
@@ -625,7 +626,7 @@ pub fn scan_video(
         let _ = std::fs::remove_file(video);
         steps.push(step(
             "delete video",
-            StepStatus::Ok,
+            SourceStepStatus::Ok,
             "frames kept, video removed",
         ));
     }
@@ -720,7 +721,7 @@ pub fn store_shots(
     if shots.is_empty() {
         steps.push(step(
             "screenshots",
-            StepStatus::Skipped,
+            SourceStepStatus::Skipped,
             "none found on the page",
         ));
         return trailers;
@@ -772,9 +773,9 @@ pub fn store_shots(
     steps.push(step(
         "screenshots",
         if saved.is_empty() {
-            StepStatus::Failed
+            SourceStepStatus::Failed
         } else {
-            StepStatus::Ok
+            SourceStepStatus::Ok
         },
         format!("{} store shots", saved.len()),
     ));

@@ -61,7 +61,7 @@ its own is out of Daichi's sight and goes stale. Daichi sets `PORT` for each one
 - `daichi action run <id> [--input key=value]`: press an action's button in the game Play shows and see what it
   said back, as the user would.
 - `daichi link open [--scenario <id>]`: your own hidden copy of the running game, as the app opens it. Then `daichi link shot` for a
-  picture, `click`, `key`, `send` (pause, an action…), `things`, `set`, `eval`; `daichi link` says what the game tells Daichi. The
+  picture, `click`, `move`, `drag`, `key`, `send` (pause, an action…), `things`, `set`, `eval`; `daichi link` says what the game tells Daichi. The
   user's game isn't touched. Another way of your own is fine too: `daichi run list` has the game's port.
 - `daichi show <what>`: pictures of `move:<char>/<move>`, `board:<board>/<item>`, `clip:<file>`,
   `device:<id>` (a real phone), and `scene:<id>` alone where the engine keeps its scenes in files of its own; `--board <board>`

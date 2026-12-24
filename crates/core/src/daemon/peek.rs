@@ -42,6 +42,9 @@ pub enum PeekAct {
         /// Width and height (CSS px); the project's first device when absent.
         #[serde(default)]
         size: Option<(f64, f64)>,
+        /// As on a touch screen: a finger clicks and drags, not the mouse.
+        #[serde(default)]
+        touch: bool,
     },
     /// A picture, called `name`.
     Shot {
@@ -51,6 +54,18 @@ pub enum PeekAct {
     Click {
         x: f64,
         y: f64,
+    },
+    /// The pointer goes to a point, with nothing pressed.
+    Move {
+        x: f64,
+        y: f64,
+    },
+    /// Pressed at a point, moved to another in `ms`, and let go.
+    Drag {
+        x: f64,
+        y: f64,
+        to: (f64, f64),
+        ms: u32,
     },
     /// Holds keys down (`ArrowRight`, `ArrowRight+Space`).
     Key {
@@ -115,6 +130,7 @@ impl Daemon {
                 inputs,
                 edit,
                 size,
+                touch,
             } => {
                 let mut query = vec!["daichi=game".to_owned()];
                 query.extend(scenario.map(|id| format!("scenario={}", encode(&id))));
@@ -131,12 +147,15 @@ impl Daemon {
                     width,
                     height,
                     dpr: 1.0,
+                    touch,
                 }
             }
             PeekAct::Shot { name } => Act::Shot {
                 file: shot_file(&local, &name),
             },
             PeekAct::Click { x, y } => Act::Click { x, y },
+            PeekAct::Move { x, y } => Act::Move { x, y },
+            PeekAct::Drag { x, y, to, ms } => Act::Drag { x, y, to, ms },
             PeekAct::Key { keys, ms } => Act::Key { keys, ms },
             PeekAct::Eval { code } => Act::Eval { code },
         };

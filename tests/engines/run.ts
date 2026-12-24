@@ -128,6 +128,9 @@ function differences(was: unknown, now: unknown, at: string): string[] {
   );
 }
 
+// Daichi and Chrome stop when the test ends (`exit`), which a signal alone doesn't say.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => process.exit(1));
+
 mkdirSync(OUT, { recursive: true });
 const server = await Server.start(REPO, OUT);
 const chrome = await Chrome.start();

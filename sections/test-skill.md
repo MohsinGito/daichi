@@ -21,7 +21,8 @@ Daichi starts the game's page: `.daichi/project.json` `run.client` says how, and
   Daichi's link (and with it Scenarios) is in the game when Daichi started its page (`daichi run list`,
   `daichi run restart <name>`).
 - `daichi link open --scenario <id>` does both for you: a hidden copy of the game that is yours alone, standing at that
-  Scenario. `daichi link shot` pictures it, `daichi link click` and `key` play it, `daichi link eval "<code>"` asks it something.
+  Scenario. `daichi link shot` pictures it, `daichi link click`, `move`, `drag` and `key` play it, `daichi link eval "<code>"` asks it something.
+  `daichi link open --touch` is a touch screen: `click` and `drag` are a finger's, for a game that listens to touch.
   To see something short (a hit, a pop), slow it first: `daichi link send '{"type":"timescale","scale":0.1}'`.
 - `daichi show device:<id>` pictures a real phone; `daichi device list` shows phones, emulators and browsers,
   `daichi device log <device>` a device's log.
