@@ -606,15 +606,6 @@ impl Index {
             .is_some())
     }
 
-    /// The names a file exports.
-    pub fn exports(&self, path: &str) -> Result<Vec<String>> {
-        self.collect(
-            "SELECT name FROM symbols WHERE path = ?1 ORDER BY line",
-            params![path],
-            |r| r.get(0),
-        )
-    }
-
     /// Whether Daichi can tell that a picture, a sound or a scene isn't there: the engine says
     /// where they are loaded, or the game has some.
     pub fn sees(&self, kind: &str) -> Result<bool> {

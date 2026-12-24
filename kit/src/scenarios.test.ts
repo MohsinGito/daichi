@@ -60,47 +60,44 @@ describe("Scenarios", () => {
     expect(scenarios.list().map((s) => s.id)).toEqual(["boss", "broken"]);
   });
 
-  it("has the engine's own beside the files, from the newest game", async () => {
-    const { running, scenarios } = game({ [BOSS]: async () => ({ name: "Boss", run: () => {} }) });
-    const opened: unknown[] = [];
-    running.ready({
-      scenarios: async () => [
-        { id: "cave", name: "Cave", inputs: { light: { type: "number", default: 2 } } },
-      ],
-      scenario: (id, inputs) => {
-        opened.push([id, inputs]);
-      },
+  it("leaves to the engine what has no run in its file", async () => {
+    const { running, actions, scenarios } = game({
+      [BOSS]: async () => ({
+        inputs: { hp: { type: "number", default: 100 } },
+        chapters: { rage: { name: "Rage" } },
+        events: { "loot-drop": { inputs: { count: { type: "number", default: 1 } } } },
+      }),
     });
-    await vi.waitFor(() => expect(scenarios.has("cave")).toBe(true));
-    await scenarios.run("cave");
-    expect(opened).toEqual([["cave", { light: 2 }]]);
-    running.ready({});
-    await vi.waitFor(() => expect(scenarios.list()).toEqual([{ id: "boss", name: "Boss" }]));
+    await expect(scenarios.run("boss")).rejects.toThrow("boss doesn't export run");
+    const asked: unknown[] = [];
+    running.ready({
+      scenario: async (id, inputs) => asked.push([id, inputs]),
+      action: async (id, inputs) => `${id} ${inputs.count}`,
+    });
+    await scenarios.run("boss", { hp: 30 });
+    await scenarios.run("boss.rage");
+    expect(asked).toEqual([
+      ["boss", { hp: 30 }],
+      ["boss.rage", { hp: 100 }],
+    ]);
+    expect(await actions.run("boss:loot-drop", {})).toEqual({
+      ok: true,
+      message: "boss:loot-drop 1",
+    });
   });
 });
 
-describe("Actions", () => {
-  it("run with their defaults, and say why they failed", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+describe("Running", () => {
+  it("is up once the engine has what a new game must know first", async () => {
     const running = new Running();
-    running.ready({ game: { score: 5 } });
-    const actions = new Actions(
-      {
-        "/.daichi/actions/add-score.action.ts": async () => ({
-          inputs: { amount: { type: "number", default: 10 } },
-          run: (game: { score: number }, inputs: { amount: number }) =>
-            `Score: ${game.score + inputs.amount}`,
-        }),
-        "/.daichi/actions/empty.action.ts": async () => ({}),
-      },
-      running,
-      kit,
-    );
-    expect(await actions.run("add-score", {})).toEqual({ ok: true, message: "Score: 15" });
-    expect(await actions.run("empty", {})).toMatchObject({ ok: false });
-    expect(await actions.run("gone", {})).toEqual({
-      ok: false,
-      message: 'No action "gone" in the game.',
+    const told: string[] = [];
+    running.onReady(async () => {
+      await Promise.resolve();
+      told.push("numbers");
     });
+    const up = running.up.then(() => told.push("up"));
+    running.ready({});
+    await up;
+    expect(told).toEqual(["numbers", "up"]);
   });
 });

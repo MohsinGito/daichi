@@ -29,26 +29,45 @@ export function attempt<T>(name: string, answer: () => T): T | undefined {
 
 export class Running {
   hooks: Hooks = {};
-  /** Settles when the game is up for the first time. */
-  readonly up: Promise<void>;
-  private isUp!: () => void;
-  private readonly listeners = new Set<() => void>();
+  isUp = false;
+  /** What the newest `ready` set off. */
+  private told: Promise<unknown> | undefined;
+  private firstReady!: () => void;
+  private readonly first: Promise<void>;
+  private readonly listeners = new Set<() => unknown>();
 
-  constructor() {
-    this.up = new Promise((done) => {
-      this.isUp = done;
+  /** `side` settles when this game's own side of the link has run: it may say `ready` once more. */
+  constructor(private readonly side: Promise<unknown> = Promise.resolve()) {
+    this.first = new Promise((done) => {
+      this.firstReady = done;
     });
+  }
+
+  /** Settles when the game is up and has what it must know first (its numbers). */
+  get up(): Promise<void> {
+    return this.isThere();
+  }
+
+  private async isThere(): Promise<void> {
+    await this.side;
+    await this.first;
+    let told: Promise<unknown> | undefined;
+    while (told !== this.told) {
+      told = this.told;
+      await told;
+    }
   }
 
   /** The engine has a new game object, or says that there is none. */
   ready(hooks: Hooks): void {
     this.hooks = hooks;
-    this.isUp();
-    for (const fn of this.listeners) fn();
+    this.told = Promise.all([...this.listeners].map((fn) => fn()));
+    this.isUp = true;
+    this.firstReady();
   }
 
-  /** Calls `fn` for each game that comes up. */
-  onReady(fn: () => void): void {
+  /** Calls `fn` for each game that comes up; what it gives is waited for before anything starts in it. */
+  onReady(fn: () => unknown): void {
     this.listeners.add(fn);
   }
 

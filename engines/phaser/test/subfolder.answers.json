@@ -29,6 +29,7 @@
     },
     "status": {
       "type": "status",
+      "up": true,
       "scene": "yard",
       "layouts": [],
       "paused": false
@@ -186,6 +187,7 @@
       "on a fresh page": {
         "ok": true,
         "status": {
+          "up": true,
           "scene": "yard",
           "layouts": [],
           "paused": true,
@@ -894,6 +896,7 @@
       "connected": true,
       "engine": "phaser",
       "status": {
+        "up": true,
         "scene": "yard",
         "layouts": [],
         "paused": true

@@ -187,3 +187,12 @@ A game made that way opens, but its Play tab is empty until this is done. In thi
 **Every Phaser game with a content loader**: `daichi content update`. With the older copy a click in Scene view doesn't know the game's screens from its other things, so a screen isn't picked first.
 
 **The demos**: `daichi content update` in `engines/phaser/demo`.
+
+## Phase 7. Bring your own engine
+
+Nothing must change. What a game can do now:
+
+- Live numbers without a Scenario: `.daichi/game/link.ts` with `import { watch } from "@daichi/kit"` and `watch({ score: () => game.score })`.
+- A game on Vite without a content loader that imports its `<id>.tuning.json` feels a slider at once; the page no longer loads again when the number is saved. A number the game copies at its start counts from the next one: read it
+  where it is used.
+- A game with a `.daichi/engine/` folder of its own uses that one, not Daichi's for the same engine.

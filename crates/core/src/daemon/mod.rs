@@ -19,6 +19,7 @@ mod hub;
 mod intake;
 pub mod link;
 mod make;
+pub mod peek;
 pub mod picture;
 pub mod pipeline;
 pub mod play;

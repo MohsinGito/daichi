@@ -114,7 +114,7 @@ cargo run -p daichi-cli -- serve            # API + built web UI from apps/web/d
 ### Test the engines
 
 `npm run test:engines` builds Daichi, starts one of its own (its own port and data folder), and plays every game in
-`engines/*/test/*.game.ts`: each one copied to a temporary folder, started by Daichi, joined through the link, and opened in
+`engines/*/test/*.game.ts` and `tests/engines/own/*.game.ts` (games that bring their engine themselves): each one copied to a temporary folder, started by Daichi, joined through the link, and opened in
 the real app in a headless Chrome. It goes through everything Play and Scene view do with a running game and writes down what
 came back: pause, step and speed, every Scenario on a fresh page and as a jump, Actions, a config dragged, reset, saved and
 undone, pictures and clips, the console, clicking things, values, dragging in Scene view, values typed in the Inspector (of a
@@ -125,7 +125,8 @@ and that a build of the game holds nothing of Daichi.
 ```sh
 npm run test:engines                        # every game, compared with the answers in the repo
 npm run test:engines -- phaser              # one engine, or one game: phaser/plain
-npm run test:engines -- --write             # keeps the new answers: engines/<id>/test/<name>.answers.json
+npm run test:engines -- own                 # the game whose engine Daichi doesn't have: no Vite, no package.json
+npm run test:engines -- --write             # keeps the new answers beside the game's .game.ts: <name>.answers.json
 npm run test:engines -- --pictures <folder> # also compares its pictures (the app's, `daichi show`'s) with a folder's
 ```
 
@@ -136,6 +137,7 @@ npm run test:engines -- --pictures <folder> # also compares its pictures (the ap
 - New answers and the app's pictures of each run are in `target/test-engines/<engine>-<game>/`. Before a change, run it and copy the
   `pictures/` folders to one place as `<engine>-<game>/`; that place is what `--pictures` wants. Always look at them yourself too: an
   animated thing may differ by a frame.
+- A game whose engine has its own time (`ownTime`) can't be held by the test: its Scenario to look at must stand still by itself.
 - The page gets even frames, a fixed date and the same random numbers each time, and is looked at while it stands still at an
   exact frame (`tests/engines/clock.js`), so two runs on the same code give the same answers. **When they don't, something in
   Daichi depends on chance: find it.**

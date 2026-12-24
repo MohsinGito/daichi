@@ -57,4 +57,8 @@ copies?: number,
 /**
  * What Daichi can do with a running game: `pause`, `pick`…
  */
-can: Array<string>, };
+can: Array<string>, 
+/**
+ * Why the game's own pack can't be read, in words: Daichi then knows no more than its name.
+ */
+problem?: string, };

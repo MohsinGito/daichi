@@ -75,6 +75,15 @@ fn try_run(input: &Value) -> Result<Vec<RuntimeIssue>, String> {
     serde_json::from_slice(&out).map_err(|e| format!("bad output from node: {e}"))
 }
 
+/// `node` with a bundled script.
+pub fn node_command(name: &str, source: &str) -> Result<Command, String> {
+    let node = which::which("node").map_err(|_| "node is not on PATH".to_owned())?;
+    let script = script_file(name, source).map_err(|e| format!("can't write {name}: {e}"))?;
+    let mut cmd = Command::new(node);
+    cmd.arg(script);
+    Ok(cmd)
+}
+
 /// Runs a bundled script under `node` with `payload` on stdin and returns its stdout.
 pub fn run_node(
     name: &str,
@@ -82,12 +91,9 @@ pub fn run_node(
     payload: &[u8],
     timeout: Duration,
 ) -> Result<Vec<u8>, String> {
-    let node = which::which("node").map_err(|_| "node is not on PATH".to_owned())?;
-    let script = script_file(name, source).map_err(|e| format!("can't write {name}: {e}"))?;
     let payload = payload.to_vec();
-    let mut cmd = Command::new(node);
-    cmd.arg(&script)
-        .stdin(Stdio::piped())
+    let mut cmd = node_command(name, source)?;
+    cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Its own group: a script that starts Chrome is stopped with Chrome on a timeout.

@@ -1,13 +1,13 @@
-//! Daichi's copy in a game (doc 29), `.daichi/local/kit/`: `kit/`, `runtime/` and the game's own
-//! engine (as `engine/`), with the Vite plugin that puts them in the page and the program that
-//! starts the game's page with it. It never ships and the game never imports it; without `.daichi/`
-//! the game runs the same.
+//! Daichi's copy in a game (doc 29), `.daichi/local/kit/`: `kit/`, `runtime/` and the engine the
+//! game uses (as `engine/`, unless the game has that itself in `.daichi/engine/`), with the programs
+//! that serve the game's page and put them in it. It never ships and the game never imports it;
+//! without `.daichi/` the game runs the same.
 
 use std::path::Path;
 use std::sync::Mutex;
 
-use daichi_project::Project;
 use daichi_project::sources::sources_in;
+use daichi_project::{EnginePack, Project};
 
 use crate::error::Result;
 
@@ -17,6 +17,10 @@ const STAMP: &str = ".daichi-stamp";
 /// the game's Node, which has no TypeScript and none of their imports.
 const VITE_JS: &str = include_str!("../bundles/vite.js");
 const SERVE_JS: &str = include_str!("../bundles/serve.js");
+/// The same for a page that isn't on Vite: what serves it (`kit/src/serveFolder.ts`), and the kit
+/// in one file for that page (`kit/src/index.ts`).
+const SERVE_FOLDER_JS: &str = include_str!("../bundles/serve-folder.js");
+const KIT_JS: &str = include_str!("../bundles/kit.js");
 /// `kit/src/head.ts` as the classic script that goes first in a page: its time, sound and console
 /// are Daichi's to hold.
 pub const HEAD_JS: &str = include_str!("../bundles/head.js");
@@ -28,9 +32,9 @@ const PACKAGE_JSON: &str = "{ \"type\": \"module\" }\n";
 /// without the link).
 static WRITING: Mutex<()> = Mutex::new(());
 
-/// The copy's files for a game of this engine: `(path in the copy, text)`. For an engine Daichi has
-/// no folder for there is no `engine/`, and the game runs without the link.
-fn files(engine: &str) -> Vec<(String, &'static str)> {
+/// The copy's files for a game of this engine: `(path in the copy, text)`. An own pack isn't
+/// copied, and for an engine nobody has a folder for there is none.
+fn files(engine: &EnginePack) -> Vec<(String, &'static str)> {
     let folder = |from: &str, to: &str| -> Vec<_> {
         sources_in(from)
             .map(|(path, text)| (format!("{to}/{path}"), text))
@@ -38,10 +42,14 @@ fn files(engine: &str) -> Vec<(String, &'static str)> {
     };
     let mut out = folder("kit/src/", "kit");
     out.extend(folder("runtime/src/", "runtime"));
-    out.extend(folder(&format!("engines/{engine}/"), "engine"));
+    if !engine.is_own() {
+        out.extend(folder(&format!("engines/{}/", engine.id), "engine"));
+    }
     out.extend([
         ("vite.js".to_owned(), VITE_JS),
         ("serve.js".to_owned(), SERVE_JS),
+        ("serve-folder.js".to_owned(), SERVE_FOLDER_JS),
+        ("kit.js".to_owned(), KIT_JS),
         ("head.js".to_owned(), HEAD_JS),
         ("package.json".to_owned(), PACKAGE_JSON),
     ]);
@@ -91,7 +99,7 @@ pub fn ensure(project: &Project) -> Result<()> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let copy = project.local_dir().join("kit");
-    let files = files(&project.engine().id);
+    let files = files(project.engine());
     let stamp = stamp(&files);
     if !std::fs::read_to_string(copy.join(STAMP)).is_ok_and(|s| s == stamp) {
         write_to(&copy, &files, &stamp)?;
@@ -139,7 +147,7 @@ mod tests {
         let engine = project.local_dir().join("kit/engine");
         ensure(&project).unwrap();
         assert!(!engine.exists(), "the game has no engine yet");
-        for pack in daichi_project::EnginePack::all() {
+        for pack in EnginePack::all() {
             let mut config = project.config.clone();
             config.engine = Some(pack.id.clone());
             project.save_config(config).unwrap();
@@ -150,6 +158,13 @@ mod tests {
                     .unwrap();
             assert_eq!(link, own);
         }
+        // The game brings its own: that one is used where it is.
+        let own = project.meta_dir().join("engine");
+        std::fs::create_dir_all(&own).unwrap();
+        std::fs::write(own.join("engine.json"), r#"{ "id": "mine" }"#).unwrap();
+        project.reload().unwrap();
+        ensure(&project).unwrap();
+        assert!(!engine.exists());
     }
 
     #[test]

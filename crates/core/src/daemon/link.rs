@@ -61,7 +61,7 @@ pub struct LinkSession {
     pub logs: VecDeque<LinkLog>,
     /// `{ fps, ms, draws? }`.
     pub perf: Option<Value>,
-    /// `{ scene?, layouts, paused, scenario? }`.
+    /// `{ up, scene?, layouts, paused, scenario? }`.
     pub status: Option<Value>,
     /// Node the user clicked in the canvas.
     pub selected: Option<String>,
@@ -306,6 +306,14 @@ impl Links {
             .collect();
         ids.sort();
         ids
+    }
+
+    /// Takes a session off the list: nobody opens it again.
+    pub fn forget(&self, session: &str) {
+        self.sessions
+            .lock()
+            .expect("links lock poisoned")
+            .remove(session);
     }
 
     /// Clears a session's console.

@@ -6,6 +6,9 @@
 import { clock, sound } from "./head";
 import type { Running } from "./running";
 
+/** Most things are done by then without a frame. */
+const SOON_MS = 50;
+
 export class GameTime {
   /** The user paused it. */
   private paused = false;
@@ -20,9 +23,9 @@ export class GameTime {
 
   constructor(private readonly running: Running) {
     // A new game object of an engine with its own time starts at its own speed.
-    running.onReady(() => {
-      if (this.stopped) void running.ask("pause", true);
-      if (this.times !== 1) void running.ask("speed", this.times);
+    running.onReady(async () => {
+      if (this.stopped) await running.ask("pause", true);
+      if (this.times !== 1) await running.ask("speed", this.times);
     });
   }
 
@@ -78,13 +81,32 @@ export class GameTime {
     else await clock.step(0);
   }
 
+  /**
+   * Waits for something the game does, also while it stands still: an engine may do it only in a
+   * frame, so it gets some in which no time passes.
+   */
+  async untilDone<T>(work: Promise<T>): Promise<T> {
+    let done = false;
+    const end = work.finally(() => {
+      done = true;
+    });
+    while (!done) {
+      await Promise.race([end, new Promise<void>((next) => clock.real.setTimeout(next, SOON_MS))]);
+      if (!done) await this.draw();
+    }
+    return end;
+  }
+
   private apply(): void {
     if (this.running.hooks.pause) {
       if (this.stopped !== this.still) void this.running.ask("pause", this.still);
     } else {
       clock.hold(this.still || this.waits);
-      sound.hold(this.still);
+      // An engine that can't draw a moment again gets a frame for it (`draw`): what passed since the
+      // last frame goes into one now, so those after it are all the same.
+      if (this.still && !this.stopped && !this.running.hooks.draw) void clock.step(0);
     }
+    sound.hold(this.still);
     this.stopped = this.still;
   }
 }

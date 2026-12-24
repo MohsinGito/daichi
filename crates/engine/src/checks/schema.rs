@@ -318,10 +318,15 @@ pub fn check_project(project: &Project) -> Vec<Issue> {
         &project.meta_dir().join("build/publish"),
         &mut files,
     );
+    let pack = project.engine().problem.iter().map(|problem| {
+        let folder = ".daichi/engine/";
+        broken("engine.unreadable", problem.clone(), folder)
+    });
     files
         .iter()
         .filter(|rel| project.resolve(rel).is_ok_and(|p| p.is_file()))
         .flat_map(|rel| check_file(project, rel))
+        .chain(pack)
         .collect()
 }
 

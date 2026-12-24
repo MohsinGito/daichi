@@ -4,7 +4,7 @@
  * id in the list, and the file + JSON pointer or the line an edit goes to. Picking finds the
  * topmost one under a point.
  */
-import type { Point } from "@daichi/kit";
+import { madeBy, type Point } from "@daichi/kit";
 import { partFile, partId } from "@daichi/kit/screens";
 import { fileOf } from "@daichi/runtime/content/content";
 import type { Rect } from "@daichi/runtime/content/layout";
@@ -12,7 +12,7 @@ import type Phaser from "phaser";
 import type { LayoutHandle } from "../loader/ui";
 import type { NodeOrigin } from "../loader/world";
 import type { DaichiGame, DaichiScene } from "./plugin";
-import { codeId, siteOf } from "./sites";
+import { codeId } from "./sites";
 
 export interface UiTarget {
   kind: "ui";
@@ -298,7 +298,7 @@ function codeTargets(g: DaichiGame, wanted: Wanted): CodeTarget[] {
       const scroll = scrollOf(go, within);
       const rect = wanted(id) ? codeRect(go, cam, scroll) : undefined;
       if (rect) {
-        const site = siteOf(go);
+        const site = madeBy(go);
         const made = { kind: "code", id, rect, scene, object: go, order: order++ } as const;
         out.push({ ...made, ...(site ? { site } : {}) });
       }

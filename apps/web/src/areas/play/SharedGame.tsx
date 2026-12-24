@@ -106,7 +106,7 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const slot = activeSlot(slots, name);
   const device = deviceFromParams(project?.devices ?? [], params);
   // A reload opens on its Scenario (`?scenario=`); a quick jump happens in the running game.
-  const src = sharedGameSrc(devUrl, projectId, device, params, name, opened.on, opened.inputs);
+  const src = sharedGameSrc(devUrl, project, device, params, name, opened.on, opened.inputs);
   // Play's Game view loads the game on Play and unloads it on Stop, like an engine's play mode.
   const wants = !!slot && (!slot.waitForPlay || playing);
   if (wants && !started) setStarted(true);

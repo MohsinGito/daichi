@@ -32,7 +32,7 @@ lint: Array<JsonValue>, logs: Array<LinkLog>,
  */
 perf: JsonValue | null, 
 /**
- * `{ scene?, layouts, paused, scenario? }`.
+ * `{ up, scene?, layouts, paused, scenario? }`.
  */
 status: JsonValue | null, 
 /**

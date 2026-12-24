@@ -8,6 +8,7 @@
 
 pub mod capture;
 mod numbers;
+pub mod page;
 mod strip;
 
 use std::fmt::Write as _;
@@ -342,7 +343,7 @@ fn game(
     let mut shown = shoot(project, page, Some(device.id)).map_err(|e| match moment {
         Some((id, _)) if e.to_string().contains("didn't report") => Error::Invalid(format!(
             "{e}. A game that plays its moments with its own code doesn't report them: \
-             show scenario:{scenario} --from <s> --to <s> instead, or play it with the content loader's feel(\"{id}\")"
+             look at Scenario {scenario} itself instead, or play it with the content loader's feel(\"{id}\")"
         )),
         _ => e,
     })?;

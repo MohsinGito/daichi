@@ -20,6 +20,7 @@ import { installCheck } from "./check";
 import { Editing } from "./editing";
 import { clock, output, sound } from "./head";
 import type { Daichi, Engine, Point } from "./hooks";
+import { putInto } from "./inPlace";
 import { Link } from "./link";
 import { Look } from "./look";
 import type { DaichiMessage, MomentAt } from "./messages";
@@ -33,23 +34,26 @@ import { happened, played } from "./take";
 import { GameTime } from "./time";
 import { makeKit } from "./toolkit";
 import { trace } from "./trace";
-import { Watches } from "./watches";
+import { watches } from "./watches";
 
 export interface GameFiles {
   content: Content;
+  /** Content files that are the very objects the game's own code imported. */
+  imported: Record<string, Json>;
   scenarios: ScenarioFiles;
   actions: ActionFiles;
+  /** Settles when this game's own side of the link has run. */
+  side: Promise<unknown>;
 }
 
 export function joinGame(engine: Engine, files: GameFiles): Daichi {
   const page = new DaichiPage(files.content);
   const { mode } = page;
-  const running = new Running();
+  const running = new Running(files.side);
   const link = new Link(mode.link);
   link.tell({ type: "hello", engine: engine.id, version: engine.version, mode: mode.mode });
   output.onLine((line) => link.send({ type: "log", ...line }));
 
-  const watches = new Watches();
   const time = new GameTime(running);
   const kit = () =>
     makeKit({
@@ -64,12 +68,16 @@ export function joinGame(engine: Engine, files: GameFiles): Daichi {
   const editing = new Editing(link, page, running, time, look);
   const opener = new Opener(link, page, running, time, scenarios, look, editing);
 
-  keepFiles(page, link);
+  keepFiles(page, link, running, files.imported);
   noteWhatPlays();
   giveConfigs(page, running);
   reportPerf(link, running, time);
   answerCaptures(link, running, time);
   installCheck(scenarios, running);
+  Object.defineProperty(globalThis.__daichiHead, "game", {
+    configurable: true,
+    get: () => running.hooks.game,
+  });
   if (mode.bot) installBot(scenarios, files.scenarios);
   else if (!page.alone) reportPlayer(link);
   // Scene view never plays a game's sound: only Play does.
@@ -96,8 +104,9 @@ export function joinGame(engine: Engine, files: GameFiles): Daichi {
   on("scenario", (m) => opener.pick(m.id, m.inputs));
   on("replay", (m) => opener.play(m.take));
   on("action", async (m) => {
-    const said = await actions.run(m.id, m.inputs ?? {});
+    const said = await time.untilDone(actions.run(m.id, m.inputs ?? {}));
     link.send({ type: "action-done", id: m.id, ...said });
+    editing.look();
   });
   on("patch", (m) => page.patch(m.file, m.ops));
   on("asset", async (m) => {
@@ -128,26 +137,39 @@ export function joinGame(engine: Engine, files: GameFiles): Daichi {
   return {
     page,
     ready: (hooks) => running.ready(hooks),
-    watch(numbers) {
-      for (const [name, read] of Object.entries(numbers)) watches.add(name, read);
-    },
     log: (level, message) => link.send({ type: "log", level, message }),
     error: (message, stack) =>
       link.send({ type: "log", level: "error", message, ...(stack ? { stack } : {}) }),
   };
 }
 
+/** `player` for `/src/player.tuning.json`. */
+function configId(file: string): string | undefined {
+  return /([^/]+)\.tuning\.json$/.exec(file)?.[1];
+}
+
 /**
  * The game's content files as they change: an edit in Daichi, or a file saved on disk. The game's
- * own loader and parts take each in place. What the game reads some other way it only has after a
- * new start, so the page loads again once such a file is saved.
+ * own loader and parts take each in place, or the engine does (`config`), or the numbers go into the
+ * object the game imported. What the game reads some other way it only has after a new start, so the
+ * page loads again once such a file is saved.
  */
-function keepFiles(page: DaichiPage, link: Link): void {
+function keepFiles(
+  page: DaichiPage,
+  link: Link,
+  running: Running,
+  imported: Record<string, Json>,
+): void {
   const missed = new Set<string>();
   page.onChange((files) => {
     for (const file of files) {
       const detail = { file, json: structuredClone(page.fileJson(file) ?? null) };
-      const taken = !dispatchEvent(new CustomEvent(FILE_EVENT, { detail, cancelable: true }));
+      let taken = !dispatchEvent(new CustomEvent(FILE_EVENT, { detail, cancelable: true }));
+      if (!taken && configId(file)) {
+        const [old, now] = [obj(imported[file]), obj(detail.json)];
+        if (old && now) putInto(old, now);
+        taken = !!running.hooks.config || !!(old && now);
+      }
       if (taken) missed.delete(file);
       else missed.add(file);
     }
@@ -190,19 +212,17 @@ function noteWhatPlays(): void {
   });
 }
 
-/** The numbers of a game that isn't JavaScript: all of them when it is up, then what changes. */
+/** The numbers of a game that can't import them: all of them when it is up, then what changes. */
 function giveConfigs(page: DaichiPage, running: Running): void {
   const give = (id: string) => {
     const values = obj(page.content.configs[id]?.values);
-    if (values) void running.ask("config", id, values);
+    return values && running.ask("config", id, values);
   };
-  running.onReady(() => {
-    for (const id of Object.keys(page.content.configs)) give(id);
-  });
+  running.onReady(() => Promise.all(Object.keys(page.content.configs).map(give)));
   page.onChange((files) => {
     for (const file of files) {
-      const id = /([^/]+)\.tuning\.json$/.exec(file)?.[1];
-      if (id) give(id);
+      const id = configId(file);
+      if (id) void give(id);
     }
   });
 }

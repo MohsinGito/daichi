@@ -95,7 +95,8 @@ export class Chrome {
     return new Promise((done, fail) => this.waiting.set(id, { done, fail }));
   }
 
-  async page(size: Size): Promise<Page> {
+  /** `ownTime`: the game in it doesn't stop with the page's clock. */
+  async page(size: Size, ownTime = false): Promise<Page> {
     const { targetId } = await this.send("Target.createTarget", {
       url: "about:blank",
       newWindow: true,
@@ -105,7 +106,9 @@ export class Chrome {
     await page.send("Page.enable");
     await page.send("Runtime.enable");
     await page.send("Log.enable");
-    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `window.__ownTime = ${ownTime};\n${CLOCK}`,
+    });
     await page.send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value: "reduce" }],
     });

@@ -31,15 +31,20 @@ const { values: flags, positionals: wanted } = parseArgs({
   options: { write: { type: "boolean" }, pictures: { type: "string" } },
 });
 
-/** Every `engines/<id>/test/<name>.game.ts`, as `<id>/<name>`. */
-const games = readdirSync(join(REPO, "engines"))
-  .flatMap((id) => {
-    const dir = join(REPO, "engines", id, "test");
-    if (!existsSync(dir)) return [];
-    return readdirSync(dir)
+/** Every `engines/<id>/test/<name>.game.ts`, as `<id>/<name>`, and here `own/<name>.game.ts`. */
+const games = [
+  ...readdirSync(join(REPO, "engines")).map((id) => ({
+    id,
+    dir: join(REPO, "engines", id, "test"),
+  })),
+  { id: "own", dir: join(REPO, "tests/engines/own") },
+]
+  .filter(({ dir }) => existsSync(dir))
+  .flatMap(({ id, dir }) =>
+    readdirSync(dir)
       .filter((f) => f.endsWith(".game.ts"))
-      .map((f) => ({ name: `${id}/${basename(f, ".game.ts")}`, file: join(dir, f) }));
-  })
+      .map((f) => ({ name: `${id}/${basename(f, ".game.ts")}`, file: join(dir, f) })),
+  )
   .filter(({ name }) => !wanted.length || wanted.some((w) => `${name}/`.startsWith(`${w}/`)));
 
 /** Every question, in order. Each opens the game afresh, so one that fails doesn't touch the next. */
@@ -78,7 +83,7 @@ async function ask(server: Server, chrome: Chrome, test: GameTest, out: string):
       await note(name, () => question(game, shots));
     // From here the app shows the game; two pages in one session would answer for each other.
     await game.page.leave();
-    const app = await App.open(chrome, game.daichi);
+    const app = await App.open(chrome, game.daichi, test.ownTime);
     await note("scene view", () => edits(game, app));
     await note("pictures", () => pictures(game, app, shots));
     await note("broken Scenarios", () => broken(game, app));

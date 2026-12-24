@@ -157,7 +157,7 @@ export class Shop {
 }
 "##;
         let found = scan(
-            &daichi_project::EnginePack::load(Some("phaser")).rules,
+            &daichi_project::EnginePack::known("phaser").unwrap().rules,
             Lang::TypeScript,
             src,
         );

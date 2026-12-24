@@ -160,29 +160,28 @@ pub fn install(
             }
         }
     }
-    report
-        .removed
-        .extend(remove_gone_directions(root, &skills)?);
+    report.removed.extend(remove_gone(root, &skills)?);
     write_block(root, &mut report)?;
+    // An agent that joins an engine reads the kit before the game's page has ever run.
+    if !project.local_dir().join("kit").exists() {
+        crate::kit_copy::ensure(project)?;
+    }
     if options.game_files {
         install_game_files(root, &mut report)?;
     }
     Ok(report)
 }
 
-/// A direction the game no longer has loses its skill in Daichi's folder (the game's own folders
-/// are the user's).
-fn remove_gone_directions(
-    root: &std::path::Path,
-    skills: &[crate::skills::Skill],
-) -> Result<Vec<String>> {
+/// A direction or an engine's guide the game no longer has loses its skill in Daichi's folder (the
+/// game's own folders are the user's).
+fn remove_gone(root: &std::path::Path, skills: &[crate::skills::Skill]) -> Result<Vec<String>> {
     let mut removed = Vec::new();
     let Ok(entries) = std::fs::read_dir(root.join(SKILLS_DIR)) else {
         return Ok(removed);
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with(crate::skills::DIRECTION_PREFIX)
+        if crate::skills::comes_and_goes(&name)
             && entry.path().is_dir()
             && !skills.iter().any(|s| s.name == name)
         {
@@ -253,8 +252,10 @@ mod tests {
                 .unwrap();
         let registry = Registry::builtin();
         let first = install(&project, &registry, InstallOptions::default()).unwrap();
-        // Every section's skill, and the guide, content, board, mockups and testing skills, once.
-        assert_eq!(first.skills.len(), 24);
+        // Every section's skill, and the guide, content, board, mockups, testing and engine
+        // skills, once.
+        assert_eq!(first.skills.len(), 25);
+        assert!(project.local_dir().join("kit/kit/hooks.ts").is_file());
         // The Daichi block, so an agent the user opens finds the guide.
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(!first.permissions);
@@ -291,7 +292,7 @@ mod tests {
         let game = InstallOptions { game_files: true };
         let first = install(&project, &registry, game).unwrap();
         // Every skill in `.daichi/`, then for Claude Code and for Codex.
-        assert_eq!(first.skills.len(), 72);
+        assert_eq!(first.skills.len(), 75);
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(first.permissions);
         assert!(!install(&project, &registry, game).unwrap().changed());

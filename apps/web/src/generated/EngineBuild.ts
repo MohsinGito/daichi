@@ -5,6 +5,6 @@
  */
 export type EngineBuild = { cmd: string, 
 /**
- * The folder it fills, from the game's page folder.
+ * The folder it fills, from the game's folder.
  */
 out: string, };

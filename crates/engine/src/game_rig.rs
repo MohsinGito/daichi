@@ -347,7 +347,7 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let playable = crate::loader::parts_for(&project.engine().id).any(|p| p.id == "characters");
+    let playable = crate::loader::parts_for(project.engine()).any(|p| p.id == "characters");
     if playable && !crate::loader::parts(project).contains(&"characters") {
         out.push(Issue {
             severity: Severity::Error,

@@ -1,6 +1,9 @@
-//! What Daichi knows about an engine: the facts in its folder (`engines/<id>/`). Daichi's own code
-//! names no engine; it asks the pack of the project it works on ([`crate::Project::engine`]).
+//! What Daichi knows about an engine: the files in its folder, `engines/<id>/` for one Daichi comes
+//! with, `.daichi/engine/` for one that a game brings itself. Daichi's own code names no engine; it
+//! asks the pack of the project it works on ([`crate::Project::engine`]).
 
+use std::borrow::Cow;
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
@@ -8,7 +11,11 @@ use ts_rs::TS;
 
 use crate::code_rules::CodeRules;
 use crate::config::RunCommand;
+use crate::project::META_DIR;
 use crate::sources::{source, sources_in};
+
+/// A game's own pack, in its [`META_DIR`]: the same files as `engines/<id>/`.
+const OWN: &str = "engine";
 
 /// `engine.json` and `code.json` in an engine's folder; `engines/README.md` explains each fact.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -45,9 +52,15 @@ pub struct EnginePack {
     pub copies: Option<u32>,
     /// What Daichi can do with a running game: `pause`, `pick`…
     pub can: Vec<String>,
+    /// Why the game's own pack can't be read, in words: Daichi then knows no more than its name.
+    #[ts(optional)]
+    pub problem: Option<String>,
     /// How its games' code is written, from `code.json`.
     #[serde(skip)]
     pub rules: CodeRules,
+    /// The game's own folder with it. None for one of Daichi's.
+    #[serde(skip)]
+    pub folder: Option<PathBuf>,
 }
 
 /// An engine's own build.
@@ -55,7 +68,7 @@ pub struct EnginePack {
 #[ts(export)]
 pub struct EngineBuild {
     pub cmd: String,
-    /// The folder it fills, from the game's page folder.
+    /// The folder it fills, from the game's folder.
     pub out: String,
 }
 
@@ -80,9 +93,11 @@ static PACKS: LazyLock<Vec<EnginePack>> = LazyLock::new(|| {
     sources_in("engines/")
         .filter_map(|(path, _)| path.strip_suffix("/engine.json"))
         .map(|id| {
-            EnginePack::read(|file| Some(source(&format!("engines/{id}/{file}"))?.1))
-                .expect("a built-in engine's facts can be read")
-                .expect("it has an engine.json")
+            let pack = EnginePack {
+                id: id.to_owned(),
+                ..EnginePack::default()
+            };
+            pack.read().expect("a built-in engine's facts can be read")
         })
         .collect()
 });
@@ -94,36 +109,84 @@ impl EnginePack {
         &PACKS
     }
 
-    /// The pack of the engine `project.json` names. One Daichi has no folder for is only its name:
-    /// the game opens and plays, and nothing is said about it.
+    /// The one Daichi has a folder for by this name.
     #[must_use]
-    pub fn load(id: Option<&str>) -> Self {
-        let id = id.unwrap_or_default();
-        PACKS
-            .iter()
-            .find(|pack| pack.id == id)
-            .cloned()
-            .unwrap_or_else(|| Self {
-                id: id.to_owned(),
-                label: if id.is_empty() { "no engine yet" } else { id }.to_owned(),
-                unit: "units".to_owned(),
-                ..Self::default()
-            })
+    pub fn known(id: &str) -> Option<&'static Self> {
+        PACKS.iter().find(|pack| pack.id == id)
     }
 
-    /// The pack in a folder, from its files by name. None when it has no `engine.json`.
-    fn read<'a>(file: impl Fn(&str) -> Option<&'a str>) -> serde_json::Result<Option<Self>> {
-        let Some(facts) = file("engine.json") else {
-            return Ok(None);
+    /// The pack of the game in `root`, whose `project.json` names the engine `id`: the one it has
+    /// itself, else Daichi's. An engine nobody has a folder for is only its name: the game opens
+    /// and plays, and nothing is said about it.
+    #[must_use]
+    pub fn load(root: &Path, id: Option<&str>) -> Self {
+        let id = id.unwrap_or_default();
+        let named = || Self {
+            id: id.to_owned(),
+            label: if id.is_empty() { "no engine yet" } else { id }.to_owned(),
+            unit: "units".to_owned(),
+            ..Self::default()
         };
-        let mut pack: Self = serde_json::from_str(facts)?;
+        if let Some(own) = Self::own(root) {
+            return own.unwrap_or_else(|problem| Self {
+                problem: Some(problem),
+                ..named()
+            });
+        }
+        Self::known(id).cloned().unwrap_or_else(named)
+    }
+
+    /// The pack a game has itself, or why it can't be read.
+    pub(crate) fn own(root: &Path) -> Option<Result<Self, String>> {
+        let folder = root.join(META_DIR).join(OWN);
+        folder.join("engine.json").is_file().then(|| {
+            Self {
+                folder: Some(folder),
+                ..Self::default()
+            }
+            .read()
+        })
+    }
+
+    /// Whether the game has it itself, in its own folder.
+    #[must_use]
+    pub fn is_own(&self) -> bool {
+        self.folder.is_some()
+    }
+
+    /// One of its files (`loader/index.ts`), when it has it.
+    #[must_use]
+    pub fn file(&self, path: &str) -> Option<Cow<'static, str>> {
+        match &self.folder {
+            Some(folder) => std::fs::read_to_string(folder.join(path))
+                .ok()
+                .map(Cow::Owned),
+            None => {
+                source(&format!("engines/{}/{path}", self.id)).map(|(_, text)| Cow::Borrowed(text))
+            }
+        }
+    }
+
+    /// The facts in its folder.
+    fn read(&self) -> Result<Self, String> {
+        let text = |file: &str| self.file(file).unwrap_or_default();
+        let wrong = |file: &str, e: serde_json::Error| format!("{file} can't be read: {e}");
+        let mut pack: Self =
+            serde_json::from_str(&text("engine.json")).map_err(|e| wrong("engine.json", e))?;
+        if pack.id.is_empty() {
+            return Err("engine.json has no \"id\"".to_owned());
+        }
+        if pack.label.is_empty() {
+            pack.label.clone_from(&pack.id);
+        }
         if pack.unit.is_empty() {
             "units".clone_into(&mut pack.unit);
         }
-        if let Some(rules) = file("code.json") {
-            pack.rules = serde_json::from_str(rules)?;
+        if let Some(rules) = self.file("code.json") {
+            pack.rules = serde_json::from_str(&rules).map_err(|e| wrong("code.json", e))?;
         }
-        Ok(Some(pack))
+        pack.folder.clone_from(&self.folder);
+        Ok(pack)
     }
 
     /// Whether a folder of this name is left out wherever the game's files are looked for.
@@ -158,34 +221,61 @@ mod tests {
                 "{}",
                 pack.id
             );
-            assert_eq!(&EnginePack::load(Some(&pack.id)), pack);
+            assert_eq!(
+                &EnginePack::load(Path::new("/nowhere"), Some(&pack.id)),
+                pack
+            );
         }
     }
 
     #[test]
     fn an_engine_nobody_knows_has_its_name() {
-        let pack = EnginePack::load(Some("anything"));
+        let nowhere = Path::new("/nowhere");
+        let pack = EnginePack::load(nowhere, Some("anything"));
         assert_eq!(
             (pack.id.as_str(), pack.label.as_str()),
             ("anything", "anything")
         );
         assert_eq!(pack.can, Vec::<String>::new());
         assert!(pack.skips("node_modules") && !pack.skips("Library"));
-        assert_eq!(EnginePack::load(None).label, "no engine yet");
+        assert_eq!(EnginePack::load(nowhere, None).label, "no engine yet");
     }
 
     #[test]
-    fn reads_the_facts_of_an_engine_that_is_no_page_on_npm() {
-        let facts = r#"{ "id": "own", "label": "Own", "files": ["*.own"], "code": ["gd"],
+    fn a_game_brings_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join(".daichi/engine");
+        std::fs::create_dir_all(folder.join("link")).unwrap();
+        let load = |id| EnginePack::load(dir.path(), Some(id));
+        let known = &EnginePack::all()[0];
+        assert!(!load(&known.id).is_own());
+
+        std::fs::write(
+            folder.join("engine.json"),
+            r#"{ "id": "own", "files": ["*.own"], "code": ["gd"],
             "skip": ["Library"], "run": { "cmd": "own-server $PORT", "port": 8060 },
-            "build": { "cmd": "own export", "out": "out/web" }, "copies": 1 }"#;
-        let pack = EnginePack::read(|file| (file == "engine.json").then_some(facts))
-            .unwrap()
-            .unwrap();
+            "build": { "cmd": "own export", "out": "out/web" }, "copies": 1 }"#,
+        )
+        .unwrap();
+        std::fs::write(folder.join("link/index.ts"), "// joins").unwrap();
+        // It wins over one of Daichi's, whole.
+        let pack = load(&known.id);
+        assert!(pack.is_own() && pack.can.is_empty());
         assert!(pack.skips("Library") && pack.skips("dist"));
         assert!(pack.is_code("scripts/hero.gd") && !pack.is_code("scripts/hero.png"));
-        assert_eq!(pack.run.unwrap().port(), Some(8060));
-        assert_eq!(pack.unit, "units");
-        assert_eq!(EnginePack::read(|_| None).unwrap(), None);
+        assert_eq!(pack.run.as_ref().unwrap().port(), Some(8060));
+        assert_eq!((pack.label.as_str(), pack.unit.as_str()), ("own", "units"));
+        assert_eq!(pack.file("link/index.ts").unwrap(), "// joins");
+        assert_eq!(pack.file("loader/index.ts"), None);
+
+        // One that can't be read is only the name, and says why.
+        std::fs::write(folder.join("engine.json"), "{ \"id\": \"own\",").unwrap();
+        let pack = load("own");
+        assert_eq!(pack.label, "own");
+        assert!(
+            pack.problem
+                .unwrap()
+                .starts_with("engine.json can't be read")
+        );
     }
 }

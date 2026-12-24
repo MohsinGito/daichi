@@ -2,8 +2,8 @@
  * How an engine joins Daichi. This file is the whole contract: read it, and you know what to write.
  *
  * Daichi puts one file of yours in the game's page while its maker works on it, before the game's
- * own code: `engines/<id>/link/index.ts`. It joins at once, and says how to look into the game when
- * the game is there:
+ * own code: `link/index.ts` in the engine's folder (`.daichi/engine/` in a game, `engines/<id>/` in
+ * Daichi). It joins at once, and says how to look into the game when the game is there:
  *
  * ```ts
  * import { join } from "@daichi/kit";
@@ -20,6 +20,12 @@
  *
  * Nothing of it is ever in a build of the game, and the game's code knows nothing of it.
  *
+ * What is only about one game is in a second file, loaded after yours: `.daichi/game/link.ts`. It
+ * hands over a running game you can't find by yourself (export a function for it), and says the
+ * numbers worth watching: `watch({ score: () => game.score })`, from `@daichi/kit` too. Daichi opens
+ * nothing before that file has run, so it may call `ready` once more with what only it knows. It
+ * imports from yours; yours never imports it.
+ *
  * **What you get for nothing.** Joining, and joining again when Daichi or the page comes back. The
  * console, crashes, frames a second. Pause, with the sound, one frame on, slower and faster:
  * Daichi holds the page's clock (`clock.ts`), so `requestAnimationFrame`, timers, `performance.now`
@@ -31,7 +37,8 @@
  *   offer it.
  * - It is asked when the answer is needed, every time. Answer from the running game; there is
  *   nothing to report when something changes, and nothing to clean up.
- * - It may answer with a promise, for an engine outside JavaScript.
+ * - It may answer with a promise, for an engine outside JavaScript. Every promise must end, also when
+ *   the game has gone on to something else: Daichi waits for it before it looks at the game again.
  * - One that throws doesn't stop the game: the error is in the console, once.
  * - Places and sizes are in CSS pixels, from the canvas's top left corner.
  *
@@ -44,7 +51,6 @@ import type { LaidNode, Rect } from "@daichi/runtime/content/layout";
 import type { PatchOp } from "@daichi/runtime/content/patch";
 import type { CodeChange, CodeEdit, MomentAt, NodeSource, Space, Tool } from "./messages";
 import type { DaichiPage } from "./page";
-import type { ScenarioInfo } from "./scenarios";
 
 export type { CodeChange, CodeEdit, MomentAt, NodeSource, Space, Tool };
 
@@ -61,8 +67,6 @@ export interface Engine {
 export interface Daichi {
   /** The game is up, and this is how to look into it. */
   ready(hooks: Hooks): void;
-  /** Live numbers for Play, by name: `watch({ score: () => game.score })`. */
-  watch(numbers: Record<string, () => unknown>): void;
   /** A line for Daichi's console from somewhere `console.log` doesn't reach. */
   log(level: "log" | "info" | "warn" | "error", message: string): void;
   /** An error the page doesn't see, as one inside wasm. */
@@ -118,7 +122,7 @@ export interface Hooks {
 
   /** A thing's values as they are now, in the order to show them. */
   props?(id: string): Soon<Field[] | undefined>;
-  /** Changes one of them in the running game. */
+  /** Changes one of them in the running game, once Daichi has written it where the thing was made. */
   set?(id: string, key: string, value: Json): Soon<void>;
   /**
    * A picture, sound or model changed on disk: the game shows the new one wherever it has it. Left
@@ -139,6 +143,7 @@ export interface Hooks {
   editor?(host: EditorHost): Soon<Editor | undefined>;
 
   // --- Only where the engine's time is not the page's ---
+  // One in wasm mostly takes its time from the page: look at a paused picture before you write these.
 
   /** Stops the whole game where it is, or lets it go on. */
   pause?(on: boolean): Soon<void>;
@@ -147,16 +152,25 @@ export interface Hooks {
   /** How fast its time runs: 1 is normal. */
   speed?(times: number): Soon<void>;
 
-  // --- Only for an engine that isn't JavaScript ---
+  // --- Only for an engine that isn't JavaScript, or a page that isn't on Vite (`config`) ---
 
-  /** The Scenarios the game has in its own language. */
-  scenarios?(): Soon<ScenarioInfo[]>;
-  /** Opens one of them. Throw what went wrong: the user reads it. */
-  scenario?(id: string, inputs: JsonObject): Soon<void>;
-  /** Runs an Action Daichi has no file for; what it gives is shown to the user. */
+  /**
+   * Opens the Scenario whose file (`.daichi/scenarios/<group>/<id>.scenario.ts`) has no `run`: the
+   * file says its name and inputs, the engine does it. It is there when this answers. Throw what
+   * went wrong: the user reads it. A chapter without a `run` comes as `<id>.<chapter>`.
+   */
+  scenario?(id: string, inputs: JsonObject): Soon<unknown>;
+  /**
+   * The same for an Action's file without a `run`, and for a Scenario's event
+   * (`<scenario>:<event>`). What it gives is shown to the user.
+   */
   action?(id: string, inputs: JsonObject): Soon<unknown>;
-  /** The numbers of `<id>.tuning.json`: once after `ready`, then each time they change. */
-  config?(id: string, values: JsonObject): Soon<void>;
+  /**
+   * The `values` of `<id>.tuning.json`, whole: each file once after `ready`, before anything is
+   * opened in the game, then each time one changes. A game on Vite that imports the file needs no
+   * hook: the kit puts the new numbers into the object it imported.
+   */
+  config?(id: string, values: JsonObject): Soon<unknown>;
 }
 
 export interface Point {
@@ -178,6 +192,8 @@ export interface Thing {
   /**
    * Where it was made: `{ file, pointer }` in a content file, or `{ code }`, the line that made it
    * (`src/scenes/Level.ts:2:14`). Daichi can write a changed value back only where it knows this.
+   * In JavaScript the kit finds the line: call `madeHere(thing)` while the game's code makes it, then
+   * `madeBy(thing)` is the line.
    */
   source?: NodeSource;
 }

@@ -5,8 +5,9 @@
 //! Daichi, and the game builds the same without `.daichi/`. `daichi content update` brings a newer
 //! copy and never replaces a file the game changed unless asked to.
 //!
-//! It is made of the engine's `engines/<id>/loader/` and what that uses of `runtime/src/`.
+//! It is made of the `loader/` in the engine's folder and what that uses of `runtime/src/`.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -64,20 +65,33 @@ impl Part {
     }
 
     /// The source it starts from, when the engine has it.
-    fn entry(&self, engine: &str) -> Option<&'static str> {
+    fn entry(&self, engine: &EnginePack) -> Option<String> {
         [
-            format!("engines/{engine}/loader/{}.ts", self.id),
-            format!("runtime/src/parts/{}/index.ts", self.id),
+            format!("loader/{}.ts", self.id),
+            format!("{RUNTIME}parts/{}/index.ts", self.id),
         ]
-        .iter()
-        .find_map(|path| source(path))
-        .map(|(path, _)| path)
+        .into_iter()
+        .find(|path| text_of(engine, path).is_some())
     }
 }
 
 /// The parts there are for an engine.
-pub fn parts_for(engine: &str) -> impl Iterator<Item = &'static Part> + use<'_> {
+pub fn parts_for(engine: &EnginePack) -> impl Iterator<Item = &'static Part> + use<'_> {
     PARTS.iter().filter(move |p| p.entry(engine).is_some())
+}
+
+/// Where every engine's shared part of it is.
+const RUNTIME: &str = "runtime/src/";
+/// The engine's own part starts here.
+const ENTRY: &str = "loader/index.ts";
+
+/// A source file's text: one of the engine's folder (`loader/world.ts`), or of [`RUNTIME`].
+fn text_of(engine: &EnginePack, path: &str) -> Option<Cow<'static, str>> {
+    if path.starts_with(RUNTIME) {
+        source(path).map(|(_, text)| Cow::Borrowed(text))
+    } else {
+        engine.file(path)
+    }
 }
 
 /// Leads every copied file. The loader is type-checked where it is made; a game's own compiler
@@ -138,30 +152,31 @@ fn along(path: &str, to: &str) -> Option<String> {
 
 /// The source file an import names, from the file that has it. None for another package (the
 /// engine itself).
-fn resolve(from: &str, import: &str) -> Option<&'static str> {
+fn resolve(engine: &EnginePack, from: &str, import: &str) -> Option<String> {
     let base = if import.starts_with('.') {
         along(from, import)?
     } else {
-        format!("runtime/src/{}", import.strip_prefix("@daichi/runtime/")?)
+        format!("{RUNTIME}{}", import.strip_prefix("@daichi/runtime/")?)
     };
     [format!("{base}.ts"), format!("{base}/index.ts")]
-        .iter()
-        .find_map(|path| source(path))
-        .map(|(path, _)| path)
+        .into_iter()
+        .find(|path| text_of(engine, path).is_some())
 }
 
 /// Where a source file goes in the loader's folder. What the game imports is at the top
 /// (`index.ts`, `economy.ts`); the rest is in a folder named after the engine (`<id>/world.ts`) or keeps its
 /// place in the runtime (`content/layout.ts`).
-fn place(engine: &str, file: &str) -> String {
-    if let Some(part) = PARTS.iter().find(|p| p.entry(engine) == Some(file)) {
+fn place(engine: &EnginePack, file: &str) -> String {
+    if let Some(part) = PARTS
+        .iter()
+        .find(|p| p.entry(engine).as_deref() == Some(file))
+    {
         return part.file();
     }
-    let loader = format!("engines/{engine}/loader/");
-    match file.strip_prefix(&loader) {
+    match file.strip_prefix("loader/") {
         Some("index.ts") => "index.ts".to_owned(),
-        Some(own) => format!("{engine}/{own}"),
-        None => file.strip_prefix("runtime/src/").unwrap_or(file).to_owned(),
+        Some(own) => format!("{}/{own}", engine.id),
+        None => file.strip_prefix(RUNTIME).unwrap_or(file).to_owned(),
     }
 }
 
@@ -176,28 +191,24 @@ fn relative(from: &str, to: &str) -> String {
 }
 
 /// The loader's files for an engine, with `parts`: `(path in the loader's folder, text)`.
-fn files(engine: &str, parts: &[&'static Part]) -> Result<Vec<(String, String)>> {
-    let entry = source(&format!("engines/{engine}/loader/index.ts"))
-        .map(|(path, _)| path)
-        .ok_or_else(|| {
-            Error::Invalid(format!("Daichi has no content loader for {engine} games"))
-        })?;
+fn files(engine: &EnginePack, parts: &[&'static Part]) -> Result<Vec<(String, String)>> {
     let mut seen = BTreeSet::new();
-    let mut stack = vec![entry];
+    let mut stack = vec![ENTRY.to_owned()];
     stack.extend(parts.iter().filter_map(|p| p.entry(engine)));
     let mut out = Vec::new();
     while let Some(file) = stack.pop() {
-        if !seen.insert(file) {
+        if !seen.insert(file.clone()) {
             continue;
         }
-        let (_, text) = source(file).ok_or_else(|| Error::NotFound(file.to_owned()))?;
-        let name = place(engine, file);
-        let text = IMPORT.replace_all(text, |found: &regex::Captures<'_>| {
-            let Some(next) = resolve(file, &found[2]) else {
+        let text = text_of(engine, &file).ok_or_else(|| Error::NotFound(file.clone()))?;
+        let name = place(engine, &file);
+        let text = IMPORT.replace_all(&text, |found: &regex::Captures<'_>| {
+            let Some(next) = resolve(engine, &file, &found[2]) else {
                 return found[0].to_owned();
             };
+            let import = relative(&name, &place(engine, &next));
             stack.push(next);
-            format!("{}{}\"", &found[1], relative(&name, &place(engine, next)))
+            format!("{}{import}\"", &found[1])
         });
         out.push((name.clone(), format!("{HEADER}{text}")));
     }
@@ -227,16 +238,16 @@ fn still_imported(dir: &Path, kept: &[String], had: &BTreeMap<String, String>) -
     found
 }
 
-/// The engine the game uses, when Daichi has a content loader for it.
-fn engine_of(project: &Project) -> Result<String> {
-    let has = |id: &str| source(&format!("engines/{id}/loader/index.ts")).is_some();
+/// The engine the game uses, when there is a content loader for it.
+fn engine_of(project: &Project) -> Result<&EnginePack> {
+    let has = |pack: &EnginePack| pack.file(ENTRY).is_some();
     let engine = project.engine();
-    if has(&engine.id) {
-        return Ok(engine.id.clone());
+    if has(engine) {
+        return Ok(engine);
     }
     let known: Vec<_> = EnginePack::all()
         .iter()
-        .filter(|pack| has(&pack.id))
+        .filter(|pack| has(pack))
         .map(|pack| pack.label.as_str())
         .collect();
     Err(Error::Invalid(if engine.id.is_empty() {
@@ -252,6 +263,20 @@ fn engine_of(project: &Project) -> Result<String> {
             known.join(", ")
         )
     }))
+}
+
+/// The engine the game's loader was made for: the game's, unless that changed since.
+fn engine_in<'a>(project: &'a Project, manifest: &Manifest) -> Result<&'a EnginePack> {
+    let now: &EnginePack = project.engine();
+    if now.id == manifest.engine {
+        return Ok(now);
+    }
+    EnginePack::known(&manifest.engine).ok_or_else(|| {
+        Error::Invalid(format!(
+            "Daichi has no content loader for {} games",
+            manifest.engine
+        ))
+    })
 }
 
 /// The loader's folder in the game, wherever the game keeps it.
@@ -285,14 +310,16 @@ pub fn find(project: &Project) -> Option<PathBuf> {
 /// The parts the game's loader has, by id.
 #[must_use]
 pub fn parts(project: &Project) -> Vec<&'static str> {
-    find(project)
-        .and_then(|dir| fsutil::read_json::<Manifest>(&dir.join(MANIFEST)).ok())
-        .map(|m| parts_in(&m).iter().map(|p| p.id).collect())
-        .unwrap_or_default()
+    let read = || {
+        let manifest = fsutil::read_json(&find(project)?.join(MANIFEST)).ok()?;
+        let engine = engine_in(project, &manifest).ok()?;
+        Some(parts_in(engine, &manifest).iter().map(|p| p.id).collect())
+    };
+    read().unwrap_or_default()
 }
 
-fn parts_in(manifest: &Manifest) -> Vec<&'static Part> {
-    parts_for(&manifest.engine)
+fn parts_in(engine: &EnginePack, manifest: &Manifest) -> Vec<&'static Part> {
+    parts_for(engine)
         .filter(|p| manifest.files.contains_key(&p.file()))
         .collect()
 }
@@ -301,7 +328,7 @@ fn parts_in(manifest: &Manifest) -> Vec<&'static Part> {
 /// when unset). A game that has the loader gets the parts it is missing, and what they share with
 /// the loader comes up to this Daichi's.
 pub fn add(project: &Project, ids: &[String], dir: Option<&str>) -> Result<Report> {
-    let (at, manifest) = match find(project) {
+    let (at, manifest, engine) = match find(project) {
         Some(at) if ids.is_empty() => {
             return Err(Error::Invalid(format!(
                 "the game already has the content loader at {} (`daichi content update` brings a newer copy)",
@@ -310,32 +337,28 @@ pub fn add(project: &Project, ids: &[String], dir: Option<&str>) -> Result<Repor
         }
         Some(at) => {
             let manifest = fsutil::read_json(&at.join(MANIFEST))?;
-            (at, manifest)
+            let engine = engine_in(project, &manifest)?;
+            (at, manifest, engine)
         }
-        None => (
-            match dir {
+        None => {
+            let at = match dir {
                 Some(dir) => project.resolve(dir)?,
                 None => project.page_dir().join(DEFAULT_DIR),
-            },
-            Manifest {
-                engine: engine_of(project)?,
-                ..Manifest::default()
-            },
-        ),
+            };
+            (at, Manifest::default(), engine_of(project)?)
+        }
     };
-    let mut parts = parts_in(&manifest);
+    let mut parts = parts_in(engine, &manifest);
     for id in ids {
-        let part = parts_for(&manifest.engine)
-            .find(|p| p.id == id)
-            .ok_or_else(|| {
-                let known: Vec<_> = parts_for(&manifest.engine).map(|p| p.id).collect();
-                Error::Invalid(format!("no part {id:?} (there are: {})", known.join(", ")))
-            })?;
+        let part = parts_for(engine).find(|p| p.id == id).ok_or_else(|| {
+            let known: Vec<_> = parts_for(engine).map(|p| p.id).collect();
+            Error::Invalid(format!("no part {id:?} (there are: {})", known.join(", ")))
+        })?;
         if !parts.contains(&part) {
             parts.push(part);
         }
     }
-    write(project, &at, &manifest, &parts, false)
+    write(project, engine, &at, &manifest, &parts, false)
 }
 
 /// Brings the game's loader up to this Daichi's. A file the game changed is left alone (and
@@ -347,11 +370,14 @@ pub fn update(project: &Project, force: bool) -> Result<Report> {
         )
     })?;
     let manifest: Manifest = fsutil::read_json(&dir.join(MANIFEST))?;
-    write(project, &dir, &manifest, &parts_in(&manifest), force)
+    let engine = engine_in(project, &manifest)?;
+    let parts = parts_in(engine, &manifest);
+    write(project, engine, &dir, &manifest, &parts, force)
 }
 
 fn write(
     project: &Project,
+    engine: &EnginePack,
     dir: &Path,
     before: &Manifest,
     parts: &[&'static Part],
@@ -360,14 +386,14 @@ fn write(
     let io = |p: &Path, e| daichi_project::Error::io(p, e);
     let mut report = Report {
         dir: project.relative(dir).unwrap_or_default(),
-        engine: before.engine.clone(),
+        engine: engine.id.clone(),
         ..Report::default()
     };
     let mut after = Manifest {
-        engine: before.engine.clone(),
+        engine: engine.id.clone(),
         files: BTreeMap::new(),
     };
-    let files = files(&before.engine, parts)?;
+    let files = files(engine, parts)?;
     for (name, text) in &files {
         let path = dir.join(name);
         let on_disk = std::fs::read_to_string(&path).ok();
@@ -577,12 +603,37 @@ mod tests {
         assert!(!loader.join("core").exists());
     }
 
+    #[test]
+    fn comes_from_the_games_own_pack_when_it_has_one() {
+        let (dir, project) = game();
+        let own = dir.path().join(".daichi/engine");
+        std::fs::create_dir_all(own.join("loader")).unwrap();
+        std::fs::write(own.join("engine.json"), r#"{ "id": "mine" }"#).unwrap();
+        let mut project = project;
+        project.reload().unwrap();
+        assert!(add(&project, &[], None).is_err(), "it has no loader");
+        for (file, text) in [
+            ("index.ts", "import { draw } from \"./draw\";\n"),
+            (
+                "draw.ts",
+                "import { json } from \"@daichi/runtime/content/json\";\n",
+            ),
+        ] {
+            std::fs::write(own.join("loader").join(file), text).unwrap();
+        }
+        let added = add(&project, &["sound".into()], None).unwrap();
+        for file in ["index.ts", "mine/draw.ts", "content/json.ts", "sound.ts"] {
+            assert!(added.written.contains(&file.to_owned()), "{file}");
+        }
+        assert_eq!(parts(&project), ["sound"]);
+    }
+
     /// The loader and its parts are the game's own: every import is in the folder, or a package.
     #[test]
     fn the_copied_files_need_nothing_of_daichi() {
         for pack in EnginePack::all() {
-            let all: Vec<_> = parts_for(&pack.id).collect();
-            let copied = files(&pack.id, &all).unwrap();
+            let all: Vec<_> = parts_for(pack).collect();
+            let copied = files(pack, &all).unwrap();
             for (name, text) in &copied {
                 for import in IMPORT.captures_iter(text) {
                     let to = &import[2];

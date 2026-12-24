@@ -20,7 +20,8 @@
       "!**/content-loader",
       "!crates/engine/bundles",
       "!crates/*/tests/fixtures",
-      "!engines/*/test/*.answers.json"
+      "!engines/*/test/*.answers.json",
+      "!tests/engines/own/*.answers.json"
     ]
   },
   "formatter": {

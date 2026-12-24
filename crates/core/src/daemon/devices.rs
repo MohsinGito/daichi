@@ -330,51 +330,18 @@ impl Daemon {
         target: &str,
         reach: Reach,
     ) -> RpcResult<(String, u16)> {
-        let config = handle.project().config;
-        let run = config.client().ok_or_else(|| {
-            rpc_error(
-                RpcErrorCode::Invalid,
-                "no run.client in project.json: dev builds load the game from its page",
-            )
-        })?;
-        let port = run.port().ok_or_else(|| {
-            rpc_error(
-                RpcErrorCode::Invalid,
-                "run.client in project.json has no port",
-            )
-        })?;
-        let running = self
-            .procs
-            .infos(&handle.id, &config)
-            .iter()
-            .any(|p| p.name == "client" && (p.port_open || p.pid.is_some()));
-        if !running {
-            self.start_proc(&handle.id, "client").await?;
-        }
-        let token = {
-            let project = handle.project();
-            blocking(move || Ok(dev::link_token(&project))).await?
-        };
         let link_port = if reach == Reach::Reverse {
             DEVICE_LINK_PORT
         } else {
             self.config.port
         };
-        let mut link = format!(
-            "ws://localhost:{link_port}/link?project={}&session=device-{target}",
-            handle.id
-        );
-        link.push_str("&token=");
-        link.push_str(&token);
-        let base = run
-            .url
-            .clone()
-            .unwrap_or_else(|| format!("http://localhost:{port}/"));
-        let sep = if base.contains('?') { '&' } else { '?' };
-        Ok((
-            format!("{base}{sep}daichi=game&daichiLink={}", encode(&link)),
-            port,
-        ))
+        self.game_page(
+            handle,
+            "daichi=game",
+            &format!("device-{target}"),
+            link_port,
+        )
+        .await
     }
 
     // -----------------------------------------------------------------------------------------
@@ -1309,7 +1276,7 @@ fn newest_installable(
 }
 
 /// Percent-encodes a URL for a query value.
-fn encode(s: &str) -> String {
+pub(super) fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {

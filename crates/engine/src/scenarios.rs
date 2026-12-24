@@ -3,9 +3,9 @@
 //! beside the shortcuts Scenarios share. Only Daichi's dev link imports it, so the game's code and
 //! builds never contain it.
 //!
-//! - **Link check** (reading only, instant, every change): the file still exports `run`, the
-//!   scene, sound and image keys it names still exist in code, the code it reaches parses, and
-//!   takes point at Scenarios that exist, no other Scenario has its id. Result: ok or broken, with
+//! - **Link check** (reading only, instant, every change): the scene, sound and image keys
+//!   the file names still exist in code, the code it reaches parses, takes point at Scenarios that
+//!   exist, and no other Scenario has its id. Result: ok or broken, with
 //!   `file:line`.
 //! - **Play check** (headless Chrome, when a task ends or the user presses Replay): the real game
 //!   runs the Scenario (seeded, with its latest take's inputs when it has one). Result: works,
@@ -436,9 +436,6 @@ pub fn link_check(
         path: path.to_owned(),
         line,
     };
-    if !index.exports(path)?.iter().any(|n| n == "run") {
-        out.push(problem("doesn't export `run`".into(), path, Some(1)));
-    }
     for u in index.refs_in(path, None)? {
         let Some((kind, id)) = u.to_ref.split_once(':') else {
             continue;
@@ -1018,13 +1015,10 @@ mod tests {
             .collect();
         assert_eq!(
             gone,
-            [
-                ("doesn't export `run`", Some(1)),
-                (
-                    "uses scene \"Castle\", which no code defines any more",
-                    Some(2)
-                )
-            ]
+            [(
+                "uses scene \"Castle\", which no code defines any more",
+                Some(2)
+            )]
         );
         assert_eq!(affected(&index, &["src/rules.ts".into()]).unwrap(), ["pit"]);
         assert_eq!(

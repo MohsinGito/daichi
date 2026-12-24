@@ -67,7 +67,7 @@ export async function unlinked(game: Game, app: App): Promise<object> {
   const file = game.file(".daichi/project.json");
   const text = readFileSync(file, "utf8");
   const own = JSON.parse(text);
-  const { vite, port } = own.run.client;
+  const { vite = ".", port } = own.run.client;
   own.run.client = { cmd: `npx vite ${vite} --port ${port} --strictPort`, port };
   const again = async (to: string) => {
     const project = game.daichi.project.id;

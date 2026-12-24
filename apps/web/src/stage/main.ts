@@ -70,7 +70,8 @@ async function start(): Promise<void> {
   );
   await loadFonts(kitFontFiles(content));
   const { draw, version } = await stage();
-  const daichi = joinGame({ id: got.engine, version }, { content, scenarios: {}, actions: {} });
+  const none = { imported: {}, scenarios: {}, actions: {}, side: Promise.resolve() };
+  const daichi = joinGame({ id: got.engine, version }, { content, ...none });
   if (!daichi.page.alone) return fail("The stage shows a scene, actor or screen");
   const rigs = Object.fromEntries(
     got.rigs.map((path) => [path, () => fetch(files + path).then((res) => res.json())]),

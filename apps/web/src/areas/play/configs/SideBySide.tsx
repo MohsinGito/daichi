@@ -1,7 +1,7 @@
 import type { Take } from "@daichi/kit/take";
 import type { PatchOp } from "@daichi/runtime";
 import { useEffect, useRef } from "react";
-import { useProjectId } from "@/data/project";
+import { useProject, useProjectId } from "@/data/project";
 import type { Device } from "@/generated/Device";
 import { Badge, Button, IconButton } from "@/kit";
 import { Pause, Play, RefreshCw, StepForward, X } from "@/kit/icons";
@@ -136,6 +136,7 @@ function Side({
   muted: boolean;
   accent?: boolean;
 }) {
+  const project = useProject();
   const projectId = useProjectId();
   const devUrl = useDevUrl();
   const session = useSession(name);
@@ -155,7 +156,7 @@ function Side({
     })();
   }, [connected, projectId, name, patches, take]);
 
-  if (!devUrl || !projectId) return null;
+  if (!devUrl || !project) return null;
   const bezel = device.kind !== "desktop" ? 14 : 0;
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -163,7 +164,7 @@ function Side({
         {(scale) => (
           <GameFrame
             title={`Game, ${label.toLowerCase()}`}
-            src={gameUrl(devUrl, projectId, { mode: "game", session: name, device: device.id })}
+            src={gameUrl(devUrl, project, { mode: "game", session: name, device: device.id })}
             width={device.width}
             height={device.height}
             scale={scale}

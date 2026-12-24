@@ -35,7 +35,7 @@ impl Project {
     }
 
     fn with(root: PathBuf, config: ProjectConfig) -> Self {
-        let engine = Arc::new(EnginePack::load(config.engine.as_deref()));
+        let engine = Arc::new(EnginePack::load(&root, config.engine.as_deref()));
         Self {
             root,
             config,
@@ -52,7 +52,7 @@ impl Project {
             .map(Path::to_path_buf)
     }
 
-    /// Re-reads `project.json` from disk.
+    /// Re-reads `project.json`, and what Daichi knows about the engine it names.
     pub fn reload(&mut self) -> Result<()> {
         let config = fsutil::read_json(&self.config_path())?;
         *self = Self::with(std::mem::take(&mut self.root), config);

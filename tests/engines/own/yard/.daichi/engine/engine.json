@@ -1,0 +1,23 @@
+{
+  "id": "paper",
+  "label": "Paper",
+  "dimensions": ["2d"],
+  "files": ["paper/stage.js"],
+  "unit": "px",
+  "run": { "cmd": "node .daichi/local/kit/serve-folder.js . $PORT", "port": 5190 },
+  "build": { "cmd": "node .daichi/engine/release.mjs", "out": "dist" },
+  "can": [
+    "pause",
+    "step",
+    "speed",
+    "scenario",
+    "action",
+    "config",
+    "watch",
+    "capture",
+    "record",
+    "tree",
+    "pick",
+    "props"
+  ]
+}

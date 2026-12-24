@@ -48,7 +48,7 @@ pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
     let found = recognise::look(root);
     config.engine = options
         .engine
-        .or_else(|| found.engine.map(|engine| engine.id.clone()));
+        .or_else(|| found.engine.map(|engine| engine.id));
     config.gate = gate(root, &found.folder);
     config
         .run

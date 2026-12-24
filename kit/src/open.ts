@@ -32,6 +32,8 @@ export class Opener {
   private stopReplay: (() => void) | undefined;
   /** Counts what was asked for: only the newest goes on. */
   private turn = 0;
+  /** Lets go of the one that is on its way: another was asked for. */
+  private leave: () => void = () => {};
 
   constructor(
     private readonly link: Link,
@@ -49,7 +51,7 @@ export class Opener {
       running.hooks.seed?.(n);
     });
     this.recorder.start(null);
-    running.onReady(() => running.hooks.seed?.(this.seed));
+    running.onReady(() => running.ask("seed", this.seed));
     link.on("take", () => link.send({ type: "take", take: this.recorder.current() }));
   }
 
@@ -106,8 +108,12 @@ export class Opener {
     instead?: () => void,
   ): Promise<boolean> {
     const turn = ++this.turn;
+    this.leave();
+    const left = new Promise<false>((done) => {
+      this.leave = () => done(false);
+    });
     this.start(id ?? null);
-    return this.time.runUntil(async () => {
+    const there = async () => {
       const reason = await this.run(id, inputs, longest);
       if (turn !== this.turn) return false;
       if (reason !== undefined && instead && id && this.scenarios.has(id)) {
@@ -126,7 +132,8 @@ export class Opener {
       const png = id && (await picture(this.running, TILE));
       if (png) this.link.send({ type: "scenario-shot", id, png });
       return turn === this.turn;
-    });
+    };
+    return this.time.runUntil(() => Promise.race([there(), left]));
   }
 
   /** Runs it; what comes back is why it isn't there. */

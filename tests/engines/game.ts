@@ -14,7 +14,10 @@ import type { Chrome, Page } from "./chrome.ts";
 import { Daichi, freePort } from "./daichi.ts";
 import { sleep, until } from "./wait.ts";
 
-/** What a test says about its game (`engines/<id>/test/<name>.game.ts`). JS runs in the game's page. */
+/**
+ * What a test says about its game (`engines/<id>/test/<name>.game.ts`, or `own/<name>.game.ts` for
+ * one that brings its engine itself). JS runs in the game's page; it may give a promise.
+ */
 export interface GameTest {
   /** The game's folder, from the repo's root. */
   from: string;
@@ -28,6 +31,10 @@ export interface GameTest {
   still: string;
   /** JS that ends the running game, so another can start in the same page. */
   end: string;
+  /** Its engine's time isn't the page's (it has the hook `pause`): the test can't hold it. */
+  ownTime?: boolean;
+  /** The file its page loads. Left out: `src/main.ts`. */
+  main?: string;
   /** Things to click in a paused Scenario: by Scenario, their names in the tree. */
   click: Record<string, string[]>;
   /** A Scenario with inputs, what to set, and JS that reads it back from the game. */
@@ -128,7 +135,7 @@ export class Game {
     project.run.client.port = await freePort();
     writeFileSync(file, JSON.stringify(project, null, 2));
     const daichi = await Daichi.open(host, dir);
-    return new Game(test, dir, daichi, await chrome.page(PHONE));
+    return new Game(test, dir, daichi, await chrome.page(PHONE, test.ownTime));
   }
 
   /** Starts the dev server the way Play does; whether it answers. */
@@ -157,7 +164,8 @@ export class Game {
   }
 
   link(session: string): string {
-    const q = new URLSearchParams({ project: this.daichi.project.id, session });
+    const { id, link_token } = this.daichi.project;
+    const q = new URLSearchParams({ project: id, session, token: link_token });
     return `ws://${this.daichi.host}/link?${q}`;
   }
 
@@ -271,9 +279,10 @@ function copy(from: string, to: string, prepare?: (dir: string) => void): void {
     recursive: true,
     filter: (path) => !["node_modules", "dist", "local"].includes(basename(path)),
   });
-  const lock = readFileSync(join(to, "package-lock.json"), "utf8");
+  const file = join(to, "package-lock.json");
+  const lock = existsSync(file) && readFileSync(file, "utf8");
   const kept = join(to, "node_modules/.lock");
-  if (!existsSync(kept) || readFileSync(kept, "utf8") !== lock) {
+  if (lock && (!existsSync(kept) || readFileSync(kept, "utf8") !== lock)) {
     const npm = process.platform === "win32" ? "npm.cmd" : "npm";
     execFileSync(npm, ["ci", "--no-audit", "--no-fund"], { cwd: to, stdio: "inherit" });
     writeFileSync(kept, lock);

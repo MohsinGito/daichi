@@ -1,4 +1,4 @@
-/** The game's live numbers in Play (doc 18), from Scenarios and from the engine. */
+/** The game's live numbers in Play (doc 18), from Scenarios, the engine's pack and the game's side. */
 
 export type WatchValue = number | string | boolean | null;
 
@@ -8,10 +8,10 @@ export interface WatchOptions {
 }
 
 /** A value as Play shows it: numbers to three decimals, anything that isn't plain as nothing. */
-function plain(read: () => unknown): WatchValue {
+async function plain(read: () => unknown): Promise<WatchValue> {
   let v: unknown;
   try {
-    v = read();
+    v = await read();
   } catch {
     // What it reads isn't there now (between two levels).
     return null;
@@ -28,13 +28,18 @@ export class Watches {
     this.watches.set(name, { read, ...options });
   }
 
-  now(): { values: Record<string, WatchValue>; units: Record<string, string> } {
-    const values: Record<string, WatchValue> = {};
-    const units: Record<string, string> = {};
-    for (const [name, { read, unit }] of this.watches) {
-      values[name] = plain(read);
-      if (unit) units[name] = unit;
-    }
-    return { values, units };
+  async now(): Promise<{ values: Record<string, WatchValue>; units: Record<string, string> }> {
+    const list = [...this.watches];
+    const values = await Promise.all(list.map(async ([name, w]) => [name, await plain(w.read)]));
+    const units = list.flatMap(([name, { unit }]) => (unit ? [[name, unit]] : []));
+    return { values: Object.fromEntries(values), units: Object.fromEntries(units) };
   }
+}
+
+/** The page's own: whatever joins the game adds to them, before or after it joins. */
+export const watches = new Watches();
+
+/** Live numbers for Play, by name: `watch({ score: () => game.score })`. A promise will do too. */
+export function watch(numbers: Record<string, () => unknown>): void {
+  for (const [name, read] of Object.entries(numbers)) watches.add(name, read);
 }

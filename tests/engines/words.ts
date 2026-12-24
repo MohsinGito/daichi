@@ -58,7 +58,7 @@ export function count(s: LinkSession | undefined): Record<string, number> {
 export function plain(game: Game, text: string): string {
   return text
     .replaceAll(game.dir, "<game>")
-    .replace(/(localhost:|127\.0\.0\.1:|serve\.js )\d+/g, "$1<port>")
+    .replace(/(localhost:|127\.0\.0\.1:|serve(?:-folder)?\.js (?:\. )?)\d+/g, "$1<port>")
     .replace(/[?&][tv]=[\w.]+/g, "");
 }
 

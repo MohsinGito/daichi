@@ -16,4 +16,9 @@ engine: EnginePack, devices: Array<Device>, stats: IndexStats, health: ProjectHe
 /**
  * The folder the game is served from (`public/`): content files name pictures from it.
  */
-served: string, };
+served: string, 
+/**
+ * The key a page of the game joins with (`/link`). It opens nothing else of Daichi, so the
+ * game's own code may see it.
+ */
+link_token: string, };

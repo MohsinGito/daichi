@@ -87,7 +87,7 @@ export class Look {
   private async look(): Promise<void> {
     const { link, page } = this;
     link.tell({ type: "scenarios", scenarios: this.scenarios.list() });
-    link.tell({ type: "watch", ...this.watches.now() });
+    link.tell({ type: "watch", ...(await this.watches.now()) });
     link.tell({ type: "issues", issues: page.issues() });
     const screens = this.screens();
     const things = (await this.running.ask("tree")) ?? [];
@@ -100,6 +100,7 @@ export class Look {
     const scene = attempt("scene", () => this.running.hooks.scene?.());
     link.tell({
       type: "status",
+      up: this.running.isUp,
       ...(scene ? { scene } : {}),
       layouts: screens.map((s) => s.id),
       paused: this.time.still,

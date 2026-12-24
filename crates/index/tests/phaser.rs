@@ -107,7 +107,7 @@ fn props_of(kind: &str) -> Vec<&'static str> {
 
 #[test]
 fn objects_and_what_an_edit_writes() {
-    let rules = EnginePack::load(Some("phaser")).rules;
+    let rules = EnginePack::known("phaser").unwrap().rules.clone();
     let src = std::fs::read_to_string(here().join("objects.ts")).unwrap();
     let mut out = String::new();
     for (i, line) in src.lines().enumerate() {
@@ -172,7 +172,7 @@ fn game(engine: &str, files: &[(&str, &str)]) -> (tempfile::TempDir, Index) {
         std::fs::write(game.path().join(name), text).unwrap();
     }
     let db = game.path().join(".daichi/local/index.db");
-    let engine = Arc::new(EnginePack::load(Some(engine)));
+    let engine = Arc::new(EnginePack::load(game.path(), Some(engine)));
     let mut index = Index::open_at(game.path(), &db, engine).unwrap();
     index.refresh().unwrap();
     (game, index)

@@ -25,6 +25,7 @@ import type { Device } from "@/generated/Device";
 import type { EditsState } from "@/generated/EditsState";
 import type { LinkLog } from "@/generated/LinkLog";
 import type { LinkState } from "@/generated/LinkState";
+import type { ProjectSummary } from "@/generated/ProjectSummary";
 import { coreUrls } from "@/lib/core";
 import { useApp } from "@/stores/app";
 
@@ -93,11 +94,13 @@ export function sendLink(project: string, session: string | undefined, message: 
   }).catch(() => undefined);
 }
 
+/** The project a page belongs to, and the key it joins with. */
+type Joining = Pick<ProjectSummary, "id" | "link_token">;
+
 /** The WebSocket URL a game connects back on (loopback only; the page refuses others). */
-export function linkUrl(project: string, session: string): string {
+function linkUrl({ id, link_token }: Joining, session: string): string {
   const base = coreUrls.http.replace(/^http/, "ws").replace(/\/+$/, "");
-  const q = new URLSearchParams({ project, session });
-  if (coreUrls.token) q.set("token", coreUrls.token);
+  const q = new URLSearchParams({ project: id, session, token: link_token });
   return `${base}/link?${q.toString()}`;
 }
 
@@ -131,7 +134,7 @@ export interface GameParams {
   edit?: boolean;
 }
 
-export function gameUrl(base: string, project: string, p: GameParams): string {
+export function gameUrl(base: string, project: Joining, p: GameParams): string {
   const q = new URLSearchParams({ daichi: p.mode });
   if (p.scene) q.set("scene", p.scene);
   if (p.id) q.set("id", p.id);
@@ -150,9 +153,9 @@ export function gameUrl(base: string, project: string, p: GameParams): string {
  * Daichi's own stage (`stage.html`) showing a scene, actor or screen from its files: the same
  * query the game's page would get, without the game's dev server.
  */
-export function stageUrl(project: string, p: GameParams): string {
+export function stageUrl(project: Joining, p: GameParams): string {
   const page = gameUrl(`${location.origin}/stage.html`, project, p);
-  const q = new URLSearchParams({ project, core: coreUrls.http });
+  const q = new URLSearchParams({ project: project.id, core: coreUrls.http });
   if (coreUrls.token) q.set("token", coreUrls.token);
   return `${page}&${q.toString()}`;
 }
@@ -193,7 +196,7 @@ export function deviceFromParams(
 /** A shared game's URL (session `game` or `scenario`) for a device, or null when there's nothing to run. */
 export function sharedGameSrc(
   devUrl: string | null,
-  project: string | null,
+  project: Joining | undefined,
   device: Device | undefined,
   params: Record<string, string>,
   session = "game",

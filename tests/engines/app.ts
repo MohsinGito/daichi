@@ -31,8 +31,8 @@ export class App {
     this.daichi = daichi;
   }
 
-  static async open(chrome: Chrome, daichi: Daichi): Promise<App> {
-    const page = await chrome.page(WINDOW);
+  static async open(chrome: Chrome, daichi: Daichi, ownTime?: boolean): Promise<App> {
+    const page = await chrome.page(WINDOW, ownTime);
     const { id, root } = daichi.project;
     // The project this window shows, as if it had been opened here before.
     await page.send("Page.addScriptToEvaluateOnNewDocument", {

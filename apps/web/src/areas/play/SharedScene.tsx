@@ -172,7 +172,7 @@ export function SharedScene() {
   // Which page it is depends on the engine: not before the project is there.
   if ((devUrl || onStage) && project && projectId && target && loaded.current?.key !== key) {
     const page = (p: Parameters<typeof gameUrl>[2]) =>
-      onStage ? stageUrl(projectId, p) : gameUrl(devUrl ?? "", projectId, p);
+      onStage ? stageUrl(project, p) : gameUrl(devUrl ?? "", project, p);
     loaded.current = {
       key,
       src: page(

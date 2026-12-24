@@ -176,6 +176,9 @@ pub struct ProjectSummary {
     pub health: ProjectHealth,
     /// The folder the game is served from (`public/`): content files name pictures from it.
     pub served: String,
+    /// The key a page of the game joins with (`/link`). It opens nothing else of Daichi, so the
+    /// game's own code may see it.
+    pub link_token: String,
 }
 
 /// Topic `projects`.

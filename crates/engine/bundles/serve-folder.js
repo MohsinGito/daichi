@@ -1,0 +1,354 @@
+// Generated from kit/src/serveFolder.ts by `npm run gen:bundles`. Do not edit.
+import { createReadStream, existsSync, readFileSync, realpathSync } from "node:fs";
+import { readdir, stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { stripTypeScriptTypes } from "node:module";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+// runtime/src/content/content.ts
+/** Folders content files are never read from. */
+var NOT_CONTENT = /\/(?:node_modules|dist|public|docs|\.daichi)\//;
+/** Known by their name and the folder they are in, wherever the game keeps that folder. */
+var PART_FILE = /\/(?:audio\/(?:events|buses)|catalog\/monetization|economy\/(?:currencies|sources|sinks|unlocks|tuning))\.json$|\/economy\/(?:curves\/)?[^/]+\.csv$/;
+/** Items with a file of their own, by the word before `.json` in its name. */
+var SUFFIX = {
+	screen: "layout",
+	actor: "actor",
+	scene: "scene",
+	feel: "feel",
+	tuning: "config"
+};
+/**
+* What the file named `rel` is: by its name, or by the folder it is in, wherever the game keeps
+* it. The id is the file name. Mirrors `classify` in `crates/project/src/content.rs`.
+*/
+function classify(rel) {
+	if (NOT_CONTENT.test(rel)) return void 0;
+	const name = rel.slice(rel.lastIndexOf("/") + 1);
+	if (name === "theme.json") return { kind: "theme" };
+	const kit = rel.lastIndexOf("/kit/");
+	const part = kit < 0 ? void 0 : kitSlot(rel.slice(kit + 1));
+	if (part) return part;
+	if (rel.endsWith("/feel/profile.json")) return { kind: "feel-profile" };
+	if (PART_FILE.test(rel)) return { kind: "part" };
+	const item = /^(.+)\.(screen|actor|scene|feel|tuning)\.json$/.exec(name);
+	return item?.[1] ? {
+		kind: SUFFIX[item[2]],
+		id: item[1]
+	} : void 0;
+}
+/** A file of a kit folder (`kit/colors.json`, `kit/slices/buttons/primary.slice.json`). */
+function kitSlot(rel) {
+	const part = /^kit\/(colors|texts|fonts|sizes)\.json$/.exec(rel)?.[1];
+	if (part) return { kind: `kit-${part}` };
+	const slice = /^kit\/slices\/(?:.+\/)?([^/]+)\.slice\.json$/.exec(rel)?.[1];
+	return slice ? {
+		kind: "slice",
+		id: slice
+	} : void 0;
+}
+// kit/src/inPage.ts
+/**
+* What a page that Daichi opens has before the game's own code, whoever serves it: `head.js`, the
+* link of the game's engine, and this game's side of it.
+*/
+/** Daichi's copy in a game is its `.daichi/local/kit/`: the game's folder, from there. */
+var gameOf = (copy) => resolve(copy, "../../..");
+/** The folder with what Daichi knows of the engine: the game's own pack, else the one in the copy. */
+function packIn(copy) {
+	const own = join(gameOf(copy), ".daichi", "engine");
+	return existsSync(join(own, "engine.json")) ? own : join(copy, "engine");
+}
+/** The modules the page loads, in order; none when the engine has no link. */
+function modulesIn(copy) {
+	const link = join(packIn(copy), "link", "index.ts");
+	const game = join(gameOf(copy), ".daichi", "game", "link.ts");
+	return existsSync(link) ? [link, game].filter(existsSync) : [];
+}
+// kit/src/serveFolder.ts
+/**
+* Serves the page of a game that isn't on Vite: a folder with an `index.html` that is there
+* already, or that the engine's own build makes. `run.client` of such an engine starts it.
+*
+*   node .daichi/local/kit/serve-folder.js <folder> <port>
+*
+* An engine with a build has a program of its own in its pack, which passes that in:
+*
+*   import { serveFolder } from "../local/kit/serve-folder.js";
+*   serveFolder({ folder: ".daichi/local/web", port: Number(process.argv[2]), build });
+*
+* A page Daichi opens (`?daichi=…`) gets what `daichiLink` gives one on Vite (`inPage.ts`), with
+* the kit in one file, and loads again when a file of the game changed. Any other gets the folder.
+*/
+/** Daichi's copy in the game: this file's folder there. */
+var COPY = dirname(fileURLToPath(import.meta.url));
+var ROOT = gameOf(COPY);
+var TYPES = {
+	".html": "text/html; charset=utf-8",
+	".js": "text/javascript; charset=utf-8",
+	".mjs": "text/javascript; charset=utf-8",
+	".ts": "text/javascript; charset=utf-8",
+	".css": "text/css; charset=utf-8",
+	".json": "application/json; charset=utf-8",
+	".txt": "text/plain; charset=utf-8",
+	".wasm": "application/wasm",
+	".svg": "image/svg+xml",
+	".png": "image/png",
+	".jpg": "image/jpeg",
+	".jpeg": "image/jpeg",
+	".webp": "image/webp",
+	".gif": "image/gif",
+	".ico": "image/x-icon",
+	".mp3": "audio/mpeg",
+	".ogg": "audio/ogg",
+	".wav": "audio/wav",
+	".m4a": "audio/mp4",
+	".mp4": "video/mp4",
+	".webm": "video/webm",
+	".woff": "font/woff",
+	".woff2": "font/woff2",
+	".ttf": "font/ttf",
+	".otf": "font/otf"
+};
+var { emitWarning } = process;
+process.emitWarning = ((warning, ...rest) => {
+	if (!String(warning).includes("stripTypeScriptTypes")) emitWarning(warning, ...rest);
+});
+/** What a page may load of `.daichi/`. Its other files are Daichi's, and some are secret. */
+var OF_DAICHI = /^\.daichi\/(?:engine|game|scenarios|actions|local\/kit)\//;
+var KIT_URL = "/.daichi/local/kit/";
+/** Where the kit looks for the game's files (`files.ts` finds them on Vite). */
+var FILES_URL = `${KIT_URL}files`;
+/** Says when the page is out of date. */
+var CHANGES_URL = "/.daichi/changes";
+var LOOK_MS = 500;
+/** What of `.daichi/` the running game is made with. */
+var MADE_WITH = [
+	"engine",
+	"game",
+	"scenarios",
+	"actions"
+];
+/** A Scenario's and an Action's own file isn't in a build; code of the engine beside one is. */
+var ONLY_THE_PAGES = /^\.daichi\/(?:scenarios|actions)\/.*\.(?:ts|svg)$/;
+/** Folders with nothing the game is made of: installed code, builds, what the engine fills itself. */
+function notSource() {
+	const facts = JSON.parse(readFileSync(join(packIn(COPY), "engine.json"), "utf8"));
+	return /* @__PURE__ */ new Set([
+		"node_modules",
+		"dist",
+		"build",
+		...facts.skip ?? []
+	]);
+}
+/** Every file in `dir` with its time and size, by its path from the game's folder. */
+async function filesIn(dir, skip = () => false) {
+	const out = /* @__PURE__ */ new Map();
+	const walk = async (at) => {
+		const entries = await readdir(at, { withFileTypes: true }).catch(() => []);
+		await Promise.all(entries.map(async (entry) => {
+			const path = join(at, entry.name);
+			if (skip(path, entry.name)) return;
+			if (entry.isDirectory()) return walk(path);
+			const now = await stat(path).catch(() => void 0);
+			if (now) out.set(relative(ROOT, path).split(sep).join("/"), `${now.mtimeMs} ${now.size}`);
+		}));
+	};
+	await walk(dir);
+	return out;
+}
+function serveFolder({ folder, port, build }) {
+	const served = resolve(ROOT, folder);
+	/** The game's files as they are now. */
+	const look = async () => {
+		const no = notSource();
+		const skip = (path, name) => name.startsWith(".") || no.has(name) || path === served && !!build;
+		const parts = [filesIn(ROOT, skip)];
+		for (const dir of MADE_WITH) parts.push(filesIn(join(ROOT, ".daichi", dir)));
+		if (!build && served !== ROOT) parts.push(filesIn(served, skip));
+		return new Map((await Promise.all(parts)).flatMap((found) => [...found]));
+	};
+	const differ = (a, b) => [.../* @__PURE__ */ new Set([...a.keys(), ...b.keys()])].filter((file) => a.get(file) !== b.get(file));
+	/** The pages that are open, and which state of the game's files the newest has. */
+	const pages = /* @__PURE__ */ new Set();
+	let state = Date.now();
+	/** The files the page was last made from, and why that failed. */
+	let made = /* @__PURE__ */ new Map();
+	let problem;
+	let making;
+	const upToDate = () => {
+		making ??= (async () => {
+			const now = await look();
+			const changed = differ(made, now);
+			made = now;
+			if (build && changed.some((file) => !ONLY_THE_PAGES.test(file))) {
+				console.log("[daichi] building the game");
+				try {
+					await build();
+					problem = void 0;
+				} catch (error) {
+					problem = error instanceof Error ? error.message : String(error);
+				}
+				console.log(problem ? `[daichi] the build failed: ${problem}` : "[daichi] built");
+			}
+			if (!changed.some(needsReload)) return;
+			state++;
+			for (const page of pages) page.write("data: changed\n\n");
+		})().finally(() => {
+			making = void 0;
+		});
+		return making;
+	};
+	/** Daichi sends its pages the content files itself. */
+	const needsReload = (file) => !classify(`/${file}`);
+	/** Only while a page is open, and once the files are quiet: a tool may still be writing. */
+	const watch = async () => {
+		let last = made;
+		while (pages.size > 0) {
+			const now = await look();
+			if (differ(last, now).length === 0 && differ(made, now).some(needsReload)) await upToDate();
+			last = now;
+			await new Promise((done) => setTimeout(done, LOOK_MS));
+		}
+	};
+	const server = createServer((req, res) => {
+		answer(req, res).catch((error) => {
+			console.error(error);
+			if (!res.headersSent) res.writeHead(500);
+			res.end(String(error));
+		});
+	});
+	async function answer(req, res) {
+		const url = new URL(req.url ?? "/", "http://page");
+		const path = decodeURIComponent(url.pathname);
+		const send = (type, text, status = 200) => {
+			res.writeHead(status, {
+				"content-type": TYPES[type],
+				"cache-control": "no-store"
+			});
+			res.end(text);
+		};
+		if (path === CHANGES_URL) {
+			res.writeHead(200, {
+				"content-type": "text/event-stream",
+				"cache-control": "no-store"
+			});
+			res.write(`retry: 1000\n${url.search === `?${state}` ? "" : "data: changed\n"}\n`);
+			pages.add(res);
+			res.on("close", () => pages.delete(res));
+			if (pages.size === 1) watch();
+			return;
+		}
+		if (path === FILES_URL) return send(".js", await filesModule());
+		const inDaichi = path.startsWith("/.daichi/");
+		const file = join(inDaichi ? ROOT : served, path);
+		const rel = relative(inDaichi ? ROOT : served, file).split(sep).join("/");
+		const hidden = rel.split("/").some((part) => part.startsWith("."));
+		if (inDaichi ? !OF_DAICHI.test(rel) : hidden) return send(".txt", "not the page's", 404);
+		const page = path.endsWith("/") ? join(file, "index.html") : file;
+		if (page.endsWith(".html")) {
+			await upToDate();
+			const asked = url.searchParams.has("daichi");
+			if (problem) return send(".html", (asked ? reload(state) : "") + inPre(problem), 500);
+			if (existsSync(page) && asked) return send(".html", joined(readFileSync(page, "utf8"), state));
+		}
+		const found = await stat(page).catch(() => void 0);
+		if (!found?.isFile()) return send(".txt", `no ${rel || "index.html"} in ${folder}`, 404);
+		if (inDaichi && !path.startsWith(KIT_URL) && /\.[jt]s$/.test(page)) return send(".js", forPage(page, rel, served));
+		const etag = `"${found.mtimeMs}-${found.size}"`;
+		const headers = {
+			etag,
+			"cache-control": "no-cache"
+		};
+		if (req.headers["if-none-match"] === etag) {
+			res.writeHead(304, headers).end();
+			return;
+		}
+		res.writeHead(200, {
+			...headers,
+			"content-type": TYPES[extname(page).toLowerCase()] ?? "application/octet-stream",
+			"content-length": found.size
+		});
+		createReadStream(page).pipe(res);
+	}
+	upToDate();
+	return server.listen(port, "localhost", () => console.log(`http://localhost:${port}/`));
+}
+/** The file an import means, also one that leaves its ending out. */
+function sourceAt(path) {
+	return [
+		path,
+		`${path}.ts`,
+		`${path}.js`,
+		join(path, "index.ts")
+	].find((name) => extname(name) && existsSync(name)) ?? path;
+}
+/** `import … from "…"`, `export … from "…"`, `import("…")`: what they name beside the file. */
+var IMPORT = /(\bfrom\s*|\bimport\s*\(?\s*)(["'])(\.\.?\/[^"']+)\2/g;
+/**
+* A module of the pack or of the game's side as the page can run it: without its types, and with
+* the whole address of each file it imports. A page that asked for one file at two addresses would
+* have it twice. What is wrong with it, the page's console says.
+*/
+function forPage(path, name, served) {
+	try {
+		const text = readFileSync(path, "utf8");
+		return (path.endsWith(".ts") ? stripTypeScriptTypes(text) : text).replace(IMPORT, (_, word, quote, to) => {
+			const file = sourceAt(resolve(dirname(path), to));
+			const from = file.startsWith(join(ROOT, ".daichi")) ? ROOT : served;
+			return `${word}${quote}/${relative(from, file).split(sep).join("/")}${quote}`;
+		});
+	} catch (error) {
+		const why = error instanceof Error ? error.message : String(error);
+		return `throw new SyntaxError(${JSON.stringify(`${name}: ${why}`)});`;
+	}
+}
+/** The page loads again once its files are in another state. */
+var reload = (state) => `<script>new EventSource("${CHANGES_URL}?${state}").onmessage = () => location.reload();<\/script>`;
+var inPre = (text) => `<pre style="white-space:pre-wrap">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
+/** The page with Daichi's scripts before everything else. */
+function joined(html, state) {
+	const modules = modulesIn(COPY);
+	if (modules.length === 0) return html;
+	const imports = { "@daichi/kit": `${KIT_URL}kit.js` };
+	const head = [
+		`<script>${readFileSync(join(COPY, "head.js"), "utf8")}<\/script>`,
+		`<script type="importmap">${JSON.stringify({ imports })}<\/script>`,
+		...modules.map((file) => {
+			return `<script type="module" src="${`/${relative(ROOT, file).split(sep).join("/")}`}" data-daichi-folder=""><\/script>`;
+		}),
+		reload(state)
+	].join("\n");
+	const at = /<head[^>]*>/i.exec(html) ?? /<html[^>]*>/i.exec(html) ?? /<!doctype[^>]*>/i.exec(html);
+	const cut = at ? at.index + at[0].length : 0;
+	return `${html.slice(0, cut)}\n${head}\n${html.slice(cut)}`;
+}
+/** `files.ts` for this page: the same exports, with the paths from the game's folder. */
+async function filesModule() {
+	const skip = notSource();
+	const content = {};
+	const all = await filesIn(ROOT, (_, name) => name.startsWith(".") || skip.has(name));
+	for (const file of [...all.keys()].sort()) {
+		if (!file.endsWith(".json") || !classify(`/${file}`)) continue;
+		try {
+			content[`/${file}`] = JSON.parse(readFileSync(join(ROOT, file), "utf8"));
+		} catch (error) {
+			console.error(`[daichi] ${file} can't be read: ${error}`);
+		}
+	}
+	const modules = async (dir, ending) => {
+		return `{\n${[...(await filesIn(join(ROOT, ".daichi", dir))).keys()].filter((file) => file.endsWith(ending)).sort().map((file) => JSON.stringify(`/${file}`)).map((url) => `  ${url}: () => import(${url}),\n`).join("")}}`;
+	};
+	return `export const contentFiles = ${JSON.stringify(content)};
+export const scenarioFiles = ${await modules("scenarios", ".scenario.ts")};
+export const actionFiles = ${await modules("actions", ".action.ts")};
+export const imported = {};
+export const rigFiles = {};
+`;
+}
+var [, program, folder, port] = process.argv;
+if (program && folder && port && realpathSync(program) === fileURLToPath(import.meta.url)) serveFolder({
+	folder,
+	port: Number(port)
+});
+export { serveFolder };

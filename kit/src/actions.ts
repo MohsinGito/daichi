@@ -15,8 +15,10 @@
  * }
  * ```
  *
- * `run` gets the game (as Scenarios do), what the user filled in, and the Scenario toolkit.
+ * `run` gets the game (as Scenarios do), what the user filled in, and the Scenario toolkit. Without a
+ * `run` the engine does it, in its own language (`Hooks.action`).
  */
+import type { JsonObject } from "@daichi/runtime/content/json";
 import type { Running } from "./running";
 import { type Inputs, type ScenarioInput, withDefaults } from "./scenarios";
 import type { ScenarioKit } from "./toolkit";
@@ -35,36 +37,29 @@ function actionId(path: string): string | undefined {
 }
 
 export class Actions {
-  private readonly actions = new Map<string, (inputs: Inputs) => unknown>();
+  private readonly actions = new Map<string, () => Promise<ActionModule>>();
 
   constructor(
     files: ActionFiles,
     private readonly running: Running,
-    kit: () => ScenarioKit,
+    private readonly kit: () => ScenarioKit,
   ) {
     for (const [path, load] of Object.entries(files)) {
       const id = actionId(path);
-      if (!id) continue;
-      this.add(id, async (inputs) => {
-        const m = await load();
-        if (typeof m.run !== "function") throw new Error(`action ${id} doesn't export run`);
-        const filled = withDefaults(m.inputs, inputs);
-        return m.run(running.hooks.game as never, filled as never, kit());
-      });
+      if (id) this.add(id, load);
     }
   }
 
-  add(id: string, run: (inputs: Inputs) => unknown): void {
-    this.actions.set(id, run);
+  add(id: string, load: () => Promise<ActionModule>): void {
+    this.actions.set(id, load);
   }
 
   /** Runs one and waits for it: what it says to the user, or why it failed. */
   async run(id: string, inputs: Inputs): Promise<{ ok: boolean; message?: string }> {
-    const { hooks } = this.running;
-    const run = this.actions.get(id) ?? (hooks.action && ((i) => hooks.action?.(id, i as never)));
-    if (!run) return { ok: false, message: `No action "${id}" in the game.` };
+    const load = this.actions.get(id);
+    if (!load) return { ok: false, message: `No action "${id}" in the game.` };
     try {
-      const said = await run(inputs);
+      const said = await this.start(id, await load(), inputs);
       return {
         ok: true,
         ...(said === undefined || said === null ? {} : { message: String(said) }),
@@ -73,5 +68,14 @@ export class Actions {
       console.error(`[daichi] action "${id}" failed`, error);
       return { ok: false, message: error instanceof Error ? error.message : String(error) };
     }
+  }
+
+  /** Its file does it, or the engine by its id. */
+  private async start(id: string, m: ActionModule, inputs: Inputs): Promise<unknown> {
+    const { hooks } = this.running;
+    const filled = withDefaults(m.inputs, inputs);
+    if (m.run) return m.run(hooks.game as never, filled as never, this.kit());
+    if (hooks.action) return hooks.action(id, filled as JsonObject);
+    throw new Error(`Action ${id} doesn't export run`);
   }
 }

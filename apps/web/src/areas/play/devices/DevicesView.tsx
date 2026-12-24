@@ -3,7 +3,7 @@ import type { LintIssue } from "@daichi/runtime";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useCan } from "@/data/engine";
-import { useProjectId } from "@/data/project";
+import { useProject } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { Device } from "@/generated/Device";
 import { Badge, Button, EmptyState, IconButton, Spinner } from "@/kit";
@@ -45,7 +45,6 @@ interface DeviceProblem {
  * problems with Show, and Fix all hands them to one dock job.
  */
 export function DevicesView({ devUrl }: { devUrl: string | null }) {
-  const projectId = useProjectId() ?? "";
   // A game with nothing to run yet shows its devices blank.
   const playing = usePlay((s) => s.playing) && !!devUrl;
   const link = useLink();
@@ -130,7 +129,6 @@ export function DevicesView({ devUrl }: { devUrl: string | null }) {
                             device={d}
                             drag={refOf(d.id)}
                             devUrl={devUrl}
-                            projectId={projectId}
                             scale={scale}
                             playing={playing}
                             selected={shown?.device === d.id ? shown.node : null}
@@ -215,7 +213,6 @@ function DeviceCell({
   device,
   drag,
   devUrl,
-  projectId,
   scale,
   selected,
   playing,
@@ -224,11 +221,11 @@ function DeviceCell({
   /** Its entry in the project's device list, dragged into Ask Daichi by its name. */
   drag: string | undefined;
   devUrl: string | null;
-  projectId: string;
   scale: number;
   selected: string | null;
   playing: boolean;
 }) {
+  const project = useProject();
   const name = `grid-${device.id}`;
   const session = useSession(name);
   const run = useRunState(name, playing);
@@ -243,8 +240,8 @@ function DeviceCell({
   const Icon = device.kind === "desktop" ? Monitor : Smartphone;
   const bezel = v.frame && device.kind !== "desktop";
   const src =
-    playing && devUrl
-      ? gameUrl(devUrl, projectId, {
+    playing && devUrl && project
+      ? gameUrl(devUrl, project, {
           mode: "game",
           session: name,
           device: device.id,

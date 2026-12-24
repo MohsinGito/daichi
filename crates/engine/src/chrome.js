@@ -41,7 +41,7 @@ function launchChrome(exe, name, extra = []) {
       "--no-first-run",
       "--no-default-browser-check",
       "--mute-audio",
-      // The real graphics card draws; software drawing only when the machine has none.
+      // Where no graphics card can draw, the processor does.
       "--enable-unsafe-swiftshader",
       ...extra,
       "about:blank",
@@ -61,10 +61,15 @@ function launchChrome(exe, name, extra = []) {
   return { chrome, dir };
 }
 
-/** Stops Chrome and removes its profile. */
+/** Stops Chrome and removes its profile, with the folder its lock is in. */
 async function closeChrome({ chrome, dir }) {
   chrome.kill("SIGKILL");
   await sleep(100);
+  try {
+    fs.rmSync(path.dirname(fs.readlinkSync(path.join(dir, "SingletonSocket"))), {
+      recursive: true,
+    });
+  } catch {}
   fs.rmSync(dir, { recursive: true, force: true });
 }
 

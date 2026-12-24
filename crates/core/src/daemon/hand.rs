@@ -614,7 +614,10 @@ mod tests {
     use super::*;
 
     fn rules() -> CodeRules {
-        daichi_project::EnginePack::load(Some("phaser")).rules
+        daichi_project::EnginePack::known("phaser")
+            .unwrap()
+            .rules
+            .clone()
     }
 
     const LEVEL: &str = "export class Level {\n  create() {\n    const dino = this.add.image(700, 288, \"dino\");\n  }\n}\n";

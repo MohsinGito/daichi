@@ -52,7 +52,8 @@
   const stop = () => {
     stopAt = undefined;
     stopped = true;
-    game().hold(true);
+    // Holding the page wouldn't hold a game with a time of its own, and Daichi doesn't let it go.
+    if (!window.__ownTime) game().hold(true);
     for (const done of waiting.splice(0)) done();
   };
   let quiet = 0;

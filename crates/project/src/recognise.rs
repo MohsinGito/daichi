@@ -1,6 +1,7 @@
 //! Which engine a game's folder is, and how its page starts. Looked at while `project.json` names
 //! no engine: when a project is made, when one without an engine is opened, and when an engine is
-//! installed in it. The answer is written in `project.json`, and from then on only that counts.
+//! installed in it, or gets a pack of its own. The answer is written in `project.json`, and from
+//! then on only that counts.
 
 use std::path::{Path, PathBuf};
 
@@ -18,49 +19,49 @@ const DEPTH: usize = 2;
 /// What a game's folder shows.
 #[derive(Debug, Default)]
 pub struct Found {
-    pub engine: Option<&'static EnginePack>,
+    pub engine: Option<EnginePack>,
     /// The folder the engine is in, from the root with a trailing `/`.
     pub folder: String,
     /// How the game's page starts.
     pub client: Option<RunCommand>,
 }
 
-/// Looks for an engine in `root` and the folders in it, the nearest first.
+/// Looks for an engine in `root` and the folders in it, the nearest first. The pack a game has
+/// itself says which one it is, whatever else is there.
 #[must_use]
 pub fn look(root: &Path) -> Found {
     let folders = folders(root);
-    let found = folders.iter().find_map(|dir| {
-        let engine = EnginePack::all().iter().find(|pack| uses(dir, pack))?;
-        Some((dir, engine))
-    });
+    let own = EnginePack::own(root).and_then(Result::ok);
+    let packs = own.as_ref().map_or(EnginePack::all(), std::slice::from_ref);
     let relative = |dir: &Path| {
         fsutil::relative_slash(root, dir)
             .filter(|rel| !rel.is_empty())
             .map_or_else(String::new, |rel| format!("{rel}/"))
     };
-    match found {
-        Some((dir, engine)) => Found {
-            engine: Some(engine),
-            folder: relative(dir),
-            client: engine.run.clone().or_else(|| page(dir, &relative(dir))),
-        },
-        None => folders
-            .iter()
-            .find_map(|dir| {
-                Some(Found {
-                    engine: None,
-                    folder: relative(dir),
-                    client: Some(page(dir, &relative(dir))?),
-                })
-            })
-            .unwrap_or_default(),
+    let shown = folders
+        .iter()
+        .find_map(|dir| Some((dir, packs.iter().find(|pack| uses(dir, pack))?)));
+    // Without a sign of an engine, the page is the first one there is.
+    let with_page = || folders.iter().find(|dir| page(dir, "").is_some());
+    let (dir, engine) = match shown {
+        Some((dir, engine)) => (dir, Some(engine)),
+        None => (with_page().unwrap_or(&folders[0]), own.as_ref()),
+    };
+    let folder = relative(dir);
+    Found {
+        engine: engine.cloned(),
+        client: engine
+            .and_then(|e| e.run.clone())
+            .or_else(|| page(dir, &folder)),
+        folder,
     }
 }
 
-/// Writes the engine in `project.json`, and how its page starts when nothing says so yet. False
-/// when it names an engine already, or none is found.
+/// Writes the engine in `project.json` when there is none, and how the page starts when that is
+/// missing too; whether it did. An engine that is written there stays, unless the game now has a
+/// pack of its own.
 pub fn recognise(project: &mut Project) -> Result<bool> {
-    if project.config.engine.is_some() {
+    if project.config.engine.is_some() && EnginePack::own(project.root()).is_none() {
         return Ok(false);
     }
     let found = look(project.root());
@@ -70,9 +71,12 @@ pub fn recognise(project: &mut Project) -> Result<bool> {
     // As it is on disk now: an agent may be writing in it too.
     project.reload()?;
     let mut config = project.config.clone();
-    config.engine = Some(engine.id.clone());
+    config.engine = Some(engine.id);
     if let Some(client) = found.client {
         config.run.entry("client".to_owned()).or_insert(client);
+    }
+    if config == project.config {
+        return Ok(false);
     }
     project.save_config(config)?;
     Ok(true)
@@ -82,6 +86,7 @@ pub fn recognise(project: &mut Project) -> Result<bool> {
 #[must_use]
 pub fn tells_the_engine(rel: &str) -> bool {
     matches("package.json", rel)
+        || rel == ".daichi/engine/engine.json"
         || EnginePack::all()
             .iter()
             .flat_map(|pack| &pack.files)
@@ -335,6 +340,34 @@ mod tests {
     }
 
     #[test]
+    fn a_pack_in_the_game_says_which_engine_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(
+            root,
+            "client/package.json",
+            r#"{ "dependencies": { "three": "1" }, "devDependencies": { "vite": "8" } }"#,
+        );
+        let pack = |facts: &str| write(root, ".daichi/engine/engine.json", facts);
+        pack(r#"{ "id": "mine" }"#);
+        let found = look(root);
+        assert_eq!(found.engine.unwrap().id, "mine");
+        assert_eq!(found.client, Some(vite("client", 5173)));
+        // One with a page of its own starts that.
+        pack(r#"{ "id": "mine", "run": { "cmd": "mine $PORT", "port": 8060 } }"#);
+        assert_eq!(look(root).client.unwrap().port(), Some(8060));
+        // It joins a game Daichi has open already.
+        let mut project = init(root, InitOptions::default()).unwrap();
+        assert_eq!(project.engine().id, "mine");
+        project.config.run.clear();
+        let config = project.config.clone();
+        project.save_config(config).unwrap();
+        assert!(recognise(&mut project).unwrap());
+        assert_eq!(project.config.run["client"].port(), Some(8060));
+        assert!(!recognise(&mut project).unwrap(), "nothing is new");
+    }
+
+    #[test]
     fn a_file_can_say_which_engine_it_is() {
         assert!(matches("*.uproject", "Game/My.uproject"));
         assert!(matches(
@@ -347,6 +380,7 @@ mod tests {
         ));
         assert!(!matches("*.uproject", "readme.md"));
         assert!(tells_the_engine("client/package.json"));
+        assert!(tells_the_engine(".daichi/engine/engine.json"));
         assert!(!tells_the_engine("src/main.ts"));
     }
 }

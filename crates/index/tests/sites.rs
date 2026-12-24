@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 const LEVEL: &str = include_str!("fixtures/authoring/src/scenes/Level.ts");
 
 fn rules() -> CodeRules {
-    EnginePack::load(Some("phaser")).rules
+    EnginePack::known("phaser").unwrap().rules.clone()
 }
 
 fn change(prop: &str, value: Value) -> Change {

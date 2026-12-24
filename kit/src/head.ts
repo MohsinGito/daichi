@@ -10,7 +10,15 @@ import { type GameConsole, installConsole } from "./console";
 import { installSound, type PageSound } from "./sound";
 
 declare global {
-  var __daichiHead: { clock: Clock; sound: PageSound; output: GameConsole } | undefined;
+  var __daichiHead:
+    | {
+        clock: Clock;
+        sound: PageSound;
+        output: GameConsole;
+        /** What the engine's `game` hook gives: for `daichi link eval`. */
+        readonly game?: unknown;
+      }
+    | undefined;
 }
 
 globalThis.__daichiHead ??= {

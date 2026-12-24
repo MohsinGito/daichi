@@ -370,7 +370,7 @@ export function GameView({
   const setParams = useSetPlayParams();
   const play = usePlay();
   const { device, zoom, safeOn } = useGameDevice();
-  const src = sharedGameSrc(devUrl, projectId, device, params);
+  const src = sharedGameSrc(devUrl, useProject(), device, params);
   const ready = !!projectId && !!device;
   const game = useSession(session);
   const can = useCan();

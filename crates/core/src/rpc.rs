@@ -270,6 +270,8 @@ rpc_table! {
     "settings.get" => settings_get(Empty) -> daichi_engine::settings::Settings;
     "settings.set" => settings_set(SettingsSetParams) -> daichi_engine::settings::Settings;
     "link.send" => link_send(LinkSendParams) -> LinkSent;
+    "link.state" => link_state(ProjectRef) -> crate::daemon::link::LinkState;
+    "link.page" => link_page(crate::daemon::peek::PeekParams) -> crate::daemon::peek::PeekDone;
     "here.set" => here_set(HereSetParams) -> Ack;
     "link.clear" => link_clear(LinkSessionParams) -> Ack;
     "content.get" => content_get(ContentFileParams) -> ContentDoc;

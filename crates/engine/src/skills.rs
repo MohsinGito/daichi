@@ -1,9 +1,10 @@
 //! Every skill Daichi gives a game's agents, built in one place. [`crate::install`] writes them at
 //! the start of each session, so what an agent loads is never older than the files behind it.
 //!
-//! Three kinds:
+//! Four kinds:
 //!
 //! - **Daichi's guides** (`daichi`, `daichi-content`…): how Daichi works, the same in every game.
+//! - **The engine's** (`daichi-engine`): how to build with the engine this game uses.
 //! - **Tab skills** (`daichi-<section>`): each tab's formats and tools. A tab with a direction of
 //!   its own id (Animation, UI, Feel, Sound) carries that direction inside, so an agent loads one
 //!   skill for the area and gets both how it works and what this game decided.
@@ -38,46 +39,42 @@ pub const DIRECTION_PREFIX: &str = "direction-";
 /// How many of the latest decisions a direction skill lists; the recipes have the rest.
 const LATEST: usize = 6;
 
-/// Skills for any work, not one tab's: `(name, SKILL.md)`.
-const GUIDES: &[(&str, &str)] = &[
+/// How to build with this game's engine: its pack's `guide.md`, and `.daichi/game/guide.md`.
+const ENGINE: &str = "daichi-engine";
+
+macro_rules! text {
+    ($path:literal) => {
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../", $path))
+    };
+}
+
+/// A guide's name, its `SKILL.md`, and the files beside it.
+type Guide = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
+
+/// Skills for any work, not one tab's.
+const GUIDES: &[Guide] = &[
+    ("daichi", text!("sections/daichi-skill.md"), &[]),
+    ("daichi-content", text!("sections/content-skill.md"), &[]),
+    ("daichi-board", text!("sections/board-skill.md"), &[]),
+    ("daichi-mockups", text!("sections/mockup-skill.md"), &[]),
+    ("daichi-test", text!("sections/test-skill.md"), &[]),
     (
-        "daichi",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/daichi-skill.md"
-        )),
-    ),
-    (
-        "daichi-content",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/content-skill.md"
-        )),
-    ),
-    (
-        "daichi-board",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/board-skill.md"
-        )),
-    ),
-    (
-        "daichi-mockups",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/mockup-skill.md"
-        )),
-    ),
-    (
-        "daichi-test",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/test-skill.md"
-        )),
+        "daichi-bring-engine",
+        text!("sections/bring-engine-skill.md"),
+        &[
+            ("hooks.ts", text!("kit/src/hooks.ts")),
+            ("other-engines.md", text!("sections/bring-engine-other.md")),
+            ("code-json.md", text!("sections/bring-engine-code-json.md")),
+        ],
     ),
 ];
 
-/// Every skill for this game: the tabs', Daichi's guides, then one per direction no tab carries.
+/// Every skill for this game: the tabs', Daichi's guides, its engine's, then one per direction no
+/// tab carries.
 #[must_use]
 pub fn all(project: &Project, registry: &Registry) -> Vec<Skill> {
     let cards = cards(project);
@@ -98,11 +95,17 @@ pub fn all(project: &Project, registry: &Registry) -> Vec<Skill> {
             }
         })
         .collect();
-    out.extend(GUIDES.iter().map(|(name, text)| Skill {
-        name: (*name).to_owned(),
-        text: (*text).to_owned(),
-        extras: Vec::new(),
+    out.extend(GUIDES.iter().map(|(name, text, extras)| {
+        Skill {
+            name: (*name).to_owned(),
+            text: (*text).to_owned(),
+            extras: extras
+                .iter()
+                .map(|(file, text)| ((*file).to_owned(), (*text).to_owned()))
+                .collect(),
+        }
     }));
+    out.extend(engine_skill(project));
     out.extend(
         cards
             .iter()
@@ -114,6 +117,39 @@ pub fn all(project: &Project, registry: &Registry) -> Vec<Skill> {
             }),
     );
     out
+}
+
+/// How to build with the game's engine, when its pack or the game says.
+fn engine_skill(project: &Project) -> Option<Skill> {
+    let engine = project.engine();
+    let of_game = std::fs::read_to_string(project.meta_dir().join("game/guide.md")).ok();
+    let guides: Vec<_> = engine
+        .file("guide.md")
+        .into_iter()
+        .chain(of_game.map(Into::into))
+        .collect();
+    if guides.is_empty() {
+        return None;
+    }
+    let label = &engine.label;
+    let about = format!(
+        "How to build this game with {label}: its files, numbers, Scenarios, sounds and pictures, and what goes wrong. Load before changing the game's code or files."
+    );
+    let about = serde_json::to_string(&about).unwrap_or_default();
+    Some(Skill {
+        name: ENGINE.to_owned(),
+        text: format!(
+            "---\nname: {ENGINE}\ndescription: {about}\n---\n\nDaichi's other skills show some things as Phaser games do them. Where this page says it another way, this page counts.\n\n{}",
+            guides.join("\n\n")
+        ),
+        extras: Vec::new(),
+    })
+}
+
+/// Whether a skill in Daichi's folder is one that a game has only sometimes.
+#[must_use]
+pub fn comes_and_goes(name: &str) -> bool {
+    name == ENGINE || name.starts_with(DIRECTION_PREFIX)
 }
 
 /// The direction cards that get a skill or a part of one (rules get none).
@@ -376,6 +412,28 @@ mod tests {
             daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
+    }
+
+    #[test]
+    fn the_engines_guide_is_a_skill_with_the_games_own_after_it() {
+        let (dir, project) = project();
+        assert!(engine_skill(&project).is_none());
+        let write = |file: &str, text: &str| {
+            let path = dir.path().join(".daichi").join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write(
+            "engine/engine.json",
+            r#"{ "id": "paper", "label": "Paper" }"#,
+        );
+        write("engine/guide.md", "# Paper\n");
+        write("game/guide.md", "# Yard\n");
+        let project = Project::open(dir.path()).unwrap();
+        let skill = engine_skill(&project).unwrap();
+        assert_eq!(skill.name, "daichi-engine");
+        assert!(skill.text.contains("How to build this game with Paper:"));
+        assert!(skill.text.ends_with("# Paper\n\n\n# Yard\n"));
     }
 
     #[test]

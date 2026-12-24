@@ -43,6 +43,8 @@ function trackNetwork(cdp, session) {
     async quiet(capMs) {
       const start = Date.now();
       while (inflight.size > 0 && Date.now() - start < capMs) await sleep(5);
+      // What never ends (a stream of events, a worker's file) is waited for once.
+      inflight.clear();
     },
   };
 }

@@ -987,7 +987,10 @@ mod tests {
     use super::*;
 
     fn rules() -> CodeRules {
-        daichi_project::EnginePack::load(Some("phaser")).rules
+        daichi_project::EnginePack::known("phaser")
+            .unwrap()
+            .rules
+            .clone()
     }
 
     fn change(prop: &str, value: Value) -> Change {

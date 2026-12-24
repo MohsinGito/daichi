@@ -1,0 +1,143 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+/** The program as games get it (`npm run gen:bundles`). */
+const PROGRAM = join(import.meta.dirname, "../../crates/engine/bundles/serve-folder.js");
+const KIT = ".daichi/local/kit";
+const PAGE = "<!doctype html><html><head><title>Game</title></head><body></body></html>";
+
+let stop: (() => void)[] = [];
+afterEach(() => {
+  for (const undo of stop.reverse()) undo();
+  stop = [];
+});
+
+const freePort = () =>
+  new Promise<number>((done) => {
+    const server = createServer().listen(0, "localhost", () => {
+      const { port } = server.address() as { port: number };
+      server.close(() => done(port));
+    });
+  });
+
+/** A game on disk with a pack of its own, served by `start` (what a pack's own program passes in). */
+async function game(files: Record<string, string>, args: (port: number) => string[]) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "daichi-folder-")));
+  stop.push(() => rmSync(dir, { recursive: true, force: true }));
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+  const all = {
+    ".daichi/engine/engine.json": '{ "id": "own", "skip": ["Library"] }',
+    ".daichi/engine/link/index.ts": 'import { join } from "@daichi/kit";\nconst a: number = 1;\n',
+    ".daichi/game/link.ts": 'import { a } from "../engine/link";\nimport "../../web/level.js";\n',
+    ".daichi/local/device-link.token": "secret",
+    [`${KIT}/head.js`]: "var held = true;",
+    ...files,
+  };
+  for (const [path, text] of Object.entries(all)) write(path, text);
+  copyFileSync(PROGRAM, join(dir, KIT, "serve-folder.js"));
+  const port = await freePort();
+  const child: ChildProcess = spawn(process.execPath, args(port), { cwd: dir, stdio: "ignore" });
+  stop.push(() => child.kill());
+  const get = (path: string) => fetch(`http://localhost:${port}${path}`);
+  await vi.waitFor(() => get("/none"), { timeout: 10_000, interval: 50 });
+  return { write, get, text: async (path: string) => (await get(path)).text() };
+}
+
+const folder = (dir: string) => (port: number) => [`${KIT}/serve-folder.js`, dir, String(port)];
+
+describe("serve-folder.js", () => {
+  it("joins only a page Daichi opens", async () => {
+    const { text } = await game({ "web/index.html": PAGE }, folder("web"));
+    expect(await text("/")).toBe(PAGE);
+    const html = await text("/?daichi=game");
+    const order = ["var held", "importmap", "engine/link/index.ts", "game/link.ts", "<title>"];
+    const at = order.map((part) => html.indexOf(part));
+    expect(at[0]).toBeGreaterThan(0);
+    expect(at).toEqual(at.toSorted((a, b) => a - b));
+  });
+
+  it("gives the page a module without its types, each at one address", async () => {
+    const { text } = await game({ "web/index.html": PAGE, "web/level.js": "" }, folder("web"));
+    expect(await text("/.daichi/engine/link/index.ts")).not.toContain("number");
+    const side = await text("/.daichi/game/link.ts");
+    expect(side).toContain('from "/.daichi/engine/link/index.ts"');
+    expect(side).toContain('import "/level.js"');
+  });
+
+  it("gives a page nothing else of .daichi, and no hidden file", async () => {
+    const { get } = await game({ "index.html": PAGE, ".env": "KEY=1" }, folder("."));
+    for (const path of [
+      "/.env",
+      "/.daichi/local/device-link.token",
+      "/.daichi/engine/%2e%2e/local/device-link.token",
+      "/%2e%2e%2f%2e%2e%2fetc/passwd",
+    ])
+      expect((await get(path)).status, path).toBe(404);
+  });
+
+  it("finds the game's content files, Scenarios and Actions", async () => {
+    const { text } = await game(
+      {
+        "web/index.html": PAGE,
+        "data/hero.tuning.json": '{ "values": { "speed": 2 } }',
+        "Library/old.tuning.json": "{}",
+        ".daichi/scenarios/start/boss.scenario.ts": "",
+        ".daichi/actions/give.action.ts": "",
+      },
+      folder("web"),
+    );
+    const files = await text("/.daichi/local/kit/files");
+    expect(files).toContain('{"/data/hero.tuning.json":{"values":{"speed":2}}}');
+    expect(files).toContain('import("/.daichi/scenarios/start/boss.scenario.ts")');
+    expect(files).toContain('import("/.daichi/actions/give.action.ts")');
+  });
+
+  it("builds before the page opens, again when a file changed, and says what went wrong", async () => {
+    const program = `
+      import { readFileSync, writeFileSync } from "node:fs";
+      import { serveFolder } from "../local/kit/serve-folder.js";
+      let builds = 0;
+      const build = () => {
+        writeFileSync("out/builds.txt", String(++builds));
+        const text = readFileSync("game.txt", "utf8");
+        if (text === "broken") throw new Error("line 1 is <broken>");
+        writeFileSync("out/index.html", text);
+      };
+      serveFolder({ folder: "out", port: Number(process.argv[2]), build });`;
+    const { write, text, get } = await game(
+      { "game.txt": "one", "out/index.html": "", ".daichi/engine/serve.mjs": program },
+      (port) => [".daichi/engine/serve.mjs", String(port)],
+    );
+    expect(await text("/")).toBe("one");
+    write("game.txt", "broken");
+    const failed = await get("/");
+    expect([failed.status, await failed.text()]).toEqual([
+      500,
+      expect.stringContaining("line 1 is &lt;broken>"),
+    ]);
+
+    // An open page hears of the next change by itself.
+    const reader = (await get("/.daichi/changes?0")).body?.getReader();
+    const heard = async () => new TextDecoder().decode((await reader?.read())?.value);
+    expect(await heard()).toContain("data: changed");
+    write("game.txt", "three");
+    expect(await heard()).toContain("data: changed");
+    expect(await text("/")).toBe("three");
+    await reader?.cancel();
+
+    // A Scenario's own file isn't in the build; the engine's code beside it is.
+    const builds = async () => (await text("/")) && Number(await text("/builds.txt"));
+    const before = await builds();
+    write(".daichi/scenarios/start/boss.scenario.ts", "");
+    expect(await builds()).toBe(before);
+    write(".daichi/scenarios/start/boss.gd", "");
+    expect(await builds()).toBe(Number(before) + 1);
+  });
+});

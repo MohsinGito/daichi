@@ -437,8 +437,9 @@ pub fn random(len: usize, alphabet: &[u8]) -> String {
         .collect()
 }
 
-/// The token a device build's live link connects with (`.daichi/local/device-link.token`): it
-/// opens `/link` for this project only, never the rest of the API.
+/// The token a page of the game connects its live link with, here or on a device
+/// (`.daichi/local/device-link.token`): it opens `/link` for this project only, never the rest of
+/// the API.
 #[must_use]
 pub fn link_token(project: &daichi_project::Project) -> String {
     let path = project.local_dir().join("device-link.token");

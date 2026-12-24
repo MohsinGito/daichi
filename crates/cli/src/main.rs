@@ -12,6 +12,7 @@ mod content;
 mod daemon_client;
 mod device;
 mod generate;
+mod link;
 mod model;
 mod ops;
 mod pic;
@@ -90,7 +91,7 @@ enum Command {
     },
 
     /// Show things as pictures: a character's move, a board item, a clip, a device. The game
-    /// itself you run and look at your own way. Prints the picture's path.
+    /// itself is in your own copy: `daichi link open`, `daichi link shot`. Prints the picture's path.
     Show {
         #[command(flatten)]
         args: show::ShowArgs,
@@ -244,6 +245,14 @@ enum Command {
     Scenario {
         #[command(subcommand)]
         command: scenario::ScenarioCommand,
+        #[command(flatten)]
+        project: ProjectArgs,
+    },
+
+    /// What the running game tells Daichi, and your own hidden copy of it to open, play and look at.
+    Link {
+        #[command(subcommand)]
+        command: Option<link::LinkCommand>,
         #[command(flatten)]
         project: ProjectArgs,
     },
@@ -422,6 +431,14 @@ struct ServeArgs {
 
 #[allow(clippy::too_many_lines)] // one arm per command
 fn main() -> Result<()> {
+    // `daichi … | head` closes our output early: then there is nobody left to tell.
+    let say = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        if panic.to_string().contains("Broken pipe") {
+            std::process::exit(0);
+        }
+        say(panic);
+    }));
     let cli = Cli::parse();
     // The sound decoder notes every MP4 box it skips; only its errors matter.
     let default_level = if matches!(cli.command, Command::Serve(_) | Command::Daemon(_)) {
@@ -496,6 +513,7 @@ fn main() -> Result<()> {
         Command::Rig { command, project } => rig::cmd_rig(&project, command).map(|()| true)?,
         Command::Config { command, project } => configs::cmd_config(&project, command)?,
         Command::Scenario { command, project } => scenario::cmd_scenario(&project, &command)?,
+        Command::Link { command, project } => link::cmd_link(&project, command)?,
         Command::Run { command, project } => run::cmd_run(&project, command)?,
         Command::Action { command, project } => run::cmd_action(&project, command)?,
         Command::Board { command, project } => board::cmd_board(&project, &command)?,

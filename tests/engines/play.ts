@@ -101,9 +101,9 @@ export async function consoleLines(game: Game): Promise<object> {
 /** How fast the game's own time runs, per second of the page, to the nearest twentieth. */
 async function pace(game: Game): Promise<unknown> {
   return game.read(`(async () => {
-    const at = [${game.test.clock}, __clock.now()];
+    const at = [await ${game.test.clock}, __clock.now()];
     await __clock.frames(90);
-    return Math.round((20 * (${game.test.clock} - at[0])) / (__clock.now() - at[1])) / 20;
+    return Math.round((20 * (await ${game.test.clock} - at[0])) / (__clock.now() - at[1])) / 20;
   })()`);
 }
 
@@ -317,6 +317,12 @@ export async function configs(game: Game): Promise<object> {
   return out;
 }
 
+/** A picture of one colour is a file of next to nothing for its size. */
+function notEmpty(bytes: Buffer): boolean {
+  const [, w, h] = /^PNG (\d+)x(\d+)/.exec(pictureKind(bytes)) ?? [];
+  return bytes.length > (w ? (Number(w) * Number(h)) / 100 : 10_000);
+}
+
 /** Pictures and clips for Studio. */
 export async function captures(game: Game): Promise<object> {
   const saved = (note: Record<string, unknown> | undefined) => {
@@ -324,7 +330,7 @@ export async function captures(game: Game): Promise<object> {
     const { path, error, kind, name } = note as Record<string, string>;
     if (!path) return { name, kind, error };
     const bytes = readFileSync(game.file(path));
-    return { name, kind, path, file: pictureKind(bytes), "not empty": bytes.length > 10_000 };
+    return { name, kind, path, file: pictureKind(bytes), "not empty": notEmpty(bytes) };
   };
   await game.open({ scenario: game.test.still });
   await game.go();
@@ -377,7 +383,7 @@ export async function films(game: Game, to: string): Promise<object> {
     return {
       frames: shown.frames.map(({ file, t }) => ({
         t,
-        "not empty": readFileSync(resolve(game.dir, file)).length > 10_000,
+        "not empty": notEmpty(readFileSync(resolve(game.dir, file))),
       })),
       numbers: shown.numbers,
     };
@@ -488,7 +494,8 @@ export async function anotherGame(game: Game): Promise<object> {
   await game.open({ scenario: game.test.still });
   const first = things(game.daichi.session("game"));
   await game.page.eval(game.test.end);
-  await game.page.eval(`import("/src/main.ts?again").then(() => undefined)`);
+  const main = game.test.main ?? "src/main.ts";
+  await game.page.eval(`import("/${main}?again").then(() => undefined)`);
   await game.go();
   await game.frames(120);
   const done = await jump(game, game.test.still);
@@ -562,6 +569,19 @@ async function repainted(
   return { "its width": [was, now ?? was], "in the same page": same };
 }
 
+/** Makes the game's release: with its own script, else as Daichi's Build does with its engine's. */
+async function release(game: Game): Promise<void> {
+  if (existsSync(join(game.web, "package.json"))) {
+    const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+    execFileSync(npm, ["run", "build"], { cwd: game.web, stdio: "pipe" });
+    return;
+  }
+  const project = game.daichi.project.id;
+  const { id: target } = await game.daichi.rpc("build.target.create", { project, platform: "web" });
+  const { status, error } = await game.daichi.rpc("build.run", { project, target, wait: true });
+  if (status !== "ok") throw new Error(`the build ended ${status}: ${error}`);
+}
+
 /** The game's code and pictures change on disk, and the game is built. */
 export async function changes(game: Game): Promise<object> {
   await game.open({ scenario: game.test.still });
@@ -583,8 +603,7 @@ export async function changes(game: Game): Promise<object> {
   const painted = image && (await repainted(game, image));
   const changed = await write(`${text}\n// changed\n`);
   await write(text);
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  execFileSync(npm, ["run", "build"], { cwd: game.web, stdio: "pipe" });
+  await release(game);
   const files = readdirSync(join(game.web, "dist"), { recursive: true, encoding: "utf8" });
   const holds = (word: string) =>
     files.some(

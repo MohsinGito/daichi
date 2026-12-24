@@ -1,7 +1,8 @@
 # The engines
 
 One folder for each game engine. Everything Daichi knows about an engine is in its folder; `crates/`, `kit/` and `runtime/` name none.
-A game says in `.daichi/project.json` which engine it has (`"engine": "phaser"`). One without a folder here is fine too: the game opens and plays.
+A game says in `.daichi/project.json` which engine it has (`"engine": "phaser"`). One without a folder here is fine too: the game opens and plays, and an agent can write its folder in the game
+itself (below).
 
 ## What a folder holds
 
@@ -15,9 +16,26 @@ A game says in `.daichi/project.json` which engine it has (`"engine": "phaser"`)
 | `loader/` | becomes the game's own code with `daichi content add`: `index.ts` opens the content files, `characters.ts` plays Daichi's 2D characters |
 | `demo/` | a small finished game, to try things on |
 | `test/` | the games `npm run test:engines` plays, and what they answered |
+| `guide.md` | how games are built with this engine. Agents get it in every such game as the skill `daichi-engine` |
 | `package.json` | the engine itself as a package, for types and unit tests (`*.test.ts` beside the code) |
 
 A part an engine doesn't have is simply not there: Three.js has no `stage.ts` yet. Which other files a folder has is up to the engine.
+
+## The same folder in a game
+
+A game can bring its engine itself: `.daichi/engine/` has exactly this shape, and wins as a whole over a folder here with the same id. Beside it is `.daichi/game/`, what is only about that game:
+
+| In `.daichi/game/` | |
+|---|---|
+| `link.ts` | loaded after the engine's `link/index.ts`: hands over the running game where the engine's side can't find it by itself, and says the live numbers (`watch` from `@daichi/kit`) |
+| `guide.md` | what an agent must know of this game; added to the skill `daichi-engine` |
+
+A game whose engine is here may have `.daichi/game/` too. Nothing of the game goes in the engine's folder, so the same folder works in the next game. An agent writes both with the skill
+`daichi-bring-engine` ([sections/bring-engine-skill.md](../sections/bring-engine-skill.md)): the guide for whoever adds an engine, here or in a game. `tests/engines/own/yard` is a small game that
+does it, without Vite and with an engine that runs in a worker.
+
+Daichi runs nothing of a game's folder when the game is opened. Its code runs where the game's own does: in the game's page, and in the commands `run` and `build`, when somebody plays, shows
+or builds the game. Neither gets Daichi's key; a page has one that opens its own link and nothing else.
 
 ## `engine.json`
 
@@ -41,8 +59,8 @@ A part an engine doesn't have is simply not there: Three.js has no `stage.ts` ye
 | `skip` | folders the engine fills by itself. They aren't read, watched or copied, like `node_modules` and `dist` anywhere |
 | `unit` | what a distance is counted in. "units" when left out. The app's grid steps follow it: 4 to 32 for `px`, 0.1 to 1 for anything else |
 | `tuning` | where a game's first numbers file goes, from its root. Left out: `tuning/` in its source |
-| `run` | for an engine with a page server of its own: how a game's page starts, as in `run.client` of `project.json` |
-| `build` | `{ "cmd", "out" }`: how a release is made and the folder it fills. Left out: the `build` script in the game's `package.json` |
+| `run` | for an engine that isn't on Vite: how a game's page starts, as in `run.client` of `project.json`. Daichi writes it there when it finds the engine |
+| `build` | `{ "cmd", "out" }`: how a release is made and the folder it fills, from the game's folder. Left out: the `build` script in the game's `package.json` |
 | `copies` | `1` when a game can't be open twice at once |
 | `can` | what Daichi can do with a running game; the app shows only these (below) |
 
@@ -61,47 +79,7 @@ A part an engine doesn't have is simply not there: Three.js has no `stage.ts` ye
 
 ## `code.json`
 
-For an engine whose objects are made by JavaScript calls. Daichi reads a game's code with it: which line made the thing you drag, where its X
-stands there, which pictures, sounds and scenes the code names, and which words the player sees. Each entry is a line of that code, with a name where the value is:
-
-```json
-{
-  "make": [
-    "add.image|sprite(x, y, texture, frame)",
-    "add.text(x, y, text, { fontSize, color })",
-    "make.*({ x, y, key: texture })",
-    "new Image(_, x, y, texture)",
-    "add.existing(made)"
-  ],
-  "set": [".setX(x)", ".setScale(scaleX, scaleY = scaleX)", ".x = x"],
-  "chains": true,
-  "loads": ["load.image(texture)", "load.pack(_)", "new Scene({ key: scene })"],
-  "uses": ["scene.start|launch(scene)"]
-}
-```
-
-| List | Lines that |
-|---|---|
-| `make` | make an object |
-| `set` | set a value on one: a call, or an assignment |
-| `loads` | give a `texture`, `sound` or `scene` its name. Daichi says "no code loads it" only for the kinds named here. A line that names nothing (`load.pack(_)`) loads pictures and sounds the code doesn't list |
-| `uses` | use one by its name, besides the lines in `make` and `set` |
-
-`"chains": true` when every call in `set` gives the object back: then Daichi writes `.setAngle(45)` behind the line that makes it, for a value it doesn't set yet.
-
-How a line is written:
-
-- **The name** is the end of the name in the code: `add.image` fits `this.add.image` and `scene.physics.add.image`. `image|sprite` is one of these, `*` any. A dot in front (`.setX`) means on an object.
-- **A name in the brackets** says what stands there. It is the name the object's value has in the Inspector (`x`, `scaleX`, `fillColor`). Some mean something to Daichi itself: `x`, `y` and `z`
-  (the place), `text` (words the player sees), `texture`, `sound` and `scene`.
-- `_` is something else. `scaleY = scaleX`: left out, it is the same as `scaleX`. `{ x, key: texture }`: an object written out there, with these keys, also one in another.
-- `made` is an object made before: `add.existing(made)` is about the `new …` in that variable.
-- The first line that fits counts, so write the special ones above the general ones. A line with `{ … }` doesn't fit a call with a plain value there, nor the other way round.
-- `super(…)` in a class that extends the engine's `Scene`, also by way of the game's own classes, is `new Scene(…)`.
-
-Other engines read the same way. PixiJS: `new Sprite(texture)`, `Sprite.from(texture)`, `new Text({ text, style: { fontSize, fill: color } })`, `addChild(made)`; `.position.set(x, y = x)`, `.scale.set(scaleX, scaleY = scaleX)`,
-`.x = x`, `.text = text`; `Assets.load(texture)`. Three.js: `new Mesh(_, _)`, `add(made)`; `.position.set(x, y, z)`, `.position.x = x`, `.scale.setScalar(scaleX, scaleY = scaleX, scaleZ = scaleX)`; `TextureLoader.load(texture)`.
-Neither chains, so a value the code doesn't set yet stays as it is.
+How this engine's games make things in code, for engines whose objects are made by JavaScript calls. How it is written: [sections/bring-engine-code-json.md](../sections/bring-engine-code-json.md), which agents get too.
 
 ## `link/`
 
@@ -123,6 +101,12 @@ daichi.ready({
 
 What the kit does for every engine, so no engine folder does it: joining and joining again, the console and crashes, frames a second; pause, one frame on and slow motion, by holding the page's clock and
 its sound; Scenarios, Actions, live numbers and configs; takes, pictures and clips; the open screens of content files; Scene view's clicks, keys and undo steps; finding out what changed.
+
+**The page.** A game on Vite gets the kit and the link from Daichi's plugin. Any other gets them from `serve-folder.js` in Daichi's copy of the kit: a small server for a folder with a page, or for one
+the engine's own build makes first ([`kit/src/serveFolder.ts`](../kit/src/serveFolder.ts)). There `@daichi/kit` is one file, `kit.js`, and `.ts` files lose their types on the way.
+
+**An engine that isn't JavaScript**, or that runs in a worker, answers with promises, does Scenarios and Actions by their file's name (`scenario`, `action`: the files have no `run`) and gets the
+numbers through `config`. Tried with Godot's web export: it takes its time from the page, so pause, one frame on and slow motion need no hook. The hooks `pause`, `step` and `speed` are for one that doesn't, like Paper in `tests/engines/own/yard`.
 
 A new engine needs `canvas`, `game`, `tree`, `rects` and `pick` first. `draw` is worth having early: it shows an edit while the game stands still without letting one frame run.
 
@@ -149,6 +133,8 @@ The editor asks the same with `host.writable(id)` before it draws a handle, so n
 Between these folders write the package's name (`@daichi/runtime/content/layout`), inside one a relative path.
 
 ## Add one
+
+`daichi link` is the way to see what you write: `daichi link open` opens a hidden copy of a game, joined as the app would, and shows what it says.
 
 1. `engines/<id>/engine.json`, and `code.json` when its objects are made by JavaScript calls.
 2. `package.json` and `tsconfig.json` as in `three/`, then `npm install`.

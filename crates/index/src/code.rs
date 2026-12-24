@@ -998,7 +998,10 @@ mod tests {
     use super::*;
 
     fn rules() -> CodeRules {
-        daichi_project::EnginePack::load(Some("phaser")).rules
+        daichi_project::EnginePack::known("phaser")
+            .unwrap()
+            .rules
+            .clone()
     }
 
     const SRC: &str = r#"// Shop popup: opening it and buying gems. More text.

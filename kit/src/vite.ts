@@ -3,24 +3,23 @@
  * with it (`serve.ts`), so the game's code, `package.json` and `vite.config` know nothing of
  * Daichi. It only runs under `vite serve`; the game's own builds never see it.
  *
- * - A page Daichi opens (`?daichi=…`) gets two scripts before everything else: `head.js`, which
- *   holds the page's time, sound and console, and the link of the game's engine
- *   (`engine/link/index.ts` in Daichi's copy), which joins the running game and loads the Scenario
- *   files in `.daichi/scenarios/`. Any other page gets nothing.
+ * - A page Daichi opens (`?daichi=…`) gets a few scripts before everything else: `head.js`, which
+ *   holds the page's time, sound and console; the link of the game's engine, which joins the
+ *   running game and loads the Scenario files in `.daichi/scenarios/`; and this game's side of it
+ *   (`inPage.ts`). Any other page gets nothing.
  * - Finds `@daichi/kit` and `@daichi/runtime/…` in the copy: a game has no such packages.
  * - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
  * - Neither for one of the game's content files: Daichi sends it to its pages itself. Only a page
  *   Daichi didn't open loads again.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { classify } from "@daichi/runtime/content/content";
 import type { Plugin } from "vite";
+import { gameOf, modulesIn } from "./inPage";
 
-/** The URL the page loads the engine's link from (after Vite's `base`). */
-const LINK_URL = "@daichi-link";
 /** What a page with the link tells the dev server (`index.ts`). */
 const JOINED = "daichi:joined";
 
@@ -50,13 +49,16 @@ function folder(root: string, inner: string): string {
 /** `copy` is Daichi's copy in the game, `.daichi/local/kit/`: this file's folder there. */
 export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plugin {
   /** The project's folder. */
-  const root = resolve(copy, "../../..");
+  const root = gameOf(copy);
   /** The page's folder: the project's own, or one in it (`client/`). */
   let viteRoot = root;
-  const link = join(copy, "engine", "link", "index.ts");
-  const linked = existsSync(link);
   /** The pages Daichi opened, as far as they said so (`join`). */
   const joined = new WeakSet<object>();
+  /** Where the page loads a file from: the address Vite gives it when another file imports it. */
+  const served = (file: string) => {
+    const rel = `/${relative(viteRoot, file).split(sep).join("/")}`;
+    return rel.startsWith("/..") ? `/@fs/${file.split(sep).join("/").replace(/^\//, "")}` : rel;
+  };
   return {
     name: "daichi-link",
     apply: "serve",
@@ -64,7 +66,7 @@ export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plug
 
     configResolved(config) {
       viteRoot = config.root;
-      if (!linked)
+      if (modulesIn(copy).length === 0)
         config.logger.warn(
           "[daichi] Daichi has no link for this game's engine: it plays, and Daichi can't look inside",
         );
@@ -77,7 +79,6 @@ export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plug
     },
 
     resolveId(id) {
-      if (linked && (id === `/${LINK_URL}` || id === LINK_URL)) return link;
       const [, folder, path = "index"] = /^@daichi\/(kit|runtime)(?:\/(.+))?$/.exec(id) ?? [];
       return folder && join(copy, folder, `${path}.ts`);
     },
@@ -85,24 +86,26 @@ export function daichiLink(copy = dirname(fileURLToPath(import.meta.url))): Plug
     transformIndexHtml: {
       order: "pre",
       handler(_, { originalUrl = "" }) {
-        if (!linked || !new URL(originalUrl, "http://page").searchParams.has("daichi")) return [];
+        const modules = modulesIn(copy);
+        const asked = new URL(originalUrl, "http://page").searchParams.has("daichi");
+        if (!asked || modules.length === 0) return [];
         return [
           {
             tag: "script",
             children: readFileSync(join(copy, "head.js"), "utf8"),
             injectTo: "head-prepend",
           },
-          // Before the game's own module: it is there when the game makes its engine.
-          {
+          // Before the game's own module: they are there when the game makes its engine.
+          ...modules.map((file) => ({
             tag: "script",
             attrs: {
               type: "module",
-              src: `/${LINK_URL}`,
+              src: served(file),
               // Where the page is in the project (`names.ts`).
               "data-daichi-folder": folder(root, viteRoot),
             },
-            injectTo: "head-prepend",
-          },
+            injectTo: "head-prepend" as const,
+          })),
         ];
       },
     },

@@ -32,6 +32,10 @@ others (Look, VFX, Writing…) are their own skills, `direction-<card>`. Load th
 a chat; when the user decides something new, write it into the recipe or card so the next agent has it. `daichi --help` lists
 the commands; `daichi scenario list`, `daichi config list` and `daichi action list` show what exists now.
 
+**The engine.** Is there a skill `daichi-engine`? Read it before you change the game: how things are done with this game's engine, and it counts where
+another skill shows them another way. Does `daichi link` say that Daichi doesn't know the engine, `daichi-bring-engine` says how to join it, from inside
+this game (`.daichi/engine/`, and `.daichi/game/` for what is only about this one).
+
 ## The game Daichi runs
 
 Play runs every program in `.daichi/project.json` `run` together: the game's dev server and anything else it
@@ -44,8 +48,9 @@ its own is out of Daichi's sight and goes stale. Daichi sets `PORT` for each one
   or config (a stray copy holding its port is stopped first).
 - `daichi action run <id> [--input key=value]`: press an action's button in the game Play shows and see what it
   said back, as the user would.
-- The game itself you run and look at your own way (a browser tool, a short Playwright script in
-  `$DAICHI_SCRATCH`); `daichi run list` has its port. Daichi doesn't play it for you.
+- `daichi link open [--scenario <id>]`: your own hidden copy of the running game, as the app opens it. Then `daichi link shot` for a
+  picture, `click`, `key`, `send` (pause, an action…), `things`, `set`, `eval`; `daichi link` says what the game tells Daichi. The
+  user's game isn't touched. Another way of your own is fine too: `daichi run list` has the game's port.
 - `daichi show <what>`: pictures of `move:<char>/<move>`, `board:<board>/<item>`, `clip:<file>` and
   `device:<id>` (a real phone); `--board <board>` puts the picture on a board.
 

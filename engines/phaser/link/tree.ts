@@ -2,12 +2,12 @@
  * What is in the scenes on screen: what was built from content files, and what the game's code
  * made, each with its parts.
  */
-import type { Thing } from "@daichi/kit";
+import { madeBy, type Thing } from "@daichi/kit";
 import type Phaser from "phaser";
 import type { NodeOrigin } from "../loader/world";
 import { codeObjects, partsOf, shownScenes, worldId } from "./pick";
 import type { DaichiGame } from "./plugin";
-import { codeId, siteOf } from "./sites";
+import { codeId } from "./sites";
 
 type GameObject = Phaser.GameObjects.GameObject;
 
@@ -43,7 +43,7 @@ export function tree(g: DaichiGame): Thing[] {
 
   const made = (go: GameObject, scene: string, parent?: string) => {
     const id = codeId(go, scene);
-    const code = siteOf(go) ?? `untraced in ${scene}`;
+    const code = madeBy(go) ?? `untraced in ${scene}`;
     add(go, { id, name: nameOf(go), source: { code } }, parent);
     for (const part of partsOf(go))
       if (part.getData?.("daichi:origin")) built(part, id);

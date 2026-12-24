@@ -1,9 +1,9 @@
 /**
- * Builds the programs Daichi's core runs under Node, and the script it puts first in a game's page,
- * each one file without imports, into `crates/engine/bundles/`. They are in git, so building the
- * core needs no Node.
+ * Builds the programs Daichi's core runs under Node, and what a game's page loads as it is, each one
+ * file without imports, into `crates/engine/bundles/`. They are in git, so building the core needs
+ * no Node.
  *
- *   npm run gen:bundles               after changing kit/src/{vite,serve,head}.ts, runtime/tools/ or what they use
+ *   npm run gen:bundles               after changing kit/, runtime/tools/ or what they use
  *   node scripts/bundles.mts --check   (part of `npm test`) fails when one is older than its source
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -21,15 +21,27 @@ const BUNDLES = [
   { file: "vite.js", from: "kit/src/vite.ts", format: "es" },
   // Starts the game's page with it.
   { file: "serve.js", from: "kit/src/serve.ts", format: "es" },
+  // Serves the page of a game that isn't on Vite.
+  { file: "serve-folder.js", from: "kit/src/serveFolder.ts", format: "es" },
+  // The kit for such a page.
+  { file: "kit.js", from: "kit/src/index.ts", format: "es", page: true },
   // The page's time, sound and console, held for Daichi.
   { file: "head.js", from: "kit/src/head.ts", format: "iife" },
-] as const;
+] satisfies Bundle[];
+
+interface Bundle {
+  file: string;
+  from: string;
+  format: "cjs" | "es" | "iife";
+  /** Loaded by a page. */
+  page?: boolean;
+}
 
 const root = join(import.meta.dirname, "..");
 // The comments that name each module are relative to where this runs.
 process.chdir(root);
 
-async function bundle({ from, format }: (typeof BUNDLES)[number]): Promise<string> {
+async function bundle({ from, format, page = format === "iife" }: Bundle): Promise<string> {
   const result = await build({
     configFile: false,
     logLevel: "silent",
@@ -37,8 +49,9 @@ async function bundle({ from, format }: (typeof BUNDLES)[number]): Promise<strin
     build: {
       write: false,
       minify: false,
-      target: format === "iife" ? "es2023" : "node22",
-      rollupOptions: { external: [/^node:/, "vite", "./vite.js"] },
+      target: page ? "es2023" : "node22",
+      // `./files`: the page's server makes that one (`serveFolder.ts`).
+      rollupOptions: { external: [/^node:/, "vite", "./vite.js", "./files"] },
       // The name is what `head.ts` itself looks for.
       lib: { entry: from, formats: [format], name: "__daichiHead", fileName: () => "bundle.js" },
     },

@@ -10,6 +10,9 @@ const SCREEN = "src/content/screens/hud.screen.json";
 const PAGE = `<html><head><title>Game</title></head><body>
 <script type="module" src="/src/main.ts"></script></body></html>`;
 
+/** Where a page loads the link in Daichi's copy from. */
+const LINK = "/.daichi/local/kit/engine/link/index.ts";
+
 let clean: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
   for (const undo of clean.reverse()) await undo();
@@ -76,7 +79,7 @@ describe("daichiLink", () => {
 
   it("puts its scripts before everything else of a page Daichi opens", async () => {
     const html = await open(await serve(), "/?daichi=game");
-    const order = ["var held = true;", 'src="/@daichi-link"', "<title>", "/src/main.ts"];
+    const order = ["var held = true;", `src="${LINK}"`, "<title>", "/src/main.ts"];
     const at = order.map((text) => html.indexOf(text));
     expect(at).toEqual(at.toSorted((a, b) => a - b));
     expect(at[0]).toBeGreaterThan(0);
@@ -85,13 +88,33 @@ describe("daichiLink", () => {
   it("leaves every other page alone", async () => {
     const html = await open(await serve(), "/?level=2");
     expect(html).not.toContain("held");
-    expect(html).not.toContain("@daichi-link");
+    expect(html).not.toContain(LINK);
   });
 
-  it("loads the engine's link, and what that imports, from Daichi's copy", async () => {
+  it("takes the link from the game's own pack, and then the game's side of it", async () => {
+    const files = {
+      ".daichi/engine/engine.json": "{}",
+      ".daichi/engine/link/index.ts": "",
+      ".daichi/game/link.ts": "",
+    };
+    const srcs = async (setup: Setup) =>
+      [...(await open(await serve(setup), "/?daichi=game")).matchAll(/src="([^"]+\.ts)"/g)].map(
+        ([, src]) => src,
+      );
+    expect(await srcs({ files })).toEqual([
+      "/.daichi/engine/link/index.ts",
+      "/.daichi/game/link.ts",
+      "/src/main.ts",
+    ]);
+    // Above the page's folder, they have the address their imports of each other get.
+    const [link, game] = await srcs({ files, page: "client" });
+    expect(link).toMatch(/^\/@fs\/.*\/\.daichi\/engine\/link\/index\.ts$/);
+    expect(game).toMatch(/^\/@fs\/.*\/\.daichi\/game\/link\.ts$/);
+  });
+
+  it("finds what the link imports in Daichi's copy", async () => {
     const { copy, server } = await serve();
     const id = async (name: string) => (await server.pluginContainer.resolveId(name))?.id;
-    expect(await id("/@daichi-link")).toBe(join(copy, "engine/link/index.ts"));
     expect(await id("@daichi/kit")).toBe(join(copy, "kit/index.ts"));
     expect(await id("@daichi/kit/link")).toBe(join(copy, "kit/link.ts"));
     expect(await id("@daichi/runtime/content/json")).toBe(join(copy, "runtime/content/json.ts"));
@@ -104,7 +127,7 @@ describe("daichiLink", () => {
 
   it("leaves the page alone when Daichi doesn't know the engine", async () => {
     const html = await open(await serve({ linked: false }), "/?daichi=game");
-    expect(html).not.toContain("@daichi-link");
+    expect(html).not.toContain("held");
   });
 
   it("isn't there when the game is built", async () => {

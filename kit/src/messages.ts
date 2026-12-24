@@ -114,8 +114,18 @@ export type PageState =
   | { type: "lint"; issues: LintIssue[] }
   /** Problems only the running game sees (`data.missing`, `bind.unknown`, `feel.target`…). */
   | { type: "issues"; issues: RuntimeIssue[] }
-  /** `scenario`: the Scenario the Scene view's game stands still on; "" at the game's own start. */
-  | { type: "status"; scene?: string; layouts: string[]; paused: boolean; scenario?: string }
+  /**
+   * `up`: the engine has said that the game is there (`ready`). `scenario`: the Scenario the Scene
+   * view's game stands still on; "" at the game's own start.
+   */
+  | {
+      type: "status";
+      up: boolean;
+      scene?: string;
+      layouts: string[];
+      paused: boolean;
+      scenario?: string;
+    }
   /** The situations "Show me" can jump to (doc 18). */
   | { type: "scenarios"; scenarios: ScenarioInfo[] }
   /** The game's live numbers (doc 18). */

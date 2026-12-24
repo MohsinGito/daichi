@@ -2,7 +2,7 @@
 
 24 December 2026. What Daichi becomes, and in which order. **Where [phases.md](phases.md), [pattern.md](pattern.md) or an engine's plan says something
 else, this page wins.** Those pages stay useful for the why, and for what was tried. How an agent brings an engine is in
-[bring-an-engine.md](bring-an-engine.md). What a game made with an older Daichi must change by hand goes in `moving-a-game.md`, one line each, in the phase that
+the skill `daichi-bring-engine` ([sections/bring-engine-skill.md](../../../sections/bring-engine-skill.md)). What a game made with an older Daichi must change by hand goes in `moving-a-game.md`, one line each, in the phase that
 makes the change.
 
 1. [The idea](#1-the-idea) · 2. [The folders](#2-the-folders) · 3. [The contract](#3-the-contract) · 4. [The phases](#4-the-phases) ·
@@ -55,7 +55,9 @@ kit/                          @daichi/kit: runs in a game's page while Daichi ha
     editing.ts                Scene view: what is the same for every engine's editor
     open.ts                   opens Scenarios, takes and replays them, pictures them
     page.ts                   the game's content files, kept current
-    files.ts                  finds the game's Scenarios, Actions and content files
+    files.ts                  finds the game's Scenarios, Actions and content files (in a page on Vite)
+    inPlace.ts                puts new numbers into the object a game imported
+    sites.ts                  which line of the game's code made a thing
     scenarios.ts  actions.ts  watches.ts  toolkit.ts  bot.ts  check.ts
     capture.ts  recorder.ts  shot.ts  take.ts  trace.ts  perf.ts
     parts.ts                  the parts of the game's own loader that the page has
@@ -115,7 +117,7 @@ Yes. What it takes:
 | Games on Vite | names don't resolve in a game, so the plugin resolves `@daichi/kit/…` and `@daichi/runtime/…` to the copy in `.daichi/local/kit/`: one `resolveId`, also for a game's own pack |
 | `daichi content add` | follows the imports as today, and writes each as a relative path between the files' places in the game, so the copied code depends on nothing |
 | The app's stage page | `import.meta.glob("../../../engines/*/stage.ts")`: each engine in a chunk of its own. "Can this engine open a scene alone" is whether the file is there |
-| Bundles | the ones Node runs (`layout-lint`, `anim`, `retention`, `vite`, later `kit`) are built by one script, `scripts/bundles.mts` (`npm run gen:bundles`), into `crates/engine/bundles/` and stay in git, so `cargo build` needs no Node. `npm test` builds them again and compares |
+| Bundles | the ones Node runs (`layout-lint`, `anim`, `retention`, `vite`, `serve-folder`) and the kit as one file for a page without Vite are built by one script, `scripts/bundles.mts` (`npm run gen:bundles`), into `crates/engine/bundles/` and stay in git, so `cargo build` needs no Node. `npm test` builds them again and compares |
 | Biome, CI, Taskfile | paths only. A demo in `engines/` is linted like our own code (`engines/three/demo` passes). Prairie Panic isn't: putting it in order would touch files the owner is changing, so it waits until their edits are in |
 
 ## 3. The contract
@@ -166,7 +168,7 @@ Only for engines whose objects are made by TypeScript or JavaScript calls. It sa
 }
 ```
 
-[engines/README.md](../../../engines/README.md) explains it. It is enough for the others too: PixiJS writes `new Sprite(texture)`, `Sprite.from(texture)`, `new Text({ text, style: { fontSize } })`,
+[sections/bring-engine-code-json.md](../../../sections/bring-engine-code-json.md) explains it. It is enough for the others too: PixiJS writes `new Sprite(texture)`, `Sprite.from(texture)`, `new Text({ text, style: { fontSize } })`,
 `addChild(made)`, `.position.set(x, y = x)`, `.x = x`; Three.js `new Mesh(_, _)`, `add(made)`, `.position.set(x, y, z)`, `.position.x = x`. No `code.json`: no hand edits in code and no
 warnings about it.
 
@@ -200,7 +202,8 @@ daichi.ready(hooks);                                 // when the game is up; aga
 | `editor(host)` | Scene view: handles and dragging in the engine's own picture; `host.writable(id)` says which values of a thing made by code Daichi can write |
 | `capture` | small extras for clips: `hide()` the UI, `focus()` on the hero |
 | `pause`, `step`, `speed` | only for an engine whose time isn't the page's |
-| `scenarios`, `scenario()`, `action()`, `config()` | only for an engine that isn't JavaScript |
+| `scenario()`, `action()` | only for an engine that isn't JavaScript: opens a Scenario, runs an Action, whose file has no `run` |
+| `config()` | the numbers, for a game that can't import them: not JavaScript, or a page that isn't on Vite |
 
 Everything else is the kit's: joining and joining again, the console and crashes, frames per second, time, sound, opening on a Scenario, Actions, live configs, takes, clips,
 the open screens of content files (their list, outlines, clicking and layout check), finding what changed before sending it.
@@ -229,7 +232,7 @@ the open screens of content files (their list, outlines, clicking and layout che
 | Side | How |
 |---|---|
 | **Rust** | `EnginePack::load(root, id)` in `crates/project/src/engine.rs`: the game's `.daichi/engine/` (phase 7), else the built-in folder, else an empty one that carries only the id. Kept on `Project`; everybody asks that |
-| **The game's page** | the Vite plugin gives the page one script: the game's side, else its own pack's `link`, else the built-in engine's `link/index.ts`. No engine said: no link |
+| **The game's page** | the Vite plugin, or `serve-folder.js` for a page without Vite, gives the page the link of its own pack, else the built-in engine's (`link/index.ts`), then the game's side, `.daichi/game/link.ts`. No engine said: no link |
 | **The app** | the facts come with the project from the daemon (`project.engine`), used through one hook, `useCan("pick")`. The stage page finds `engines/*/stage.ts` |
 | **Agents** | `guide.md` is the skill `daichi-engine`; the other files in `guide/` are added to the shared skill with that name |
 
@@ -254,7 +257,7 @@ purpose (then the new answers are written, and the report says which changed). T
 | 4 | [Rust knows no engine](#phase-4-rust-knows-no-engine) | done | 3 |
 | 5 | [One link](#phase-5-one-link) | done | 3 (4 for facts) |
 | 6 | [The app knows no engine](#phase-6-the-app-knows-no-engine) | done | 4, 5 |
-| **7** | [Bring your own engine](#phase-7-bring-your-own-engine) | L | 5, 6 |
+| 7 | [Bring your own engine](#phase-7-bring-your-own-engine) | done | 5, 6 |
 | **8** | [Teach it, and use a pack again](#phase-8-teach-it-and-use-a-pack-again) | M | 7 |
 | **9** | [The shared texts](#phase-9-the-shared-texts) | M | 7 |
 | 10–16 | [The engines](#the-engines), one phase each | | 9 |
@@ -546,11 +549,79 @@ The engine fills them; Phaser from its table, Three.js new. Where a value is wri
 
 ### Phase 7. Bring your own engine
 
-As in [phases.md](phases.md), phase 2, on what now exists.
+An agent in the user's game joins any engine to Daichi, by one guide, without a new Daichi.
 
-- **Builds** `.daichi/engine/` and `.daichi/game/` (loaded, watched, read again when changed; it gives live numbers also to a game that is played without a Scenario); `kit.js` and the page server; Scenario and Action files as modules in such a page; `daichi link` (what the running game has
-  said; open a hidden copy; send one message); a release for a folder without `package.json`; the skill `daichi-bring-engine` and the job "Set up the engine"; both guides as the skill `daichi-engine`.
-- **The test** learns two things: read a value from the live values instead of the page's JavaScript, and say in words that an engine isn't installed.
+**One more place to look, not a second system**
+
+- `EnginePack::load(root, id)` looks in the game's `.daichi/engine/`, then in the built-in folders. The pack knows where its files are (`pack.file("link/index.ts")`), and everybody who wanted a file of
+  an engine asks it: the copy in the game, the content loader, the skills. So an own pack may have every part a built-in one has. Only `stage.ts` isn't used from there: Daichi's own page is built with Daichi.
+- An own pack wins whole: when a game has one, nothing of the built-in folder is mixed in. A pack whose `engine.json` can't be read is no pack; `daichi check` and `daichi link` say what is wrong with it.
+- `project.json` without an engine gets the own pack's `id`, and its `run` as `run.client`, as for a built-in one. A change in `.daichi/engine/` loads it again.
+- **`.daichi/game/link.ts`** is loaded in the page after the pack's `link/index.ts`, as a script of its own, for every engine: live values (`watch` from `@daichi/kit`), and handing over a game that keeps itself inside a module. **`.daichi/game/guide.md`** is
+  the second half of the skill `daichi-engine`; the pack's `guide.md` is the first.
+- `watch` is a function of `@daichi/kit`, no longer of what `join` gives: whoever imports it can say live values, whenever.
+
+**A page that isn't on Vite**: `serve-folder.js` in Daichi's copy, from `kit/src/serveFolder.ts`
+
+- It serves a folder that has an `index.html`, and puts in that page what the Vite plugin puts in the others: `head.js`, then the pack's `link/index.ts`, then the game's. `@daichi/kit` is found by an import map: `kit.js`, the same `kit/src/index.ts` in one file.
+  Files of `.daichi/` are served as modules, TypeScript taken off by Node itself. So a link, a Scenario and an Action are written the same way in both kinds of page. No `window.daichiKit`.
+- What Vite's glob finds is a small module it writes itself (Scenarios, Actions, content files), the one import `kit.js` keeps.
+- The page loads again when something in the folder changes. An engine with a build of its own hands over `build`: it runs before the page opens and after each change, and what goes wrong in it is shown in the page. The words of a Scenario or an Action
+  aren't in the build, so a change there only loads the page again.
+- As a command, for a plain page: `node .daichi/local/kit/serve-folder.js . $PORT`. As a function, for a pack's own program.
+
+**The contract, where it was only drawn on paper**
+
+| | |
+|---|---|
+| `scenarios()` | goes. The app lists Scenarios from their files, for every engine, so nobody saw that list |
+| `scenario(id, inputs)`, `action(id, inputs)` | open a file that has no `run`: `name` and `inputs` stay in `.scenario.ts`, the work is done in the engine's own language. The defaults are filled in |
+| `config(id, values)` | every file has been given, and has been answered, before the first Scenario or Action starts. A saved file it takes doesn't load the page again |
+| all of them | tried with promises, in the test's own game and in Godot |
+
+**`daichi link`**: how an agent sees its work, in any game, without touching what the user has open
+
+- `daichi link open` starts the game when it isn't running and opens a hidden copy of its own, joined as the app would (`--scenario`, `--inputs`, `--size`); it says when the game didn't join, and what the page said instead. `shot`, `click`, `key`, `eval`, `close`.
+- `daichi link` prints what that copy has said, part by part. `daichi link send '<message>'` sends one message and prints what came back. `daichi link things`: the list, with places.
+- One browser helper: `chrome.js` is under both this and `daichi show`; the address, the device and "is it running" are `show`'s. The copy lives in the daemon (`crates/core/src/daemon/peek.rs`), one for each agent, and goes after ten minutes without a question.
+- A number is set with `daichi config set`, which the running game takes; no second command for it. `daichi link set <thing> <value>` changes a value in the copy, and says whether the user could change it in the app, and where in the code it stands. It writes no code:
+  that is the user's hand edit, and stays theirs.
+- Every `open` is another browser, and the old one really ends, also when it hangs. Nothing waits longer than 45 s.
+- `daichi show scenario:…` points here instead of only refusing.
+
+**What a pack may do**: its files run only when the game does: `link/` in the game's page, `run` when it is played or shown, `build` for a release. Opening a folder reads `engine.json`, `code.json` and the guide, no more. No program of it gets `DAICHI_TOKEN`, and
+**the page doesn't get it either**: the link's address has the project's own link token (`device-link.token`), which opens nothing but that link. Until now the app wrote Daichi's main key in it.
+
+**A release without `package.json`**: `build` in `engine.json` (phase 4); proven with a real build here, with nothing of Daichi in it.
+
+**The guide**: `sections/bring-engine-skill.md` is the skill `daichi-bring-engine`; the job "Set up the engine" (`sections/play`) loads it. Beside it are `hooks.ts`, `other-engines.md` (not JavaScript, or a build of its own) and `code-json.md`, so nobody reads what isn't for
+their engine. [bring-an-engine.md](bring-an-engine.md) only points there.
+
+**What fresh agents changed.** Four agents got only the skill, a game and the `daichi` command: two for Gem Roller, two for Dodge the Creeps. The first two needed 22 minutes each, the next two, after the repairs, 15½ and 17. All four came to the end of the list; none made handles
+for Scene view, and Godot's values can only be read. The packs of the second round then ran in two other games, one for each engine, written before and in another way (plain JavaScript, scenes as classes; an autoload and scenes that change), without a changed letter: by command and in the app, played by the
+engines' test. What the agents stumbled over is repaired; the guide as it is after the second round hasn't been given to a fresh agent again.
+
+| Before | Now |
+|---|---|
+| the guide said that a number changes in the object the game imported; it didn't | it does, on every page with Vite and for every engine (`inPlace.ts`). `config` is only for games that can't import |
+| finding the line that made a thing took each pack a hundred lines | `madeHere(thing)` and `madeBy(thing)` in the kit; Phaser's link uses the same |
+| the pack and the game's side waited for each other, or imported each other in a circle | nothing opens before `.daichi/game/link.ts` has run; `ready` may be called again |
+| a Scenario picked over another that never ended left pause stuck | the newer one lets go of the older |
+| the picture of a paused game changed at the next redraw, or stayed old after an Action | an engine without `draw` gets one frame when it stops; an Action draws again |
+| an Action of Godot's, pressed while the game stood still, never answered: it waited for a frame | until it is done it gets frames in which no time passes (`GameTime.untilDone`) |
+| the hidden copy of a 3D game made 20 pictures a second: headless Chrome on Linux never asks the graphics card by itself | it does now, and goes on without one where there is none |
+| `daichi link` showed the errors of the page before, and of the newest only the last lines | those of this page, first and last |
+
+**Left for later**
+
+- `code.json` can only name what stands in the line itself. `box.position = new Vector3(1, 2, 3)` can't be written back; most Babylon.js code looks like that: **phase 11**.
+- `daichi-config`, `daichi-content` and `daichi-test` show things as Phaser games do them. The skill `daichi-engine` says that it counts where they differ, until **phase 9**.
+- Films hold only the page's clock: an engine with its own time isn't filmed frame by frame. `stage.ts` of an own pack isn't used.
+- Whoever wants to see the packs: `.experiments/refactor/phase7/` (not in git) has the agents' games of both rounds and the two second games. Phases 11 and 13 start from `round2/`.
+
+**The test** plays a game with its own pack: `tests/engines/own/`, a small game without `package.json` whose engine runs in a worker. The page can't reach into it, its time isn't the page's, and every answer is a promise: the hard case, that anybody can run. It reads such a game's
+numbers from its live values. (Saying that an engine isn't installed comes with the first engine that must be: phase 13.)
+
 - **Done when** an agent that has only the guide joins the two games of the trial (Gem Roller, Babylon.js; Dodge the Creeps, Godot), and **the same pack, not a letter changed, works in a second game** of each engine.
   Godot is a free 67 MB download with a 1.35 GB file of templates (or 10 MB read out of it).
 
@@ -650,7 +721,10 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 | What | Phase |
 |---|---|
 | Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor that `run`'s toolkit has no types a game can import | 9 |
-| Texts tell agents to use `daichi show scenario:<id>`, which is refused | 9 |
+| `daichi-config`, `daichi-content` and `daichi-test` say how a Phaser game does it, to agents in every game | 9 |
+| The list of games keeps saying "no engine yet" until the game is opened again, and nothing takes a game off that list but the app | 8 |
+| `daichi show` draws on the processor on Linux, though a graphics card is there: `--use-angle=gl-egl` repairs it, as for `daichi link`, and changes every picture of the baseline a little | any |
+| `daichi config set` writes the whole tuning file in its own layout | any |
 
 ## 7. Questions for the owner
 

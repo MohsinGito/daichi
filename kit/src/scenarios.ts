@@ -48,8 +48,11 @@
  * };
  * ```
  *
- * What `game` is, each engine's link says (`Hooks.game`).
+ * What `game` is, each engine's link says (`Hooks.game`). In an engine that isn't JavaScript a file
+ * may leave `run` out, of the Scenario, a chapter or an event: Daichi lists it, and the engine does it
+ * in its own language, by id (`Hooks.scenario`, `Hooks.action`).
  */
+import type { JsonObject } from "@daichi/runtime/content/json";
 import type { Actions } from "./actions";
 import type { LevelBot } from "./bot";
 import { clock } from "./head";
@@ -57,12 +60,10 @@ import type { Running } from "./running";
 import { type ScenarioKit, Superseded } from "./toolkit";
 import { TRACE_TAIL_MS, trace } from "./trace";
 
-/** One line of the list in Play and Scene view. */
+/** One Scenario as the page lists it. */
 export interface ScenarioInfo {
   id: string;
   name: string;
-  /** What the user can set before it starts. */
-  inputs?: Record<string, ScenarioInput>;
 }
 
 /** What the user fills in: `number`, `text`, `toggle` or `choice` (with `options`). */
@@ -75,11 +76,13 @@ export interface ScenarioInput {
 
 export type Inputs = Record<string, unknown>;
 
+export type ScenarioRun = (game: never, daichi: ScenarioKit, inputs: Inputs) => unknown;
+
 export interface ScenarioChapter {
   /** What Daichi calls it; its key when absent. */
   name?: string;
   /** Sets up right before the moment and plays it. May return a promise. */
-  run: (game: never, daichi: ScenarioKit, inputs: Inputs) => unknown;
+  run?: ScenarioRun;
 }
 
 export interface ScenarioEvent {
@@ -87,12 +90,12 @@ export interface ScenarioEvent {
   name?: string;
   inputs?: Record<string, ScenarioInput>;
   /** Makes it happen in the running game. What it returns shows under the button. */
-  run: (game: never, inputs: Inputs, daichi: ScenarioKit) => unknown;
+  run?: (game: never, inputs: Inputs, daichi: ScenarioKit) => unknown;
 }
 
 export interface ScenarioModule {
   /** Puts the game in the situation. May return a promise. */
-  run?: (game: never, daichi: ScenarioKit, inputs: Inputs) => unknown;
+  run?: ScenarioRun;
   /** What Daichi calls it; the file name when absent. */
   name?: string;
   /** What the user can set before it starts (its chapters too). */
@@ -132,11 +135,9 @@ interface Scenario {
   run: (inputs?: Inputs) => Promise<void>;
 }
 
-/** Every Scenario of the game: the files in `.daichi/scenarios/`, and the engine's own. */
+/** Every Scenario of the game: the files in `.daichi/scenarios/`. */
 export class Scenarios {
   private readonly scenarios = new Map<string, Scenario>();
-  /** The ones the engine lists, for a game that isn't JavaScript. */
-  private readonly engines = new Map<string, Scenario & ScenarioInfo>();
   /** Every file has loaded, or failed to: from here on a missing Scenario isn't there. */
   readonly loaded: Promise<void>;
 
@@ -153,8 +154,7 @@ export class Scenarios {
       // Listed at once, by its file's name.
       this.add(id, id, async (inputs) => {
         const m = await load();
-        if (typeof m.run !== "function") throw new Error(`Scenario ${id} doesn't export run`);
-        await m.run(running.hooks.game as never, kit(), withDefaults(m.inputs, inputs));
+        await this.start(id, m.run, withDefaults(m.inputs, inputs));
       });
       // Running a file that doesn't load says why.
       await load().then(
@@ -163,26 +163,30 @@ export class Scenarios {
       );
     });
     this.loaded = Promise.all(loading).then(() => {});
-    running.onReady(() => void this.askEngine());
   }
 
   list(): ScenarioInfo[] {
-    return [
-      ...[...this.scenarios].map(([id, { name }]) => ({ id, name })),
-      ...[...this.engines.values()].map(({ run: _, ...info }) => info),
-    ];
+    return [...this.scenarios].map(([id, { name }]) => ({ id, name }));
   }
 
   has(id: string): boolean {
-    return this.scenarios.has(id) || this.engines.has(id);
+    return this.scenarios.has(id);
   }
 
   /** Runs one and waits for it. Throws what went wrong. */
   async run(id: string, inputs?: Inputs): Promise<void> {
     if (!this.has(id)) await this.loaded;
-    const scenario = this.scenarios.get(id) ?? this.engines.get(id);
+    const scenario = this.scenarios.get(id);
     if (!scenario) throw new Error(`The game has no Scenario "${id}"`);
     await scenario.run(inputs);
+  }
+
+  /** Its file does it, or the engine by its id. */
+  private async start(id: string, run: ScenarioRun | undefined, inputs: Inputs): Promise<void> {
+    const { hooks } = this.running;
+    if (run) await run(hooks.game as never, this.kit(), inputs);
+    else if (hooks.scenario) await hooks.scenario(id, inputs as JsonObject);
+    else throw new Error(`Scenario ${id} doesn't export run`);
   }
 
   /** What it uses is noted from its start until a little after it is there (doc 29). */
@@ -205,31 +209,16 @@ export class Scenarios {
   }
 
   private addFile(id: string, m: ScenarioModule): void {
-    const game = () => this.running.hooks.game as never;
     const file = this.scenarios.get(id);
     if (file && m.name) file.name = m.name;
     for (const [key, chapter] of Object.entries(m.chapters ?? {})) {
-      if (!CHAPTER_KEY.test(key) || typeof chapter?.run !== "function") continue;
-      this.add(`${id}.${key}`, chapter.name || key, async (inputs) =>
-        chapter.run(game(), this.kit(), withDefaults(m.inputs, inputs)),
+      if (!CHAPTER_KEY.test(key)) continue;
+      this.add(`${id}.${key}`, chapter.name || key, (inputs) =>
+        this.start(`${id}.${key}`, chapter.run, withDefaults(m.inputs, inputs)),
       );
     }
     for (const [key, event] of Object.entries(m.events ?? {})) {
-      if (!CHAPTER_KEY.test(key) || typeof event?.run !== "function") continue;
-      this.actions.add(`${id}:${key}`, (inputs) =>
-        event.run(game(), withDefaults(event.inputs, inputs), this.kit()),
-      );
+      if (CHAPTER_KEY.test(key)) this.actions.add(`${id}:${key}`, async () => event);
     }
-  }
-
-  private async askEngine(): Promise<void> {
-    this.engines.clear();
-    for (const info of (await this.running.ask("scenarios")) ?? [])
-      this.engines.set(info.id, {
-        ...info,
-        run: async (inputs) => {
-          await this.running.hooks.scenario?.(info.id, withDefaults(info.inputs, inputs) as never);
-        },
-      });
   }
 }

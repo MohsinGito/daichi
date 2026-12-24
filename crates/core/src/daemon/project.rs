@@ -53,6 +53,8 @@ pub struct ProjectHandle {
     pub checks: Mutex<ChecksState>,
     /// Running games connected over the live link.
     pub links: super::link::Links,
+    /// The hidden copies agents opened of the game.
+    pub(super) peeks: super::peek::Peeks,
     /// Live edits from Scene view and the inspector: in-memory files, save timer, undo/redo.
     pub edits: super::edits::Edits,
     /// The UI gallery's background renders: whether one runs and its last problem.
@@ -155,6 +157,7 @@ impl ProjectHandle {
             registry: RwLock::new(registry),
             checks: Mutex::new(ChecksState::default()),
             links: super::link::Links::default(),
+            peeks: super::peek::Peeks::default(),
             edits,
             thumbs: Mutex::new(ThumbsRun::default()),
             rig_jobs: Mutex::default(),
@@ -194,6 +197,7 @@ impl ProjectHandle {
             stats,
             health: self.health(&project),
             served: daichi_engine::content_files::served(&project),
+            link_token: daichi_build::devices::link_token(&project),
         })
     }
 
@@ -475,7 +479,7 @@ impl ProjectHandle {
             return Ok(batch);
         }
         batch.big = rels.len() > BIG_BATCH;
-        // The game's engine was just installed: `project.json` says so from now on.
+        // The game's engine was just installed, or got a pack: `project.json` says so from now on.
         if rels.iter().any(|rel| recognise::tells_the_engine(rel)) {
             let mut project = self.project.write().expect("project lock poisoned");
             match recognise::recognise(&mut project) {
@@ -499,7 +503,10 @@ impl ProjectHandle {
         }
         let mut parts = BTreeSet::new();
 
-        if rels.iter().any(|r| r == ".daichi/project.json") {
+        if rels
+            .iter()
+            .any(|r| r == ".daichi/project.json" || r.starts_with(".daichi/engine/"))
+        {
             let mut project = self.project.write().expect("project lock poisoned");
             if let Err(err) = project.reload() {
                 tracing::warn!(%err, "project.json is unreadable; keeping the last good config");

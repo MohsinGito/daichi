@@ -1,6 +1,6 @@
 //! `daichi show <what>`: pictures of a move, a board item, a clip or a device. Prints the picture's
-//! path, then anything else the page said. The game itself agents run and look at their own way;
-//! the app's own views (Frame by frame, board Show cards) still picture it through `show.render`.
+//! path, then anything else the page said. The running game itself is `daichi link`'s; the app's own
+//! views (Frame by frame, board Show cards) picture it through `show.render`.
 
 use std::fmt::Write as _;
 
@@ -63,7 +63,8 @@ pub fn cmd_show(args: &ProjectArgs, a: &ShowArgs) -> Result<bool> {
         && matches!(kind, "ui" | "actor" | "scene" | "scenario" | "moment")
     {
         anyhow::bail!(
-            "Daichi doesn't play the game for agents: run it and look your own way (`daichi run list` has its port)"
+            "that is in the running game: open your own copy with `daichi link open` (`--scenario <id>`), \
+             then `daichi link shot`; or look your own way (`daichi run list` has its port)"
         );
     }
     let shown = match a.what.strip_prefix("device:") {
