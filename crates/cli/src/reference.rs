@@ -970,7 +970,7 @@ fn status_of(project: &daichi_project::Project, s: &sources::Source, out: &mut S
         for st in s
             .steps
             .iter()
-            .filter(|st| st.status != sources::StepStatus::Ok)
+            .filter(|st| st.status != sources::SourceStepStatus::Ok)
         {
             let _ = writeln!(
                 out,

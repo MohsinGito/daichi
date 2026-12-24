@@ -9,6 +9,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
+/** This much of what Chrome says is kept, for when it doesn't start. */
+const CHROME_SAID = 1500;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function readStdin() {
@@ -29,9 +32,12 @@ const FULL_SPEED = [
   "--disable-renderer-backgrounding",
 ];
 
+const SIGNALS = ["SIGTERM", "SIGINT", "SIGHUP"];
+
 /** Starts Chrome with a throwaway profile; `extra` are flags for this caller. Always muted. */
 function launchChrome(exe, name, extra = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `daichi-${name}-`));
+  const browser = { dir, said: "" };
   const chrome = spawn(
     exe,
     [
@@ -46,23 +52,28 @@ function launchChrome(exe, name, extra = []) {
       ...extra,
       "about:blank",
     ],
-    { stdio: "ignore" },
+    { stdio: ["ignore", "ignore", "pipe"] },
   );
+  const hear = (text) => {
+    browser.said = (browser.said + text).slice(-CHROME_SAID);
+  };
+  chrome.stderr.on("data", hear);
+  chrome.once("error", (error) => hear(error.message));
   // Daichi stops this script with TERM when it runs too long: take Chrome and its profile along.
-  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
-    process.once(signal, () => {
-      chrome.kill("SIGKILL");
-      try {
-        fs.rmSync(dir, { recursive: true, force: true });
-      } catch {}
-      process.exit(1);
-    });
-  }
-  return { chrome, dir };
+  browser.stop = () => {
+    chrome.kill("SIGKILL");
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {}
+    process.exit(1);
+  };
+  for (const signal of SIGNALS) process.once(signal, browser.stop);
+  return Object.assign(browser, { chrome });
 }
 
 /** Stops Chrome and removes its profile, with the folder its lock is in. */
-async function closeChrome({ chrome, dir }) {
+async function closeChrome({ chrome, dir, stop }) {
+  for (const signal of SIGNALS) process.off(signal, stop);
   chrome.kill("SIGKILL");
   await sleep(100);
   try {
@@ -73,11 +84,18 @@ async function closeChrome({ chrome, dir }) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
-async function waitForPort({ chrome, dir }, timeoutMs) {
+async function waitForPort(browser, timeoutMs) {
+  const { chrome, dir } = browser;
   const file = path.join(dir, "DevToolsActivePort");
+  const why = () => (browser.said.trim() ? `. It said:\n${browser.said.trim()}` : "");
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    if (chrome.exitCode !== null) throw new Error(`Chrome exited (${chrome.exitCode})`);
+    const ended = chrome.exitCode ?? chrome.signalCode;
+    if (ended !== null) {
+      // Its last words may still be on their way.
+      await sleep(50);
+      throw new Error(`Chrome didn't start (${ended})${why()}`);
+    }
     try {
       const lines = fs.readFileSync(file, "utf8").split("\n");
       if (lines[0]?.trim() && lines[1]?.trim())
@@ -85,7 +103,7 @@ async function waitForPort({ chrome, dir }, timeoutMs) {
     } catch {}
     await sleep(100);
   }
-  throw new Error("Chrome didn't open its DevTools port");
+  throw new Error(`Chrome didn't open its DevTools port${why()}`);
 }
 
 /** One DevTools connection; sessions are flattened (`sessionId` on each message). */
@@ -123,6 +141,34 @@ function connect(url) {
         },
       });
   });
+}
+
+/** Chrome for the game's pages, connected (`cdp`). */
+async function openChrome(exe, name) {
+  const open = async (extra) => {
+    const browser = launchChrome(exe, name, [
+      "--hide-scrollbars",
+      "--autoplay-policy=no-user-gesture-required",
+      ...FULL_SPEED,
+      ...extra,
+    ]);
+    try {
+      const { port, path: wsPath } = await waitForPort(browser, 20_000);
+      return Object.assign(browser, { cdp: await connect(`ws://127.0.0.1:${port}${wsPath}`) });
+    } catch (error) {
+      await closeChrome(browser);
+      throw error;
+    }
+  };
+  if (process.platform !== "linux") return open([]);
+  // Headless Chrome on Linux never asks the graphics card by itself, and a 3D game crawls.
+  const browser = await open(["--use-angle=gl-egl"]);
+  const { gpu } = await browser.cdp.send("SystemInfo.getInfo");
+  if (gpu.featureStatus.webgl === "enabled") return browser;
+  // Without a card, asking for one leaves a page no WebGL at all.
+  browser.cdp.close();
+  await closeChrome(browser);
+  return open([]);
 }
 
 // The timer is cleared once the promise settles, so a finished run exits at once.

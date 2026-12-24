@@ -71,6 +71,12 @@ export class Chrome {
       stdio: ["ignore", "ignore", "pipe"],
       env: { ...process.env, TMPDIR: dir },
     });
+    // However the test ends, also when it crashes.
+    process.once("exit", () => {
+      // Its helpers still write for a moment; nothing but this can wait here.
+      if (child.kill("SIGKILL")) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    });
     const url = await new Promise<string>((done, fail) => {
       let said = "";
       child.once("error", () => fail(new Error(`no Chrome at "${exe}" (set CHROME to its path)`)));

@@ -3,8 +3,9 @@
 // or as soon as Daichi's end closes, whatever it is doing.
 //
 // argv:   Chrome's path
-// stdin:  a line of JSON for each thing to do: { do: "open", url, width, height, dpr },
-//         { do: "shot", file }, { do: "click", x, y }, { do: "key", keys, ms }, { do: "eval", code };
+// stdin:  a line of JSON for each thing to do: { do: "open", url, width, height, dpr, touch },
+//         { do: "shot", file }, { do: "click", x, y }, { do: "move", x, y },
+//         { do: "drag", x, y, to: [x, y], ms }, { do: "key", keys, ms }, { do: "eval", code };
 //         "open" comes first, and once
 // stdout: a line for each: { value?, error?, console }, `console` being what the page said since
 
@@ -13,6 +14,7 @@ const readline = require("node:readline");
 const IDLE_MS = 10 * 60_000;
 /** A page may wait for the game's own build. */
 const LOAD_MS = 180_000;
+const FRAME_MS = 16;
 const LINES = 40;
 const LINE_LENGTH = 600;
 
@@ -82,7 +84,8 @@ class HiddenPage {
     return this.cdp.send(method, params, this.session);
   }
 
-  async open({ url, width, height, dpr }) {
+  async open({ url, width, height, dpr, touch }) {
+    this.touch = touch;
     const { targetId } = await this.cdp.send("Target.createTarget", { url: "about:blank" });
     const at = await this.cdp.send("Target.attachToTarget", { targetId, flatten: true });
     this.session = at.sessionId;
@@ -93,6 +96,7 @@ class HiddenPage {
       deviceScaleFactor: dpr,
       mobile: false,
     });
+    if (touch) await this.send("Emulation.setTouchEmulationEnabled", { enabled: true });
     await this.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
     const loaded = new Promise((resolve) => {
       const stop = this.cdp.on((msg) => {
@@ -113,13 +117,43 @@ class HiddenPage {
     fs.writeFileSync(file, Buffer.from(data, "base64"));
   }
 
+  /** The mouse, or a finger on a page opened for `touch`: `down`, `move` or `up`. */
+  async point(what, x, y) {
+    if (what !== "move") this.down = what === "down";
+    if (this.touch) {
+      const type = { down: "touchStart", move: "touchMove", up: "touchEnd" }[what];
+      const touchPoints = this.down ? [{ x, y }] : [];
+      return this.send("Input.dispatchTouchEvent", { type, touchPoints });
+    }
+    const type = { down: "mousePressed", move: "mouseMoved", up: "mouseReleased" }[what];
+    const button = what === "move" && !this.down ? {} : { button: "left", clickCount: 1 };
+    const buttons = this.down ? 1 : 0;
+    return this.send("Input.dispatchMouseEvent", { type, x, y, ...button, buttons });
+  }
+
+  async move({ x, y }) {
+    if (this.touch) throw new Error("a finger moves only while it is down: drag");
+    await this.point("move", x, y);
+  }
+
   async click({ x, y }) {
-    const mouse = (type, more) => this.send("Input.dispatchMouseEvent", { type, x, y, ...more });
-    await mouse("mouseMoved");
-    await mouse("mousePressed", { button: "left", clickCount: 1 });
+    await this.drag({ x, y, to: [x, y], ms: 0 });
+  }
+
+  /** From one point to another in `ms`; to the same one, it holds there. */
+  async drag({ x, y, to, ms }) {
+    if (!this.touch) await this.point("move", x, y);
+    await this.point("down", x, y);
     // A game that looks once a frame sees it go down.
     await sleep(60);
-    await mouse("mouseReleased", { button: "left", clickCount: 1 });
+    const start = Date.now();
+    for (let part = ms > 0 ? 0 : 1; part < 1; ) {
+      await sleep(FRAME_MS);
+      part = Math.min(1, (Date.now() - start) / ms);
+      await this.point("move", x + (to[0] - x) * part, y + (to[1] - y) * part);
+    }
+    if (ms > 0) await sleep(FRAME_MS);
+    await this.point("up", ...to);
   }
 
   async key({ keys, ms }) {
@@ -153,16 +187,9 @@ class HiddenPage {
 }
 
 async function main() {
-  const browser = launchChrome(process.argv[2], "page", [
-    "--hide-scrollbars",
-    "--autoplay-policy=no-user-gesture-required",
-    // Without it headless Chrome on Linux never asks the graphics card, and a 3D game crawls.
-    ...(process.platform === "linux" ? ["--use-angle=gl-egl"] : []),
-    ...FULL_SPEED,
-  ]);
+  const browser = await openChrome(process.argv[2], "page");
   try {
-    const { port, path: wsPath } = await waitForPort(browser, 20_000);
-    const page = new HiddenPage(await connect(`ws://127.0.0.1:${port}${wsPath}`));
+    const page = new HiddenPage(browser.cdp);
     const lines = readline.createInterface({ input: process.stdin });
     const idle = setTimeout(() => lines.close(), IDLE_MS);
     lines.once("close", () => closeChrome(browser).then(() => process.exit(0)));

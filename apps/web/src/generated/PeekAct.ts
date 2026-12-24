@@ -8,4 +8,8 @@ export type PeekAct = { "do": "open", scenario: string | null, inputs: JsonValue
 /**
  * Width and height (CSS px); the project's first device when absent.
  */
-size: [number, number] | null, } | { "do": "shot", name: string, } | { "do": "click", x: number, y: number, } | { "do": "key", keys: string, ms: number, } | { "do": "eval", code: string, } | { "do": "close" };
+size: [number, number] | null, 
+/**
+ * As on a touch screen: a finger clicks and drags, not the mouse.
+ */
+touch: boolean, } | { "do": "shot", name: string, } | { "do": "click", x: number, y: number, } | { "do": "move", x: number, y: number, } | { "do": "drag", x: number, y: number, to: [number, number], ms: number, } | { "do": "key", keys: string, ms: number, } | { "do": "eval", code: string, } | { "do": "close" };

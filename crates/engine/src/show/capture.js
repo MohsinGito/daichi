@@ -269,13 +269,9 @@ async function runPage(cdp, head, page) {
 
 async function main() {
   const input = JSON.parse(await readStdin());
-  const browser = launchChrome(input.chrome, "capture", [
-    "--hide-scrollbars",
-    "--autoplay-policy=no-user-gesture-required",
-    ...FULL_SPEED,
-  ]);
+  const browser = await openChrome(input.chrome, "capture");
+  const { cdp } = browser;
   const results = new Array(input.pages.length);
-  let cdp;
   // Never outlive the core's timeout.
   const deadline = setTimeout(() => {
     browser.chrome.kill("SIGKILL");
@@ -284,8 +280,6 @@ async function main() {
     process.exit(1);
   }, input.deadlineMs ?? 600_000);
   try {
-    const { port, path: wsPath } = await waitForPort(browser, 20_000);
-    cdp = await connect(`ws://127.0.0.1:${port}${wsPath}`);
     const cores = Math.max(1, Math.floor(os.cpus().length / 2));
     const n = Math.max(1, Math.min(input.concurrency ?? 1, cores, input.pages.length));
     // Each worker takes the next page until none are left; results keep the pages' order.
@@ -299,7 +293,7 @@ async function main() {
     await Promise.all(Array.from({ length: n }, worker));
   } finally {
     clearTimeout(deadline);
-    cdp?.close();
+    cdp.close();
     await closeChrome(browser);
   }
   process.stdout.write(JSON.stringify({ pages: results }));

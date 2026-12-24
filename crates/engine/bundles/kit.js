@@ -3836,11 +3836,15 @@ var DaichiPage = class extends ContentStore {
 var EVERY_MS = 1e3;
 function reportPerf(link, running, time) {
 	let frames = 0;
+	/** The game ran in the second before: the one it starts in isn't a whole one. */
+	let ran = false;
 	clock.after(() => frames++);
 	clock.real.setInterval(() => {
 		const drawn = frames;
+		const whole = ran;
 		frames = 0;
-		if (time.still || drawn === 0) return;
+		ran = !time.still && drawn > 0;
+		if (!ran || !whole) return;
 		const { memory } = performance;
 		const calls = attempt("numbers", () => running.hooks.numbers?.().draws);
 		link.send({

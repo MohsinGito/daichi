@@ -276,13 +276,13 @@ You have a hidden copy of the game of your own. The user's is never touched.
 
 | Command | |
 |---|---|
-| `daichi link open` | opens it as the app would, joined, from nothing (starts the game's page when it isn't running). Also `--scenario boss --inputs '{"hp":5}'`, `--edit` as Scene view, `--size 1280x720` |
+| `daichi link open` | opens it as the app would, joined, from nothing (starts the game's page when it isn't running). Also `--scenario boss --inputs '{"hp":5}'`, `--edit` as Scene view, `--size 1280x720`, `--touch` as on a phone (`click` and `drag` are then a finger's) |
 | `daichi link` | the engine, and what each open page of the game has told Daichi: time, things, numbers, Scenarios, errors. The app's own are there too (`game`, `scene`) |
 | `daichi link shot before` | a picture; prints its path. Open it |
-| `daichi link click 200 300`, `daichi link key ArrowRight 500` | plays, and says what changed in the list and the numbers. Movement it doesn't tell while the game runs: look at a shot |
+| `daichi link click 200 300`, `daichi link move 200 300`, `daichi link drag 100 400 300 400 500`, `daichi link key ArrowRight 500` | plays (the last number is how long, in ms), and says what changed in the list and the numbers. Movement it doesn't tell while the game runs: look at a shot |
 | `daichi link send '{"type":"pause"}'` | what the app's buttons send: also `play`, `step`, `{"type":"timescale","scale":0.25}`, `{"type":"scenario","id":"boss"}`, `{"type":"action","id":"give-coins","inputs":{}}`, `{"type":"pick","x":200,"y":300}`, `{"type":"select","id":"…"}`, `{"type":"capture","name":"a"}`, `{"type":"record","action":"start","name":"a"}` and `"stop"` (into `.daichi/studio/captures/`) |
 | `daichi link things` | everything in it: id, name, the line that made it; its outline too while it stands still |
-| `daichi link set 17 x 120` | changes a value in your copy, and says whether the user can change it in the app: where it stands in the game's code, or in one of the engine's own files. The files stay as they are |
+| `daichi link set 17 x 120` | changes a value in your copy, of all that was made in the same place, and says whether the user can change it in the app: where it stands in the game's code, or in one of the engine's own files. The files stay as they are |
 | `daichi link eval "__daichiHead.game.score"` | JavaScript in its page; `__daichiHead.game` is what your `game` hook gives. Don't import the game's modules there: a second game may start, and you measure that one |
 | `daichi config list`, `daichi config set hero.run.speed 400` | a number, as the slider changes it; the game has it a moment later. It is saved in the file: set it back |
 | `daichi run list`, `daichi run logs client`, `daichi run restart client` | the port; what the page's program printed; start it again after you changed that program |

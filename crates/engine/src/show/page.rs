@@ -24,11 +24,22 @@ pub enum Act {
         width: f64,
         height: f64,
         dpr: f64,
+        /// The page is a touch screen: a finger clicks and drags, not the mouse.
+        touch: bool,
     },
     /// A picture of it, into `file`.
     Shot { file: PathBuf },
     /// A click at a point (CSS px).
     Click { x: f64, y: f64 },
+    /// The pointer goes there, with nothing pressed.
+    Move { x: f64, y: f64 },
+    /// Pressed at a point, moved to another in `ms`, and let go.
+    Drag {
+        x: f64,
+        y: f64,
+        to: (f64, f64),
+        ms: u32,
+    },
     /// Holds keys down (`ArrowRight`, `ArrowRight+Space`).
     Key { keys: String, ms: u32 },
     /// Runs JavaScript in it.

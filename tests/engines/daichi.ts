@@ -92,6 +92,8 @@ export class Server {
     });
     closeSync(out);
     this.child = child;
+    // However the test ends, also when it crashes. Daichi stops the games' servers itself.
+    process.once("exit", () => child.kill("SIGTERM"));
     const up = await until(
       () =>
         child.exitCode !== null ||

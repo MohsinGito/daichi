@@ -581,7 +581,7 @@ An agent in the user's game joins any engine to Daichi, by one guide, without a 
 
 **`daichi link`**: how an agent sees its work, in any game, without touching what the user has open
 
-- `daichi link open` starts the game when it isn't running and opens a hidden copy of its own, joined as the app would (`--scenario`, `--inputs`, `--size`); it says when the game didn't join, and what the page said instead. `shot`, `click`, `key`, `eval`, `close`.
+- `daichi link open` starts the game when it isn't running and opens a hidden copy of its own, joined as the app would (`--scenario`, `--inputs`, `--size`, `--touch`); it says when the game didn't join, and what the page said instead. `shot`, `click`, `move`, `drag`, `key`, `eval`, `close`.
 - `daichi link` prints what that copy has said, part by part. `daichi link send '<message>'` sends one message and prints what came back. `daichi link things`: the list, with places.
 - One browser helper: `chrome.js` is under both this and `daichi show`; the address, the device and "is it running" are `show`'s. The copy lives in the daemon (`crates/core/src/daemon/peek.rs`), one for each agent, and goes after ten minutes without a question.
 - A number is set with `daichi config set`, which the running game takes; no second command for it. `daichi link set <thing> <value>` changes a value in the copy, and says whether the user could change it in the app, and where in the code it stands. It writes no code:
@@ -1029,9 +1029,7 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 |---|---|
 | `daichi lint` finds nothing wrong with a popup that is higher than the screen on one of the project's devices | any |
 | `daichi link set` can't write a value of a thing that an actor file made, in a Three.js game: it says nobody knows which line made it, though `daichi link --json` names the file | any |
-| `daichi link` can click and hold keys, but not move the pointer or drag | any |
 | Nothing takes a game off the list of games but the app: there is no command for it | any |
-| `daichi show` draws on the processor on Linux, though a graphics card is there: `--use-angle=gl-egl` repairs it, as for `daichi link`, and changes every picture of the baseline a little | any |
 | `daichi config set` writes the whole tuning file in its own layout | any |
 
 ## 7. Questions for the owner

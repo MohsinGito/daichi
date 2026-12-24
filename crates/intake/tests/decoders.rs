@@ -6,7 +6,7 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use daichi_intake::sources::{self, SourceKind, StepStatus};
+use daichi_intake::sources::{self, SourceKind, SourceStepStatus};
 use daichi_intake::{datalock, tables};
 use serde_json::json;
 
@@ -109,7 +109,7 @@ fn cocos_pack_decodes_with_column_names_and_text() {
     let failed: Vec<_> = s
         .steps
         .iter()
-        .filter(|x| x.status == StepStatus::Failed)
+        .filter(|x| x.status == SourceStepStatus::Failed)
         .collect();
     assert!(failed.is_empty(), "{failed:?}");
     let dir = sources::reference_dir(&project).join(&s.id);
@@ -263,7 +263,7 @@ fn video_becomes_sheets_and_timed_changes_then_is_deleted() {
     assert_eq!(added.kind, SourceKind::Video);
     let s = sources::scan(&project, &added.id).unwrap();
     assert!(
-        s.steps.iter().all(|x| x.status != StepStatus::Failed),
+        s.steps.iter().all(|x| x.status != SourceStepStatus::Failed),
         "{:?}",
         s.steps
     );
@@ -352,7 +352,7 @@ fn a_missing_tool_is_offered_not_installed() {
     std::fs::write(&pdf, b"%PDF-1.4\n%%EOF\n").unwrap();
     let added = sources::add_path(&project, &pdf).unwrap();
     let s = sources::scan(&project, &added.id).unwrap();
-    assert_eq!(s.steps[0].status, StepStatus::Skipped);
+    assert_eq!(s.steps[0].status, SourceStepStatus::Skipped);
     assert_eq!(s.steps[0].needs, ["pdftotext"]);
     assert_eq!(s.findings[0].group, "Not read");
 
@@ -379,7 +379,7 @@ fn dropped_game_folder_scans_like_an_unpacked_app() {
     assert_eq!(added.kind, SourceKind::Folder);
     let s = sources::scan(&project, &added.id).unwrap();
     let unpack = s.steps.iter().find(|st| st.name == "unpack").unwrap();
-    assert_eq!(unpack.status, StepStatus::Ok);
+    assert_eq!(unpack.status, SourceStepStatus::Ok);
     assert!(
         unpack
             .detail

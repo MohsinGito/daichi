@@ -21,6 +21,8 @@ const JOIN_WAIT: Duration = Duration::from_secs(5);
 const THERE_WAIT: Duration = Duration::from_secs(45);
 /// A page looks at the game four times a second: what something changed has arrived by then.
 const LOOK_WAIT: Duration = Duration::from_millis(700);
+/// While nothing has changed: a game may fade out first, or take a moment to build a level.
+const SLOW_WAIT: Duration = Duration::from_millis(1500);
 /// A page with an error that isn't up by then won't be.
 const BROKEN_WAIT: Duration = Duration::from_secs(15);
 /// More new things than this are counted, not named.
@@ -45,6 +47,9 @@ pub enum LinkCommand {
         /// The page's size, `1280x720` (default: the project's first device).
         #[arg(long)]
         size: Option<String>,
+        /// As on a phone: `click` and `drag` are a finger's, and the game sees a touch screen.
+        #[arg(long)]
+        touch: bool,
     },
     /// A picture of your copy; prints its path.
     Shot {
@@ -54,6 +59,19 @@ pub enum LinkCommand {
     },
     /// Click a point of your copy (pixels of the page, as outlines are).
     Click { x: f64, y: f64 },
+    /// Move the pointer to a point, with nothing pressed.
+    Move { x: f64, y: f64 },
+    /// Press at a point, move to another and let go: `drag 100 400 300 400`. The same point twice
+    /// holds it.
+    Drag {
+        x: f64,
+        y: f64,
+        to_x: f64,
+        to_y: f64,
+        /// How long (ms).
+        #[arg(default_value_t = 300)]
+        ms: u32,
+    },
     /// Hold a key in your copy: `ArrowRight 500`, `Space`, `KeyA+Space 300`.
     Key {
         keys: String,
@@ -154,20 +172,26 @@ impl Game {
     fn change(&self, act: impl FnOnce() -> Result<PeekDone>) -> Result<bool> {
         let before = self.mine()?.unwrap_or_default();
         let done = act()?;
-        std::thread::sleep(LOOK_WAIT);
-        let after = self.mine()?.unwrap_or_default();
+        let started = Instant::now();
+        let (after, changed) = loop {
+            std::thread::sleep(LOOK_WAIT);
+            let after = self.mine()?.unwrap_or_default();
+            let changed = changes(&before, &after);
+            if !changed.is_empty() || started.elapsed() > SLOW_WAIT {
+                break (after, changed);
+            }
+        };
         let said = print_done(&done);
-        let changed = changes(&before, &after);
         for line in &changed {
             println!("{line}");
         }
         if !said && changed.is_empty() {
             println!(
-                "done; its list and numbers are the same{}",
+                "done; its list and numbers are the same. {}",
                 if is_still(&after) {
-                    ""
+                    "It stands still: no click or key reaches the game until you send it a play"
                 } else {
-                    ". What moves is seen only while it stands still: pause it, or take a shot"
+                    "What only moves isn't told while it runs: pause it, or take a shot"
                 }
             );
         }
@@ -191,6 +215,7 @@ pub fn cmd_link(args: &ProjectArgs, command: Option<LinkCommand>) -> Result<bool
             inputs,
             edit,
             size,
+            touch,
         } => {
             let size = size.as_deref().map(size_of).transpose()?;
             let inputs = inputs
@@ -204,6 +229,7 @@ pub fn cmd_link(args: &ProjectArgs, command: Option<LinkCommand>) -> Result<bool
                     inputs,
                     edit,
                     size,
+                    touch,
                 },
             )
         }
@@ -219,6 +245,17 @@ pub fn cmd_link(args: &ProjectArgs, command: Option<LinkCommand>) -> Result<bool
             Ok(done.error.is_none())
         }
         LinkCommand::Click { x, y } => game.change(|| game.act(&PeekAct::Click { x, y })),
+        LinkCommand::Move { x, y } => game.change(|| game.act(&PeekAct::Move { x, y })),
+        LinkCommand::Drag {
+            x,
+            y,
+            to_x,
+            to_y,
+            ms,
+        } => {
+            let to = (to_x, to_y);
+            game.change(|| game.act(&PeekAct::Drag { x, y, to, ms }))
+        }
         LinkCommand::Key { keys, ms } => game.change(|| game.act(&PeekAct::Key { keys, ms })),
         LinkCommand::Eval { code } => {
             let done = game.act(&PeekAct::Eval { code })?;
@@ -418,7 +455,7 @@ fn print_session(s: &LinkSession) {
         if is_up(s) {
             "the game is up"
         } else {
-            "but the game isn't up: its link hasn't called `ready`"
+            "but the game isn't up: nothing of it is there yet, or its link hasn't called `ready`"
         }
     );
     let line = |name: &str, text: String| {
@@ -559,18 +596,33 @@ fn changes(before: &LinkSession, after: &LinkSession) -> Vec<String> {
     if !moved.is_empty() {
         out.push(format!("numbers: {moved}"));
     }
-    let only_in = |s: &LinkSession, other: &LinkSession| {
-        let there = |t: &&Value| other.tree.iter().any(|o| o["id"] == t["id"]);
-        let list: Vec<&Value> = s.tree.iter().filter(|t| !there(t)).collect();
+    let named = |list: Vec<&Value>| {
         if list.len() > MOST_NAMES {
             return types_of(list);
         }
         let names: Vec<String> = list.iter().map(|t| brief(&t["name"])).collect();
         names.join(", ")
     };
+    let only_in = |s: &LinkSession, other: &LinkSession| {
+        let there = |t: &&Value| other.tree.iter().any(|o| o["id"] == t["id"]);
+        named(s.tree.iter().filter(|t| !there(t)).collect())
+    };
+    // There in both, but drawn in only one of them.
+    let drawn_in = |s: &LinkSession, other: &LinkSession| {
+        let hidden = |t: &&Value| {
+            let id = &t["id"];
+            t["visible"] == false
+                && s.tree
+                    .iter()
+                    .any(|o| &o["id"] == id && o["visible"] != false)
+        };
+        named(other.tree.iter().filter(hidden).collect())
+    };
     for (word, things) in [
         ("new", only_in(after, before)),
         ("gone", only_in(before, after)),
+        ("shown", drawn_in(after, before)),
+        ("hidden", drawn_in(before, after)),
     ] {
         if !things.is_empty() {
             out.push(format!("{word}: {things}"));
@@ -588,49 +640,90 @@ fn changes(before: &LinkSession, after: &LinkSession) -> Vec<String> {
     out
 }
 
+/// The values of a thing in the agent's copy, once the game has said them.
+fn props_of(game: &Game, id: &str, wait: Duration) -> Result<Option<Value>> {
+    let started = Instant::now();
+    loop {
+        let props = game.mine()?.and_then(|s| s.props);
+        if props.as_ref().is_some_and(|p| p["id"] == id) {
+            return Ok(props);
+        }
+        if started.elapsed() > wait {
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// One of those values (`x`).
+fn field<'a>(props: &'a Value, key: &str) -> Option<&'a Value> {
+    (props["fields"].as_array()?.iter()).find(|f| f["key"] == key)
+}
+
 /// Whether the user can change this value of a thing in the app, and where it stands.
-fn can_change(game: &Game, id: &str, key: &str, site: &str) -> Result<String> {
+fn can_change(game: &Game, field: Option<&Value>, key: &str, site: &str) -> Result<(bool, String)> {
     // In one of the engine's own files, the engine itself knows.
     if site.contains('#') {
-        let started = Instant::now();
-        let props = loop {
-            let props = game.mine()?.and_then(|s| s.props).unwrap_or_default();
-            if props["id"] == id {
-                break props;
-            }
-            if started.elapsed() > THERE_WAIT {
-                bail!("the game doesn't say what values {id} has");
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        };
-        let field = (props["fields"].as_array().into_iter().flatten()).find(|f| f["key"] == key);
-        let field = field.with_context(|| format!("{id} has no {key}: {}", values(&props)))?;
-        return Ok(match field["fixed"].as_str() {
-            Some(why) => format!("only shown to the user: {why}"),
-            None => format!("the user can change it: Daichi writes it into {site}"),
+        return Ok(match field.and_then(|f| f["fixed"].as_str()) {
+            Some(why) => (false, format!("only shown to the user: {why}")),
+            None => (
+                true,
+                format!("the user can change it: Daichi writes it into {site}"),
+            ),
         });
     }
     let place = daemon_client::call("code.site", &json!({ "project": game.id, "site": site }))?;
-    let there = &place["info"]["props"][key];
+    let props = &place["info"]["props"];
+    // `light.*` stands for all of `light` that isn't named.
+    let rest = key.rsplit_once('.').map(|(of, _)| format!("{of}.*"));
+    let there = (props.get(key))
+        .or_else(|| props.get(rest.as_deref()?))
+        .unwrap_or(&Value::Null);
     Ok(match there["kind"].as_str() {
-        Some("literal" | "constant") => format!(
-            "the user can change it: {} says {}",
-            brief(&place["file"]),
-            brief(&there["text"])
+        Some("literal" | "constant") => (
+            true,
+            format!(
+                "the user can change it: {} says {}",
+                brief(&place["file"]),
+                brief(&there["text"])
+            ),
         ),
-        Some("absent") => format!("the user can change it: Daichi adds it where {site} made it"),
-        Some(_) => format!(
-            "only shown to the user: the code works it out, {}",
-            brief(&there["text"])
+        Some("absent") => (
+            true,
+            format!("the user can change it: Daichi adds it where {site} made it"),
         ),
-        None => match &place["error"] {
-            Value::String(error) => format!("only shown to the user: {error}"),
-            _ => format!("only shown to the user: code.json finds no {key} at {site}"),
-        },
+        Some(_) => (
+            false,
+            format!(
+                "only shown to the user: the code works it out, {}",
+                brief(&there["text"])
+            ),
+        ),
+        None => (
+            false,
+            match &place["error"] {
+                Value::String(error) => format!("only shown to the user: {error}"),
+                _ => format!("only shown to the user: code.json finds no {key} at {site}"),
+            },
+        ),
     })
 }
 
-/// Changes one value of a thing in the agent's copy, and says what the app could do with it.
+/// The game wrote over a value it was given: what it has `now` is the one `before`, or a third.
+fn wrote_over(before: &Value, given: &Value, now: &Value) -> bool {
+    let same = |a: &Value, b: &Value| match (a.as_f64(), b.as_f64()) {
+        (Some(a), Some(b)) => (a - b).abs() <= 1e-3 * b.abs().max(1.0),
+        _ => match (a.as_str(), b.as_str()) {
+            (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+            _ => a == b,
+        },
+    };
+    // A colour may come back as a number.
+    let alike = given.is_number() == now.is_number();
+    !same(given, now) && (alike || same(before, now))
+}
+
+/// Changes one value of a thing in the agent's copy as the app would, and says what the user could do with it.
 fn set(game: &Game, id: &str, key: &str, value: &str) -> Result<PeekDone> {
     let mine = game.mine()?.unwrap_or_default();
     let thing = mine.tree.iter().find(|t| t["id"] == id);
@@ -640,10 +733,70 @@ fn set(game: &Game, id: &str, key: &str, value: &str) -> Result<PeekDone> {
         "nobody knows which line made it (`source` in the engine's `tree`), so it can't be changed",
     )?;
     game.send(&json!({ "type": "select", "id": id }))?;
-    println!("{}", can_change(game, id, key, site)?);
-    let value = serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_owned()));
-    game.send(&json!({ "type": "code-set", "site": site, "id": id, "values": { key: value } }))?;
+    let of_engine = site.contains('#');
+    let props = props_of(game, id, if of_engine { THERE_WAIT } else { JOIN_WAIT })?;
+    if of_engine && props.is_none() {
+        bail!("the game doesn't say what values {id} has");
+    }
+    let before = props.as_ref().and_then(|p| field(p, key));
+    if let (Some(props), None) = (&props, before) {
+        bail!("{id} has no value {key}. It has: {}", values(props));
+    }
+    let (writable, says) = can_change(game, before, key, site)?;
+    println!("{says}");
+    let made = |t: &&Value| t["type"] != "site" && t["source"]["code"] == site;
+    let made = mine.tree.iter().filter(made).count();
+    if made > 1 {
+        println!("{made} things are made there: a change is for all of them");
+    }
+    let given = serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_owned()));
+    game.send(&json!({ "type": "code-set", "site": site, "values": { key: &given } }))?;
+    std::thread::sleep(LOOK_WAIT);
+    let props = props_of(game, id, Duration::ZERO)?;
+    let now = props.as_ref().and_then(|p| field(p, key));
+    if let (true, Some(before), Some(now)) = (writable, before, now) {
+        if is_still(&mine) {
+            println!(
+                "(send it a play and look again: the game's code may set {key} while it runs)"
+            );
+        } else if wrote_over(&before["value"], &given, &now["value"]) {
+            println!(
+                "but the game has {} there now: its code sets {key} while it runs, so a change doesn't last",
+                brief(&now["value"])
+            );
+        }
+    }
     game.act(&PeekAct::Eval {
         code: "undefined".to_owned(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_thing_that_only_hides_or_shows_is_a_change() {
+        let with = |title: bool| LinkSession {
+            tree: vec![
+                json!({ "id": "1", "name": "title", "visible": title }),
+                json!({ "id": "2", "name": "hud", "visible": !title }),
+                json!({ "id": "3", "name": "hero", "visible": true }),
+            ],
+            ..LinkSession::default()
+        };
+        assert_eq!(changes(&with(true), &with(true)), Vec::<String>::new());
+        let started = changes(&with(true), &with(false));
+        assert_eq!(started, ["shown: hud", "hidden: title"]);
+    }
+
+    #[test]
+    fn a_value_the_game_sets_again_is_told_from_one_it_keeps() {
+        let over = |before, given, now| wrote_over(&before, &given, &now);
+        assert!(over(json!(1), json!(5), json!(1)));
+        assert!(over(json!(1), json!(5), json!(2.5)));
+        assert!(!over(json!(1), json!(5), json!(5.0001)));
+        assert!(!over(json!("#fff"), json!("#FF0000"), json!("#ff0000")));
+        assert!(!over(json!(0), json!("#ff0000"), json!(16_711_680)));
+    }
 }
