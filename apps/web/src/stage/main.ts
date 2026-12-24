@@ -21,9 +21,15 @@ const project = q.get("project") ?? "";
 const core = (q.get("core") ?? location.origin).replace(/\/+$/, "");
 const token = q.get("token") ?? "";
 
-function fail(message: string): void {
+function note(message: string): void {
   const el = document.getElementById("error");
   if (el) el.textContent = message;
+}
+
+/** Nothing will be drawn: Scene view says why. */
+function fail(message: string): void {
+  note(message);
+  window.parent.postMessage({ type: "daichi-stage", failed: message }, "*");
 }
 
 async function rpc<T>(method: string, params: unknown): Promise<T> {
@@ -47,7 +53,7 @@ async function loadFonts(list: { family: string; file: string }[]): Promise<void
     list.map(({ family, file }) =>
       new FontFace(family, `url(${files}${file.replace(/^\/+/, "")})`).load().then(
         (f) => document.fonts.add(f),
-        () => fail(`Font ${family} didn't load (${file})`),
+        () => note(`Font ${family} didn't load (${file})`),
       ),
     ),
   );

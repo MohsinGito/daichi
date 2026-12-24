@@ -626,7 +626,15 @@ impl Daemon {
         message["draft"] = Value::Bool(true);
         match serde_json::from_value::<CodeEditParams>(message) {
             Ok(params) => {
+                let (site, id) = (params.site.clone(), params.id.clone());
+                let before: Map<String, Value> = (params.changes.iter())
+                    .map(|c| (c.prop.clone(), c.before.clone()))
+                    .collect();
                 if let Err(err) = self.apply_code_edit(handle, params, Some(session)).await {
+                    // Nothing was written: the game shows what the code says again.
+                    let msg =
+                        json!({ "type": "code-set", "site": site, "id": id, "values": before });
+                    handle.links.send(Some(session), &msg);
                     handle.edits.set_error(Some(err.message.clone()));
                     self.publish_parts(handle, &["edits"]).await;
                     tracing::warn!(err = err.message, "code edit rejected");

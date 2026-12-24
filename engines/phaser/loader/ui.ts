@@ -52,6 +52,7 @@ export class LayoutHandle {
     private state: JsonObject,
   ) {
     this.root = ui.building(() => ui.scene.add.container(0, 0).setScrollFactor(0));
+    this.root.setData("daichi:screen", true);
     ui.claim(this.root);
     openLayouts.add(this);
   }

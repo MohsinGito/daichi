@@ -32,8 +32,8 @@ export interface LinkMode {
   /** `inputs=<json>` with `scenario`: what the user set for it to start with. */
   inputs?: Record<string, unknown>;
   /**
-   * `edit=1` in game mode (Scene view of a Scenario): silent, and once the Scenario is there the
-   * game stands still with its editor on.
+   * `edit=1` in game mode (Scene view of the game): silent, and once the Scenario is there, or
+   * without one the game shows something, it stands still with its editor on.
    */
   edit?: boolean;
   /**
@@ -114,7 +114,7 @@ export type PageState =
   | { type: "lint"; issues: LintIssue[] }
   /** Problems only the running game sees (`data.missing`, `bind.unknown`, `feel.target`…). */
   | { type: "issues"; issues: RuntimeIssue[] }
-  /** `scenario`: the Scenario the Scene view's game stands still on. */
+  /** `scenario`: the Scenario the Scene view's game stands still on; "" at the game's own start. */
   | { type: "status"; scene?: string; layouts: string[]; paused: boolean; scenario?: string }
   /** The situations "Show me" can jump to (doc 18). */
   | { type: "scenarios"; scenarios: ScenarioInfo[] }
@@ -149,7 +149,7 @@ export type PageEvent =
   | ({ type: "scenario-trace" } & ScenarioTrace)
   /** An action Daichi asked for (`action`) has run: what it said back, or why it failed. */
   | { type: "action-done"; id: string; ok: boolean; message?: string }
-  /** The Scenario Daichi asked for is on (`ok`), or why it isn't. */
+  /** The Scenario Daichi asked for is on (`ok`), or why it isn't; `id` "" is the game's own start. */
   | { type: "scenario-done"; id: string; ok: boolean; reason?: string }
   /** What the player did since the take started, when Daichi asked (`take`, doc 18). */
   | { type: "take"; take: Take }
@@ -223,7 +223,9 @@ export type MomentAt = { x: number; y: number } | { node: string };
 /** Daichi → page. */
 export type DaichiMessage =
   | { type: "select"; id: string | null }
-  /** `snap` is the grid step in design (UI) or world pixels; 0 turns snapping off. */
+  /** Which values of the selected thing Daichi can write where code made it, by key. */
+  | { type: "writable"; id: string; keys: string[] }
+  /** `snap` is the grid's step in the engine's unit; 0 turns snapping off. */
   | { type: "tool"; tool: Tool; snap?: number; space?: Space }
   | { type: "grid"; show: boolean }
   /** Frame the node in the editor camera (F). */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
+import { useCopies } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import { Button } from "@/kit";
 import { Play } from "@/kit/icons";
@@ -17,6 +18,7 @@ import { sideBySide, useTune, useTuning } from "./store";
 export function UnsavedBar({ session }: { session: Session | undefined }) {
   const projectId = useProjectId();
   const { changes, save, reset } = useTuning(session);
+  const copies = useCopies();
   // Effect edits (and any other unsaved edit) wait in the project's drafts.
   const drafts = useEdits()?.unsaved ?? [];
   const run = useTune((s) => s.run);
@@ -72,7 +74,7 @@ export function UnsavedBar({ session }: { session: Session | undefined }) {
       >
         <span className="font-semibold text-fg">{count}</span> not saved
       </span>
-      {run || changes.length === 0 ? null : (
+      {run || changes.length === 0 || !copies ? null : (
         <Button
           size="sm"
           variant="ghost"

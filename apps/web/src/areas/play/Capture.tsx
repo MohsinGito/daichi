@@ -2,6 +2,7 @@ import type { DaichiMessage } from "@daichi/kit/messages";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
+import { useCan } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import type { RecordSettings } from "@/generated/RecordSettings";
 import { IconButton, Tooltip } from "@/kit";
@@ -40,6 +41,7 @@ function clock(ms: number): string {
 export function CaptureButtons({ session, tab }: { session: GameSession; tab: string }) {
   const projectId = useProjectId();
   const game = useSession(session);
+  const can = useCan();
   const rec = useCapture((s) => s.rec[session]);
   const settings = useRecordSettings();
   const navigate = useApp((s) => s.navigate);
@@ -100,9 +102,13 @@ export function CaptureButtons({ session, tab }: { session: GameSession; tab: st
       session,
       name: captureName(`${where}-last`),
     }).catch((e: Error) => toast.error(`Not saved: ${e.message}`));
+  const camera = can("capture") ? (
+    <IconButton icon={Camera} label="Screenshot (saved to Studio)" onClick={shot} />
+  ) : null;
+  if (!can("record")) return camera;
   return (
     <>
-      <IconButton icon={Camera} label="Screenshot (saved to Studio)" onClick={shot} />
+      {camera}
       {replay > 0 && !rec ? (
         <IconButton
           icon={History}
@@ -230,13 +236,14 @@ export function useCaptureNotes(session: GameSession) {
   const projectId = useProjectId();
   const settings = useRecordSettings();
   const key = settings ? JSON.stringify(settings) : "";
+  const records = useCan()("record");
   useEffect(() => {
-    if (!projectId || !connected || !key) return;
+    if (!projectId || !connected || !key || !records) return;
     void sendLink(projectId, session, {
       type: "record",
       action: "replay",
       name: "replay",
       ...forGame(JSON.parse(key) as RecordSettings),
     });
-  }, [projectId, connected, session, key]);
+  }, [projectId, connected, session, key, records]);
 }

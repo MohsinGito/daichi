@@ -47,6 +47,7 @@ export const game: GameTest = {
       "ui:hud": { thing: "Crystals" },
       "ui:result": { thing: "Panel" },
     },
+    playing: { scenario: "fresh-round", thing: "Skiff", x: 1 },
     state: { layout: "result", state: "lost" },
   },
   parts: {

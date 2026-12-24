@@ -26,5 +26,5 @@ export const game: GameTest = {
   },
   web: "client",
   code: "client/src/yard.ts",
-  edit: { views: {}, ...(made && { codeMade: { ...made, file: "client/src/yard.ts" } }) },
+  edit: { ...plain.edit, ...(made && { codeMade: { ...made, file: "client/src/yard.ts" } }) },
 };

@@ -173,7 +173,7 @@ interface Props {
 async function jump(game: Game, id: string): Promise<Opened | undefined> {
   const since = Date.now();
   await send(game, { type: "scenario", id });
-  const done = await game.opened("game", since);
+  const done = await game.opened("game", id, since);
   if (done?.ok) await game.stops();
   await game.settle();
   return done;

@@ -118,17 +118,17 @@
             "angle",
             "scaleX",
             "scaleY",
-            "alpha",
-            "depth",
-            "visible",
             "originX",
             "originY",
-            "flipX",
-            "flipY",
             "text",
             "fontSize",
             "fontFamily",
-            "color"
+            "color",
+            "visible",
+            "alpha",
+            "depth",
+            "flipX",
+            "flipY"
           ]
         },
         "Hero": {
@@ -139,16 +139,16 @@
             "angle",
             "scaleX",
             "scaleY",
-            "alpha",
-            "depth",
-            "visible",
             "originX",
             "originY",
+            "texture",
+            "frame",
+            "visible",
+            "alpha",
+            "depth",
             "flipX",
             "flipY",
-            "tint",
-            "texture",
-            "frame"
+            "tint"
           ]
         },
         "Ball": {
@@ -159,16 +159,16 @@
             "angle",
             "scaleX",
             "scaleY",
-            "alpha",
-            "depth",
-            "visible",
             "originX",
             "originY",
+            "texture",
+            "frame",
+            "visible",
+            "alpha",
+            "depth",
             "flipX",
             "flipY",
-            "tint",
-            "texture",
-            "frame"
+            "tint"
           ]
         }
       }
@@ -328,6 +328,21 @@
     "page errors": []
   },
   "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "yard.ts:17 · Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
+        "yard.ts:18 · Score | Text | src/yard.ts:18:14 | 25,21 105x26",
+        "yard.ts:19 · Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
+        "yard.ts:20 · Ball ×3 | site | src/yard.ts:20:42 | no outline",
+        "  Ball #1 | Image | src/yard.ts:20:42 | 100,236 50x50",
+        "  Ball #2 | Image | src/yard.ts:20:42 | 183,236 50x50",
+        "  Ball #3 | Image | src/yard.ts:20:42 | 267,236 50x50",
+        "yard.ts:21 · Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
+        "yard.ts:23 · Star | Star | src/yard.ts:23:14 | 233,67 54x54",
+        "yard.ts:43 · Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
+      ]
+    },
     "made by code": {
       "Score": {
         "selected": "yard.ts:18 · Score",
@@ -335,22 +350,22 @@
           "boxes": [
             "X: 24",
             "Y: 20",
-            "angle: 0",
+            "Rotation: 0",
             "X: 1",
             "Y: 1",
             "X: 0",
             "Y: 0",
-            "text: Score 5",
-            "fontSize: 24px",
-            "fontFamily: Courier",
-            "color: #ffffff",
-            "alpha: 1",
-            "depth: 0",
-            "visible: true",
-            "flipX: false",
-            "flipY: false"
+            "Text: Score 5",
+            "Font size: 24px",
+            "Font: Courier",
+            "Color: #ffffff",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: false",
+            "Y: false"
           ],
-          "locked": []
+          "text": []
         },
         "X set to 200": {
           "code": [
@@ -387,19 +402,19 @@
           "boxes": [
             "X: 560",
             "Y: 70",
-            "angle: 0",
+            "Rotation: 0",
             "X: 1",
             "Y: 1",
             "X: 0.5",
             "Y: 0.5",
-            "radius: 34",
-            "fillColor: 0xffd34d",
-            "fillAlpha: 1",
-            "alpha: 1",
-            "depth: 0",
-            "visible: true"
+            "Radius: 34",
+            "Fill color: #ffd34d",
+            "Fill alpha: 1",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0"
           ],
-          "locked": []
+          "text": []
         },
         "X set to 200": {
           "code": [
@@ -435,24 +450,25 @@
         "shows": {
           "boxes": [
             "Y: 250",
-            "angle: 0",
+            "Rotation: 0",
             "X: 1",
             "Y: 1",
             "X: 0.5",
             "Y: 0.5",
-            "texture: ball",
-            "frame: __BASE",
-            "alpha: 1",
-            "depth: 0",
-            "visible: true",
-            "flipX: false",
-            "flipY: false",
-            "tint: 0xffffff"
+            "Texture: ball",
+            "Frame: __BASE",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: false",
+            "Y: false",
+            "Tint: #ffffff"
           ],
-          "locked": [
-            "X120: Worked out in the code from 120 + i * 80. Click for options"
+          "text": [
+            "X: 120"
           ]
         },
+        "over the picture": "The game's code works out its X; only Y can be dragged",
         "dragged": {
           "code": [
             "- for (let i = 0; i < 3; i++) this.add.image(120 + i * 80, 250, \"ball\").setName(\"Ball\");",
@@ -474,21 +490,21 @@
           "boxes": [
             "X: 420",
             "Y: 120",
-            "angle: 0",
+            "Rotation: 0",
             "X: 1",
             "Y: 1",
             "X: 0.5",
             "Y: 0.5",
-            "texture: ball",
-            "frame: __BASE",
-            "alpha: 1",
-            "depth: 0",
-            "visible: true",
-            "flipX: false",
-            "flipY: false",
-            "tint: 0xffffff"
+            "Texture: ball",
+            "Frame: __BASE",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: false",
+            "Y: false",
+            "Tint: #ffffff"
           ],
-          "locked": []
+          "text": []
         },
         "X set to 200": {
           "code": [
@@ -522,18 +538,41 @@
       "Star": {
         "selected": "yard.ts:23 · Star",
         "shows": {
-          "says": [
-            "Inspector",
-            "Star",
-            "Star",
-            "·",
-            "yard.ts:23:14",
-            "Daichi can't edit a Star by hand yet.",
-            "Ask the agent"
+          "boxes": [
+            "X: 250",
+            "Y: 90",
+            "Rotation: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "Fill color: #ffffff",
+            "Fill alpha: 1",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0"
+          ],
+          "text": []
+        },
+        "X set to 200": {
+          "code": [
+            "- const star = new Phaser.GameObjects.Star(this, 250, 90, 5, 12, 26, 0xffffff);",
+            "+ const star = new Phaser.GameObjects.Star(this, 200, 90, 5, 12, 26, 0xffffff);"
+          ],
+          "outline": [
+            "233,67 54x54",
+            "181,67 54x54"
           ]
         },
-        "dragged": {
+        "after undo": {
           "code": [],
+          "outline": "233,67 54x54"
+        },
+        "dragged": {
+          "code": [
+            "- const star = new Phaser.GameObjects.Star(this, 250, 90, 5, 12, 26, 0xffffff);",
+            "+ const star = new Phaser.GameObjects.Star(this, 296, 120, 5, 12, 26, 0xffffff);"
+          ],
           "outline": [
             "233,67 54x54",
             "281,98 54x54"
@@ -541,43 +580,72 @@
         },
         "after Reset": {
           "code": [],
-          "outline": "281,98 54x54"
+          "outline": "233,67 54x54"
         }
       },
       "Hero": {
         "selected": "yard.ts:43 · Hero",
         "shows": {
           "boxes": [],
-          "locked": [
-            "X480: Daichi couldn't find it in the code",
-            "Y280: Daichi couldn't find it in the code",
-            "0: Daichi couldn't find it in the code",
-            "X1.5: Daichi couldn't find it in the code",
-            "Y1.5: Daichi couldn't find it in the code",
-            "X0.5: Daichi couldn't find it in the code",
-            "Y0.5: Daichi couldn't find it in the code",
-            "ball: Daichi couldn't find it in the code",
-            "__BASE: Daichi couldn't find it in the code",
-            "1: Daichi couldn't find it in the code",
-            "0: Daichi couldn't find it in the code",
-            "true: Daichi couldn't find it in the code",
-            "false: Daichi couldn't find it in the code",
-            "false: Daichi couldn't find it in the code",
-            "0xff8866: Daichi couldn't find it in the code"
+          "text": [
+            "X: 480",
+            "Y: 280",
+            "Rotation: 0°",
+            "X: 1.5",
+            "Y: 1.5",
+            "X: 0.5",
+            "Y: 0.5",
+            "Texture: ball",
+            "Frame: __BASE",
+            "Visible: Yes",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: No",
+            "Y: No",
+            "Tint: #ff8866"
           ]
         },
+        "over the picture": "The game's code works out where this is, so it can't be dragged",
         "dragged": {
           "code": [],
           "outline": [
             "463,254 75x75",
-            "513,279 75x75"
+            "463,254 75x75"
           ]
         },
         "after Reset": {
           "code": [],
-          "outline": "513,279 75x75"
+          "outline": "463,254 75x75"
         }
       }
+    },
+    "picked in the running game": {
+      "selects": "yard.ts:21 · Kite",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 420",
+          "Y: 120",
+          "Rotation: 0",
+          "X: 1",
+          "Y: 1",
+          "X: 0.5",
+          "Y: 0.5",
+          "Texture: ball",
+          "Frame: __BASE",
+          "Visible: true",
+          "Alpha: 1",
+          "Depth: 0",
+          "X: false",
+          "Y: false",
+          "Tint: #ffffff"
+        ],
+        "text": []
+      },
+      "X set to 200": [
+        "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+        "+ this.make.sprite({ x: 200, y: 120, key: \"ball\", add: true }).setName(\"Kite\");"
+      ],
+      "after Reset": []
     }
   },
   "pictures": [
@@ -587,7 +655,7 @@
   "broken Scenarios": {
     "one that throws": {
       "Scene view says": [
-        "Couldn't open this Scenario",
+        "Couldn't open Broken",
         "the level is gone",
         "Try again"
       ],
@@ -598,7 +666,7 @@
     },
     "one that never ends": {
       "Scene view says": [
-        "Couldn't open this Scenario",
+        "Couldn't open Broken",
         "it wasn't there within 40 s",
         "Try again"
       ],
@@ -606,6 +674,57 @@
         "Couldn't open Broken",
         "it wasn't there within 40 s"
       ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Content",
+        "Console",
+        "Problems"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Content",
+        "Console",
+        "Problems"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
     }
   },
   "changes": {

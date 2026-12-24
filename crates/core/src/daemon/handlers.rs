@@ -693,9 +693,10 @@ impl Daemon {
                 "a link message needs a \"type\"",
             ));
         }
-        if params.message.get("type").and_then(Value::as_str) == Some("pick") {
+        if params.message.get("type").and_then(Value::as_str) == Some("select") {
             if let Some(session) = params.session.as_deref() {
-                handle.links.clear_selected(session);
+                let id = params.message.get("id").and_then(Value::as_str);
+                handle.links.select(session, id.map(str::to_owned));
                 self.publish_parts(&handle, &["link"]).await;
             }
         }

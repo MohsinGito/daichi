@@ -56,7 +56,9 @@ export async function edits(game: Game, app: App): Promise<object> {
     }
     out[ref] = seen;
   }
+  if (!Object.keys(edit.views).length) out["without a file to open"] = await itself(game, app);
   if (edit.codeMade) out["made by code"] = await code(game, app, edit.codeMade);
+  out["picked in the running game"] = await picked(game, app);
   return out;
 }
 
@@ -83,6 +85,11 @@ async function change(game: Game, app: App, name: string, along?: number): Promi
   await game.daichi.rpc("edits.reset", { project });
   await sleep(700);
   out["after Reset"] = await now();
+  if (await app.type("Position", "X", "7")) {
+    out["X set to 7"] = await now();
+    await game.daichi.rpc("edits.reset", { project });
+    await sleep(700);
+  }
   await app.drag(name, [48, 32], along);
   // Undo from the keyboard, while the canvas has the focus.
   await app.page.send("Input.dispatchKeyEvent", {
@@ -141,6 +148,50 @@ async function drop(game: Game, actor: string): Promise<object> {
   return { adds: after.filter((n) => !before.includes(n)), undo, "after Reset": names().length };
 }
 
+/** Scene view of a game that has no scene files: the game itself, standing still at its start. */
+async function itself(game: Game, app: App): Promise<object> {
+  await app.go(`play/scene?${DEVICE}`);
+  if (!(await app.joined("scene"))) return { joined: false };
+  const still = await until(() => game.status("scene")?.paused, 45_000);
+  await game.settle();
+  return { "stands still": Boolean(still), things: things(game.daichi.session("scene")) };
+}
+
+/** Picks a thing in the running game and types an X there: what that writes, and Reset. */
+async function picked(game: Game, app: App): Promise<object> {
+  const { scenario, thing, x } = game.test.edit.playing;
+  const project = game.daichi.project.id;
+  const since = Date.now();
+  await app.go(`play/game?scenario=${scenario}&${DEVICE}`);
+  if (!(await app.joined("game"))) return { joined: false };
+  await game.opened("game", scenario, since);
+  await game.daichi.send("game", { type: "pause" });
+  await until(() => game.status()?.paused, 5000);
+  await game.settle();
+  const node = nodesOf(game.daichi.session("game")).find((n) => n.name.includes(thing));
+  if (!node) return { [thing]: "isn't there" };
+  const { source } = node;
+  const text =
+    "code" in source ? readFileSync(game.file(source.code.split(":")[0] ?? ""), "utf8") : "";
+  const get = async () =>
+    "file" in source
+      ? (await game.daichi.rpc("content.get", { project, file: source.file })).value
+      : readFileSync(game.file(source.code.split(":")[0] ?? ""), "utf8");
+  const first = await get();
+  const written = async () =>
+    "file" in source ? changed(first, await get()) : lines(text, String(await get()));
+  const selects = await app.click(thing, "game");
+  const out: Record<string, unknown> = { selects, "the Inspector shows": await app.inspector() };
+  const [row, label] = node.id.startsWith("ui:") ? ["Pos X", "Pos X"] : ["Position", "X"];
+  if (await app.type(row, label, String(x))) {
+    out[`X set to ${x}`] = await written();
+    await game.daichi.rpc("edits.reset", { project });
+    await sleep(900);
+    out["after Reset"] = await written();
+  }
+  return out;
+}
+
 /** Objects the game's own code made: what the Inspector shows, a value typed in, a drag, and undo. */
 async function code(
   game: Game,
@@ -169,6 +220,7 @@ async function code(
     const at = where(name);
     const selected = await app.click(name);
     const shows = await app.inspector();
+    const over = await app.over("scene");
     const typed: Record<string, unknown> = {};
     if (await app.type("Position", "X", String(made.x))) {
       typed[`X set to ${made.x}`] = { code: written(), outline: [at, where(name)] };
@@ -183,6 +235,7 @@ async function code(
     out[name] = {
       selected,
       shows,
+      ...(over && { "over the picture": over }),
       ...typed,
       dragged,
       "after Reset": { code: written(), outline: where(name) },

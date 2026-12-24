@@ -159,7 +159,8 @@ export function ContentDrawer({
         {children}
         <div className="flex h-7 shrink-0 items-center gap-3 border-t border-line px-3 text-2xs text-faint">
           <span className="tabular-nums">
-            {counts[section]} {LABELS[section].toLowerCase()}
+            {counts[section]}{" "}
+            {LABELS[section].toLowerCase().slice(0, counts[section] === 1 ? -1 : undefined)}
           </span>
           <span className="ml-auto">
             <TileZoom value={tile} onChange={setTile} min={96} max={240} />

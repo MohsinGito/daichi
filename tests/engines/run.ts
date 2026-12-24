@@ -14,7 +14,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { App } from "./app.ts";
-import { broken } from "./broken.ts";
+import { broken, stopped, unlinked } from "./broken.ts";
 import { Chrome } from "./chrome.ts";
 import { Server } from "./daichi.ts";
 import { edits } from "./edit.ts";
@@ -82,6 +82,8 @@ async function ask(server: Server, chrome: Chrome, test: GameTest, out: string):
     await note("scene view", () => edits(game, app));
     await note("pictures", () => pictures(game, app, shots));
     await note("broken Scenarios", () => broken(game, app));
+    await note("a server that can't start", () => stopped(game, app));
+    await note("a page without Daichi", () => unlinked(game, app));
     await app.page.leave();
     await note("changes", () => play.changes(game));
     if (test.parts) await note("parts", () => parts(game, app, server, shots));

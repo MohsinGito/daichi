@@ -24,7 +24,7 @@ export class Look {
   /** What is in the game, as last looked. */
   things: readonly TreeNode[] = [];
   selected: string | null = null;
-  /** The Scenario that Scene view edits, once the game stands still on it. */
+  /** The Scenario that Scene view edits, once the game stands still on it; "" at its own start. */
   edited: string | undefined;
   /** Daichi draws every outline, also while the game runs. */
   private all = false;
@@ -103,7 +103,7 @@ export class Look {
       ...(scene ? { scene } : {}),
       layouts: screens.map((s) => s.id),
       paused: this.time.still,
-      ...(this.edited ? { scenario: this.edited } : {}),
+      ...(this.edited !== undefined && { scenario: this.edited }),
     });
     await this.values();
   }

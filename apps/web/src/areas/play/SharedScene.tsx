@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useCan, useCopies, useSnap, useStage, useUnit } from "@/data/engine";
 import {
   topics,
   useContent,
@@ -12,9 +13,8 @@ import { useRpc } from "@/data/queries";
 import { useTopic } from "@/data/topics";
 import { runJob } from "@/dock/ask";
 import type { ScenariosState } from "@/generated/ScenariosState";
-import { Button, FloatBar, FloatDivider, IconButton, Menu, Select, Spinner } from "@/kit";
+import { Button, FloatBar, FloatDivider, IconButton, Menu, Select } from "@/kit";
 import {
-  CircleAlert,
   Grid3x3,
   Hand,
   Move,
@@ -26,17 +26,21 @@ import {
   SquareDashed,
 } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
+import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { type PlayTool, usePlay } from "@/stores/play";
 import { activeSceneSlot, type SceneSlot, useScene } from "@/stores/scene";
 import { ServerLog } from "./DevServer";
 import { GameFrame, scaleFor, useBox } from "./GameFrame";
 import { LandscapeButton } from "./GameView";
+import { dragNote, writableKeys } from "./inspector/site";
+import { useAsk, useSite } from "./inspector/useSite";
 import {
   deviceFromParams,
   gameUrl,
   sendLink,
   stageUrl,
+  THE_GAME,
   targetOf,
   useContentFile,
   useDevUrl,
@@ -45,14 +49,21 @@ import {
   useSession,
 } from "./link";
 import {
+  ALONE,
+  LATER,
+  RunNote,
   RunProgress,
+  useAlone,
   useAutoServer,
+  usePageLoad,
   useRunState,
   useShowScenario,
   useStartServer,
+  Waiting,
 } from "./RunState";
 import { scenarioPicture } from "./ScenarioTiles";
 import { useSlotBox } from "./SharedGame";
+import { scenarioName } from "./scenarios/model";
 
 /** A URL with one more query parameter. */
 const withQuery = (url: string, q: string) => `${url}${url.includes("?") ? "&" : "?"}${q}`;
@@ -90,14 +101,16 @@ export function SharedScene() {
     projectId ? topics.part(projectId, "scenarios") : null,
   );
   const params = usePlayParams();
+  const copies = useCopies();
   const [warm, setWarm] = useState(false);
   if (!warm && area === "play" && (scenarios?.scenarios.length ?? 0) > 0) setWarm(true);
+  // A game that can be open only once is loaded here only while it shows here.
   const at: Omit<SceneSlot, "el" | "active"> | null =
     slot ??
-    last ??
-    (warm
+    (copies ? last : null) ??
+    (warm && copies
       ? {
-          target: "scenario:",
+          target: THE_GAME,
           device: deviceFromParams(project?.devices ?? [], params),
           state: undefined,
           safeOn: params.safe !== "0",
@@ -107,8 +120,7 @@ export function SharedScene() {
   const box = useSlotBox(host, slot?.el);
   useCanvasSync(projectId, session?.joined);
 
-  const target =
-    at?.target === "scenario:" ? { mode: "scenario" as const, id: "" } : targetOf(at?.target);
+  const target = targetOf(at?.target);
   const layout = target?.mode === "layout";
   // A Scenario is the real game on the device, paused with its editor once the Scenario has run.
   const scenario = target?.mode === "scenario";
@@ -144,21 +156,21 @@ export function SharedScene() {
   }, [layout, projectId, target?.id, state, joined]);
 
   const safe = (layout || scenario) && device && at?.safeOn ? device.safe : undefined;
-  // Phaser opens everything on the stage with the device's screen outlined (what the player
-  // sees), a screen laid out inside it; others show a screen in a phone.
-  const phaser = project?.config.engine === "phaser";
-  const framed = phaser ? device : undefined;
+  // An engine with a stage of its own draws a scene, actor or screen from its file there, with the
+  // device's screen outlined (what the player sees); no game server is needed. Any other shows it
+  // in the game's page. A Scenario, and a scene written as code (`.scene.ts`), need the game.
+  const stage = useStage();
+  const framed = stage ? device : undefined;
   const staged = layout ? framed : undefined;
-  // Each Scenario loads a fresh page on it (`?scenario=`), so nothing from the last one stays.
-  // Scenes, actors and screens draw on Daichi's own stage from their files (no game server); a
-  // Scenario, and a scene written as code (`.scene.ts`), need the game running.
   const codeScene =
     target?.mode === "scene" &&
     /\.scene\.[cm]?[jt]sx?$/.test(items?.find((i) => i.ref === at?.target)?.path ?? "");
-  const onStage = phaser && !!target && !scenario && !codeScene;
+  const onStage = stage && !!target && !scenario && !codeScene;
+  // Each Scenario loads a fresh page on it (`?scenario=`), so nothing from the last one stays.
   const key = `${onStage ? "stage" : "game"}|${at?.target}|${layout || scenario || framed ? `${device?.id}~${device?.width}x${device?.height}` : ""}|${safe?.join(",") ?? ""}`;
   const loaded = useRef<{ key: string; src: string } | null>(null);
-  if ((devUrl || onStage) && projectId && target && loaded.current?.key !== key) {
+  // Which page it is depends on the engine: not before the project is there.
+  if ((devUrl || onStage) && project && projectId && target && loaded.current?.key !== key) {
     const page = (p: Parameters<typeof gameUrl>[2]) =>
       onStage ? stageUrl(projectId, p) : gameUrl(devUrl ?? "", projectId, p);
     loaded.current = {
@@ -186,13 +198,14 @@ export function SharedScene() {
     };
   }
 
-  const gameRun = useRunState(session, !!at && !!target);
-  // The stage needs no server: it is running once it connects.
-  const run: typeof gameRun = onStage
-    ? { ...gameRun, phase: session?.connected ? "running" : "loading" }
-    : gameRun;
-  useAutoServer(!!slot && !onStage);
+  const run = useRunState("scene", !!at && !!target);
+  const onLoad = usePageLoad("scene", loaded.current?.src ?? "");
+  const stageFailed = useStageFailed(host, loaded.current?.src);
+  useAutoServer(!!slot && !!project && !onStage);
   const { start } = useStartServer();
+  const alone = useAlone();
+  const edits = useCan()("edit");
+  const selected = usePlay((s) => s.selected);
   const [log, setLog] = useState(false);
   const thumbs = useThumbs();
   const firstDevice = project?.devices[0];
@@ -218,14 +231,17 @@ export function SharedScene() {
 
   if (!at || !target || !loaded.current || !projectId) return <div ref={host} hidden />;
   const shown = !!slot && !!box;
-  // A Scenario shows once its game has frozen on it, never while it gets there.
+  // The stage needs no server, and has joined as soon as it can draw.
+  const up = onStage ? !!session?.connected : run.phase === "running";
+  // A Scenario shows once its game stands still on it, never while it gets there.
   const ready =
-    run.phase === "running" &&
-    (!scenario || (!!session?.status?.paused && session.status.scenario === target.id));
+    up && (!scenario || (!!session?.status?.paused && session.status.scenario === target.id));
   const opened = session?.opened;
   const notThere =
-    run.phase === "running" && scenario && opened?.id === target.id && !opened.ok
-      ? opened
+    up && scenario && opened?.id === target.id && !opened.ok ? (opened.reason ?? "") : undefined;
+  const place =
+    scenario && target.id
+      ? scenarioName(scenarios?.scenarios.find((s) => s.id === target.id) ?? { id: target.id })
       : undefined;
   const pane = { w: box?.width ?? 800, h: box?.height ?? 600 };
   const phone = (layout && !staged) || scenario ? device : undefined;
@@ -240,7 +256,9 @@ export function SharedScene() {
       bezel={!scenario && !!phone && phone.kind !== "desktop"}
       flat={scenario}
       session={session}
-      selected={null}
+      // The engine's editor marks it in the picture itself.
+      selected={edits ? null : selected}
+      onLoad={onLoad}
       safe={phone ? phone.safe : undefined}
       showSafe={!!phone && !scenario && overlays.safe && at.safeOn}
       showBounds={overlays.bounds}
@@ -278,24 +296,31 @@ export function SharedScene() {
               className="absolute inset-0 m-auto max-h-[calc(100%-48px)] max-w-[calc(100%-48px)] object-contain opacity-60"
             />
           ) : null}
-          {run.phase === "failed" || run.phase === "off" ? (
+          {onStage ? (
+            stageFailed !== undefined ? (
+              <RunNote title="Couldn't open this" says={stageFailed} className="relative" />
+            ) : (
+              <Waiting className="relative">Opening it…</Waiting>
+            )
+          ) : run.phase === "alone" ? (
+            <RunNote title={ALONE} says={alone.why} className={cn("relative", LATER)}>
+              <Button size="sm" variant="iris" icon={Sparkles} onClick={alone.ask}>
+                Ask the agent to fix it
+              </Button>
+            </RunNote>
+          ) : run.phase !== "running" ? (
             <RunProgress
               state={run}
-              what="scene"
               onRetry={start}
               onLog={() => setLog(true)}
               className="relative"
             />
-          ) : notThere ? (
-            <div
-              role="alert"
-              className="relative grid max-w-[min(420px,90%)] justify-items-center gap-3 rounded-[var(--radius-sheet)] border border-line-2 bg-surface/95 p-4 text-center shadow-float backdrop-blur-md"
+          ) : notThere !== undefined ? (
+            <RunNote
+              title={place ? `Couldn't open ${place}` : "The game didn't start"}
+              says={notThere}
+              className="relative"
             >
-              <p className="flex items-center gap-2 text-sm font-semibold text-fg">
-                <CircleAlert className="size-4 shrink-0 text-bad" />
-                Couldn't open this Scenario
-              </p>
-              <p className="selectable text-xs text-muted">{notThere.reason}</p>
               <Button
                 size="sm"
                 variant="primary"
@@ -304,15 +329,11 @@ export function SharedScene() {
               >
                 Try again
               </Button>
-            </div>
+            </RunNote>
           ) : (
-            <span
-              role="status"
-              className="relative flex items-center gap-2 rounded-full border border-line-2 bg-surface/95 px-3 py-1.5 text-sm text-muted shadow-float backdrop-blur-md"
-            >
-              <Spinner className="text-accent" />
-              Loading view…
-            </span>
+            <Waiting className="relative">
+              {place ? `Going to ${place}…` : "Waiting for the game to start…"}
+            </Waiting>
           )}
         </div>
       ) : null}
@@ -322,11 +343,32 @@ export function SharedScene() {
           projectId={projectId}
           layout={layout}
           scenario={scenario ? target.id : undefined}
+          onDevice={!!phone || !!framed}
           see={file ? (see ?? []) : undefined}
         />
       ) : null}
+      {shown ? <DragNote /> : null}
     </div>
   );
+}
+
+/** Why Daichi's stage couldn't draw the file it was opened for (`stage/main.ts`), if it couldn't. */
+function useStageFailed(
+  host: React.RefObject<HTMLElement | null>,
+  src: string | undefined,
+): string | undefined {
+  const [failed, setFailed] = useState<{ src: string | undefined; why: string }>();
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      const { type, failed: why } = (e.data ?? {}) as { type?: string; failed?: string };
+      if (type !== "daichi-stage" || !why) return;
+      if (e.source === host.current?.querySelector("iframe")?.contentWindow)
+        setFailed({ src, why });
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, [host, src]);
+  return failed?.src === src ? failed?.why : undefined;
 }
 
 const MIN_ZOOM = 0.05;
@@ -515,8 +557,17 @@ function ScenarioStage({
  */
 function useCanvasSync(projectId: string | null, joined: number | undefined) {
   const scene = useSession("scene");
+  const selected = usePlay((s) => s.selected);
+  const node = scene?.tree.find((n) => n.id === selected);
+  // The editor has handles only for what Daichi can write where code made the thing.
+  const keys = writableKeys(useSite(node));
+  const id = node && "code" in node.source ? node.id : undefined;
+  const writable = id && keys ? JSON.stringify({ type: "writable", id, keys }) : undefined;
+  useEffect(() => {
+    if (joined && projectId && writable) void sendLink(projectId, "scene", JSON.parse(writable));
+  }, [projectId, writable, joined]);
   const tool = usePlay((s) => s.tool);
-  const snap = usePlay((s) => s.snap);
+  const snap = useSnap();
   const space = usePlay((s) => s.space);
   const grid = usePlay((s) => s.overlays.grid);
   const canvasSelected = scene?.selected;
@@ -538,6 +589,31 @@ function useCanvasSync(projectId: string | null, joined: number | undefined) {
   useEffect(() => {
     if (joined && projectId) void sendLink(projectId, "scene", { type: "grid", show: grid });
   }, [projectId, grid, joined]);
+}
+
+/** Under the picture: why what is selected has no handles for the tool, or not all of them. */
+function DragNote() {
+  const scene = useSession("scene");
+  const selected = usePlay((s) => s.selected);
+  const tool = usePlay((s) => s.tool);
+  const node = scene?.tree.find((n) => n.id === selected);
+  const site = useSite(node);
+  const ask = useAsk();
+  const edits = useCan()("edit");
+  const note = edits ? dragNote(node, site, scene?.props ?? null, tool) : undefined;
+  if (!note) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-3 bottom-8 z-10 flex justify-center">
+      <FloatBar className="pointer-events-auto static flex-wrap gap-1.5 pl-2.5">
+        <span role="status" className="text-xs text-fg">
+          {note.says}
+        </span>
+        <Button size="sm" variant="ghost" icon={Sparkles} onClick={() => ask(note.ask)}>
+          Ask the agent to fix it
+        </Button>
+      </FloatBar>
+    </div>
+  );
 }
 
 /**
@@ -587,11 +663,15 @@ function FloatingTools({
   projectId,
   layout,
   scenario,
+  onDevice,
   see,
 }: {
   projectId: string;
   layout: boolean;
+  /** The Scenario the game stands still on; empty at the game's own start. */
   scenario: string | undefined;
+  /** The device's screen is part of the picture. */
+  onDevice: boolean;
   /**
    * For a content file: the Scenarios that show it in the running game, the best first (none:
    * the game just plays).
@@ -599,63 +679,80 @@ function FloatingTools({
   see: string[] | undefined;
 }) {
   const play = usePlay();
-  const edits = useProject()?.engine.can.includes("edit");
+  const can = useCan();
+  const edits = can("edit");
+  const { unit, steps } = useUnit();
+  const snap = useSnap();
   const showScenario = useShowScenario();
+  const running = scenario !== undefined;
+  // Without an editor in the picture only the hand is left, over a running game.
+  const tools = edits ? TOOLS : running ? TOOLS.filter((t) => t.tool === "hand") : [];
   return (
-    <>
-      <FloatBar className="top-3 left-3">
-        {TOOLS.map((t) => (
-          <IconButton
-            key={t.tool}
-            icon={t.icon}
-            label={t.label}
-            shortcut={t.key}
-            active={play.tool === t.tool}
-            onClick={() => play.setTool(t.tool)}
-          />
-        ))}
-        <FloatDivider />
-        {edits ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            title="Gizmo axes (X)"
-            onClick={() => play.setSpace(play.space === "world" ? "local" : "world")}
-          >
-            {play.space === "world" ? "World" : "Local"}
-          </Button>
-        ) : null}
-        <Select
-          size="sm"
-          label="Snap"
-          value={String(play.snap)}
-          onChange={(v) => play.setSnap(Number(v))}
-          options={["0", "4", "8", "16", "32"].map((v) => ({
-            value: v,
-            label: v === "0" ? "No snap" : `Snap ${v}`,
-          }))}
-        />
-        <IconButton
-          icon={Grid3x3}
-          label="Grid"
-          active={play.overlays.grid}
-          onClick={() => play.toggleOverlay("grid")}
-        />
-        <FloatDivider />
-        <LandscapeButton />
-      </FloatBar>
-      {scenario || see || layout ? (
-        <FloatBar className="top-3 right-3">
-          {scenario ? (
+    // Side by side, or one under the other where the picture is narrow.
+    <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start gap-2 [&>*]:pointer-events-auto">
+      {edits || running || onDevice ? (
+        <FloatBar className="static flex-wrap">
+          {tools.map((t) => (
+            <IconButton
+              key={t.tool}
+              icon={t.icon}
+              label={t.label}
+              shortcut={t.key}
+              active={play.tool === t.tool}
+              onClick={() => play.setTool(play.tool === t.tool ? "move" : t.tool)}
+            />
+          ))}
+          {edits ? (
             <>
-              <IconButton
-                icon={Play}
-                label="Play this Scenario"
-                className="text-accent hover:text-accent"
-                onClick={() => showScenario(scenario)}
+              <FloatDivider />
+              <Button
+                size="sm"
+                variant="ghost"
+                title="Gizmo axes (X)"
+                onClick={() => play.setSpace(play.space === "world" ? "local" : "world")}
+              >
+                {play.space === "world" ? "World" : "Local"}
+              </Button>
+              <Select
+                size="sm"
+                label="Snap"
+                value={String(snap)}
+                onChange={(v) => play.setSnap(unit, Number(v))}
+                options={[0, ...steps].map((v) => ({
+                  value: String(v),
+                  label: v === 0 ? "No snap" : `Snap ${v}`,
+                }))}
               />
-              <MakeEditable projectId={projectId} scenario={scenario} />
             </>
+          ) : null}
+          {edits || running ? (
+            <IconButton
+              icon={Grid3x3}
+              label="Grid"
+              active={play.overlays.grid}
+              onClick={() => play.toggleOverlay("grid")}
+            />
+          ) : null}
+          {onDevice ? (
+            <>
+              {edits || running ? <FloatDivider /> : null}
+              <LandscapeButton />
+            </>
+          ) : null}
+        </FloatBar>
+      ) : null}
+      {running || see || layout ? (
+        <FloatBar className="static ml-auto">
+          {running ? (
+            <IconButton
+              icon={Play}
+              label={scenario ? "Play this Scenario" : "Play the game"}
+              className="text-accent hover:text-accent"
+              onClick={() => showScenario(scenario || null)}
+            />
+          ) : null}
+          {scenario && can("content") ? (
+            <MakeEditable projectId={projectId} scenario={scenario} />
           ) : null}
           {see ? (
             <>
@@ -701,6 +798,6 @@ function FloatingTools({
           ) : null}
         </FloatBar>
       ) : null}
-    </>
+    </div>
   );
 }

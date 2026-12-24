@@ -86,13 +86,13 @@ export class App {
     return this.page.evalIn(its, expression);
   }
 
-  /** Clicks a button by its words, once it is there. */
+  /** Clicks a button by its words, or by its name if it is a picture, once it is there. */
   async press(words: string): Promise<void> {
     const at = await until(
       () =>
         this.page.eval<[number, number] | null>(`(() => {
           const button = [...document.querySelectorAll("button")].find(
-            (b) => b.innerText.trim() === ${JSON.stringify(words)},
+            (b) => (b.innerText.trim() || b.ariaLabel) === ${JSON.stringify(words)},
           );
           const r = button?.getBoundingClientRect();
           return r ? [r.x + r.width / 2, r.y + r.height / 2] : null;
@@ -143,31 +143,63 @@ export class App {
     ];
   }
 
-  /** Clicks a thing in Scene view; the name of what got selected. */
-  async click(name: string): Promise<string | null> {
-    await this.page.click(...(await this.point("scene", name)));
+  /** Clicks a thing, in the running game with Pick pressed first; the name of what got selected. */
+  async click(name: string, session: Session = "scene"): Promise<string | null> {
+    if (session === "game") await this.press("Pick a thing in the game to see its values");
+    await this.page.click(...(await this.point(session, name)));
     await sleep(900);
-    return this.selected();
+    return this.selected(session);
   }
 
-  selected(): string | null {
-    const s = this.daichi.session("scene");
+  selected(session: Session = "scene"): string | null {
+    const s = this.daichi.session(session);
     return nodesOf(s).find((n) => n.id === s?.selected)?.name ?? null;
   }
 
-  /** What the Inspector shows for the selected thing: its boxes and what is locked, or its words. */
+  /** What the Inspector shows for the selected thing: its boxes, what is only text, or its words. */
   async inspector(): Promise<object> {
     return this.page.eval(`(() => {
       const panel = ${INSPECTOR};
       const boxes = [...panel.querySelectorAll("input, [role=switch], [role=combobox]")].map((e) => {
         const label = e.getAttribute("aria-label") ?? e.getAttribute("placeholder");
-        return label + ": " + (e.getAttribute("aria-checked") ?? e.value ?? e.textContent);
+        return label + ": " + (e.getAttribute("aria-checked") ?? (e.value || e.textContent));
       });
-      const locked = [...panel.querySelectorAll("button.border-dashed")].map(
-        (e) => e.textContent + ": " + e.getAttribute("aria-label"),
+      const text = [...panel.querySelectorAll("output[aria-label]")].map(
+        (e) => e.getAttribute("aria-label") + ": " + e.textContent,
       );
-      if (boxes.length || locked.length) return { boxes, locked };
+      if (boxes.length || text.length) return { boxes, text };
       return { says: panel.innerText.split("\\n").filter((t) => t.trim()) };
+    })()`);
+  }
+
+  /** What the app says over the game's picture, or under it; with no picture, anywhere. */
+  async over(session: Session): Promise<string | null> {
+    return this.page.eval(`(() => {
+      const frame = document.querySelector('iframe[title="${FRAME[session]}"]');
+      const { left, right } = (frame ?? document.body).getBoundingClientRect();
+      const says = [...document.querySelectorAll("[role=status], [role=alert]")].filter((e) => {
+        const at = e.getBoundingClientRect();
+        const x = at.x + at.width / 2;
+        return at.width && x > left && x < right;
+      });
+      return says.map((e) => e.innerText.trim()).join(" / ") || null;
+    })()`);
+  }
+
+  /** The names of the tabs the app shows in Play. */
+  async tabs(): Promise<string[]> {
+    return this.page.eval(`[...document.querySelectorAll("[role=tab], [role=radio]")]
+      .filter((e) => e.offsetWidth)
+      .map((e) => e.innerText.replace(/\\s*\\d+$/, "").trim())
+      .filter(Boolean)`);
+  }
+
+  /** Whether a click in the middle of the game reaches it, with nothing of the app's over it. */
+  async reaches(session: Session): Promise<boolean> {
+    return this.page.eval(`(() => {
+      const frame = document.querySelector('iframe[title="${FRAME[session]}"]');
+      const r = frame?.getBoundingClientRect();
+      return !!r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === frame;
     })()`);
   }
 

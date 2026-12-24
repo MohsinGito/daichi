@@ -12,6 +12,7 @@ export const game: GameTest = {
   press: ["ArrowRight", "ArrowRight", 39],
   edit: {
     views: {},
+    playing: { scenario: "yard", thing: "Kite", x: 200 },
     codeMade: {
       scenario: "yard",
       file: "src/yard.ts",

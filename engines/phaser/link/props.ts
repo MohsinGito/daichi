@@ -1,452 +1,236 @@
 /**
- * The property table (doc 25 C1): every editable property of every Phaser type Daichi supports.
- * One entry drives the inspector field, the live apply in the game and the property docs. Where the
- * game's code writes it, `../code.json` says, by the same name.
- *
- * Engine-free on purpose: `get`/`set` read and call the object's own fields and setters, so this
- * file never imports Phaser and the editor UI can load it too.
+ * The values of what Phaser makes: how each is shown, read from the running game and set in it.
+ * Where the game's code writes one, `../code.json` says, by the same name.
  */
+import type { Field } from "@daichi/kit";
 import type { Json } from "@daichi/runtime/content/json";
 
-export type PropType = "number" | "string" | "boolean" | "color" | "texture";
+/** A game object, by its own fields and setters. */
+type GameObj = Record<string, unknown>;
 
-/**
- * How a change reaches the running game: `now` calls the setter, `rebuild` rebuilds the node
- * (keeping its root object), `restart` restarts the scene at a scenario.
- */
-export type Applies = "now" | "rebuild" | "restart";
-
-/** A game object, read structurally (no Phaser import). */
-export type GameObj = Record<string, unknown>;
-
-export interface PropDef {
-  name: string;
-  type: PropType;
-  default: Json;
-  step?: number;
-  min?: number;
-  max?: number;
-  applies: Applies;
-  /** Inspector row for compound properties: `position` shows `x` and `y` side by side. */
-  pair?: string;
+interface Prop extends Omit<Field, "value"> {
   get: (o: GameObj) => Json | undefined;
   set: (o: GameObj, v: Json) => void;
-  doc: string;
-}
-
-export interface TypeDef {
-  /** Phaser's `type` string (`Image`). */
-  type: string;
-  props: PropDef[];
-}
-
-// --- helpers ---------------------------------------------------------------------------------
-
-function call(o: GameObj, method: string, ...args: unknown[]): void {
-  const f = o[method];
-  if (typeof f === "function") f.apply(o, args);
 }
 
 function read(o: GameObj, path: string): Json | undefined {
   let v: unknown = o;
-  for (const k of path.split(".")) {
-    if (v === null || typeof v !== "object") return undefined;
-    v = (v as Record<string, unknown>)[k];
-  }
+  for (const k of path.split(".")) v = (v as GameObj | null | undefined)?.[k];
   return typeof v === "number" || typeof v === "string" || typeof v === "boolean" ? v : undefined;
 }
 
-const n = (v: Json): number => (typeof v === "number" ? v : Number(v) || 0);
-const s = (v: Json): string => (typeof v === "string" ? v : String(v ?? ""));
-const b = (v: Json): boolean => v === true;
+/** Calls a setter of the object with the new value, and what it needs beside it. */
+const by =
+  (method: string, args: (o: GameObj, v: Json) => unknown[] = (_, v) => [v]) =>
+  (o: GameObj, v: Json) => {
+    const setter = o[method];
+    if (typeof setter === "function") setter.apply(o, args(o, v));
+  };
 
-type Extra = Partial<Omit<PropDef, "name" | "type" | "default" | "get" | "set" | "doc">>;
+/** Sets the object's field of this name. */
+const field = (key: string) => (o: GameObj, v: Json) => {
+  o[key] = v;
+};
 
-function prop(
-  name: string,
-  type: PropType,
-  def: Json,
-  doc: string,
-  get: PropDef["get"],
-  set: PropDef["set"],
-  extra: Extra = {},
-): PropDef {
-  return { name, type, default: def, applies: "now", ...extra, get, set, doc };
+/** One value; read from the field of the same name unless `get` says otherwise. */
+function prop(key: string, about: string, set: Prop["set"], more: Partial<Prop> = {}): Prop {
+  return { key, about, get: (o) => read(o, key), set, ...more };
 }
 
-// --- shared properties -------------------------------------------------------------------------
+const PLACE = { group: "Place" };
+const LOOK = { group: "Look" };
+const SHARE = { step: 0.05, min: 0, max: 1 };
 
-const position: PropDef[] = [
-  prop(
-    "x",
-    "number",
-    0,
-    "Horizontal position in world pixels.",
-    (o) => read(o, "x"),
-    (o, v) => call(o, "setX", n(v)),
-    { step: 1, pair: "position" },
-  ),
-  prop(
-    "y",
-    "number",
-    0,
-    "Vertical position in world pixels.",
-    (o) => read(o, "y"),
-    (o, v) => call(o, "setY", n(v)),
-    { step: 1, pair: "position" },
-  ),
+const place: Prop[] = [
+  prop("x", "Where it is from left to right.", by("setX"), {
+    ...PLACE,
+    row: "Position",
+    label: "X",
+  }),
+  prop("y", "Where it is from top to bottom.", by("setY"), {
+    ...PLACE,
+    row: "Position",
+    label: "Y",
+  }),
+  prop("angle", "How far it is turned, clockwise.", by("setAngle"), {
+    ...PLACE,
+    label: "Rotation",
+    unit: "°",
+  }),
+  prop("scaleX", "How wide it is drawn: 1 is its own size.", field("scaleX"), {
+    ...PLACE,
+    row: "Scale",
+    label: "X",
+    step: 0.05,
+  }),
+  prop("scaleY", "How high it is drawn: 1 is its own size.", field("scaleY"), {
+    ...PLACE,
+    row: "Scale",
+    label: "Y",
+    step: 0.05,
+  }),
 ];
 
-const angle = prop(
-  "angle",
-  "number",
-  0,
-  "Rotation in degrees, clockwise.",
-  (o) => read(o, "angle"),
-  (o, v) => call(o, "setAngle", n(v)),
-  { step: 1 },
-);
-
-const scale: PropDef[] = [
-  prop(
-    "scaleX",
-    "number",
-    1,
-    "Horizontal scale; 1 is the natural size.",
-    (o) => read(o, "scaleX"),
-    (o, v) => {
-      o.scaleX = n(v);
-    },
-    { step: 0.05, pair: "scale" },
-  ),
-  prop(
-    "scaleY",
-    "number",
-    1,
-    "Vertical scale; 1 is the natural size.",
-    (o) => read(o, "scaleY"),
-    (o, v) => {
-      o.scaleY = n(v);
-    },
-    { step: 0.05, pair: "scale" },
-  ),
-];
-
-const origin: PropDef[] = [
+const origin: Prop[] = [
   prop(
     "originX",
-    "number",
-    0.5,
-    "Horizontal pivot, 0 (left) to 1 (right).",
-    (o) => read(o, "originX"),
-    (o, v) => call(o, "setOrigin", n(v), read(o, "originY") ?? 0.5),
-    { step: 0.05, min: 0, max: 1, pair: "origin" },
+    "The point it is placed and turned by, from left (0) to right (1).",
+    by("setOrigin", (o, v) => [v, o.originY]),
+    { ...PLACE, ...SHARE, row: "Origin", label: "X" },
   ),
   prop(
     "originY",
-    "number",
-    0.5,
-    "Vertical pivot, 0 (top) to 1 (bottom).",
-    (o) => read(o, "originY"),
-    (o, v) => call(o, "setOrigin", read(o, "originX") ?? 0.5, n(v)),
-    { step: 0.05, min: 0, max: 1, pair: "origin" },
+    "The point it is placed and turned by, from top (0) to bottom (1).",
+    by("setOrigin", (o, v) => [o.originX, v]),
+    { ...PLACE, ...SHARE, row: "Origin", label: "Y" },
   ),
 ];
 
-const alpha = prop(
-  "alpha",
-  "number",
-  1,
-  "Opacity, 0 (invisible) to 1 (opaque).",
-  (o) => read(o, "alpha"),
-  (o, v) => call(o, "setAlpha", n(v)),
-  { step: 0.05, min: 0, max: 1 },
-);
-
-const depth = prop(
-  "depth",
-  "number",
-  0,
-  "Draw order in the scene; higher draws on top.",
-  (o) => read(o, "depth"),
-  (o, v) => call(o, "setDepth", n(v)),
-  { step: 1 },
-);
-
-const visible = prop(
-  "visible",
-  "boolean",
-  true,
-  "Whether it is drawn.",
-  (o) => read(o, "visible"),
-  (o, v) => call(o, "setVisible", b(v)),
-);
-
-const flip: PropDef[] = [
-  prop(
-    "flipX",
-    "boolean",
-    false,
-    "Mirror left to right.",
-    (o) => read(o, "flipX"),
-    (o, v) => call(o, "setFlipX", b(v)),
-  ),
-  prop(
-    "flipY",
-    "boolean",
-    false,
-    "Mirror top to bottom.",
-    (o) => read(o, "flipY"),
-    (o, v) => call(o, "setFlipY", b(v)),
-  ),
+const look: Prop[] = [
+  prop("visible", "Whether it is drawn.", by("setVisible"), LOOK),
+  prop("alpha", "From see-through (0) to solid (1).", by("setAlpha"), { ...LOOK, ...SHARE }),
+  prop("depth", "Higher is drawn over lower.", by("setDepth"), LOOK),
 ];
 
-const tint = prop(
-  "tint",
-  "color",
-  0xffffff,
-  "Colour multiplied into the texture (0xffffff is none).",
-  (o) => read(o, "tint"),
-  (o, v) => call(o, "setTint", n(v)),
-);
-
-const texture: PropDef[] = [
-  prop(
-    "texture",
-    "texture",
-    "",
-    "Texture key, as loaded by the scene.",
-    (o) => read(o, "texture.key"),
-    (o, v) => call(o, "setTexture", s(v)),
-  ),
-  prop(
-    "frame",
-    "string",
-    "",
-    "Frame name inside the texture (atlases and sheets).",
-    (o) => read(o, "frame.name"),
-    (o, v) => call(o, "setFrame", s(v)),
-  ),
+const flip: Prop[] = [
+  prop("flipX", "Mirrored from left to right.", by("setFlipX"), {
+    ...LOOK,
+    row: "Flip",
+    label: "X",
+  }),
+  prop("flipY", "Mirrored from top to bottom.", by("setFlipY"), {
+    ...LOOK,
+    row: "Flip",
+    label: "Y",
+  }),
 ];
 
-const size: PropDef[] = [
+const tint = prop("tint", "A colour laid over the picture; white is none.", by("setTint"), {
+  ...LOOK,
+  kind: "color",
+});
+
+const texture: Prop[] = [
+  prop("texture", "Its picture, by the name the game loads it as.", by("setTexture"), {
+    get: (o) => read(o, "texture.key"),
+  }),
+  prop("frame", "Which part of the picture, when it holds several.", by("setFrame"), {
+    get: (o) => read(o, "frame.name"),
+  }),
+];
+
+const size: Prop[] = [
   prop(
     "width",
-    "number",
-    0,
-    "Width in pixels.",
-    (o) => read(o, "width"),
-    (o, v) => call(o, "setSize", n(v), read(o, "height") ?? 0),
-    { step: 1, min: 0, pair: "size" },
+    "How wide it is.",
+    by("setSize", (o, v) => [v, o.height]),
+    {
+      row: "Size",
+      label: "W",
+      min: 0,
+    },
   ),
   prop(
     "height",
-    "number",
-    0,
-    "Height in pixels.",
-    (o) => read(o, "height"),
-    (o, v) => call(o, "setSize", read(o, "width") ?? 0, n(v)),
-    { step: 1, min: 0, pair: "size" },
+    "How high it is.",
+    by("setSize", (o, v) => [o.width, v]),
+    {
+      row: "Size",
+      label: "H",
+      min: 0,
+    },
   ),
 ];
 
-const fill: PropDef[] = [
+const fill: Prop[] = [
   prop(
     "fillColor",
-    "color",
-    0xffffff,
-    "Fill colour.",
-    (o) => read(o, "fillColor"),
-    (o, v) => call(o, "setFillStyle", n(v), read(o, "fillAlpha") ?? 1),
+    "The colour inside.",
+    by("setFillStyle", (o, v) => [v, o.fillAlpha]),
+    { kind: "color" },
   ),
   prop(
     "fillAlpha",
-    "number",
-    1,
-    "Fill opacity, 0 to 1.",
-    (o) => read(o, "fillAlpha"),
-    (o, v) => call(o, "setFillStyle", read(o, "fillColor") ?? 0xffffff, n(v)),
-    { step: 0.05, min: 0, max: 1 },
+    "The colour inside, from see-through (0) to solid (1).",
+    by("setFillStyle", (o, v) => [o.fillColor, v]),
+    SHARE,
   ),
 ];
 
-const common: PropDef[] = [...position, angle, ...scale, alpha, depth, visible];
+const text = prop("text", "The words shown.", by("setText"));
 
-// --- the table -----------------------------------------------------------------------------------
+const style = (key: string, about: string, setter: string, more: Partial<Prop> = {}) =>
+  prop(key, about, by(setter), { get: (o) => read(o, `style.${key}`), ...more });
 
-const textStyle = (key: string, setter: string, doc: string, def: string): PropDef =>
-  prop(
-    key,
-    "string",
-    def,
-    doc,
-    (o) => read(o, `style.${key}`),
-    (o, v) => call(o, setter, s(v)),
-  );
+/** The values of each type, in the order they are shown. */
+const TYPES: Record<string, Prop[]> = {
+  Image: [...place, ...origin, ...texture, ...look, ...flip, tint],
+  Sprite: [...place, ...origin, ...texture, ...look, ...flip, tint],
+  Text: [
+    ...place,
+    ...origin,
+    text,
+    style("fontSize", "How big the words are: 32px.", "setFontSize"),
+    style("fontFamily", "The font.", "setFontFamily", { label: "Font" }),
+    style("color", "The colour of the words.", "setColor", { kind: "color" }),
+    ...look,
+    ...flip,
+  ],
+  BitmapText: [
+    ...place,
+    ...origin,
+    text,
+    prop("font", "The font, by the name the game loads it as.", by("setFont")),
+    prop("fontSize", "How big the words are.", by("setFontSize"), { min: 0 }),
+    ...look,
+    ...flip,
+    tint,
+  ],
+  Container: [...place, ...look],
+  NineSlice: [...place, ...origin, ...texture, ...size, ...look],
+  TileSprite: [
+    ...place,
+    ...origin,
+    ...texture,
+    ...size,
+    prop("tilePositionX", "How far the tiles are moved sideways.", field("tilePositionX"), {
+      row: "Tiles",
+      label: "X",
+    }),
+    prop("tilePositionY", "How far the tiles are moved down.", field("tilePositionY"), {
+      row: "Tiles",
+      label: "Y",
+    }),
+    ...look,
+    ...flip,
+    tint,
+  ],
+  Rectangle: [...place, ...origin, ...size, ...fill, ...look],
+  Ellipse: [...place, ...origin, ...size, ...fill, ...look],
+  // A circle too.
+  Arc: [
+    ...place,
+    ...origin,
+    prop("radius", "From its middle to its edge.", by("setRadius"), { min: 0 }),
+    ...fill,
+    ...look,
+  ],
+};
+/** What any other type may have: the other shapes, a drawing, a video. */
+const OTHER = [...place, ...origin, ...fill, ...look];
 
-/** The supported types, in inspector order. */
-export const TYPES: readonly TypeDef[] = [
-  {
-    type: "Image",
-    props: [...common, ...origin, ...flip, tint, ...texture],
-  },
-  {
-    type: "Sprite",
-    props: [...common, ...origin, ...flip, tint, ...texture],
-  },
-  {
-    type: "Text",
-    props: [
-      ...common,
-      ...origin,
-      ...flip,
-      prop(
-        "text",
-        "string",
-        "",
-        "The text shown.",
-        (o) => read(o, "text"),
-        (o, v) => call(o, "setText", s(v)),
-      ),
-      textStyle("fontSize", "setFontSize", "Font size, e.g. 32px.", "16px"),
-      textStyle("fontFamily", "setFontFamily", "Font family.", "Courier"),
-      textStyle("color", "setColor", "Text colour as CSS, e.g. #ffffff.", "#fff"),
-    ],
-  },
-  {
-    type: "BitmapText",
-    props: [
-      ...common,
-      ...origin,
-      ...flip,
-      tint,
-      prop(
-        "font",
-        "string",
-        "",
-        "Bitmap font key.",
-        (o) => read(o, "font"),
-        (o, v) => call(o, "setFont", s(v)),
-      ),
-      prop(
-        "text",
-        "string",
-        "",
-        "The text shown.",
-        (o) => read(o, "text"),
-        (o, v) => call(o, "setText", s(v)),
-      ),
-      prop(
-        "fontSize",
-        "number",
-        0,
-        "Font size in pixels.",
-        (o) => read(o, "fontSize"),
-        (o, v) => call(o, "setFontSize", n(v)),
-        { step: 1, min: 0 },
-      ),
-    ],
-  },
-  { type: "Container", props: common },
-  {
-    type: "NineSlice",
-    props: [...common, ...origin, ...texture, ...size],
-  },
-  {
-    type: "TileSprite",
-    props: [
-      ...common,
-      ...origin,
-      ...flip,
-      tint,
-      ...size,
-      ...texture,
-      prop(
-        "tilePositionX",
-        "number",
-        0,
-        "Horizontal scroll of the tiled texture.",
-        (o) => read(o, "tilePositionX"),
-        (o, v) => {
-          o.tilePositionX = n(v);
-        },
-        { step: 1, pair: "tilePosition" },
-      ),
-      prop(
-        "tilePositionY",
-        "number",
-        0,
-        "Vertical scroll of the tiled texture.",
-        (o) => read(o, "tilePositionY"),
-        (o, v) => {
-          o.tilePositionY = n(v);
-        },
-        { step: 1, pair: "tilePosition" },
-      ),
-    ],
-  },
-  {
-    type: "Rectangle",
-    props: [...common, ...origin, ...size, ...fill],
-  },
-  {
-    type: "Ellipse",
-    props: [...common, ...origin, ...size, ...fill],
-  },
-  {
-    // A circle too.
-    type: "Arc",
-    props: [
-      ...common,
-      ...origin,
-      prop(
-        "radius",
-        "number",
-        128,
-        "Radius in pixels.",
-        (o) => read(o, "radius"),
-        (o, v) => call(o, "setRadius", n(v)),
-        { step: 1, min: 0 },
-      ),
-      ...fill,
-    ],
-  },
-  // Drawn with calls (`fillRect`, `lineTo`…); only where it sits and how it shows are props.
-  { type: "Graphics", props: common },
-];
+const propsOf = (type: string) => TYPES[type] ?? OTHER;
 
-const byType = new Map(TYPES.map((t) => [t.type, t]));
-
-/** The table entry for a Phaser `type` string (`Image`), if Daichi supports it. */
-export function typeDef(type: string): TypeDef | undefined {
-  return byType.get(type);
+/** The object's values as they are now; one it doesn't have isn't among them. */
+export function readProps(type: string, object: object): Field[] {
+  return propsOf(type).flatMap(({ get, set: _, ...shown }) => {
+    const value = get(object as GameObj);
+    return value === undefined ? [] : [{ ...shown, value }];
+  });
 }
 
-/** One property of a type. */
-export function propDef(type: string, name: string): PropDef | undefined {
-  return byType.get(type)?.props.find((p) => p.name === name);
-}
-
-/** Every table property's current value on a live object. */
-export function readProps(type: string, o: GameObj): Record<string, Json> {
-  const out: Record<string, Json> = {};
-  for (const p of byType.get(type)?.props ?? []) {
-    const v = p.get(o);
-    if (v !== undefined) out[p.name] = v;
-  }
-  return out;
-}
-
-/**
- * Sets properties on a live object through the table (`applies: now`). Returns the names that
- * the table doesn't know or that need more than a setter.
- */
-export function applyProps(type: string, o: GameObj, values: Record<string, Json>): string[] {
-  const skipped: string[] = [];
-  for (const [name, v] of Object.entries(values)) {
-    const p = propDef(type, name);
-    if (p && p.applies === "now") p.set(o, v);
-    else skipped.push(name);
-  }
-  return skipped;
+export function setProp(type: string, object: object, key: string, value: Json): void {
+  propsOf(type)
+    .find((p) => p.key === key)
+    ?.set(object as GameObj, value);
 }

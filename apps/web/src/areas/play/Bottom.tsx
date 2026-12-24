@@ -241,7 +241,7 @@ function ItemBrowser({
           />
         ) : list.length === 0 && view.folders.length === 0 && groups.length === 0 && !slicesTile ? (
           <EmptyState compact title={`No ${tab} yet`}>
-            Ask the dock to make one.
+            Ask the agent to make one.
           </EmptyState>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--tile,132px),1fr))] gap-3">

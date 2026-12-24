@@ -1078,7 +1078,7 @@
       ],
       "numbers": [
         "played: sound start 0.00",
-        "camera: moved 11 units at 0.75 s, not back by 1.00 s",
+        "camera: moved 11.03 units at 0.75 s, not back by 1.00 s",
         "freeze: none"
       ]
     },
@@ -1225,15 +1225,19 @@
           "boxes": [
             "Name: Flame",
             "X: 0",
+            "Y: 0.8",
+            "Z: 1.3",
+            "X: 0",
             "Y: 0",
-            "deg: 0",
-            "X: 1",
-            "Y: 1",
+            "Z: 0",
+            "X: 0.34",
+            "Y: 0.34",
+            "Z: 1.1",
             "Bind: ",
             "Visible: ",
-            "Moment: "
+            "Moment: Pick a moment"
           ],
-          "locked": []
+          "text": []
         }
       },
       "dragged": {
@@ -1253,6 +1257,18 @@
         "changes": {},
         "outline": "279,258 46x94",
         "unsaved": []
+      },
+      "X set to 7": {
+        "changes": {
+          "/root/children/7/transform/pos/0": [
+            0,
+            7
+          ]
+        },
+        "outline": "1036,258 240x94",
+        "unsaved": [
+          "/src/content/actors/skiff.actor.json"
+        ]
       },
       "dragged again, then Ctrl+Z": {
         "changes": {},
@@ -1362,15 +1378,15 @@
             "X: 1",
             "Y: 0.5",
             "Keep inside the safe area: false",
-            "Style: ",
             "Text: @crystals",
-            "Fit: ",
-            "Overflow: ",
+            "Style: count",
+            "Fit: shrink",
+            "Overflow: clip",
             "Bind: ",
             "Visible: ",
-            "Moment: "
+            "Moment: Pick a moment"
           ],
-          "locked": []
+          "text": []
         }
       },
       "dragged": {
@@ -1438,14 +1454,14 @@
             "X: 0.5",
             "Y: 0.5",
             "Keep inside the safe area: false",
-            "Shape: ",
-            "Fill: ",
-            "Stroke: ",
+            "Shape: rounded",
+            "Fill: panel",
+            "Stroke: rock",
             "Bind: ",
             "Visible: ",
-            "Moment: "
+            "Moment: Pick a moment"
           ],
-          "locked": []
+          "text": []
         }
       },
       "dragged": {
@@ -1478,6 +1494,34 @@
         "w": "move"
       },
       "state lost changes": []
+    },
+    "picked in the running game": {
+      "selects": "Fan",
+      "the Inspector shows": {
+        "boxes": [
+          "Name: Fan",
+          "X: 0",
+          "Y: 0.92",
+          "Z: 0.72",
+          "X: 90",
+          "Y: 0",
+          "Z: 0",
+          "X: 0.74",
+          "Y: 0.16",
+          "Z: 0.74",
+          "Bind: ",
+          "Visible: ",
+          "Moment: Pick a moment"
+        ],
+        "text": []
+      },
+      "X set to 1": {
+        "/root/children/5/transform/pos/0": [
+          0,
+          1
+        ]
+      },
+      "after Reset": {}
     }
   },
   "pictures": [
@@ -1490,7 +1534,7 @@
   "broken Scenarios": {
     "one that throws": {
       "Scene view says": [
-        "Couldn't open this Scenario",
+        "Couldn't open Broken",
         "the level is gone",
         "Try again"
       ],
@@ -1501,7 +1545,7 @@
     },
     "one that never ends": {
       "Scene view says": [
-        "Couldn't open this Scenario",
+        "Couldn't open Broken",
         "it wasn't there within 40 s",
         "Try again"
       ],
@@ -1509,6 +1553,46 @@
         "Couldn't open Broken",
         "it wasn't there within 40 s"
       ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Content",
+        "Console",
+        "Problems"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
     }
   },
   "changes": {

@@ -6,6 +6,7 @@ import type { DomLayout } from "@daichi/runtime/dom/ui";
 import { MathUtils, Object3D, type PerspectiveCamera } from "three";
 import type { At } from "../loader/feel";
 import type { Drawing } from "./drawing";
+import { readProps } from "./props";
 import type { Stage } from "./stage";
 import { find, Picture } from "./things";
 
@@ -71,12 +72,17 @@ export function hooks(
       return out;
     },
     pick: (x, y) => picture().pick(x, y, stage?.file),
+    props(id) {
+      const object = find(now().scene).find((f) => f.thing.id === id)?.object;
+      return object && readProps(object);
+    },
     numbers() {
       const { renderer, camera } = now();
       const { name, position, zoom = 1 } = camera as PerspectiveCamera;
+      const { x, y, z } = position;
       const draws = renderer.info?.render.calls;
       return {
-        cameras: [{ name: name || "camera", x: position.x, y: position.y, zoom }],
+        cameras: [{ name: name || "camera", x, y, z, zoom }],
         ...(draws !== undefined && { draws }),
       };
     },

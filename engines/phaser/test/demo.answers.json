@@ -1372,16 +1372,16 @@
             "Name: Ground2",
             "X: 1022",
             "Y: 632",
-            "deg: 0",
+            "Rotation: 0",
             "X: 0.5",
             "Y: 0.5",
-            "Layer: ",
+            "Layer: ground",
             "Image: assets/backgrounds/ground.png",
             "Bind: ",
             "Visible: ",
-            "Moment: "
+            "Moment: Pick a moment"
           ],
-          "locked": []
+          "text": []
         }
       },
       "dragged": {
@@ -1405,6 +1405,18 @@
         "changes": {},
         "outline": "246,351 439x81",
         "unsaved": []
+      },
+      "X set to 7": {
+        "changes": {
+          "/root/children/20/transform/pos/0": [
+            1022,
+            7
+          ]
+        },
+        "outline": "-189,351 439x81",
+        "unsaved": [
+          "/src/content/scenes/arena.scene.json"
+        ]
       },
       "dragged again, then Ctrl+Z": {
         "changes": {},
@@ -1533,15 +1545,15 @@
             "X: 0.5",
             "Y: 0.5",
             "Keep inside the safe area: false",
-            "Style: ",
             "Text: @wave",
-            "Fit: ",
-            "Overflow: ",
+            "Style: counter",
+            "Fit: shrink",
+            "Overflow: clip",
             "Bind: ",
             "Visible: ",
-            "Moment: "
+            "Moment: Pick a moment"
           ],
-          "locked": []
+          "text": []
         }
       },
       "dragged": {
@@ -1655,15 +1667,15 @@
             "X: 0.5",
             "Y: 0.5",
             "Keep inside the safe area: false",
-            "Style: ",
             "Text: General Store",
-            "Fit: ",
-            "Overflow: ",
+            "Style: heading",
+            "Fit: shrink",
+            "Overflow: clip",
             "Bind: ",
             "Visible: ",
-            "Moment: "
+            "Moment: Pick a moment"
           ],
-          "locked": []
+          "text": []
         }
       },
       "dragged": {
@@ -1754,6 +1766,32 @@
         "w": "move"
       },
       "state rich changes": []
+    },
+    "picked in the running game": {
+      "selects": "Hero",
+      "the Inspector shows": {
+        "boxes": [
+          "Name: Hero",
+          "X: 620",
+          "Y: 600",
+          "Rotation: 0",
+          "X: 0.18",
+          "Y: 0.18",
+          "Layer: units",
+          "Image: ",
+          "Bind: ",
+          "Visible: ",
+          "Moment: Pick a moment"
+        ],
+        "text": []
+      },
+      "X set to 700": {
+        "/root/children/22/transform/pos/0": [
+          620,
+          700
+        ]
+      },
+      "after Reset": {}
     }
   },
   "pictures": [
@@ -1766,7 +1804,7 @@
   "broken Scenarios": {
     "one that throws": {
       "Scene view says": [
-        "Couldn't open this Scenario",
+        "Couldn't open Broken",
         "the level is gone",
         "Try again"
       ],
@@ -1777,7 +1815,7 @@
     },
     "one that never ends": {
       "Scene view says": [
-        "Couldn't open this Scenario",
+        "Couldn't open Broken",
         "it wasn't there within 40 s",
         "Try again"
       ],
@@ -1785,6 +1823,46 @@
         "Couldn't open Broken",
         "it wasn't there within 40 s"
       ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Content",
+        "Console",
+        "Problems"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
     }
   },
   "changes": {

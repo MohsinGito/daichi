@@ -193,11 +193,11 @@ daichi.ready(hooks);                                 // when the game is up; aga
 | `canvas()`, `draw()`, `picture()` | pictures and clips. `draw` draws the same moment again while time stands still; left out, the kit lets one frame run with no time in it. `picture` only where there is no canvas |
 | `game`, `busy()`, `point(thing)`, `seed(n)` | what Scenarios and Actions get, when the game has settled, where to tap, its own random numbers |
 | `tree()`, `rects(only?)`, `pick(x, y)` | the list, outlines, clicking. A thing says where it was made: a content file, or a line of code |
-| `props(id)`, `set(id, key, value)` | its values as fields, and changing one |
+| `props(id)`, `set(id, key, value)` | its values as fields (`Field`: how each is shown, not whether it can be changed), and changing one |
 | `scene()`, `numbers()` | the scene it shows; draw calls, where its cameras look, how fast its own time runs |
 | `asset(file)` | takes one picture, sound or model that changed on disk. Left out: the page loads again |
 | `content` | games with the engine's loader: `screens()` that are open, `place(at)` and `play(ask)` for a moment |
-| `editor(host)` | Scene view: handles and dragging in the engine's own picture |
+| `editor(host)` | Scene view: handles and dragging in the engine's own picture; `host.writable(id)` says which values of a thing made by code Daichi can write |
 | `capture` | small extras for clips: `hide()` the UI, `focus()` on the hero |
 | `pause`, `step`, `speed` | only for an engine whose time isn't the page's |
 | `scenarios`, `scenario()`, `action()`, `config()` | only for an engine that isn't JavaScript |
@@ -253,13 +253,13 @@ purpose (then the new answers are written, and the report says which changed). T
 | 3 | [The folders](#phase-3-the-folders) | done | 2 |
 | 4 | [Rust knows no engine](#phase-4-rust-knows-no-engine) | done | 3 |
 | 5 | [One link](#phase-5-one-link) | done | 3 (4 for facts) |
-| **6** | [The app knows no engine](#phase-6-the-app-knows-no-engine) | L | 4, 5 |
+| 6 | [The app knows no engine](#phase-6-the-app-knows-no-engine) | done | 4, 5 |
 | **7** | [Bring your own engine](#phase-7-bring-your-own-engine) | L | 5, 6 |
 | **8** | [Teach it, and use a pack again](#phase-8-teach-it-and-use-a-pack-again) | M | 7 |
 | **9** | [The shared texts](#phase-9-the-shared-texts) | M | 7 |
 | 10–16 | [The engines](#the-engines), one phase each | | 9 |
 
-After 6, Daichi is refactored and does what it does today. 7 and 8 are the new thing. Passing packs on by a link ([phases.md](phases.md), phase 6) comes after the first
+Daichi is refactored now and does what it did before. 7 and 8 are the new thing. Passing packs on by a link ([phases.md](phases.md), phase 6) comes after the first
 engines and isn't in this list.
 
 ---
@@ -485,13 +485,64 @@ Done. The code that joins a running game to Daichi exists once, in `kit/`. The c
 
 ### Phase 6. The app knows no engine
 
-Two halves; if one agent can't finish both well, the inspector is a phase of its own.
+Done. No file in `apps/web` names a game engine: it reads what the engine can and shows that.
 
-- **Facts and honest waits.** `useCan`; the stage by `import.meta.glob`; `axes` and `unit`; plain words instead of "Starting the game…" and "Loading view…" for ever (a dozen places, section 6); the
-  **Pick** button in Play that `LiveInspector` talks about and nobody built; Scene view of a game without scene files shows the game, paused.
-- **One inspector.** `props` as fields, from the engine or from `code.json`; `Inspector`, `CodeInspector`, `LiveInspector` and `BehaviorPanel` become one panel that names no engine. X, Y and Z for 3D.
-- **Deletes** the Phaser branches in `SharedScene`, `stage/main.ts`, `CodeInspector`; the `phaser` package from `apps/web`; old tab names; code used by nobody.
-- **Done when** `git grep -iE "phaser|three" -- apps/web/src` finds only what draws Daichi's own 3D viewer, dragging a thing in a Three.js game keeps its Z, and no button is there that does nothing.
+**First half: facts and honest waits**
+
+- **One place for the facts**: `apps/web/src/data/engine.ts`. `useCan()` gives `can("pick")`; beside it the axes (3 when `dimensions` says `3d`), the unit with its snap steps (px: 4 8 16 32; else 0.1 0.25 0.5 1; the
+  chosen step is kept for each unit), one copy or more, and whether the engine has a `stage.ts` (`import.meta.glob`, the names only).
+- **What can't be done isn't there.** Scene (needs `tree` or a stage), the left tabs (`scenario`, `config`, `action`; Devices needs copies), Pause, Step, Speed, Screenshot, Record, Pick, the tools and snap (`edit`), the bottom tabs
+  (`content`; Console needs a link). A panel with nothing left isn't there, nor its handle. An empty `can` leaves the game, Play, Restart, the device and Open in browser. `copies: 1`: no Devices, no side by side, no copy kept ready;
+  Scene and Game take turns.
+- **Waits.** A page that has loaded (`load` of its frame) and hasn't joined is a phase of its own, `alone`: the game is there to play, nothing lies over it. For an engine with an empty `can` that is all; for one Daichi can join, a line says
+  that Daichi can't see into it, why, and gives the agent's draft for it. A wait names what it waits for, and shows the server's last line and its log.
+
+| Where | When it never came | Now |
+|---|---|---|
+| `RunState`, `SharedGame` | the server runs and its port never answers | "Starting the game's server…", its last line, **Show the log** |
+| the same | the page is up without the link | the game, free to click; one line in the bar above it |
+| `SharedScene` | the same | a card with the same words |
+| `SharedScene` | a Scenario that fails | its reason and **Try again** (since phase 5); while it waits: "Going to *name*…" |
+| `SharedScene` | the project isn't known yet | nothing is loaded before it is |
+| `DevicesView`, `SideBySide` | server off, page without the link | the same phases in small words; "ok" only for a game that has joined |
+| `GameView` Open in browser | the server stops | the button is itself again, the card says what happened |
+| `LiveGame`, `Capture`, transport | not joined | their buttons aren't there |
+| `Hierarchy` | game off, nothing in it, no link, a Scenario that couldn't be opened | says which |
+
+- **Scene view of a game without scene files** opens the game itself (`edit=1` without a Scenario): the kit waits until something is in the game and nothing moves, stops it there and starts the editor, and says why when that fails.
+- **Pick** in Play: a button; the next click in the game selects, and the right panel shows the thing. Its × goes back.
+- **Clicking** takes what is drawn there, by the engine's drawing order and the picture's transparent parts (`engines/phaser/link/pick.ts`).
+- `numbers().cameras` gets `z`; `daichi show` says it, and counts in the engine's unit.
+
+**Second half: one inspector** (`apps/web/src/areas/play/inspector/`)
+
+`Field` in `kit/src/hooks.ts` says all the app needs to draw one: `key`, `value`, and where they help `label`, `row` (X, Y and Z of "Position" side by side), `group`, `kind`, `unit`, `step`, `min`, `max`, `options`.
+The engine fills them; Phaser from its table, Three.js new. Where a value is written is Daichi's to know:
+
+| The thing | Fields from | Written |
+|---|---|---|
+| in a content file | the file, with 2 or 3 axes | the file, also when it was picked in the running game |
+| made by code, its line known | `props` | the line, for the values `code.site` finds there as plain numbers and words |
+| anything else | `props` | nowhere: shown as text |
+
+- **A drag says so before.** The app tells the page which values of the selected thing can be written (`writable`), and the editor has only the handles for those; the picture says why one is missing. A change that fails as a whole is put
+  back too.
+- **What could be edited before, and still can:**
+  - content file: name; a screen part's anchor (with Shift and Alt), position, size, edges, pivot, raw numbers, safe area; Position, Rotation, Scale, Layer; Text: style, text, fit, overflow; Slice; Image; Shape: shape, fill, stroke;
+    Stack: direction, gap, align, justify, wrap; Bind, Visible; Repeat: each, actor; an actor's Tint, Alpha and own values with Revert and Apply to actor; preview of a moment
+  - made by code: x, y, angle, scale, origin, alpha, depth, visible, flip, tint, texture, frame, width, height, fill colour and alpha, radius, text, font size, family, colour, font, tile position; Make it a number, Make it a config;
+    after an agent changed it: use mine, or keep
+- **Shown differently than before.** A value that can't be written is text with a lock, and the lock says why; where nothing can be written there are no locks, one sentence says it. Three numbers have a row of their own under their name, since beside it they
+  can't be read. A picked thing takes the right panel in Play; opening a Scenario or a setting on the left takes it back. The card under the list that said "Made by code at …" is gone: the Inspector says it.
+- **Outside an engine's own handles** the picked thing has an outline drawn by the app, just outside it, with a dark line between, so it shows on a thing of any colour.
+- **Deletes** `CodeInspector`, `LiveInspector`, the old `Inspector`; the packages `phaser` and `@daichi/engine-phaser` from `apps/web`; `SceneEditor` (no tab uses it any more); old tab names in the store.
+- **Proven by** the engines' test, with new questions: typing a value for a thing in a content file, in code and in the running game; Z after a drag and after typing X; a thing whose place the code works out (no handle, text, nothing
+  written); a server that can't start, and Try again; a page without the link; an engine Daichi has no folder for; a game without scene files in Scene view. And pictures of each, dark and light, wide and narrow.
+- **Tried by hand**, the third engine of phase 5 again (a canvas game, no `editor`, no `code.json`): list, Pick, outline, values as text, no tools but the hand. With an empty `can` the same game shows the game, Play, Restart, the device and
+  Open in browser, nothing else.
+- **Found on the way**: a loader's copy older than this phase doesn't mark a game's screens, so `daichi content update` belongs to the phase ([moving-a-game.md](moving-a-game.md)).
+- **Left for later**: a Three.js thing made in code has no known line, so its values are text; `code.json` for Three.js and a link that says the line would change that. What a mesh is made of (its shape and colour in the actor file) can't be edited in the
+  Inspector; it couldn't before.
 
 ### Phase 7. Bring your own engine
 
@@ -586,8 +637,8 @@ their own `clock`, `hold`, `real` and `web` files aren't written.
 | `crates/engine/src/{sheets,settings,scenarios,content_files,stage}.rs`, `show/mod.rs`, `game_rig.rs`, `prompts/brief.rs`, `crates/build/src/builder/web.rs`, `crates/cli/src/{main,rig,tools}.rs` | stay; ask `EnginePack` | 4 |
 | `crates/core/src/daemon/{link,project,procs,code,recipes}.rs` | stay; skip list, port, recognition from `EnginePack` | 4, 5 |
 | `crates/intake/src/app/web.rs`, `sources.rs`, `systems.rs` | **stay as they are.** They look at *other people's* games for a study, where the engine's name is a finding, not a way of working | |
-| `apps/web`: `SharedScene`, `CodeInspector`, `Inspector`, `LiveInspector`, `Welcome`, `settings/Project`, `game/start/model` | no engine named; one inspector | 6 |
-| `apps/web/src/areas/studio/editor/*` (video effects through Phaser's filters), `characters/Viewer3D.tsx` | **stay.** Daichi's own video editor and 3D viewer draw with an engine; it says nothing about the game | |
+| `apps/web`: `SharedScene`, `CodeInspector`, `Inspector`, `LiveInspector`, `Welcome`, `settings/Project`, `game/start/model` | no engine named: `data/engine.ts` says what the engine can; one inspector, `areas/play/inspector/` | 4, 6 |
+| `apps/web/src/areas/characters/Viewer3D.tsx` | **stays.** Daichi's own 3D viewer draws with Three.js; it says nothing about the game | |
 | `sections/**` | neutral words; the engine's part in `engines/*/guide/` | 9 |
 | `runtime/schemas/`; `schemas/phaser-props.schema.json` | deleted | 3; 4 |
 | `demo/prairie-panic` | `engines/phaser/demo` | 3 |
@@ -598,13 +649,6 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 
 | What | Phase |
 |---|---|
-| Dragging a thing whose code Daichi can't edit moves it on screen, writes nothing, and Reset doesn't put it back | 6 |
-| 3D: position shows 0, 0; typing X drops Y and Z; `daichi show` can't see the camera's distance (r) | 6 |
-| "Starting the game…" for ever, over the game so it can't be clicked, when an engine Daichi can link has a page without the link (a `cmd` that starts its own Vite); and other endless waits: `SharedGame`, `RunState`, `SharedScene`, `DevicesView`, `GameView`, `LiveGame`, `Capture` (r) | 6 |
-| Buttons and texts for things nobody built: "Turn on Pick" (r) | 6 |
-| A click in Scene view takes the smallest box under the pointer, not what is seen there: the dirt of Prairie Panic's arena gives the sky behind it (`engines/phaser/link/pick.ts`, `pickAll`) | 6 |
-| Scene view: a thing picked in an engine without an `editor` isn't outlined in the picture, only in the list (`SharedScene` gives `GameFrame` no selection, since the engine's handles show it) | 6 |
-| Scene view opens the Phaser stage's page for a moment in a Three.js game, until the app knows the engine (`SharedScene`) | 6 |
 | Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor that `run`'s toolkit has no types a game can import | 9 |
 | Texts tell agents to use `daichi show scenario:<id>`, which is refused | 9 |
 

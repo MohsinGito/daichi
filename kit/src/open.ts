@@ -53,13 +53,16 @@ export class Opener {
     link.on("take", () => link.send({ type: "take", take: this.recorder.current() }));
   }
 
-  /** The Scenario in the page's address. Without one, the game just plays. */
+  /**
+   * The Scenario in the page's address. Without one the game just plays, or, for Scene view, stands
+   * still as soon as it shows something.
+   */
   async address(): Promise<void> {
     const { scenario, inputs, edit } = this.page.mode;
-    if (!scenario) return;
+    if (!scenario && !edit) return;
     const there = await this.open(scenario, inputs, LONGEST_MS);
     if (!there || !edit) return;
-    this.look.edited = scenario;
+    this.look.edited = scenario ?? "";
     this.editing.begin();
   }
 
@@ -92,32 +95,35 @@ export class Opener {
     this.recorder.start(scenario, seed);
   }
 
-  /** Whether it is there; `instead` runs when it isn't, and nobody asked for another since. */
+  /**
+   * Whether it is there; without an `id`, the game's own start. `instead` runs when it isn't, and
+   * nobody asked for another since.
+   */
   private async open(
-    id: string,
+    id: string | undefined,
     inputs: Inputs | undefined,
     longest: number,
     instead?: () => void,
   ): Promise<boolean> {
     const turn = ++this.turn;
-    this.start(id);
+    this.start(id ?? null);
     return this.time.runUntil(async () => {
       const reason = await this.run(id, inputs, longest);
       if (turn !== this.turn) return false;
-      if (reason !== undefined && instead && this.scenarios.has(id)) {
+      if (reason !== undefined && instead && id && this.scenarios.has(id)) {
         instead();
         return false;
       }
       this.link.send({
         type: "scenario-done",
-        id,
+        id: id ?? "",
         ok: reason === undefined,
         ...(reason === undefined ? {} : { reason }),
       });
       if (reason !== undefined) return false;
       await this.settle();
       if (turn !== this.turn) return false;
-      const png = await picture(this.running, TILE);
+      const png = id && (await picture(this.running, TILE));
       if (png) this.link.send({ type: "scenario-shot", id, png });
       return turn === this.turn;
     });
@@ -125,11 +131,12 @@ export class Opener {
 
   /** Runs it; what comes back is why it isn't there. */
   private async run(
-    id: string,
+    id: string | undefined,
     inputs: Inputs | undefined,
     longest: number,
   ): Promise<string | undefined> {
     let late: number | undefined;
+    let over = false;
     let what = "the game didn't start";
     const tooLong = new Promise<never>((_, fail) => {
       late = clock.real.setTimeout(
@@ -139,17 +146,27 @@ export class Opener {
     });
     const run = async () => {
       await this.running.up;
-      what = "it wasn't there";
-      await this.scenarios.run(id, inputs);
+      what = id ? "it wasn't there" : "nothing was in the game";
+      if (id) await this.scenarios.run(id, inputs);
+      else await this.something(() => over);
     };
     try {
       await Promise.race([run(), tooLong]);
       return undefined;
     } catch (error) {
-      console.error(`[daichi] scenario "${id}" failed`, error);
+      console.error(`[daichi] ${id ? `scenario "${id}"` : "the game's start"} failed`, error);
       return error instanceof Error ? error.message : String(error);
     } finally {
+      over = true;
       clock.real.clearTimeout(late);
+    }
+  }
+
+  /** Waits until the game shows something, where the engine can say what is in it. */
+  private async something(over: () => boolean): Promise<void> {
+    while (this.running.hooks.tree && this.look.things.length === 0 && !over()) {
+      await frame();
+      await this.look.now();
     }
   }
 

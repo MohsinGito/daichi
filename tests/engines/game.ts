@@ -62,6 +62,8 @@ export interface EditTest {
    * second thing to click and drag.
    */
   views: Record<string, { thing?: string; along?: number; also?: string }>;
+  /** A thing to pick in the running game, in a Scenario, and an X to type in. */
+  playing: { scenario: string; thing: string; x: number };
   /** An actor dropped in the first view, by its content name. */
   drop?: { view: string; actor: string };
   /** A screen's sample state to show. */
@@ -188,7 +190,7 @@ export class Game {
       await this.frames(60);
       return true;
     }
-    const done = await this.opened(session, since);
+    const done = await this.opened(session, as.scenario, since);
     if (as.edit && done?.ok)
       await until(() => this.status(session)?.scenario === as.scenario, 15_000);
     else await this.stops();
@@ -196,11 +198,16 @@ export class Game {
     return done?.ok ?? false;
   }
 
-  /** The Scenario answer that came after `since`. */
-  async opened(session: string, since: number, ms = 20_000): Promise<Opened | undefined> {
+  /** The answer that came after `since` about Scenario `id`. */
+  async opened(
+    session: string,
+    id: string,
+    since: number,
+    ms = 20_000,
+  ): Promise<Opened | undefined> {
     return await until(() => {
       const o = this.daichi.session(session)?.opened as Opened | null | undefined;
-      return o && o.at >= since ? o : undefined;
+      return o?.id === id && o.at >= since ? o : undefined;
     }, ms);
   }
 

@@ -19,8 +19,6 @@ import { frame, type Stage } from "../link/stage";
 import { find, ownOf, Picture } from "../link/things";
 import { data } from "../loader/world";
 
-/** Pixels for each unit of the world: Daichi's grid is in pixels, as pictures and moments are. */
-const UNIT = 100;
 const ROTATION_SNAP = MathUtils.degToRad(15);
 /** The floor of Daichi's stage, a line for each unit. */
 const GRID_LINES = 40;
@@ -125,7 +123,7 @@ export class ThreeEditor implements Editor {
     this.flat = tool === "rect";
     this.space = space;
     if (snap !== undefined) {
-      this.gizmo.setTranslationSnap(snap > 0 ? snap / UNIT : null);
+      this.gizmo.setTranslationSnap(snap > 0 ? snap : null);
       this.gizmo.setRotationSnap(snap > 0 ? ROTATION_SNAP : null);
       this.gizmo.setScaleSnap(snap > 0 ? 0.1 : null);
     }

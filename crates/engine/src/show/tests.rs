@@ -150,6 +150,26 @@ fn numbers_say_what_played_and_how_the_camera_moved() {
 }
 
 #[test]
+fn numbers_see_a_camera_come_closer_in_three_dimensions() {
+    let at = |t: f64, z: f64| Shot {
+        file: PathBuf::new(),
+        t,
+        numbers: Some(
+            json!({ "cameras": [{ "name": "camera", "x": 1, "y": 2, "z": z, "zoom": 1 }] }),
+        ),
+    };
+    let lines = numbers::lines(
+        &[],
+        &[at(0.0, 9.0), at(50.0, 8.75), at(100.0, 9.0)],
+        "units",
+    );
+    assert_eq!(
+        lines[0],
+        "camera: moved 0.25 units at 0.05 s, back by 0.10 s"
+    );
+}
+
+#[test]
 fn numbers_say_what_was_not_measured() {
     let frames = vec![shot(0.0, 0.0, 1.0, 1.0), shot(16.7, 0.0, 1.2, 1.0)];
     let lines = numbers::lines(&[], &frames, "px");

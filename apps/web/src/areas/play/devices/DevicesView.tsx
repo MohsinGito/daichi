@@ -2,6 +2,7 @@ import type { TreeNode } from "@daichi/kit/messages";
 import type { LintIssue } from "@daichi/runtime";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
+import { useCan } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { Device } from "@/generated/Device";
@@ -22,7 +23,7 @@ import { usePlay } from "@/stores/play";
 import { GameFrame, useBox } from "../GameFrame";
 import { gameUrl, orient, useLink, useSession } from "../link";
 import { PanZoom } from "../PanZoom";
-import { useRunState } from "../RunState";
+import { RUN_SAYS, usePageLoad, useRunState } from "../RunState";
 import { refOfNode } from "../refs";
 import { DeviceBar } from "./DeviceBar";
 import { arrange, MAX_SHOWN, useDeviceList, useDevicesView } from "./store";
@@ -63,6 +64,7 @@ export function DevicesView({ devUrl }: { devUrl: string | null }) {
     GAP,
     LABEL,
   );
+  const checked = useCan()("content");
   const problems: DeviceProblem[] = onStage.flatMap((d) => {
     const s = link.find((x) => x.id === `grid-${d.id}`);
     return (s?.lint ?? []).map((issue) => ({
@@ -143,7 +145,12 @@ export function DevicesView({ devUrl }: { devUrl: string | null }) {
           </PanZoom>
         )}
       </div>
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-t border-line bg-bg px-3 py-2">
+      <div
+        className={cn(
+          "flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-t border-line bg-bg px-3 py-2",
+          !checked && "hidden",
+        )}
+      >
         <span className="text-2xs font-semibold tracking-[0.06em] text-faint uppercase">
           Problems across devices
         </span>
@@ -222,53 +229,57 @@ function DeviceCell({
   selected: string | null;
   playing: boolean;
 }) {
-  const session = useSession(`grid-${device.id}`);
-  const run = useRunState(session, playing);
+  const name = `grid-${device.id}`;
+  const session = useSession(name);
+  const run = useRunState(name, playing);
   const muted = usePlay((s) => s.muted);
   const v = useDevicesView();
   const navigate = useApp((s) => s.navigate);
   const params = useApp((s) => s.route.params);
   const turned = v.turned.includes(device.id);
+  // Layout problems are looked for in Daichi's own screens.
+  const checked = useCan()("content");
   const count = session?.lint.length ?? 0;
   const Icon = device.kind === "desktop" ? Monitor : Smartphone;
   const bezel = v.frame && device.kind !== "desktop";
+  const src =
+    playing && devUrl
+      ? gameUrl(devUrl, projectId, {
+          mode: "game",
+          session: name,
+          device: device.id,
+          safe: device.safe,
+        })
+      : "about:blank";
+  const nonce = v.nonce[device.id] ?? 0;
+  const onLoad = usePageLoad(name, `${nonce} ${src}`);
   return (
     <div className="group flex flex-col items-center gap-2">
       <div className={cn("relative rounded-[24px]", selected && "ring-2 ring-accent")}>
         <GameFrame
           title={`Game on ${device.name}`}
-          src={
-            playing && devUrl
-              ? gameUrl(devUrl, projectId, {
-                  mode: "game",
-                  session: `grid-${device.id}`,
-                  device: device.id,
-                  safe: device.safe,
-                })
-              : "about:blank"
-          }
+          src={src}
           width={device.width}
           height={device.height}
           scale={scale}
           bezel={bezel}
           safe={device.safe}
           showSafe={v.safe}
-          nonce={v.nonce[device.id] ?? 0}
+          nonce={nonce}
+          onLoad={onLoad}
           session={playing ? session : undefined}
           selected={selected}
           showLint={v.lint}
           muted={muted}
         />
-        {playing && run.phase !== "running" ? (
-          <div className="absolute inset-0 grid place-items-center p-2 text-center text-2xs text-muted">
-            {run.phase === "failed" ? (
-              "The game's server stopped."
-            ) : (
-              <span className="flex items-center gap-1.5">
+        {playing && RUN_SAYS[run.phase] ? (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center p-2 text-center text-2xs text-muted">
+            <span className="flex items-center gap-1.5">
+              {run.phase === "server" || run.phase === "loading" ? (
                 <Spinner className="text-accent" />
-                {run.phase === "server" ? "Starting the server…" : "Loading…"}
-              </span>
-            )}
+              ) : null}
+              {RUN_SAYS[run.phase]}
+            </span>
           </div>
         ) : null}
       </div>
@@ -281,7 +292,7 @@ function DeviceCell({
         <span className="text-faint">
           {device.width}×{device.height}
         </span>
-        {!playing || run.phase !== "running" ? null : count > 0 ? (
+        {!playing || run.phase !== "running" || !checked ? null : count > 0 ? (
           <Badge tone="bad">
             {count} {count === 1 ? "problem" : "problems"}
           </Badge>

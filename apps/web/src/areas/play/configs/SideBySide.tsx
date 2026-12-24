@@ -8,6 +8,7 @@ import { Pause, Play, RefreshCw, StepForward, X } from "@/kit/icons";
 import { GameFrame } from "../GameFrame";
 import { gameUrl, sendLink, useDevUrl, useSession } from "../link";
 import { PanZoom } from "../PanZoom";
+import { RUN_SAYS, usePageLoad, useRunState } from "../RunState";
 import { type Change, comparePatches, formatValue } from "./model";
 import { endCompare, useTune } from "./store";
 
@@ -139,6 +140,8 @@ function Side({
   const devUrl = useDevUrl();
   const session = useSession(name);
   const connected = session?.connected ?? false;
+  const { phase } = useRunState(name, true);
+  const onLoad = usePageLoad(name, device.id);
   const started = useRef(false);
 
   // Once this copy is up: its values, then the take.
@@ -167,6 +170,7 @@ function Side({
             bezel={device.kind !== "desktop"}
             session={session}
             muted={muted}
+            onLoad={onLoad}
           />
         )}
       </PanZoom>
@@ -174,9 +178,9 @@ function Side({
         <Badge tone={accent ? "accent" : "neutral"}>{label}</Badge>
         <span className="truncate font-mono text-xs text-muted">{lines.join(" · ")}</span>
       </div>
-      {!connected ? (
+      {phase !== "running" ? (
         <p className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 text-2xs text-faint">
-          Starting…
+          {phase === "alone" ? "This copy didn't join Daichi" : RUN_SAYS[phase]}
         </p>
       ) : null}
     </div>

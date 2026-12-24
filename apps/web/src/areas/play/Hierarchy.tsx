@@ -1,8 +1,7 @@
 import type { TreeNode } from "@daichi/kit/messages";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef } from "@/data/attach";
-import { useDock } from "@/dock/store";
-import { Button, EmptyState, TreeRow, VirtualList } from "@/kit";
+import { EmptyState, TreeRow, VirtualList } from "@/kit";
 import {
   Box,
   Circle,
@@ -15,7 +14,6 @@ import {
   LayoutTemplate,
 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
-import { useApp } from "@/stores/app";
 import { usePlay } from "@/stores/play";
 import { refOfNode } from "./refs";
 
@@ -75,8 +73,7 @@ interface Mods {
 
 /**
  * The node tree a running game reports. Nodes from content files are editable; nodes made by
- * code are a separate dimmed group, grouped by the line that made them (doc 25), with their
- * file:line:col and "Ask to change".
+ * code are a separate dimmed group, grouped by the line that made them (doc 25).
  *
  * Selection works like Unity's Hierarchy: click selects one row, ⌘/Ctrl-click toggles a row,
  * Shift-click selects the range from the last clicked row, a click on empty space clears.
@@ -91,8 +88,11 @@ export function Hierarchy({
   onSelect,
   onOpen,
   onDropActor,
+  empty,
 }: {
   tree: TreeNode[];
+  /** What it says with nothing to list. */
+  empty: string;
   /** The active row. */
   selected: string | null;
   /** Every selected row, the active one included. */
@@ -134,8 +134,6 @@ export function Hierarchy({
   const [scrollTo, setScrollTo] = useState<number>();
   const picked = useMemo(() => new Set(selection), [selection]);
   const dragging = usePlay((s) => s.dragging);
-  const setDraft = useDock((s) => s.setDraft);
-  const toggleDock = useApp((s) => s.toggleDock);
   const toggle = (id: string, deep = false) =>
     setExpanded((c) => {
       const n = new Set(c);
@@ -205,8 +203,8 @@ export function Hierarchy({
 
   if (tree.length === 0) {
     return (
-      <EmptyState compact title="Waiting for the game">
-        Fills in once the game runs.
+      <EmptyState compact title="Nothing to list yet">
+        {empty}
       </EmptyState>
     );
   }
@@ -238,7 +236,6 @@ export function Hierarchy({
       }
     />
   );
-  const sel = tree.find((n) => n.id === selected);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a drop zone for actors dragged from the content browser
     <div
@@ -283,32 +280,6 @@ export function Hierarchy({
           }
         />
       </div>
-      {sel && "code" in sel.source ? (
-        <div className="mt-2 grid gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface-2 p-2 text-xs">
-          <p className="text-muted">
-            {sel.source.code ? (
-              <>
-                Made by code at{" "}
-                <code className="selectable font-mono text-fg">{sel.source.code}</code>. Its literal
-                numbers and text can be edited by hand; ask to change the rest.
-              </>
-            ) : (
-              "Made by code."
-            )}
-          </p>
-          <Button
-            size="sm"
-            variant="iris"
-            onClick={() => {
-              const { code } = sel.source as { code: string };
-              setDraft(`Change ${sel.name} (${sel.type}${code ? `, made in ${code}` : ""}): `);
-              toggleDock(true);
-            }}
-          >
-            Ask to change
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -29,6 +29,7 @@ export const game: GameTest = {
       "ui:hud": { thing: "WaveLabel", along: 0.2 },
       "ui:shop": { thing: "Title" },
     },
+    playing: { scenario: "first-wave", thing: "Hero", x: 700 },
     drop: { view: "scene:arena", actor: "coin" },
     state: { layout: "shop", state: "rich" },
   },

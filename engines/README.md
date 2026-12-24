@@ -39,12 +39,25 @@ A part an engine doesn't have is simply not there: Three.js has no `stage.ts` ye
 | `packages`, `files` | how a game shows that it uses this engine: an npm package it needs, or a file it has (`project.godot`, `*.uproject`). Daichi looks for them only while `project.json` names no engine, then writes it there |
 | `code` | endings of code files besides TypeScript and JavaScript: `["gd"]` |
 | `skip` | folders the engine fills by itself. They aren't read, watched or copied, like `node_modules` and `dist` anywhere |
-| `unit` | what a distance is counted in. "units" when left out |
+| `unit` | what a distance is counted in. "units" when left out. The app's grid steps follow it: 4 to 32 for `px`, 0.1 to 1 for anything else |
 | `tuning` | where a game's first numbers file goes, from its root. Left out: `tuning/` in its source |
 | `run` | for an engine with a page server of its own: how a game's page starts, as in `run.client` of `project.json` |
 | `build` | `{ "cmd", "out" }`: how a release is made and the folder it fills. Left out: the `build` script in the game's `package.json` |
 | `copies` | `1` when a game can't be open twice at once |
-| `can` | what Daichi can do with a running game; the app shows only these |
+| `can` | what Daichi can do with a running game; the app shows only these (below) |
+
+`can` is a list of these words. Without one its button, tab or list isn't in the app, so write only what works; nothing at all is a game that plays, in an app that shows just that.
+
+| Word | What the app has with it |
+|---|---|
+| `pause`, `step`, `speed` | the buttons over the game |
+| `scenario`, `action`, `config`, `watch` | the tabs beside the game, and its live numbers. Not one of these needs a hook, but `scenario` is only as good as what `game` gives it |
+| `capture`, `record` | a picture, a clip |
+| `tree` | the list of what is in the game, and Scene view |
+| `pick` | Pick over the game, and a click in Scene view (`pick`, `rects`) |
+| `props` | the values of what is picked (`props`) |
+| `edit` | the tools and handles in Scene view (`editor`) |
+| `content` | scene, screen and actor files: the engine has a `loader/` |
 
 ## `code.json`
 
@@ -113,6 +126,14 @@ its sound; Scenarios, Actions, live numbers and configs; takes, pictures and cli
 
 A new engine needs `canvas`, `game`, `tree`, `rects` and `pick` first. `draw` is worth having early: it shows an edit while the game stands still without letting one frame run.
 
+### Values in the Inspector
+
+There is one Inspector, for a thing picked in the running game or in Scene view. A thing from a content file shows what its file says. A thing the game's code made shows what `props` gives: a list of fields, each a `key` and a `value`,
+and how to show it when that isn't plain from the value (`kind: "color"`, `unit`, `options`, `min`, `max`, `group`, and `row` for values side by side, such as X, Y and Z in "Position").
+
+A field never says whether it can be changed. Daichi finds that out: it can where `code.json` finds the value written out in the line that made the thing, under the same name as `key`. Then there is a box, and else the value is text with the reason beside it.
+The editor asks the same with `host.writable(id)` before it draws a handle, so nothing can be dragged that would jump back.
+
 `editor/` is what the hook `editor` gives, `stage.ts` exports `draw` and `version` ([`kit/src/stage.ts`](../kit/src/stage.ts)).
 
 ## Which way imports go
@@ -135,4 +156,4 @@ Between these folders write the package's name (`@daichi/runtime/content/layout`
 4. A game in `demo/` or `test/`, and `test/<name>.game.ts` that says what to try in it. `npm run test:engines -- <id> --write` keeps its answers.
 5. `touch crates/project/build.rs`, so Cargo sees the new folder.
 
-What the app and the texts still say about Phaser and Three.js goes in phases 6 and 9 of [the plan](../docs/plans/engines/refactor.md).
+What the texts in `sections/` still say about Phaser and Three.js goes in phase 9 of [the plan](../docs/plans/engines/refactor.md).

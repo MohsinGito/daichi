@@ -42,6 +42,7 @@ export class Editing implements EditorHost {
   private readonly unsent = new Map<string, { group: string; ops: Map<string, PatchOp> }>();
   private refreshing = false;
   private edits = 0;
+  private canWrite: { id: string; keys: string[] } | undefined;
 
   constructor(
     private readonly link: Link,
@@ -56,6 +57,10 @@ export class Editing implements EditorHost {
     });
     page.onChange(() => this.look());
     link.on("select", ({ id }) => this.selected(id));
+    link.on("writable", (m) => {
+      this.canWrite = m;
+      this.look();
+    });
     link.on("pick", async ({ x, y }) => this.choose(this.inCanvas({ x, y })));
     link.on("tool", ({ tool, snap, space }) => {
       this.tool = tool;
@@ -152,6 +157,10 @@ export class Editing implements EditorHost {
   code(edit: CodeEdit): void {
     this.link.send({ type: "code-edit", ...edit });
     this.look();
+  }
+
+  writable(id: string): readonly string[] | undefined {
+    return this.canWrite?.id === id ? this.canWrite.keys : undefined;
   }
 
   /** At most once in each of the page's frames. */

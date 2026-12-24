@@ -39,7 +39,6 @@ import {
   worldBounds,
 } from "../link/pick";
 import type { DaichiGame, DaichiScene } from "../link/plugin";
-import { propDef } from "../link/props";
 
 const ACCENT = 0x5b8cff;
 const HOVER = 0xffffff;
@@ -297,6 +296,32 @@ export class PhaserEditor implements Editor {
     return this.space || this.active === "hand";
   }
 
+  /** Whether Daichi can write these values of it: what code works out itself has no handle. */
+  private can(t: Target, ...keys: string[]): boolean {
+    if (t.kind !== "code") return true;
+    const known = this.host.writable(t.id);
+    return !!known && keys.every((k) => known.includes(k));
+  }
+
+  /** The rect tool's handles that can be dragged: a side of code's needs its scale and its place. */
+  private handles(t: Target): Handle[] {
+    const across = this.can(t, "x", "scaleX");
+    const down = this.can(t, "y", "scaleY");
+    return HANDLES.filter(([hx, hy]) => (hx === 0 || across) && (hy === 0 || down));
+  }
+
+  /** The parts of the current tool's gizmo that can be dragged. */
+  private parts(t: Target): Axis[] {
+    if (t.kind === "ui" && this.active !== "move") return [];
+    if (this.active === "rotate") return this.can(t, "angle") ? ["z"] : [];
+    const [x, y] = this.active === "scale" ? ["scaleX", "scaleY"] : ["x", "y"];
+    const both = this.can(t, x, y);
+    return [
+      ...(both ? (["xy"] as const) : []),
+      ...(["x", "y"] as const).filter((a) => this.can(t, a === "x" ? x : y)),
+    ];
+  }
+
   /** The pointer over the canvas (canvas px); null when it is elsewhere. */
   private pointer: Vec | null = null;
 
@@ -318,8 +343,7 @@ export class PhaserEditor implements Editor {
     }
     const p = this.pointer;
     const sel = p ? this.find(this.selected) : undefined;
-    const sizable = sel && (sel.kind !== "code" || !!sel.site);
-    const h = p && sel && sizable && this.active === "rect" && this.handleAt(sel.rect, p);
+    const h = p && sel && this.active === "rect" && this.handleAt(sel, p);
     if (h) {
       const [hx, hy] = h;
       style.cursor =
@@ -353,7 +377,7 @@ export class PhaserEditor implements Editor {
       }
     }
     if (sel && this.active === "rect" && sel.kind === "ui") {
-      const h = this.handleAt(sel.rect, p);
+      const h = this.handleAt(sel, p);
       if (h) {
         this.begin({ kind: "resize", target: sel, handle: h, start: p, group });
         return;
@@ -369,7 +393,7 @@ export class PhaserEditor implements Editor {
       }
     }
     if (sel && (sel.kind === "world" || sel.kind === "code") && this.active === "rect") {
-      const h = this.handleAt(sel.rect, p);
+      const h = this.handleAt(sel, p);
       if (h) {
         // The pivot as the drag began: the box shares out the growth around it.
         const gizmo = this.gizmo(sel);
@@ -461,6 +485,8 @@ export class PhaserEditor implements Editor {
     }
     const free = e.shiftKey;
     const t = d.target;
+    // Daichi looks in the code which values it can write; a drag begun before it knows waits.
+    if (t?.kind === "code" && !this.host.writable(t.id)) return;
     if (t?.kind === "code" && d.code && d.kind !== "move") {
       const o = t.object as unknown as {
         setAngle: (a: number) => void;
@@ -469,6 +495,7 @@ export class PhaserEditor implements Editor {
       };
       const c = d.gizmo?.o ?? this.pivotOf(t);
       if (d.kind === "rotate") {
+        if (!this.can(t, "angle")) return;
         const from = d.code.angle;
         const angle = this.turned(d, p, c, from, free);
         o.setAngle(angle);
@@ -479,8 +506,9 @@ export class PhaserEditor implements Editor {
       } else if (d.kind === "scale") {
         const step = free ? 0.01 : 0.05;
         const [rx, ry] = this.stretched(d, p, c, dx, dy);
-        const sx = round(d.code.scaleX * rx, step);
-        const sy = round(d.code.scaleY * ry, step);
+        const sx = this.can(t, "scaleX") ? round(d.code.scaleX * rx, step) : d.code.scaleX;
+        const sy = this.can(t, "scaleY") ? round(d.code.scaleY * ry, step) : d.code.scaleY;
+        if (sx === d.code.scaleX && sy === d.code.scaleY && !this.readout) return;
         o.setScale(sx, sy);
         this.readout = { text: `${fmt(sx)} × ${fmt(sy)}`, at: p };
       } else if (d.kind === "resize" && d.handle && d.rect) {
@@ -522,8 +550,12 @@ export class PhaserEditor implements Editor {
       const snap = free ? 0 : this.snap;
       // The drag in the object's own space: its scene's zoom, then its containers' transforms.
       const [lx, ly] = localDelta(t.object, dx, dy);
-      const nx = d.axis === "y" && this.axes === "world" ? d.code.x : snapTo(d.code.x + lx, snap);
-      const ny = d.axis === "x" && this.axes === "world" ? d.code.y : snapTo(d.code.y + ly, snap);
+      const world = this.axes === "world";
+      const across = this.can(t, "x") && !(d.axis === "y" && world);
+      const down = this.can(t, "y") && !(d.axis === "x" && world);
+      if (!across && !down) return;
+      const nx = across ? snapTo(d.code.x + lx, snap) : d.code.x;
+      const ny = down ? snapTo(d.code.y + ly, snap) : d.code.y;
       o.setPosition(nx, ny);
       this.readout = { text: `X ${fmt(nx)}  Y ${fmt(ny)}`, at: p };
       return;
@@ -543,7 +575,7 @@ export class PhaserEditor implements Editor {
     const scaled = now.scaleX !== before.scaleX || now.scaleY !== before.scaleY;
     for (const k of CODE_KEYS) {
       const pair = scaled && (k === "scaleX" || k === "scaleY");
-      if (propDef(t.object.type, k) && (pair || now[k] !== before[k]))
+      if (this.can(t, k) && (pair || now[k] !== before[k]))
         changes.push({ prop: k, before: before[k], after: now[k] });
     }
     if (!t.site || changes.length === 0) return;
@@ -620,14 +652,13 @@ export class PhaserEditor implements Editor {
     this.all = targets(this.g);
     const t = this.find(this.selected);
     if (t?.kind === "code") {
-      if (!t.site) return;
       const o = t.object as unknown as {
         x: number;
         y: number;
         setPosition: (x: number, y: number) => void;
       };
       const before = codeTransform(t.object);
-      o.setPosition(o.x + dx, o.y + dy);
+      o.setPosition(o.x + (this.can(t, "x") ? dx : 0), o.y + (this.can(t, "y") ? dy : 0));
       this.commitCode(t, before, `nudge-${t.id}`);
       return;
     }
@@ -1147,8 +1178,9 @@ export class PhaserEditor implements Editor {
 
   // --- drawing ---------------------------------------------------------------------------------
 
-  private handleAt(r: Rect, p: { x: number; y: number }): Handle | undefined {
-    for (const h of HANDLES) {
+  private handleAt(t: Target, p: { x: number; y: number }): Handle | undefined {
+    const r = t.rect;
+    for (const h of this.handles(t)) {
       const hx = r.x + ((h[0] + 1) / 2) * r.w;
       const hy = r.y + ((h[1] + 1) / 2) * r.h;
       if (Math.abs(p.x - hx) <= HANDLE + 2 && Math.abs(p.y - hy) <= HANDLE + 2) return h;
@@ -1248,8 +1280,8 @@ export class PhaserEditor implements Editor {
   private gizmoHit(t: Target, p: Vec): Axis | undefined {
     const tool = this.active;
     if (tool !== "move" && tool !== "rotate" && tool !== "scale") return undefined;
-    if (t.kind === "ui" && tool !== "move") return undefined;
-    if (t.kind === "code" && !t.site) return undefined;
+    const parts = this.parts(t);
+    const has = (a: Axis) => (parts.includes(a) ? a : undefined);
     const g = this.gizmo(t);
     const tol = 7 * g.k;
     const rx = p.x - g.o.x;
@@ -1258,17 +1290,17 @@ export class PhaserEditor implements Editor {
     const across = (d: Vec) => Math.abs(rx * d.y - ry * d.x);
     if (tool === "rotate") {
       const r = Math.hypot(rx, ry);
-      return Math.abs(r - g.len) <= tol * 1.4 ? "z" : undefined;
+      return Math.abs(r - g.len) <= tol * 1.4 ? has("z") : undefined;
     }
     const u = along(g.ax);
     const v = along(g.ay);
     if (tool === "move") {
       const half = g.len * MOVE_BOX;
-      if (Math.abs(u) <= half && Math.abs(v) <= half) return "xy";
+      if (Math.abs(u) <= half && Math.abs(v) <= half) return has("xy");
     }
-    if (Math.abs(u) <= 8 * g.k && Math.abs(v) <= 8 * g.k) return "xy";
-    if (across(g.ax) <= tol && u > 0 && u <= g.len + 8 * g.k) return "x";
-    if (across(g.ay) <= tol && v > 0 && v <= g.len + 8 * g.k) return "y";
+    if (Math.abs(u) <= 8 * g.k && Math.abs(v) <= 8 * g.k) return has("xy");
+    if (across(g.ax) <= tol && u > 0 && u <= g.len + 8 * g.k) return has("x");
+    if (across(g.ay) <= tol && v > 0 && v <= g.len + 8 * g.k) return has("y");
     return undefined;
   }
 
@@ -1281,7 +1313,7 @@ export class PhaserEditor implements Editor {
     if (this.active === "rect") {
       gfx.fillStyle(0xffffff, 1);
       gfx.lineStyle(1.5, ACCENT, 1);
-      for (const [hx, hy] of HANDLES) {
+      for (const [hx, hy] of this.handles(t)) {
         const x = r.x + ((hx + 1) / 2) * r.w;
         const y = r.y + ((hy + 1) / 2) * r.h;
         gfx.fillRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE);
@@ -1294,14 +1326,14 @@ export class PhaserEditor implements Editor {
       return;
     }
     if (this.active === "hand") return;
-    if (t.kind === "code" && !t.site) return;
-    if (t.kind === "ui" && this.active !== "move") return;
+    const parts = this.parts(t);
+    if (parts.length === 0) return;
     const g =
       busy && d?.gizmo ? { ...this.gizmo(t), ax: d.gizmo.ax, ay: d.gizmo.ay } : this.gizmo(t);
     const on = (a: Axis) => (busy ? d?.axis === a : this.gizmoHover === a);
     if (this.active === "rotate") this.drawRotate(gfx, g, on("z"), busy ? d : null);
-    else if (this.active === "scale") this.drawScale(gfx, g, on);
-    else this.drawMove(gfx, g, on);
+    else if (this.active === "scale") this.drawScale(gfx, g, on, parts);
+    else this.drawMove(gfx, g, on, parts);
   }
 
   /** Move: X and Y arrows from the pivot and the free-move square centred on it. */
@@ -1309,6 +1341,7 @@ export class PhaserEditor implements Editor {
     gfx: Phaser.GameObjects.Graphics,
     g: GizmoFrame,
     on: (a: Axis) => boolean,
+    parts: readonly Axis[],
   ): void {
     const { o, ax, ay, len, k } = g;
     const q = len * MOVE_BOX;
@@ -1317,8 +1350,9 @@ export class PhaserEditor implements Editor {
       y: o.y + ax.y * u + ay.y * v,
     });
     const sq = [corner(-q, -q), corner(q, -q), corner(q, q), corner(-q, q)];
-    this.arrow(gfx, o, ax, len, on("x") ? ACTIVE : AXIS_X, k, "cone");
-    this.arrow(gfx, o, ay, len, on("y") ? ACTIVE : AXIS_Y, k, "cone");
+    if (parts.includes("x")) this.arrow(gfx, o, ax, len, on("x") ? ACTIVE : AXIS_X, k, "cone");
+    if (parts.includes("y")) this.arrow(gfx, o, ay, len, on("y") ? ACTIVE : AXIS_Y, k, "cone");
+    if (!parts.includes("xy")) return;
     // Over the arrows' roots, so the arrows start at its edges.
     const xy = on("xy");
     gfx.fillStyle(xy ? ACTIVE : AXIS_Z, xy ? 0.55 : 0.3);
@@ -1334,6 +1368,7 @@ export class PhaserEditor implements Editor {
     gfx: Phaser.GameObjects.Graphics,
     g: GizmoFrame,
     on: (a: Axis) => boolean,
+    parts: readonly Axis[],
   ): void {
     const { o, ax, ay, len, k } = g;
     const d = this.drag;
@@ -1349,8 +1384,9 @@ export class PhaserEditor implements Editor {
       if (d.axis === "y" || d.axis === "xy")
         ly = Math.max(10 * k, len + (d.axis === "xy" ? (dx - dy) / 1.5 : dx * ay.x + dy * ay.y));
     }
-    this.arrow(gfx, o, ax, lx, on("x") ? ACTIVE : AXIS_X, k, "box");
-    this.arrow(gfx, o, ay, ly, on("y") ? ACTIVE : AXIS_Y, k, "box");
+    if (parts.includes("x")) this.arrow(gfx, o, ax, lx, on("x") ? ACTIVE : AXIS_X, k, "box");
+    if (parts.includes("y")) this.arrow(gfx, o, ay, ly, on("y") ? ACTIVE : AXIS_Y, k, "box");
+    if (!parts.includes("xy")) return;
     const b = 6 * k;
     gfx.fillStyle(on("xy") ? ACTIVE : CENTRE, 1);
     gfx.fillRect(o.x - b, o.y - b, b * 2, b * 2);

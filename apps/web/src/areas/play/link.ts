@@ -69,13 +69,6 @@ export interface Session {
   } | null;
 }
 
-/** Whether game code made it on a line Daichi looks for (doc 25): not a line's things together. */
-export function madeByCode(node: TreeNode): boolean {
-  return (
-    node.type !== "site" && "code" in node.source && /:\d+:\d+$|^untraced/.test(node.source.code)
-  );
-}
-
 export function useLink(): Session[] {
   const id = useOpenProjectId();
   const state = useTopic<LinkState>(id ? topics.part(id, "link") : null);
@@ -134,7 +127,7 @@ export interface GameParams {
   scenario?: string;
   /** What the Scenario starts with ("Start with"). */
   inputs?: Record<string, unknown>;
-  /** Scene view of a Scenario: silent, paused with the editor on once it has run. */
+  /** Scene view of the game: silent, stopped with the editor on once it is there. */
   edit?: boolean;
 }
 
@@ -261,14 +254,18 @@ export function patchContent(
   });
 }
 
+/** Scene view's target for the game itself, standing still at its start. */
+export const THE_GAME = "scenario:";
+
 /**
  * What a scene-view target is, from a ref (`scene:frost-1`, `actor:chest`, `ui:shop`, or
- * `scenario:boss`: the game paused on a Scenario).
+ * `scenario:boss`: the game paused on a Scenario; `scenario:` alone is the game's own start).
  */
 export function targetOf(
   ref: string | undefined,
 ): { mode: "scene" | "actor" | "layout" | "scenario"; id: string } | undefined {
   if (!ref) return undefined;
+  if (ref === THE_GAME) return { mode: "scenario", id: "" };
   const [kind, id] = ref.split(":");
   if (!id) return undefined;
   if (kind === "ui") return { mode: "layout", id };

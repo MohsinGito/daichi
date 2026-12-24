@@ -1,7 +1,10 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { useProject, useProjectId } from "@/data/project";
+import { useCan, useCopies, useJoins } from "@/data/engine";
+import { useContent, useProject, useProjectId } from "@/data/project";
 import { Button, FloatBar, FloatDivider, IconButton, Select } from "@/kit";
 import {
+  AlertTriangle,
+  CrosshairIcon,
   ExternalLink,
   Gauge,
   Pause,
@@ -9,6 +12,7 @@ import {
   RefreshCw,
   RotateCw,
   Smartphone,
+  Sparkles,
   Square,
   StepForward,
   Volume2,
@@ -29,7 +33,7 @@ import {
   usePlayParams,
   useSession,
 } from "./link";
-import { useStartServer } from "./RunState";
+import { ALONE, LATER, useAlone, useRunState, useStartServer } from "./RunState";
 import { GameSlot } from "./SharedGame";
 
 /*
@@ -62,20 +66,14 @@ export function useSetPlayParams() {
 
 /**
  * Play's transport, like an engine's play mode: Play starts the game (its server first when it is
- * off, then `onStart`, e.g. the Scene tab opens the Game tab) and turns into Stop; Pause, Step a
- * frame and Restart work on the running game; then the speed.
+ * off) and turns into Stop; Restart and Open in browser work on any game; Pause, Step a frame and
+ * the speed where the engine can.
  */
-export function GameTransport({
-  onStart,
-  session = "game",
-}: {
-  onStart?: (() => void) | undefined;
-  /** The shared game it works on: the tab's. */
-  session?: GameSession;
-}) {
+export function GameTransport({ session = "game" }: { session?: GameSession }) {
   const projectId = useProjectId();
   const devUrl = useDevUrl();
   const play = usePlay();
+  const can = useCan();
   const game = useSession(session);
   if (!projectId) return null;
   const send = (msg: Parameters<typeof sendLink>[2]) => void sendLink(projectId, session, msg);
@@ -83,24 +81,28 @@ export function GameTransport({
   const paused = game?.status?.paused ?? false;
   return (
     <div className="flex items-center gap-0.5 rounded-[var(--radius-control)] border border-line bg-bg-2 p-0.5">
-      <PlayButton onStart={onStart} session={session} />
-      <IconButton
-        size="sm"
-        icon={Pause}
-        label={paused ? "Resume" : "Pause"}
-        active={live && paused}
-        disabled={!live}
-        className="h-6 w-[30px]"
-        onClick={() => send({ type: paused ? "play" : "pause" })}
-      />
-      <IconButton
-        size="sm"
-        icon={StepForward}
-        label="Step one frame"
-        disabled={!live}
-        className="h-6 w-[30px]"
-        onClick={() => send({ type: "step" })}
-      />
+      <PlayButton session={session} />
+      {can("pause") ? (
+        <IconButton
+          size="sm"
+          icon={Pause}
+          label={paused ? "Resume" : "Pause"}
+          active={live && paused}
+          disabled={!live}
+          className="h-6 w-[30px]"
+          onClick={() => send({ type: paused ? "play" : "pause" })}
+        />
+      ) : null}
+      {can("step") ? (
+        <IconButton
+          size="sm"
+          icon={StepForward}
+          label="Step one frame"
+          disabled={!live}
+          className="h-6 w-[30px]"
+          onClick={() => send({ type: "step" })}
+        />
+      ) : null}
       <span className="mx-0.5 h-4 w-px bg-line" />
       <IconButton
         size="sm"
@@ -110,13 +112,15 @@ export function GameTransport({
         className="h-6 w-[30px]"
         onClick={() => useGame.getState().reload(session)}
       />
-      <Select
-        size="sm"
-        label="Speed"
-        value={String(play.timescale)}
-        onChange={(v) => play.setTimescale(Number(v))}
-        options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))}
-      />
+      {can("speed") ? (
+        <Select
+          size="sm"
+          label="Speed"
+          value={String(play.timescale)}
+          onChange={(v) => play.setTimescale(Number(v))}
+          options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))}
+        />
+      ) : null}
       <span className="mx-0.5 h-4 w-px bg-line" />
       <OpenInBrowser url={devUrl} />
     </div>
@@ -145,7 +149,7 @@ function OpenInBrowser({ url }: { url: string | null }) {
     <IconButton
       size="sm"
       icon={ExternalLink}
-      label={waiting ? "Starting the game…" : "Open in browser"}
+      label={waiting ? "Opens in the browser once the server answers" : "Open in browser"}
       disabled={waiting || !url}
       className="h-6 w-[30px]"
       onClick={() => {
@@ -163,55 +167,16 @@ function OpenInBrowser({ url }: { url: string | null }) {
 
 /**
  * The game's Play/Stop button. Play starts the game's server when it is off; the Game view then
- * shows each step until the game runs. `onPlay` replaces what Play does (a knob plays old and
- * new side by side when values changed) and keeps a Play/Pause toggle. A game with nothing to run
- * yet shows it greyed out.
+ * shows each step until the game runs. A game with nothing to run yet shows it greyed out.
  */
-export function PlayButton({
-  onStart,
-  onPlay,
-  label: playLabel = "Play",
-  big = false,
-  session = "game",
-}: {
-  /** The shared game it works on. */
-  session?: GameSession;
-  onStart?: (() => void) | undefined;
-  onPlay?: (() => void) | undefined;
-  label?: string;
-  /** A labelled primary button (an empty view's call to action). */
-  big?: boolean;
-}) {
+function PlayButton({ session }: { session: GameSession }) {
   const projectId = useProjectId();
   const devUrl = useDevUrl();
   const game = useSession(session);
   const play = usePlay();
   const { start, stop, busy } = useStartServer();
   if (!projectId) return null;
-  const send = (msg: Parameters<typeof sendLink>[2]) => void sendLink(projectId, session, msg);
-  if (onPlay) {
-    const running = !!game?.connected && !(game.status?.paused ?? false);
-    return (
-      <Button
-        size="sm"
-        variant={running ? "primary" : "default"}
-        icon={running ? Pause : Play}
-        aria-label={running ? "Pause" : playLabel}
-        title={running ? "Pause" : playLabel}
-        className={cn("w-11 px-0", !running && "text-accent")}
-        disabled={!devUrl}
-        onClick={() => {
-          if (running) send({ type: "pause" });
-          else {
-            start();
-            onPlay();
-          }
-        }}
-      />
-    );
-  }
   const on = !!devUrl && play.playing;
-  const label = on ? "Stop" : playLabel;
   const toggle = () => {
     if (on) {
       play.setPlaying(false);
@@ -220,26 +185,13 @@ export function PlayButton({
     }
     play.setPlaying(true);
     start();
-    onStart?.();
-    if (game?.connected) send({ type: "play" });
+    if (game?.connected) void sendLink(projectId, session, { type: "play" });
   };
-  if (big) {
-    return (
-      <Button
-        variant="primary"
-        icon={on ? Square : Play}
-        disabled={busy || !devUrl}
-        onClick={toggle}
-      >
-        {label}
-      </Button>
-    );
-  }
   return (
     <IconButton
       size="sm"
       icon={on ? Square : Play}
-      label={label}
+      label={on ? "Stop" : "Play"}
       disabled={busy || !devUrl}
       className={cn(
         "h-6 w-[30px]",
@@ -249,6 +201,49 @@ export function PlayButton({
       )}
       onClick={toggle}
     />
+  );
+}
+
+/** Pick: the next click in the game selects what is there instead of playing (Esc: never mind). */
+function PickButton() {
+  const { picking, setPicking } = usePlay();
+  useEffect(() => {
+    if (!picking) return;
+    const off = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPicking(false);
+    };
+    window.addEventListener("keydown", off);
+    return () => {
+      window.removeEventListener("keydown", off);
+      setPicking(false);
+    };
+  }, [picking, setPicking]);
+  return (
+    <IconButton
+      icon={CrosshairIcon}
+      label={
+        picking ? "Now click a thing in the game" : "Pick a thing in the game to see its values"
+      }
+      active={picking}
+      onClick={() => setPicking(!picking)}
+    />
+  );
+}
+
+/** Over a game that plays without Daichi in it, where Daichi could be: what that means, and why. */
+function AloneBar() {
+  const { why, ask } = useAlone();
+  return (
+    <FloatBar className={cn("static mx-auto min-w-0 gap-1.5 pl-2.5", LATER)}>
+      <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warn" />
+      <span role="status" className="min-w-0 truncate text-sm font-semibold text-fg" title={why}>
+        {ALONE}
+      </span>
+      <FloatDivider />
+      <Button size="sm" variant="ghost" icon={Sparkles} title={why} onClick={ask}>
+        Ask the agent to fix it
+      </Button>
+    </FloatBar>
   );
 }
 
@@ -378,6 +373,13 @@ export function GameView({
   const src = sharedGameSrc(devUrl, projectId, device, params);
   const ready = !!projectId && !!device;
   const game = useSession(session);
+  const can = useCan();
+  const joins = useJoins();
+  const copies = useCopies();
+  const live = !!game?.connected;
+  const { phase } = useRunState(session, play.playing);
+  // Only Daichi's own screens keep clear of a phone's edges.
+  const screens = useContent()?.some((i) => i.kind === "ui") && can("content");
   const playing = !!devUrl && play.playing;
   const shown = ready && playing && active;
   useRecordingFollowsTab(shown ? { session, tab } : null);
@@ -403,29 +405,32 @@ export function GameView({
           {/* Landscape works before Play too: the game starts the way it will show. */}
           <FloatBar className="static">
             <LandscapeButton />
-            {playing ? (
+            {playing && live ? (
               <>
                 <FloatDivider />
-                <IconButton
-                  icon={Smartphone}
-                  label="Safe area"
-                  active={safeOn}
-                  onClick={() => setParams({ safe: safeOn ? "0" : undefined })}
-                />
+                {screens ? (
+                  <IconButton
+                    icon={Smartphone}
+                    label="Safe area"
+                    active={safeOn}
+                    onClick={() => setParams({ safe: safeOn ? "0" : undefined })}
+                  />
+                ) : null}
                 <IconButton
                   icon={Gauge}
                   label="Stats"
                   active={play.stats}
                   onClick={() => play.setStats(!play.stats)}
                 />
+                {can("pick") ? <PickButton /> : null}
                 {tools}
               </>
             ) : null}
           </FloatBar>
-          {banner}
+          {playing && joins && phase === "alone" ? <AloneBar /> : banner}
           {playing ? (
             <FloatBar className="static ml-auto">
-              {game?.connected ? (
+              {live && (can("capture") || can("record")) ? (
                 <>
                   <CaptureButtons session={session} tab={tab} />
                   <FloatDivider />
@@ -441,7 +446,7 @@ export function GameView({
                   <FloatDivider />
                 </>
               ) : null}
-              {src && device ? (
+              {src && device && copies ? (
                 <IconButton
                   icon={ExternalLink}
                   label="Pop out at true size"

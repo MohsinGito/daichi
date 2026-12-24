@@ -1,0 +1,69 @@
+import type { TreeNode } from "@daichi/kit/messages";
+import { describe, expect, it } from "vitest";
+import type { SiteValue } from "@/generated/SiteValue";
+import { dragNote, lineOf, nameOf, type Site, whyNot, writableKeys } from "./site";
+
+const ball: TreeNode = {
+  id: "a",
+  name: "Level.ts:9 · Ball",
+  type: "Image",
+  visible: true,
+  source: { code: "src/Level.ts:9:14" },
+};
+const value = (kind: SiteValue["kind"], text = "") => ({ kind, text }) as SiteValue;
+const site = (values: Site["values"], line: string | undefined = "src/Level.ts:9:14"): Site => ({
+  line,
+  values,
+  owner: undefined,
+});
+const props = {
+  id: "a",
+  fields: [
+    { key: "x", label: "X", row: "Position", value: 1 },
+    { key: "y", label: "Y", row: "Position", value: 2 },
+    { key: "angle", label: "Rotation", row: "Rotation", value: 0 },
+  ],
+};
+
+describe("what Daichi can write of a thing made in code", () => {
+  it("calls it by its own name, without its line and number", () => {
+    expect(nameOf(ball)).toBe("Ball");
+    expect(nameOf({ ...ball, name: "Ball #2" })).toBe("Ball");
+    expect(nameOf({ ...ball, name: "Level.ts:9 · Ball ×3" })).toBe("Ball");
+  });
+
+  it("knows its line only when the engine gave one", () => {
+    expect(lineOf(ball)).toBe("src/Level.ts:9:14");
+    expect(lineOf({ ...ball, source: { code: "Lagoon" } })).toBeUndefined();
+    expect(lineOf({ ...ball, source: { file: "a.scene.json", pointer: "/root" } })).toBeUndefined();
+  });
+
+  it("writes plain values, constants and ones that aren't there yet, not worked out ones", () => {
+    const at = site({
+      x: value("computed", "i * 90"),
+      y: value("literal"),
+      angle: value("absent"),
+    });
+    expect(writableKeys(at)).toEqual(["y", "angle"]);
+    expect(whyNot(at, "x")).toContain("i * 90");
+    expect(whyNot(at, "y")).toBeUndefined();
+    expect(whyNot(at, "depth")).toBeDefined();
+    expect(writableKeys(site(undefined))).toBeUndefined();
+  });
+
+  it("says before a drag what can't be dragged", () => {
+    const free = site({ x: value("literal"), y: value("literal"), angle: value("computed") });
+    expect(dragNote(ball, free, props, "move")).toBeUndefined();
+    expect(dragNote(ball, free, props, "rotate")?.says).toContain("can't be turned");
+    const half = site({ x: value("computed"), y: value("literal") });
+    expect(dragNote(ball, half, props, "move")?.says).toContain("only Y can be dragged");
+    expect(dragNote(ball, site({}), props, "move")?.says).toContain("can't be dragged");
+    expect(dragNote(ball, { ...site({}), line: undefined }, props, "move")?.says).toContain(
+      "doesn't know which line",
+    );
+    // Nothing to say while Daichi reads the code, with the hand, and for another thing's values.
+    expect(dragNote(ball, site(undefined), props, "move")).toBeUndefined();
+    expect(dragNote(ball, half, props, "hand")).toBeUndefined();
+    expect(dragNote({ ...ball, id: "b" }, half, props, "move")).toBeUndefined();
+  });
+});

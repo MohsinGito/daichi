@@ -117,8 +117,10 @@ cargo run -p daichi-cli -- serve            # API + built web UI from apps/web/d
 `engines/*/test/*.game.ts`: each one copied to a temporary folder, started by Daichi, joined through the link, and opened in
 the real app in a headless Chrome. It goes through everything Play and Scene view do with a running game and writes down what
 came back: pause, step and speed, every Scenario on a fresh page and as a jump, Actions, a config dragged, reset, saved and
-undone, pictures and clips, the console, clicking things, values, dragging in Scene view, hand edits written into code, the
-content loader's parts (prices, products, sounds, marks) added and used, and that a build of the game holds nothing of Daichi.
+undone, pictures and clips, the console, clicking things, values, dragging in Scene view, values typed in the Inspector (of a
+content file's thing, one made by code, one picked in the running game), hand edits written into code, what the app says when a
+Scenario fails or the page isn't joined to Daichi, the content loader's parts (prices, products, sounds, marks) added and used,
+and that a build of the game holds nothing of Daichi.
 
 ```sh
 npm run test:engines                        # every game, compared with the answers in the repo

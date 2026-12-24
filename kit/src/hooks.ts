@@ -182,16 +182,42 @@ export interface Thing {
   source?: NodeSource;
 }
 
-/** One value of a thing. */
+/**
+ * One value of a thing. `key` and `value` are enough: a number, words or a switch is seen from the
+ * value. The rest makes it nicer to read and to type.
+ *
+ * Whether the user can change it isn't yours to say: Daichi writes a value where it stands in the
+ * game's files, and shows it as text when it finds no such place.
+ */
 export interface Field {
-  /** Its name in code (`scaleX`), and in the engine's `code.json`. */
+  /** Its name in code (`scaleX`), and in the engine's `code.json`. `x`, `y` and `z` are the place. */
   key: string;
   value: Json;
+  /** What it is called. Left out: `key` in words (`fillColor` is "Fill color"). */
+  label?: string;
+  /**
+   * Values with the same `row` stand side by side under it, each with its `label`: X, Y and Z.
+   * "Position", "Rotation" and "Scale" are the ones the handles in Scene view change.
+   */
+  row?: string;
+  /** The heading it stands under. Left out: the thing's type. */
+  group?: string;
+  /** One line about it, for somebody who points at its name. */
+  about?: string;
+  /** A colour: a number (`0xff8800`) or as CSS writes it (`#ff8800`). */
+  kind?: "color";
+  /** Shown behind a number: `°`. */
+  unit?: string;
+  step?: number;
+  min?: number;
+  max?: number;
+  /** The only values it can have. */
+  options?: string[];
 }
 
 export interface Numbers {
-  /** Where each camera looks, and its zoom. */
-  cameras?: { name: string; x: number; y: number; zoom: number }[];
+  /** Where each camera is, and its zoom. */
+  cameras?: { name: string; x: number; y: number; z?: number; zoom: number }[];
   /** How fast the game itself makes its time run: near 0 in a hit stop. */
   timeScale?: number;
   /** Draw calls. */
@@ -242,8 +268,8 @@ export interface Editor {
   /** The user selected something, in the list or by a click. */
   select(id: string | null): void;
   /**
-   * `snap` is the grid's step in the pixels of the game's design (0: none; left out: the editor's
-   * own), `space` the handles' axes.
+   * `snap` is the grid's step in the engine's `unit` (0: none; left out: the editor's own),
+   * `space` the handles' axes.
    */
   tool(tool: Tool, options: { snap?: number; space: Space }): void;
   grid?(show: boolean): void;
@@ -272,6 +298,11 @@ export interface EditorHost {
   edit(file: string, group?: string): Edit;
   /** The user changed values of a thing that code made: Daichi writes them where it was made. */
   code(edit: CodeEdit): void;
+  /**
+   * Which values of a thing that code made Daichi can write, by key. Show handles for these alone:
+   * the others would jump back. Left out: not known yet, as just after it was selected.
+   */
+  writable(id: string): readonly string[] | undefined;
   /** Something moved in the picture: it is drawn again, and Daichi looks. */
   look(): void;
 }

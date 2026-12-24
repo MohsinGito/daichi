@@ -181,3 +181,9 @@ A game made that way opens, but its Play tab is empty until this is done. In thi
 - A `vite.config` that tells Vite not to watch `.daichi/` (`server.watch.ignored`) loses that line: with it, a Scenario or Action written while the game runs isn't found until the game is started again.
 
 **The demos**: `daichi content update`, and that line in `engines/phaser/demo/vite.config.ts`.
+
+## Phase 6. The app knows no engine
+
+**Every Phaser game with a content loader**: `daichi content update`. With the older copy a click in Scene view doesn't know the game's screens from its other things, so a screen isn't picked first.
+
+**The demos**: `daichi content update` in `engines/phaser/demo`.

@@ -6,7 +6,7 @@ import type { At } from "../loader/feel";
 import { busy, camera, debugDrawing, followed, middle } from "./look";
 import { codeObject, editedFile, pick, shownScenes, targets, things } from "./pick";
 import type { DaichiGame } from "./plugin";
-import { applyProps, readProps } from "./props";
+import { readProps, setProp } from "./props";
 import { reloadAsset } from "./reloadAssets";
 import { tree } from "./tree";
 
@@ -68,13 +68,11 @@ export function hooks(g: DaichiGame): Hooks {
 
     props(id) {
       const made = codeObject(g, id);
-      if (!made) return undefined;
-      const values = readProps(made.type, made as never);
-      return Object.entries(values).map(([key, value]) => ({ key, value }));
+      return made && readProps(made.type, made);
     },
     set(id, key, value) {
       const made = codeObject(g, id);
-      if (made) applyProps(made.type, made as never, { [key]: value });
+      if (made) setProp(made.type, made, key, value);
     },
     asset: (file) => reloadAsset(g, file),
 

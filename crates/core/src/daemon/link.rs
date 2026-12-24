@@ -254,15 +254,15 @@ impl Links {
             .collect()
     }
 
-    /// Forgets a session's canvas selection (a Game view "Pick" waits for the next one).
-    pub fn clear_selected(&self, session: &str) {
+    /// What is selected in a session, when Daichi says it: the page doesn't say it back.
+    pub fn select(&self, session: &str, id: Option<String>) {
         if let Some(s) = self
             .sessions
             .lock()
             .expect("links lock poisoned")
             .get_mut(session)
         {
-            s.info.selected = None;
+            s.info.selected = id;
         }
     }
 
