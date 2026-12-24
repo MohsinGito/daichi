@@ -47,9 +47,10 @@ async function game(files: Record<string, string>, args: (port: number) => strin
   const port = await freePort();
   const child: ChildProcess = spawn(process.execPath, args(port), { cwd: dir, stdio: "ignore" });
   stop.push(() => child.kill());
-  const get = (path: string) => fetch(`http://localhost:${port}${path}`);
+  const at = `localhost:${port}`;
+  const get = (path: string) => fetch(`http://${at}${path}`);
   await vi.waitFor(() => get("/none"), { timeout: 10_000, interval: 50 });
-  return { write, get, text: async (path: string) => (await get(path)).text() };
+  return { at, write, get, text: async (path: string) => (await get(path)).text() };
 }
 
 const folder = (dir: string) => (port: number) => [`${KIT}/serve-folder.js`, dir, String(port)];
@@ -181,7 +182,7 @@ describe("serve-folder.js", () => {
         writeFileSync("out/index.html", text);
       };
       serveFolder({ folder: "out", port: Number(process.argv[2]), build });`;
-    const { write, text, get } = await game(
+    const { at, write, text, get } = await game(
       { "game.txt": "one", "out/index.html": "", ".daichi/engine/serve.mjs": program },
       (port) => [".daichi/engine/serve.mjs", String(port)],
     );
@@ -194,13 +195,13 @@ describe("serve-folder.js", () => {
     ]);
 
     // An open page hears of the next change by itself.
-    const reader = (await get("/.daichi/changes?0")).body?.getReader();
-    const heard = async () => new TextDecoder().decode((await reader?.read())?.value);
-    expect(await heard()).toContain("data: changed");
+    const page = new WebSocket(`ws://${at}/.daichi/changes?0`);
+    const heard = () => new Promise((done) => page.addEventListener("message", done));
+    expect(await heard()).toMatchObject({ data: "changed" });
     write("game.txt", "three");
-    expect(await heard()).toContain("data: changed");
+    expect(await heard()).toMatchObject({ data: "changed" });
     expect(await text("/")).toBe("three");
-    await reader?.cancel();
+    page.close();
 
     // A Scenario's own file isn't in the build; the engine's code beside it is.
     const builds = async () => (await text("/")) && Number(await text("/builds.txt"));

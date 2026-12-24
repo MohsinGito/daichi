@@ -143,7 +143,10 @@ export function SceneOptions() {
     );
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      <Badge tone="warn" title={edits?.unsaved.join("\n") ?? ""}>
+      <Badge
+        tone="warn"
+        title={`Already in the game's files. Save keeps them, Reset puts everything back to your last save.\n\n${edits?.unsaved.join("\n") ?? ""}`}
+      >
         Unsaved changes
       </Badge>
       <Button

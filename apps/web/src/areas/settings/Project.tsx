@@ -4,7 +4,7 @@ import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
 import type { EnginePack } from "@/generated/EnginePack";
 import type { RunCommand } from "@/generated/RunCommand";
-import { Button, Card, EmptyState, Field, Input, Segmented, Switch } from "@/kit";
+import { Button, Card, EmptyState, Field, formatShortcut, Input, Segmented, Switch } from "@/kit";
 import { Wand2 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/stores/preferences";
@@ -23,7 +23,11 @@ export function ProjectSettings() {
   const [port, setPort] = useState(String(client?.port ?? ""));
   const [installing, setInstalling] = useState<"daichi" | "game" | null>(null);
   if (!project || !projectId)
-    return <EmptyState title="No project open">Open a game folder (⌘O).</EmptyState>;
+    return (
+      <EmptyState title="No project open">
+        Open a game folder ({formatShortcut("Mod+O")}).
+      </EmptyState>
+    );
   const install = async (which: "daichi" | "game") => {
     setInstalling(which);
     try {
@@ -123,8 +127,9 @@ export function ProjectSettings() {
             />
           </Field>
           <div className="flex items-center gap-2 text-sm text-faint">
-            Design {project.config.design.width}×{project.config.design.height} · match{" "}
-            {project.config.design.match}
+            {project.engine.can.includes("content")
+              ? `Design ${project.config.design.width}×${project.config.design.height} · match ${project.config.design.match}`
+              : null}
             <Button variant="primary" className="ml-auto" onClick={save}>
               Save
             </Button>

@@ -764,7 +764,7 @@ function ZoomBar({
   return (
     <div data-ui className="pointer-events-auto shrink-0">
       <FloatBar className="static bg-surface backdrop-blur-none">
-        <ZoomButton label="Show everything on the board" shortcut="⇧1" onClick={refit}>
+        <ZoomButton label="Show everything on the board" shortcut="Shift+1" onClick={refit}>
           <CrosshairIcon className="size-3.5" />
         </ZoomButton>
         {undo ? (
@@ -778,12 +778,17 @@ function ZoomBar({
         {undo ? (
           <>
             <FloatDivider />
-            <ZoomButton label="Undo" shortcut="⌘Z" disabled={!plan.canUndo} onClick={plan.act.undo}>
+            <ZoomButton
+              label="Undo"
+              shortcut="Mod+Z"
+              disabled={!plan.canUndo}
+              onClick={plan.act.undo}
+            >
               <Undo2 className="size-3.5" />
             </ZoomButton>
             <ZoomButton
               label="Redo"
-              shortcut="⇧⌘Z"
+              shortcut="Shift+Mod+Z"
               disabled={!plan.canRedo}
               onClick={plan.act.redo}
             >

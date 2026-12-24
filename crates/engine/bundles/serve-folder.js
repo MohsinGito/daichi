@@ -1,11 +1,11 @@
 // Generated from kit/src/serveFolder.ts by `npm run gen:bundles`. Do not edit.
+import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, realpathSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHash } from "node:crypto";
 // runtime/src/content/content.ts
 /** Folders content files are never read from. */
 var NOT_CONTENT = /\/(?:node_modules|dist|public|docs|\.daichi)\//;
@@ -139,8 +139,13 @@ var KIT_URL = "/.daichi/local/kit/";
 var BUILT_IN_URL = `${KIT_URL}engine/`;
 /** Where the kit looks for the game's files (`files.ts` finds them on Vite). */
 var FILES_URL = `${KIT_URL}files`;
-/** Says when the page is out of date. */
+/**
+* Says when the page is out of date, over a WebSocket: of ordinary connections a browser keeps six to
+* one address, and the game may be open on more devices than that.
+*/
 var CHANGES_URL = "/.daichi/changes";
+/** `changed`, as a WebSocket says it. */
+var CHANGED = Buffer.from("\x07changed", "latin1");
 var LOOK_MS = 500;
 /** What of `.daichi/` the running game is made with. */
 var MADE_WITH = [
@@ -214,7 +219,7 @@ function serveFolder({ folder, port, build, headers = {} }) {
 			}
 			if (!changed.some(needsReload)) return;
 			state++;
-			for (const page of pages) page.write("data: changed\n\n");
+			for (const page of pages) page.write(CHANGED);
 		})().finally(() => {
 			making = void 0;
 		});
@@ -250,17 +255,6 @@ function serveFolder({ folder, port, build, headers = {} }) {
 			});
 			res.end(text);
 		};
-		if (path === CHANGES_URL) {
-			res.writeHead(200, {
-				"content-type": "text/event-stream",
-				"cache-control": "no-store"
-			});
-			res.write(`retry: 1000\n${url.search === `?${state}` ? "" : "data: changed\n"}\n`);
-			pages.add(res);
-			res.on("close", () => pages.delete(res));
-			if (pages.size === 1) watch();
-			return;
-		}
 		if (path === FILES_URL) return send(".js", await filesModule());
 		const inDaichi = path.startsWith("/.daichi/");
 		const file = join(inDaichi ? ROOT : served, path);
@@ -298,6 +292,18 @@ function serveFolder({ folder, port, build, headers = {} }) {
 		});
 		createReadStream(page).pipe(res);
 	}
+	server.on("upgrade", (req, page) => {
+		if (!req.url?.startsWith(CHANGES_URL)) return void page.destroy();
+		const key = `${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`;
+		const accept = createHash("sha1").update(key).digest("base64");
+		page.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+		pages.add(page);
+		page.on("close", () => pages.delete(page));
+		page.on("error", () => page.destroy());
+		page.on("data", () => page.end());
+		if (req.url !== `${CHANGES_URL}?${state}`) page.write(CHANGED);
+		if (pages.size === 1) watch();
+	});
 	upToDate();
 	return server.listen(port, "localhost", () => console.log(`http://localhost:${port}/`));
 }
@@ -358,8 +364,12 @@ function forPage(path, name, served) {
 		return `throw new SyntaxError(${JSON.stringify(`${name}: ${why}`)});`;
 	}
 }
-/** The page loads again once its files are in another state. */
-var reload = (state) => `<script>new EventSource("${CHANGES_URL}?${state}").onmessage = () => location.reload();<\/script>`;
+/** The page loads again once its files are in another state. The game's time may stand still here. */
+var reload = (state) => `<script>(function hear() {
+  const changes = new WebSocket(location.origin.replace("http", "ws") + "${CHANGES_URL}?${state}");
+  changes.onmessage = () => location.reload();
+  changes.onclose = () => (window.__daichiHead?.clock.real ?? window).setTimeout(hear, 1000);
+})();<\/script>`;
 /** What a player of the game sees instead of it: in the middle, clear of Daichi's buttons. */
 var sayWhy = (text) => `<body style="margin:0;padding:24px;box-sizing:border-box;min-height:100vh;display:grid;align-content:safe center;background:#18181b;color:#e4e4e7"><pre style="margin:0;font:16px/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
 /**

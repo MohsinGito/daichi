@@ -4,6 +4,7 @@ import type { SiteValue } from "@/generated/SiteValue";
 import {
   dragNote,
   inPlace,
+  lineBeside,
   lineOf,
   nameOf,
   placeOf,
@@ -14,7 +15,7 @@ import {
 
 const ball: TreeNode = {
   id: "a",
-  name: "Level.ts:9 · Ball",
+  name: "Ball",
   type: "Image",
   visible: true,
   source: { code: "src/Level.ts:9:14" },
@@ -35,14 +36,15 @@ const props = {
 };
 
 describe("what Daichi can write of a thing made in code", () => {
-  it("calls it by its own name, without its line and number", () => {
+  it("calls it by its own name, without its number", () => {
     expect(nameOf(ball)).toBe("Ball");
     expect(nameOf({ ...ball, name: "Ball #2" })).toBe("Ball");
-    expect(nameOf({ ...ball, name: "Level.ts:9 · Ball ×3" })).toBe("Ball");
+    expect(nameOf({ ...ball, name: "Ball ×3" })).toBe("Ball");
   });
 
   it("knows its line only when the engine gave one", () => {
     expect(lineOf(ball)).toBe("src/Level.ts:9:14");
+    expect(lineBeside(ball)).toBe("Level.ts:9");
     expect(lineOf({ ...ball, source: { code: "Lagoon" } })).toBeUndefined();
     expect(lineOf({ ...ball, source: { file: "a.scene.json", pointer: "/root" } })).toBeUndefined();
   });

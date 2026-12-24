@@ -105,14 +105,14 @@
   "look": {
     "coin": {
       "things": [
-        "yard.js:14 · Hero | Box | src/yard.js:14:22 | 314,253 39x50",
-        "yard.js:15 · Fence | Box | src/yard.js:15:9 | 28,33 611x17",
-        "yard.js:17 · Coin | Box | src/yard.js:17:43 | 434,267 22x22"
+        "Hero | Box | src/yard.js:14:22 | 314,253 39x50",
+        "Fence | Box | src/yard.js:15:9 | 28,33 611x17",
+        "Coin | Box | src/yard.js:17:43 | 434,267 22x22"
       ],
       "lint": [],
       "clicking on": {
         "Hero": {
-          "gives": "yard.js:14 · Hero",
+          "gives": "Hero",
           "its values": [
             "x",
             "y",
@@ -122,7 +122,7 @@
           ]
         },
         "Coin": {
-          "gives": "yard.js:17 · Coin",
+          "gives": "Coin",
           "its values": [
             "x",
             "y",
@@ -132,7 +132,7 @@
           ]
         },
         "Fence": {
-          "gives": "yard.js:15 · Fence",
+          "gives": "Fence",
           "its values": [
             "x",
             "y",
@@ -384,7 +384,7 @@
     "opens a Scenario": true,
     "things the first had": 3,
     "things it has": 3,
-    "a click gives": "yard.js:14 · Hero",
+    "a click gives": "Hero",
     "pauses": {
       "pace": 0
     },
@@ -394,12 +394,12 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "yard.js:14 · Hero | Box | src/yard.js:14:22 | 314,253 39x50",
-        "yard.js:15 · Fence | Box | src/yard.js:15:9 | 28,33 611x17"
+        "Hero | Box | src/yard.js:14:22 | 314,253 39x50",
+        "Fence | Box | src/yard.js:15:9 | 28,33 611x17"
       ]
     },
     "picked in the running game": {
-      "selects": "yard.js:14 · Hero",
+      "selects": "Hero",
       "the Inspector shows": {
         "boxes": [
           "X: 240",

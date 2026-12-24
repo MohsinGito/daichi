@@ -81,7 +81,11 @@ export function useContentKinds(): ContentTab[] {
   const project = useProject();
   const can = useCan();
   const stage = useStage();
-  if (can("content") || stage) return ["scenes", "actors", "screens", "kits"];
+  if (can("content") || stage) {
+    // A scene file lies flat: in a 3D engine a place is laid out in code, from actors.
+    const flat = project?.engine.dimensions.includes("2d");
+    return [...(flat ? (["scenes"] as const) : []), "actors", "screens", "kits"];
+  }
   return project?.engine.scenes.length ? ["scenes"] : [];
 }
 
@@ -601,9 +605,9 @@ export function Console({
   );
   if (!session) {
     return (
-      <EmptyState compact title="No game connected">
+      <EmptyState compact title="The game isn't running">
         <span className="grid justify-items-center gap-2">
-          Press Play to see the game's console.
+          What it says while it plays shows here.
           <DevServer />
         </span>
       </EmptyState>

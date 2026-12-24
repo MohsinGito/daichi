@@ -101,26 +101,26 @@
   "look": {
     "yard": {
       "things": [
-        "main.ts:11 · Yard | Container | src/main.ts:11:14 | 0,21 667x354",
-        "  yard.ts:22 · Wall | TilingSprite | src/yard.ts:22:18 | 0,281 667x63",
-        "  yard.ts:25 · Ground | Graphics | src/yard.ts:25:20 | 0,312 667x63",
-        "  yard.ts:26 · Sun | Graphics | src/yard.ts:26:17 | 548,38 71x71",
-        "  yard.ts:12 · Score 5 | Text | src/yard.ts:12:28 | 25,21 86x28",
-        "  yard.ts:30 · Ball | Sprite | src/yard.ts:30:19 | 125,240 50x50",
-        "  yard.ts:30 · Ball | Sprite | src/yard.ts:30:19 | 208,240 50x50",
-        "  yard.ts:30 · Ball | Sprite | src/yard.ts:30:19 | 292,240 50x50",
-        "  yard.ts:36 · Kite | Sprite | src/yard.ts:36:25 | 405,93 64x64",
-        "  yard.ts:43 · Star | Graphics | src/yard.ts:43:32 | 235,67 52x49",
-        "  yard.ts:48 · Button | Container | src/yard.ts:48:20 | 25,63 94x42",
+        "Yard | Container | src/main.ts:11:14 | 0,21 667x354",
+        "  Wall | TilingSprite | src/yard.ts:22:18 | 0,281 667x63",
+        "  Ground | Graphics | src/yard.ts:25:20 | 0,312 667x63",
+        "  Sun | Graphics | src/yard.ts:26:17 | 548,38 71x71",
+        "  Score 5 | Text | src/yard.ts:12:28 | 25,21 86x28",
+        "  Ball | Sprite | src/yard.ts:30:19 | 125,240 50x50",
+        "  Ball | Sprite | src/yard.ts:30:19 | 208,240 50x50",
+        "  Ball | Sprite | src/yard.ts:30:19 | 292,240 50x50",
+        "  Kite | Sprite | src/yard.ts:36:25 | 405,93 64x64",
+        "  Star | Graphics | src/yard.ts:43:32 | 235,67 52x49",
+        "  Button | Container | src/yard.ts:48:20 | 25,63 94x42",
         "    Container | Container |  | 25,63 94x42",
-        "      yard.ts:49 · Graphics | Graphics | src/yard.ts:49:20 | 25,63 94x42",
-        "      yard.ts:50 · Ding | Text | src/yard.ts:50:13 | 53,73 39x21",
-        "  yard.ts:57 · Hero | Sprite | src/yard.ts:57:31 | 462,254 75x75"
+        "      Graphics | Graphics | src/yard.ts:49:20 | 25,63 94x42",
+        "      Ding | Text | src/yard.ts:50:13 | 53,73 39x21",
+        "  Hero | Sprite | src/yard.ts:57:31 | 462,254 75x75"
       ],
       "lint": [],
       "clicking on": {
         "Score": {
-          "gives": "yard.ts:12 · Score 5",
+          "gives": "Score 5",
           "its values": [
             "x",
             "y",
@@ -140,7 +140,7 @@
           ]
         },
         "Hero": {
-          "gives": "yard.ts:57 · Hero",
+          "gives": "Hero",
           "its values": [
             "x",
             "y",
@@ -157,7 +157,7 @@
           ]
         },
         "Ball": {
-          "gives": "yard.ts:30 · Ball",
+          "gives": "Ball",
           "its values": [
             "x",
             "y",
@@ -174,7 +174,7 @@
           ]
         },
         "Button": {
-          "gives": "yard.ts:50 · Ding",
+          "gives": "Ding",
           "its values": [
             "x",
             "y",
@@ -194,7 +194,7 @@
           ]
         },
         "Wall": {
-          "gives": "yard.ts:25 · Ground",
+          "gives": "Ground",
           "its values": [
             "x",
             "y",
@@ -385,7 +385,7 @@
     "opens a Scenario": true,
     "things the first had": 15,
     "things it has": 15,
-    "a click gives": "yard.ts:12 · Score 5",
+    "a click gives": "Score 5",
     "pauses": {
       "pace": 0
     },
@@ -395,26 +395,26 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "main.ts:11 · Yard | Container | src/main.ts:11:14 | 0,21 667x354",
-        "  yard.ts:22 · Wall | TilingSprite | src/yard.ts:22:18 | 0,281 667x63",
-        "  yard.ts:25 · Ground | Graphics | src/yard.ts:25:20 | 0,312 667x63",
-        "  yard.ts:26 · Sun | Graphics | src/yard.ts:26:17 | 548,38 71x71",
-        "  yard.ts:12 · Score 0 | Text | src/yard.ts:12:28 | 25,21 86x28",
-        "  yard.ts:30 · Ball | Sprite | src/yard.ts:30:19 | 125,240 50x50",
-        "  yard.ts:30 · Ball | Sprite | src/yard.ts:30:19 | 208,240 50x50",
-        "  yard.ts:30 · Ball | Sprite | src/yard.ts:30:19 | 292,240 50x50",
-        "  yard.ts:36 · Kite | Sprite | src/yard.ts:36:25 | 405,93 64x64",
-        "  yard.ts:43 · Star | Graphics | src/yard.ts:43:32 | 235,67 52x49",
-        "  yard.ts:48 · Button | Container | src/yard.ts:48:20 | 25,63 94x42",
+        "Yard | Container | src/main.ts:11:14 | 0,21 667x354",
+        "  Wall | TilingSprite | src/yard.ts:22:18 | 0,281 667x63",
+        "  Ground | Graphics | src/yard.ts:25:20 | 0,312 667x63",
+        "  Sun | Graphics | src/yard.ts:26:17 | 548,38 71x71",
+        "  Score 0 | Text | src/yard.ts:12:28 | 25,21 86x28",
+        "  Ball | Sprite | src/yard.ts:30:19 | 125,240 50x50",
+        "  Ball | Sprite | src/yard.ts:30:19 | 208,240 50x50",
+        "  Ball | Sprite | src/yard.ts:30:19 | 292,240 50x50",
+        "  Kite | Sprite | src/yard.ts:36:25 | 405,93 64x64",
+        "  Star | Graphics | src/yard.ts:43:32 | 235,67 52x49",
+        "  Button | Container | src/yard.ts:48:20 | 25,63 94x42",
         "    Container | Container |  | 25,63 94x42",
-        "      yard.ts:49 · Graphics | Graphics | src/yard.ts:49:20 | 25,63 94x42",
-        "      yard.ts:50 · Ding | Text | src/yard.ts:50:13 | 53,73 39x21",
-        "  yard.ts:57 · Hero | Sprite | src/yard.ts:57:31 | 462,254 75x75"
+        "      Graphics | Graphics | src/yard.ts:49:20 | 25,63 94x42",
+        "      Ding | Text | src/yard.ts:50:13 | 53,73 39x21",
+        "  Hero | Sprite | src/yard.ts:57:31 | 462,254 75x75"
       ]
     },
     "made by code": {
       "Score": {
-        "selected": "yard.ts:12 · Score 5",
+        "selected": "Score 5",
         "shows": {
           "boxes": [
             "X: 24",
@@ -468,7 +468,7 @@
         }
       },
       "Sun": {
-        "selected": "yard.ts:26 · Sun",
+        "selected": "Sun",
         "shows": {
           "boxes": [
             "X: 560",
@@ -513,7 +513,7 @@
         }
       },
       "Ball": {
-        "selected": "yard.ts:30 · Ball",
+        "selected": "Ball",
         "shows": {
           "boxes": [
             "Y: 230",
@@ -549,7 +549,7 @@
         }
       },
       "Kite": {
-        "selected": "yard.ts:36 · Kite",
+        "selected": "Kite",
         "shows": {
           "boxes": [
             "X: 420",
@@ -598,7 +598,7 @@
         }
       },
       "Star": {
-        "selected": "yard.ts:43 · Star",
+        "selected": "Star",
         "shows": {
           "boxes": [
             "X: 250",
@@ -645,7 +645,7 @@
         }
       },
       "Hero": {
-        "selected": "yard.ts:57 · Hero",
+        "selected": "Hero",
         "shows": {
           "boxes": [
             "X: 480",
@@ -694,7 +694,7 @@
         }
       },
       "Button": {
-        "selected": "yard.ts:50 · Ding",
+        "selected": "Ding",
         "shows": {
           "boxes": [
             "X: 45",
@@ -747,7 +747,7 @@
       }
     },
     "picked in the running game": {
-      "selects": "yard.ts:36 · Kite",
+      "selects": "Kite",
       "the Inspector shows": {
         "boxes": [
           "X: 420",

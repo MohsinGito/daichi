@@ -30,6 +30,8 @@ export interface Group {
   fields: Shown[];
   /** Buttons beside the heading. */
   actions?: ReactNode;
+  /** A line under its values. */
+  below?: ReactNode;
 }
 
 /** `fillColor` → `Fill color`. */

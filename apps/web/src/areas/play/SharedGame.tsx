@@ -17,7 +17,14 @@ import {
   useSession,
 } from "./link";
 import { PanZoom } from "./PanZoom";
-import { RunProgress, useAutoServer, usePageLoad, useRunState, useStartServer } from "./RunState";
+import {
+  BeforePlay,
+  RunProgress,
+  useAutoServer,
+  usePageLoad,
+  useRunState,
+  useStartServer,
+} from "./RunState";
 
 export interface Box {
   left: number;
@@ -115,7 +122,7 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const sceneShown = useScene((s) => !!activeSceneSlot(s.slots));
   // A game that can be open only once makes room for the Scene view's copy.
   const away = !useCopies() && sceneShown;
-  // Before Play the device still shows, with a blank screen; so does a game with nothing to run yet.
+  // Before Play the device shows already, and so it does for a game with nothing to run yet.
   const address = started && !away && src ? src : null;
   const run = useRunState(name, started);
   const onLoad = usePageLoad(name, `${nonce} ${address}`);
@@ -193,10 +200,8 @@ export function SharedGame({ session: name }: { session: GameSession }) {
           : undefined
       }
     >
-      {shown && !src ? (
-        <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">
-          Nothing to play yet
-        </p>
+      {shown && !(src && started) ? (
+        <BeforePlay session={name} />
       ) : shown && address ? (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-3">
           <RunProgress state={run} onRetry={start} onLog={() => setLog(true)} />

@@ -12,10 +12,12 @@
  * A page Daichi opens (`?daichi=…`) gets what `daichiLink` gives one on Vite (`inPage.ts`), with
  * the kit in one file, and loads again when a file of the game changed. Any other gets the folder.
  */
+import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, realpathSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
+import type { Socket } from "node:net";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { classify } from "@daichi/runtime/content/content";
@@ -83,8 +85,13 @@ const KIT_URL = "/.daichi/local/kit/";
 const BUILT_IN_URL = `${KIT_URL}engine/`;
 /** Where the kit looks for the game's files (`files.ts` finds them on Vite). */
 const FILES_URL = `${KIT_URL}files`;
-/** Says when the page is out of date. */
+/**
+ * Says when the page is out of date, over a WebSocket: of ordinary connections a browser keeps six to
+ * one address, and the game may be open on more devices than that.
+ */
 const CHANGES_URL = "/.daichi/changes";
+/** `changed`, as a WebSocket says it. */
+const CHANGED = Buffer.from("\x81\x07changed", "latin1");
 const LOOK_MS = 500;
 
 /** What of `.daichi/` the running game is made with. */
@@ -136,7 +143,7 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
     [...new Set([...a.keys(), ...b.keys()])].filter((file) => a.get(file) !== b.get(file));
 
   /** The pages that are open, and which state of the game's files the newest has. */
-  const pages = new Set<ServerResponse>();
+  const pages = new Set<Socket>();
   let state = Date.now();
   /** The files the page was last made from, and why that failed. */
   let made = new Map<string, string>();
@@ -159,7 +166,7 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
       }
       if (!changed.some(needsReload)) return;
       state++;
-      for (const page of pages) page.write("data: changed\n\n");
+      for (const page of pages) page.write(CHANGED);
     })().finally(() => {
       making = undefined;
     });
@@ -195,15 +202,6 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
       res.writeHead(status, { "content-type": TYPES[type], "cache-control": "no-store" });
       res.end(text);
     };
-    if (path === CHANGES_URL) {
-      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" });
-      // The files changed before the page could say that it is here.
-      res.write(`retry: 1000\n${url.search === `?${state}` ? "" : "data: changed\n"}\n`);
-      pages.add(res);
-      res.on("close", () => pages.delete(res));
-      if (pages.size === 1) void watch();
-      return;
-    }
     if (path === FILES_URL) return send(".js", await filesModule());
     const inDaichi = path.startsWith("/.daichi/");
     const file = join(inDaichi ? ROOT : served, path);
@@ -245,6 +243,23 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
     });
     createReadStream(page).pipe(res);
   }
+
+  server.on("upgrade", (req, page: Socket) => {
+    if (!req.url?.startsWith(CHANGES_URL)) return void page.destroy();
+    const key = `${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`;
+    const accept = createHash("sha1").update(key).digest("base64");
+    page.write(
+      `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
+    );
+    pages.add(page);
+    page.on("close", () => pages.delete(page));
+    page.on("error", () => page.destroy());
+    // A page says nothing but that it goes.
+    page.on("data", () => page.end());
+    // The files changed before the page could say that it is here.
+    if (req.url !== `${CHANGES_URL}?${state}`) page.write(CHANGED);
+    if (pages.size === 1) void watch();
+  });
 
   void upToDate();
   return server.listen(port, "localhost", () => console.log(`http://localhost:${port}/`));
@@ -311,9 +326,12 @@ function forPage(path: string, name: string, served: string): string {
   }
 }
 
-/** The page loads again once its files are in another state. */
-const reload = (state: number) =>
-  `<script>new EventSource("${CHANGES_URL}?${state}").onmessage = () => location.reload();</script>`;
+/** The page loads again once its files are in another state. The game's time may stand still here. */
+const reload = (state: number) => `<script>(function hear() {
+  const changes = new WebSocket(location.origin.replace("http", "ws") + "${CHANGES_URL}?${state}");
+  changes.onmessage = () => location.reload();
+  changes.onclose = () => (window.__daichiHead?.clock.real ?? window).setTimeout(hear, 1000);
+})();</script>`;
 
 /** What a player of the game sees instead of it: in the middle, clear of Daichi's buttons. */
 const sayWhy = (text: string) =>

@@ -3052,8 +3052,6 @@ var Link = class {
 	}
 };
 // kit/src/list.ts
-/** `Level.ts:9` for `src/scenes/Level.ts:9:14`. One made in a file of the engine's has no line. */
-var line = (code) => /([^/]+:\d+):\d+$/.exec(code)?.[1];
 function listOf(things) {
 	const nodes = things.map(({ type = "", visible = true, source = { code: "" }, ...thing }) => ({
 		...thing,
@@ -3072,19 +3070,14 @@ function listOf(things) {
 	for (const node of nodes) {
 		const code = "code" in node.source ? node.source.code : "";
 		const together = node.parent === void 0 ? made.get(code) ?? [] : [];
-		const at = line(code);
-		const name = at ? `${at} · ${node.name}` : node.name;
 		if (together.length < 2) {
-			list.push({
-				...node,
-				name
-			});
+			list.push(node);
 			continue;
 		}
 		const parent = `site:${code}`;
 		if (node === together[0]) list.push({
 			id: parent,
-			name: `${name} ×${together.length}`,
+			name: `${node.name} ×${together.length}`,
 			type: "site",
 			source: { code },
 			visible: true

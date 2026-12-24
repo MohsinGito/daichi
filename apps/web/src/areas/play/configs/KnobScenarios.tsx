@@ -10,7 +10,7 @@ import { usePlay } from "@/stores/play";
 import { type Session, sendLink } from "../link";
 import { scenarioPicture, useScenariosState } from "../ScenarioTiles";
 import { KIND_NAME, scenarioKind, scenarioName, scenarioOf } from "../scenarios/model";
-import { scenarioTone } from "../scenarios/ScenarioList";
+import { scenarioTone, TRIED } from "../scenarios/ScenarioList";
 import { inputsOf } from "../scenarios/store";
 import { fullPath } from "./model";
 import { SESSION, useTune, useTuning } from "./store";
@@ -128,8 +128,7 @@ export function KnobScenarios({
               <span className="truncate text-sm font-medium text-fg">{scenarioName(s)}</span>
               <span className="flex items-center gap-1.5 text-2xs text-faint">
                 <Dot tone={scenarioTone(s)} />
-                {KIND_NAME[scenarioKind(s)]} ·{" "}
-                {s.play === "not-checked" ? "not checked" : s.play.replace("-", " ")}
+                {KIND_NAME[scenarioKind(s)]} · {TRIED[s.play].word.toLowerCase()}
               </span>
             </span>
             <Play aria-hidden className="size-3.5 shrink-0 text-faint" />

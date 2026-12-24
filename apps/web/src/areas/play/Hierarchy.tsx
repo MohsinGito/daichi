@@ -15,7 +15,7 @@ import {
 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { usePlay } from "@/stores/play";
-import { placeOf } from "./inspector/site";
+import { lineBeside, placeOf } from "./inspector/site";
 import { refOfNode } from "./refs";
 
 /** A node's icon by what it is: an actor, a picture, text, a screen, a group. */
@@ -78,8 +78,8 @@ interface Mods {
 }
 
 /**
- * The node tree a running game reports. Nodes from content files are editable; nodes made by
- * code are a separate dimmed group, grouped by the line that made them (doc 25). An engine whose own
+ * The node tree a running game reports. Nodes made by code have the line that made them behind their
+ * name (doc 25). Beside nodes from content files they are a separate dimmed group; an engine whose own
  * files say what is where has one list, with what code made dimmed in it.
  *
  * Selection works like Unity's Hierarchy: click selects one row, ⌘/Ctrl-click toggles a row,
@@ -129,17 +129,15 @@ export function Hierarchy({
         (n) => "code" in n.source && !placeOf(n),
       );
     const isFile = (n: TreeNode) => "file" in n.source;
+    const files = flatten(tree, expanded, isFile, () => false);
+    const both = files.length > 0;
     const code = flatten(
       tree,
       expanded,
       (n) => !isFile(n),
-      () => true,
+      () => both,
     );
-    return [
-      ...flatten(tree, expanded, isFile, () => false),
-      ...(code.length > 0 ? ["code" as const] : []),
-      ...code,
-    ];
+    return [...files, ...(both && code.length > 0 ? ["code" as const] : []), ...code];
   }, [tree, expanded]);
   const lines = useMemo(() => items.filter((i): i is Line => i !== "code"), [items]);
   const codeCount = useMemo(() => tree.filter((n) => !("file" in n.source)).length, [tree]);
@@ -232,7 +230,14 @@ export function Hierarchy({
   const line = (l: Line) => (
     <TreeRow
       icon={iconOf(l.node)}
-      name={l.node.name}
+      name={
+        <>
+          {l.node.name}
+          {l.node.parent?.startsWith("site:") ? null : (
+            <span className="pl-2 font-mono text-2xs text-faint">{lineBeside(l.node)}</span>
+          )}
+        </>
+      }
       depth={l.depth}
       open={l.hasKids ? expanded.has(l.node.id) : undefined}
       onToggle={() => toggle(l.node.id)}

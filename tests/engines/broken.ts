@@ -42,9 +42,11 @@ export async function stopped(game: Game, app: App): Promise<object> {
   await sleep(1500);
   const says = async (session: "game" | "scene", at: string) => {
     await app.go(at);
-    await until(async () => (await app.over(session))?.includes("stopped"), 20_000);
-    // Its buttons come in with it.
+    const said = async () => (await app.over(session))?.includes("stopped");
+    await until(said, 20_000);
+    // Its buttons come in with it, and the app may just be trying once more.
     await sleep(500);
+    await until(said, 20_000);
     return (await app.over(session))?.split("\n").filter(Boolean) ?? null;
   };
   const { still } = game.test;

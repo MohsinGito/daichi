@@ -96,18 +96,18 @@
   "look": {
     "lane": {
       "things": [
-        "game.js:38 · Camera | Camera | src/game.js:38:8 | no outline",
-        "game.js:44 · Light | Light | src/game.js:44:7 | no outline",
-        "game.js:49 · Lane | Render | src/game.js:49:6 | 0,191 667x56",
-        "game.js:58 · Coin ×2 | site | src/game.js:58:8 | no outline",
+        "Camera | Camera | src/game.js:38:8 | no outline",
+        "Light | Light | src/game.js:44:7 | no outline",
+        "Lane | Render | src/game.js:49:6 | 0,191 667x56",
+        "Coin ×2 | site | src/game.js:58:8 | no outline",
         "  Coin #1 | Render | src/game.js:58:8 | moves",
         "  Coin #2 | Render | src/game.js:58:8 | moves",
-        "game.js:68 · Runner | Model | src/game.js:68:8 | 92,111 82x107"
+        "Runner | Model | src/game.js:68:8 | 92,111 82x107"
       ],
       "lint": [],
       "clicking on": {
         "Lane": {
-          "gives": "game.js:49 · Lane",
+          "gives": "Lane",
           "its values": [
             "enabled",
             "x",
@@ -152,7 +152,7 @@
           ]
         },
         "Runner": {
-          "gives": "game.js:68 · Runner",
+          "gives": "Runner",
           "its values": [
             "enabled",
             "x",
@@ -318,7 +318,7 @@
     "opens a Scenario": true,
     "things the first had": 7,
     "things it has": 7,
-    "a click gives": "game.js:49 · Lane",
+    "a click gives": "Lane",
     "pauses": {
       "pace": 0
     },
@@ -328,18 +328,18 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "game.js:38 · Camera | Camera | src/game.js:38:8 | no outline",
-        "game.js:44 · Light | Light | src/game.js:44:7 | no outline",
-        "game.js:49 · Lane | Render | src/game.js:49:6 | 0,191 667x56",
-        "game.js:58 · Coin ×2 | site | src/game.js:58:8 | no outline",
+        "Camera | Camera | src/game.js:38:8 | no outline",
+        "Light | Light | src/game.js:44:7 | no outline",
+        "Lane | Render | src/game.js:49:6 | 0,191 667x56",
+        "Coin ×2 | site | src/game.js:58:8 | no outline",
         "  Coin #1 | Render | src/game.js:58:8 | 405,175 54x16",
         "  Coin #2 | Render | src/game.js:58:8 | 498,175 63x16",
-        "game.js:68 · Runner | Model | src/game.js:68:8 | 92,111 82x107"
+        "Runner | Model | src/game.js:68:8 | 92,111 82x107"
       ]
     },
     "made by code": {
       "Lane": {
-        "selected": "game.js:49 · Lane",
+        "selected": "Lane",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -434,7 +434,7 @@
         }
       },
       "Runner": {
-        "selected": "game.js:68 · Runner",
+        "selected": "Runner",
         "shows": {
           "boxes": [
             "Enabled: true",
@@ -486,7 +486,7 @@
       }
     },
     "picked in the running game": {
-      "selects": "game.js:68 · Runner",
+      "selects": "Runner",
       "the Inspector shows": {
         "boxes": [
           "Enabled: true",

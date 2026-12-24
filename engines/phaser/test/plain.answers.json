@@ -98,21 +98,21 @@
   "look": {
     "yard": {
       "things": [
-        "yard.ts:17 · Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
-        "yard.ts:18 · Score | Text | src/yard.ts:18:14 | 25,21 105x26",
-        "yard.ts:19 · Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
-        "yard.ts:20 · Ball ×3 | site | src/yard.ts:20:42 | no outline",
+        "Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
+        "Score | Text | src/yard.ts:18:14 | 25,21 105x26",
+        "Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
+        "Ball ×3 | site | src/yard.ts:20:42 | no outline",
         "  Ball #1 | Image | src/yard.ts:20:42 | 100,236 50x50",
         "  Ball #2 | Image | src/yard.ts:20:42 | 183,236 50x50",
         "  Ball #3 | Image | src/yard.ts:20:42 | 267,236 50x50",
-        "yard.ts:21 · Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
-        "yard.ts:23 · Star | Star | src/yard.ts:23:14 | 233,67 54x54",
-        "yard.ts:43 · Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
+        "Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
+        "Star | Star | src/yard.ts:23:14 | 233,67 54x54",
+        "Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
       ],
       "lint": [],
       "clicking on": {
         "Score": {
-          "gives": "yard.ts:18 · Score",
+          "gives": "Score",
           "its values": [
             "x",
             "y",
@@ -133,7 +133,7 @@
           ]
         },
         "Hero": {
-          "gives": "yard.ts:43 · Hero",
+          "gives": "Hero",
           "its values": [
             "x",
             "y",
@@ -323,7 +323,7 @@
     "opens a Scenario": true,
     "things the first had": 10,
     "things it has": 10,
-    "a click gives": "yard.ts:18 · Score",
+    "a click gives": "Score",
     "pauses": {
       "pace": 0
     },
@@ -333,21 +333,21 @@
     "without a file to open": {
       "stands still": true,
       "things": [
-        "yard.ts:17 · Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
-        "yard.ts:18 · Score | Text | src/yard.ts:18:14 | 25,21 105x26",
-        "yard.ts:19 · Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
-        "yard.ts:20 · Ball ×3 | site | src/yard.ts:20:42 | no outline",
+        "Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
+        "Score | Text | src/yard.ts:18:14 | 25,21 105x26",
+        "Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
+        "Ball ×3 | site | src/yard.ts:20:42 | no outline",
         "  Ball #1 | Image | src/yard.ts:20:42 | 100,236 50x50",
         "  Ball #2 | Image | src/yard.ts:20:42 | 183,236 50x50",
         "  Ball #3 | Image | src/yard.ts:20:42 | 267,236 50x50",
-        "yard.ts:21 · Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
-        "yard.ts:23 · Star | Star | src/yard.ts:23:14 | 233,67 54x54",
-        "yard.ts:43 · Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
+        "Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
+        "Star | Star | src/yard.ts:23:14 | 233,67 54x54",
+        "Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
       ]
     },
     "made by code": {
       "Score": {
-        "selected": "yard.ts:18 · Score",
+        "selected": "Score",
         "shows": {
           "boxes": [
             "X: 24",
@@ -399,7 +399,7 @@
         }
       },
       "Sun": {
-        "selected": "yard.ts:19 · Sun",
+        "selected": "Sun",
         "shows": {
           "boxes": [
             "X: 560",
@@ -487,7 +487,7 @@
         }
       },
       "Kite": {
-        "selected": "yard.ts:21 · Kite",
+        "selected": "Kite",
         "shows": {
           "boxes": [
             "X: 420",
@@ -538,7 +538,7 @@
         }
       },
       "Star": {
-        "selected": "yard.ts:23 · Star",
+        "selected": "Star",
         "shows": {
           "boxes": [
             "X: 250",
@@ -586,7 +586,7 @@
         }
       },
       "Hero": {
-        "selected": "yard.ts:43 · Hero",
+        "selected": "Hero",
         "shows": {
           "boxes": [],
           "text": [
@@ -622,7 +622,7 @@
       }
     },
     "picked in the running game": {
-      "selects": "yard.ts:21 · Kite",
+      "selects": "Kite",
       "the Inspector shows": {
         "boxes": [
           "X: 420",
