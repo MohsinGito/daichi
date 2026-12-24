@@ -1250,10 +1250,12 @@ impl AddedCall<'_, '_> {
                 }
                 let start = arg.starts_as()?;
                 let shown = match &arg.what {
-                    What::Value(name) => now.get(name).filter(|v| v.is_number()),
+                    What::Value(name) => now.get(name).and_then(Value::as_f64),
                     _ => None,
                 };
-                Some(shown.map_or_else(|| start.to_owned(), Value::to_string))
+                // Where the game has it now, without the digits only a computer counts in.
+                let short = |v: f64| format_number((v * 1e4).round() / 1e4, "0");
+                Some(shown.map_or_else(|| start.to_owned(), short))
             })
             .collect();
         while texts.last() == Some(&None) {

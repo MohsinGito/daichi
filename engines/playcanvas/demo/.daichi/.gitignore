@@ -1,0 +1,13 @@
+# Daichi: start (kept up to date by Daichi; add your own lines outside)
+local/
+art/
+tests/
+characters/*/rig/film/
+characters/*/rig/asks/
+characters/*/rig/audit/
+characters/*/rig/cut/
+characters/*/rig/stack/
+characters/*/scene/crops/
+characters/*/rig/*.npy
+.DS_Store
+# Daichi: end

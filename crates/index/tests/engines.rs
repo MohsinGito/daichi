@@ -491,7 +491,8 @@ fn values_on_components() {
     // Or what it has in the game, as a model with a size of its own.
     let mut shown = playcanvas();
     shown.1 =
-        serde_json::from_value(json!({ "scaleX": 0.01, "scaleY": 0.01, "scaleZ": 0.01 })).unwrap();
+        serde_json::from_value(json!({ "scaleX": 0.01, "scaleY": 0.01, "scaleZ": 0.010_000_2 }))
+            .unwrap();
     assert_eq!(
         shown.line(code, "addChild", &[("scaleX", json!(0.02))]),
         "const light = new pc.Entity(\"light\"); light.setLocalScale(0.02, 0.01, 0.01);"

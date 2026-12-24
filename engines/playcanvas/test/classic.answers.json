@@ -1,0 +1,622 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "lane  The lane  link ok · play not checked"
+    ],
+    "action list": [
+      "take-coin  \"Take a coin\"  needs the game, no picture  (.daichi/actions/take-coin.action.ts)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve-folder.js . <port>",
+    "joined": true,
+    "hello": {
+      "engine": "playcanvas",
+      "version": "",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "lane",
+        "name": "The lane"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "lane": {
+      "things": [
+        "game.js:38 · Camera | Camera | src/game.js:38:8 | no outline",
+        "game.js:44 · Light | Light | src/game.js:44:7 | no outline",
+        "game.js:49 · Lane | Render | src/game.js:49:6 | 0,191 667x56",
+        "game.js:58 · Coin ×2 | site | src/game.js:58:8 | no outline",
+        "  Coin #1 | Render | src/game.js:58:8 | moves",
+        "  Coin #2 | Render | src/game.js:58:8 | moves",
+        "game.js:68 · Runner | Model | src/game.js:68:8 | 92,111 82x107"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Lane": {
+          "gives": "game.js:49 · Lane",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows"
+          ]
+        },
+        "Coin": {
+          "gives": "Coin #1",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity",
+            "script.spin.speed"
+          ]
+        },
+        "Runner": {
+          "gives": "game.js:68 · Runner",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "model.enabled",
+            "model.type",
+            "model.castShadows",
+            "model.receiveShadows",
+            "script.runner.speed"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "lane": {
+      "name": "The lane",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "found"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "lane"
+        },
+        "things": {
+          "Camera from code": 1,
+          "Light from code": 1,
+          "Model from code": 1,
+          "Render from code": 3,
+          "site from code": 1
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 0,
+      "set": {
+        "found": 1
+      },
+      "the game has": 1
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "take-coin": {
+      "name": "Take a coin",
+      "answered": "Coins found: 1"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "lane.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "lane",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 7,
+      "things it has now": 7
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 7,
+    "things it has": 7,
+    "a click gives": "game.js:49 · Lane",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "game.js:38 · Camera | Camera | src/game.js:38:8 | no outline",
+        "game.js:44 · Light | Light | src/game.js:44:7 | no outline",
+        "game.js:49 · Lane | Render | src/game.js:49:6 | 0,191 667x56",
+        "game.js:58 · Coin ×2 | site | src/game.js:58:8 | no outline",
+        "  Coin #1 | Render | src/game.js:58:8 | 405,175 54x16",
+        "  Coin #2 | Render | src/game.js:58:8 | 498,175 63x16",
+        "game.js:68 · Runner | Model | src/game.js:68:8 | 92,111 82x107"
+      ]
+    },
+    "made by code": {
+      "Lane": {
+        "selected": "game.js:49 · Lane",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 12",
+            "Y: 0.2",
+            "Z: 3",
+            "Enabled: true",
+            "Type: box",
+            "Cast shadows: true",
+            "Receive shadows: true"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- const lane = new pc.Entity(\"Lane\");",
+            "+ const lane = new pc.Entity(\"Lane\"); lane.setLocalPosition(1, 0, 0);"
+          ],
+          "outline": [
+            "0,191 667x56",
+            "50,191 617x56"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "0,191 667x56"
+        },
+        "dragged": {
+          "code": [
+            "- const lane = new pc.Entity(\"Lane\");",
+            "+ const lane = new pc.Entity(\"Lane\"); lane.setLocalPosition(0, 0, 1.5);"
+          ],
+          "outline": [
+            "0,191 667x56",
+            "0,210 667x76"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "0,191 667x56"
+        }
+      },
+      "Coin": {
+        "selected": "Coin #1",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "Y: 0.7",
+            "Z: 0",
+            "X: 0",
+            "Y: 8",
+            "Z: 0",
+            "X: 0.8",
+            "Y: 0.1",
+            "Z: 0.8",
+            "Enabled: true",
+            "Type: cylinder",
+            "Cast shadows: true",
+            "Receive shadows: true",
+            "Diffuse: #ffcc33",
+            "Speed: 120"
+          ],
+          "text": [
+            "X: 2",
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Specular: #000000",
+            "Gloss: 0.25",
+            "Opacity: 1"
+          ]
+        },
+        "over the picture": "The game's code works out its X; only Y and Z can be dragged",
+        "dragged": {
+          "code": [
+            "- coin.setLocalPosition(x, 0.7, 0);",
+            "+ coin.setLocalPosition(x, 0.7, 2.4);"
+          ],
+          "outline": [
+            "405,175 54x16",
+            "428,209 76x26"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "405,175 54x16"
+        }
+      },
+      "Runner": {
+        "selected": "game.js:68 · Runner",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: -4",
+            "Y: 1.1",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Enabled: true",
+            "Type: capsule",
+            "Cast shadows: true",
+            "Receive shadows: true",
+            "Speed: 3"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- runner.setLocalPosition(-4, 1.1, 0);",
+            "+ runner.setLocalPosition(1, 1.1, 0);"
+          ],
+          "outline": [
+            "92,111 82x107",
+            "356,111 58x107"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "92,111 82x107"
+        },
+        "dragged": {
+          "code": [
+            "- runner.setLocalPosition(-4, 1.1, 0);",
+            "+ runner.setLocalPosition(-4, 1.1, -1.2);"
+          ],
+          "outline": [
+            "92,111 82x107",
+            "121,106 69x94"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "92,111 82x107"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "game.js:68 · Runner",
+      "the Inspector shows": {
+        "boxes": [
+          "Enabled: true",
+          "X: -4",
+          "Y: 1.1",
+          "Z: 0",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 1",
+          "Y: 1",
+          "Z: 1",
+          "Enabled: true",
+          "Type: capsule",
+          "Cast shadows: true",
+          "Receive shadows: true",
+          "Speed: 3"
+        ],
+        "text": []
+      },
+      "X set to -3": [
+        "- runner.setLocalPosition(-4, 1.1, 0);",
+        "+ runner.setLocalPosition(-3, 1.1, 0);"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-code-made"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "playcanvas",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 7,
+      "outlines": 4,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

@@ -775,6 +775,48 @@ with script tags answer the engines' test. The others were tried by hand with a 
 
 **Not in it**: a content loader and `stage.ts`: people lay out a place in code, or in the Babylon.js Editor, whose projects need a plan of their own.
 
+### Phase 12. PlayCanvas
+
+`engines/playcanvas/`: every game made with PlayCanvas in code, in all the ways that is done. [playcanvas.md](playcanvas.md) is the older plan; where the two differ, this one counts.
+
+**The way in**
+
+- Since 2.23 the engine tells every app's start to whoever asks (`Symbol.for("playcanvas.inspector")`), in builds too. The link asks before the game starts, and passes on to a tool that asked first. For older releases it listens at `AppBase.init`, of the package
+  or of a script tag's `pc`.
+- The game's app is the newest that has **drawn something**: React makes one and throws it away while it is empty, and a game may start another for a new round.
+- `run` of a Scenario or an Action gets `{ app, root, game }`; `game` is what the main file puts on the window.
+
+**Hand edits in code.** `new Entity` tells nobody, so an entity's line is the first call on it, and `code.json` leads from there to where it was made. That is why the guide has the game place a thing first and hand it to a helper after. The Inspector groups by component, in the engine's own words and units. `code.json` got what this needed, for every
+engine: a vector or colour as an argument, options in an object, a component or material reached from the thing, fields of a class (in the main line since `350c1bd`).
+
+**Handles** are PlayCanvas's own (`TranslateGizmo`, `RotateGizmo`, `ScaleGizmo`), in a layer of their own, listening on Daichi's surface instead of the canvas. An axis the code works out has no handle. Parts of the user interface move with Daichi's
+pointer, since the engine has no handles for them.
+
+**No loader**: PlayCanvas people lay out a place in code, or in the online editor. So there are no scene, screen, actor or effect files, and its numbers are tuning files the game imports.
+
+**What works, and what doesn't**
+
+| | npm and Vite | script tag, `createScript` | `<pc-app>` | React |
+|---|---|---|---|---|
+| Joins; pause, step, speed; console; live numbers | yes | yes | yes | yes |
+| Scenarios, Actions, takes, pictures, clips, films | yes | yes | yes | yes |
+| List, outlines, clicking a thing, reading its values | yes | yes | yes | yes |
+| Typing a value or dragging a handle, written into the code | yes | yes | only what code makes | no |
+| Tuning files, live | yes | not tried | not tried (the same Vite way) | not tried (the same Vite way) |
+| A picture file that changes, shown at once | yes | not tried | not tried | not tried |
+| Another app in the same page; the page or Daichi starting again | yes | yes | yes | yes |
+
+| | |
+|---|---|
+| WebGPU | joins, lists, picks, drags, writes. Only a software graphics card could be tried here |
+| Physics (Ammo), particles, 3D sound, world and screen interfaces, `.glb` with moves (`anim`) | seen working in the demo or in a test game |
+| Clicking a thing with a `ShaderMaterial` | only when its shader answers the engine's picker too; the guide says how. A click finds the piece that is hit, so a thing of several pieces is best one entity |
+| Release 1.77 from a script tag | joins, lists, picks, reads. No handles: they need 2.11 |
+| A build published by the online editor | tried with a small one made the same way: plays, Scenarios work, things can be read; there is no code to write into |
+| Projects of the online editor itself | no: they need its account |
+| A fresh agent with only the skills and the `daichi` command | built "Firefly Jar" in 20 minutes: it plays, and in the app its things are picked, typed and dragged into the code |
+| Splats, XR, `sprite` clips, physics with something else than Ammo, a real phone | not tried |
+
 ### Phase 13. Godot 4
 
 `engines/godot/`, for GDScript games of Godot 4.3 to 4.8, 2D and 3D. It began with the pack of phase 7's trial. [godot.md](godot.md) is the older plan; where the two differ, this one counts.

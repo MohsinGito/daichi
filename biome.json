@@ -17,6 +17,7 @@
       "!docs/mocks",
       "!.mockups",
       "!engines/phaser/demo",
+      "!engines/*/demo/public",
       "!**/content-loader",
       "!crates/engine/bundles",
       "!crates/*/tests/fixtures",
@@ -56,6 +57,16 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["engines/*/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["apps/web/src/index.css"],
       "linter": {

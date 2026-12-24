@@ -1,0 +1,22 @@
+{
+  "id": "playcanvas",
+  "label": "PlayCanvas",
+  "dimensions": ["3d"],
+  "packages": ["playcanvas", "@playcanvas/web-components", "@playcanvas/react"],
+  "unit": "m",
+  "can": [
+    "pause",
+    "step",
+    "speed",
+    "scenario",
+    "action",
+    "config",
+    "watch",
+    "capture",
+    "record",
+    "tree",
+    "pick",
+    "props",
+    "edit"
+  ]
+}

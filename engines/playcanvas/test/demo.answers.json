@@ -1,0 +1,1730 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "# Crane (/src/tuning/crane.tuning.json) · presets: Calm, Storm",
+      "crane.swing.wide = 38 (10–60 °) ★ · The angle of the rope at the end of a swing.  → fresh-ship",
+      "crane.swing.seconds = 3.2 (1.5–6 s) ★ · One swing, there and back.  → fresh-ship",
+      "crane.swing.quicker = 0.06 (0–0.2) · How much faster every loaded crate makes the next swing.  → fresh-ship",
+      "crane.rope = 3.4 (2–5 m) · How long the rope is.  → fresh-ship",
+      "crane.carry = 0.35 (0–1) ★ · How much of its swing the cargo keeps when you let go.  → fresh-ship",
+      "crane.heavy = 16 (5–30 m/s²) ★ · How fast things fall.  → fresh-ship",
+      "# Loading a ship (/src/tuning/round.tuning.json)",
+      "round.hearts = 3 (1–6) ★ [scene] · How many times cargo may fall in the water.  → fresh-ship",
+      "round.perfect = 0.14 (0.02–0.5 m) ★ · How near the middle of the crate below it must land.  → tall-tower",
+      "round.points.landed = 100 (0–500) · needs words  → tall-tower",
+      "round.points.perfect = 60 (0–500) · Counts once more for each perfect one in a row.  → tall-tower",
+      "round.grip = 0.85 (0.1–1.5) [scene] · How well crates hold on to each other.  → tall-tower",
+      "round.rock = 1 (0–4) ★ · How much ships rock, times what each does by itself.  → tall-tower",
+      "round.camera.shake = 0.18 (0–0.6 m) · needs words  → tall-tower"
+    ],
+    "scenario list": [
+      "fresh-ship  A fresh ship  link ok · play not checked",
+      "moments  Landings and splashes  link ok · play not checked",
+      "moments.perfect  A perfect landing  link ok · play not checked",
+      "moments.sails-off  The ship is full  link ok · play not checked",
+      "moments.splash  Into the water  link ok · play not checked",
+      "result  How it went  link ok · play not checked",
+      "tall-tower  A tall tower  link ok · play not checked",
+      "title  Title  link ok · play not checked"
+    ],
+    "action list": [
+      "finish  \"End the loading\"  needs the game  (.daichi/actions/round/finish.action.ts)",
+      "  inputs: how",
+      "give-heart  \"Give a heart\"  needs the game  (.daichi/actions/round/give-heart.action.ts)",
+      "let-go  \"Let go, perfectly\"  needs the game  (.daichi/actions/round/let-go.action.ts)",
+      "make-sounds  \"Make the sounds\"  any time  (.daichi/actions/tools/make-sounds.action.ts)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "playcanvas",
+      "version": "2.25.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "fresh-ship",
+        "name": "A fresh ship"
+      },
+      {
+        "id": "moments",
+        "name": "Landings and splashes"
+      },
+      {
+        "id": "moments.perfect",
+        "name": "A perfect landing"
+      },
+      {
+        "id": "moments.sails-off",
+        "name": "The ship is full"
+      },
+      {
+        "id": "moments.splash",
+        "name": "Into the water"
+      },
+      {
+        "id": "result",
+        "name": "How it went"
+      },
+      {
+        "id": "tall-tower",
+        "name": "A tall tower"
+      },
+      {
+        "id": "title",
+        "name": "Title"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "fresh-ship": {
+      "things": [
+        "harbour.ts:44 · Sun | Light | src/harbour.ts:44:7 | no outline",
+        "harbour.ts:59 · Camera | Camera | src/harbour.ts:59:10 | no outline",
+        "harbour.ts:71 · Sea | Render | src/harbour.ts:71:7 | 0,188 667x187",
+        "harbour.ts:76 · Evening sun | Render | src/harbour.ts:76:11 | 400,80 50x49",
+        "harbour.ts:87 · Cloud ×5 | site | src/harbour.ts:87:11 | no outline",
+        "  Cloud #1 | Entity | src/harbour.ts:87:11 | 107,35 114x29",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 107,43 51x18",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 138,35 51x29",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 171,41 50x21",
+        "  Cloud #2 | Entity | src/harbour.ts:87:11 | 315,10 84x22",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 315,16 36x14",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 338,10 36x22",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 362,14 36x16",
+        "  Cloud #3 | Entity | src/harbour.ts:87:11 | 457,23 127x32",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 457,32 55x20",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 491,23 56x32",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 527,29 57x23",
+        "  Cloud #4 | Entity | src/harbour.ts:87:11 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "  Cloud #5 | Entity | src/harbour.ts:87:11 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "harbour.ts:107 · Hills | Render | src/harbour.ts:107:9 | 0,132 362x183",
+        "harbour.ts:112 · Island | Render | src/harbour.ts:112:10 | 438,174 229x95",
+        "harbour.ts:118 · Quay | Render | src/harbour.ts:118:8 | 0,190 451x29",
+        "harbour.ts:124 · House ×7 | site | src/harbour.ts:124:11 | no outline",
+        "  House #1 | Entity | src/harbour.ts:124:11 | 14,111 94x85",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 22,142 81x54",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 14,111 94x33",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 33,159 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 59,159 10x13",
+        "  House #2 | Entity | src/harbour.ts:124:11 | 89,99 77x97",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 96,125 66x70",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 89,99 77x29",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 105,148 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 126,148 10x13",
+        "  House #3 | Entity | src/harbour.ts:124:11 | 141,112 71x84",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 148,137 60x59",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 141,112 71x27",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 156,156 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 177,156 10x13",
+        "  House #4 | Entity | src/harbour.ts:124:11 | 198,85 75x110",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 204,117 65x78",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 198,85 75x36",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 215,144 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 242,144 9x13",
+        "  House #5 | Entity | src/harbour.ts:124:11 | 263,114 59x82",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 268,140 49x56",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 263,114 59x28",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 277,157 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 299,157 9x13",
+        "  House #6 | Entity | src/harbour.ts:124:11 | 319,103 55x93",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 323,128 45x68",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 319,103 55x28",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 331,150 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 352,150 9x13",
+        "  House #7 | Entity | src/harbour.ts:124:11 | 368,113 68x83",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 372,142 58x54",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 368,113 68x31",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 386,159 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 410,159 9x13",
+        "harbour.ts:149 · Pier | Render | src/harbour.ts:149:8 | 2,218 252x88",
+        "harbour.ts:155 · Post ×5 | site | src/harbour.ts:155:10 | no outline",
+        "  Post #1 | Render | src/harbour.ts:155:10 | 164,254 22x84",
+        "  Post #2 | Render | src/harbour.ts:155:10 | 195,236 17x69",
+        "  Post #3 | Render | src/harbour.ts:155:10 | 216,223 14x58",
+        "  Post #4 | Render | src/harbour.ts:155:10 | 231,214 12x50",
+        "  Post #5 | Render | src/harbour.ts:155:10 | 243,207 10x45",
+        "harbour.ts:161 · Waiting crate | Render | src/harbour.ts:161:11 | 61,226 70x44",
+        "harbour.ts:167 · Waiting parcel | Render | src/harbour.ts:167:10 | 106,217 41x40",
+        "harbour.ts:174 · Lighthouse | Entity | src/harbour.ts:174:14 | 497,49 41x143",
+        "  harbour.ts:177 · Tower | Render | src/harbour.ts:177:9 | 497,81 41x111",
+        "  harbour.ts:183 · Ring | Render | src/harbour.ts:183:10 | 497,151 39x17",
+        "  harbour.ts:183 · Ring | Render | src/harbour.ts:183:10 | 497,113 39x18",
+        "  harbour.ts:189 · Lamp room | Render | src/harbour.ts:189:8 | 505,66 25x18",
+        "  harbour.ts:194 · Lighthouse roof | Render | src/harbour.ts:194:7 | 500,49 37x21",
+        "harbour.ts:200 · Buoy | Render | src/harbour.ts:200:8 | moves",
+        "harbour.ts:209 · Gull ×3 | site | src/harbour.ts:209:10 | no outline",
+        "  Gull #1 | Entity | src/harbour.ts:209:10 | moves",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "  Gull #2 | Entity | src/harbour.ts:209:10 | moves",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "  Gull #3 | Entity | src/harbour.ts:209:10 | moves",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "crane.ts:147 · Crane | Entity | src/crane.ts:147:9 | 109,0 358x273",
+        "  crane.ts:97 · Mast | Render | src/crane.ts:97:8 | 149,0 42x273",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 164,225 27x9",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 163,171 27x7",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 161,114 27x8",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 160,55 28x10",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 159,0 28x8",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:110 · Arm | Entity | src/crane.ts:110:9 | moves",
+        "    crane.ts:112 · Beam | Render | src/crane.ts:112:8 | 120,56 346x15",
+        "    crane.ts:117 · Crane cabin | Render | src/crane.ts:117:9 | 146,69 44x40",
+        "    crane.ts:122 · Crane window | Render | src/crane.ts:122:8 | 153,75 38x22",
+        "    crane.ts:127 · Counterweight | Render | src/crane.ts:127:10 | 109,56 39x35",
+        "    crane.ts:132 · Trolley | Render | src/crane.ts:132:11 | 323,61 22x15",
+        "    crane.ts:138 · Rope | Entity | src/crane.ts:138:7 | moves",
+        "      crane.ts:140 · Line | Render | src/crane.ts:140:8 | moves",
+        "      crane.ts:143 · Hook | Render | src/crane.ts:143:8 | moves",
+        "effects.ts:20 · Dust | Particle System | src/effects.ts:20:8 | no outline",
+        "effects.ts:39 · Sparks | Particle System | src/effects.ts:39:10 | no outline",
+        "effects.ts:59 · Splash | Particle System | src/effects.ts:59:10 | no outline",
+        "sounds.ts:11 · Sounds | Sound | src/sounds.ts:11:17 | no outline",
+        "screen.ts:6 · Hud ×3 | site | src/ui/screen.ts:6:10 | no outline",
+        "  Hud #1 | Screen | src/ui/screen.ts:6:10 | 0,0 667x375",
+        "    hud.ts:30 · Tap anywhere | Image | src/ui/hud.ts:30:9 | 0,0 667x375",
+        "    hud.ts:41 · Top | Group | src/ui/hud.ts:41:14 | 0,0 667x375",
+        "      hud.ts:49 · Loaded pill | Image | src/ui/hud.ts:49:10 | 13,11 109x32",
+        "        hud.ts:60 · Crate icon | Image | src/ui/hud.ts:60:10 | 23,17 22x22",
+        "        hud.ts:71 · Loaded | Text | src/ui/hud.ts:71:17 | 52,16 41x24",
+        "      hud.ts:83 · Score | Text | src/ui/hud.ts:83:16 | 323,6 21x46",
+        "      hud.ts:95 · Sound | Button | src/ui/hud.ts:95:16 | 620,48 34x34",
+        "      hud.ts:166 · Heart | Image | src/ui/hud.ts:166:13 | 623,11 31x31",
+        "      hud.ts:166 · Heart | Image | src/ui/hud.ts:166:13 | 590,11 31x31",
+        "      hud.ts:166 · Heart | Image | src/ui/hud.ts:166:13 | 557,11 31x31",
+        "    hud.ts:110 · Praise | Image | src/ui/hud.ts:110:17 | hidden",
+        "      hud.ts:122 · Praise word | Text | src/ui/hud.ts:122:15 | hidden",
+        "    hud.ts:134 · Hint | Image | src/ui/hud.ts:134:15 | 245,317 177x40",
+        "      hud.ts:145 · Hint words | Text | src/ui/hud.ts:145:9 | 270,323 127x27",
+        "  Title #2 | Screen | src/ui/screen.ts:6:10 | hidden",
+        "    title.ts:14 · Game name | Image | src/ui/title.ts:14:10 | hidden",
+        "    title.ts:28 · Start | Button | src/ui/title.ts:28:11 | hidden",
+        "      title.ts:44 · Start label | Text | src/ui/title.ts:44:11 | hidden",
+        "    title.ts:57 · Best | Text | src/ui/title.ts:57:15 | hidden",
+        "  Result #3 | Screen | src/ui/screen.ts:6:10 | hidden",
+        "    result.ts:30 · Panel | Image | src/ui/result.ts:30:16 | hidden",
+        "      result.ts:44 · Result title | Text | src/ui/result.ts:44:16 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:73 · Result score | Text | src/ui/result.ts:73:16 | hidden",
+        "      result.ts:85 · Next | Button | src/ui/result.ts:85:12 | hidden",
+        "        result.ts:99 · Next label | Text | src/ui/result.ts:99:15 | hidden",
+        "ship.ts:79 · Ship | Rigid Body | src/ship.ts:79:8 | moves",
+        "  ship.ts:91 · Hull | Render | src/ship.ts:91:8 | 280,214 106x88",
+        "  ship.ts:96 · Deck | Render | src/ship.ts:96:8 | 292,239 82x18",
+        "  ship.ts:101 · Stripe | Render | src/ship.ts:101:10 | 282,232 103x24",
+        "  ship.ts:107 · Wheelhouse | Render | src/ship.ts:107:9 | 305,194 57x47",
+        "  ship.ts:112 · Wheelhouse roof | Render | src/ship.ts:112:8 | 299,189 68x9",
+        "  ship.ts:118 · Porthole | Render | src/ship.ts:118:14 | 310,207 14x14",
+        "  ship.ts:118 · Porthole | Render | src/ship.ts:118:14 | 343,207 14x14",
+        "  ship.ts:125 · Funnel | Render | src/ship.ts:125:10 | moves",
+        "  ship.ts:131 · Name plate | Screen | src/ship.ts:131:9 | 309,267 50x16",
+        "    ship.ts:137 · Name | Text | src/ship.ts:137:8 | 309,267 50x16",
+        "cargo.ts:89 · Cargo | Rigid Body | src/cargo.ts:89:9 | moves",
+        "  cargo.ts:104 · Box | Render | src/cargo.ts:104:7 | moves"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Hull": {
+          "gives": "ship.ts:91 · Hull",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "Pier": {
+          "gives": "harbour.ts:149 · Pier",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "Buoy": {
+          "gives": "harbour.ts:200 · Buoy",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity",
+            "script.Turn.lean",
+            "script.Turn.seconds",
+            "script.Turn.time"
+          ]
+        },
+        "Score": {
+          "gives": "hud.ts:83 · Score",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "element.enabled",
+            "text",
+            "element.fontSize",
+            "element.lineHeight",
+            "element.spacing",
+            "element.wrapLines",
+            "element.autoWidth",
+            "element.autoHeight",
+            "element.color",
+            "element.opacity",
+            "element.width",
+            "element.height",
+            "element.anchor.x",
+            "element.anchor.y",
+            "element.anchor.z",
+            "element.anchor.w",
+            "element.pivot.x",
+            "element.pivot.y",
+            "element.alignment.x",
+            "element.alignment.y",
+            "element.outlineThickness",
+            "element.useInput"
+          ]
+        }
+      }
+    },
+    "title": {
+      "things": [
+        "harbour.ts:44 · Sun | Light | src/harbour.ts:44:7 | no outline",
+        "harbour.ts:59 · Camera | Camera | src/harbour.ts:59:10 | no outline",
+        "harbour.ts:71 · Sea | Render | src/harbour.ts:71:7 | moves",
+        "harbour.ts:76 · Evening sun | Render | src/harbour.ts:76:11 | 400,72 50x49",
+        "harbour.ts:87 · Cloud ×5 | site | src/harbour.ts:87:11 | no outline",
+        "  Cloud #1 | Entity | src/harbour.ts:87:11 | 106,26 114x29",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 106,35 51x18",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 137,26 51x29",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 171,32 50x21",
+        "  Cloud #2 | Entity | src/harbour.ts:87:11 | 315,1 84x22",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 315,7 36x14",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 338,1 36x22",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 362,6 37x16",
+        "  Cloud #3 | Entity | src/harbour.ts:87:11 | 458,14 127x32",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 458,23 56x20",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 491,14 56x32",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 528,20 57x23",
+        "  Cloud #4 | Entity | src/harbour.ts:87:11 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "  Cloud #5 | Entity | src/harbour.ts:87:11 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "harbour.ts:107 · Hills | Render | src/harbour.ts:107:9 | 0,121 362x183",
+        "harbour.ts:112 · Island | Render | src/harbour.ts:112:10 | 439,162 228x92",
+        "harbour.ts:118 · Quay | Render | src/harbour.ts:118:8 | 0,173 452x25",
+        "harbour.ts:124 · House ×7 | site | src/harbour.ts:124:11 | no outline",
+        "  House #1 | Entity | src/harbour.ts:124:11 | 13,92 94x86",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 21,123 82x54",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 13,92 94x35",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 33,139 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 58,139 10x13",
+        "  House #2 | Entity | src/harbour.ts:124:11 | 88,79 77x97",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 95,106 66x71",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 88,79 77x31",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 104,129 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 126,129 10x13",
+        "  House #3 | Entity | src/harbour.ts:124:11 | 141,92 71x85",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 148,118 60x59",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 141,92 71x29",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 156,136 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 177,136 10x13",
+        "  House #4 | Entity | src/harbour.ts:124:11 | 197,66 75x111",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 203,98 65x78",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 197,66 75x38",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 215,125 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 241,125 9x13",
+        "  House #5 | Entity | src/harbour.ts:124:11 | 263,94 59x83",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 268,120 49x57",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 263,94 59x30",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 277,138 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 298,138 9x13",
+        "  House #6 | Entity | src/harbour.ts:124:11 | 319,83 55x93",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 323,109 45x68",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 319,83 55x30",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 331,131 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 352,131 9x13",
+        "  House #7 | Entity | src/harbour.ts:124:11 | 368,93 68x84",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 372,123 58x54",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 368,93 68x33",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 386,139 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 411,139 9x13",
+        "harbour.ts:149 · Pier | Render | src/harbour.ts:149:8 | 0,189 254x59",
+        "harbour.ts:155 · Post ×5 | site | src/harbour.ts:155:10 | no outline",
+        "  Post #1 | Render | src/harbour.ts:155:10 | 163,199 22x83",
+        "  Post #2 | Render | src/harbour.ts:155:10 | 194,191 17x68",
+        "  Post #3 | Render | src/harbour.ts:155:10 | 215,185 14x58",
+        "  Post #4 | Render | src/harbour.ts:155:10 | 231,181 12x50",
+        "  Post #5 | Render | src/harbour.ts:155:10 | 243,177 10x44",
+        "harbour.ts:161 · Waiting crate | Render | src/harbour.ts:161:11 | 59,180 70x40",
+        "harbour.ts:167 · Waiting parcel | Render | src/harbour.ts:167:10 | 105,174 42x37",
+        "harbour.ts:174 · Lighthouse | Entity | src/harbour.ts:174:14 | 497,32 41x144",
+        "  harbour.ts:177 · Tower | Render | src/harbour.ts:177:9 | 497,64 41x111",
+        "  harbour.ts:183 · Ring | Render | src/harbour.ts:183:10 | 497,134 39x17",
+        "  harbour.ts:183 · Ring | Render | src/harbour.ts:183:10 | 498,96 39x19",
+        "  harbour.ts:189 · Lamp room | Render | src/harbour.ts:189:8 | 506,49 25x19",
+        "  harbour.ts:194 · Lighthouse roof | Render | src/harbour.ts:194:7 | 500,32 37x22",
+        "harbour.ts:200 · Buoy | Render | src/harbour.ts:200:8 | moves",
+        "harbour.ts:209 · Gull ×3 | site | src/harbour.ts:209:10 | no outline",
+        "  Gull #1 | Entity | src/harbour.ts:209:10 | moves",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "  Gull #2 | Entity | src/harbour.ts:209:10 | moves",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "  Gull #3 | Entity | src/harbour.ts:209:10 | moves",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | moves",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | moves",
+        "crane.ts:147 · Crane | Entity | src/crane.ts:147:9 | moves",
+        "  crane.ts:97 · Mast | Render | src/crane.ts:97:8 | 148,0 42x231",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 163,184 27x8",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 162,128 27x7",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 160,70 28x9",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 159,11 28x12",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:110 · Arm | Entity | src/crane.ts:110:9 | moves",
+        "    crane.ts:112 · Beam | Render | src/crane.ts:112:8 | no outline",
+        "    crane.ts:117 · Crane cabin | Render | src/crane.ts:117:9 | 144,0 44x36",
+        "    crane.ts:122 · Crane window | Render | src/crane.ts:122:8 | 151,0 38x24",
+        "    crane.ts:127 · Counterweight | Render | src/crane.ts:127:10 | 107,0 40x21",
+        "    crane.ts:132 · Trolley | Render | src/crane.ts:132:11 | 323,0 22x5",
+        "    crane.ts:138 · Rope | Entity | src/crane.ts:138:7 | moves",
+        "      crane.ts:140 · Line | Render | src/crane.ts:140:8 | moves",
+        "      crane.ts:143 · Hook | Render | src/crane.ts:143:8 | moves",
+        "effects.ts:20 · Dust | Particle System | src/effects.ts:20:8 | no outline",
+        "effects.ts:39 · Sparks | Particle System | src/effects.ts:39:10 | no outline",
+        "effects.ts:59 · Splash | Particle System | src/effects.ts:59:10 | no outline",
+        "sounds.ts:11 · Sounds | Sound | src/sounds.ts:11:17 | no outline",
+        "screen.ts:6 · Hud ×3 | site | src/ui/screen.ts:6:10 | no outline",
+        "  Hud #1 | Screen | src/ui/screen.ts:6:10 | hidden",
+        "    hud.ts:30 · Tap anywhere | Image | src/ui/hud.ts:30:9 | hidden",
+        "    hud.ts:41 · Top | Group | src/ui/hud.ts:41:14 | hidden",
+        "      hud.ts:49 · Loaded pill | Image | src/ui/hud.ts:49:10 | hidden",
+        "        hud.ts:60 · Crate icon | Image | src/ui/hud.ts:60:10 | hidden",
+        "        hud.ts:71 · Loaded | Text | src/ui/hud.ts:71:17 | hidden",
+        "      hud.ts:83 · Score | Text | src/ui/hud.ts:83:16 | hidden",
+        "      hud.ts:95 · Sound | Button | src/ui/hud.ts:95:16 | hidden",
+        "    hud.ts:110 · Praise | Image | src/ui/hud.ts:110:17 | hidden",
+        "      hud.ts:122 · Praise word | Text | src/ui/hud.ts:122:15 | hidden",
+        "    hud.ts:134 · Hint | Image | src/ui/hud.ts:134:15 | hidden",
+        "      hud.ts:145 · Hint words | Text | src/ui/hud.ts:145:9 | hidden",
+        "  Title #2 | Screen | src/ui/screen.ts:6:10 | 0,0 667x375",
+        "    title.ts:14 · Game name | Image | src/ui/title.ts:14:10 | 172,21 323x113",
+        "    title.ts:28 · Start | Button | src/ui/title.ts:28:11 | moves",
+        "      title.ts:44 · Start label | Text | src/ui/title.ts:44:11 | moves",
+        "    title.ts:57 · Best | Text | src/ui/title.ts:57:15 | hidden",
+        "  Result #3 | Screen | src/ui/screen.ts:6:10 | hidden",
+        "    result.ts:30 · Panel | Image | src/ui/result.ts:30:16 | hidden",
+        "      result.ts:44 · Result title | Text | src/ui/result.ts:44:16 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:73 · Result score | Text | src/ui/result.ts:73:16 | hidden",
+        "      result.ts:85 · Next | Button | src/ui/result.ts:85:12 | hidden",
+        "        result.ts:99 · Next label | Text | src/ui/result.ts:99:15 | hidden",
+        "ship.ts:79 · Ship | Rigid Body | src/ship.ts:79:8 | 280,123 107x132",
+        "  ship.ts:91 · Hull | Render | src/ship.ts:91:8 | 280,181 107x73",
+        "  ship.ts:96 · Deck | Render | src/ship.ts:96:8 | 292,197 82x13",
+        "  ship.ts:101 · Stripe | Render | src/ship.ts:101:10 | 281,195 104x15",
+        "  ship.ts:107 · Wheelhouse | Render | src/ship.ts:107:9 | moves",
+        "  ship.ts:112 · Wheelhouse roof | Render | src/ship.ts:112:8 | 299,152 69x5",
+        "  ship.ts:118 · Porthole | Render | src/ship.ts:118:14 | 310,167 14x14",
+        "  ship.ts:118 · Porthole | Render | src/ship.ts:118:14 | 343,166 14x14",
+        "  ship.ts:125 · Funnel | Render | src/ship.ts:125:10 | moves",
+        "  ship.ts:131 · Name plate | Screen | src/ship.ts:131:9 | 308,219 50x16",
+        "    ship.ts:137 · Name | Text | src/ship.ts:137:8 | 308,219 50x16"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Start": {
+          "gives": "title.ts:44 · Start label",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "element.enabled",
+            "text",
+            "element.fontSize",
+            "element.lineHeight",
+            "element.spacing",
+            "element.wrapLines",
+            "element.autoWidth",
+            "element.autoHeight",
+            "element.color",
+            "element.opacity",
+            "element.width",
+            "element.height",
+            "element.anchor.x",
+            "element.anchor.y",
+            "element.anchor.z",
+            "element.anchor.w",
+            "element.pivot.x",
+            "element.pivot.y",
+            "element.alignment.x",
+            "element.alignment.y",
+            "element.outlineThickness",
+            "element.useInput"
+          ]
+        },
+        "Lighthouse": {
+          "gives": "harbour.ts:183 · Ring",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "fresh-ship": {
+      "name": "A fresh ship",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "ship"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "fresh-ship"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 13,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 100,
+          "Rigid Body from code": 2,
+          "Screen from code": 4,
+          "site from code": 5,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments": {
+      "name": "Landings and splashes",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 13,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 103,
+          "Rigid Body from code": 5,
+          "Screen from code": 4,
+          "site from code": 6,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments.perfect": {
+      "name": "A perfect landing",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "moments",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments.perfect"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 13,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 104,
+          "Rigid Body from code": 6,
+          "Screen from code": 4,
+          "site from code": 6,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments.sails-off": {
+      "name": "The ship is full",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "moments",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments.sails-off"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Collision from code": 6,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 13,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 105,
+          "Rigid Body from code": 1,
+          "Screen from code": 4,
+          "site from code": 5,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "moments.splash": {
+      "name": "Into the water",
+      "link": "ok",
+      "problems": [],
+      "chapterOf": "moments",
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "moments.splash"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 13,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 103,
+          "Rigid Body from code": 5,
+          "Screen from code": 4,
+          "site from code": 6,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "result": {
+      "name": "How it went",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "how",
+        "ship",
+        "score"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "result"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Collision from code": 4,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 13,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 103,
+          "Rigid Body from code": 1,
+          "Screen from code": 4,
+          "site from code": 5,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "tall-tower": {
+      "name": "A tall tower",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "loaded",
+        "hearts",
+        "crooked"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "tall-tower"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 13,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 108,
+          "Rigid Body from code": 10,
+          "Screen from code": 4,
+          "site from code": 6,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "title": {
+      "name": "Title",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "title"
+        },
+        "things": {
+          "Button from code": 3,
+          "Camera from code": 1,
+          "Entity from code": 25,
+          "Group from code": 1,
+          "Image from code": 10,
+          "Light from code": 1,
+          "Particle System from code": 3,
+          "Render from code": 99,
+          "Rigid Body from code": 1,
+          "Screen from code": 4,
+          "site from code": 5,
+          "Sound from code": 1,
+          "Text from code": 10
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": {
+        "loaded": 8,
+        "hearts": 2
+      },
+      "set": {
+        "loaded": 5,
+        "hearts": 1,
+        "crooked": 0
+      },
+      "the game has": {
+        "loaded": 5,
+        "hearts": 1
+      }
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "finish": {
+      "name": "End the loading",
+      "with its boxes filled in": "Score: 0",
+      "with nothing filled in": "Score: 0"
+    },
+    "give-heart": {
+      "name": "Give a heart",
+      "answered": "Hearts: 3"
+    },
+    "let-go": {
+      "name": "Let go, perfectly",
+      "answered": "Loaded so far: 0"
+    },
+    "make-sounds": {
+      "name": "Make the sounds",
+      "answered": "8 sounds written"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {
+      "crane": [
+        "swing.wide",
+        "swing.seconds",
+        "swing.quicker",
+        "rope",
+        "carry",
+        "heavy",
+        "next"
+      ],
+      "round": [
+        "hearts",
+        "perfect",
+        "points.landed",
+        "points.perfect",
+        "grip",
+        "rock",
+        "camera.follow",
+        "camera.shake"
+      ]
+    },
+    "knob": {
+      "path": "rope",
+      "pointer": "/values/rope",
+      "name": "Rope",
+      "says": "How long the rope is.",
+      "min": 2,
+      "max": 5,
+      "step": 0.1,
+      "unit": "m",
+      "view": "slider",
+      "options": [],
+      "key": false,
+      "advanced": false,
+      "see": "fresh-ship",
+      "apply": "live",
+      "tags": [],
+      "ranged": true,
+      "needsWords": false,
+      "columns": []
+    },
+    "at first": 5.9,
+    "dragged": {
+      "the game uses": 7,
+      "on disk": 4.5,
+      "unsaved": [
+        "/src/tuning/crane.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Reset": {
+      "the game uses": 5.9,
+      "on disk": 3.4,
+      "unsaved": [],
+      "same page": true
+    },
+    "dragged again": {
+      "the game uses": 7,
+      "on disk": 4.5,
+      "unsaved": [
+        "/src/tuning/crane.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Save": {
+      "the game uses": 7,
+      "on disk": 4.5,
+      "unsaved": [],
+      "same page": true
+    },
+    "after undo": {
+      "the game uses": 5.9,
+      "on disk": 3.4,
+      "unsaved": [
+        "/src/tuning/crane.tuning.json"
+      ],
+      "same page": true
+    },
+    "after redo": {
+      "the game uses": 7,
+      "on disk": 4.5,
+      "unsaved": [],
+      "same page": true
+    },
+    "its file changed on disk": {
+      "the game uses": 5.9,
+      "on disk": 3.4,
+      "unsaved": [],
+      "same page": true
+    }
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "fresh-ship.live.png",
+      "moments.live.png",
+      "moments.perfect.live.png",
+      "moments.sails-off.live.png",
+      "moments.splash.live.png",
+      "result.live.png",
+      "tall-tower.live.png",
+      "title.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "fresh-ship",
+      "has events": true
+    },
+    "replay presses": "Space",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 169,
+      "things it has now": 169
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 169,
+    "things it has": 169,
+    "a click gives": "ship.ts:91 · Hull",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "harbour.ts:44 · Sun | Light | src/harbour.ts:44:7 | no outline",
+        "harbour.ts:59 · Camera | Camera | src/harbour.ts:59:10 | no outline",
+        "harbour.ts:71 · Sea | Render | src/harbour.ts:71:7 | 0,175 667x201",
+        "harbour.ts:76 · Evening sun | Render | src/harbour.ts:76:11 | 400,72 50x49",
+        "harbour.ts:87 · Cloud ×5 | site | src/harbour.ts:87:11 | no outline",
+        "  Cloud #1 | Entity | src/harbour.ts:87:11 | 106,26 114x29",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 106,35 51x18",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 137,26 51x29",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 171,32 50x21",
+        "  Cloud #2 | Entity | src/harbour.ts:87:11 | 315,1 84x22",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 315,7 36x14",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 338,1 36x22",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 362,6 37x16",
+        "  Cloud #3 | Entity | src/harbour.ts:87:11 | 458,14 127x32",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 458,23 56x20",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 491,14 56x32",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | 528,20 57x23",
+        "  Cloud #4 | Entity | src/harbour.ts:87:11 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "  Cloud #5 | Entity | src/harbour.ts:87:11 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "    harbour.ts:95 · Cloud puff | Render | src/harbour.ts:95:12 | no outline",
+        "harbour.ts:107 · Hills | Render | src/harbour.ts:107:9 | 0,121 362x183",
+        "harbour.ts:112 · Island | Render | src/harbour.ts:112:10 | 439,162 228x92",
+        "harbour.ts:118 · Quay | Render | src/harbour.ts:118:8 | 0,173 452x25",
+        "harbour.ts:124 · House ×7 | site | src/harbour.ts:124:11 | no outline",
+        "  House #1 | Entity | src/harbour.ts:124:11 | 13,92 94x86",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 21,123 82x54",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 13,92 94x35",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 33,139 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 58,139 10x13",
+        "  House #2 | Entity | src/harbour.ts:124:11 | 88,79 77x97",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 95,106 66x71",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 88,79 77x31",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 104,129 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 126,129 10x13",
+        "  House #3 | Entity | src/harbour.ts:124:11 | 141,92 71x85",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 148,118 60x59",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 141,92 71x29",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 156,136 10x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 177,136 10x13",
+        "  House #4 | Entity | src/harbour.ts:124:11 | 197,66 75x111",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 203,98 65x78",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 197,66 75x38",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 215,125 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 241,125 9x13",
+        "  House #5 | Entity | src/harbour.ts:124:11 | 263,94 59x83",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 268,120 49x57",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 263,94 59x30",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 277,138 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 298,138 9x13",
+        "  House #6 | Entity | src/harbour.ts:124:11 | 319,83 55x93",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 323,109 45x68",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 319,83 55x30",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 331,131 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 352,131 9x13",
+        "  House #7 | Entity | src/harbour.ts:124:11 | 368,93 68x84",
+        "    harbour.ts:127 · Walls | Render | src/harbour.ts:127:11 | 372,123 58x54",
+        "    harbour.ts:132 · Roof | Render | src/harbour.ts:132:9 | 368,93 68x33",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 386,139 9x13",
+        "    harbour.ts:141 · House window | Render | src/harbour.ts:141:12 | 411,139 9x13",
+        "harbour.ts:149 · Pier | Render | src/harbour.ts:149:8 | 0,189 254x59",
+        "harbour.ts:155 · Post ×5 | site | src/harbour.ts:155:10 | no outline",
+        "  Post #1 | Render | src/harbour.ts:155:10 | 163,199 22x83",
+        "  Post #2 | Render | src/harbour.ts:155:10 | 194,191 17x68",
+        "  Post #3 | Render | src/harbour.ts:155:10 | 215,185 14x58",
+        "  Post #4 | Render | src/harbour.ts:155:10 | 231,181 12x50",
+        "  Post #5 | Render | src/harbour.ts:155:10 | 243,177 10x44",
+        "harbour.ts:161 · Waiting crate | Render | src/harbour.ts:161:11 | 59,180 70x40",
+        "harbour.ts:167 · Waiting parcel | Render | src/harbour.ts:167:10 | 105,174 42x37",
+        "harbour.ts:174 · Lighthouse | Entity | src/harbour.ts:174:14 | 497,32 41x144",
+        "  harbour.ts:177 · Tower | Render | src/harbour.ts:177:9 | 497,64 41x111",
+        "  harbour.ts:183 · Ring | Render | src/harbour.ts:183:10 | 497,134 39x17",
+        "  harbour.ts:183 · Ring | Render | src/harbour.ts:183:10 | 498,96 39x19",
+        "  harbour.ts:189 · Lamp room | Render | src/harbour.ts:189:8 | 506,49 25x19",
+        "  harbour.ts:194 · Lighthouse roof | Render | src/harbour.ts:194:7 | 500,32 37x22",
+        "harbour.ts:200 · Buoy | Render | src/harbour.ts:200:8 | 439,183 28x36",
+        "harbour.ts:209 · Gull ×3 | site | src/harbour.ts:209:10 | no outline",
+        "  Gull #1 | Entity | src/harbour.ts:209:10 | 437,52 35x7",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | 450,52 8x7",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | 437,54 18x3",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | 437,54 18x3",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | 454,54 18x3",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | 454,54 18x3",
+        "  Gull #2 | Entity | src/harbour.ts:209:10 | no outline",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | no outline",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | no outline",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | no outline",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | no outline",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | no outline",
+        "  Gull #3 | Entity | src/harbour.ts:209:10 | 323,0 5x0",
+        "    gull.ts:21 · Gull body | Render | src/scripts/gull.ts:21:10 | no outline",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | no outline",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | no outline",
+        "    gull.ts:27 · Gull wing | Entity | src/scripts/gull.ts:27:19 | 323,0 5x0",
+        "      gull.ts:29 · Feathers | Render | src/scripts/gull.ts:29:12 | 323,0 5x0",
+        "crane.ts:147 · Crane | Entity | src/crane.ts:147:9 | 107,0 238x231",
+        "  crane.ts:97 · Mast | Render | src/crane.ts:97:8 | 148,0 42x231",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 163,184 27x8",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 162,128 27x7",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 160,70 28x9",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | 159,11 28x12",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:103 · Band | Render | src/crane.ts:103:10 | no outline",
+        "  crane.ts:110 · Arm | Entity | src/crane.ts:110:9 | 107,0 238x79",
+        "    crane.ts:112 · Beam | Render | src/crane.ts:112:8 | no outline",
+        "    crane.ts:117 · Crane cabin | Render | src/crane.ts:117:9 | 144,0 44x36",
+        "    crane.ts:122 · Crane window | Render | src/crane.ts:122:8 | 151,0 38x24",
+        "    crane.ts:127 · Counterweight | Render | src/crane.ts:127:10 | 107,0 40x21",
+        "    crane.ts:132 · Trolley | Render | src/crane.ts:132:11 | 323,0 22x5",
+        "    crane.ts:138 · Rope | Entity | src/crane.ts:138:7 | 263,0 71x79",
+        "      crane.ts:140 · Line | Render | src/crane.ts:140:8 | 269,0 65x73",
+        "      crane.ts:143 · Hook | Render | src/crane.ts:143:8 | 263,65 14x14",
+        "effects.ts:20 · Dust | Particle System | src/effects.ts:20:8 | no outline",
+        "effects.ts:39 · Sparks | Particle System | src/effects.ts:39:10 | no outline",
+        "effects.ts:59 · Splash | Particle System | src/effects.ts:59:10 | no outline",
+        "sounds.ts:11 · Sounds | Sound | src/sounds.ts:11:17 | no outline",
+        "screen.ts:6 · Hud ×3 | site | src/ui/screen.ts:6:10 | no outline",
+        "  Hud #1 | Screen | src/ui/screen.ts:6:10 | hidden",
+        "    hud.ts:30 · Tap anywhere | Image | src/ui/hud.ts:30:9 | hidden",
+        "    hud.ts:41 · Top | Group | src/ui/hud.ts:41:14 | hidden",
+        "      hud.ts:49 · Loaded pill | Image | src/ui/hud.ts:49:10 | hidden",
+        "        hud.ts:60 · Crate icon | Image | src/ui/hud.ts:60:10 | hidden",
+        "        hud.ts:71 · Loaded | Text | src/ui/hud.ts:71:17 | hidden",
+        "      hud.ts:83 · Score | Text | src/ui/hud.ts:83:16 | hidden",
+        "      hud.ts:95 · Sound | Button | src/ui/hud.ts:95:16 | hidden",
+        "    hud.ts:110 · Praise | Image | src/ui/hud.ts:110:17 | hidden",
+        "      hud.ts:122 · Praise word | Text | src/ui/hud.ts:122:15 | hidden",
+        "    hud.ts:134 · Hint | Image | src/ui/hud.ts:134:15 | hidden",
+        "      hud.ts:145 · Hint words | Text | src/ui/hud.ts:145:9 | hidden",
+        "  Title #2 | Screen | src/ui/screen.ts:6:10 | 0,0 667x375",
+        "    title.ts:14 · Game name | Image | src/ui/title.ts:14:10 | 261,52 144x51",
+        "    title.ts:28 · Start | Button | src/ui/title.ts:28:11 | 233,264 200x66",
+        "      title.ts:44 · Start label | Text | src/ui/title.ts:44:11 | 266,278 134x32",
+        "    title.ts:57 · Best | Text | src/ui/title.ts:57:15 | hidden",
+        "  Result #3 | Screen | src/ui/screen.ts:6:10 | hidden",
+        "    result.ts:30 · Panel | Image | src/ui/result.ts:30:16 | hidden",
+        "      result.ts:44 · Result title | Text | src/ui/result.ts:44:16 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:57 · Star | Image | src/ui/result.ts:57:12 | hidden",
+        "      result.ts:73 · Result score | Text | src/ui/result.ts:73:16 | hidden",
+        "      result.ts:85 · Next | Button | src/ui/result.ts:85:12 | hidden",
+        "        result.ts:99 · Next label | Text | src/ui/result.ts:99:15 | hidden",
+        "ship.ts:79 · Ship | Rigid Body | src/ship.ts:79:8 | 280,123 107x132",
+        "  ship.ts:91 · Hull | Render | src/ship.ts:91:8 | 280,182 107x73",
+        "  ship.ts:96 · Deck | Render | src/ship.ts:96:8 | 292,197 82x13",
+        "  ship.ts:101 · Stripe | Render | src/ship.ts:101:10 | 281,195 104x14",
+        "  ship.ts:107 · Wheelhouse | Render | src/ship.ts:107:9 | 305,157 57x44",
+        "  ship.ts:112 · Wheelhouse roof | Render | src/ship.ts:112:8 | 299,152 69x5",
+        "  ship.ts:118 · Porthole | Render | src/ship.ts:118:14 | 310,167 14x14",
+        "  ship.ts:118 · Porthole | Render | src/ship.ts:118:14 | 343,166 14x14",
+        "  ship.ts:125 · Funnel | Render | src/ship.ts:125:10 | 341,123 13x31",
+        "  ship.ts:131 · Name plate | Screen | src/ship.ts:131:9 | 308,219 50x15",
+        "    ship.ts:137 · Name | Text | src/ship.ts:137:8 | 308,219 50x15"
+      ]
+    },
+    "made by code": {
+      "Buoy": {
+        "selected": "harbour.ts:200 · Buoy",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 5.6",
+            "Y: 0.5",
+            "Z: -7",
+            "X: 4.474",
+            "Y: 0",
+            "Z: 1.381",
+            "X: 1",
+            "Y: 1.5",
+            "Z: 1",
+            "Enabled: true",
+            "Type: cone",
+            "Cast shadows: true",
+            "Receive shadows: true",
+            "Lean: 9",
+            "Seconds: 3.4",
+            "Time: 0.083"
+          ],
+          "text": [
+            "Diffuse: #d9534a",
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Specular: #000000",
+            "Gloss: 0.6",
+            "Opacity: 1"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- buoy.setLocalPosition(5.6, 0.5, -7);",
+            "+ buoy.setLocalPosition(1, 0.5, -7);"
+          ],
+          "outline": [
+            "438,214 28x37",
+            "344,214 23x37"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "438,214 28x37"
+        },
+        "dragged": {
+          "code": [
+            "- buoy.setLocalPosition(5.6, 0.5, -7);",
+            "+ buoy.setLocalPosition(7.8, -0.8, -6.9);"
+          ],
+          "outline": [
+            "438,214 28x37",
+            "484,241 30x38"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "438,214 28x37"
+        }
+      },
+      "Waiting crate": {
+        "selected": "harbour.ts:161 · Waiting crate",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: -7.3",
+            "Y: 1.35",
+            "Z: 1.4",
+            "X: 0",
+            "Y: 24",
+            "Z: 0",
+            "X: 1.1",
+            "Y: 1.1",
+            "Z: 1.1",
+            "Enabled: true",
+            "Type: box",
+            "Cast shadows: true",
+            "Receive shadows: true"
+          ],
+          "text": [
+            "Diffuse: #ffffff",
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Specular: #000000",
+            "Gloss: 0.3",
+            "Opacity: 1"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- waiting.setLocalPosition(-7.3, 1.35, 1.4);",
+            "+ waiting.setLocalPosition(1, 1.35, 1.4);"
+          ],
+          "outline": [
+            "61,226 70x44",
+            "342,226 50x44"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "61,226 70x44"
+        },
+        "dragged": {
+          "code": [
+            "- waiting.setLocalPosition(-7.3, 1.35, 1.4);",
+            "+ waiting.setLocalPosition(-5.9, 0.45, 1.5);"
+          ],
+          "outline": [
+            "61,226 70x44",
+            "108,254 66x47"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "61,226 70x44"
+        }
+      },
+      "Tower": {
+        "selected": "harbour.ts:177 · Tower",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 0",
+            "Y: 5",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 2.6",
+            "Y: 10",
+            "Z: 2.6",
+            "Enabled: true",
+            "Type: cylinder",
+            "Cast shadows: true",
+            "Receive shadows: true"
+          ],
+          "text": [
+            "Diffuse: #fff3dc",
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Specular: #000000",
+            "Gloss: 0.35",
+            "Opacity: 1"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- tower.setLocalPosition(0, 5, 0);",
+            "+ tower.setLocalPosition(1, 5, 0);"
+          ],
+          "outline": [
+            "497,81 41x111",
+            "507,81 41x111"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "497,81 41x111"
+        },
+        "dragged": {
+          "code": [
+            "- tower.setLocalPosition(0, 5, 0);",
+            "+ tower.setLocalPosition(4.4, 2.4, 0.2);"
+          ],
+          "outline": [
+            "497,81 41x111",
+            "542,110 44x110"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "497,81 41x111"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "harbour.ts:149 · Pier",
+      "the Inspector shows": {
+        "boxes": [
+          "Enabled: true",
+          "X: -6.4",
+          "Y: 0.55",
+          "Z: -3",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 4.4",
+          "Y: 0.5",
+          "Z: 14",
+          "Enabled: true",
+          "Type: box",
+          "Cast shadows: true",
+          "Receive shadows: true"
+        ],
+        "text": [
+          "Diffuse: #9a6a42",
+          "Emissive: #000000",
+          "Emissive intensity: 1",
+          "Specular: #000000",
+          "Gloss: 0.35",
+          "Opacity: 1"
+        ]
+      },
+      "X set to -7": [
+        "- pier.setLocalPosition(-6.4, 0.55, -3);",
+        "+ pier.setLocalPosition(-7, 0.55, -3);"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "play-title",
+    "scene-code-made",
+    "scene-words"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": null,
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "a picture changed": {
+      "its width": [
+        256,
+        128
+      ],
+      "in the same page": true
+    },
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "playcanvas",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 169,
+      "outlines": 127,
+      "scenarios": 8,
+      "live numbers": [
+        "loaded",
+        "score",
+        "hearts"
+      ]
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}
