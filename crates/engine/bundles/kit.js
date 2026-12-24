@@ -1,5 +1,5 @@
 // Generated from kit/src/index.ts by `npm run gen:bundles`. Do not edit.
-import { actionFiles, contentFiles, imported, rigFiles, scenarioFiles } from "./files";
+import { actionFiles, contentFiles, imported, loaderFolders, rigFiles, scenarioFiles } from "./files";
 // runtime/src/content/json.ts
 function obj(v) {
 	return v !== null && typeof v === "object" && !Array.isArray(v) ? v : void 0;
@@ -2766,6 +2766,7 @@ var Editing = class {
 		return false;
 	}
 	listen(over) {
+		for (const type of INPUT) over.addEventListener(type, (e) => e.stopPropagation());
 		over.addEventListener("contextmenu", (e) => e.preventDefault());
 		over.addEventListener("pointerdown", () => over.focus({ preventScroll: true }), true);
 		if (this.page.mode.edit) this.moveStage(over);
@@ -3832,6 +3833,58 @@ function reportPerf(link, running, time) {
 		});
 	}, EVERY_MS);
 }
+// kit/src/soundFiles.ts
+/**
+* Which sound files a game plays through Web Audio, whatever library does it for its engine: the
+* file's bytes are followed from the server to the speaker. Noted by the file's name, as an
+* `<audio>` is: `daichi.happened("sound:jump")` for `/sfx/jump.ogg`.
+*/
+/** Notes a sound by its file: `jump` for `/sfx/jump.ogg?v=2`. */
+function noteFile(address) {
+	const [name] = /[^/]+(?=\.\w+$)/.exec(address.replace(/[?#].*/, "")) ?? ["?"];
+	happened.note(`sound:${name}`);
+}
+/** Notes every sound file the game plays from here on. For an engine without sounds of its own. */
+function noteSoundFiles() {
+	/** The file that bytes, and the sound made of them, are from. */
+	const files = /* @__PURE__ */ new WeakMap();
+	const from = (made, address) => {
+		if (address) files.set(made, address);
+	};
+	const { arrayBuffer } = Response.prototype;
+	Response.prototype.arrayBuffer = async function() {
+		const bytes = await arrayBuffer.call(this);
+		from(bytes, this.url);
+		return bytes;
+	};
+	const response = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, "response");
+	Object.defineProperty(XMLHttpRequest.prototype, "response", {
+		...response,
+		get() {
+			const got = response?.get?.call(this);
+			if (got instanceof ArrayBuffer) from(got, this.responseURL);
+			return got;
+		}
+	});
+	const { decodeAudioData } = BaseAudioContext.prototype;
+	BaseAudioContext.prototype.decodeAudioData = function(bytes, done, failed) {
+		const file = files.get(bytes);
+		const decoded = (sound) => {
+			from(sound, file);
+			done?.(sound);
+		};
+		return decodeAudioData.call(this, bytes, decoded, failed).then((sound) => {
+			from(sound, file);
+			return sound;
+		});
+	};
+	const { start } = AudioBufferSourceNode.prototype;
+	AudioBufferSourceNode.prototype.start = function(...when) {
+		const file = this.buffer && files.get(this.buffer);
+		if (file) noteFile(file);
+		start.apply(this, when);
+	};
+}
 // kit/src/time.ts
 /**
 * The game's time as Daichi's buttons drive it: pause, one frame on, slower and faster. It is the
@@ -4117,10 +4170,7 @@ function keepFiles(page, link, running, imported) {
 * (`jump` for `/sfx/jump.ogg?v=2`): the same in every engine.
 */
 function noteWhatPlays() {
-	sound.onPlay((address) => {
-		const [name] = /[^/]+(?=\.\w+$)/.exec(address.replace(/[?#].*/, "")) ?? ["?"];
-		happened.note(`sound:${name}`);
-	});
+	sound.onPlay(noteFile);
 	addEventListener(BUILT_EVENT, (e) => {
 		const { kind, id, object } = e.detail;
 		if (kind === "sound") happened.note(`sound:${id}`);
@@ -4204,19 +4254,31 @@ function drawIn(parent, draw, { daichi, rigs }) {
 */
 var sites = /* @__PURE__ */ new Map();
 var things = /* @__PURE__ */ new WeakMap();
-/** The first stack frame in the game's own source: not a library's, not the link's. */
-function gameFrame(stack) {
-	for (const line of (stack ?? "").split("\n")) {
-		const m = /((?:https?:\/\/[^/\s]+)?\/[^\s?)]+?)(?:\?[^:\s)]*)?:(\d+):(\d+)\)?\s*$/.exec(line);
+/** A library's code, the server's, or Daichi's own. */
+var NOT_THE_GAMES = /node_modules|\/\.vite\/|\/@vite\/|\/@id\/|\/\.daichi\/(?:local|engine|game)\//;
+/** Served by the game's own server, not by a library's. */
+var isHere = (url) => !/^https?:/.test(url) || url.startsWith(`${location.origin}/`);
+/** Nobody writes a line this long: a library made small, that lies in the game's own folder. */
+var LONG_LINE = 500;
+/** In the game's copy of Daichi's loader: the line that called it is the one that counts. */
+var inLoader = (url) => {
+	const path = decodeURI(url.replace(/^https?:\/\/[^/]+/, ""));
+	return loaderFolders.some((folder) => path.startsWith(folder));
+};
+/** The first stack frame in the game's own source; with `direct`, only when no other code is before it. */
+function gameFrame(stack, direct = false) {
+	for (const line of stack.split("\n")) {
+		const m = /((?:https?:\/\/[^/\s]+)?\/[^\s?)]*?)(?:\?[^:\s)]*)?:(\d+):(\d+)\)?\s*$/.exec(line);
 		if (!m) continue;
 		const url = m[1] ?? "";
-		if (/node_modules|\/\.vite\/|\/@vite\/|\/@id\/|\/\.daichi\/(?:local|engine|game)\//.test(url)) continue;
-		if (!names.served(url)) continue;
-		return {
+		if (inLoader(url)) continue;
+		const col = Number(m[3]);
+		if (isHere(url) && !NOT_THE_GAMES.test(url) && names.served(url) && col < LONG_LINE) return {
 			url,
 			line: Number(m[2]),
-			col: Number(m[3])
+			col
 		};
+		if (direct) return void 0;
 	}
 }
 var B64_INDEX = new Map([..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"].map((c, i) => [c, i]));
@@ -4261,24 +4323,31 @@ function decodeMappings(mappings) {
 	}
 	return lines;
 }
-/** The original 1-based `[line, col]` for a 1-based generated position, if mapped. */
-function mapPosition(lines, line, col) {
+/** The original `[file, line, col]`, counted from 1, for a generated position, if mapped. */
+function mapPosition({ lines, sources }, line, col) {
 	const segs = lines[line - 1];
 	if (!segs || segs.length === 0) return void 0;
 	let best;
 	for (const s of segs) if ((s[0] ?? 0) <= col - 1) best = s;
 	else break;
 	best ??= segs[0];
-	return best ? [(best[2] ?? 0) + 1, (best[3] ?? 0) + 1] : void 0;
+	return best && [
+		sources[best[1] ?? 0] ?? "",
+		(best[2] ?? 0) + 1,
+		(best[3] ?? 0) + 1
+	];
 }
-/** The inline source map Vite appends to a served module. */
+/** The inline source map Vite appends to a served module, and other bundlers when asked to. */
 function inlineMap(code) {
 	const m = /\/\/[#@] sourceMappingURL=data:application\/json;(?:charset=[^;,]+;)?base64,([A-Za-z0-9+/=]+)\s*$/.exec(code);
 	if (!m?.[1]) return void 0;
 	try {
 		const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
-		const map = JSON.parse(new TextDecoder().decode(bytes));
-		return typeof map.mappings === "string" ? { mappings: map.mappings } : void 0;
+		const { mappings, sources } = JSON.parse(new TextDecoder().decode(bytes));
+		return {
+			sources,
+			lines: decodeMappings(mappings)
+		};
 	} catch {
 		return;
 	}
@@ -4287,32 +4356,42 @@ var maps = /* @__PURE__ */ new Map();
 function mapFor(url) {
 	let p = maps.get(url);
 	if (!p) {
-		p = fetch(url).then((r) => r.ok ? r.text() : "").then((code) => {
-			const map = inlineMap(code);
-			return map ? decodeMappings(map.mappings) : void 0;
-		}).catch(() => void 0);
+		p = fetch(url).then((r) => r.ok ? r.text() : "").then(inlineMap).catch(() => void 0);
 		maps.set(url, p);
 	}
 	return p;
 }
 function resolve(site, f) {
-	mapFor(f.url).then((lines) => {
-		const pos = lines && mapPosition(lines, f.line, f.col);
-		if (pos) site.at = `${names.served(f.url)}:${pos[0]}:${pos[1]}`;
+	mapFor(f.url).then((map) => {
+		const pos = map && mapPosition(map, f.line, f.col);
+		if (!pos) return;
+		const [source, line, col] = pos;
+		const path = source.replace(/^webpack:\/\/[^/]*/, "");
+		const { href } = new URL(path, new URL(f.url, location.href));
+		site.at = NOT_THE_GAMES.test(href) ? void 0 : `${names.served(href)}:${line}:${col}`;
 	});
 }
-/** The stack here, deep enough to get past the engine's own frames. */
-function deepStack() {
-	const v8 = Error;
+/** What V8 (Chrome, Electron) adds to `Error`. */
+var v8 = Error;
+/** The calls that led here, `depth` of them. */
+function stackHere(depth, below) {
+	const at = { stack: "" };
 	const limit = v8.stackTraceLimit;
-	v8.stackTraceLimit = 40;
-	const stack = (/* @__PURE__ */ new Error()).stack;
+	v8.stackTraceLimit = depth;
+	v8.captureStackTrace(at, below);
 	v8.stackTraceLimit = limit;
-	return stack;
+	return at.stack;
 }
 /** The line that is making an object now. */
-function siteNow() {
-	const f = gameFrame(deepStack());
+function lineNow(makers) {
+	if (!makers) return gameFrame(stackHere(40));
+	for (const maker of makers) {
+		const stack = stackHere(8, maker);
+		if (/\n\s+at /.test(stack)) return gameFrame(stack, true);
+	}
+}
+function siteNow(makers) {
+	const f = lineNow(makers);
 	if (!f) return void 0;
 	const at = `${names.served(f.url)}:${f.line}:${f.col}`;
 	let site = sites.get(at);
@@ -4326,10 +4405,14 @@ function siteNow() {
 /**
 * Notes which line of the game's code is making `thing` now. Call it while that line still runs: from
 * the engine's own "added" event, or a function of it that you wrapped.
+*
+* From inside the thing's constructor, say what makes such a thing: `makers` are the functions of the
+* engine that do, its class first and then the ones above it. The line is the one that called them,
+* also when the game's own class is one of them; and what a library makes for itself has none.
 */
-function madeHere(thing) {
+function madeHere(thing, makers) {
 	if (things.has(thing)) return;
-	const site = siteNow();
+	const site = siteNow(makers);
 	if (site) things.set(thing, site);
 }
 /** The line that made a thing (`src/scenes/Level.ts:2:14`), if the game's code did: its `source.code`. */
@@ -4374,4 +4457,4 @@ function drawAlone(daichi, draw) {
 	if (document.readyState === "complete") start();
 	else addEventListener("load", start, { once: true });
 }
-export { drawAlone, join, madeBy, madeHere, watch };
+export { drawAlone, join, madeBy, madeHere, noteSoundFiles, watch };

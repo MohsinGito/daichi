@@ -196,3 +196,14 @@ Nothing must change. What a game can do now:
 - A game on Vite without a content loader that imports its `<id>.tuning.json` feels a slider at once; the page no longer loads again when the number is saved. A number the game copies at its start counts from the next one: read it
   where it is used.
 - A game with a `.daichi/engine/` folder of its own uses that one, not Daichi's for the same engine.
+
+## Phase 10. PixiJS, and one character player for every web engine
+
+**A Phaser or Three.js game with Daichi's 2D characters**: `daichi content update`. What the engines did each on their own is now in four new files in the loader's `rig/` (`character.ts`, `runs.ts`, `cut.ts`, `gameFiles.ts`), and the
+engine's own `rig.ts` only draws. A game that changed its `rig.ts` keeps its copy, which goes on working. After it:
+
+- `characters.load(…)` is done when the picture is there too, so a character is never invisible in its first frames.
+- Masks and the `screen` blend are drawn; before, no engine did.
+- Three.js: `daichi:beat` hands over the beat itself (`e.kind`, `e.value`, `e.move`), as Phaser does, no longer in `e.beat`. A character is one mesh for each blend and colour, no longer always one.
+
+**The demos**: `daichi content update` in `engines/phaser/demo`.

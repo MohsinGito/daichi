@@ -170,6 +170,12 @@ async function picked(game: Game, app: App): Promise<object> {
   await game.settle();
   const node = nodesOf(game.daichi.session("game")).find((n) => n.name.includes(thing));
   if (!node) return { [thing]: "isn't there" };
+  // Nobody knows the line that made it: it can only be read.
+  if ("code" in node.source && !node.source.code)
+    return {
+      selects: await app.click(thing, "game"),
+      "the Inspector shows": await app.inspector(),
+    };
   const { source } = node;
   const text =
     "code" in source ? readFileSync(game.file(source.code.split(":")[0] ?? ""), "utf8") : "";
@@ -211,9 +217,11 @@ async function code(
     const node = nodesOf(s).find((n) => n.name.includes(name) && rectOf(s, n.id));
     return node ? box(rectOf(s, node.id)) : null;
   };
-  const back = async () => {
+  /** Until the picture is as before: a page that isn't on Vite loads again for a Reset. */
+  const back = async (name: string, at: string | null) => {
     await game.daichi.rpc("edits.reset", { project });
     await sleep(900);
+    await until(() => where(name) === at, 5_000);
   };
   const out: Record<string, unknown> = {};
   for (const name of made.things) {
@@ -227,11 +235,11 @@ async function code(
       await game.daichi.rpc("content.undo", { project });
       await sleep(900);
       typed["after undo"] = { code: written(), outline: where(name) };
-      await back();
+      await back(name, at);
     }
     await app.drag(name, [40, 24]);
     const dragged = { code: written(), outline: [at, where(name)] };
-    await back();
+    await back(name, at);
     out[name] = {
       selected,
       shows,

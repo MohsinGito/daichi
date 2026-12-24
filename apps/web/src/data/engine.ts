@@ -36,6 +36,16 @@ export function useJoins(): boolean {
   return (useProject()?.engine.can.length ?? 0) > 0;
 }
 
+/**
+ * Whether the game's code can have a number from a tuning file: with its content loader, or from
+ * the file itself, which Vite brings in.
+ */
+export function useCodeReadsConfigs(): boolean {
+  const project = useProject();
+  const client = project?.config.run.client;
+  return !!project?.engine.can.includes("content") || (!!client && "vite" in client);
+}
+
 /** The engines that draw a content file by themselves, without the game (`engines/<id>/stage.ts`). */
 const STAGES = Object.keys(import.meta.glob("../../../../engines/*/stage.ts")).map((path) =>
   path.split("/").at(-2),

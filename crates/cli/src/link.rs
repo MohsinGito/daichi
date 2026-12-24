@@ -64,7 +64,7 @@ pub enum LinkCommand {
     /// Run JavaScript in your copy's page and print what it gives (promises are waited for).
     /// `__daichiHead.game` is the running game, as the engine's link hands it over.
     Eval { code: String },
-    /// Change a value of a thing in your copy (`17 x 120`), and see whether the user can change it
+    /// Change a value of a thing in your copy (`<id> x 120`), and see whether the user can change it
     /// in the app: what the game's code says there. The code stays as it is.
     Set {
         /// The thing's id (`daichi link things`).

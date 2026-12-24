@@ -2,7 +2,7 @@
 //! changes only the literal and can be undone to the exact text.
 
 use daichi_index::Lang;
-use daichi_index::sites::{self, Change};
+use daichi_index::sites::{self, Change, Numbers};
 use daichi_project::EnginePack;
 use daichi_project::code_rules::CodeRules;
 use serde_json::{Value, json};
@@ -40,6 +40,7 @@ fn a_drag_rewrites_only_the_literals_and_undoes_exactly() {
         line,
         col,
         &[change("x", json!(700)), change("y", json!(300))],
+        &sites::Values::new(),
     )
     .unwrap();
     assert_eq!(out.written, vec!["x", "y"]);
@@ -64,6 +65,7 @@ fn a_drag_rewrites_only_the_literals_and_undoes_exactly() {
         line,
         col,
         &[change("x", json!(640)), change("y", json!(288))],
+        &sites::Values::new(),
     )
     .unwrap();
     assert_eq!(back.text, LEVEL);
@@ -77,6 +79,7 @@ fn a_drag_rewrites_only_the_literals_and_undoes_exactly() {
         line,
         col,
         &[change("x", json!(1)), change("y", json!(300))],
+        &sites::Values::new(),
     )
     .unwrap();
     assert!(coin.text.contains("const COIN_Y = 0x12c;"));
@@ -90,7 +93,16 @@ fn each_way_to_make_an_object_can_be_edited() {
         let src = format!("function create() {{\n  {line}\n}}\n");
         let site = sites::scan(&rules(), Lang::TypeScript, &src).remove(0);
         let to = [change(prop, json!(7))];
-        let out = sites::edit(&rules(), Lang::TypeScript, &src, site.line, site.col, &to).unwrap();
+        let out = sites::edit(
+            &rules(),
+            Lang::TypeScript,
+            &src,
+            site.line,
+            site.col,
+            &to,
+            &sites::Values::new(),
+        )
+        .unwrap();
         assert_eq!(out.written, vec![prop], "{line}");
         out.text.lines().nth(1).unwrap().trim().to_owned()
     };
@@ -153,10 +165,50 @@ fn a_worked_out_value_becomes_a_number_or_a_config() {
         line(&sites::Rewrite::Config {
             id: "level".into(),
             path: vec!["hero".into(), "x".into()],
-            loader: "./content-loader".into(),
+            from: Numbers::Content("./content-loader".into()),
         }),
         r#"this.add.image(content.config("level").hero.x, 2, "a");"#
     );
+}
+
+/// In a game without a content loader the code imports the tuning file itself, once.
+#[test]
+fn a_config_without_a_content_loader_is_the_files_own_numbers() {
+    let config = |src: &str, path: &str, prop: &str| {
+        let site = sites::scan(&rules(), Lang::TypeScript, src).remove(0);
+        let to = sites::Rewrite::Config {
+            id: "level-one".into(),
+            path: vec!["hero".into(), path.into()],
+            from: Numbers::File("../tuning/level-one.tuning.json".into()),
+        };
+        let (line, col) = (site.line, site.col);
+        sites::rewrite(&rules(), Lang::TypeScript, src, line, col, prop, &to)
+            .unwrap()
+            .text
+    };
+    let src = "import {\n  a,\n} from \"./a\";\n\nadd.image(1, 2, \"a\");\n";
+    let first = config(src, "x", "x");
+    let import = "import { values as levelOneTuning } from \"../tuning/level-one.tuning.json\";\n";
+    assert_eq!(
+        first,
+        format!(
+            "import {{\n  a,\n}} from \"./a\";\n{import}\nadd.image(levelOneTuning.hero.x, 2, \"a\");\n"
+        )
+    );
+    // A second value uses the import that is there, whatever the game calls it.
+    let named = first.replace("levelOneTuning", "numbers");
+    assert_eq!(
+        config(&named, "y", "y"),
+        named.replace("hero.x, 2", "hero.x, numbers.hero.y")
+    );
+    // A name the file has already isn't taken again.
+    let taken = config(
+        "const levelOneTuning = 1;\nadd.image(1, 2, \"a\");\n",
+        "x",
+        "x",
+    );
+    assert!(taken.starts_with("import { values as levelOneTuning2 } from"));
+    assert!(taken.ends_with("add.image(levelOneTuning2.hero.x, 2, \"a\");\n"));
 }
 
 /// The same lines say how other engines' code is written (`engines/README.md`).
@@ -182,7 +234,16 @@ fn reads_the_code_of_other_engines() {
             u32::try_from(col).unwrap() + 1,
         );
         let to = [change(prop, json!(7))];
-        let out = sites::edit(rules, Lang::TypeScript, code, line, col, &to).unwrap();
+        let out = sites::edit(
+            rules,
+            Lang::TypeScript,
+            code,
+            line,
+            col,
+            &to,
+            &sites::Values::new(),
+        )
+        .unwrap();
         let changed = code.lines().zip(out.text.lines()).find(|(a, b)| a != b);
         match changed {
             Some((_, now)) => now.trim().to_owned(),

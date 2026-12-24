@@ -19,24 +19,11 @@
  * Beats in a move fire on the scene: `"daichi:signal"` for gameplay (`{ signal, character, move }`)
  * and `"daichi:beat"` for every beat. Needs only Phaser.
  */
+import { rigFiles } from "./rig/gameFiles";
 import { GameCharacters } from "./phaser/gameCharacters";
 
+export { RIG_BEAT, RIG_SIGNAL } from "./rig/character";
 export { GameCharacters } from "./phaser/gameCharacters";
 export type { RigSprite } from "./phaser/rig";
-export { RIG_BEAT, RIG_SIGNAL } from "./phaser/rig";
 
-export const characters = new GameCharacters(
-  import.meta.glob(
-    [
-      "/**/*.rig.json",
-      "!**/node_modules/**",
-      "!**/dist/**",
-      "!**/public/**",
-      "!**/docs/**",
-      "!**/.daichi/**",
-    ],
-    {
-      import: "default",
-    },
-  ),
-);
+export const characters = new GameCharacters(rigFiles);

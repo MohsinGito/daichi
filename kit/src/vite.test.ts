@@ -120,6 +120,21 @@ describe("daichiLink", () => {
     expect(await id("@daichi/runtime/content/json")).toBe(join(copy, "runtime/content/json.ts"));
   });
 
+  it("gives a link the page's own packages, and an empty module for one it doesn't have", async () => {
+    const lib = "client/node_modules/some-lib";
+    const { copy, dir, server } = await serve({
+      page: "client",
+      files: { [`${lib}/package.json`]: '{ "main": "index.js" }', [`${lib}/index.js`]: "" },
+    });
+    const from = (importer: string) => async (name: string) =>
+      (await server.pluginContainer.resolveId(name, importer))?.id;
+    const link = from(join(copy, "engine/link/index.ts"));
+    expect(await link("some-lib")).toBe(join(dir, lib, "index.js"));
+    const missing = (await link("other-lib/part")) ?? "";
+    expect(await server.pluginContainer.load(missing)).toBe("export {}");
+    expect(await from(join(dir, "client/src/main.ts"))("other-lib/part")).toBeUndefined();
+  });
+
   it("says where the page is in the game", async () => {
     const html = await open(await serve({ page: "client" }), "/?daichi=game");
     expect(html).toContain('data-daichi-folder="client/"');

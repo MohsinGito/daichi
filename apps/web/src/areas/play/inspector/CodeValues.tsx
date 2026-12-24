@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useHandConflicts } from "@/areas/shared/HandConflicts";
 import { rpc } from "@/data/core";
+import { useCodeReadsConfigs } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import type { HandEdit } from "@/generated/HandEdit";
 import { Badge, Button, Menu, type MenuItem } from "@/kit";
@@ -12,7 +13,7 @@ import { FileCog, Sparkles } from "@/kit/icons";
 import type { Session } from "../link";
 import { configIdOf, MakeItDialog, type MakeTarget, plainly } from "./MakeItDialog";
 import { groupsOf, inText, inWords, type Shown, same } from "./model";
-import { editableAsk, inCode, nameOf, whyNot } from "./site";
+import { editableAsk, inCode, nameOf, valueIn, whyNot } from "./site";
 import { useAsk, useSite } from "./useSite";
 import { Values } from "./Values";
 
@@ -100,6 +101,7 @@ export function CodeValues({
   const site = useSite(node);
   const conflicts = useHandConflicts((e) => e.kind === "code");
   const [making, setMaking] = useState<MakeTarget | null>(null);
+  const configs = useCodeReadsConfigs();
   const fields = session.props?.id === node.id ? session.props.fields : [];
   const { recent, overruled, wrote } = useOverruled(fields);
   const { line } = site;
@@ -111,6 +113,7 @@ export function CodeValues({
       const { refused } = await rpc("code.edit", {
         project,
         site: line,
+        id: node.id,
         changes: [{ prop: f.key, before: f.value, after }],
         label: `Set ${f.key}`,
         draft: true,
@@ -123,7 +126,7 @@ export function CodeValues({
   };
   /** Turning a value in the code into a plain number, or into a config. */
   const ways = (f: Pick<Shown, "key" | "value" | "label" | "row">): MenuItem[] => {
-    const v = site.values?.[f.key];
+    const v = valueIn(site, f.key);
     if (!line || !v || v.shared || (v.kind !== "computed" && v.kind !== "literal")) return [];
     const make = (mode: MakeTarget["mode"]) => () =>
       setMaking({
@@ -140,7 +143,7 @@ export function CodeValues({
       ...(v.kind === "computed"
         ? [{ label: `Make it ${plainly(f.value)}`, onSelect: make("plain") }]
         : []),
-      { label: "Make it a config", onSelect: make("config") },
+      ...(configs ? [{ label: "Make it a config", onSelect: make("config") }] : []),
     ];
   };
   /** The game shows something else than what the user, or the code, set. */

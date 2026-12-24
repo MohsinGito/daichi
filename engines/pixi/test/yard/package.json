@@ -1,0 +1,19 @@
+{
+  "name": "pixi-yard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@pixi/sound": "^6.0.2",
+    "@pixi/ui": "^2.4.1",
+    "gsap": "^3.15.0",
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.6"
+  }
+}

@@ -244,6 +244,8 @@ export class Editing implements EditorHost {
   }
 
   private listen(over: HTMLElement): void {
+    // Here it ends: many games listen on the whole window.
+    for (const type of INPUT) over.addEventListener(type, (e) => e.stopPropagation());
     over.addEventListener("contextmenu", (e) => e.preventDefault());
     // The keys that aren't Daichi's reach the editor too.
     over.addEventListener("pointerdown", () => over.focus({ preventScroll: true }), true);

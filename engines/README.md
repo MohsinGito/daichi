@@ -13,7 +13,7 @@ itself (below).
 | `link/` | says where things are in the running game: what is on screen and where, what a click means, how to draw it again. `index.ts` is loaded first in the game's page |
 | `editor/` | Scene view: handles, dragging, and what a drag writes |
 | `stage.ts` | draws one scene, screen or actor in Daichi's own page, without the game |
-| `loader/` | becomes the game's own code with `daichi content add`: `index.ts` opens the content files, `characters.ts` plays Daichi's 2D characters |
+| `loader/` | becomes the game's own code with `daichi content add`: `index.ts` opens the content files, `characters.ts` draws Daichi's 2D characters (what they do is shared, in `runtime/src/rig/`). An engine may have only the second |
 | `demo/` | a small finished game, to try things on |
 | `test/` | the games `npm run test:engines` plays, and what they answered |
 | `guide.md` | how games are built with this engine. Agents get it in every such game as the skill `daichi-engine` |

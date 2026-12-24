@@ -668,6 +668,58 @@ Decided where the plans disagree: numbers are imported directly (`import { value
 PixiJS doesn't write values back into code in its first version · Godot exports a copy each time, as in the trial; the hidden editor only comes when scenes are edited, and its debugger isn't used for pause ·
 their own `clock`, `hold`, `real` and `web` files aren't written.
 
+### Phase 10. PixiJS
+
+`engines/pixi/`: every game made with PixiJS 8, however it starts its `Application` or without one, most of it with 7, and Daichi's 2D characters for any web engine. [pixijs.md](pixijs.md) is the older plan; where the two differ, this one
+counts.
+
+**The way in**
+
+- PixiJS 8.2 and newer calls `globalThis.__PIXI_APP_INIT__(app)` for everybody who asks, also from inside a build. The link asks before the game starts, and passes on to a tool that asked first.
+- The others are seen when they draw: `Application.render` and the renderer's `render` of the PixiJS the page imports, or of the `PIXI` a script tag left. So a renderer without an `Application` and version 7 join too.
+- A game is there once something is on its stage, not when its `Application` is: a Scenario would start before the game exists.
+- A thing is known by what it has (`renderPipeId`, `text`, `texture`), never by its class: a build makes class names short.
+
+**Hand edits in code.** Every thing PixiJS shows comes from one base class. A class of the link goes between that and its events, and notes the line of the game that called the constructor (or `Sprite.from`); `code.json` says how such a line is
+written. `editor/` draws the handles over the picture and writes through the same way; only what a line says as plain values has handles.
+Two things came with it for every engine: `"passes"` names the calls that give back what they are handed (`const star = world.addChild(new Star())`), and a value the code doesn't set yet becomes a statement on the variable
+before the call gets options of its own (`hero.x = 5`, not `new Hero({ x: 5 })`, which a game's own class ignores). Phaser's `add.existing` passes its object on too; its `code.json` doesn't say so yet.
+
+**Characters, once for all web engines**
+
+| Before | Now |
+|---|---|
+| each engine turns the draw list into meshes itself, plays and queues itself, sends the beats itself | `runtime/src/rig/character.ts`: all of it. An engine's part gets triangles with one blend and one colour, and draws them |
+| masks: left out by every engine | the runtime cuts the triangles, so no engine needs to know about masks |
+| each engine decodes the picture and waits for it in its own way | `characters.load` waits for the picture too |
+| `daichi content add characters` only for an engine with a content loader | for every engine with a `loader/characters.ts`, a game's own too |
+
+**What works, and what doesn't**
+
+"All of it": Play, Scenarios, Actions, tuning, pause, one frame, speed, pictures and clips, the list of things, a click on one, its values, handles, and the change written into the code.
+
+| A game made with | In Daichi |
+|---|---|
+| 8 with Vite and an `Application` | all of it |
+| a renderer and a loop of its own without an `Application`; `RenderLayer` | all of it |
+| create-pixi's template, a page without a build (import map), a build of the game's own (esbuild, webpack), a script tag (`PIXI`) | it joins, and its things have their lines. The rest is the same code, not tried in the app. In a build or by a script tag its version isn't shown; in a build, what is made before `app.init()` is done has no line |
+| WebGPU | Scene view, a click, handles and the change in code; tried only on Chrome's processor drawing. Daichi's hidden copy has no WebGPU, so a game draws there with WebGL |
+| `@pixi/react` | all but the code: React makes the things, so nobody knows their line |
+| 7 (7.4.3) | it joins, its things have their lines, and the values in its code can be changed. Not tried in the app. Daichi's characters need 8. One trap: a new value for `addChild(new Graphics())` goes into the brackets, which 7 doesn't take. With a variable it is right |
+| several `Application`s | the newest one in the page that has something on its stage; the others aren't shown. Not tried in the app |
+| PixiJS in a Web Worker | the picture and the console only (tried for the older plan, not again) |
+
+| Part | How it is |
+|---|---|
+| values in code | place, angle, scale, anchor, size, alpha, tint, visible, order, words, letters: written where they stand, or added. The picture (`texture`) is shown, not changed |
+| a value the code works out, or a loop | shown with a lock; handles only for what is a plain value |
+| Daichi's characters | drawn as Phaser, Three.js and Daichi's own picture draw them; a move saved in the Animation tab is in the running game after about 5 s, by loading its page again |
+| tuning files, prices, sounds, marks | change in the running game |
+| `settled()` | waits for GSAP and for an `AnimatedSprite` that ends; not for what the game's own code moves |
+| scene, screen and effect files, `stage.ts` | none: see below |
+
+**Not in it**: a content loader and `stage.ts`: nobody making a PixiJS game expects scene files, so its things live in code, its numbers in tuning files.
+
 ## 5. What each file becomes
 
 `rt` = `runtime/src` as it was before phase 3.

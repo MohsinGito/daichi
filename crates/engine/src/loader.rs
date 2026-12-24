@@ -5,7 +5,8 @@
 //! Daichi, and the game builds the same without `.daichi/`. `daichi content update` brings a newer
 //! copy and never replaces a file the game changed unless asked to.
 //!
-//! It is made of the `loader/` in the engine's folder and what that uses of `runtime/src/`.
+//! It is made of the `loader/` in the engine's folder and what that uses of `runtime/src/`. An
+//! engine whose `loader/` opens no content files (it has no `index.ts`) has only parts.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -193,8 +194,10 @@ fn relative(from: &str, to: &str) -> String {
 /// The loader's files for an engine, with `parts`: `(path in the loader's folder, text)`.
 fn files(engine: &EnginePack, parts: &[&'static Part]) -> Result<Vec<(String, String)>> {
     let mut seen = BTreeSet::new();
-    let mut stack = vec![ENTRY.to_owned()];
-    stack.extend(parts.iter().filter_map(|p| p.entry(engine)));
+    let mut stack: Vec<String> = parts.iter().filter_map(|p| p.entry(engine)).collect();
+    if is_for(engine) {
+        stack.push(ENTRY.to_owned());
+    }
     let mut out = Vec::new();
     while let Some(file) = stack.pop() {
         if !seen.insert(file.clone()) {
@@ -238,29 +241,46 @@ fn still_imported(dir: &Path, kept: &[String], had: &BTreeMap<String, String>) -
     found
 }
 
-/// The engine the game uses, when there is a content loader for it.
-fn engine_of(project: &Project) -> Result<&EnginePack> {
-    let has = |pack: &EnginePack| pack.file(ENTRY).is_some();
+/// Whether there is a content loader for an engine.
+#[must_use]
+pub fn is_for(engine: &EnginePack) -> bool {
+    engine.file(ENTRY).is_some()
+}
+
+/// Whether an engine has a part of its own (a character player), so the shared ones go with it too.
+fn has_parts(engine: &EnginePack) -> bool {
+    let own = |part: &Part| engine.file(&format!("loader/{}", part.file())).is_some();
+    PARTS.iter().any(own)
+}
+
+/// The engine the game uses, when there is for it what `parts` ask: the content loader, or parts.
+fn engine_of<'a>(project: &'a Project, parts: &[String]) -> Result<&'a EnginePack> {
     let engine = project.engine();
-    if has(engine) {
+    if is_for(engine) || (has_parts(engine) && !parts.is_empty()) {
         return Ok(engine);
     }
     let known: Vec<_> = EnginePack::all()
         .iter()
-        .filter(|pack| has(pack))
+        .filter(|pack| is_for(pack))
         .map(|pack| pack.label.as_str())
         .collect();
+    let known = known.join(", ");
     Err(Error::Invalid(if engine.id.is_empty() {
         format!(
             "this game has no engine yet: install one, or write its id as \"engine\" in \
-             .daichi/project.json (Daichi has a content loader for {})",
-            known.join(", ")
+             .daichi/project.json (Daichi has a content loader for {known})"
+        )
+    } else if has_parts(engine) {
+        let parts: Vec<_> = parts_for(engine).map(|p| p.id).collect();
+        format!(
+            "{} games have no content files, only parts: `daichi content add <part>` with {}",
+            engine.label,
+            parts.join(", ")
         )
     } else {
         format!(
-            "Daichi has no content loader for {} games, only for {}",
-            engine.label,
-            known.join(", ")
+            "Daichi has no content loader for {} games, only for {known}",
+            engine.label
         )
     }))
 }
@@ -345,7 +365,7 @@ pub fn add(project: &Project, ids: &[String], dir: Option<&str>) -> Result<Repor
                 Some(dir) => project.resolve(dir)?,
                 None => project.page_dir().join(DEFAULT_DIR),
             };
-            (at, Manifest::default(), engine_of(project)?)
+            (at, Manifest::default(), engine_of(project, ids)?)
         }
     };
     let mut parts = parts_in(engine, &manifest);
@@ -543,6 +563,30 @@ mod tests {
         config.engine = None;
         project.save_config(config).unwrap();
         assert!(says(&project).contains("no engine yet"));
+    }
+
+    #[test]
+    fn an_engine_without_content_files_has_parts() {
+        let (dir, mut project) = game();
+        let own = dir.path().join(".daichi/engine");
+        std::fs::create_dir_all(own.join("loader")).unwrap();
+        std::fs::write(own.join("engine.json"), r#"{ "id": "mine" }"#).unwrap();
+        std::fs::write(
+            own.join("loader/characters.ts"),
+            "import { RigFiles } from \"@daichi/runtime/rig/files\";\n",
+        )
+        .unwrap();
+        project.reload().unwrap();
+        let says = add(&project, &[], None).unwrap_err().to_string();
+        assert!(says.contains("only parts") && says.contains("characters"));
+
+        let added = add(&project, &["characters".into()], None).unwrap();
+        assert!(added.written.contains(&"characters.ts".to_owned()));
+        assert!(added.written.contains(&"rig/files.ts".to_owned()));
+        assert!(!added.written.contains(&"index.ts".to_owned()));
+        assert_eq!(parts(&project), ["characters"]);
+        let same = update(&project, false).unwrap();
+        assert!(same.written.is_empty() && same.kept.is_empty());
     }
 
     #[test]
