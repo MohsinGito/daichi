@@ -98,6 +98,26 @@ impl From<daichi_engine::Error> for RpcError {
     }
 }
 
+/// In the data dir: the games the user opened, latest first.
+const RECENT: &str = "projects.json";
+
+/// The games the user opened, latest first. What each is called and made with is asked of the game
+/// itself; one whose folder is gone keeps what it was.
+#[must_use]
+pub fn recent_projects(data_dir: &std::path::Path) -> Vec<RecentProject> {
+    let mut recent: Vec<RecentProject> =
+        daichi_project::fsutil::read_json(&data_dir.join(RECENT)).unwrap_or_default();
+    for r in &mut recent {
+        let project = daichi_project::Project::open(&r.path);
+        r.exists = !matches!(project, Err(daichi_project::Error::NotAProject(_)));
+        if let Ok(project) = project {
+            r.engine.clone_from(&project.engine().label);
+            r.name = project.config.name;
+        }
+    }
+    recent
+}
+
 /// The running daemon. Shared as `Arc<Daemon>` by every connection.
 pub struct Daemon {
     pub config: Config,
@@ -207,23 +227,9 @@ impl Daemon {
         list
     }
 
-    fn recent_path(&self) -> std::path::PathBuf {
-        self.config.data_dir.join("projects.json")
-    }
-
-    fn load_recent(&self) -> Vec<RecentProject> {
-        let mut recent: Vec<RecentProject> =
-            daichi_project::fsutil::read_json(&self.recent_path()).unwrap_or_default();
-        for r in &mut recent {
-            r.exists = std::path::Path::new(&r.path)
-                .join(".daichi/project.json")
-                .is_file();
-        }
-        recent
-    }
-
     fn save_recent(&self, recent: &[RecentProject]) {
-        if let Err(err) = daichi_project::fsutil::write_json(&self.recent_path(), recent) {
+        let path = self.config.data_dir.join(RECENT);
+        if let Err(err) = daichi_project::fsutil::write_json(&path, recent) {
             tracing::warn!(%err, "could not save recent projects");
         }
     }
@@ -352,17 +358,16 @@ impl Daemon {
     pub(crate) async fn projects_state(self: &Arc<Self>) -> crate::api::ProjectsState {
         let handles = self.open_projects();
         let settings = self.settings();
-        let open = tokio::task::spawn_blocking(move || {
-            handles
+        let data_dir = self.config.data_dir.clone();
+        let (open, recent) = tokio::task::spawn_blocking(move || {
+            let open = handles
                 .iter()
                 .filter_map(|h| h.summary(&settings).ok())
-                .collect::<Vec<_>>()
+                .collect();
+            (open, recent_projects(&data_dir))
         })
         .await
         .unwrap_or_default();
-        crate::api::ProjectsState {
-            open,
-            recent: self.load_recent(),
-        }
+        crate::api::ProjectsState { open, recent }
     }
 }

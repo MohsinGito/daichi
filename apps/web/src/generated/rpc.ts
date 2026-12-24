@@ -114,6 +114,8 @@ import type { EditState } from "./EditState";
 import type { EditStepResult } from "./EditStepResult";
 import type { EditSummary } from "./EditSummary";
 import type { Empty } from "./Empty";
+import type { EngineList } from "./EngineList";
+import type { EngineUseParams } from "./EngineUseParams";
 import type { ExportJob } from "./ExportJob";
 import type { ExportPlan } from "./ExportPlan";
 import type { FeatureAddParams } from "./FeatureAddParams";
@@ -343,6 +345,9 @@ export interface RpcMethods {
   "project.close": { params: ProjectRef; result: Ack };
   "project.config.save": { params: ProjectConfigParams; result: ProjectSummary };
   "project.install": { params: ProjectInstallParams; result: InstallReport };
+  "engine.list": { params: PathParams; result: EngineList };
+  "engine.use": { params: EngineUseParams; result: ProjectSummary };
+  "engine.back": { params: ProjectRef; result: ProjectSummary };
   "index.rebuild": { params: ProjectRef; result: IndexStats };
   "index.where": { params: WhereParams; result: WhereResult };
   "index.uses": { params: UsesParams; result: Array<Usage> };

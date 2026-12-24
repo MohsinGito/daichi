@@ -289,9 +289,17 @@ pub struct ProjectInitParams {
     pub path: String,
     #[serde(default)]
     pub name: Option<String>,
+    /// The engine to give it, as `engine.use` takes one. Unset: the one the folder shows.
     #[serde(default)]
-    /// The engine's id. Unset: the one the folder shows.
     pub engine: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EngineUseParams {
+    pub project: String,
+    /// A name, or the folder of an engine or of a game that has one.
+    pub pick: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -59,6 +59,14 @@ copies?: number,
  */
 can: Array<string>, 
 /**
+ * The game its folder was copied from, by name.
+ */
+from?: string, 
+/**
  * Why the game's own pack can't be read, in words: Daichi then knows no more than its name.
  */
-problem?: string, };
+problem?: string, 
+/**
+ * The game's own folder with it. None for one of Daichi's.
+ */
+folder?: string, };

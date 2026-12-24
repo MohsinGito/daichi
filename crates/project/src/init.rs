@@ -12,8 +12,6 @@ use crate::recognise;
 #[derive(Debug, Clone, Default)]
 pub struct InitOptions {
     pub name: Option<String>,
-    /// The engine's id.
-    pub engine: Option<String>,
 }
 
 /// A readable project name from the folder name (`wren-hollow` → `Wren Hollow`).
@@ -46,9 +44,7 @@ pub fn init(root: &Path, options: InitOptions) -> Result<Project> {
     let name = options.name.unwrap_or_else(|| name_from_folder(root));
     let mut config = ProjectConfig::new(name);
     let found = recognise::look(root);
-    config.engine = options
-        .engine
-        .or_else(|| found.engine.map(|engine| engine.id));
+    config.engine = found.engine.map(|engine| engine.id);
     config.gate = gate(root, &found.folder);
     config
         .run

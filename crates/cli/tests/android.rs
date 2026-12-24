@@ -76,7 +76,6 @@ esac"#,
         &game,
         InitOptions {
             name: Some("Wren Hollow".into()),
-            engine: None,
         },
     )
     .unwrap();

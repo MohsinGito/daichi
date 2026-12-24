@@ -30,7 +30,7 @@ A game can bring its engine itself: `.daichi/engine/` has exactly this shape, an
 | `link.ts` | loaded after the engine's `link/index.ts`: hands over the running game where the engine's side can't find it by itself, and says the live numbers (`watch` from `@daichi/kit`) |
 | `guide.md` | what an agent must know of this game; added to the skill `daichi-engine` |
 
-A game whose engine is here may have `.daichi/game/` too. Nothing of the game goes in the engine's folder, so the same folder works in the next game. An agent writes both with the skill
+A game whose engine is here may have `.daichi/game/` too. Nothing of the game goes in the engine's folder, so the same folder works in the next game: the app and `daichi engine use` copy it there. An agent writes both with the skill
 `daichi-bring-engine` ([sections/bring-engine-skill.md](../sections/bring-engine-skill.md)): the guide for whoever adds an engine, here or in a game. `tests/engines/own/yard` is a small game that
 does it, without Vite and with an engine that runs in a worker.
 
@@ -54,7 +54,7 @@ or builds the game. Neither gets Daichi's key; a page has one that opens its own
 |---|---|
 | `id`, `label` | the folder's name, as `project.json` writes it, and the name people know. Only these two must be there |
 | `dimensions` | `"2d"`, `"3d"` or both |
-| `packages`, `files` | how a game shows that it uses this engine: an npm package it needs, or a file it has (`project.godot`, `*.uproject`). Daichi looks for them only while `project.json` names no engine, then writes it there |
+| `packages`, `files` | how a game shows that it uses this engine: an npm package it needs, or a file it has (`project.godot`, `*.uproject`). Daichi looks for them only while `project.json` names no engine, then writes it there, with how the page starts |
 | `code` | endings of code files besides TypeScript and JavaScript: `["gd"]` |
 | `skip` | folders the engine fills by itself. They aren't read, watched or copied, like `node_modules` and `dist` anywhere |
 | `unit` | what a distance is counted in. "units" when left out. The app's grid steps follow it: 4 to 32 for `px`, 0.1 to 1 for anything else |
@@ -62,6 +62,7 @@ or builds the game. Neither gets Daichi's key; a page has one that opens its own
 | `run` | for an engine that isn't on Vite: how a game's page starts, as in `run.client` of `project.json`. Daichi writes it there when it finds the engine |
 | `build` | `{ "cmd", "out" }`: how a release is made and the folder it fills, from the game's folder. Left out: the `build` script in the game's `package.json` |
 | `copies` | `1` when a game can't be open twice at once |
+| `from` | only in a game's own folder: the game it was copied from. Daichi writes it |
 | `can` | what Daichi can do with a running game; the app shows only these (below) |
 
 `can` is a list of these words. Without one its button, tab or list isn't in the app, so write only what works; nothing at all is a game that plays, in an app that shows just that.

@@ -503,10 +503,9 @@ impl ProjectHandle {
         }
         let mut parts = BTreeSet::new();
 
-        if rels
-            .iter()
-            .any(|r| r == ".daichi/project.json" || r.starts_with(".daichi/engine/"))
-        {
+        if rels.iter().any(|r| {
+            r == ".daichi/project.json" || r == ".daichi/engine" || r.starts_with(".daichi/engine/")
+        }) {
             let mut project = self.project.write().expect("project lock poisoned");
             if let Err(err) = project.reload() {
                 tracing::warn!(%err, "project.json is unreadable; keeping the last good config");

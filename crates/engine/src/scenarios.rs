@@ -945,11 +945,9 @@ mod tests {
 
     fn game() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
-        let options = daichi_project::init::InitOptions {
-            engine: Some("phaser".into()),
-            ..Default::default()
-        };
-        let project = daichi_project::init::init(dir.path(), options).unwrap();
+        let options = daichi_project::init::InitOptions::default();
+        let mut project = daichi_project::init::init(dir.path(), options).unwrap();
+        crate::engine_pack::change(&mut project, "phaser").unwrap();
         (dir, project)
     }
 

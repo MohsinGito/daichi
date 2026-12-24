@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { EnginePicker } from "@/areas/shared/engine/EnginePicker";
 import { rpc } from "@/data/core";
 import { useRpc } from "@/data/queries";
+import type { EngineChoice } from "@/generated/EngineChoice";
 import { Badge, Button, Dialog, Input, Row, Skeleton } from "@/kit";
 import { ArrowUp, Folder, FolderOpen, Home, Plus, Sparkles } from "@/kit/icons";
 import { useApp } from "@/stores/app";
@@ -8,7 +11,8 @@ import { useInitProject, useOpenProject } from "./projectActions";
 
 /**
  * Opens a game folder. In the desktop app the native picker is one click away; the browser
- * build browses folders through the core.
+ * build browses folders through the core. A folder that isn't a project yet and doesn't show what
+ * it is made with asks that before it becomes one.
  */
 export function OpenProjectDialog() {
   const open = useApp((s) => s.openProjectDialog);
@@ -23,9 +27,16 @@ export function OpenProjectDialog() {
   const [newName, setNewName] = useState<string | null>(null);
   const [newError, setNewError] = useState<string | null>(null);
 
+  /** The engines to pick from, while that is asked, and the one picked. */
+  const [engines, setEngines] = useState<EngineChoice[] | null>(null);
+  const [engine, setEngine] = useState<string | null>(null);
+
   useEffect(() => {
     if (listing.data) setTyped(listing.data.path);
   }, [listing.data]);
+  useEffect(() => {
+    if (!open) setEngines(null);
+  }, [open]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -52,6 +63,47 @@ export function OpenProjectDialog() {
       setNewError(e instanceof Error ? e.message : String(e));
     }
   };
+  const setUp = async (path: string) => {
+    try {
+      const { engine, choices } = await rpc("engine.list", { path });
+      if (engine.id) {
+        await initProject(path, null);
+        return;
+      }
+      setEngine(null);
+      setEngines(choices);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+  if (engines && current)
+    return (
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`What is ${current.path.split(/[\\/]/).pop()} made with?`}
+        description="You can change this later."
+        className="w-[min(640px,94vw)]"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEngines(null)}>
+              Back
+            </Button>
+            <Button
+              variant="primary"
+              icon={Sparkles}
+              loading={busy}
+              disabled={engine === null}
+              onClick={() => run(() => initProject(current.path, engine || null))}
+            >
+              Set it up
+            </Button>
+          </>
+        }
+      >
+        <EnginePicker choices={engines} value={engine} onChange={setEngine} unsure />
+      </Dialog>
+    );
   return (
     <Dialog
       open={open}
@@ -79,7 +131,7 @@ export function OpenProjectDialog() {
               icon={Sparkles}
               loading={busy}
               disabled={!current}
-              onClick={() => current && run(() => initProject(current.path))}
+              onClick={() => current && run(() => setUp(current.path))}
             >
               Set up Daichi here
             </Button>

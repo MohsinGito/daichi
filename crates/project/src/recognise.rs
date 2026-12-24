@@ -1,7 +1,7 @@
-//! Which engine a game's folder is, and how its page starts. Looked at while `project.json` names
-//! no engine: when a project is made, when one without an engine is opened, and when an engine is
-//! installed in it, or gets a pack of its own. The answer is written in `project.json`, and from
-//! then on only that counts.
+//! Which engine a game's folder is, and how its page starts. Looked at while `project.json` doesn't
+//! say one of them: when a project is made or opened, and when a package or an engine's file comes
+//! in it, or a pack of its own. The answer is written in `project.json`, and from then on only that
+//! counts.
 
 use std::path::{Path, PathBuf};
 
@@ -33,47 +33,66 @@ pub fn look(root: &Path) -> Found {
     let folders = folders(root);
     let own = EnginePack::own(root).and_then(Result::ok);
     let packs = own.as_ref().map_or(EnginePack::all(), std::slice::from_ref);
-    let relative = |dir: &Path| {
-        fsutil::relative_slash(root, dir)
-            .filter(|rel| !rel.is_empty())
-            .map_or_else(String::new, |rel| format!("{rel}/"))
-    };
-    let shown = folders
+    let engine = folders
         .iter()
-        .find_map(|dir| Some((dir, packs.iter().find(|pack| uses(dir, pack))?)));
-    // Without a sign of an engine, the page is the first one there is.
-    let with_page = || folders.iter().find(|dir| page(dir, "").is_some());
-    let (dir, engine) = match shown {
-        Some((dir, engine)) => (dir, Some(engine)),
-        None => (with_page().unwrap_or(&folders[0]), own.as_ref()),
-    };
-    let folder = relative(dir);
+        .find_map(|dir| packs.iter().find(|pack| uses(dir, pack)))
+        .or(own.as_ref());
+    let (folder, client) = start(root, &folders, engine);
     Found {
         engine: engine.cloned(),
-        client: engine
-            .and_then(|e| e.run.clone())
-            .or_else(|| page(dir, &folder)),
         folder,
+        client,
     }
 }
 
-/// Writes the engine in `project.json` when there is none, and how the page starts when that is
-/// missing too; whether it did. An engine that is written there stays, unless the game now has a
+/// How the page of the game in `root` starts, made with this engine.
+#[must_use]
+pub fn client(root: &Path, engine: &EnginePack) -> Option<RunCommand> {
+    start(root, &folders(root), Some(engine)).1
+}
+
+/// The folder the engine is in, else the first one with a page, else the root; and how the page
+/// there starts, unless the engine says that itself.
+fn start(
+    root: &Path,
+    folders: &[PathBuf],
+    engine: Option<&EnginePack>,
+) -> (String, Option<RunCommand>) {
+    let dir = engine
+        .and_then(|engine| folders.iter().find(|dir| uses(dir, engine)))
+        .or_else(|| folders.iter().find(|dir| page(dir, "").is_some()))
+        .unwrap_or(&folders[0]);
+    let folder = fsutil::relative_slash(root, dir)
+        .filter(|rel| !rel.is_empty())
+        .map_or_else(String::new, |rel| format!("{rel}/"));
+    let client = engine
+        .and_then(|e| e.run.clone())
+        .or_else(|| page(dir, &folder));
+    (folder, client)
+}
+
+/// Writes in `project.json` what it doesn't say yet, the engine or how the page starts, when the
+/// folder shows it; whether it did. An engine that is written there stays, unless the game now has a
 /// pack of its own.
 pub fn recognise(project: &mut Project) -> Result<bool> {
-    if project.config.engine.is_some() && EnginePack::own(project.root()).is_none() {
+    let own = EnginePack::own(project.root()).is_some();
+    let says = &project.config;
+    if says.engine.is_some() && !own && says.run.contains_key("client") {
         return Ok(false);
     }
     let found = look(project.root());
-    let Some(engine) = found.engine else {
-        return Ok(false);
-    };
     // As it is on disk now: an agent may be writing in it too.
     project.reload()?;
     let mut config = project.config.clone();
-    config.engine = Some(engine.id);
-    if let Some(client) = found.client {
-        config.run.entry("client".to_owned()).or_insert(client);
+    if own || config.engine.is_none() {
+        config.engine = found.engine.map(|engine| engine.id).or(config.engine);
+    }
+    if !config.run.contains_key("client") {
+        let engine = EnginePack::load(project.root(), config.engine.as_deref());
+        let client = client(project.root(), &engine);
+        config
+            .run
+            .extend(client.map(|run| ("client".to_owned(), run)));
     }
     if config == project.config {
         return Ok(false);
@@ -86,7 +105,8 @@ pub fn recognise(project: &mut Project) -> Result<bool> {
 #[must_use]
 pub fn tells_the_engine(rel: &str) -> bool {
     matches("package.json", rel)
-        || rel == ".daichi/engine/engine.json"
+        // The folder alone: it came or went as a whole.
+        || [".daichi/engine/engine.json", ".daichi/engine"].contains(&rel)
         || EnginePack::all()
             .iter()
             .flat_map(|pack| &pack.files)
@@ -337,6 +357,25 @@ mod tests {
         );
         assert!(!recognise(&mut project).unwrap());
         assert_eq!(project.engine().id, "three");
+    }
+
+    #[test]
+    fn a_game_that_starts_empty_gets_its_page_when_it_is_there() {
+        // Whichever engine it was given: one of Daichi's, one it doesn't know, none yet.
+        for engine in [Some("three"), Some("Godot"), None] {
+            let dir = tempfile::tempdir().unwrap();
+            let mut project = init(dir.path(), InitOptions::default()).unwrap();
+            project.config.engine = engine.map(str::to_owned);
+            project.save_config(project.config.clone()).unwrap();
+            write(
+                dir.path(),
+                "package.json",
+                r#"{ "scripts": { "dev": "vite --port 4000" }, "devDependencies": { "vite": "8" } }"#,
+            );
+            assert!(recognise(&mut project).unwrap());
+            assert_eq!(project.config.engine.as_deref(), engine);
+            assert_eq!(project.config.client(), Some(&vite(".", 4000)));
+        }
     }
 
     #[test]

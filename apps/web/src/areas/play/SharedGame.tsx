@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useCan, useCopies } from "@/data/engine";
+import { useCan, useCopies, useJoins } from "@/data/engine";
 import { useProject, useProjectId } from "@/data/project";
 import { activeSlot, type GameSession, type GameSlot as Slot, useGame } from "@/stores/game";
 import { usePlay } from "@/stores/play";
 import { activeSceneSlot, useScene } from "@/stores/scene";
+import { useTeacher } from "../shared/engine/Teach";
 import { useCaptureNotes } from "./Capture";
 import { ServerLog } from "./DevServer";
 import { GameFrame, screenRadius, type Zoom } from "./GameFrame";
@@ -118,6 +119,14 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const address = started && !away && src ? src : null;
   const run = useRunState(name, started);
   const onLoad = usePageLoad(name, `${nonce} ${address}`);
+  // A page that loaded before Daichi knew the game's engine has nothing of it: load it again once
+  // it does, and once more when the agent that taught it is done.
+  const joins = useJoins();
+  const taught = useTeacher()?.status === "done";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when what Daichi knows changes
+  useEffect(() => {
+    if (joins && run.phase === "alone") useGame.getState().reload(name, opened.on);
+  }, [joins, taught]);
   // Wherever the game shows (Play, a board's live game), its server starts the same way.
   useAutoServer(started);
   const [log, setLog] = useState(false);

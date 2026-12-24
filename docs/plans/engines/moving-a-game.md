@@ -196,3 +196,7 @@ Nothing must change. What a game can do now:
 - A game on Vite without a content loader that imports its `<id>.tuning.json` feels a slider at once; the page no longer loads again when the number is saved. A number the game copies at its start counts from the next one: read it
   where it is used.
 - A game with a `.daichi/engine/` folder of its own uses that one, not Daichi's for the same engine.
+
+## Phase 8. Teach it, and use it again
+
+Nothing must change. `daichi init --engine` takes what `daichi engine use` takes: a name, or a folder that has an engine.

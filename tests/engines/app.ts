@@ -86,16 +86,18 @@ export class App {
     return this.page.evalIn(its, expression);
   }
 
-  /** Clicks a button by its words, or by its name if it is a picture, once it is there. */
+  /** Clicks a button by its words, or by its name if it is a picture, once nothing is over it. */
   async press(words: string): Promise<void> {
     const at = await until(
       () =>
         this.page.eval<[number, number] | null>(`(() => {
-          const button = [...document.querySelectorAll("button")].find(
-            (b) => (b.innerText.trim() || b.ariaLabel) === ${JSON.stringify(words)},
-          );
-          const r = button?.getBoundingClientRect();
-          return r ? [r.x + r.width / 2, r.y + r.height / 2] : null;
+          for (const b of document.querySelectorAll("button")) {
+            if ((b.innerText.trim() || b.ariaLabel) !== ${JSON.stringify(words)}) continue;
+            const r = b.getBoundingClientRect();
+            const at = [r.x + r.width / 2, r.y + r.height / 2];
+            if (b.contains(document.elementFromPoint(...at))) return at;
+          }
+          return null;
         })()`),
       10_000,
     );
@@ -109,7 +111,7 @@ export class App {
     const found = await until(
       () =>
         this.page.eval<boolean>(`(() => {
-          const box = document.querySelector('input[placeholder="${placeholder}"]');
+          const box = document.querySelector(${JSON.stringify(`input[placeholder="${placeholder}"]`)});
           box?.focus();
           return Boolean(box);
         })()`),

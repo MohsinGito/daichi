@@ -87,8 +87,10 @@ const ONLY_THE_PAGES = /^\.daichi\/(?:scenarios|actions)\/.*\.(?:ts|svg)$/;
 
 /** Folders with nothing the game is made of: installed code, builds, what the engine fills itself. */
 function notSource(): Set<string> {
-  const facts = JSON.parse(readFileSync(join(packIn(COPY), "engine.json"), "utf8"));
-  return new Set(["node_modules", "dist", "build", ...(facts.skip ?? [])]);
+  const facts = join(packIn(COPY), "engine.json");
+  // A game may have its page before Daichi knows its engine.
+  const { skip = [] } = existsSync(facts) ? JSON.parse(readFileSync(facts, "utf8")) : {};
+  return new Set(["node_modules", "dist", "build", ...skip]);
 }
 
 /** Every file in `dir` with its time and size, by its path from the game's folder. */
@@ -204,7 +206,7 @@ export function serveFolder({ folder, port, build }: FolderPage): Server {
     if (page.endsWith(".html")) {
       await upToDate();
       const asked = url.searchParams.has("daichi");
-      if (problem) return send(".html", (asked ? reload(state) : "") + inPre(problem), 500);
+      if (problem) return send(".html", (asked ? reload(state) : "") + sayWhy(problem), 500);
       if (existsSync(page) && asked)
         return send(".html", joined(readFileSync(page, "utf8"), state));
     }
@@ -265,8 +267,9 @@ function forPage(path: string, name: string, served: string): string {
 const reload = (state: number) =>
   `<script>new EventSource("${CHANGES_URL}?${state}").onmessage = () => location.reload();</script>`;
 
-const inPre = (text: string) =>
-  `<pre style="white-space:pre-wrap">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
+/** What a player of the game sees instead of it: in the middle, clear of Daichi's buttons. */
+const sayWhy = (text: string) =>
+  `<body style="margin:0;padding:24px;box-sizing:border-box;min-height:100vh;display:grid;align-content:safe center;background:#18181b;color:#e4e4e7"><pre style="margin:0;font:16px/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
 
 /** The page with Daichi's scripts before everything else. */
 function joined(html: string, state: number): string {

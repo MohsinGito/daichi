@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useCan, useCopies, useJoins } from "@/data/engine";
 import { useContent, useProject, useProjectId } from "@/data/project";
-import { Button, FloatBar, FloatDivider, IconButton, Select } from "@/kit";
+import { Button, FloatBar, FloatDivider, IconButton, Select, Spinner } from "@/kit";
 import {
   AlertTriangle,
   CrosshairIcon,
@@ -17,11 +17,19 @@ import {
   StepForward,
   Volume2,
   VolumeX,
+  X,
 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app";
 import { type GameSession, useGame } from "@/stores/game";
 import { usePlay } from "@/stores/play";
+import {
+  seeTeaching,
+  TeachButton,
+  TeacherButton,
+  type Teaching,
+  useTeaching,
+} from "../shared/engine/Teach";
 import { CaptureButtons, useRecordingFollowsTab } from "./Capture";
 import { useDevProc } from "./DevServer";
 import { CAN_MUTE, type Zoom } from "./GameFrame";
@@ -33,7 +41,7 @@ import {
   usePlayParams,
   useSession,
 } from "./link";
-import { ALONE, LATER, useAlone, useRunState, useStartServer } from "./RunState";
+import { ALONE, LATER, useAlone, useRunState, useShowScenario, useStartServer } from "./RunState";
 import { GameSlot } from "./SharedGame";
 
 /*
@@ -230,20 +238,101 @@ function PickButton() {
   );
 }
 
+/** What there is to say over the game, and what to press: below the words when it is narrow. */
+function SaysBar({
+  icon,
+  says,
+  title,
+  className,
+  children,
+}: {
+  icon: ReactNode;
+  says: string;
+  title?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <FloatBar
+      className={cn("static mx-auto max-w-full flex-wrap justify-center gap-x-2 pl-2.5", className)}
+    >
+      <span className="flex min-w-0 items-center gap-1.5 py-0.5">
+        {icon}
+        <span role="status" title={title} className="min-w-0 text-sm font-semibold text-fg">
+          {says}
+        </span>
+      </span>
+      <span className="flex items-center gap-1">{children}</span>
+    </FloatBar>
+  );
+}
+
 /** Over a game that plays without Daichi in it, where Daichi could be: what that means, and why. */
 function AloneBar() {
   const { why, ask } = useAlone();
   return (
-    <FloatBar className={cn("static mx-auto min-w-0 gap-1.5 pl-2.5", LATER)}>
-      <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warn" />
-      <span role="status" className="min-w-0 truncate text-sm font-semibold text-fg" title={why}>
-        {ALONE}
-      </span>
-      <FloatDivider />
+    <SaysBar
+      icon={<AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warn" />}
+      says={ALONE}
+      title={why}
+      className={LATER}
+    >
       <Button size="sm" variant="ghost" icon={Sparkles} title={why} onClick={ask}>
         Ask the agent to fix it
       </Button>
-    </FloatBar>
+    </SaysBar>
+  );
+}
+
+/** Over a game whose engine Daichi doesn't know yet: what to do about it, then how that goes. */
+function TeachBar({ teaching }: { teaching: Teaching }) {
+  const { at, says, scenario } = teaching;
+  const play = useShowScenario();
+  return (
+    <SaysBar
+      says={says}
+      icon={
+        at === "working" ? (
+          <Spinner className="shrink-0 text-iris-2" />
+        ) : at === "stopped" ? (
+          <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warn" />
+        ) : (
+          <Sparkles aria-hidden className="size-3.5 shrink-0 text-iris-2" />
+        )
+      }
+    >
+      {at === "unknown" ? (
+        <TeachButton>Teach it</TeachButton>
+      ) : at === "moment" ? (
+        <Button
+          size="sm"
+          variant="primary"
+          icon={Play}
+          onClick={() => {
+            seeTeaching(teaching);
+            play(scenario ?? null);
+          }}
+        >
+          Play it
+        </Button>
+      ) : at === "done" ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            seeTeaching(teaching);
+            useApp.getState().navigate("settings", ["project"]);
+          }}
+        >
+          See what works
+        </Button>
+      ) : (
+        <TeacherButton {...teaching} />
+      )}
+      {at === "asks" || at === "stopped" || at === "done" ? (
+        <IconButton size="sm" icon={X} label="Close" onClick={() => seeTeaching(teaching)} />
+      ) : null}
+    </SaysBar>
   );
 }
 
@@ -381,6 +470,8 @@ export function GameView({
   // Only Daichi's own screens keep clear of a phone's edges.
   const screens = useContent()?.some((i) => i.kind === "ui") && can("content");
   const playing = !!devUrl && play.playing;
+  const alone = playing && joins && phase === "alone";
+  const teaching = useTeaching();
   const shown = ready && playing && active;
   useRecordingFollowsTab(shown ? { session, tab } : null);
   return (
@@ -427,7 +518,12 @@ export function GameView({
               </>
             ) : null}
           </FloatBar>
-          {playing && joins && phase === "alone" ? <AloneBar /> : banner}
+          {banner ??
+            (teaching && !(alone && teaching.at === "done") ? (
+              <TeachBar teaching={teaching} />
+            ) : alone ? (
+              <AloneBar />
+            ) : null)}
           {playing ? (
             <FloatBar className="static ml-auto">
               {live && (can("capture") || can("record")) ? (

@@ -34,6 +34,7 @@ pub mod demos;
 pub mod design;
 pub mod direction;
 pub mod docs;
+pub mod engine_pack;
 pub mod error;
 pub mod game_rig;
 pub mod git_ignore;

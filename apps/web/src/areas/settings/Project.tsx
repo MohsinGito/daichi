@@ -3,11 +3,12 @@ import { toast } from "sonner";
 import { rpc } from "@/data/core";
 import { useProject, useProjectId } from "@/data/project";
 import type { RunCommand } from "@/generated/RunCommand";
-import { Badge, Button, Card, EmptyState, Field, Input, Segmented, Switch } from "@/kit";
+import { Button, Card, EmptyState, Field, Input, Segmented, Switch } from "@/kit";
 import { Wand2 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/stores/preferences";
 import { Group, SettingRow } from "./common";
+import { GameEngine } from "./GameEngine";
 
 export function ProjectSettings() {
   const project = useProject();
@@ -67,6 +68,7 @@ export function ProjectSettings() {
   };
   return (
     <>
+      <GameEngine project={project} />
       <Group title="project.json" description={project.root}>
         <Card className="grid gap-4 p-4">
           <Field label="Name">
@@ -120,8 +122,8 @@ export function ProjectSettings() {
             />
           </Field>
           <div className="flex items-center gap-2 text-sm text-faint">
-            Engine <Badge>{project.engine.label}</Badge> · design {project.config.design.width}×
-            {project.config.design.height} · match {project.config.design.match}
+            Design {project.config.design.width}×{project.config.design.height} · match{" "}
+            {project.config.design.match}
             <Button variant="primary" className="ml-auto" onClick={save}>
               Save
             </Button>

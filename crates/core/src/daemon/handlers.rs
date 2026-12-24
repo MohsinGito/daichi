@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use daichi_engine::checks::CheckKind;
 use daichi_engine::direction::{self, DirectionCard, Golden, Proposal};
+use daichi_engine::engine_pack::{self, EngineList};
 use daichi_engine::install::{self, InstallReport};
 use daichi_engine::kit::{self, Affects};
 use daichi_engine::sessions;
@@ -16,13 +17,13 @@ use daichi_project::init::{InitOptions, init};
 use serde_json::Value;
 
 use super::project::ProjectHandle;
-use super::{Daemon, RpcResult, internal, rpc_error};
+use super::{Daemon, RpcResult, internal, recent_projects, rpc_error};
 use crate::api::{
     Ack, ActionRan, ActionRunParams, AffectsParams, AppInfo, CardSaveParams, ChecksRunParams,
     ChecksState, CodeDirParams, CodeEntry, CodeFiles, ContentDoc, ContentFileParams,
-    ContentPatchParams, ContentSee, EditStepResult, Empty, FileParams, FileSaveParams, FileText,
-    FsEntry, FsListParams, FsListing, FsMkdirParams, GoldenRemoveParams, HereSetParams,
-    LinkSendParams, LinkSent, LinkSessionParams, PathParams, ProjectConfigParams,
+    ContentPatchParams, ContentSee, EditStepResult, Empty, EngineUseParams, FileParams,
+    FileSaveParams, FileText, FsEntry, FsListParams, FsListing, FsMkdirParams, GoldenRemoveParams,
+    HereSetParams, LinkSendParams, LinkSent, LinkSessionParams, PathParams, ProjectConfigParams,
     ProjectInitParams, ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState,
     ProposalParams, RecentProject, RefsParams, RpcErrorCode, SettingsSetParams, TokenSetParams,
     Tool, UsesParams, WhereParams,
@@ -161,7 +162,7 @@ impl Daemon {
         self: &Arc<Self>,
         params: PathParams,
     ) -> RpcResult<ProjectsState> {
-        let mut recent = self.load_recent();
+        let mut recent = recent_projects(&self.config.data_dir);
         recent.retain(|r| r.path != params.path);
         self.save_recent(&recent);
         let state = self.projects_state().await;
@@ -217,7 +218,7 @@ impl Daemon {
         self.keep_tidy(&handle);
 
         let project = handle.project();
-        let mut recent = self.load_recent();
+        let mut recent = recent_projects(&self.config.data_dir);
         let path = project.root().display().to_string();
         recent.retain(|r| r.path != path);
         recent.insert(
@@ -267,14 +268,16 @@ impl Daemon {
                     format!("{} is not a folder", root.display()),
                 ));
             }
-            let project = init(
+            let mut project = init(
                 &root,
                 InitOptions {
                     name: params.name.filter(|n| !n.trim().is_empty()),
-                    engine: params.engine,
                 },
             )?;
             direction::ensure_default_cards(&project)?;
+            if let Some(pick) = &params.engine {
+                engine_pack::change(&mut project, pick)?;
+            }
             install::install(
                 &project,
                 &daichi_engine::sections::Registry::load(&project),
@@ -330,6 +333,55 @@ impl Daemon {
                 .write()
                 .expect("project lock poisoned")
                 .save_config(params.config)?;
+            h.summary(&settings)
+        })
+        .await?;
+        self.publish_parts(&handle, &[""]).await;
+        Ok(summary)
+    }
+
+    /// The engine a folder has, and the others it can have: Daichi's, and those of the user's games.
+    pub(crate) async fn engine_list(self: &Arc<Self>, params: PathParams) -> RpcResult<EngineList> {
+        let games = self.config.data_dir.clone();
+        blocking(move || {
+            let games: Vec<PathBuf> = recent_projects(&games)
+                .into_iter()
+                .map(|game| game.path.into())
+                .collect();
+            Ok(engine_pack::list(&expand_home(&params.path), &games))
+        })
+        .await
+    }
+
+    pub(crate) async fn engine_use(
+        self: &Arc<Self>,
+        params: EngineUseParams,
+    ) -> RpcResult<ProjectSummary> {
+        self.give_engine(&params.project, move |project| {
+            engine_pack::change(project, &params.pick)
+        })
+        .await
+    }
+
+    pub(crate) async fn engine_back(
+        self: &Arc<Self>,
+        params: ProjectRef,
+    ) -> RpcResult<ProjectSummary> {
+        self.give_engine(&params.project, engine_pack::back).await
+    }
+
+    /// Changes the engine of an open project. The watcher sees the files and does the rest, as when
+    /// an agent changes them.
+    async fn give_engine(
+        self: &Arc<Self>,
+        project: &str,
+        give: impl FnOnce(&mut Project) -> daichi_engine::Result<()> + Send + 'static,
+    ) -> RpcResult<ProjectSummary> {
+        let handle = self.project(project)?;
+        let h = Arc::clone(&handle);
+        let settings = self.settings();
+        let summary = blocking(move || {
+            give(&mut h.project.write().expect("project lock poisoned"))?;
             h.summary(&settings)
         })
         .await?;

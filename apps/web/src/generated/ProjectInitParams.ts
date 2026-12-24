@@ -2,6 +2,6 @@
 
 export type ProjectInitParams = { path: string, name: string | null, 
 /**
- * The engine's id. Unset: the one the folder shows.
+ * The engine to give it, as `engine.use` takes one. Unset: the one the folder shows.
  */
 engine: string | null, };

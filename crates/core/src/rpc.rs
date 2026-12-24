@@ -15,24 +15,24 @@ use crate::api::{
     CharacterSaveParams, ChecksRunParams, ChecksState, CodeDirParams, CodeEntry, CodeFiles,
     ContentDoc, ContentFileParams, ContentPatchParams, ContentSee, DeviceActionParams,
     DeviceActionResult, DeviceConnectParams, DeviceLogsParams, DevicePairParams, DocPicture,
-    DocPictureParams, DocSaveParams, DocsSearchParams, EditStepResult, Empty, FeatureAddParams,
-    FeatureCommentParams, FeatureIdParams, FileParams, FileSaveParams, FileText, FsEntry,
-    FsListParams, FsListing, FsMkdirParams, GenModelsParams, GenParams, GenProvider, GenResult,
-    GoldenRemoveParams, HereSetParams, IntakeAddParams, IntakeCopyParams, IntakeGameParams,
-    IntakeInstallParams, IntakePickParams, IntakeScanParams, IntakeStudyParams, IntakeTable,
-    IntakeTableParams, ItemIdParams, KeySetParams, LicenceAcceptParams, LinkSendParams, LinkSent,
-    LinkSessionParams, OpsApplyParams, OpsCallParams, PathParams, ProcParams, ProjectConfigParams,
-    ProjectInitParams, ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState,
-    ProposalParams, PtyIdParams, PtyOpenParams, PtyResizeParams, PtyTypeParams, RefsParams,
-    ReleaseCreateParams, ReleaseIdParams, ReleaseUpdateParams, RepairParams, RepairResult,
-    RoadmapPlanParams, SectionNewParams, SessionCommentParams, SessionContext, SessionIdParams,
-    SessionReplyParams, SessionStartParams, SessionUndoParams, SettingsSetParams, ShowRenderParams,
-    StudioDeleteParams, StudioDerivedParams, StudioEditApplyParams, StudioEditCreateParams,
-    StudioEditParams, StudioEditUndoParams, StudioRecordSettingsParams, StudioRenameParams,
-    StudioSaveReplayParams, TaskAccepted, TaskChecklistParams, TaskCommentParams, TaskCreateParams,
-    TaskIdParams, TaskItemParams, TaskRunParams, TaskUnblockParams, TaskUpdateParams,
-    ThumbsRenderParams, TickParams, TokenSetParams, ToolInfo, ToolLocateParams, ToolParams,
-    ToolUpdate, UsesParams, WhereParams,
+    DocPictureParams, DocSaveParams, DocsSearchParams, EditStepResult, Empty, EngineUseParams,
+    FeatureAddParams, FeatureCommentParams, FeatureIdParams, FileParams, FileSaveParams, FileText,
+    FsEntry, FsListParams, FsListing, FsMkdirParams, GenModelsParams, GenParams, GenProvider,
+    GenResult, GoldenRemoveParams, HereSetParams, IntakeAddParams, IntakeCopyParams,
+    IntakeGameParams, IntakeInstallParams, IntakePickParams, IntakeScanParams, IntakeStudyParams,
+    IntakeTable, IntakeTableParams, ItemIdParams, KeySetParams, LicenceAcceptParams,
+    LinkSendParams, LinkSent, LinkSessionParams, OpsApplyParams, OpsCallParams, PathParams,
+    ProcParams, ProjectConfigParams, ProjectInitParams, ProjectInstallParams, ProjectRef,
+    ProjectSummary, ProjectsState, ProposalParams, PtyIdParams, PtyOpenParams, PtyResizeParams,
+    PtyTypeParams, RefsParams, ReleaseCreateParams, ReleaseIdParams, ReleaseUpdateParams,
+    RepairParams, RepairResult, RoadmapPlanParams, SectionNewParams, SessionCommentParams,
+    SessionContext, SessionIdParams, SessionReplyParams, SessionStartParams, SessionUndoParams,
+    SettingsSetParams, ShowRenderParams, StudioDeleteParams, StudioDerivedParams,
+    StudioEditApplyParams, StudioEditCreateParams, StudioEditParams, StudioEditUndoParams,
+    StudioRecordSettingsParams, StudioRenameParams, StudioSaveReplayParams, TaskAccepted,
+    TaskChecklistParams, TaskCommentParams, TaskCreateParams, TaskIdParams, TaskItemParams,
+    TaskRunParams, TaskUnblockParams, TaskUpdateParams, ThumbsRenderParams, TickParams,
+    TokenSetParams, ToolInfo, ToolLocateParams, ToolParams, ToolUpdate, UsesParams, WhereParams,
 };
 use crate::daemon::anim::{
     AnimBodySaveParams, AnimCreateParams, AnimFromArtParams, AnimIdParams, AnimMoveParams,
@@ -214,6 +214,9 @@ rpc_table! {
     "project.close" => project_close(ProjectRef) -> Ack;
     "project.config.save" => project_config_save(ProjectConfigParams) -> ProjectSummary;
     "project.install" => project_install(ProjectInstallParams) -> daichi_engine::install::InstallReport;
+    "engine.list" => engine_list(PathParams) -> daichi_engine::engine_pack::EngineList;
+    "engine.use" => engine_use(EngineUseParams) -> ProjectSummary;
+    "engine.back" => engine_back(ProjectRef) -> ProjectSummary;
     "index.rebuild" => index_rebuild(ProjectRef) -> daichi_index::IndexStats;
     "index.where" => index_where(WhereParams) -> daichi_index::WhereResult;
     "index.uses" => index_uses(UsesParams) -> Vec<daichi_index::Usage>;

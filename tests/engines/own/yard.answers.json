@@ -510,6 +510,95 @@
       ]
     }
   },
+  "Teach it": {
+    "Settings before": [
+      "Engine",
+      "paper",
+      "Change",
+      "Daichi doesn't know paper yet",
+      "Teach it"
+    ],
+    "Play before": {
+      "says": "Daichi doesn't know paper yet",
+      "tabs": []
+    },
+    "while it works": "Your agent is teaching Daichi paper",
+    "the first moment": {
+      "says": "The first moment is ready",
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Play it brings its Scenario": true,
+    "when it is done": "Daichi knows Paper now",
+    "Settings after": [
+      "Engine",
+      "Paper",
+      "2D",
+      "Set up by your agent, kept in this game's folder",
+      "Change",
+      "Play",
+      "Pause",
+      "One step at a time",
+      "Slow motion",
+      "Scenarios",
+      "Configs",
+      "Actions",
+      "Live values",
+      "Pictures",
+      "Clips",
+      "Scene",
+      "Click a thing",
+      "See its values",
+      "Not yet: move things by hand",
+      "Add more"
+    ],
+    "another engine": [
+      "Engine",
+      "mystery",
+      "Go back to Paper",
+      "Change",
+      "Daichi doesn't know mystery yet",
+      "Teach it"
+    ],
+    "and back": [
+      "Engine",
+      "Paper",
+      "2D",
+      "Set up by your agent, kept in this game's folder",
+      "Go back to mystery",
+      "Change",
+      "Play",
+      "Pause",
+      "One step at a time",
+      "Slow motion",
+      "Scenarios",
+      "Configs",
+      "Actions",
+      "Live values",
+      "Pictures",
+      "Clips",
+      "Scene",
+      "Click a thing",
+      "See its values",
+      "Not yet: move things by hand",
+      "Add more"
+    ],
+    "its folder is there": true,
+    "it starts again": true
+  },
   "changes": {
     "code changed": {
       "the page reloads": true,

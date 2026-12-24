@@ -372,27 +372,7 @@ fn show(game: &Game, as_json: bool) -> Result<bool> {
         print_json(&json!({ "engine": engine, "own": engine.is_own(), "sessions": sessions }))?;
         return Ok(true);
     }
-    let whose = if engine.problem.is_some() {
-        "the game's own pack, .daichi/engine/, can't be read"
-    } else if engine.is_own() {
-        "the game's own pack, .daichi/engine/"
-    } else if daichi_project::EnginePack::known(&engine.id).is_some() {
-        "Daichi knows it"
-    } else {
-        "nobody has told Daichi about it: the skill daichi-bring-engine"
-    };
-    if engine.id.is_empty() {
-        println!("no engine yet: nobody has told Daichi which one (the skill daichi-bring-engine)");
-    } else {
-        println!("engine {} ({whose})", engine.label);
-    }
-    if let Some(problem) = &engine.problem {
-        println!("  {problem}");
-    } else if !engine.can.is_empty() {
-        println!("  the app offers: {}", engine.can.join(", "));
-    } else if engine.is_own() {
-        println!("  the app offers nothing yet: \"can\" in engine.json says what works");
-    }
+    print!("{}", crate::engine::about(engine));
     let (open, closed): (Vec<_>, Vec<_>) = sessions.iter().partition(|s| s.connected);
     for s in &open {
         println!();

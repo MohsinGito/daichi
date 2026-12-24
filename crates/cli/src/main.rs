@@ -11,6 +11,7 @@ mod configs;
 mod content;
 mod daemon_client;
 mod device;
+mod engine;
 mod generate;
 mod link;
 mod model;
@@ -104,7 +105,7 @@ enum Command {
         /// Project name (default: from the folder name).
         #[arg(long)]
         name: Option<String>,
-        /// The engine's id, one Daichi knows or any other (default: the one the folder shows).
+        /// Its engine, as `daichi engine use` takes it (default: the one the folder shows).
         #[arg(long)]
         engine: Option<String>,
         #[command(flatten)]
@@ -245,6 +246,14 @@ enum Command {
     Scenario {
         #[command(subcommand)]
         command: scenario::ScenarioCommand,
+        #[command(flatten)]
+        project: ProjectArgs,
+    },
+
+    /// The engine this game has and the others it can have; `use` gives it one, `back` the one before.
+    Engine {
+        #[command(subcommand)]
+        command: Option<engine::EngineCommand>,
         #[command(flatten)]
         project: ProjectArgs,
     },
@@ -513,6 +522,7 @@ fn main() -> Result<()> {
         Command::Rig { command, project } => rig::cmd_rig(&project, command).map(|()| true)?,
         Command::Config { command, project } => configs::cmd_config(&project, command)?,
         Command::Scenario { command, project } => scenario::cmd_scenario(&project, &command)?,
+        Command::Engine { command, project } => engine::cmd_engine(&project, command)?,
         Command::Link { command, project } => link::cmd_link(&project, command)?,
         Command::Run { command, project } => run::cmd_run(&project, command)?,
         Command::Action { command, project } => run::cmd_action(&project, command)?,
@@ -554,9 +564,12 @@ fn init(args: &ProjectArgs, name: Option<String>, engine: Option<String>) -> Res
         Some(path) => path.clone(),
         None => std::env::current_dir()?,
     };
-    let project =
-        daichi_project::init::init(&root, daichi_project::init::InitOptions { name, engine })?;
+    let mut project =
+        daichi_project::init::init(&root, daichi_project::init::InitOptions { name })?;
     let cards = daichi_engine::direction::ensure_default_cards(&project)?;
+    if let Some(pick) = engine {
+        daichi_engine::engine_pack::change(&mut project, &pick)?;
+    }
     let report = daichi_engine::install::install(
         &project,
         &daichi_engine::sections::Registry::load(&project),

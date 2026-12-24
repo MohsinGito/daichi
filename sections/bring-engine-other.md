@@ -31,7 +31,7 @@ pages Daichi opens get them. The `.scenario.ts` and `.action.ts` files aren't in
 - **Export from a copy** of the game in `.daichi/local/…`, with your side of the link added there. The game's own folder never holds anything of yours, and the release is made without it.
 - Export to a new folder and swap it when it is done, so a page never gets half an export.
 - Take out what makes each export slow (compression, unused platforms). Threads in the browser need special headers: export without them.
-- Say in words what is missing when the engine or its export templates aren't there. Look for the engine on the `PATH` and in one environment variable.
+- Say what is missing when the engine or its export templates aren't there, in words for somebody who doesn't code: the user reads it in the middle of the page. Look for the engine on the `PATH` and in one environment variable.
 
 ## The link
 

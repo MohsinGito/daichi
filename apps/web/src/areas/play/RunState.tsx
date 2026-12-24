@@ -236,8 +236,12 @@ export const ALONE = "Daichi can't see into this game";
 
 /** Why Daichi can't see into a game that plays, and the words for an agent to change that. */
 export function useAlone(): { why: string; ask: () => void } {
-  const client = useProject()?.config.run.client;
-  const own = client !== undefined && "cmd" in client;
+  const project = useProject();
+  const client = project?.config.run.client;
+  // The command that the engine itself brings puts Daichi in the page.
+  const run = project?.engine.run;
+  const theirs = run && "cmd" in run ? run.cmd : undefined;
+  const own = client !== undefined && "cmd" in client && client.cmd !== theirs;
   return {
     why: own
       ? "Its page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page."

@@ -265,11 +265,14 @@ fn lean(cx: &BriefContext<'_>, request: &BriefRequest, agent: Role, skill: Strin
 /// one guide: scenes, actors, screens, feel, theme, Scenarios).
 fn game_card(cx: &BriefContext<'_>, content: bool) -> String {
     let c = &cx.project.config;
+    let engine = cx.project.engine();
     let mut out = format!(
         "# This game: {} ({})\n`docs/` says what it is, `.daichi/releases/` what's planned.\n",
-        c.name,
-        cx.project.engine().label
+        c.name, engine.label
     );
+    if engine.id.is_empty() {
+        out.push_str("Pick the engine with the user before you build in one: `daichi engine` lists what is ready here. Daichi sees one that it knows once the game has it, and any other after `daichi engine use <name>`.\n");
+    }
     if content {
         out.push('\n');
         out.push_str(MAKE_BRIEF.trim());

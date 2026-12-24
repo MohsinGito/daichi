@@ -196,14 +196,9 @@ mod tests {
             "export function f(s, w) {\n  s.add.image(640, 288, 'dino');\n  for (let i = 0; i < 2; i++) s.add.image(w / 2, 10, 'coin');\n}\n",
         )
         .unwrap();
-        let project = daichi_project::init::init(
-            dir.path(),
-            daichi_project::init::InitOptions {
-                engine: Some("phaser".into()),
-                ..Default::default()
-            },
-        )
-        .unwrap();
+        let options = daichi_project::init::InitOptions::default();
+        let mut project = daichi_project::init::init(dir.path(), options).unwrap();
+        crate::engine_pack::change(&mut project, "phaser").unwrap();
         let tree = vec![
             json!({ "id": "a", "type": "Image", "visible": true,
                     "source": { "file": "scenes/a.scene.json", "pointer": "/root" } }),

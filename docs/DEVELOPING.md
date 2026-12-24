@@ -137,6 +137,7 @@ npm run test:engines -- --pictures <folder> # also compares its pictures (the ap
 - New answers and the app's pictures of each run are in `target/test-engines/<engine>-<game>/`. Before a change, run it and copy the
   `pictures/` folders to one place as `<engine>-<game>/`; that place is what `--pictures` wants. Always look at them yourself too: an
   animated thing may differ by a frame.
+- The game in `tests/engines/own/` is also taught to Daichi from nothing, by pressing **Teach it** in the app. The agent is a fake one (`tests/engines/teach.ts`), as in every test.
 - A game whose engine has its own time (`ownTime`) can't be held by the test: its Scenario to look at must stand still by itself.
 - The page gets even frames, a fixed date and the same random numbers each time, and is looked at while it stands still at an
   exact frame (`tests/engines/clock.js`), so two runs on the same code give the same answers. **When they don't, something in

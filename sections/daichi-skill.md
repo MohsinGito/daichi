@@ -33,8 +33,12 @@ a chat; when the user decides something new, write it into the recipe or card so
 the commands; `daichi scenario list`, `daichi config list` and `daichi action list` show what exists now.
 
 **The engine.** Is there a skill `daichi-engine`? Read it before you change the game: how things are done with this game's engine, and it counts where
-another skill shows them another way. Does `daichi link` say that Daichi doesn't know the engine, `daichi-bring-engine` says how to join it, from inside
-this game (`.daichi/engine/`, and `.daichi/game/` for what is only about this one).
+another skill shows them another way. `daichi engine` says which one this game has, what works with it, and the others it can have: Daichi's, and
+those of the user's other games. `daichi engine use <name or folder>` gives it another, `daichi engine back` the one before; `.daichi/game/` stays.
+Does Daichi not know it, `daichi-bring-engine` says how to join it, from inside this game (`.daichi/engine/`, and `.daichi/game/` for what is only
+about this one). The user has the same without a command. A folder that doesn't show its engine is asked for it when Daichi is set up there ("Not sure
+yet" is fine: pick it with them when you start building). Play says when Daichi doesn't know the engine, with **Teach it**: an agent does that, and
+Play says when the first moment can be played. Settings › Project › **Engine**: what works, **Add more**, **Change** and **Go back**.
 
 ## The game Daichi runs
 
@@ -231,7 +235,7 @@ The rail on the left, top to bottom:
   Each has Daichi's own pages; when the user asks, an agent can add a custom page (`views/<id>.html`) in
   Daichi's look unless the user wants another. Retention opens on where most players quit; its **More** menu
   holds Try a change, Player types, Replays, A/B tests, Steps and levels, Agent help and custom pages.
-- **Settings** (top right): agents, budgets, project, appearance, and **Tabs**: which tabs show on the left
+- **Settings** (top right): agents, budgets, project (its engine too), appearance, and **Tabs**: which tabs show on the left
   (only Play, Assets, Releases and Animation start on; Play is always there; **Add tab** at the bottom of the left opens it),
   and **New tab**, where the user names a tab and says what it should show, and an agent builds it (a game
   section, below). Most screens have the agent chat dock; the user can drag almost anything on screen into it, and

@@ -111,3 +111,128 @@ async fn an_engine_installed_later_is_written_once() {
     tokio::time::sleep(Duration::from_millis(600)).await;
     assert_eq!(open().await["engine"]["id"], "phaser");
 }
+
+/// The name and engine of each game in the list the user opens from.
+async fn recent(daemon: &Arc<Daemon>) -> Value {
+    let state = daemon.snapshot("projects").await.unwrap();
+    let games = state["recent"].as_array().unwrap();
+    games
+        .iter()
+        .map(|game| json!([game["name"], game["engine"]]))
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_next_game_gets_the_engine_of_the_last_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let daemon = daemon(dir.path());
+    let folder = |name: &str| {
+        let root = dir.path().join(name);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    };
+    // Nothing chosen yet: the list says so, and says otherwise the moment there is an engine.
+    let first = folder("first");
+    let params = json!({ "path": first, "name": "First" });
+    let summary = call(&daemon, "project.init", params).await;
+    assert_eq!(recent(&daemon).await, json!([["First", "no engine yet"]]));
+    // Its folder comes, and at the end goes, as a whole.
+    let pack = folder("pack");
+    std::fs::write(
+        pack.join("engine.json"),
+        r#"{ "id": "odd", "label": "Odd Engine", "can": ["pause"] }"#,
+    )
+    .unwrap();
+    std::fs::rename(&pack, first.join(".daichi/engine")).unwrap();
+    assert_eq!(recent(&daemon).await, json!([["First", "Odd Engine"]]));
+    until(async || {
+        let state = daemon.snapshot("projects").await.unwrap();
+        (state["open"][0]["config"]["engine"] == "odd").then_some(())
+    })
+    .await;
+    let project = json!({ "project": summary["id"] });
+
+    // A new game starts with it.
+    let second = folder("second");
+    let list = call(&daemon, "engine.list", json!({ "path": second })).await;
+    assert_eq!(list["engine"]["id"], "");
+    let choice = list["choices"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(
+        (&choice["label"], &choice["from"]),
+        (&json!("Odd Engine"), &json!("First"))
+    );
+    let params = json!({ "path": second, "name": "Second", "engine": choice["pick"] });
+    let made = call(&daemon, "project.init", params).await;
+    assert_eq!(made["engine"]["from"], "First");
+    assert_eq!(made["engine"]["can"], json!(["pause"]));
+
+    // The first game changes its engine, and goes back.
+    let params = json!({ "project": summary["id"], "pick": "phaser" });
+    let changed = call(&daemon, "engine.use", params).await;
+    assert_eq!(changed["engine"]["id"], "phaser");
+    let list = call(&daemon, "engine.list", json!({ "path": first })).await;
+    assert_eq!(list["before"]["label"], "Odd Engine");
+    let same = call(&daemon, "engine.back", project).await;
+    assert_eq!(same["engine"]["label"], "Odd Engine");
+    // What the watcher makes of all that is the same.
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    let state = daemon.snapshot("projects").await.unwrap();
+    let labels: Vec<_> = state["open"].as_array().unwrap().iter().collect();
+    assert!(
+        labels.iter().all(|p| p["engine"]["label"] == "Odd Engine"),
+        "{labels:#?}"
+    );
+
+    std::fs::rename(first.join(".daichi/engine"), &pack).unwrap();
+    let topic = format!("project/{}", summary["id"].as_str().unwrap());
+    until(async || {
+        let project = daemon.snapshot(&topic).await.unwrap();
+        (project["engine"]["can"] == json!([])).then_some(())
+    })
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_teaches_an_engine() {
+    let dir = tempfile::tempdir().unwrap();
+    let daemon = daemon(dir.path());
+    let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-engine.sh");
+    let mut settings = call(&daemon, "settings.get", json!({})).await;
+    settings["harnessPaths"] = json!({ "claude-code": fake });
+    call(&daemon, "settings.set", json!({ "settings": settings })).await;
+    let root = game(
+        dir.path(),
+        &json!({ "name": "Odd", "engine": "Odd Engine" }),
+    );
+    let summary = call(&daemon, "project.open", json!({ "path": root })).await;
+    assert_eq!(summary["engine"]["can"], json!([]));
+
+    // What **Teach it** starts.
+    let request = json!({ "section": "play", "job": "engine", "targets": [], "task": "",
+        "attachments": [], "checklist": [] });
+    let params = json!({ "project": summary["id"], "title": "Teach Daichi", "request": request });
+    let session = call(&daemon, "session.start", params).await;
+    let topic = format!("project/{}/sessions", summary["id"].as_str().unwrap());
+    until(async || {
+        let list = daemon.snapshot(&topic).await.unwrap();
+        (list[0]["id"] == session["id"] && list[0]["status"] == "done").then_some(())
+    })
+    .await;
+    let brief = std::fs::read_to_string(root.join(".teach-brief.txt")).unwrap();
+    assert!(brief.contains("daichi-bring-engine"), "{brief}");
+    assert!(brief.contains("Odd (Odd Engine)"), "{brief}");
+    assert!(
+        root.join(".daichi/local/agents/skills/daichi-bring-engine/SKILL.md")
+            .is_file()
+    );
+
+    // The app has it without opening the game again.
+    let topic = format!("project/{}", summary["id"].as_str().unwrap());
+    until(async || {
+        let project = daemon.snapshot(&topic).await.unwrap();
+        (project["engine"]["can"] == json!(["pause", "scenario"])).then_some(())
+    })
+    .await;
+    daemon.shutdown();
+}

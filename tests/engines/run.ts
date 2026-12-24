@@ -22,6 +22,7 @@ import { Game, type GameTest, PHONE } from "./game.ts";
 import { parts } from "./parts.ts";
 import { differ, pictures } from "./pictures.ts";
 import * as play from "./play.ts";
+import { teach } from "./teach.ts";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = join(REPO, "target/test-engines");
@@ -43,7 +44,7 @@ const games = [
   .flatMap(({ id, dir }) =>
     readdirSync(dir)
       .filter((f) => f.endsWith(".game.ts"))
-      .map((f) => ({ name: `${id}/${basename(f, ".game.ts")}`, file: join(dir, f) })),
+      .map((f) => ({ id, name: `${id}/${basename(f, ".game.ts")}`, file: join(dir, f) })),
   )
   .filter(({ name }) => !wanted.length || wanted.some((w) => `${name}/`.startsWith(`${w}/`)));
 
@@ -63,7 +64,13 @@ const PLAY = {
   "another game in the same page": play.anotherGame,
 };
 
-async function ask(server: Server, chrome: Chrome, test: GameTest, out: string): Promise<object> {
+async function ask(
+  server: Server,
+  chrome: Chrome,
+  id: string,
+  test: GameTest,
+  out: string,
+): Promise<object> {
   const answers: Record<string, unknown> = {};
   const shots = join(out, "pictures");
   const note = async (name: string, answer: () => Promise<unknown>) => {
@@ -89,6 +96,7 @@ async function ask(server: Server, chrome: Chrome, test: GameTest, out: string):
     await note("broken Scenarios", () => broken(game, app));
     await note("a server that can't start", () => stopped(game, app));
     await note("a page without Daichi", () => unlinked(game, app));
+    if (id === "own") await note("Teach it", () => teach(game, app, shots));
     await app.page.leave();
     await note("changes", () => play.changes(game));
     if (test.parts) await note("parts", () => parts(game, app, server, shots));
@@ -121,12 +129,12 @@ const server = await Server.start(REPO, OUT);
 const chrome = await Chrome.start();
 let changed = 0;
 try {
-  for (const { name, file } of games) {
+  for (const { id, name, file } of games) {
     console.log(name);
     const { game: test } = (await import(pathToFileURL(file).href)) as { game: GameTest };
     const out = join(OUT, name.replace("/", "-"));
     rmSync(join(out, "pictures"), { recursive: true, force: true });
-    const answers = await ask(server, chrome, test, out);
+    const answers = await ask(server, chrome, id, test, out);
     const text = `${JSON.stringify(answers, null, 2)}\n`;
     writeFileSync(join(out, "answers.json"), text);
     const kept = file.replace(/\.game\.ts$/, ".answers.json");

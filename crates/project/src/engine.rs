@@ -14,8 +14,10 @@ use crate::config::RunCommand;
 use crate::project::META_DIR;
 use crate::sources::{source, sources_in};
 
-/// A game's own pack, in its [`META_DIR`]: the same files as `engines/<id>/`.
-const OWN: &str = "engine";
+/// The folder of a game's own pack, in its [`META_DIR`]: the same files as `engines/<id>/`.
+pub const OWN: &str = "engine";
+/// The file with a pack's facts.
+pub const FACTS: &str = "engine.json";
 
 /// `engine.json` and `code.json` in an engine's folder; `engines/README.md` explains each fact.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -52,6 +54,9 @@ pub struct EnginePack {
     pub copies: Option<u32>,
     /// What Daichi can do with a running game: `pause`, `pick`…
     pub can: Vec<String>,
+    /// The game its folder was copied from, by name.
+    #[ts(optional)]
+    pub from: Option<String>,
     /// Why the game's own pack can't be read, in words: Daichi then knows no more than its name.
     #[ts(optional)]
     pub problem: Option<String>,
@@ -59,7 +64,8 @@ pub struct EnginePack {
     #[serde(skip)]
     pub rules: CodeRules,
     /// The game's own folder with it. None for one of Daichi's.
-    #[serde(skip)]
+    #[serde(skip_deserializing)]
+    #[ts(optional)]
     pub folder: Option<PathBuf>,
 }
 
@@ -138,10 +144,15 @@ impl EnginePack {
 
     /// The pack a game has itself, or why it can't be read.
     pub(crate) fn own(root: &Path) -> Option<Result<Self, String>> {
-        let folder = root.join(META_DIR).join(OWN);
-        folder.join("engine.json").is_file().then(|| {
+        Self::at(&root.join(META_DIR).join(OWN))
+    }
+
+    /// The pack in a folder, or why it can't be read. None: there is none.
+    #[must_use]
+    pub fn at(folder: &Path) -> Option<Result<Self, String>> {
+        folder.join(FACTS).is_file().then(|| {
             Self {
-                folder: Some(folder),
+                folder: Some(folder.to_owned()),
                 ..Self::default()
             }
             .read()
@@ -171,8 +182,7 @@ impl EnginePack {
     fn read(&self) -> Result<Self, String> {
         let text = |file: &str| self.file(file).unwrap_or_default();
         let wrong = |file: &str, e: serde_json::Error| format!("{file} can't be read: {e}");
-        let mut pack: Self =
-            serde_json::from_str(&text("engine.json")).map_err(|e| wrong("engine.json", e))?;
+        let mut pack: Self = serde_json::from_str(&text(FACTS)).map_err(|e| wrong(FACTS, e))?;
         if pack.id.is_empty() {
             return Err("engine.json has no \"id\"".to_owned());
         }

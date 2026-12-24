@@ -258,7 +258,7 @@ purpose (then the new answers are written, and the report says which changed). T
 | 5 | [One link](#phase-5-one-link) | done | 3 (4 for facts) |
 | 6 | [The app knows no engine](#phase-6-the-app-knows-no-engine) | done | 4, 5 |
 | 7 | [Bring your own engine](#phase-7-bring-your-own-engine) | done | 5, 6 |
-| **8** | [Teach it, and use a pack again](#phase-8-teach-it-and-use-a-pack-again) | M | 7 |
+| 8 | [Teach it, and use a pack again](#phase-8-teach-it-and-use-a-pack-again) | done | 7 |
 | **9** | [The shared texts](#phase-9-the-shared-texts) | M | 7 |
 | 10–16 | [The engines](#the-engines), one phase each | | 9 |
 
@@ -627,10 +627,47 @@ numbers from its live values. (Saying that an engine isn't installed comes with 
 
 ### Phase 8. Teach it, and use a pack again
 
-[phases.md](phases.md), phases 3 (the screens that are left) and 4.
+[phases.md](phases.md), phases 3 (the screens that are left) and 4. On screen the user reads the engine's name; "pack", "link" and "hook" stay in the guides.
 
-- **Builds** the row when a game is started (2D or 3D, then the engine, "Another engine…", "Not sure yet"); "Daichi doesn't know this engine yet" with **Teach it**; Settings › Project with the engine, what works,
-  **Change** and **Go back**; `engine.list`; `daichi engine`, `daichi engine use <name or folder>`, `daichi engine back`; packs from the user's other games in the list.
+**One implementation**, `crates/engine/src/engine_pack.rs`, behind the app (`engine.list`, `engine.use`, `engine.back`) and the command (`daichi engine`, `daichi engine use <name or folder>`, `daichi engine back`)
+
+- **List**: the folder's engine (what `project.json` says, or what its files show while it is no project yet), what there is to pick, and what **Go back** brings back. To pick: every folder in `engines/`, and every `.daichi/engine/` in the games Daichi remembers
+  (`projects.json`), with the game's name. The same pack in five games is one line: files are compared, all but `from`.
+- **Use** takes a name or a folder. A name Daichi has a folder for is that engine; any other name is only a name, as an agent may write it in `project.json`. A folder is a pack, or a game that has one; it is copied to `.daichi/engine/`, with `from` in its `engine.json`: the game's name.
+- What was there goes to `.daichi/local/engine-before/`: the pack, the engine's name, `run.client`. **Back** swaps the two, so back twice is where one was. Nothing is kept when there was no engine. `.daichi/game/` is never touched.
+- `run.client` belongs to the engine when the old or the new one starts the page itself (`run`); else it is the game's own and stays.
+- Starting a game (`project.init`, `daichi init --engine`) takes the same name or folder.
+
+**"Not sure yet"** is a game without an engine in `project.json`. Daichi looks again whenever a `package.json`, an engine's file or a pack appears, as before. New: it also fills in how the page starts when only that is missing, so a game that was started empty can be played as soon as there is
+something to play, whichever engine it was given. An agent in such a game is told that none is picked yet. The list of games reads the name and the engine from the game itself, so it is never behind.
+
+**The screens**
+
+| Where | What |
+|---|---|
+| Open a game › **Set up Daichi here** | asks only when the folder shows no engine: "What is my-game made with?", 2D or 3D, then the engines ("ready now", "from Gem Roller"), "Another engine…" (its name), "Not sure yet". Nothing is picked beforehand: who has a game already would be past "Another engine…" before they saw it |
+| Play, over the game | "Daichi doesn't know Godot yet" and **Teach it**, which first says what will happen. Then, in the same place: the agent works; it waits for the user (**Answer**); it stopped half way (**Go on**); the first moment is ready (**Play it**); "Daichi knows Godot now" (**See what works**). A page that was open from before loads again by itself |
+| Settings › Project › Engine | the engine, where it came from, what works and what doesn't yet, **Change**, **Go back**, **Add more** (the same job, asked for what is missing). The line about the engine under `project.json` goes |
+
+Scene view has nothing of its own: with an engine that can't list what is on screen the tab isn't there (phase 6), and it comes by itself. An empty folder without an engine isn't offered **Teach it**: there is nothing to teach.
+
+Giving a game another engine in Settings stops the game that runs; Play starts it with the new one.
+
+**Repaired on the way**
+
+- A `.daichi/engine/` that comes or goes as a whole (moved, unpacked, another branch) is seen like one that is written file by file.
+- `serve-folder.js` serves a game before it has a pack; without one it ended at once. What a build says when it fails, as Godot's pack when Godot isn't installed, stands in the middle of the page, clear of the buttons.
+- "Daichi can't see into this game" said that the page has a command of its own, also when that command was the engine's.
+
+**Tried** in the app with a fake agent, by pressing only: Gem Roller without its pack, taught (the pack of phase 7) and played from "One gem left" while the agent still worked; Lantern Drift started "from Gem Roller", whose pack found the running game before the game had anything
+of its own, then with its own side, "Three lanterns left"; Dodge the Creeps on a PC without Godot. The engines' test asks it of its own small game ("Teach it"): the screens before, during and after, another engine in Settings, and back. No real agent has been started from the button.
+
+**Left for later**
+
+- A Scenario and numbers to tune need a few lines in the game's own code too (where a level starts, where a number is read), as in any engine. `.daichi/game/` alone gives Play, pause, Pick, Scene and live values.
+- A game whose files belong to another game's pack isn't matched with it by itself: the user picks it, or the agent does (`daichi engine`).
+- Who says "Not sure yet" about a game that is there already, and isn't on Vite, sees "Nothing to play yet": Settings › Project › **Pick one**, or a word to the agent.
+
 - **Done when** a game in an unknown engine plays one Scenario without a typed command, and a second Babylon.js game started "from Gem Roller" needs only its own `.daichi/game/`.
 
 ### Phase 9. The shared texts
@@ -722,7 +759,6 @@ Recorded in the baseline as it is, found on the way, or read in the code (r).
 |---|---|
 | Three.js has no scene files, and the texts don't say so; nor what a Scenario's `run` gets there, nor that `run`'s toolkit has no types a game can import | 9 |
 | `daichi-config`, `daichi-content` and `daichi-test` say how a Phaser game does it, to agents in every game | 9 |
-| The list of games keeps saying "no engine yet" until the game is opened again, and nothing takes a game off that list but the app | 8 |
 | `daichi show` draws on the processor on Linux, though a graphics card is there: `--use-angle=gl-egl` repairs it, as for `daichi link`, and changes every picture of the baseline a little | any |
 | `daichi config set` writes the whole tuning file in its own layout | any |
 

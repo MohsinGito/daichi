@@ -2,6 +2,7 @@
  * What Daichi can do with the open game: the facts of its engine (`engines/<id>/engine.json`), as
  * the core sends them with the project. The app names no engine; it asks here.
  */
+import type { EnginePack } from "@/generated/EnginePack";
 import { usePlay } from "@/stores/play";
 import { useProject } from "./project";
 
@@ -29,6 +30,41 @@ export type Can =
 export function useCan(): (what: Can) => boolean {
   const can = useProject()?.engine.can;
   return (what) => can?.includes(what) ?? false;
+}
+
+/** What each of them is called where the user reads which ones work. */
+const CALLED: Record<Can, string> = {
+  pause: "Pause",
+  step: "One step at a time",
+  speed: "Slow motion",
+  scenario: "Scenarios",
+  config: "Configs",
+  action: "Actions",
+  watch: "Live values",
+  capture: "Pictures",
+  record: "Clips",
+  tree: "Scene",
+  pick: "Click a thing",
+  props: "See its values",
+  edit: "Move things by hand",
+  content: "Scene and screen files",
+};
+
+/**
+ * What works with a game of this engine, in the user's words, and what an agent could still add. A
+ * game always plays. Scene and screen files are only for engines that come with Daichi.
+ */
+export function whatWorks({ can }: Pick<EnginePack, "can">): {
+  works: string[];
+  missing: string[];
+} {
+  const all = Object.entries(CALLED);
+  return {
+    works: ["Play", ...all.filter(([what]) => can.includes(what)).map(([, called]) => called)],
+    missing: all
+      .filter(([what]) => !can.includes(what) && what !== "content")
+      .map(([, called]) => called),
+  };
 }
 
 /** Whether a game of this engine joins Daichi at all. */

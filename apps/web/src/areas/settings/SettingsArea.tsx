@@ -119,8 +119,8 @@ const GROUPS: { label: string; pages: Page[] }[] = [
         id: "project",
         label: "Project",
         icon: Folder,
-        says: "This game's project file and the files agents read.",
-        finds: "project.json agent files claude.md agents.md",
+        says: "What this game is made with, its project file and the files agents read.",
+        finds: "engine teach change what works project.json agent files claude.md agents.md",
         Body: ProjectSettings,
       },
       {

@@ -11,6 +11,7 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
   `where/uses/missing/map` queries. Bump `SCHEMA_VERSION` in `store.rs` when analyzers change.
 - `crates/engine` (`daichi-engine`): Direction, Sections (built-ins from `sections/`), the brief compiler,
   free checks (gate, schema, refs, static UI lint), kit edits and affects, agent-file install.
+  `engine_pack.rs` gives a game another engine, for the app and `daichi engine`.
   `bundles/` holds the programs it runs under `node` (layout lint, characters, retention, the Vite plugin, the page
   server for games that aren't on Vite) and the kit as one file for a page, generated from `runtime/tools/` and `kit/src/`
   by `npm run gen:bundles`; `npm test` fails when one is stale. `show/page.rs` drives a hidden page that stays open.

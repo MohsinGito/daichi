@@ -34,7 +34,7 @@
     "engine": {
       "name": "Set up the engine",
       "description": "Join the game's engine to Daichi with a pack of its own.",
-      "task": "Set up this game's engine in Daichi, so the user can play the game here and jump to a real situation in it. The skill `daichi-bring-engine` says how, step by step. Go as far down its list as this engine allows, and look at each part in your own hidden copy of the game before the next.",
+      "task": "Set up this game's engine in Daichi, so the user can play the game here and jump to a real situation in it. Is there no game yet, first make the smallest one that runs, with the engine the user picked. The skill `daichi-bring-engine` says how, step by step. Go as far down its list as this engine allows, and look at each part in your own hidden copy of the game before the next.",
       "brief": ["target"]
     }
   }

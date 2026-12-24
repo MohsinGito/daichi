@@ -60,8 +60,9 @@ Scenarios. You never send a message yourself.
 **Nothing about this game in `.daichi/engine/`**: not a name of its files, scenes, enemies or numbers. Ask of each line: would it be right in another
 game made with this engine? If not, it goes in `.daichi/game/`.
 
-`daichi link` says which engine Daichi has for this game now, and whether it is the game's own pack. Is there one already? Then write
-`.daichi/game/`, and add to the pack only what it can't do yet.
+`daichi engine` says which engine Daichi has for this game now, whether it is the game's own pack, and which packs the user's other games have. Is
+there one for this engine, `daichi engine use <that game's folder>` copies it here. With a pack in place write `.daichi/game/`, and add to the pack
+only what it can't do yet.
 
 **`engine.json`**. Only `id` and `label` must be there:
 
@@ -87,6 +88,7 @@ game made with this engine? If not, it goes in `.daichi/game/`.
 | `run` | how such a game's page starts, for an engine with no Vite: `{ "cmd": "… $PORT", "port": 5190 }` |
 | `build` | `{ "cmd", "out" }`: how a release is made, and the folder it fills. Left out: the `build` script in `package.json` |
 | `copies` | `1` when a game can't be open twice at once |
+| `from` | the game this pack was copied from. `daichi engine use` writes it |
 | `can` | what works **today**. The app offers only these: `pause`, `step`, `speed`, `scenario`, `action`, `config`, `watch`, `capture`, `record`, `tree`, `pick`, `props`. Add a word when you have seen it work; the commands below work without it, so don't forget it. `daichi link` shows the list |
 
 **`.daichi/project.json`** has `"engine": "<id>"`, the game's `name`, the size it is made for (`design`), and how this game's page starts, `run.client`. Daichi filled in a guess when it first opened the
