@@ -1,5 +1,5 @@
 //! Demo characters (Characters → Demos): finished rigs that show what Daichi's animation runtime
-//! plays. Each is a folder (made by `runtime/scripts/demo-pack.ts`): `demo.json`, `rig.json.gz`
+//! plays. Each is a folder (made by `runtime/tools/demo-pack/`): `demo.json`, `rig.json.gz`
 //! (a Spine 4.2 skeleton with every move), `rig.atlas`, `images/*.png` and `thumb.png`.
 //! Local demos live in `~/.daichi/demos/<game>/<id>/`, grouped by the game they came from (never in
 //! git or the app: packs made from reference rigs, like Heroine); a pack straight in
@@ -7,7 +7,7 @@
 //! (embedded by `build.rs`) and wins over a local one with the same id; none ship today.
 //!
 //! A pack also holds `character/` (`body.json`, `parts/`, `moves/`): the same rig turned into a
-//! Daichi character by the runtime's converter (`runtime/src/core/rig/convert.ts`).
+//! Daichi character by the runtime's converter (`runtime/tools/anim/convert.ts`).
 //!
 //! Watching a demo reads it from the core (`/demo/<id>/<path>`). "Add to project" copies the
 //! pack's character into `.daichi/characters/<id>/` as a `dim: "rig"` character that opens like any

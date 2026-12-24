@@ -2,7 +2,7 @@
 //! (`.daichi/retention/`), and the plays the running game reports over the live link
 //! (`.daichi/local/retention/plays/<player>.jsonl`, one event per line). Plays are folded into one
 //! [`PlayerTrace`] per player here; the funnel, the stats and the fast model are the runtime's
-//! (`runtime/src/retention/`), so the tab, the CLI and the session checks compute the same thing.
+//! (`runtime/tools/retention/`), so the tab, the CLI and the session checks compute the same thing.
 //!
 //! [`bots`] has the bot runs on the headless runner (R4); [`real`] the real players: quit strips,
 //! events from the game's adapter, calibration and split tests (R5).
@@ -25,8 +25,8 @@ use crate::checks::runtime_lint::run_node;
 use crate::error::{Error, Result};
 use crate::util::now_ms;
 
-/// The retention core (`runtime/src/retention/`) bundled by `npm run build:lint -w @daichi/runtime`.
-const BUNDLE: &str = include_str!("../retention-tool.js");
+/// The retention core (`runtime/tools/retention/`) bundled by `npm run gen:bundles`.
+const BUNDLE: &str = include_str!("../../bundles/retention.js");
 const TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Most events kept from one link message (a runaway loop can't fill the disk at once).

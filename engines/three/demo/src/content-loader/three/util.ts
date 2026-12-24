@@ -1,9 +1,10 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /** Small helpers for Three.js: token colours, eases, disposal. */
+
+import type { Json, JsonObject } from "../content/json";
+import { obj, str } from "../content/json";
 import type { Camera, Material, Object3D } from "three";
-import type { Json, JsonObject } from "../core/json";
-import { obj, str } from "../core/json";
 
 /** What the adapter needs from a renderer (`WebGLRenderer`, `WebGPURenderer`…). */
 export interface RendererLike {

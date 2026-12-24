@@ -10,8 +10,8 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
   `where/uses/missing/map` queries. Bump `SCHEMA_VERSION` in `store.rs` when analyzers change.
 - `crates/engine` (`daichi-engine`): Direction, Sections (built-ins from `sections/`), the brief compiler,
   free checks (gate, schema, refs, static UI lint), kit edits and affects, agent-file install.
-  `checks/layout-lint.js` is generated (the runtime's layout engine + lint, bundled by
-  `npm run build:lint -w @daichi/runtime`; a vitest fails when stale). The lint runs it under `node` if present.
+  `bundles/` holds the programs it runs under `node` (layout lint, characters, retention, the Vite plugin), generated
+  from `runtime/tools/` and `kit/src/vite.ts` by `npm run gen:bundles`; `npm test` fails when one is stale.
   `sessions/`: agent session records (`.daichi/local/sessions/<id>/`), transcript, snapshots/undo, command
   guard, cost. **Every agent CLI is a `Harness`** (`sessions/harness.rs`: command line, live input, stream
   parsing into `AgentEvent`s, resume, terminal attach, the roles it can fill); Claude Code, Codex, OMP, Pi,
@@ -31,10 +31,15 @@ Daichi is an AI game engine editor. This is a Cargo + npm workspace monorepo.
 - `apps/web` (`@daichi/web`): `src/app/` shell (areas registry, palette, title/status bars), `src/areas/` one
   folder per area, `src/dock/` the Make dock, `src/kit/` Daichi's components and `tokens.css`, `src/data/`
   the core client (`client.ts`), topics (`useTopic`) and RPC hooks. `src/generated/` is written by ts-rs.
-- `runtime/` (`@daichi/runtime`): the game's side. The content loader (`loader.*.ts`) and its parts (`economy.ts`,
-  `catalog.ts`, `sound.ts`, `retention.ts`, `characters.*.ts`) are copied into games by `daichi content add`
-  (`crates/engine/src/loader.rs`) and ship to players: they read as the game's own code and need nothing of Daichi.
-  `link/` is what joins a running game to Daichi, in dev only.
+- `engines/<id>/`: everything Daichi knows of one engine, the same shape in each ([engines/README.md](engines/README.md)
+  has it, and which way imports go). No other folder's TypeScript names an engine, except `apps/web` for now.
+- `kit/` (`@daichi/kit`): what runs in a game's page while Daichi has it open, for every engine: the live link,
+  Scenarios, Actions, takes, recordings, the Vite plugin. `kit_copy.rs` writes it into the game's `.daichi/local/kit/`.
+  It never ships.
+- `runtime/` (`@daichi/runtime`): what a game ships, for every engine: content files and layout (`src/content/`), the 2D
+  character player (`src/rig/`), and the parts economy, catalog, sound and retention (`src/parts/`). `daichi content add`
+  (`crates/engine/src/loader.rs`) copies the engine's `loader/` and what it uses of `src/` into the game, so it reads
+  as the game's own code and needs nothing of Daichi. `tools/` is what Daichi does with the same code; no game has it.
 - `apps/desktop` (`@daichi/desktop`): Electron. `sidecar.ts` spawns the core with a per-launch token;
   `src/shared/bridge.ts` is the `DaichiBridge` type (core URL and token, folder picker, reveal).
 
@@ -46,8 +51,9 @@ npm run dev:web      # core on :7420 + Vite on :7421 (proxied)
 npm run lint         # cargo fmt --check, clippy -D warnings, biome check
 npm run format       # cargo fmt + biome check --write
 npm run typecheck    # tsc in every workspace
-npm test             # cargo nextest run --workspace + vitest
+npm test             # cargo nextest run --workspace, are the bundles current, vitest
 npm run gen:types    # regenerate apps/web/src/generated from Rust
+npm run gen:bundles  # regenerate crates/engine/bundles from kit/ and runtime/tools/
 npm run build        # web dist, release core, Electron main
 npm run dist         # build + electron-builder installer for the current OS
 ```

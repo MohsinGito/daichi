@@ -104,7 +104,7 @@ the next tools); the films next to the bar; how long it took. The user rates the
   - `sheet.py`, `paste.py`: the repaint sheets for the art agent, and putting the results back.
   - `lean.py`, `lean23.py`: keep only some bones (what `daichi anim bones --keep` now does).
   - `punch.ts`, `probe.ts`: Claude's own punch, written as poses plus a small foot solver.
-  - `build.mjs`: bundles a script with the runtime's rig code (`runtime/src/core/rig`) for node.
+  - `build.mjs`: bundles a script with the runtime's rig code (`runtime/src/rig`, `runtime/tools/anim`) for node.
 - `.experiments/04-humanoid/run-1/.daichi/characters/`:
   - `drifter`: experiment 04's agent result (2/10), untouched.
   - `drifter-e`: Drifter on all of the demo hero's bones, with the repainted pieces; its `punch` move is Claude's

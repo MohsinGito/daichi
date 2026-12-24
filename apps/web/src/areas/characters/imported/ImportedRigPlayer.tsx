@@ -1,13 +1,11 @@
+import { Rig, type RigData, RigPlayer } from "@daichi/runtime/rig";
 import {
   GAP_LABELS,
   type MoveMeasure,
   measureClip,
   measureMove,
   movedJoints,
-  Rig,
-  type RigData,
-  RigPlayer,
-} from "@daichi/runtime/rig";
+} from "@daichi/runtime/tools/anim";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useAnim, useCharacters } from "@/data/project";

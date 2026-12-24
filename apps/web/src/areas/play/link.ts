@@ -2,17 +2,9 @@
  * Play's view of the live link (doc 04/05): the sessions games report on `project/<id>/link`,
  * the edit state on `project/<id>/edits`, and helpers to build the game URL and talk to a game.
  */
-import type {
-  CodeProps,
-  DaichiMessage,
-  Json,
-  JsonObject,
-  LintIssue,
-  PatchOp,
-  Rect,
-  Take,
-  TreeNode,
-} from "@daichi/runtime";
+import type { CodeProps, DaichiMessage, TreeNode } from "@daichi/kit/messages";
+import type { Take } from "@daichi/kit/take";
+import type { Json, JsonObject, LintIssue, PatchOp, Rect } from "@daichi/runtime";
 import { getPointer } from "@daichi/runtime";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
@@ -109,7 +101,7 @@ export function sendLink(project: string, session: string | undefined, message: 
   }).catch(() => undefined);
 }
 
-/** The WebSocket URL a game connects back on (loopback only; the runtime refuses others). */
+/** The WebSocket URL a game connects back on (loopback only; the page refuses others). */
 export function linkUrl(project: string, session: string): string {
   const base = coreUrls.http.replace(/^http/, "ws").replace(/\/+$/, "");
   const q = new URLSearchParams({ project, session });

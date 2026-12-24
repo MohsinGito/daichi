@@ -1,4 +1,3 @@
-import catalogSchema from "@daichi/runtime/schemas/monetization.schema.json";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTabName } from "@/app/gameTabs";
@@ -35,6 +34,7 @@ import {
 } from "@/kit/icons";
 import { cn, plural } from "@/lib/utils";
 import { useApp } from "@/stores/app";
+import catalogSchema from "../../../../../schemas/monetization.schema.json";
 import { Usages } from "../shared/Usages";
 import { TileImage, useTileData } from "../ui/Tiles";
 import { CustomPage, pageName } from "./CustomPage";

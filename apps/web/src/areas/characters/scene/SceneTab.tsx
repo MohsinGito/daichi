@@ -1,4 +1,5 @@
-import { type BodyFile, type BodyMesh, meshJoints } from "@daichi/runtime/rig";
+import type { BodyFile, BodyMesh } from "@daichi/runtime/rig";
+import { meshJoints } from "@daichi/runtime/tools/anim";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { boxIn, Commentable, placeWords, type Surface, whereOn } from "@/comments";

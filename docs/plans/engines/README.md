@@ -6,7 +6,8 @@
 and Three.js move into folders of their own. [phases.md](phases.md) is the plan before it, still good for the why. [pattern.md](pattern.md) says how every engine joins Daichi; it wins over
 the engines' own pages. [bring-an-engine.md](bring-an-engine.md) is the draft guide an agent uses to bring an engine of the user's own.
 
-This page says how Play works today. One file per engine sits beside it, with what we found out about that engine.
+This page says how Play worked on that day. One file per engine sits beside it, with what we found out about that engine. All of them name files by the places
+they had then; [section 5 of the refactor](refactor.md#5-what-each-file-becomes) says where each one is now.
 
 | Engine | Plan |
 |---|---|

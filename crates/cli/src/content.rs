@@ -56,6 +56,9 @@ fn print(report: &Report, verb: &str) {
     for f in &report.kept {
         println!("  kept     {f}  (the game changed it; --force takes Daichi's)");
     }
+    for f in &report.needed {
+        println!("  kept     {f}  (no longer Daichi's, but a file the game changed imports it)");
+    }
     if report.written.is_empty() && report.removed.is_empty() && report.kept.is_empty() {
         println!("  already current");
     }

@@ -1,4 +1,4 @@
-import { type Row, shareText, splitResults } from "@daichi/runtime/retention";
+import { type Row, shareText, splitResults } from "@daichi/runtime/tools/retention";
 import { useMemo, useState } from "react";
 import { dragRef, spotRef } from "@/data/attach";
 import { useContentPlaces } from "@/data/files";

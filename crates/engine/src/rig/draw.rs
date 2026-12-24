@@ -1,5 +1,5 @@
 //! Flat fills and lines on premultiplied pictures, for the builder's guide pictures (look sheets,
-//! the scene plan), as `blank` and `line` in `runtime/src/core/rig/raster.ts` draw them. Save with
+//! the scene plan), as `blank` and `line` in `runtime/src/rig/raster.ts` draw them. Save with
 //! [`super::scene::straight`].
 
 #![allow(

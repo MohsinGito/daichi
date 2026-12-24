@@ -9,15 +9,18 @@
 pub mod config;
 pub mod content;
 pub mod devices;
+pub mod engine;
 pub mod error;
 pub mod fsutil;
 pub mod init;
 pub mod project;
 pub mod schema;
+pub mod sources;
 pub mod states;
 
 pub use config::{Design, Engine, ProjectConfig, RunCommand};
 pub use content::{ContentKind, ContentRef};
 pub use devices::{Device, builtin_devices};
+pub use engine::EnginePack;
 pub use error::{Error, Result};
 pub use project::Project;

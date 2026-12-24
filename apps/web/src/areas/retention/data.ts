@@ -5,7 +5,7 @@ import {
   type Overrides,
   type RetentionInput,
   type Row,
-} from "@daichi/runtime/retention";
+} from "@daichi/runtime/tools/retention";
 import { useDeferredValue, useMemo } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";

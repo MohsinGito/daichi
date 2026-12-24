@@ -1,7 +1,7 @@
 //! The animation tool (doc 19, A4/A5): render contact sheets, solve a pose, lint, measure and
-//! bake rigged characters. It is the runtime's own rig core (`runtime/src/anim/main.ts`) bundled
-//! into `anim-tool.js` by `npm run build:lint -w @daichi/runtime` and run under `node`, like the
-//! layout lint, so pictures, checks and the shipped rig match what the game plays exactly. The
+//! bake rigged characters. It is the runtime's own rig code (`runtime/tools/anim/main.ts`) bundled
+//! into `bundles/anim.js` by `npm run gen:bundles` and run under `node`, like the layout lint, so
+//! pictures, checks and the shipped rig match what the game plays exactly. The
 //! move checks and our moves' timing numbers are judged in Rust (`rig::lint`, `rig::measure`)
 //! from what the player bakes.
 
@@ -16,7 +16,7 @@ use ts_rs::TS;
 use crate::checks::runtime_lint::run_node;
 use crate::error::{Error, Result};
 
-const BUNDLE: &str = include_str!("anim-tool.js");
+const BUNDLE: &str = include_str!("../bundles/anim.js");
 const TIMEOUT: Duration = Duration::from_secs(120);
 
 /// One finding of the animation checks (`rig::lint`, plus the player's posed body checks).
@@ -188,7 +188,7 @@ pub fn import_rig(project: &Project, id: &str, keep_scene: bool) -> Result<Value
 }
 
 /// Renames a joint (`to`) or deletes it everywhere its name appears: the body, the scene and
-/// every move, the same edit as Build's (`runtime/src/core/rig/joints.ts`). A deleted joint's
+/// every move, the same edit as Build's (`runtime/tools/anim/joints.ts`). A deleted joint's
 /// children and pieces go to its parent and moves drop its keys; bendy pieces are remeshed. Each
 /// changed file is saved (checked) and the game's copy follows. Returns the moves that changed.
 pub fn joint(project: &Project, id: &str, name: &str, to: Option<&str>) -> Result<Vec<String>> {
@@ -281,7 +281,7 @@ pub fn graph(
     call(project, id, "graph", extra)
 }
 
-/// Runs TypeScript builder jobs (`runtime/src/anim/parity.ts`) for the Rust builder's parity
+/// Runs TypeScript builder jobs (`runtime/tools/anim/parity.ts`) for the Rust builder's parity
 /// tests (doc 19, engine split): one answer per job, `{ "error": … }` when a job throws.
 pub fn parity(jobs: &[Value]) -> Result<Vec<Value>> {
     let payload = serde_json::to_vec(&json!({ "op": "parity", "jobs": jobs }))
@@ -905,7 +905,7 @@ pub fn parts_guide(project: &Project, id: &str, outfit: Option<&str>) -> Result<
     decode(call(project, id, "parts", extra)?)
 }
 
-/// One finding about an outfit (`runtime/src/core/rig/outfit.ts`).
+/// One finding about an outfit (`runtime/tools/anim/outfit.ts`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OutfitIssue {
     /// `outfit.size`, `outfit.fit`, `outfit.look`…

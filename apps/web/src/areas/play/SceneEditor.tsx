@@ -1,4 +1,5 @@
-import type { JsonObject, TreeNode } from "@daichi/runtime";
+import type { TreeNode } from "@daichi/kit/messages";
+import type { JsonObject } from "@daichi/runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";

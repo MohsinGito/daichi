@@ -5,7 +5,7 @@ import {
   type PlayerType,
   playerType,
   type Row,
-} from "@daichi/runtime/retention";
+} from "@daichi/runtime/tools/retention";
 import { useState } from "react";
 import { dragRef, spotRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";

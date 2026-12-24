@@ -25,6 +25,16 @@ impl Engine {
             Self::Other => "Other",
         }
     }
+
+    /// As `project.json` writes it: the name of its folder in `engines/`.
+    #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Phaser => "phaser",
+            Self::Three => "three",
+            Self::Other => "other",
+        }
+    }
 }
 
 /// A command Daichi can run for the game (a dev server, a backend).

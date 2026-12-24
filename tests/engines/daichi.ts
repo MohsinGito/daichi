@@ -6,6 +6,7 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import type { DaichiMessage } from "@daichi/kit/messages";
 import type { ActionsState } from "../../apps/web/src/generated/ActionsState";
 import type { ConfigsState } from "../../apps/web/src/generated/ConfigsState";
 import type { EditsState } from "../../apps/web/src/generated/EditsState";
@@ -16,7 +17,6 @@ import type { ProjectSummary } from "../../apps/web/src/generated/ProjectSummary
 import type { RetentionState } from "../../apps/web/src/generated/RetentionState";
 import type { RpcMethod, RpcMethods } from "../../apps/web/src/generated/rpc";
 import type { ScenariosState } from "../../apps/web/src/generated/ScenariosState";
-import type { DaichiMessage } from "../../runtime/src/core/link";
 import { sleep, until } from "./wait.ts";
 
 /** What the test reads of a project, by topic. */

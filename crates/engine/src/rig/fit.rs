@@ -1,5 +1,4 @@
-//! Fit (doc 19, Body), the Rust home of `fitBody` from `runtime/src/core/rig/fit.ts`: a
-//! template's joint dots placed on layered parts (every PNG on one shared canvas, in place),
+//! Fit (doc 19, Body): a template's joint dots placed on layered parts (every PNG on one shared canvas, in place),
 //! estimated from where the parts overlap, then dragged in the Body tab. Parts go to joints by
 //! name, draw order comes from a reference picture when there is one, long parts the template
 //! names become dangles, and bendy pieces are meshed ([`mesh::remesh`]).
@@ -862,7 +861,7 @@ mod tests {
         assert_ne!(colour("hand.l"), colour("hip"));
     }
 
-    /// The bodies the TypeScript player's tests stand on (`runtime/src/core/rig/fixtures/`), made
+    /// The bodies the TypeScript player's tests stand on (`runtime/tools/anim/fixtures/`), made
     /// here: a humanoid placed from its template alone, 200 px tall, and a slime fitted on two
     /// rectangles. `DAICHI_WRITE_FIXTURES=1` writes them again after a fit change.
     #[test]
@@ -882,7 +881,7 @@ mod tests {
             &[],
         );
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../runtime/src/core/rig/fixtures");
+            .join("../../runtime/tools/anim/fixtures");
         for (name, body) in [("humanoid", humanoid), ("slime", slime)] {
             let path = dir.join(format!("{name}.body.json"));
             let text = daichi_project::fsutil::format_json(&body);

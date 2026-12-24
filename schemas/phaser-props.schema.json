@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/phaser-props.json",
   "title": "Phaser properties",
-  "description": "Generated from runtime/src/core/props/table.ts (doc 25 C1); don't edit by hand. The editable properties of each Phaser type Daichi supports, keyed by `type`.",
+  "description": "Where Phaser code writes each property (doc 25 C1), as engines/phaser/link/props.ts has it. The editable properties of each Phaser type Daichi supports, keyed by `type`.",
   "type": "object",
   "required": ["type"],
   "properties": {

@@ -420,8 +420,8 @@ export function DemosGallery({ query }: { query: string }) {
             </EmptyState>
           ) : (
             <EmptyState title="No demos on this machine" compact>
-              Build packs into ~/.daichi/demos with runtime/scripts/demo-pack.ts (--auto for every
-              reference rig), then open Demos again.
+              Build packs into ~/.daichi/demos with runtime/tools/demo-pack/main.ts (--auto for
+              every reference rig), then open Demos again.
             </EmptyState>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { type Analysis, type FunnelPoint, pct, shareText } from "@daichi/runtime/retention";
+import { type Analysis, type FunnelPoint, pct, shareText } from "@daichi/runtime/tools/retention";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";

@@ -1,10 +1,5 @@
-import {
-  type Atlas,
-  type AtlasPage,
-  fromSpineJson,
-  parseAtlas,
-  type RigData,
-} from "@daichi/runtime/rig";
+import { type Atlas, type AtlasPage, parseAtlas, type RigData } from "@daichi/runtime/rig";
+import { fromSpineJson } from "@daichi/runtime/tools/anim";
 import { useCallback, useEffect, useState } from "react";
 import { coreUrls, fileUrl } from "@/lib/core";
 

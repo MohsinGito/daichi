@@ -7,16 +7,17 @@
  * person tweaks by hand. In dev an editor can replace a file while the game runs
  * and what was built from it updates in place, so references the game holds stay valid.
  */
-import type { Camera, Object3D, Scene } from "three";
-import { playBeats } from "../core/beats";
-import { Config } from "../core/config";
-import { affects, contentFromFiles, fileOf } from "../core/content";
-import { built, keepCurrent, onPlay } from "../core/dev";
-import { didYouMean } from "../core/ids";
-import type { Json, JsonObject } from "../core/json";
-import { ContentStore } from "../core/store";
+
+import { playBeats } from "../content/beats";
+import { Config } from "../content/config";
+import { affects, contentFromFiles, fileOf } from "../content/content";
+import { built, keepCurrent, onPlay } from "../content/dev";
+import { didYouMean } from "../content/ids";
+import type { Json, JsonObject } from "../content/json";
+import { ContentStore } from "../content/store";
 import type { DomLayout } from "../dom/ui";
 import { coverOf, DomUi, layerIn } from "../dom/ui";
+import type { Camera, Object3D, Scene } from "three";
 import { Assets } from "./assets";
 import type { At } from "./feel";
 import { FeelPlayer } from "./feel";

@@ -1,4 +1,4 @@
-import type { DaichiMessage } from "@daichi/runtime";
+import type { DaichiMessage } from "@daichi/kit/messages";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";

@@ -3,7 +3,7 @@ import { clock } from "./clock.ts";
 
 /** Prairie Panic: content files, a rigged hero, feel, tuning, screens and nine Scenarios. */
 export const game: GameTest = {
-  from: "demo/prairie-panic",
+  from: "engines/phaser/demo",
   clock: clock("arena"),
   still: "shop-1000",
   click: { "shop-1000": ["Title", "ForkIcon"], "first-wave": ["Hero", "Ground2", "WaveLabel"] },

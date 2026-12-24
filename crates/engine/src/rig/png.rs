@@ -1,5 +1,5 @@
 //! PNG read and write for the rig builder (doc 19, engine split): any PNG to straight 8-bit RGBA, and
-//! straight RGBA back to an 8-bit PNG. Replaces the builder's use of `runtime/src/core/rig/png.ts`.
+//! straight RGBA back to an 8-bit PNG. Replaces the builder's use of `runtime/tools/anim/png.ts`.
 
 use std::io::Cursor;
 use std::path::Path;

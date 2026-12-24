@@ -1,4 +1,4 @@
-import type { MoveFile } from "@daichi/runtime/rig";
+import type { MoveFile } from "@daichi/runtime/tools/anim";
 import { describe, expect, it } from "vitest";
 import {
   changedChannels,

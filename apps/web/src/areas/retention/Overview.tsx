@@ -5,7 +5,7 @@ import {
   labelText,
   pct,
   pickTraces,
-} from "@daichi/runtime/retention";
+} from "@daichi/runtime/tools/retention";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";

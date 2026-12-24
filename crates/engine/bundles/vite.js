@@ -1,0 +1,128 @@
+// Generated from kit/src/vite.ts by `npm run gen:bundles`. Do not edit.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+// runtime/src/content/content.ts
+/** Folders content files are never read from. */
+var NOT_CONTENT = /\/(?:node_modules|dist|public|docs|\.daichi)\//;
+/** Known by their name and the folder they are in, wherever the game keeps that folder. */
+var PART_FILE = /\/(?:audio\/(?:events|buses)|catalog\/monetization|economy\/(?:currencies|sources|sinks|unlocks|tuning))\.json$|\/economy\/(?:curves\/)?[^/]+\.csv$/;
+/** Items with a file of their own, by the word before `.json` in its name. */
+var SUFFIX = {
+	screen: "layout",
+	actor: "actor",
+	scene: "scene",
+	feel: "feel",
+	tuning: "config"
+};
+/**
+* What the file named `rel` is: by its name, or by the folder it is in, wherever the game keeps
+* it. The id is the file name. Mirrors `classify` in `crates/project/src/content.rs`.
+*/
+function classify(rel) {
+	if (NOT_CONTENT.test(rel)) return void 0;
+	const name = rel.slice(rel.lastIndexOf("/") + 1);
+	if (name === "theme.json") return { kind: "theme" };
+	const kit = rel.lastIndexOf("/kit/");
+	const part = kit < 0 ? void 0 : kitSlot(rel.slice(kit + 1));
+	if (part) return part;
+	if (rel.endsWith("/feel/profile.json")) return { kind: "feel-profile" };
+	if (PART_FILE.test(rel)) return { kind: "part" };
+	const item = /^(.+)\.(screen|actor|scene|feel|tuning)\.json$/.exec(name);
+	return item?.[1] ? {
+		kind: SUFFIX[item[2]],
+		id: item[1]
+	} : void 0;
+}
+/** A file of a kit folder (`kit/colors.json`, `kit/slices/buttons/primary.slice.json`). */
+function kitSlot(rel) {
+	const part = /^kit\/(colors|texts|fonts|sizes)\.json$/.exec(rel)?.[1];
+	if (part) return { kind: `kit-${part}` };
+	const slice = /^kit\/slices\/(?:.+\/)?([^/]+)\.slice\.json$/.exec(rel)?.[1];
+	return slice ? {
+		kind: "slice",
+		id: slice
+	} : void 0;
+}
+// kit/src/vite.ts
+/**
+* `daichiLink()`: the Vite plugin that joins a game to Daichi. Daichi starts the game's dev server
+* with its own Vite config (`.daichi/local/kit/vite.config.mjs`: the game's config plus this
+* plugin), so the game's code, `package.json` and `vite.config` know nothing of Daichi. It only
+* runs under `vite serve`; the game's own builds never see it.
+*
+* - Adds one module script to the page: the link of the game's engine (`engine/link/index.ts` in
+*   Daichi's copy), which hooks the running game and loads the Scenario files in
+*   `.daichi/scenarios/`. Game code never imports those, so builds never contain them.
+* - Finds `@daichi/kit/…` and `@daichi/runtime/…` in the copy: a game has no such packages.
+* - A hand edit Daichi wrote into game code is already shown by the running game: no page reload.
+* - A change to one of the game's content files is sent to the page, which applies it
+*   in place: no page reload either.
+*/
+/** The URL the page loads the engine's link from (after Vite's `base`). */
+var LINK_URL = "@daichi-link";
+/**
+* Whether Daichi wrote this exact text as a hand edit the running game already applied
+* (`.daichi/local/live-writes.json`: root-relative path → sha256 of the text).
+*/
+function isLiveWrite(root, file, text) {
+	try {
+		return JSON.parse(readFileSync(join(root, ".daichi", "local", "live-writes.json"), "utf8"))[relative(root, file).split(sep).join("/")] === createHash("sha256").update(text).digest("hex");
+	} catch {
+		return false;
+	}
+}
+/** `copy` is Daichi's copy in the game (`kit/`, `runtime/`, `engine/`): this file's folder there. */
+function daichiLink(options = {}, copy = dirname(fileURLToPath(import.meta.url))) {
+	let root = options.root ? resolve(options.root) : process.cwd();
+	let viteRoot = root;
+	const link = join(copy, "engine", "link", "index.ts");
+	const linked = existsSync(link);
+	return {
+		name: "daichi-link",
+		apply: "serve",
+		enforce: "pre",
+		configResolved(config) {
+			viteRoot = config.root;
+			if (!options.root) root = config.root;
+			if (!linked) config.logger.warn("[daichi] Daichi doesn't know this game's engine: the game runs without its link");
+		},
+		resolveId(id) {
+			if (linked && (id === `/${LINK_URL}` || id === LINK_URL)) return link;
+			const [, folder, path] = /^@daichi\/(kit|runtime)\/(.+)$/.exec(id) ?? [];
+			return folder && path ? join(copy, folder, `${path}.ts`) : void 0;
+		},
+		transformIndexHtml: {
+			order: "pre",
+			handler() {
+				if (!linked) return [];
+				return [{
+					tag: "script",
+					attrs: {
+						type: "module",
+						src: `/${LINK_URL}`
+					},
+					injectTo: "head-prepend"
+				}];
+			}
+		},
+		async handleHotUpdate(ctx) {
+			const rel = `/${relative(viteRoot, ctx.file).split(sep).join("/")}`;
+			if (!rel.startsWith("/..") && classify(rel)) {
+				try {
+					const text = await ctx.read();
+					const files = { [rel]: rel.endsWith(".csv") ? text : JSON.parse(text) };
+					ctx.server.ws.send({
+						type: "custom",
+						event: "daichi:reload",
+						data: { files }
+					});
+				} catch {}
+				return [];
+			}
+			if (/\.[cm]?[jt]sx?$/.test(ctx.file) && isLiveWrite(root, ctx.file, await ctx.read())) return [];
+		}
+	};
+}
+export { daichiLink };

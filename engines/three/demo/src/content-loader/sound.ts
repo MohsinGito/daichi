@@ -13,14 +13,14 @@
  * ```
  *
  * Feel files name these events in their `sound` layers once the game's content plays them here:
- * Phaser `content.sounds((id) => sound.play(id))`, Three.js `content.attach({ …, sound: (id) =>
- * sound.play(id) })`. In a Phaser game `sound.connect(this.sound.destination)` sends it all through
- * Phaser's sound too, so its volume, mute and pause count here.
+ * give it `(id) => sound.play(id)`. `sound.connect(node)` sends it all
+ * through another sound node, such as the engine's own output, so its volume and mute count here.
  */
-import { SoundEvents } from "./core/audio";
-import { built, byName, keepCurrent, warner } from "./core/dev";
-import type { Json, JsonObject } from "./core/json";
-import { SoundPlayer } from "./core/sound";
+
+import { built, byName, keepCurrent, warner } from "./content/dev";
+import type { Json, JsonObject } from "./content/json";
+import { SoundEvents } from "./parts/sound/audio";
+import { SoundPlayer } from "./parts/sound/sound";
 
 const files = import.meta.glob<Json>(
   [

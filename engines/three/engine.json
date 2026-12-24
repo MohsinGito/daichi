@@ -1,0 +1,5 @@
+{
+  "id": "three",
+  "label": "Three.js",
+  "packages": ["three"]
+}

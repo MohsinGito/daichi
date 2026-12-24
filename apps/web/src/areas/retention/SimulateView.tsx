@@ -6,7 +6,7 @@ import {
   type Overrides,
   pct,
   type Row,
-} from "@daichi/runtime/retention";
+} from "@daichi/runtime/tools/retention";
 import { useMemo, useState } from "react";
 import { dragRef } from "@/data/attach";
 import type { RetentionState } from "@/generated/RetentionState";

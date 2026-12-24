@@ -1,4 +1,4 @@
-import type { Beat, Feel, MoveKind, PoseFile, PoseRole, Spacing } from "@daichi/runtime/rig";
+import type { Beat, Feel, MoveKind, PoseFile, PoseRole, Spacing } from "@daichi/runtime/tools/anim";
 
 /** Plain words for pose roles (doc 19 "The words"; users never see "anticipation"). */
 export const ROLE_WORDS: Record<PoseRole, { label: string; about: string }> = {

@@ -146,7 +146,7 @@ pub fn source_fingerprint(project: &Project, id: &str) -> String {
 }
 
 /// Only read image references. Mesh weights in a large body can be millions of numbers.
-/// Match bodyImages in runtime/src/core/rig/body.ts, including masks outside parts/.
+/// Match bodyImages in runtime/src/rig/body.ts, including masks outside parts/.
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct BodyImages {

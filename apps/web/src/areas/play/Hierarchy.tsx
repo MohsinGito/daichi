@@ -1,4 +1,4 @@
-import type { TreeNode } from "@daichi/runtime";
+import type { TreeNode } from "@daichi/kit/messages";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useDock } from "@/dock/store";

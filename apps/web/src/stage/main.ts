@@ -1,15 +1,18 @@
 /**
- * Daichi's own stage: a scene, actor or screen drawn from the game's files with the same runtime
- * the game uses, so it opens at once without the game's dev server. The query is the one the
- * game's page would get (`?daichi=scene&scene=…&daichiLink=…`) plus where the core is.
+ * Daichi's own stage: a scene, actor or screen drawn from the game's files with the same code the
+ * game uses, so it opens at once without the game's dev server. The query is the one the game's
+ * page would get (`?daichi=scene&scene=…&daichiLink=…`) plus where the core is.
  *
- * Only files and the kit draw here; the game's code never runs. What a file looks like on this
- * stage is what it looks like when the game opens it.
+ * This page has the files, the fonts and the size; the engine's own `stage.ts`
+ * (`engines/<id>/stage.ts`) draws. The game's code never runs.
  */
-import { contentFromFiles, kitFontFiles, readMode } from "@daichi/runtime";
-import { DaichiGame, GameCharacters, GLOBAL_KEY } from "@daichi/runtime/phaser";
-import Phaser from "phaser";
+import { readMode } from "@daichi/kit/messages";
+import type { DrawStage } from "@daichi/kit/stage";
+import { contentFromFiles, kitFontFiles } from "@daichi/runtime";
 import type { StageContent } from "@/generated/StageContent";
+
+/** The engines that can draw a file without the game, each loaded when a game needs it. */
+const stages = import.meta.glob<DrawStage>("../../../../engines/*/stage.ts", { import: "draw" });
 
 const q = new URLSearchParams(location.search);
 const project = q.get("project") ?? "";
@@ -55,7 +58,8 @@ async function start(): Promise<void> {
   if (mode.mode === "off" || mode.mode === "game")
     return fail("The stage shows a scene, actor or screen");
   const got = await rpc<StageContent>("stage.content", { project });
-  if (got.engine !== "phaser") return fail("Daichi's stage draws Phaser games for now");
+  const stage = stages[`../../../../engines/${got.engine}/stage.ts`];
+  if (!stage) return fail("This engine shows its files only in the running game");
   const content = contentFromFiles(
     got.files as Parameters<typeof contentFromFiles>[0],
     files + got.served,
@@ -63,27 +67,15 @@ async function start(): Promise<void> {
   await loadFonts(kitFontFiles(content));
   const parent = document.getElementById("stage") as HTMLElement;
   const size = () => [parent.clientWidth * DPR, parent.clientHeight * DPR] as const;
-  new GameCharacters(
-    Object.fromEntries(
-      got.rigs.map((path) => [path, () => fetch(files + path).then((res) => res.json())]),
-    ),
+  const rigs = Object.fromEntries(
+    got.rigs.map((path) => [path, () => fetch(files + path).then((res) => res.json())]),
   );
-  const game = new Phaser.Game({
-    type: Phaser.WEBGL,
-    parent,
-    backgroundColor: "#1b1d24",
-    render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
-    scale: { mode: Phaser.Scale.NONE, width: size()[0], height: size()[1], zoom: 1 / DPR },
-    plugins: {
-      global: [{ key: GLOBAL_KEY, plugin: DaichiGame, start: true, data: { content } }],
-    },
-    scene: [],
-    banner: false,
-    audio: { noAudio: true },
-  });
+  const draw = await stage();
+  const [width, height] = size();
+  const resize = draw({ content, rigs, parent, width, height, pixelRatio: DPR });
   new ResizeObserver(() => {
     const [w, h] = size();
-    if (w && h && (w !== game.scale.width || h !== game.scale.height)) game.scale.resize(w, h);
+    if (w && h) resize(w, h);
   }).observe(parent);
 }
 

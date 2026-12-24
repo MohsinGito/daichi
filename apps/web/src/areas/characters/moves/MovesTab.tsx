@@ -1,7 +1,5 @@
 import {
   applyClip,
-  type BakedMove,
-  bakeMove,
   CH,
   CHANNELS,
   type CurveChannel,
@@ -9,24 +7,28 @@ import {
   DEFAULT_MIX,
   drawBounds,
   drawList,
-  feelTiming,
-  type Goal,
-  goalsOf,
   hexColor,
   type KeyKind,
-  type MoveFile,
-  mirrorPose,
-  type PoseFile,
   type Pt,
   type ResolveRegion,
   Rig,
   RigPlayer,
+  wrapDeg,
+} from "@daichi/runtime/rig";
+import {
+  type BakedMove,
+  bakeMove,
+  feelTiming,
+  type Goal,
+  goalsOf,
+  type MoveFile,
+  mirrorPose,
+  type PoseFile,
   ROLES,
   retimePose,
   shiftLoop,
   timeOfFrame,
-  wrapDeg,
-} from "@daichi/runtime/rig";
+} from "@daichi/runtime/tools/anim";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";

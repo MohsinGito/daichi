@@ -4,16 +4,19 @@
 //! (its economy, its sound…). From then on it is the game's own code: nothing in it imports from
 //! Daichi, and the game builds the same without `.daichi/`. `daichi content update` brings a newer
 //! copy and never replaces a file the game changed unless asked to.
+//!
+//! It is made of the engine's `engines/<id>/loader/` and what that uses of `runtime/src/`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
-use daichi_project::{Project, fsutil};
+use daichi_project::sources::source;
+use daichi_project::{EnginePack, Project, fsutil};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use crate::error::{Error, Result};
-use crate::kit_copy;
 
 /// Where `daichi content add` puts the loader unless told otherwise.
 pub const DEFAULT_DIR: &str = "src/content-loader";
@@ -21,20 +24,11 @@ pub const DEFAULT_DIR: &str = "src/content-loader";
 /// tells the files the game changed from the ones it didn't.
 pub const MANIFEST: &str = "content-loader.json";
 
-/// What the loader is built from: the entry in Daichi's player per engine. Every file it
-/// imports comes with it.
-const ENTRIES: &[(&str, &str)] = &[
-    ("phaser", "src/loader.phaser.ts"),
-    ("three", "src/loader.three.ts"),
-];
-
-/// A part a game takes when it needs it, imported on its own (`content-loader/economy`).
+/// A part a game takes when it needs it, imported on its own (`content-loader/economy`): a file of
+/// the engine's `loader/`, or a folder of `runtime/src/parts/` that is the same for every engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Part {
     pub id: &'static str,
-    /// The engine it draws with, or `None` when it's the same for every engine.
-    engine: Option<&'static str>,
-    entry: &'static str,
     /// What it plays, as `daichi content add` lists it.
     pub what: &'static str,
 }
@@ -42,38 +36,22 @@ pub struct Part {
 pub const PARTS: &[Part] = &[
     Part {
         id: "characters",
-        engine: Some("phaser"),
-        entry: "src/characters.phaser.ts",
-        what: "rigged characters made in Daichi (<id>.rig.json)",
-    },
-    Part {
-        id: "characters",
-        engine: Some("three"),
-        entry: "src/characters.three.ts",
         what: "rigged characters made in Daichi (<id>.rig.json)",
     },
     Part {
         id: "economy",
-        engine: None,
-        entry: "src/economy.ts",
         what: "currencies, rewards, costs, unlocks and curves (economy/)",
     },
     Part {
         id: "catalog",
-        engine: None,
-        entry: "src/catalog.ts",
         what: "products, ads and offers (catalog/monetization.json)",
     },
     Part {
         id: "sound",
-        engine: None,
-        entry: "src/sound.ts",
         what: "sound events and volume groups (audio/events.json, audio/buses.json)",
     },
     Part {
         id: "retention",
-        engine: None,
-        entry: "src/retention.ts",
         what: "marks for steps and levels, and split tests (split-tests.json)",
     },
 ];
@@ -83,13 +61,22 @@ impl Part {
     fn file(&self) -> String {
         format!("{}.ts", self.id)
     }
+
+    /// The source it starts from, when the engine has it.
+    fn entry(&self, engine: &str) -> Option<&'static str> {
+        [
+            format!("engines/{engine}/loader/{}.ts", self.id),
+            format!("runtime/src/parts/{}/index.ts", self.id),
+        ]
+        .iter()
+        .find_map(|path| source(path))
+        .map(|(path, _)| path)
+    }
 }
 
 /// The parts there are for an engine.
 pub fn parts_for(engine: &str) -> impl Iterator<Item = &'static Part> + use<'_> {
-    PARTS
-        .iter()
-        .filter(move |p| p.engine.is_none_or(|e| e == engine))
+    PARTS.iter().filter(move |p| p.entry(engine).is_some())
 }
 
 /// Leads every copied file. The loader is type-checked where it is made; a game's own compiler
@@ -115,6 +102,8 @@ pub struct Report {
     pub kept: Vec<String>,
     /// Files the loader no longer has, removed.
     pub removed: Vec<String>,
+    /// Files the loader no longer has that a file in `kept` still imports: they go once it doesn't.
+    pub needed: Vec<String>,
 }
 
 fn fingerprint(text: &str) -> String {
@@ -126,97 +115,126 @@ fn fingerprint(text: &str) -> String {
     format!("{h:016x}")
 }
 
-/// The file a relative import names, from the file that imports it.
-fn resolve(from: &str, import: &str) -> Option<&'static str> {
-    let mut parts: Vec<&str> = from.split('/').collect();
-    parts.pop();
-    for seg in import.split('/') {
-        match seg {
+/// What a source file or a copied one imports: the text between the quotes.
+static IMPORT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"((?:from|import)\s*\(?\s*")([^"]+)""#).expect("a valid regex"));
+
+/// `path` without its last name, then along `to` (`../rig/pose`).
+fn along(path: &str, to: &str) -> Option<String> {
+    let mut at: Vec<&str> = path.split('/').collect();
+    at.pop();
+    for step in to.split('/') {
+        match step {
             "." | "" => {}
             ".." => {
-                parts.pop()?;
+                at.pop()?;
             }
-            s => parts.push(s),
+            name => at.push(name),
         }
     }
-    let base = parts.join("/");
+    Some(at.join("/"))
+}
+
+/// The source file an import names, from the file that has it. None for another package
+/// (`phaser`).
+fn resolve(from: &str, import: &str) -> Option<&'static str> {
+    let base = if import.starts_with('.') {
+        along(from, import)?
+    } else {
+        format!("runtime/src/{}", import.strip_prefix("@daichi/runtime/")?)
+    };
     [format!("{base}.ts"), format!("{base}/index.ts")]
         .iter()
-        .find_map(|p| kit_copy::source(p))
+        .find_map(|path| source(path))
         .map(|(path, _)| path)
 }
 
-/// The loader's files for an engine, with `parts`: `(path in the loader's folder, text)`. The entry
-/// becomes `index.ts` and a part `<id>.ts`; what they import keeps its place beside them
-/// (`core/…`, `phaser/…`).
+/// Where a source file goes in the loader's folder. What the game imports is at the top
+/// (`index.ts`, `economy.ts`); the rest is in the engine's folder (`phaser/world.ts`) or keeps its
+/// place in the runtime (`content/layout.ts`).
+fn place(engine: &str, file: &str) -> String {
+    if let Some(part) = PARTS.iter().find(|p| p.entry(engine) == Some(file)) {
+        return part.file();
+    }
+    let loader = format!("engines/{engine}/loader/");
+    match file.strip_prefix(&loader) {
+        Some("index.ts") => "index.ts".to_owned(),
+        Some(own) => format!("{engine}/{own}"),
+        None => file.strip_prefix("runtime/src/").unwrap_or(file).to_owned(),
+    }
+}
+
+/// The import of one file of the loader's folder in another: `../content/layout`.
+fn relative(from: &str, to: &str) -> String {
+    let from: Vec<&str> = from.split('/').collect();
+    let to: Vec<&str> = to.trim_end_matches(".ts").split('/').collect();
+    let shared = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
+    let up = "../".repeat(from.len() - 1 - shared);
+    let up = if up.is_empty() { "./" } else { &up };
+    format!("{up}{}", to[shared..].join("/"))
+}
+
+/// The loader's files for an engine, with `parts`: `(path in the loader's folder, text)`.
 fn files(engine: &str, parts: &[&'static Part]) -> Result<Vec<(String, String)>> {
-    let entry = ENTRIES
-        .iter()
-        .find(|(e, _)| *e == engine)
-        .map(|(_, f)| *f)
+    let entry = source(&format!("engines/{engine}/loader/index.ts"))
+        .map(|(path, _)| path)
         .ok_or_else(|| {
-            Error::Invalid(format!(
-                "there is no content loader for {engine} yet (it exists for: {})",
-                ENTRIES
-                    .iter()
-                    .map(|(e, _)| *e)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ))
+            Error::Invalid(format!("Daichi has no content loader for {engine} games"))
         })?;
-    let import =
-        regex::Regex::new(r#"(?:from|import)\s*\(?\s*"(\.[^"]+)""#).expect("a valid regex");
     let mut seen = BTreeSet::new();
     let mut stack = vec![entry];
-    stack.extend(parts.iter().map(|p| p.entry));
+    stack.extend(parts.iter().filter_map(|p| p.entry(engine)));
     let mut out = Vec::new();
     while let Some(file) = stack.pop() {
         if !seen.insert(file) {
             continue;
         }
-        let (_, text) = kit_copy::source(file)
-            .ok_or_else(|| Error::NotFound(format!("the runtime's {file}")))?;
-        for found in import.captures_iter(text) {
-            if let Some(next) = resolve(file, &found[1]) {
-                stack.push(next);
-            }
-        }
-        let inside = file.strip_prefix("src/").unwrap_or(file);
-        let name = if file == entry {
-            "index.ts".to_owned()
-        } else {
-            parts
-                .iter()
-                .find(|p| p.entry == file)
-                .map_or_else(|| inside.to_owned(), |p| p.file())
-        };
-        out.push((name, format!("{HEADER}{text}")));
+        let (_, text) = source(file).ok_or_else(|| Error::NotFound(file.to_owned()))?;
+        let name = place(engine, file);
+        let text = IMPORT.replace_all(text, |found: &regex::Captures<'_>| {
+            let Some(next) = resolve(file, &found[2]) else {
+                return found[0].to_owned();
+            };
+            stack.push(next);
+            format!("{}{}\"", &found[1], relative(&name, &place(engine, next)))
+        });
+        out.push((name.clone(), format!("{HEADER}{text}")));
     }
     out.sort();
     Ok(out)
 }
 
-/// The engine the game uses, from its `package.json`.
-pub fn engine_of(project: &Project) -> Result<String> {
-    let pkg: Value = fsutil::read_json(&project.root().join("package.json"))?;
-    let uses = |name: &str| {
-        ["dependencies", "devDependencies"]
-            .iter()
-            .any(|group| pkg.get(group).and_then(|g| g.get(name)).is_some())
-    };
-    ENTRIES
-        .iter()
-        .map(|(engine, _)| *engine)
-        .find(|engine| uses(engine))
-        .map(str::to_owned)
+/// The files among `had` that `kept` import, and what those import.
+fn still_imported(dir: &Path, kept: &[String], had: &BTreeMap<String, String>) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    let mut stack = kept.to_vec();
+    while let Some(file) = stack.pop() {
+        let Ok(text) = std::fs::read_to_string(dir.join(&file)) else {
+            continue;
+        };
+        for import in IMPORT.captures_iter(&text) {
+            let Some(base) = along(&file, &import[2]).filter(|_| import[2].starts_with('.')) else {
+                continue;
+            };
+            for name in [format!("{base}.ts"), format!("{base}/index.ts")] {
+                if had.contains_key(&name) && found.insert(name.clone()) {
+                    stack.push(name);
+                }
+            }
+        }
+    }
+    found
+}
+
+/// The engine the game uses.
+fn engine_of(project: &Project) -> Result<String> {
+    EnginePack::of(project)
+        .map(|pack| pack.id.clone())
         .ok_or_else(|| {
+            let known: Vec<_> = EnginePack::all().iter().map(|p| p.label.as_str()).collect();
             Error::Invalid(format!(
-                "package.json lists none of the engines the content loader exists for ({})",
-                ENTRIES
-                    .iter()
-                    .map(|(e, _)| *e)
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                "Daichi doesn't know this game's engine, so it has no content loader for it (it knows {})",
+                known.join(", ")
             ))
         })
 }
@@ -358,19 +376,36 @@ fn write(
         }
         after.files.insert(name.clone(), fingerprint(text));
     }
-    // A file the loader no longer has goes, unless the game changed it.
-    for (name, written) in &before.files {
-        if files.iter().any(|(n, _)| n == name) {
+    // A file the loader no longer has goes, unless the game changed it or still needs it.
+    let gone: Vec<_> = before
+        .files
+        .iter()
+        .filter(|(name, _)| !files.iter().any(|(n, _)| n == *name))
+        .collect();
+    for (name, written) in &gone {
+        let text = std::fs::read_to_string(dir.join(name)).ok();
+        if !force && text.is_some_and(|t| fingerprint(&t) != **written) {
+            report.kept.push((*name).clone());
+        }
+    }
+    let needed = still_imported(dir, &report.kept, &before.files);
+    for (name, written) in gone {
+        let path = dir.join(name);
+        if report.kept.contains(name) || !path.is_file() {
             continue;
         }
-        let path = dir.join(name);
-        match std::fs::read_to_string(&path) {
-            Ok(text) if fingerprint(&text) == *written || force => {
-                std::fs::remove_file(&path).map_err(|e| io(&path, e))?;
-                report.removed.push(name.clone());
+        if needed.contains(name) {
+            report.needed.push(name.clone());
+            after.files.insert(name.clone(), written.clone());
+            continue;
+        }
+        std::fs::remove_file(&path).map_err(|e| io(&path, e))?;
+        report.removed.push(name.clone());
+        // Its folder goes with its last file.
+        for folder in path.ancestors().skip(1).take_while(|f| *f != dir) {
+            if std::fs::remove_dir(folder).is_err() {
+                break;
             }
-            Ok(_) => report.kept.push(name.clone()),
-            Err(_) => {}
         }
     }
     fsutil::write_atomic(
@@ -417,8 +452,8 @@ mod tests {
         let mut manifest: Manifest = fsutil::read_json(&moved.join(MANIFEST)).unwrap();
         manifest
             .files
-            .insert("core/json.ts".into(), fingerprint("// older\n"));
-        std::fs::write(moved.join("core/json.ts"), "// older\n").unwrap();
+            .insert("content/json.ts".into(), fingerprint("// older\n"));
+        std::fs::write(moved.join("content/json.ts"), "// older\n").unwrap();
         std::fs::write(
             moved.join(MANIFEST),
             serde_json::to_string(&manifest).unwrap(),
@@ -427,7 +462,7 @@ mod tests {
 
         let updated = update(&project, false).unwrap();
         assert_eq!(updated.dir, "src/game/content");
-        assert_eq!(updated.written, ["core/json.ts"]);
+        assert_eq!(updated.written, ["content/json.ts"]);
         assert_eq!(updated.kept, ["index.ts"]);
         assert_eq!(
             std::fs::read_to_string(moved.join("index.ts")).unwrap(),
@@ -447,7 +482,11 @@ mod tests {
 
         let added = add(&project, &["economy".into()], None).unwrap();
         assert!(added.written.contains(&"economy.ts".to_owned()));
-        assert!(added.written.contains(&"core/economy.ts".to_owned()));
+        assert!(
+            added
+                .written
+                .contains(&"parts/economy/economy.ts".to_owned())
+        );
         assert_eq!(parts(&project), ["economy"]);
 
         // Another one leaves the first, and an update brings both.
@@ -459,13 +498,59 @@ mod tests {
         assert!(same.written.is_empty() && same.removed.is_empty());
     }
 
-    /// The loader and its parts are the game's own: they import nothing of Daichi's.
+    #[test]
+    fn a_file_the_games_own_change_needs_stays_until_it_doesnt() {
+        let (dir, project) = game();
+        add(&project, &[], None).unwrap();
+        let loader = dir.path().join(DEFAULT_DIR);
+        // As an older Daichi left it: two files this one no longer has, and the game's own change.
+        let mut manifest: Manifest = fsutil::read_json(&loader.join(MANIFEST)).unwrap();
+        std::fs::create_dir_all(loader.join("core")).unwrap();
+        for (name, text) in [
+            ("core/shake.ts", "import { ease } from \"./ease\";\n"),
+            ("core/ease.ts", "export const ease = 1;\n"),
+            ("core/unused.ts", "export {};\n"),
+        ] {
+            std::fs::write(loader.join(name), text).unwrap();
+            manifest.files.insert(name.into(), fingerprint(text));
+        }
+        fsutil::write_json(&loader.join(MANIFEST), &manifest).unwrap();
+        let feel = loader.join("phaser/feel.ts");
+        std::fs::write(&feel, "import { shake } from \"../core/shake\";\n").unwrap();
+
+        let first = update(&project, false).unwrap();
+        assert_eq!(first.kept, ["phaser/feel.ts"]);
+        assert_eq!(first.needed, ["core/ease.ts", "core/shake.ts"]);
+        assert_eq!(first.removed, ["core/unused.ts"]);
+        assert!(loader.join("core/ease.ts").is_file());
+
+        std::fs::write(&feel, "// the game's own\n").unwrap();
+        let then = update(&project, false).unwrap();
+        assert_eq!(then.removed, ["core/ease.ts", "core/shake.ts"]);
+        assert_eq!(then.needed, [] as [String; 0]);
+        assert!(!loader.join("core").exists());
+    }
+
+    /// The loader and its parts are the game's own: every import is in the folder, or a package.
     #[test]
     fn the_copied_files_need_nothing_of_daichi() {
-        for (engine, _) in ENTRIES {
-            let all: Vec<_> = parts_for(engine).collect();
-            for (name, text) in files(engine, &all).unwrap() {
-                assert!(!text.contains("from \"@daichi/"), "{engine} {name}");
+        for pack in EnginePack::all() {
+            let all: Vec<_> = parts_for(&pack.id).collect();
+            let copied = files(&pack.id, &all).unwrap();
+            for (name, text) in &copied {
+                for import in IMPORT.captures_iter(text) {
+                    let to = &import[2];
+                    if to.starts_with("./content-loader") {
+                        continue; // the example in a file's comment
+                    }
+                    let found = if to.starts_with('.') {
+                        let file = along(name, to).map(|base| format!("{base}.ts"));
+                        copied.iter().any(|(n, _)| Some(n) == file.as_ref())
+                    } else {
+                        !to.starts_with("@daichi/")
+                    };
+                    assert!(found, "{} {name} imports {to}", pack.id);
+                }
             }
         }
     }

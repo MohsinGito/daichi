@@ -1,11 +1,5 @@
-import {
-  applyClip,
-  type BakedMove,
-  type BodyFile,
-  drawList,
-  type MoveFile,
-  Rig,
-} from "@daichi/runtime/rig";
+import { applyClip, type BodyFile, drawList, Rig } from "@daichi/runtime/rig";
+import type { BakedMove, MoveFile } from "@daichi/runtime/tools/anim";
 import { useEffect, useMemo, useState } from "react";
 import { cachedThumb, thumb } from "../rig/thumbs";
 import type { BodyKit } from "../rig/useBody";

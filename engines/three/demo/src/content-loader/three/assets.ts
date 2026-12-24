@@ -5,14 +5,15 @@
  * are cached by URL and shared between nodes; models load through `GLTFLoader`, imported lazily so
  * games without models never bundle it.
  */
+
+import type { Content } from "../content/content";
+import { assetUrl } from "../content/content";
+import type { IssueDetail } from "../content/dev";
+import type { JsonObject } from "../content/json";
+import { num, obj, str } from "../content/json";
+import { fontStack } from "../content/measure";
 import type { AnimationClip, Object3D } from "three";
 import { CanvasTexture, Group, SRGBColorSpace, Texture } from "three";
-import type { Content } from "../core/content";
-import { assetUrl } from "../core/content";
-import type { IssueDetail } from "../core/dev";
-import type { JsonObject } from "../core/json";
-import { num, obj, str } from "../core/json";
-import { fontStack } from "../core/measure";
 import { color } from "./util";
 
 type Gltf = { scene: Object3D; animations: AnimationClip[] };

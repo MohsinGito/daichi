@@ -2,44 +2,22 @@
   "name": "@daichi/runtime",
   "version": "0.1.0",
   "private": true,
-  "description": "The content loader Daichi copies into games, the dev link that joins a running game to Daichi, and the engine-free core the app shares with both",
+  "description": "What a game ships of Daichi, for every engine: what content files mean, the 2D character player, screens as HTML, and the parts (economy, catalog, sound, retention). tools/ is what Daichi does with the same code",
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./phaser": "./src/phaser/index.ts",
-    "./retention": "./src/retention/index.ts",
-    "./rig": "./src/core/rig/index.ts",
-    "./schemas/*": "./schemas/*"
+    "./rig": "./src/rig/index.ts",
+    "./tools/anim": "./tools/anim/index.ts",
+    "./tools/retention": "./tools/retention/index.ts",
+    "./*": "./src/*.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "vitest run",
-    "sync:schemas": "node scripts/sync-schemas.ts",
-    "gen:props": "DAICHI_WRITE_SCHEMAS=1 vitest run src/core/props && biome format --write ../schemas/phaser-props.schema.json && node scripts/sync-schemas.ts",
-    "build:lint": "node scripts/build-lint.ts"
-  },
-  "peerDependencies": {
-    "phaser": "^4.2.1",
-    "three": "^0.187.0",
-    "vite": "^8.3.6"
-  },
-  "peerDependenciesMeta": {
-    "phaser": {
-      "optional": true
-    },
-    "three": {
-      "optional": true
-    },
-    "vite": {
-      "optional": true
-    }
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "@types/three": "^0.187.0",
-    "phaser": "^4.2.1",
-    "three": "^0.187.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",
     "vitest": "^5.1.0"

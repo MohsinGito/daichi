@@ -1,81 +1,30 @@
-//! Daichi's dev link in a game (doc 29): the runtime's sources and a Vite config, written into
-//! `.daichi/local/link/`, and how the game's dev server is started with them. It never ships and
-//! the game never imports it; without `.daichi/` the game runs the same.
-//!
-//! The same embedded sources are what a game's content loader is copied from ([`crate::loader`]).
+//! Daichi's copy in a game (doc 29), `.daichi/local/kit/`: `kit/`, `runtime/` and the game's own
+//! engine (as `engine/`), with the Vite plugin that puts them in the page and the config that
+//! starts the game's dev server with it. It never ships and the game never imports it; without
+//! `.daichi/` the game runs the same.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use daichi_project::{Project, fsutil};
+use daichi_project::sources::sources_in;
+use daichi_project::{EnginePack, Project, fsutil};
 use serde_json::Value;
 
 use crate::error::Result;
 
-include!(concat!(env!("OUT_DIR"), "/runtime.rs"));
-
-/// Written beside the copy: what it was made from ([`stamp`]).
+/// In the copy: what it was made from ([`stamp`]).
 const STAMP: &str = ".daichi-stamp";
-/// The link's Vite plugin bundled to JS (`npm run build:lint -w @daichi/runtime`): Node, which
-/// runs a Vite config, can't load the plugin's TS sources.
-const VITE_JS: &str = include_str!("link-vite.js");
+/// `kit/src/vite.ts` as JavaScript (`npm run gen:bundles`): Node runs a game's Vite config, and
+/// the plugin's own imports aren't there for it.
+const VITE_JS: &str = include_str!("../bundles/vite.js");
 /// The copy's files are ES modules.
 const PACKAGE_JSON: &str = "{ \"type\": \"module\" }\n";
-
-/// A file of the runtime by its path in the package (`src/core/layout.ts`), with its text.
-#[must_use]
-pub fn source(rel: &str) -> Option<(&'static str, &'static str)> {
-    RUNTIME_FILES.iter().find(|(path, _)| *path == rel).copied()
-}
-
-/// Held while the copy is checked and written: a game's run commands start together, and two
-/// writers swapping the same folder in at once make one of them fail (and its game start
-/// without the link).
-static WRITING: Mutex<()> = Mutex::new(());
-
-/// Writes the copy into `target`: beside it first, then swapped in, so the game never sees half
-/// of it.
-fn write_to(target: &Path) -> Result<()> {
-    let target = target.to_path_buf();
-    // Its own name per process, so another Daichi (the CLI) writing at once can't remove it.
-    let tmp = target.with_extension(format!("daichi-tmp-{}", std::process::id()));
-    let io = |p: &Path, e| daichi_project::Error::io(p, e);
-    if tmp.exists() {
-        std::fs::remove_dir_all(&tmp).map_err(|e| io(&tmp, e))?;
-    }
-    for (rel, text) in RUNTIME_FILES {
-        let path = tmp.join(rel);
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| io(parent, e))?;
-        }
-        std::fs::write(&path, text).map_err(|e| io(&path, e))?;
-    }
-    std::fs::write(tmp.join("vite.js"), VITE_JS).map_err(|e| io(&tmp, e))?;
-    std::fs::write(tmp.join("package.json"), PACKAGE_JSON).map_err(|e| io(&tmp, e))?;
-    std::fs::write(tmp.join(STAMP), stamp()).map_err(|e| io(&tmp, e))?;
-    if target.exists() {
-        std::fs::remove_dir_all(&target).map_err(|e| io(&target, e))?;
-    }
-    std::fs::rename(&tmp, &target).map_err(|e| io(&target, e))?;
-    Ok(())
-}
-
-/// What the copy is made from: the embedded sources and the Vite bundle.
-fn stamp() -> String {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in RUNTIME_HASH.bytes().chain(VITE_JS.bytes()) {
-        h ^= u64::from(b);
-        h = h.wrapping_mul(0x0100_0000_01b3);
-    }
-    format!("{h:016x}")
-}
-
 /// Daichi's own Vite config for a game's dev server: the game's config plus the dev link. Only
 /// Daichi uses it; the game never imports it, so removing `.daichi/` changes nothing for the game.
-const LINK_CONFIG: &str = r#"// Written by Daichi (doc 29). Daichi starts the game's dev server with this file: the game's own
+const CONFIG: &str = r#"// Written by Daichi (doc 29). Daichi starts the game's dev server with this file: the game's own
 // Vite config plus Daichi's dev link. The game never imports it; without .daichi/ the game runs the same.
 import { loadConfigFromFile, mergeConfig } from "vite";
-import { daichiLink } from "./runtime/vite.js";
+import { daichiLink } from "./vite.js";
 
 export default async (env) => {
   const root = process.cwd();
@@ -84,36 +33,89 @@ export default async (env) => {
 };
 "#;
 
-/// The env var naming the game's own Vite config when its dev script passes `--config`.
-pub const GAME_CONFIG_ENV: &str = "DAICHI_GAME_VITE_CONFIG";
+/// Held while the copy is checked and written: a game's run commands start together, and two
+/// writers swapping the same folder in at once make one of them fail (and its game start
+/// without the link).
+static WRITING: Mutex<()> = Mutex::new(());
 
-/// `.daichi/local/link/`: the link's runtime copy and Vite config (per machine, never shipped).
-#[must_use]
-pub fn link_dir(project: &Project) -> PathBuf {
-    project.local_dir().join("link")
+/// The copy's files for a game of this engine: `(path in the copy, text)`. Without an engine
+/// Daichi knows there is no `engine/`, and the game runs without the link.
+fn files(engine: Option<&EnginePack>) -> Vec<(String, &'static str)> {
+    let folder = |from: &str, to: &str| -> Vec<_> {
+        sources_in(from)
+            .map(|(path, text)| (format!("{to}/{path}"), text))
+            .collect()
+    };
+    let mut out = folder("kit/src/", "kit");
+    out.extend(folder("runtime/src/", "runtime"));
+    if let Some(engine) = engine {
+        out.extend(folder(&format!("engines/{}/", engine.id), "engine"));
+    }
+    out.extend([
+        ("vite.js".to_owned(), VITE_JS),
+        ("vite.config.mjs".to_owned(), CONFIG),
+        ("package.json".to_owned(), PACKAGE_JSON),
+    ]);
+    out
 }
 
-/// Writes the link's runtime copy (when stale) and its Vite config. Returns the config's
-/// project-relative path.
+/// What the copy is made from (FNV-1a over its paths and texts).
+fn stamp(files: &[(String, &str)]) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in files
+        .iter()
+        .flat_map(|(path, text)| path.bytes().chain(text.bytes()))
+    {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{h:016x}")
+}
+
+/// Writes the copy into `target`: beside it first, then swapped in, so the game never sees half
+/// of it.
+fn write_to(target: &Path, files: &[(String, &str)], stamp: &str) -> Result<()> {
+    // Its own name per process, so another Daichi (the CLI) writing at once can't remove it.
+    let tmp = target.with_extension(format!("daichi-tmp-{}", std::process::id()));
+    let io = |p: &Path, e| daichi_project::Error::io(p, e);
+    if tmp.exists() {
+        std::fs::remove_dir_all(&tmp).map_err(|e| io(&tmp, e))?;
+    }
+    for (rel, text) in files {
+        let path = tmp.join(rel);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| io(parent, e))?;
+        }
+        std::fs::write(&path, text).map_err(|e| io(&path, e))?;
+    }
+    std::fs::write(tmp.join(STAMP), stamp).map_err(|e| io(&tmp, e))?;
+    if target.exists() {
+        std::fs::remove_dir_all(target).map_err(|e| io(target, e))?;
+    }
+    std::fs::rename(&tmp, target).map_err(|e| io(target, e))?;
+    Ok(())
+}
+
+/// Writes Daichi's copy into the game when it is stale. Returns the project-relative path of the
+/// Vite config in it.
 pub fn ensure_link(project: &Project) -> Result<String> {
     let _writing = WRITING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let dir = link_dir(project);
-    let runtime = dir.join("runtime");
-    let current = std::fs::read_to_string(runtime.join(STAMP)).is_ok_and(|s| s.trim() == stamp());
-    if !current {
-        std::fs::create_dir_all(&dir).map_err(|e| daichi_project::Error::io(&dir, e))?;
-        write_to(&runtime)?;
+    let copy = project.local_dir().join("kit");
+    let files = files(EnginePack::of(project));
+    let stamp = stamp(&files);
+    if !std::fs::read_to_string(copy.join(STAMP)).is_ok_and(|s| s == stamp) {
+        write_to(&copy, &files, &stamp)?;
     }
-    let config = dir.join("vite.config.mjs");
-    if std::fs::read_to_string(&config).ok().as_deref() != Some(LINK_CONFIG) {
-        std::fs::write(&config, LINK_CONFIG).map_err(|e| daichi_project::Error::io(&config, e))?;
-    }
+    let config = copy.join("vite.config.mjs");
     Ok(project
         .relative(&config)
         .unwrap_or_else(|| config.display().to_string()))
 }
+
+/// The env var naming the game's own Vite config when its dev script passes `--config`.
+pub const GAME_CONFIG_ENV: &str = "DAICHI_GAME_VITE_CONFIG";
 
 /// How Daichi starts a game's dev server with the link: Vite run directly with Daichi's
 /// config, the game's own script arguments kept.
@@ -230,14 +232,36 @@ mod tests {
     fn a_stale_copy_is_replaced_whole() {
         let (_dir, project) = project();
         ensure_link(&project).unwrap();
-        let copy = link_dir(&project).join("runtime");
-        assert!(copy.join("src/link/client.ts").is_file());
-        std::fs::write(copy.join("src/gone.ts"), "").unwrap();
+        let copy = project.local_dir().join("kit");
+        assert!(copy.join("kit/link.ts").is_file());
+        std::fs::write(copy.join("kit/gone.ts"), "").unwrap();
         ensure_link(&project).unwrap();
-        assert!(copy.join("src/gone.ts").is_file(), "a current copy stays");
+        assert!(copy.join("kit/gone.ts").is_file(), "a current copy stays");
         std::fs::write(copy.join(STAMP), "old").unwrap();
         ensure_link(&project).unwrap();
-        assert!(!copy.join("src/gone.ts").exists());
+        assert!(!copy.join("kit/gone.ts").exists());
+    }
+
+    #[test]
+    fn has_the_games_own_engine_and_no_other() {
+        let (_dir, mut project) = project();
+        let engine = project.local_dir().join("kit/engine");
+        ensure_link(&project).unwrap();
+        assert!(!engine.exists(), "no engine is known yet");
+        for pack in EnginePack::all() {
+            std::fs::write(
+                project.root().join("package.json"),
+                format!(r#"{{ "dependencies": {{ "{}": "1" }} }}"#, pack.packages[0]),
+            )
+            .unwrap();
+            project.reload().unwrap();
+            ensure_link(&project).unwrap();
+            let link = std::fs::read_to_string(engine.join("link/index.ts")).unwrap();
+            let (_, own) =
+                daichi_project::sources::source(&format!("engines/{}/link/index.ts", pack.id))
+                    .unwrap();
+            assert_eq!(link, own);
+        }
     }
 
     #[test]
@@ -245,15 +269,8 @@ mod tests {
         let (_dir, project) = project();
         let root = project.root();
         let config = ensure_link(&project).unwrap();
-        assert_eq!(config, ".daichi/local/link/vite.config.mjs");
-        let link = link_dir(&project);
-        assert!(link.join("runtime/vite.js").is_file());
-        assert!(link.join("runtime/src/link/client.ts").is_file());
-        assert!(
-            std::fs::read_to_string(link.join("vite.config.mjs"))
-                .unwrap()
-                .contains("daichiLink")
-        );
+        assert_eq!(config, ".daichi/local/kit/vite.config.mjs");
+        assert!(root.join(&config).is_file());
 
         // Without Vite installed (here or above) the command runs as written.
         if !root
@@ -274,12 +291,12 @@ mod tests {
         let dev = cmd("npm run dev -- --strictPort").unwrap();
         assert_eq!(
             dev.cmd,
-            "vite --port 5173 --host --strictPort --config .daichi/local/link/vite.config.mjs"
+            "vite --port 5173 --host --strictPort --config .daichi/local/kit/vite.config.mjs"
         );
         assert_eq!(dev.game_config, None);
         assert_eq!(dev.bin, root.join("node_modules/.bin"));
         let alt = cmd("bun run alt").unwrap();
-        assert_eq!(alt.cmd, "vite --config .daichi/local/link/vite.config.mjs");
+        assert_eq!(alt.cmd, "vite --config .daichi/local/kit/vite.config.mjs");
         assert_eq!(alt.game_config.as_deref(), Some("vite.dev.ts"));
         assert_eq!(
             cmd("pnpm dev").unwrap().cmd,
@@ -287,7 +304,7 @@ mod tests {
         );
         assert_eq!(
             cmd("npx vite --port 3000").unwrap().cmd,
-            "vite --port 3000 --config .daichi/local/link/vite.config.mjs"
+            "vite --port 3000 --config .daichi/local/kit/vite.config.mjs"
         );
         assert_eq!(cmd("npm run both"), None);
         assert_eq!(cmd("npm start"), None);

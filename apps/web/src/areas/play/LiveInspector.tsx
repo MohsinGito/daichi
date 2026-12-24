@@ -1,4 +1,4 @@
-import type { TreeNode } from "@daichi/runtime";
+import type { TreeNode } from "@daichi/kit/messages";
 import { dragRef, spotRef } from "@/data/attach";
 import { useDock } from "@/dock/store";
 import { Badge, Button, EmptyState, InspectorSection, PropGrid, PropLabel } from "@/kit";

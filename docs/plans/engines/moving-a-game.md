@@ -107,8 +107,34 @@ A game made that way opens, but its Play tab is empty until this is done. In thi
 **A game that already has a content loader**
 
 - `daichi content update`. In Phaser it also ends an error when the phone turns after a place built with `content.scene` was left. It takes out `core/take.ts` and `core/tuning.ts`. A loader file the game changed itself and that still says `noteLayer(this.runtime.dev, feel, layer)` from
-  `core/take` says `builtLayer(feel, layer)` from `core/dev` instead.
+  `core/take` says `builtLayer(feel, layer)` from `content/dev` instead (phase 3 says what the other files in `core/` are called now).
 - `project.json`: the `"content"` line goes. `.daichi/content/sheets.json` → `.daichi/sheets.json`.
 - `__daichi.watch(…)` in the game or a shared file → `daichi.watch(…)` in a Scenario's `run(game, daichi)`.
 
 **The demos**: `demo/prairie-panic`, `engines/three/demo` and the test game `engines/phaser/test/plain` had only this last part to do.
+
+## Phase 3. The folders
+
+**Every game**
+
+- Delete `.daichi/local/link/`. Daichi's copy is `.daichi/local/kit/` now, and Daichi writes it by itself when it starts the game.
+- A game that adds the link in its own `vite.config`: `.daichi/local/link/runtime/vite.js` → `.daichi/local/kit/vite.js`. A check for Daichi's own config in the command: `link/vite.config` → `kit/vite.config`.
+- `project.json` says the engine (`"engine": "phaser"` or `"three"`). When it says `other`, Daichi looks in `package.json`; with neither, the game starts without Daichi's link (before, it got Phaser's).
+
+**Every game with a content loader**
+
+- `daichi content update`. The files inside have new places: `core/` is `content/`, `rig/` and `parts/<part>/`. What the game imports (`content-loader`, `content-loader/economy`…) stays where it is.
+- Game code that imports a file from inside the loader, or a loader file the game changed itself:
+
+| Was | Is |
+|---|---|
+| `core/rig/<file>`, `core/rigFiles` | `rig/<file>`, `rig/files` |
+| `core/economy`, `core/catalog` | `parts/economy/economy`, `parts/catalog/catalog` |
+| `core/sound`, `core/audio` | `parts/sound/sound`, `parts/sound/audio` |
+| `core/retention`, `core/splitTests`, `core/playtest`, `core/strip` | `parts/retention/<file>` |
+| every other `core/<file>` | `content/<file>` |
+
+- Old files that a changed loader file still imports stay, and the command names them. Correct the imports and run `daichi content update` once more: they go.
+- A file in `core/` that the game changed itself stays too (the command says `kept`), but nothing uses it any more: make the same change in the file at its new place, then delete the old one.
+
+**The demos**: `demo/prairie-panic` is `engines/phaser/demo` now. Its `vite.config.ts` and the imports in its own `phaser/feel.ts` changed as above. In both demos `daichi content update` did the rest.

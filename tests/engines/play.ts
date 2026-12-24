@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { DaichiMessage } from "../../runtime/src/core/link";
+import type { DaichiMessage } from "@daichi/kit/messages";
 import type { Server } from "./daichi.ts";
 import type { Game } from "./game.ts";
 import { HEARD } from "./parts.ts";

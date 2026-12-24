@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use crate::config::{Engine, ProjectConfig, RunCommand};
+use crate::engine::EnginePack;
 use crate::error::{Error, Result};
 use crate::fsutil;
 use crate::project::{CONFIG_FILE, META_DIR, Project};
@@ -17,21 +18,13 @@ pub struct InitOptions {
 /// Detects the engine from the game's `package.json` dependencies.
 #[must_use]
 pub fn detect_engine(root: &Path) -> Engine {
-    let Ok(pkg) = fsutil::read_json::<serde_json::Value>(&root.join("package.json")) else {
-        return Engine::Other;
-    };
-    let has = |name: &str| {
-        ["dependencies", "devDependencies"]
-            .iter()
-            .any(|key| pkg.get(key).and_then(|deps| deps.get(name)).is_some())
-    };
-    if has("phaser") {
-        Engine::Phaser
-    } else if has("three") {
-        Engine::Three
-    } else {
-        Engine::Other
-    }
+    EnginePack::in_folder(root)
+        .and_then(|pack| {
+            [Engine::Phaser, Engine::Three]
+                .into_iter()
+                .find(|engine| engine.id() == pack.id)
+        })
+        .unwrap_or_default()
 }
 
 /// A readable project name from the folder name (`wren-hollow` → `Wren Hollow`).

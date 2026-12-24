@@ -1,8 +1,8 @@
 //! The live link (plan doc 04): running games connect to `GET /link?project=<id>&session=<s>`
 //! with a small JSON protocol. Each connection is a session (Game view and Scene view each run
-//! the game). What the runtime reports (hello, tree, rects, lint, logs, perf, status) is kept per
+//! the game). What the page reports (hello, tree, rects, lint, logs, perf, status) is kept per
 //! session and published on the `project/<id>/link` topic; `link.send` forwards Daichi's commands
-//! (select, patch, play/pause, state, moment…) to the runtime.
+//! (select, patch, play/pause, state, moment…) to the page.
 
 use daichi_engine::util::now_ms;
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -398,7 +398,7 @@ impl Links {
     }
 }
 
-/// An `issue` message from the runtime: `{ code, message, ref?, node?, file? }`.
+/// An `issue` message from the page: `{ code, message, ref?, node?, file? }`.
 fn game_issue(msg: &Value) -> GameIssue {
     GameIssue {
         code: text(msg, "code").unwrap_or_else(|| "runtime".to_owned()),

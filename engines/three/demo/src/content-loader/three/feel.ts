@@ -9,17 +9,18 @@
  * Targets: `ctx.at` (an Object3D, a DOM element from `ui.get()`, or a world point), a bound node
  * inside it (`lid`), `camera` or `screen`. `particles` and `sprite` can draw the game's effect art.
  */
+
+import { assetUrl } from "../content/content";
+import { builtLayer } from "../content/dev";
+import { artImages, spriteAt, spriteSpec } from "../content/feelArt";
+import { isNeutral, readKnobs, scaleLayer } from "../content/feelProfile";
+import { missingTarget, SPECIAL_TARGETS } from "../content/feelTargets";
+import type { JsonObject } from "../content/json";
+import { num, obj, pair, str } from "../content/json";
+import { resolveBinding } from "../content/layout";
+import { fontStack } from "../content/measure";
 import type { Camera, Object3D, PerspectiveCamera } from "three";
 import { Box3, BufferAttribute, BufferGeometry, Line, LineBasicMaterial, Vector3 } from "three";
-import { assetUrl } from "../core/content";
-import { builtLayer } from "../core/dev";
-import { artImages, spriteAt, spriteSpec } from "../core/feelArt";
-import { isNeutral, readKnobs, scaleLayer } from "../core/feelProfile";
-import { missingTarget, SPECIAL_TARGETS } from "../core/feelTargets";
-import type { JsonObject } from "../core/json";
-import { num, obj, pair, str } from "../core/json";
-import { resolveBinding } from "../core/layout";
-import { fontStack } from "../core/measure";
 import { Emitter } from "./particles";
 import type { Color } from "./util";
 import { color, ease, materials } from "./util";

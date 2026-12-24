@@ -102,9 +102,9 @@ amount (`Emulation.setVirtualTimePolicy` over the same connection the helper alr
 2. Moves time forward one frame (1/60 s), takes a picture, reads the numbers, and repeats.
 
 Nothing in the game changes. This matters because feel layers are started with plain timers
-(`runtime/src/phaser/feel.ts`, so a freeze can't freeze itself), and those follow the browser's clock too. The
+(`engines/phaser/loader/feel.ts`, so a freeze can't freeze itself), and those follow the browser's clock too. The
 same run gives the same frames every time, because Scenarios already seed the game's randomness
-(`runtime/src/link/check.ts`).
+(`kit/src/check.ts`).
 
 **Step 1 result.** Chrome's held clock did not work: frames drew unevenly (9 of 30) and screenshots hung.
 The game's own clock wasn't enough either (the test game times its effects with plain timers). What works is
@@ -116,7 +116,7 @@ it says so and points to `show scenario:<id> --from/--to`.
 
 **This was the one unproven part, so it was step 1.** If Chrome's held clock doesn't drive the game's drawing
 cleanly, the fallback is the game's own clock: Daichi can already pause, step and slow a running game over its
-link (`core/link.ts`, `phaser/devlink.ts`, `three/loop.ts`). The feel timers would move onto that clock, and
+link (`kit/src/link.ts`, `engines/phaser/link/devlink.ts`, `engines/three/loader/loop.ts`). The feel timers would move onto that clock, and
 the helper would step it.
 
 ### Showing a moment

@@ -1,0 +1,5 @@
+{
+  "id": "phaser",
+  "label": "Phaser",
+  "packages": ["phaser"]
+}

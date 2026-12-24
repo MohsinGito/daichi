@@ -7,6 +7,12 @@
  * components). Every built node is a `Group` holder carrying its name, bind and origin in
  * `userData`; its visual (sprite, mesh, light…) is a child marked `daichiVisual`.
  */
+
+import { fileOf } from "../content/content";
+import type { Json, JsonObject } from "../content/json";
+import { num, obj, pair, str } from "../content/json";
+import { resolveBinding, resolveVisible } from "../content/layout";
+import type { ContentStore } from "../content/store";
 import type { Camera, Material, Object3D, Scene } from "three";
 import {
   AmbientLight,
@@ -35,11 +41,6 @@ import {
   SpriteMaterial,
   Color as ThreeColor,
 } from "three";
-import { fileOf } from "../core/content";
-import type { Json, JsonObject } from "../core/json";
-import { num, obj, pair, str } from "../core/json";
-import { resolveBinding, resolveVisible } from "../core/layout";
-import type { ContentStore } from "../core/store";
 import type { Assets } from "./assets";
 import { modelHolder, textTexture } from "./assets";
 import type { Loop } from "./loop";
@@ -392,16 +393,6 @@ export function findNode(root: Object3D, name: string): Object3D | undefined {
     queue.push(...o.children);
   }
   return byName;
-}
-
-/** Finds the holder built from a content file location (`file` + JSON pointer). */
-export function findByOrigin(root: Object3D, file: string, pointer: string): Object3D | undefined {
-  let found: Object3D | undefined;
-  root.traverse((o) => {
-    const origin = data(o).daichiOrigin;
-    if (!found && origin?.file === file && origin.pointer === pointer) found = o;
-  });
-  return found;
 }
 
 /** Removes and frees everything under `root` (keeps `root`). */

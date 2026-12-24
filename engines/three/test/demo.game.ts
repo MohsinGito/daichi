@@ -2,10 +2,7 @@ import { copyFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { GameTest } from "../../../tests/engines/game.ts";
 
-const RIG = join(
-  import.meta.dirname,
-  "../../../demo/prairie-panic/src/characters/boarlet.rig.json",
-);
+const RIG = join(import.meta.dirname, "../../phaser/demo/src/characters/boarlet.rig.json");
 
 /** Glimmer Lagoon: everything a Three.js game can use of Daichi. */
 export const game: GameTest = {

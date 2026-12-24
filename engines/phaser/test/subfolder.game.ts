@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { GameTest } from "../../../tests/engines/game.ts";
 import { game as plain } from "./plain.game.ts";
 
-// The loader looks for the engine in the project's own `package.json`, so there are no parts here.
+// The page names its content files from client/ and Daichi from the project, so there are no parts here.
 const { parts: _, ...same } = plain;
 const made = plain.edit.codeMade;
 
@@ -24,7 +24,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 export default defineConfig(async ({ command }) => {
   if (command !== "serve") return {};
-  const { daichiLink } = await import(\`\${root}.daichi/local/link/runtime/vite.js\`);
+  const { daichiLink } = await import(\`\${root}.daichi/local/kit/vite.js\`);
   return { plugins: [daichiLink({ root })], server: { fs: { allow: [root] } } };
 });
 `,

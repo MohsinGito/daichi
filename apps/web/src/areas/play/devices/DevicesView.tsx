@@ -1,4 +1,5 @@
-import type { LintIssue, TreeNode } from "@daichi/runtime";
+import type { TreeNode } from "@daichi/kit/messages";
+import type { LintIssue } from "@daichi/runtime";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";

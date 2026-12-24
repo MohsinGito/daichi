@@ -1,4 +1,4 @@
-import type { TreeNode } from "@daichi/runtime";
+import type { TreeNode } from "@daichi/kit/messages";
 import { useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";

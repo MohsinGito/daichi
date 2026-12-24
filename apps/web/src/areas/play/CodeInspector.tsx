@@ -1,5 +1,7 @@
-import type { CodeProps, Json, PropDef, TreeNode } from "@daichi/runtime";
-import { typeDef } from "@daichi/runtime";
+import type { PropDef } from "@daichi/engine-phaser/link/props";
+import { typeDef } from "@daichi/engine-phaser/link/props";
+import type { CodeProps, TreeNode } from "@daichi/kit/messages";
+import type { Json } from "@daichi/runtime";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";

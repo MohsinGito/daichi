@@ -1,7 +1,8 @@
 /** Puts what a game and Daichi said into words that stay the same from run to run. */
+
+import type { TreeNode } from "@daichi/kit/messages";
+import type { Rect } from "@daichi/runtime";
 import type { LinkSession } from "../../apps/web/src/generated/LinkSession";
-import type { Rect } from "../../runtime/src/core/layout";
-import type { TreeNode } from "../../runtime/src/core/link";
 import type { Game } from "./game.ts";
 
 /** Where a node came from. Lines of the loader Daichi copies in are left out: they move with it. */

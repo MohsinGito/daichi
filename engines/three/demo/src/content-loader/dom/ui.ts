@@ -1,20 +1,20 @@
 // @ts-nocheck
 // Part of this game's content loader (`daichi content update` brings a newer copy).
 /**
- * UI layouts as DOM elements over any canvas (Three.js games, or any web game). Same layout
- * engine, same states and bindings as the Phaser UI layer: `ui.open(id, data)` gives a handle
+ * UI layouts as DOM elements over any canvas, for engines that draw only the world. The same
+ * layout engine, states and bindings as an engine's own UI layer: `ui.open(id, data)` gives a handle
  * with `on(bind, fn)`, `set(data)` and `close()`.
  *
  * The root element should cover the game canvas (`position: absolute; inset: 0`). Visible images
  * and shapes catch taps; empty space lets them through to the canvas.
  */
-import { affects, assetUrl } from "../core/content";
-import type { Json, JsonObject } from "../core/json";
-import { num, obj, quad, str } from "../core/json";
-import type { LaidNode } from "../core/layout";
-import { bindNode, computeLayout, resolveBinding, uiScale } from "../core/layout";
-import { canvasMeasure, fontStack, readSafeArea } from "../core/measure";
-import type { ContentStore } from "../core/store";
+import { affects, assetUrl } from "../content/content";
+import type { Json, JsonObject } from "../content/json";
+import { num, obj, quad, str } from "../content/json";
+import type { LaidNode } from "../content/layout";
+import { bindNode, computeLayout, resolveBinding, uiScale } from "../content/layout";
+import { canvasMeasure, fontStack, readSafeArea } from "../content/measure";
+import type { ContentStore } from "../content/store";
 
 type Handler = (...args: unknown[]) => void;
 

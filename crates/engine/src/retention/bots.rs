@@ -1,5 +1,5 @@
 //! Bot runs (doc 22, R4): scripted bots play the real build on the headless runner, one per player
-//! type and seed, through the `bot` of each level's Scenario (`runtime/src/link/bot.ts`). They only
+//! type and seed, through the `bot` of each level's Scenario (`kit/src/bot.ts`). They only
 //! measure: attempts and passes per level, minutes per attempt, dead ends, attempts that never end,
 //! time to each step and to the first reward. A run is cached by build hash + type + seed in
 //! `.daichi/local/retention/bots/<build>/<type>-<seed>.json`; only the current build's runs feed the

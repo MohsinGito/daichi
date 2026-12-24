@@ -1,5 +1,5 @@
-import type { Analysis } from "@daichi/runtime/retention";
-import { shareText } from "@daichi/runtime/retention";
+import type { Analysis } from "@daichi/runtime/tools/retention";
+import { shareText } from "@daichi/runtime/tools/retention";
 import { useEffect, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";

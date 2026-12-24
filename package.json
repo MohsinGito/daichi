@@ -5,7 +5,9 @@
   "description": "Daichi: AI game engine editor",
   "workspaces": [
     "apps/*",
-    "runtime"
+    "kit",
+    "runtime",
+    "engines/*"
   ],
   "engines": {
     "node": ">=22"
@@ -16,12 +18,13 @@
     "dev:web": "cargo build -p daichi-cli && node scripts/sign-dev.mjs && concurrently -k -n core,web -c yellow,cyan \"cargo run -p daichi-cli -- serve --no-web\" \"npm run dev -w @daichi/web\"",
     "build": "npm run build -w @daichi/web && cargo build --release -p daichi-cli && npm run build -w @daichi/desktop",
     "dist": "npm run build && npm run dist -w @daichi/desktop",
-    "test": "cargo nextest run --workspace && npm run test --workspaces --if-present",
+    "test": "cargo nextest run --workspace && node scripts/bundles.mts --check && npm run test --workspaces --if-present",
     "test:engines": "cargo build -p daichi-cli && npm run build -w @daichi/web && node --no-warnings tests/engines/run.ts",
     "lint": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && biome check .",
     "format": "cargo fmt --all && biome check --write .",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests/engines",
-    "gen:types": "cargo test --workspace --lib export_bindings"
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests/engines && tsc -p scripts",
+    "gen:types": "cargo test --workspace --lib export_bindings",
+    "gen:bundles": "node scripts/bundles.mts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.5",

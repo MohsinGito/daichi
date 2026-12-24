@@ -1,4 +1,5 @@
-import type { PatchOp, Take } from "@daichi/runtime";
+import type { Take } from "@daichi/kit/take";
+import type { PatchOp } from "@daichi/runtime";
 import { useEffect, useRef } from "react";
 import { useProjectId } from "@/data/project";
 import type { Device } from "@/generated/Device";

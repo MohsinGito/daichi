@@ -1,4 +1,5 @@
-import type { BodyFile, MoveFile, Template } from "@daichi/runtime/rig";
+import type { BodyFile, Template } from "@daichi/runtime/rig";
+import type { MoveFile } from "@daichi/runtime/tools/anim";
 import { describe, expect, it } from "vitest";
 import {
   addJoint,

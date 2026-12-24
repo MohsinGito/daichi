@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://mosim-web.mohsin-iqbal0831.workers.dev/"><b>Download for Mac, Windows and Linux</b></a>
   &nbsp;·&nbsp;
-  <a href="demo/prairie-panic">Try the demo game</a>
+  <a href="engines/phaser/demo">Try the demo game</a>
   &nbsp;·&nbsp;
   <a href="docs/DEVELOPING.md">Build from source</a>
 </p>
@@ -81,7 +81,7 @@ a picture, shape the curves, add hit boxes. The same rig plays in your game.
 ## Try it
 
 1. [Download Daichi](https://mosim-web.mohsin-iqbal0831.workers.dev/) and open it.
-2. Open a game folder, or the [demo game](demo/prairie-panic) in this repo.
+2. Open a game folder, or the [demo game](engines/phaser/demo) in this repo.
 3. Tell your agent what you want to make. You need one installed, like Claude Code or Codex.
 
 If Daichi helps you, a star on GitHub helps other game makers find it.

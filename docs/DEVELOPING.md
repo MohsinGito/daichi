@@ -15,13 +15,16 @@ apps/web         React UI (browser + desktop): app shell, areas, Make dock, kit
 apps/desktop     Electron main + preload; runs the core as a sidecar with a per-launch token
 schemas/         JSON Schemas for every content file (embedded in the binary)
 sections/        Built-in section manifests, agent skills and the core brief
-runtime/         The game-side code: the content loader and its parts games copy in, the dev link, the 2D rig, and
-                 what draws a game's files on Daichi's own stage (`@daichi/runtime`)
-engines/         For each game engine: a demo game (Three.js) and the games the engines' test plays
-tests/engines/   Plays those games through a real Daichi and compares what it answers
+engines/         One folder for each game engine, all the same shape: how Daichi joins a running game, Scene view, the
+                 content loader a game copies in, a demo game, the games the engines' test plays
+kit/             What runs in a game's page while Daichi has it open, for every engine (`@daichi/kit`). Never ships
+runtime/         What a game ships, for every engine: content files, the 2D characters, economy, sound… (`@daichi/runtime`);
+                 `tools/` is what Daichi does with the same code
+tests/engines/   Plays the test games through a real Daichi and compares what it answers
 ```
 
-The code for each engine moves into `engines/` too: [the plan](plans/engines/refactor.md).
+[engines/README.md](../engines/README.md) has the shape of an engine's folder and which way imports go; what is still to come is in
+[the plan](plans/engines/refactor.md).
 
 ## The engine in one minute
 
