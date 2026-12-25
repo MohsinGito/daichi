@@ -149,6 +149,7 @@ The rail on the left, top to bottom:
   by one); beside it, the most this release's plan has room for, so a release may run fewer. The user can also ask any
   agent to run a task, or to run the whole release for them: it starts the tasks, answers their agents, checks and
   accepts them (`drive.md` beside the `daichi-release` skill). What it answered shows in each task's comments.
+  Once an agent has started on a task, **Open agent** at the top of its panel shows that agent's terminal on the right.
   A task opens in a side panel with three tabs (four when blocked: Questions comes first, one answer box per
   blocker; "Fixed, continue" sends them once all are answered): Plan (a page to scroll, never a board: the
   task's `page.md` its agent writes, with its pictures from that board drawn in place; without one, a page

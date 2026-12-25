@@ -1,10 +1,7 @@
 /*
- * The mascot's moves (Mascot.tsx). Drawn in a few steps like a cartoon, and all but `work` stop
- * after a moment, so a screen left open costs nothing.
+ * The mascot's moves (Mascot.tsx). All but `work` stop after a moment, so a screen left open costs
+ * nothing.
  */
-.mascot {
-  --step: steps(4);
-}
 .mascot .leaves {
   transform-origin: 645px 440px;
   animation: mascot-sway 3.2s ease-in-out 3;
@@ -31,43 +28,31 @@
   animation: mascot-hop 1.6s cubic-bezier(0.3, 0.7, 0.4, 1) 3;
 }
 /*
- * Running: one loop is two steps. Each leg lands in front, pushes off behind, then folds and swings
- * through; the far leg is half a loop behind the near one. The body drops on landing and flies
- * between steps.
+ * Running: mid-stride, and only the whole drawing bobs, which the graphics card does alone. It runs
+ * as long as an agent works, so nothing inside it moves: dust that faded in and out by its feet made
+ * the browser stack the whole window again on every step, and a big board froze.
  */
 .mascot[data-mood="work"] {
-  --run: 0.64s;
-  --step: steps(2);
+  animation: mascot-run 0.64s ease-in-out infinite;
 }
 .mascot[data-mood="work"] .all {
-  animation: mascot-run calc(var(--run) / 2) var(--step) infinite forwards;
+  transform: translateY(-150px) rotate(8deg) scale(0.9);
 }
 .mascot[data-mood="work"] .leaves {
-  animation: mascot-flap calc(var(--run) / 2) var(--step) infinite forwards;
+  animation: none;
+  transform: rotate(-7deg) scaleY(1.04);
 }
-.mascot .thigh {
-  animation: mascot-thigh var(--run) var(--step) infinite forwards;
+.mascot .thigh.near {
+  transform: translateX(130px) rotate(-50deg);
 }
-.mascot .shin {
-  animation: mascot-shin var(--run) var(--step) infinite forwards;
+.mascot .shin.near {
+  transform: rotate(14deg);
 }
-.mascot .far {
-  animation-delay: calc(var(--run) / -2);
-  animation-fill-mode: none;
-}
-/* With motion turned off the run stops mid-stride: the near leg in front, the far one behind. */
 .mascot .thigh.far {
   transform: translateX(-120px) rotate(48deg);
 }
 .mascot .shin.far {
   transform: rotate(66deg);
-}
-.mascot .dust {
-  transform-origin: 330px 1180px;
-  animation: mascot-dust var(--run) var(--step) infinite forwards;
-}
-.mascot .dust + .dust {
-  animation-delay: calc(var(--run) / -2);
 }
 
 @keyframes mascot-sway {
@@ -122,107 +107,8 @@
     transform: translateY(-70px);
   }
 }
-/* Land, sink, push off, fly. */
 @keyframes mascot-run {
-  0%,
-  100% {
-    transform: translateY(-150px) rotate(8deg) scale(0.9);
-  }
-  25% {
-    transform: translateY(-108px) rotate(10deg) scale(0.94, 0.85);
-  }
   50% {
-    transform: translateY(-150px) rotate(8deg) scale(0.9);
-  }
-  75% {
-    transform: translateY(-215px) rotate(5deg) scale(0.87, 0.94);
-  }
-}
-/* The leaves trail the body: up as it drops, down as it rises. */
-@keyframes mascot-flap {
-  0%,
-  100% {
-    transform: rotate(-7deg) scaleY(1.04);
-  }
-  25% {
-    transform: rotate(-3deg) scaleY(1.12);
-  }
-  50% {
-    transform: rotate(-9deg) scaleY(0.92);
-  }
-  75% {
-    transform: rotate(-13deg) scaleY(0.84);
-  }
-}
-/* The hip slides with the leg, so the stride reaches past the round body. */
-@keyframes mascot-thigh {
-  0%,
-  100% {
-    transform: translateX(130px) rotate(-50deg);
-  }
-  12.5% {
-    transform: translateX(50px) rotate(-26deg);
-  }
-  25% {
-    transform: translateX(-70px) rotate(24deg);
-  }
-  37.5% {
-    transform: translateX(-140px) rotate(56deg);
-  }
-  50% {
-    transform: translateX(-120px) rotate(48deg);
-  }
-  62.5% {
-    transform: translateX(0px) rotate(-8deg);
-  }
-  75% {
-    transform: translateX(110px) rotate(-62deg);
-  }
-  87.5% {
-    transform: translateX(160px) rotate(-72deg);
-  }
-}
-@keyframes mascot-shin {
-  0%,
-  100% {
-    transform: rotate(14deg);
-  }
-  12.5% {
-    transform: rotate(30deg);
-  }
-  25% {
-    transform: rotate(12deg);
-  }
-  37.5% {
-    transform: rotate(22deg);
-  }
-  50% {
-    transform: rotate(66deg);
-  }
-  62.5% {
-    transform: rotate(104deg);
-  }
-  75% {
-    transform: rotate(84deg);
-  }
-  87.5% {
-    transform: rotate(28deg);
-  }
-}
-/* A puff where the foot pushed off, left behind. */
-@keyframes mascot-dust {
-  0%,
-  25% {
-    opacity: 0;
-    transform: translateX(60px) scale(0.4);
-  }
-  37.5% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  87.5%,
-  100% {
-    opacity: 0;
-    transform: translate(-230px, -50px) scale(0.7);
+    transform: translateY(-8%);
   }
 }

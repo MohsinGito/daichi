@@ -3,7 +3,7 @@
 What changed in each version of Daichi, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/daichi/releases).
 
-## Next
+## 0.6.0
 
 - Daichi now works with more engines. Beside Phaser and Three.js, open a game made with PixiJS, Babylon.js,
   PlayCanvas or Godot 4 and you can play it, pause it, go step by step or in slow motion, jump to Scenarios,
@@ -22,6 +22,8 @@ What changed in each version of Daichi, newest first. Downloads are on the
   can do it with [this list](docs/plans/engines/moving-a-game.md).
 - Clearer to look at: the list of things in your game shows names first, a waiting screen has a Play button, a
   Scenario says what "Not checked yet" means, and Settings fits beside the agent panel.
+- Open a task an agent has started on and press **Open agent** to go straight to its terminal.
+- A release's big board no longer freezes while agents work: the running mascot is now very light.
 
 ## 0.5.0
 
