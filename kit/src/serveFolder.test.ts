@@ -11,9 +11,9 @@ const PROGRAM = join(import.meta.dirname, "../../crates/engine/bundles/serve-fol
 const KIT = ".daichi/local/kit";
 const PAGE = "<!doctype html><html><head><title>Game</title></head><body></body></html>";
 
-let stop: (() => void)[] = [];
-afterEach(() => {
-  for (const undo of stop.reverse()) undo();
+let stop: (() => unknown)[] = [];
+afterEach(async () => {
+  for (const undo of stop.reverse()) await undo();
   stop = [];
 });
 
@@ -28,7 +28,7 @@ const freePort = () =>
 
 /** A game on disk with a pack of its own, served by `start` (what a pack's own program passes in). */
 async function game(files: Record<string, string>, args: (port: number) => string[]) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "daichi-folder-")));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "daichi-folder-")));
   stop.push(() => rmSync(dir, { recursive: true, force: true }));
   const write = (path: string, text: string | Uint8Array) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -46,7 +46,9 @@ async function game(files: Record<string, string>, args: (port: number) => strin
   copyFileSync(PROGRAM, join(dir, KIT, "serve-folder.js"));
   const port = await freePort();
   const child: ChildProcess = spawn(process.execPath, args(port), { cwd: dir, stdio: "ignore" });
-  stop.push(() => child.kill());
+  // Windows keeps the folder of a program until it has ended.
+  const ended = new Promise((done) => child.once("exit", done));
+  stop.push(() => child.kill() && ended);
   const at = `localhost:${port}`;
   const get = (path: string) => fetch(`http://${at}${path}`);
   await vi.waitFor(() => get("/none"), { timeout: 10_000, interval: 50 });

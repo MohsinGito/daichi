@@ -2,13 +2,16 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { createServer, type Plugin, resolveConfig } from "vite";
+import { createServer, normalizePath, type Plugin, resolveConfig } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { daichiLink } from "./vite";
 
 const SCREEN = "src/content/screens/hud.screen.json";
 const PAGE = `<html><head><title>Game</title></head><body>
 <script type="module" src="/src/main.ts"></script></body></html>`;
+
+/** A file as Vite names it, on every system. */
+const at = (...parts: string[]) => normalizePath(join(...parts));
 
 /** Where a page loads the link in Daichi's copy from. */
 const LINK = "/.daichi/local/kit/engine/link/index.ts";
@@ -30,7 +33,8 @@ interface Setup {
 /** A game on disk with Daichi's copy in it, and a dev server for it with Daichi's link. */
 type Game = Awaited<ReturnType<typeof serve>>;
 async function serve({ linked = true, page = "", files = {} }: Setup = {}) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "daichi-link-")));
+  // By its whole name, as Vite has it: Windows says `RUNNER~1` for a long one.
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "daichi-link-")));
   clean.push(() => rmSync(dir, { recursive: true, force: true }));
   const write = (path: string, text: string) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -120,9 +124,9 @@ describe("daichiLink", () => {
   it("finds what the link imports in Daichi's copy", async () => {
     const { copy, server } = await serve();
     const id = async (name: string) => (await server.pluginContainer.resolveId(name))?.id;
-    expect(await id("@daichi/kit")).toBe(join(copy, "kit/index.ts"));
-    expect(await id("@daichi/kit/link")).toBe(join(copy, "kit/link.ts"));
-    expect(await id("@daichi/runtime/content/json")).toBe(join(copy, "runtime/content/json.ts"));
+    expect(await id("@daichi/kit")).toBe(at(copy, "kit/index.ts"));
+    expect(await id("@daichi/kit/link")).toBe(at(copy, "kit/link.ts"));
+    expect(await id("@daichi/runtime/content/json")).toBe(at(copy, "runtime/content/json.ts"));
   });
 
   it("gives a link the page's own packages, and an empty module for one it doesn't have", async () => {
@@ -133,11 +137,11 @@ describe("daichiLink", () => {
     });
     const from = (importer: string) => async (name: string) =>
       (await server.pluginContainer.resolveId(name, importer))?.id;
-    const link = from(join(copy, "engine/link/index.ts"));
-    expect(await link("some-lib")).toBe(join(dir, lib, "index.js"));
+    const link = from(at(copy, "engine/link/index.ts"));
+    expect(await link("some-lib")).toBe(at(dir, lib, "index.js"));
     const missing = (await link("other-lib/part")) ?? "";
     expect(await server.pluginContainer.load(missing)).toBe("export {}");
-    expect(await from(join(dir, "client/src/main.ts"))("other-lib/part")).toBeUndefined();
+    expect(await from(at(dir, "client/src/main.ts"))("other-lib/part")).toBeUndefined();
   });
 
   it("says where the page is in the game", async () => {

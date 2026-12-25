@@ -216,11 +216,10 @@ export function serveFolder({ folder, port, build, headers = {} }: FolderPage): 
       await upToDate();
       const asked = url.searchParams.has("daichi");
       if (problem) return send(".html", (asked ? reload(state) : "") + sayWhy(problem), 500);
-      if (existsSync(page) && asked)
-        return send(
-          ".html",
-          joined(readFileSync(page, "utf8"), `/${relative(served, page)}`, state),
-        );
+      if (existsSync(page) && asked) {
+        const name = `/${relative(served, page).split(sep).join("/")}`;
+        return send(".html", joined(readFileSync(page, "utf8"), name, state));
+      }
     }
     const found = await stat(page).catch(() => undefined);
     if (!found?.isFile()) return send(".txt", `no ${rel || "index.html"} in ${folder}`, 404);
