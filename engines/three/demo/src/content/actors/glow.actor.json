@@ -1,0 +1,25 @@
+{
+  "see": "fresh-round",
+  "root": {
+    "name": "Glow",
+    "type": "group",
+    "transform": { "pos": [0, 0.04, 0], "rot": [-90, 0, 0] },
+    "children": [
+      {
+        "name": "Halo",
+        "type": "shape",
+        "shape": "circle",
+        "fill": "#5ef0e622",
+        "size": [1.9, 1.9]
+      },
+      {
+        "name": "Pool",
+        "type": "shape",
+        "shape": "circle",
+        "fill": "#5ef0e644",
+        "size": [1.1, 1.1],
+        "transform": { "pos": [0, 0, 0.01] }
+      }
+    ]
+  }
+}

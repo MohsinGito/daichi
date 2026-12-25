@@ -7,15 +7,14 @@ import { Button, Dialog, IconButton, Status, VirtualList } from "@/kit";
 import { Play, RotateCw, ScrollText, Square } from "@/kit/icons";
 import { useStartServer } from "./RunState";
 
-/** The game's dev server (`run.client`, else the first run command). */
+/** The server of the game's page (`run.client`). */
 export function useDevProc(): ProcInfo | undefined {
-  const procs = useProcs();
-  return procs?.find((p) => p.name === "client") ?? procs?.[0];
+  return useProcs()?.find((p) => p.name === "client");
 }
 
 /**
- * Start / restart / stop the game's run commands from Daichi (doc 11 processes): the dev server
- * and any backend together, with the dev server's last log lines. A copy started outside Daichi
+ * Start / restart / stop the game's run commands from Daichi (doc 11 processes): the page's server
+ * and any backend together, with the page server's last log lines. A copy started outside Daichi
  * shows as such; Start runs Daichi's own beside it on a free port.
  */
 export function DevServer({ compact }: { compact?: boolean }) {
@@ -39,13 +38,13 @@ export function DevServer({ compact }: { compact?: boolean }) {
         : "stopped";
   const label = mine
     ? proc.portOpen
-      ? `dev server :${proc.port ?? ""}`
-      : "dev server starting…"
+      ? `Game server :${proc.port ?? ""}`
+      : "Game server starting…"
     : up
-      ? `dev server :${proc.port ?? ""} (outside Daichi)`
+      ? `Game server :${proc.port ?? ""} (outside Daichi)`
       : proc.status === "failed"
-        ? `dev server exited ${proc.exitCode ?? ""}`
-        : "dev server off";
+        ? "Game server stopped by itself"
+        : "Game server off";
   const act = async (method: "proc.restart" | "proc.stop") => {
     setBusy(true);
     try {
@@ -68,14 +67,14 @@ export function DevServer({ compact }: { compact?: boolean }) {
           <IconButton
             icon={RotateCw}
             size="sm"
-            label="Restart the dev server"
+            label="Restart the game's server"
             disabled={busy}
             onClick={() => void act("proc.restart")}
           />
           <IconButton
             icon={Square}
             size="sm"
-            label="Stop the dev server"
+            label="Stop the game's server"
             disabled={busy}
             onClick={() => void act("proc.stop")}
           />
@@ -89,7 +88,7 @@ export function DevServer({ compact }: { compact?: boolean }) {
         <IconButton
           icon={ScrollText}
           size="sm"
-          label="Dev server log"
+          label="What the game's server said"
           onClick={() => setLogs(true)}
         />
       ) : null}
@@ -98,7 +97,7 @@ export function DevServer({ compact }: { compact?: boolean }) {
   );
 }
 
-/** The dev server's output, following the end. */
+/** The output of the game's server, following the end. */
 export function ServerLog({
   open,
   onOpenChange,
@@ -112,7 +111,7 @@ export function ServerLog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Dev server log"
+      title="What the game's server said"
       description={<span className="font-mono">{proc.cmd}</span>}
       className="w-[min(760px,92vw)]"
     >

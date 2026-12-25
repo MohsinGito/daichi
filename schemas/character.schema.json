@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/character.json",
   "title": "Daichi character",
-  "description": "A 2D (sprite sheet), rigged 2D (body.json + moves, doc 19), imported rig (demos, read from Spine files) or 3D (glTF) character and its clips. Lives in .daichi/characters/<id>/character.json; \"Use in game\" copies the runtime part to daichi/characters/<id>.character.json so actors can use it.",
+  "description": "A 2D (sprite sheet), rigged 2D (body.json + moves, doc 19), imported rig (demos, read from Spine files) or 3D (glTF) character and its clips. Lives in .daichi/characters/<id>/character.json. \"Use in game\" gives the game a rigged one as its own <id>.rig.json.",
   "type": "object",
   "required": ["id", "dim", "source"],
   "properties": {
@@ -11,7 +11,7 @@
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Content format version (doc 25 C4). Missing means 1. Daichi upgrades older files when it loads them."
+      "description": "Content format version (doc 25 C4). Missing means 1."
     },
     "name": { "type": "string" },
     "dim": { "enum": ["2d", "3d", "rig", "rig-import"] },
@@ -21,7 +21,7 @@
     },
     "source": {
       "type": "string",
-      "description": "The sheet, body or model file. 2D: a sprite sheet image; rig: body.json (in the character folder); rig-import: the Spine 4.2 skeleton JSON beside its .atlas and images/ (in the character folder); 3D: a .glb/.gltf. Relative to the asset folder for its kind."
+      "description": "The sheet, body or model file. 2D: a sprite sheet image; rig: body.json (in the character folder); rig-import: the Spine 4.2 skeleton JSON beside its .atlas and images/ (in the character folder); 3D: a .glb/.gltf. A sheet or model is named from the folder the game is served from (assets/hero.png)."
     },
     "frame": {
       "type": "object",
@@ -49,15 +49,6 @@
     "clips": {
       "type": "array",
       "items": { "$ref": "#/$defs/clip" }
-    },
-    "rig": {
-      "type": "string",
-      "description": "Rig characters, shipped file only: the baked rig the game plays (characters/<id>.rig.json, written by Use in game)."
-    },
-    "moves": {
-      "type": "array",
-      "description": "Rig characters: the moves, written by Daichi from moves/*.move.json (names, lengths and beats the game and the index read).",
-      "items": { "$ref": "#/$defs/moveSummary" }
     },
     "demo": {
       "type": "string",
@@ -87,31 +78,6 @@
   },
   "additionalProperties": false,
   "$defs": {
-    "moveSummary": {
-      "type": "object",
-      "required": ["name"],
-      "properties": {
-        "name": { "type": "string" },
-        "kind": { "enum": ["loop", "action", "reaction"] },
-        "frames": { "type": "integer", "minimum": 1 },
-        "fps": { "type": "number", "minimum": 1 },
-        "beats": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["at"],
-            "properties": {
-              "at": { "type": "number" },
-              "moment": { "type": "string" },
-              "sound": { "type": "string" },
-              "fx": { "type": "string" },
-              "signal": { "type": "string" }
-            }
-          }
-        }
-      },
-      "additionalProperties": false
-    },
     "clip": {
       "type": "object",
       "required": ["name"],

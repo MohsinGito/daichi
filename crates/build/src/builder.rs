@@ -1,7 +1,7 @@
 //! Engine builders (doc 16, Engines and platforms): how an engine turns the game into a build
 //! for a platform. A new engine is one file in `builder/` plus one line in [`all`].
 //!
-//! Web engines (Phaser, Three.js) make a web build that the platform wraps (Capacitor, Electron);
+//! The game makes a web build that the platform wraps (Capacitor, Electron);
 //! from there the platform plugin is shared: signing, devices, logs, checks and Publish are the
 //! same whoever made the game.
 
@@ -80,9 +80,9 @@ impl std::fmt::Debug for Step {
 pub trait Builder: Send + Sync {
     fn id(&self) -> &'static str;
     fn label(&self) -> &'static str;
-    /// Platforms this engine can build for.
+    /// Platforms this builder can build for.
     fn platforms(&self) -> &'static [PlatformId];
-    /// Whether this project is made with this engine.
+    /// Whether this builder can build the project.
     fn detect(&self, project: &Project) -> bool;
     /// The builder's Ready rows: its toolchain and build command.
     fn doctor(&self, project: &Project, target: &Target) -> Vec<ReadyRow>;

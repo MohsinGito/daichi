@@ -54,8 +54,8 @@ rowActions?: Array<string>,
  */
 fields?: { [key in string]?: string }, 
 /**
- * `form`: a JSON Schema (inline or a project path). Default for `.daichi/content/ops/<id>.json`:
- * the `<id>.schema.json` beside it.
+ * `form`: a JSON Schema (inline or a project path). Default: the one beside its `file`,
+ * `events.tuning.schema.json` for `events.tuning.json`.
  */
 schema?: Record<string, unknown> | string, 
 /**

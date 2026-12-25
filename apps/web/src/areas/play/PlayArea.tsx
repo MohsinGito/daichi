@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { rpc } from "@/data/core";
+import { useCan, useCopies, useJoins, useStage } from "@/data/engine";
 import { useConfigs, useContent, useProject, useProjectId } from "@/data/project";
 import {
   AreaBar,
@@ -29,6 +30,7 @@ import {
   ExternalLink,
   FileCog,
   Folder,
+  type IconType,
   LayoutGrid,
   MonitorIcon as Monitor,
   Play,
@@ -41,7 +43,7 @@ import { cn } from "@/lib/utils";
 import { NewMark, useHasNew } from "@/news";
 import { useApp } from "@/stores/app";
 import { type GameSession, useGame } from "@/stores/game";
-import { usePlay } from "@/stores/play";
+import { type PlaySide, usePlay } from "@/stores/play";
 import { useAskBack, useOpenRequest } from "../shared/TaskAsks";
 import { type KitStart, KitView } from "../ui/KitView";
 import { ActionsPanel } from "./actions/ActionsPanel";
@@ -50,9 +52,10 @@ import {
   ContentBrowser,
   type ContentTab,
   countBadge,
-  inPlay,
   isContentTab,
   LintList,
+  useContentKinds,
+  usePlayItems,
   useScenarios,
 } from "./Bottom";
 import { ConfigsPanel } from "./configs/ConfigsPanel";
@@ -64,13 +67,20 @@ import { UnsavedBar } from "./configs/UnsavedBar";
 import { DevicesPanel } from "./devices/DevicesPanel";
 import { DevicesView } from "./devices/DevicesView";
 import { DevicePicker, GameTransport, GameView, useGameDevice } from "./GameView";
+import { Inspector } from "./inspector";
 import { ContentDrawer, sectionLabel } from "./Library";
-import { LiveInspector } from "./LiveInspector";
-import { type Session, sendLink, targetOf, useDevUrl, useLink, usePlayParams } from "./link";
+import {
+  type Session,
+  sendLink,
+  THE_GAME,
+  targetOf,
+  useDevUrl,
+  useLink,
+  usePlayParams,
+} from "./link";
 import { playScenarioInGame, useStartServer } from "./RunState";
 import {
   SceneHierarchy,
-  SceneInspector,
   SceneOptions,
   SceneView,
   useSceneKeys,
@@ -82,13 +92,26 @@ import { ScenarioList } from "./scenarios/ScenarioList";
 import { inputsOf, useScenarioPick } from "./scenarios/store";
 
 type View = "scene" | "game" | "split";
-const VIEWS: View[] = ["scene", "game", "split"];
+
+const SIDE_TABS: Record<PlaySide, { label: string; icon: IconType }> = {
+  scenarios: { label: "Scenarios", icon: Clapperboard },
+  settings: { label: "Configs", icon: FileCog },
+  actions: { label: "Actions", icon: Zap },
+  devices: { label: "Devices", icon: LayoutGrid },
+};
+const BOTTOM_TABS = {
+  content: { label: "Content", icon: Folder },
+  console: { label: "Console", icon: SquareTerminal },
+  lint: { label: "Problems", icon: AlertTriangle },
+};
+
 /**
  * Scene view, Game view and Split (doc 05). Play stays mounted across areas. The views,
  * hierarchy and inspector are the standard ones (`SceneEditor`, `GameView`) every tab shares.
  * The Game view's left side has three tabs: Scenarios (where the game starts: its own start or a
  * Scenario), Configs (the knobs, doc 18), Actions (the game's buttons: "Give coins", "Clear
- * save") and Devices (the game on many screens at once). The inspector follows that tab.
+ * save") and Devices (the game on many screens at once). The inspector follows that tab, or shows
+ * what the user picked in the game. What the game's engine can't do has no button, tab or panel.
  */
 export default function PlayArea() {
   const route = useApp((s) => s.route);
@@ -96,7 +119,7 @@ export default function PlayArea() {
   const select = useApp((s) => s.select);
   const project = useProject();
   const projectId = useProjectId();
-  const content = useContent();
+  const items = usePlayItems();
   const devUrl = useDevUrl();
   const { device, zoom, safeOn } = useGameDevice();
   const playParams = usePlayParams();
@@ -108,17 +131,38 @@ export default function PlayArea() {
   const newInGame = newScenarios || newKnobs || newActions;
   const link = useLink();
   const scene = link.find((x) => x.id === "scene");
-  const view: View = VIEWS.includes(route.path[0] as View) ? (route.path[0] as View) : "game";
+  const can = useCan();
+  const copies = useCopies();
+  const stage = useStage();
+  const joins = useJoins();
+  const canScene = can("tree") || stage;
+  const views: View[] = [
+    "game",
+    ...(canScene ? (["scene"] as const) : []),
+    ...(canScene && copies ? (["split"] as const) : []),
+  ];
+  const view = views.find((v) => v === route.path[0]) ?? "game";
   const gameSession: GameSession = "game";
   const game = link.find((x) => x.id === gameSession);
-  const items = content ?? [];
-  const editable = items.filter((i) => ["scene", "actor", "ui"].includes(i.kind) && inPlay(i));
-  const ref = route.path[1] ?? editable.find((i) => i.kind === "scene")?.ref ?? editable[0]?.ref;
+  const editable = items.filter((i) => ["scene", "actor", "ui"].includes(i.kind));
+  // Without a file to open, the Scene view shows the game itself.
+  const ref =
+    route.path[1] ??
+    editable.find((i) => i.kind === "scene")?.ref ??
+    editable[0]?.ref ??
+    (devUrl && can("tree") ? THE_GAME : undefined);
   const target = targetOf(ref);
   const scenarios = useScenarios();
   const showScene = view === "scene" || view === "split";
   // The Game view's Devices side shows the game on every device instead of the one game.
-  const devicesOn = view === "game" && play.side === "devices";
+  const sides: PlaySide[] = [
+    ...(can("scenario") ? (["scenarios"] as const) : []),
+    ...(can("config") ? (["settings"] as const) : []),
+    ...(can("action") ? (["actions"] as const) : []),
+    ...(can("tree") && copies ? (["devices"] as const) : []),
+  ];
+  const side = sides.find((s) => s === play.side) ?? sides[0];
+  const devicesOn = view === "game" && side === "devices";
   const showGame = (view === "game" && !devicesOn) || view === "split";
   // Where the game starts: a Scenario (the `scenario` param) or, without one, its own start. The
   // game runs it when it isn't on it yet (a new pick, a game that started over).
@@ -127,8 +171,10 @@ export default function PlayArea() {
   const scenarioPath = scenarioOpen?.path;
   const gameConnected = !!game?.connected;
   const scenarioOn = useGame((s) => s.on.game);
-  // The game said the Scenario it opened on couldn't open (it threw or isn't there).
-  const openFailed = game?.opened?.ok === false && game.opened.id === scenarioOn;
+  // Why the Scenario the game opened on isn't there (it threw, took too long, or isn't a file).
+  const opened = game?.opened;
+  const openFailed =
+    opened?.id === scenarioOn && opened && !opened.ok ? (opened.reason ?? "") : undefined;
   const { start: startServer } = useStartServer();
   const replayScenario = useCallback(() => {
     if (!projectId || !scenarioId) return;
@@ -182,7 +228,6 @@ export default function PlayArea() {
     shownKnob.current = knobParam;
     usePlay.getState().setSide("settings");
   }, [knobParam]);
-  const side = play.side;
   const visible = route.area === "play";
   const request = useOpenRequest("play", "brush");
   const askBack = useAskBack();
@@ -216,10 +261,6 @@ export default function PlayArea() {
         : rest,
     );
   };
-  // Gameplay left the file list (Scenarios are in the Game view's list).
-  useEffect(() => {
-    if ((play.bottom as string) === "gameplay") play.setBottom("scenes");
-  }, [play.bottom, play.setBottom]);
   // A screen's states (empty, full, …): the Scene view shows the one picked.
   const stateNames =
     (target?.mode === "layout" ? items.find((i) => i.ref === ref)?.states : undefined) ?? [];
@@ -242,8 +283,6 @@ export default function PlayArea() {
   const treeSession = showScene ? scene : game;
   const node = treeSession?.tree.find((n) => n.id === play.selected);
   const source = node && "file" in node.source ? node.source : undefined;
-  // An object made by plain game code (doc 25), not a site group.
-  const codeNode = node && !source && node.id.startsWith("code:") ? node : undefined;
   // Only while Play is in view: it stays mounted, and another area's selection is that area's.
   const inView = route.area === "play";
   const configs = useConfigs();
@@ -306,6 +345,15 @@ export default function PlayArea() {
       return;
     }
     if (!target) return;
+    if (ref === THE_GAME) {
+      select({
+        ref: "",
+        label: node?.name ?? "The game",
+        context: "Play › Scene: the game itself, standing still at its start.",
+        section: "play",
+      });
+      return;
+    }
     select({
       ref: ref ?? "",
       label: node ? `${target.id} · ${node.name}` : target.id,
@@ -328,12 +376,15 @@ export default function PlayArea() {
   ]);
 
   const selectNode = useSelectNode(showScene ? "scene" : gameSession);
+  // What the user opens on the left shows on the right, in place of the thing picked in the game.
+  const letGo = useRef(() => {});
+  letGo.current = () => {
+    if (!showScene && play.selected) selectNode(null);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each time another one is opened
+  useEffect(() => letGo.current(), [side, scenarioId, knobPath]);
 
   const openRef = (r: string, nodeId?: string | null) => {
-    if (r.startsWith("component:")) {
-      setKitOpen(true);
-      return;
-    }
     if (r.startsWith("style:")) {
       setKitOpen(true, { tab: "text" });
       return;
@@ -351,16 +402,35 @@ export default function PlayArea() {
   const [contentQuery, setContentQuery] = useState("");
   // The Content tab reopens on the kind last shown.
   const [lastContent, setLastContent] = useState<ContentTab>("scenes");
-  const inContent = isContentTab(play.bottom);
-  const bottom = play.bottom;
+  const kinds = useContentKinds();
+  const bottoms = [
+    ...(kinds.length > 0 ? (["content"] as const) : []),
+    ...(joins ? (["console"] as const) : []),
+    ...(can("content") || stage ? (["lint"] as const) : []),
+  ];
+  const asked = isContentTab(play.bottom) ? "content" : play.bottom;
+  const bottom = bottoms.find((b) => b === asked) ?? bottoms[0];
   useEffect(() => {
     if (isContentTab(play.bottom)) setLastContent(play.bottom);
   }, [play.bottom]);
+  const wanted = isContentTab(play.bottom) ? play.bottom : lastContent;
+  const contentTab = kinds.includes(wanted) ? wanted : (kinds[0] ?? "scenes");
 
   if (!project || !projectId) return null;
   const lintCount = (showScene ? scene : game)?.lint.length ?? 0;
-  const go = (v: View) => navigate("play", [v, ...(ref ? [ref] : [])], route.params);
+  const go = (v: View) => {
+    // A thing is picked in one view; the other starts with nothing picked.
+    if (v !== view) selectNode(null);
+    navigate("play", [v, ...(route.path[1] ? [route.path[1]] : [])], route.params);
+  };
   const live = play.playing;
+  // Whether the device's screen is part of what the Scene view shows (`SharedScene`).
+  const onDevice = stage || target?.mode === "layout" || target?.mode === "scenario";
+
+  const counts: Partial<Record<(typeof bottoms)[number], ReactNode>> = {
+    console: countBadge(game?.logs.filter((l) => l.level === "error").length, "bad"),
+    lint: countBadge(lintCount, "warn"),
+  };
 
   const header = (
     <header
@@ -369,30 +439,32 @@ export default function PlayArea() {
         live && "border-accent/25 bg-linear-to-b from-accent/7 to-bg",
       )}
     >
-      <Segmented
-        label="View"
-        value={view}
-        onChange={go}
-        options={[
-          {
-            value: "scene",
-            label: (
-              <>
-                <Box aria-hidden /> Scene
-              </>
-            ),
-          },
-          {
-            value: "game",
-            label: (
-              <>
-                <Play aria-hidden /> Game
-                {newInGame && view !== "game" ? <NewMark /> : null}
-              </>
-            ),
-          },
-        ]}
-      />
+      {canScene ? (
+        <Segmented
+          label="View"
+          value={view}
+          onChange={go}
+          options={[
+            {
+              value: "scene",
+              label: (
+                <>
+                  <Box aria-hidden /> Scene
+                </>
+              ),
+            },
+            {
+              value: "game",
+              label: (
+                <>
+                  <Play aria-hidden /> Game
+                  {newInGame && view !== "game" ? <NewMark /> : null}
+                </>
+              ),
+            },
+          ]}
+        />
+      ) : null}
       {/* The Game view's unsaved changes are saved from its inspector. */}
       {showScene ? <SceneOptions /> : null}
       {/* The transport sits in the space left in the middle of the bar. The Scene's server runs
@@ -405,8 +477,8 @@ export default function PlayArea() {
         )}
       </div>
       <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1.5 bg-inherit">
-        {(showGame || (target && !devicesOn)) && device ? <DevicePicker /> : null}
-        {devicesOn ? null : (
+        {showGame || (showScene && onDevice) ? <DevicePicker /> : null}
+        {devicesOn || !views.includes("split") ? null : (
           <Menu
             trigger={
               <Button size="sm" variant="ghost" className="text-fg">
@@ -452,36 +524,22 @@ export default function PlayArea() {
   // The Game view's left side has tabs: Scenarios, Configs, Actions. Other views show the outliner.
   const tabbed = view === "game";
   const shownSide = tabbed ? side : "outliner";
-  const sideTabs = tabbed ? (
-    <Tabs
-      size="sm"
-      value={side}
-      onChange={play.setSide}
-      tabs={[
-        {
-          value: "scenarios",
-          label: "Scenarios",
-          icon: Clapperboard,
-          badge: newScenarios ? <NewMark /> : undefined,
-        },
-        {
-          value: "settings",
-          label: "Configs",
-          icon: FileCog,
-          badge: newKnobs ? <NewMark /> : undefined,
-        },
-        {
-          value: "actions",
-          label: "Actions",
-          icon: Zap,
-          badge: newActions ? <NewMark /> : undefined,
-        },
-        { value: "devices", label: "Devices", icon: LayoutGrid },
-      ]}
-    />
-  ) : (
-    <span className="text-xs font-semibold text-fg">Outliner</span>
-  );
+  const news: Partial<Record<PlaySide, ReactNode>> = {
+    scenarios: newScenarios ? <NewMark /> : undefined,
+    settings: newKnobs ? <NewMark /> : undefined,
+    actions: newActions ? <NewMark /> : undefined,
+  };
+  const sideTabs =
+    tabbed && side ? (
+      <Tabs
+        size="sm"
+        value={side}
+        onChange={play.setSide}
+        tabs={sides.map((value) => ({ value, ...SIDE_TABS[value], badge: news[value] }))}
+      />
+    ) : (
+      <span className="text-xs font-semibold text-fg">Outliner</span>
+    );
 
   const outliner =
     shownSide === "devices" ? (
@@ -522,10 +580,37 @@ export default function PlayArea() {
       </div>
     );
 
-  // The inspector follows the left tab: the Scenario the game starts from, the open setting, or
-  // what's picked in the game.
+  // The inspector shows what is picked. In the Game view it else follows the left tab: the Scenario
+  // the game starts from, or the open setting.
+  const picked = !showScene && node !== undefined;
+  const values = (
+    <div className="flex h-full min-h-0 flex-col bg-bg">
+      <PanelHead
+        title="Inspector"
+        actions={
+          picked ? (
+            <IconButton
+              size="sm"
+              icon={X}
+              label="Done with this thing"
+              onClick={() => selectNode(null)}
+            />
+          ) : null
+        }
+      />
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Inspector
+          session={treeSession}
+          node={node}
+          device={device}
+          playing={!showScene}
+          onOpenRef={openRef}
+        />
+      </div>
+    </div>
+  );
   const inspector =
-    shownSide === "scenarios" && scenarioOpen ? (
+    !picked && shownSide === "scenarios" && scenarioOpen ? (
       <WithUnsaved session={game}>
         <ScenarioInspector
           scenario={scenarioOpen}
@@ -534,35 +619,26 @@ export default function PlayArea() {
           onSelect={(id) => playFrom(id)}
         />
       </WithUnsaved>
-    ) : shownSide === "settings" ? (
+    ) : !picked && shownSide === "settings" ? (
       <WithUnsaved session={game}>
         <KnobPanel path={knobPath} scenario={undefined} session={game} />
       </WithUnsaved>
+    ) : showScene ? (
+      values
     ) : (
-      <div className="flex h-full min-h-0 flex-col bg-bg">
-        <PanelHead title="Inspector" />
-        <div className="min-h-0 flex-1 overflow-auto">
-          {showScene && target ? (
-            <SceneInspector target={ref} device={device} onOpenRef={(r) => openRef(r)} />
-          ) : showGame ? (
-            <LiveInspector
-              projectId={projectId}
-              session={game}
-              node={node}
-              codeNode={codeNode}
-              onOpenRef={(r, id) => openRef(r, id)}
-            />
-          ) : null}
-        </div>
-      </div>
+      <WithUnsaved session={game}>{values}</WithUnsaved>
     );
+
+  // A panel with nothing in it isn't there, nor its handle.
+  const hasLeft = !tabbed || side !== undefined;
+  const hasRight = (can("pick") || can("watch") || side !== undefined || showScene) && !devicesOn;
 
   return (
     <>
       {header}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <Split className="min-h-0 flex-1">
-          {play.panels.hierarchy ? (
+          {hasLeft && play.panels.hierarchy ? (
             <>
               <Pane
                 id="play.side"
@@ -622,30 +698,36 @@ export default function PlayArea() {
                   }
                 />
                 {devicesOn ? <DevicesView devUrl={devUrl} /> : null}
-                <PanelToggle
-                  side="left"
-                  name="the outliner"
-                  open={play.panels.hierarchy}
-                  dot={newInGame && view === "game"}
-                  onToggle={() => play.togglePanel("hierarchy")}
-                  className="z-20"
-                />
-                <PanelToggle
-                  side="right"
-                  name="the inspector"
-                  open={play.panels.inspector}
-                  onToggle={() => play.togglePanel("inspector")}
-                  className="z-20"
-                />
-                <PanelToggle
-                  side="bottom"
-                  name="the bottom panel"
-                  open={play.panels.bottom}
-                  onToggle={() => play.togglePanel("bottom")}
-                  className="z-20"
-                />
+                {hasLeft ? (
+                  <PanelToggle
+                    side="left"
+                    name="the outliner"
+                    open={play.panels.hierarchy}
+                    dot={newInGame && view === "game"}
+                    onToggle={() => play.togglePanel("hierarchy")}
+                    className="z-20"
+                  />
+                ) : null}
+                {hasRight ? (
+                  <PanelToggle
+                    side="right"
+                    name="the inspector"
+                    open={play.panels.inspector}
+                    onToggle={() => play.togglePanel("inspector")}
+                    className="z-20"
+                  />
+                ) : null}
+                {bottom ? (
+                  <PanelToggle
+                    side="bottom"
+                    name="the bottom panel"
+                    open={play.panels.bottom}
+                    onToggle={() => play.togglePanel("bottom")}
+                    className="z-20"
+                  />
+                ) : null}
               </div>
-              {play.panels.bottom ? (
+              {bottom && play.panels.bottom ? (
                 <Resizable
                   id="play.bottom"
                   edge="top"
@@ -657,40 +739,27 @@ export default function PlayArea() {
                   <PanelHead className="pl-1.5">
                     <Tabs
                       size="sm"
-                      value={inContent ? "content" : bottom}
+                      value={bottom}
                       onChange={(t) => play.setBottom(t === "content" ? lastContent : t)}
-                      tabs={[
-                        { value: "content", label: "Content", icon: Folder },
-                        {
-                          value: "console",
-                          label: "Console",
-                          icon: SquareTerminal,
-                          badge: countBadge(
-                            game?.logs.filter((l) => l.level === "error").length,
-                            "bad",
-                          ),
-                        },
-                        {
-                          value: "lint",
-                          label: "Problems",
-                          icon: AlertTriangle,
-                          badge: countBadge(lintCount, "warn"),
-                        },
-                      ]}
+                      tabs={bottoms.map((value) => ({
+                        value,
+                        ...BOTTOM_TABS[value],
+                        badge: counts[value],
+                      }))}
                     />
-                    {isContentTab(play.bottom) ? (
+                    {bottom === "content" ? (
                       <SearchInput
                         value={contentQuery}
                         onChange={setContentQuery}
-                        placeholder={`Search ${sectionLabel(play.bottom).toLowerCase()}`}
+                        placeholder={`Search ${sectionLabel(contentTab).toLowerCase()}`}
                         className="ml-auto w-48 min-w-24 shrink"
                       />
                     ) : null}
                   </PanelHead>
-                  {isContentTab(play.bottom) ? (
-                    <ContentDrawer section={play.bottom} onSection={play.setBottom}>
+                  {bottom === "content" ? (
+                    <ContentDrawer section={contentTab} onSection={play.setBottom}>
                       <ContentBrowser
-                        tab={play.bottom}
+                        tab={contentTab}
                         query={contentQuery}
                         current={ref}
                         onOpen={(r) => openRef(r)}
@@ -718,7 +787,7 @@ export default function PlayArea() {
               ) : null}
             </div>
           </Pane>
-          {play.panels.inspector && !devicesOn ? (
+          {hasRight && play.panels.inspector ? (
             <>
               <Handle />
               <Pane
@@ -783,25 +852,35 @@ function ScenarioBanner({
   onStart,
 }: {
   name: string;
-  failed: boolean;
+  /** Why it couldn't open. */
+  failed: string | undefined;
   onReplay: () => void;
   onStart: () => void;
 }) {
   return (
     <FloatBar className="static mx-auto min-w-0 gap-1.5 pl-2.5">
-      {failed ? (
+      {failed !== undefined ? (
         <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warn" />
       ) : (
         <Clapperboard aria-label="Scenario" className="size-3.5 shrink-0 text-iris-2" />
       )}
-      <span className="max-w-40 min-w-0 truncate text-sm font-semibold text-fg">
-        {failed ? `Couldn't open ${name}` : name}
-      </span>
+      {failed === undefined ? (
+        <span className="max-w-40 min-w-0 truncate text-sm font-semibold text-fg">{name}</span>
+      ) : (
+        <span role="alert" className="flex min-w-0 items-baseline gap-1.5">
+          <span className="max-w-60 truncate text-sm font-semibold text-fg">
+            Couldn't open {name}
+          </span>
+          <span className="max-w-80 min-w-0 truncate text-xs text-muted" title={failed}>
+            {failed}
+          </span>
+        </span>
+      )}
       <FloatDivider />
       <IconButton
         size="sm"
         icon={RotateCcw}
-        label={failed ? "Try again" : "Play again"}
+        label={failed !== undefined ? "Try again" : "Play again"}
         onClick={onReplay}
       />
       <IconButton size="sm" icon={X} label="Back to the start" onClick={onStart} />
@@ -816,26 +895,17 @@ function JumpTo({
   session: Session | undefined;
   onOpen: (ref: string) => void;
 }) {
-  const status = session?.status;
-  if (!status) return null;
-  const items = [
-    ...(status.scene
-      ? [
-          {
-            label: `Scene · ${status.scene}`,
-            onSelect: () => onOpen(`scene:${status.scene}`),
-          },
-        ]
-      : []),
-  ];
-  if (items.length === 0) return null;
+  const files = useContent();
+  // Scene view opens scenes with a file of their own.
+  const scene = files?.find((f) => f.kind === "scene" && f.id === session?.status?.scene)?.id;
+  if (!scene) return null;
   return (
     <>
       <FloatDivider />
       <Menu
         align="start"
         trigger={<IconButton size="sm" icon={ExternalLink} label="Jump to Scene view" />}
-        items={items}
+        items={[{ label: `Scene · ${scene}`, onSelect: () => onOpen(`scene:${scene}`) }]}
       />
     </>
   );

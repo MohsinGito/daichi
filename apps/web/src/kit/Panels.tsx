@@ -228,15 +228,17 @@ export function PropLabel({
   children,
   own,
   title,
+  className,
 }: {
   children: ReactNode;
   own?: boolean;
   title?: string | undefined;
+  className?: string;
 }) {
   return (
     <span
       title={title}
-      className={cn("truncate text-xs text-muted", own && "font-semibold text-fg")}
+      className={cn("truncate text-xs text-muted", own && "font-semibold text-fg", className)}
     >
       {children}
     </span>

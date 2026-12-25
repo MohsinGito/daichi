@@ -1,0 +1,22 @@
+{
+  "values": {
+    "hero": { "speed": 160 },
+    "coin": { "fall": 60, "every": 1.5 }
+  },
+  "knobs": {
+    "hero.speed": {
+      "name": "Hero speed",
+      "says": "How fast the hero walks",
+      "min": 40,
+      "max": 400,
+      "unit": "px/s"
+    },
+    "coin.every": {
+      "name": "Coin every",
+      "says": "Seconds from one coin to the next",
+      "min": 0.2,
+      "max": 5,
+      "unit": "s"
+    }
+  }
+}

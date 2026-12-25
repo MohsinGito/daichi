@@ -1,0 +1,20 @@
+{
+  "name": "Plain Yard",
+  "engine": "phaser",
+  "run": {
+    "client": {
+      "vite": ".",
+      "port": 5175
+    }
+  },
+  "design": {
+    "width": 640.0,
+    "height": 360.0,
+    "match": 0.5
+  },
+  "devices": ["iphone-se"],
+  "assets": {
+    "images": "public/assets"
+  },
+  "docs": []
+}

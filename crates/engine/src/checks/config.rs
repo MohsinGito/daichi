@@ -2,7 +2,7 @@
 //! Notes only. (Wrong `config.get` paths and stale `see` scenarios are missing refs, from the
 //! index.)
 
-use daichi_project::{Project, fsutil};
+use daichi_project::{Project, content, fsutil};
 use serde_json::Value;
 
 use super::{Issue, Severity};
@@ -24,12 +24,12 @@ fn issue(code: &str, message: String, path: &str, r#ref: String) -> Issue {
 pub fn findings(project: &Project) -> Vec<Issue> {
     let mut issues = Vec::new();
     for file in &configs::load_all(project) {
-        let path = crate::content_files::path_of(project, &file.file);
-        let Ok(json) = fsutil::read_json::<Value>(&project.root().join(&path)) else {
+        let path = content::rel_of(&file.file);
+        let Ok(json) = fsutil::read_json::<Value>(&project.root().join(path)) else {
             // Bad JSON is the schema check's to report.
             continue;
         };
-        issues.extend(file_notes(file, &json, &path));
+        issues.extend(file_notes(file, &json, path));
     }
     issues
 }
@@ -77,14 +77,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir_all(root.join(".daichi")).unwrap();
-        std::fs::create_dir_all(root.join(".daichi/content/config")).unwrap();
+        std::fs::create_dir_all(root.join(".daichi")).unwrap();
+        std::fs::create_dir_all(root.join("src/tuning")).unwrap();
+        std::fs::write(root.join(".daichi/project.json"), r#"{ "name": "T" }"#).unwrap();
         std::fs::write(
-            root.join(".daichi/project.json"),
-            r#"{ "name": "T", "content": ".daichi/content" }"#,
-        )
-        .unwrap();
-        std::fs::write(
-            root.join(".daichi/content/config/player.json"),
+            root.join("src/tuning/player.tuning.json"),
             r#"{ "id": "hero", "values": { "jump": { "height": 900 }, "hp": 5, "waves": [ { "n": 1 } ] },
                  "knobs": { "jump.height": { "says": "x", "min": 200, "max": 800, "key": true },
                             "jump.gone": {}, "waves[*].n": { "says": "y" } },

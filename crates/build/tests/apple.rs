@@ -22,7 +22,6 @@ fn project() -> (tempfile::TempDir, Project) {
         dir.path(),
         InitOptions {
             name: Some("Wren Hollow".into()),
-            engine: None,
         },
     )
     .unwrap();

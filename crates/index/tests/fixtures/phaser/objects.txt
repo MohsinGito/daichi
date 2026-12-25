@@ -1,0 +1,392 @@
+this.add.image(100, 200, "hero", "idle"); // Image
+  frame: "idle" (Literal) -> other at 12:39
+  texture: "hero" (Literal) -> other at 12:31
+  x: 100 (Literal) -> 77 at 12:20
+  y: 200 (Literal) -> 77 at 12:25
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.sprite(100, 200, `hero`, 3); // Sprite
+  frame: 3 (Literal) -> 77 at 13:39
+  texture: `hero` (Literal) -> other at 13:32
+  x: 100 (Literal) -> 77 at 13:21
+  y: 200 (Literal) -> 77 at 13:26
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.physics.add.sprite(-100, 200.5, 'hero'); // Sprite
+  texture: 'hero' (Literal) -> other at 14:43
+  x: -100 (Literal) -> 77 at 14:29
+  y: 200.5 (Literal) -> 77 at 14:35
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.physics.add.image(100, 200, "hero"); // Image
+  texture: "hero" (Literal) -> other at 15:39
+  x: 100 (Literal) -> 77 at 15:28
+  y: 200 (Literal) -> 77 at 15:33
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.physics.add.staticImage(100, 200, "hero"); // Image
+  texture: "hero" (Literal) -> other at 16:45
+  x: 100 (Literal) -> 77 at 16:34
+  y: 200 (Literal) -> 77 at 16:39
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.matter.add.image(100, 200, "hero"); // Image
+  texture: "hero" (Literal) -> other at 17:38
+  x: 100 (Literal) -> 77 at 17:27
+  y: 200 (Literal) -> 77 at 17:32
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.text(10, 20, "Score", { fontSize: "32px", fontFamily: "Arial", color: "#fff" }); // Text
+  color: "#fff" (Literal) -> other at 18:85
+  fontFamily: "Arial" (Literal) -> other at 18:69
+  fontSize: "32px" (Literal) -> other at 18:49
+  text: "Score" (Literal) -> other at 18:28
+  x: 10 (Literal) -> 77 at 18:19
+  y: 20 (Literal) -> 77 at 18:23
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.bitmapText(10, 20, "arcade", "Score", 32); // BitmapText
+  font: "arcade" (Literal) -> other at 19:34
+  fontSize: 32 (Literal) -> 77 at 19:52
+  text: "Score" (Literal) -> other at 19:44
+  x: 10 (Literal) -> 77 at 19:25
+  y: 20 (Literal) -> 77 at 19:29
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.container(10, 20); // Container
+  x: 10 (Literal) -> 77 at 20:24
+  y: 20 (Literal) -> 77 at 20:28
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.nineslice(10, 20, "panel", "blue", 300, 80, 8); // NineSlice
+  frame: "blue" (Literal) -> other at 21:42
+  height: 80 (Literal) -> 77 at 21:54
+  texture: "panel" (Literal) -> other at 21:33
+  width: 300 (Literal) -> 77 at 21:49
+  x: 10 (Literal) -> 77 at 21:24
+  y: 20 (Literal) -> 77 at 21:28
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.tileSprite(0, 0, 800, 600, "sky", "day"); // TileSprite
+  frame: "day" (Literal) -> other at 22:49
+  height: 600 (Literal) -> 77 at 22:36
+  texture: "sky" (Literal) -> other at 22:42
+  width: 800 (Literal) -> 77 at 22:31
+  x: 0 (Literal) -> 77 at 22:25
+  y: 0 (Literal) -> 77 at 22:28
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tilePositionX + .setTilePosition(77); tilePositionY refused: tilePositionY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.rectangle(10, 20, 64, 32, 0x5b8cff, 0.5); // Rectangle
+  fillAlpha: 0.5 (Literal) -> 77 at 23:50
+  fillColor: 0x5b8cff (Literal) -> 0x00004d at 23:40
+  height: 32 (Literal) -> 77 at 23:36
+  width: 64 (Literal) -> 77 at 23:32
+  x: 10 (Literal) -> 77 at 23:24
+  y: 20 (Literal) -> 77 at 23:28
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.ellipse(10, 20, 64, 32, 0x5B8CFF); // Ellipse
+  fillColor: 0x5B8CFF (Literal) -> 0x00004D at 24:38
+  height: 32 (Literal) -> 77 at 24:34
+  width: 64 (Literal) -> 77 at 24:30
+  x: 10 (Literal) -> 77 at 24:22
+  y: 20 (Literal) -> 77 at 24:26
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); fillAlpha refused: fillAlpha isn't set in this call; originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.circle(10, 20, 30, 0xff0000, 1); // Arc
+  fillAlpha: 1 (Literal) -> 77 at 25:43
+  fillColor: 0xff0000 (Literal) -> 0x00004d at 25:33
+  radius: 30 (Literal) -> 77 at 25:29
+  x: 10 (Literal) -> 77 at 25:21
+  y: 20 (Literal) -> 77 at 25:25
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.arc(10, 20, 30, 0, 180, false, 0xff0000, 0.5); // Arc
+  fillAlpha: 0.5 (Literal) -> 77 at 26:55
+  fillColor: 0xff0000 (Literal) -> 0x00004d at 26:45
+  radius: 30 (Literal) -> 77 at 26:26
+  x: 10 (Literal) -> 77 at 26:18
+  y: 20 (Literal) -> 77 at 26:22
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.graphics(); // Graphics
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true); x + .setX(77); y + .setY(77);
+
+this.add.graphics({ x: 5, y: 6 }); // Graphics
+  x: 5 (Literal) -> 77 at 28:28
+  y: 6 (Literal) -> 77 at 28:34
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.follower(this.path, 10, 20, "hero"); // Sprite
+  texture: "hero" (Literal) -> other at 29:43
+  x: 10 (Literal) -> 77 at 29:34
+  y: 20 (Literal) -> 77 at 29:38
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.hero(10, 20); // Sprite
+  x: 10 (Literal) -> 77 at 30:19
+  y: 20 (Literal) -> 77 at 30:23
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; texture + .setTexture("other"); tint + .setTint(77); visible + .setVisible(true);
+
+this.make.image({ x: 1, y: 2, key: "hero", frame: "idle", depth: 3, alpha: 0.5 }); // Image
+  alpha: 0.5 (Literal) -> 77 at 34:80
+  depth: 3 (Literal) -> 77 at 34:70
+  frame: "idle" (Literal) -> other at 34:56
+  texture: "hero" (Literal) -> other at 34:41
+  x: 1 (Literal) -> 77 at 34:26
+  y: 2 (Literal) -> 77 at 34:32
+  not set: angle + .setAngle(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.make.sprite({ "x": 1, y: 2, key: "hero", angle: 10, visible: false, flipX: true, flipY: false }); // Sprite
+  angle: 10 (Literal) -> 77 at 35:58
+  flipX: true (Literal) -> false at 35:85
+  flipY: false (Literal) -> true at 35:98
+  texture: "hero" (Literal) -> other at 35:44
+  visible: false (Literal) -> true at 35:71
+  x: 1 (Literal) -> 77 at 35:29
+  y: 2 (Literal) -> 77 at 35:35
+  not set: alpha + .setAlpha(77); depth + .setDepth(77); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77);
+
+this.make.text({ x: 1, y: 2, text: "Hello", style: { fontSize: "20px", color: "#fff" } }); // Text
+  color: "#fff" (Literal) -> other at 36:84
+  fontSize: "20px" (Literal) -> other at 36:69
+  text: "Hello" (Literal) -> other at 36:41
+  x: 1 (Literal) -> 77 at 36:25
+  y: 2 (Literal) -> 77 at 36:31
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); fontFamily + .setFontFamily("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.make.graphics({ x: 1, y: 2 }); // Graphics
+  x: 1 (Literal) -> 77 at 37:29
+  y: 2 (Literal) -> 77 at 37:35
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+new Phaser.GameObjects.Image(this, 10, 20, "hero", "idle"); // Image
+  frame: "idle" (Literal) -> other at 41:57
+  texture: "hero" (Literal) -> other at 41:49
+  x: 10 (Literal) -> 77 at 41:40
+  y: 20 (Literal) -> 77 at 41:44
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+new Phaser.GameObjects.Star(this, 10, 20, 5, 10, 20); // Container
+  x: 10 (Literal) -> 77 at 42:39
+  y: 20 (Literal) -> 77 at 42:43
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+new GameObjects.Rectangle(scene, 10, 20, 64, 32, 0x5b8cff); // Rectangle
+  fillColor: 0x5b8cff (Literal) -> 0x00004d at 43:54
+  height: 32 (Literal) -> 77 at 43:50
+  width: 64 (Literal) -> 77 at 43:46
+  x: 10 (Literal) -> 77 at 43:38
+  y: 20 (Literal) -> 77 at 43:42
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); fillAlpha refused: fillAlpha isn't set in this call; originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+new Text(this, 10, 20, "Hi", { color: "#fff" }); // Text
+  color: "#fff" (Literal) -> other at 44:44
+  text: "Hi" (Literal) -> other at 44:29
+  x: 10 (Literal) -> 77 at 44:20
+  y: 20 (Literal) -> 77 at 44:24
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); fontFamily + .setFontFamily("other"); fontSize + .setFontSize(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+new BitmapText(this, 10, 20, "arcade", "Hi", 32); // BitmapText
+  font: "arcade" (Literal) -> other at 45:35
+  fontSize: 32 (Literal) -> 77 at 45:50
+  text: "Hi" (Literal) -> other at 45:45
+  x: 10 (Literal) -> 77 at 45:26
+  y: 20 (Literal) -> 77 at 45:30
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+new Container(this, 10, 20); // Container
+  x: 10 (Literal) -> 77 at 46:25
+  y: 20 (Literal) -> 77 at 46:29
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+new NineSlice(this, 10, 20, "panel", undefined, 300, 80); // NineSlice
+  frame: undefined (Computed) refused: frame is computed here (undefined)
+  height: 80 (Literal) -> 77 at 47:58
+  texture: "panel" (Literal) -> other at 47:34
+  width: 300 (Literal) -> 77 at 47:53
+  x: 10 (Literal) -> 77 at 47:25
+  y: 20 (Literal) -> 77 at 47:29
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+new TileSprite(this, 10, 20, 800, 600, "sky"); // TileSprite
+  height: 600 (Literal) -> 77 at 48:39
+  texture: "sky" (Literal) -> other at 48:45
+  width: 800 (Literal) -> 77 at 48:34
+  x: 10 (Literal) -> 77 at 48:26
+  y: 20 (Literal) -> 77 at 48:30
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tilePositionX + .setTilePosition(77); tilePositionY refused: tilePositionY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+new Hero(this, 10, 20); // Sprite
+  not a line Daichi can edit
+
+this.add.existing(new Sprite(this, 10, 20, "hero")); // Sprite
+  texture: "hero" (Literal) -> other at 50:49
+  x: 10 (Literal) -> 77 at 50:40
+  y: 20 (Literal) -> 77 at 50:44
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.existing(made); // Ellipse
+  height: 32 (Literal) -> 77 at 51:48
+  width: 64 (Literal) -> 77 at 51:44
+  x: 10 (Literal) -> 77 at 51:36
+  y: 20 (Literal) -> 77 at 51:40
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); fillAlpha refused: fillAlpha isn't set in this call; fillColor + .setFillStyle(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.existing(hero); // Sprite
+  not a line Daichi can edit
+
+this.add.image(100, 200, "hero").setScale(2).setOrigin(.5, 1).setAngle(45).setAlpha(0.5).setDepth(DEPTH); // Image
+  alpha: 0.5 (Literal) -> 77 at 58:89
+  angle: 45 (Literal) -> 77 at 58:76
+  depth: DEPTH (Constant) -> 77 at 6:15
+  originX: .5 (Literal) -> 77 at 58:60
+  originY: 1 (Literal) -> 77 at 58:64
+  scaleX: 2 (Literal) -> 77 at 58:47
+  scaleY: 2 (Literal, shared) -> 77 at 58:47
+  texture: "hero" (Literal) -> other at 58:31
+  x: 100 (Literal) -> 77 at 58:20
+  y: 200 (Literal) -> 77 at 58:25
+  not set: flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); tint + .setTint(77); visible + .setVisible(true);
+
+this.add.image(100, 200, "hero").setScale(2, 3).setPosition(7).setVisible(false).setTint(0xFF00aa); // Image
+  scaleX: 2 (Literal) -> 77 at 59:47
+  scaleY: 3 (Literal) -> 77 at 59:50
+  texture: "hero" (Literal) -> other at 59:31
+  tint: 0xFF00aa (Literal) -> 0x00004D at 59:94
+  visible: false (Literal) -> true at 59:79
+  x: 7 (Literal) + 7
+  y: 7 (Literal, shared) + 7
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call;
+
+this.add.image(100, 200, "hero").setX(5).setY(6).setFlipX(true).setFlipY(false).setTexture("coin", "gold"); // Image
+  flipX: true (Literal) -> false at 60:63
+  flipY: false (Literal) -> true at 60:78
+  frame: "gold" (Literal) -> other at 60:105
+  texture: "coin" (Literal) -> other at 60:97
+  x: 5 (Literal) -> 77 at 60:43
+  y: 6 (Literal) -> 77 at 60:51
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.image(100, 200, "hero").setFlip(true, false).setFrame("run").setOrigin(0); // Image
+  flipX: true (Literal) -> false at 61:46
+  flipY: false (Literal) -> true at 61:52
+  frame: "run" (Literal) -> other at 61:69
+  originX: 0 (Literal) -> 77 at 61:85
+  originY: 0 (Literal, shared) -> 77 at 61:85
+  texture: "hero" (Literal) -> other at 61:31
+  x: 100 (Literal) -> 77 at 61:20
+  y: 200 (Literal) -> 77 at 61:25
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.text(10, 20, "Score").setText("Points").setFontSize(20).setFontFamily("Arial").setColor("#000"); // Text
+  color: "#000" (Literal) -> other at 62:103
+  fontFamily: "Arial" (Literal) -> other at 62:85
+  fontSize: 20 (Literal) -> 77 at 62:66
+  text: "Points" (Literal) -> other at 62:45
+  x: 10 (Literal) -> 77 at 62:19
+  y: 20 (Literal) -> 77 at 62:23
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.bitmapText(10, 20, "arcade", "Score").setFont("round").setText("Points").setFontSize(20); // BitmapText
+  font: "round" (Literal) -> other at 63:61
+  fontSize: 20 (Literal) -> 77 at 63:99
+  text: "Points" (Literal) -> other at 63:78
+  x: 10 (Literal) -> 77 at 63:25
+  y: 20 (Literal) -> 77 at 63:29
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.rectangle(10, 20, 64, 32).setFillStyle(0x112233, 0.5).setSize(100, 50); // Rectangle
+  fillAlpha: 0.5 (Literal) -> 77 at 64:63
+  fillColor: 0x112233 (Literal) -> 0x00004d at 64:53
+  height: 50 (Literal) -> 77 at 64:81
+  width: 100 (Literal) -> 77 at 64:76
+  x: 10 (Literal) -> 77 at 64:24
+  y: 20 (Literal) -> 77 at 64:28
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.circle(10, 20, 30).setRadius(40).setFillStyle(0x112233); // Arc
+  fillColor: 0x112233 (Literal) -> 0x00004d at 65:60
+  radius: 40 (Literal) -> 77 at 65:43
+  x: 10 (Literal) -> 77 at 65:21
+  y: 20 (Literal) -> 77 at 65:25
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); fillAlpha refused: fillAlpha isn't set in this call; originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.tileSprite(0, 0, 800, 600, "sky").setTilePosition(10, 20); // TileSprite
+  height: 600 (Literal) -> 77 at 66:36
+  texture: "sky" (Literal) -> other at 66:42
+  tilePositionX: 10 (Literal) -> 77 at 66:64
+  tilePositionY: 20 (Literal) -> 77 at 66:68
+  width: 800 (Literal) -> 77 at 66:31
+  x: 0 (Literal) -> 77 at 66:25
+  y: 0 (Literal) -> 77 at 66:28
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+const dino = this.add.image(100, 200, "hero"); // Image
+  alpha: 0.25 (Literal) -> 77 at 73:18
+  angle: -10 (Literal) -> 77 at 74:18
+  scaleX: 1.5 (Literal) -> 77 at 72:29
+  scaleY: 1.5 (Literal, shared) -> 77 at 72:29
+  texture: "hero" (Literal) -> other at 70:44
+  x: 640 (Literal) -> 77 at 71:14
+  y: 300 (Literal) -> 77 at 72:15
+  not set: depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.coin = this.add.image(width / 2, COIN_Y, "coin"); // Image
+  depth: DEPTH + 1 (Computed) refused: depth is computed here (DEPTH + 1)
+  flipX: true (Literal) -> false at 78:23
+  originY: 1 (Literal) -> 77 at 81:25
+  scaleX: 2 (Literal) -> 77 at 80:24
+  texture: "coin" (Literal) -> other at 75:52
+  tint: 0x00ff00 (Literal) -> 0x00004d at 79:22
+  visible: true (Literal) -> false at 77:25
+  x: width / 2 (Computed) refused: x is computed here (width / 2)
+  y: COIN_Y (Constant) -> 0x04d at 5:16
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); scaleY refused: scaleY isn't set in this call;
+
+let label = this.add.text(10, 20, "Lives"); // Text
+  depth: 4 (Literal) -> 77 at 84:19
+  text: `Lives` (Literal) -> other at 83:19
+  x: 10 (Literal) -> 77 at 82:31
+  y: 20 (Literal) -> 77 at 82:35
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); color + .setColor("other"); flipX + .setFlipX(true); flipY + .setFlipY(true); fontFamily + .setFontFamily("other"); fontSize + .setFontSize(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+const bar = this.add.rectangle(0, 0, 10, 10); // Rectangle
+  fillAlpha: 0.5 (Literal) -> 77 at 87:21
+  fillColor: 0x123456 (Literal) -> 0x00004d at 86:21
+  height: 10 (Literal) -> 77 at 85:46
+  width: 10 (Literal) -> 77 at 85:42
+  x: 0 (Literal) -> 77 at 85:36
+  y: 0 (Literal) -> 77 at 85:39
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+const sky = this.add.tileSprite(0, 0, 10, 10, "sky"); // TileSprite
+  height: 10 (Literal) -> 77 at 88:47
+  texture: "sky" (Literal) -> other at 88:52
+  tilePositionX: 3 (Literal) -> 77 at 89:25
+  width: 10 (Literal) -> 77 at 88:43
+  x: 0 (Literal) -> 77 at 88:37
+  y: 0 (Literal) -> 77 at 88:40
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tilePositionY refused: tilePositionY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+const ball = this.add.circle(0, 0, 10); // Arc
+  radius: 12 (Literal) -> 77 at 92:19
+  x: 0 (Literal) -> 77 at 91:34
+  y: 0 (Literal) -> 77 at 91:37
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); fillAlpha refused: fillAlpha isn't set in this call; fillColor + .setFillStyle(77); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+
+this.add.image(100 + i * 50, COIN_Y, 'coin'); // Image
+  texture: 'coin' (Literal) -> other at 94:45
+  x: 100 + i * 50 (Computed) refused: x is computed here (100 + i * 50)
+  y: COIN_Y (Constant) -> 0x04d at 5:16
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); frame + .setFrame("other"); originX + .setOrigin(77); originY refused: originY isn't set in this call; scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; tint + .setTint(77); visible + .setVisible(true);
+
+this.add.text(width / 2, 40, `Score ${width}`, { fontSize: "32px" }).setOrigin(0.5); // Text
+  fontSize: "32px" (Literal) -> other at 96:65
+  originX: 0.5 (Literal) -> 77 at 96:84
+  originY: 0.5 (Literal, shared) -> 77 at 96:84
+  text: `Score ${width}` (Computed) refused: text is computed here (`Score ${width}`)
+  x: width / 2 (Computed) refused: x is computed here (width / 2)
+  y: 40 (Literal) -> 77 at 96:30
+  not set: alpha + .setAlpha(77); angle + .setAngle(77); color + .setColor("other"); depth + .setDepth(77); flipX + .setFlipX(true); flipY + .setFlipY(true); fontFamily + .setFontFamily("other"); scaleX + .setScale(77); scaleY refused: scaleY isn't set in this call; visible + .setVisible(true);
+

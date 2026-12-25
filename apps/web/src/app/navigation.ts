@@ -34,8 +34,6 @@ export function routeForRef(
         path: ["scene", `scenario:${id}`],
         params,
       };
-    case "component":
-      return { area: "play", path: ["scene"], params: { bottom: "kits" } };
     case "style":
     case "color":
     case "font":
@@ -61,7 +59,6 @@ export function routeForRef(
     case "character":
       return { area: "characters", path: [id], params };
     case "task":
-    case "card":
       return { area: "releases", path: [], params: { ...params, task: id } };
     case "doc":
       return { area: "design", path: ["doc", ...id.split("/")], params };

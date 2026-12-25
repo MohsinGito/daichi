@@ -1,0 +1,28 @@
+{
+  "id": "pickup",
+  "see": "moments.pickup",
+  "description": "A crystal comes aboard.",
+  "layers": [
+    { "t": 0, "type": "sound", "sound": "pickup", "label": "chime" },
+    {
+      "t": 0,
+      "type": "ring",
+      "color": "crystal",
+      "radius": [12, 74],
+      "width": 7,
+      "duration": 340,
+      "label": "ripple"
+    },
+    { "t": 0, "type": "particles", "preset": "sparks", "count": 14, "label": "sparkles" },
+    { "t": 0, "type": "squash", "amount": 0.16, "duration": 150, "label": "bounce" },
+    {
+      "t": 40,
+      "type": "number",
+      "value": "@points",
+      "style": "points",
+      "rise": 70,
+      "duration": 700,
+      "label": "points"
+    }
+  ]
+}

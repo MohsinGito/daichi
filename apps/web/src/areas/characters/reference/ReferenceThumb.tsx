@@ -1,4 +1,5 @@
-import { applyClip, drawList, fromSpineJson, parseAtlas, Rig } from "@daichi/runtime/rig";
+import { applyClip, drawList, parseAtlas, Rig } from "@daichi/runtime/rig";
+import { fromSpineJson } from "@daichi/runtime/tools/anim";
 import { useProjectId } from "@/data/project";
 import type { ReferenceRig } from "@/generated/ReferenceRig";
 import { fileUrl } from "@/lib/core";

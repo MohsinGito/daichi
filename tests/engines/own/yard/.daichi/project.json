@@ -1,0 +1,8 @@
+{
+  "name": "Yard",
+  "engine": "paper",
+  "devices": ["iphone-se", "ipad"],
+  "run": {
+    "client": { "cmd": "node .daichi/local/kit/serve-folder.js . $PORT", "port": 5190 }
+  }
+}

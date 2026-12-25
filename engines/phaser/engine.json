@@ -1,0 +1,23 @@
+{
+  "id": "phaser",
+  "label": "Phaser",
+  "dimensions": ["2d"],
+  "packages": ["phaser"],
+  "unit": "px",
+  "can": [
+    "pause",
+    "step",
+    "speed",
+    "scenario",
+    "action",
+    "config",
+    "watch",
+    "capture",
+    "record",
+    "tree",
+    "pick",
+    "props",
+    "edit",
+    "content"
+  ]
+}

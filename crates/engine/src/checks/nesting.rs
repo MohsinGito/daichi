@@ -3,30 +3,24 @@
 //! loop check. A loop is a Refs error, and a content save that would make one is refused.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
-use daichi_project::{Project, fsutil};
+use daichi_project::Project;
+use daichi_project::content::{ContentKind, classify_name};
 use serde_json::Value;
 
 use super::{Issue, Severity};
+use crate::content_files;
 
-/// Actor id → the actor refs its tree names (`sword`, `kit/button`).
+/// Actor id → the actors its tree names.
 pub type Graph = BTreeMap<String, BTreeSet<String>>;
 
-/// The ref an actor file is named by: `actors/hero.actor.json` → `hero`,
-/// `kit/components/button.actor.json` → `kit/button`. `None` for other files.
+/// The actor a content file (by its edit name) holds: `/src/hero.actor.json` → `hero`. `None` for
+/// other files.
 #[must_use]
-pub fn actor_key(file: &str) -> Option<String> {
-    if let Some(id) = file
-        .strip_prefix("actors/")
-        .and_then(|f| f.strip_suffix(".actor.json"))
-    {
-        return (!id.contains('/')).then(|| id.to_owned());
-    }
-    file.strip_prefix("kit/components/")
-        .and_then(|f| f.strip_suffix(".actor.json"))
-        .filter(|id| !id.contains('/'))
-        .map(|id| format!("kit/{id}"))
+pub fn actor_id(file: &str) -> Option<String> {
+    classify_name(file)
+        .filter(|f| f.kind == ContentKind::Actor)?
+        .id
 }
 
 /// Every actor ref a file's tree names (`actor` on nodes, `repeat.actor`).
@@ -55,26 +49,13 @@ pub fn refs_in(json: &Value) -> BTreeSet<String> {
     out
 }
 
-/// The actor graph of a content folder.
+/// The game's actor graph.
 #[must_use]
-pub fn graph(content_dir: &Path) -> Graph {
-    let mut graph = Graph::new();
-    for (folder, prefix) in [("actors", "actors/"), ("kit/components", "kit/components/")] {
-        let Ok(entries) = std::fs::read_dir(content_dir.join(folder)) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let Some(key) = actor_key(&format!("{prefix}{name}")) else {
-                continue;
-            };
-            let Ok(json) = fsutil::read_json::<Value>(&entry.path()) else {
-                continue;
-            };
-            graph.insert(key, refs_in(&json));
-        }
-    }
-    graph
+pub fn graph(project: &Project) -> Graph {
+    content_files::list(project, ContentKind::Actor)
+        .into_iter()
+        .map(|(id, path)| (id, refs_in(&content_files::read(project, &path))))
+        .collect()
 }
 
 /// A loop through `start`, as the path `start → … → start`.
@@ -132,34 +113,30 @@ pub fn describe(path: &[String]) -> String {
 
 /// The loop saving `candidate` as content file `file` would make, if any.
 #[must_use]
-pub fn would_loop(content_dir: &Path, file: &str, candidate: &Value) -> Option<Vec<String>> {
-    let key = actor_key(file)?;
+pub fn would_loop(project: &Project, file: &str, candidate: &Value) -> Option<Vec<String>> {
+    let id = actor_id(file)?;
     let refs = refs_in(candidate);
     if refs.is_empty() {
         return None;
     }
-    let mut graph = graph(content_dir);
-    graph.insert(key.clone(), refs);
-    loop_through(&graph, &key)
+    let mut graph = graph(project);
+    graph.insert(id.clone(), refs);
+    loop_through(&graph, &id)
 }
 
 /// Refs findings: one error per actor loop.
 #[must_use]
 pub fn findings(project: &Project) -> Vec<Issue> {
-    let content = project.config.content.clone();
-    loops(&graph(&project.content_dir()))
+    let files = content_files::list(project, ContentKind::Actor);
+    loops(&graph(project))
         .into_iter()
         .map(|path| {
             let first = &path[0];
-            let file = match first.strip_prefix("kit/") {
-                Some(id) => format!("{content}/kit/components/{id}.actor.json"),
-                None => format!("{content}/actors/{first}.actor.json"),
-            };
             Issue {
                 severity: Severity::Error,
                 code: "actor.loop".into(),
                 message: format!("actors nest in a loop: {}", describe(&path)),
-                path: Some(file),
+                path: files.get(first).cloned(),
                 r#ref: Some(format!("actor:{first}")),
                 ..Issue::default()
             }
@@ -173,54 +150,45 @@ mod tests {
 
     use super::*;
 
-    fn write(dir: &Path, file: &str, json: &Value) {
-        let path = dir.join(file);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, json.to_string()).unwrap();
-    }
-
     #[test]
     fn finds_and_refuses_loops() {
         let dir = tempfile::tempdir().unwrap();
-        let d = dir.path();
+        let project =
+            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
+                .unwrap();
+        let write = |id: &str, json: &Value| {
+            let path = dir.path().join(format!("src/actors/{id}.actor.json"));
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, json.to_string()).unwrap();
+        };
         write(
-            d,
-            "actors/hero.actor.json",
-            &json!({ "id": "hero", "root": { "type": "group", "children": [{ "actor": "sword" }] } }),
+            "hero",
+            &json!({ "root": { "type": "group", "children": [{ "actor": "sword" }] } }),
         );
         write(
-            d,
-            "actors/sword.actor.json",
-            &json!({ "id": "sword", "root": { "type": "sprite", "children": [{ "actor": "kit/gem" }] } }),
+            "sword",
+            &json!({ "root": { "type": "sprite", "children": [{ "actor": "gem" }] } }),
         );
-        write(
-            d,
-            "kit/components/gem.actor.json",
-            &json!({ "id": "gem", "root": { "type": "sprite" } }),
-        );
-        assert_eq!(loops(&graph(d)), Vec::<Vec<String>>::new());
-        assert_eq!(
-            actor_key("kit/components/gem.actor.json").as_deref(),
-            Some("kit/gem")
-        );
-        assert_eq!(actor_key("scenes/a.scene.json"), None);
+        write("gem", &json!({ "root": { "type": "sprite" } }));
+        assert_eq!(loops(&graph(&project)), Vec::<Vec<String>>::new());
+        assert_eq!(actor_id("/src/a.scene.json"), None);
 
         // Saving the gem with a hero inside would close the loop.
-        let bad = json!({ "id": "gem", "root": { "actor": "hero" } });
-        let path = would_loop(d, "kit/components/gem.actor.json", &bad).unwrap();
-        assert_eq!(describe(&path), "kit/gem → hero → sword → kit/gem");
-        assert!(would_loop(d, "scenes/a.scene.json", &bad).is_none());
+        let bad = json!({ "root": { "actor": "hero" } });
+        let path = would_loop(&project, "/src/actors/gem.actor.json", &bad).unwrap();
+        assert_eq!(describe(&path), "gem → hero → sword → gem");
+        assert!(would_loop(&project, "/src/a.scene.json", &bad).is_none());
 
-        // On disk, it's a finding (named once).
-        write(d, "kit/components/gem.actor.json", &bad);
-        let found = loops(&graph(d));
+        // On disk, it's a finding (named once), at the file it starts from.
+        write("gem", &bad);
+        let found = findings(&project);
         assert_eq!(found.len(), 1);
-        assert_eq!(describe(&found[0]), "hero → sword → kit/gem → hero");
+        assert_eq!(found[0].path.as_deref(), Some("src/actors/gem.actor.json"));
 
         // An actor naming itself.
-        let me = json!({ "id": "me", "root": { "repeat": { "each": "@x", "actor": "me" } } });
+        let me = json!({ "root": { "repeat": { "each": "@x", "actor": "me" } } });
         assert_eq!(
-            describe(&would_loop(d, "actors/me.actor.json", &me).unwrap()),
+            describe(&would_loop(&project, "/src/actors/me.actor.json", &me).unwrap()),
             "me → me"
         );
     }

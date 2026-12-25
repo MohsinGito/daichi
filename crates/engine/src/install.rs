@@ -70,7 +70,7 @@ pub struct InstallReport {
     pub instructions: Vec<String>,
     /// Whether `.claude/settings.json` changed.
     pub permissions: bool,
-    /// Skill folders older installs wrote outside `.daichi/` that were removed.
+    /// Skill folders of directions the game no longer has, removed.
     pub removed: Vec<String>,
 }
 
@@ -88,7 +88,7 @@ fn daichi_block() -> String {
     format!(
         "{BLOCK_START}\n## Daichi\n\nThis game is made in Daichi, an editor where the user jumps anywhere in the game and \
          tunes it by hand. Before building, read Daichi's guide, `{SKILLS_DIR}/daichi/SKILL.md`: what the user \
-         expects after you build something (a Scenario for it, a few Settings, Moments) and where everything is in \
+         expects after you build something (a Scenario for it, a few Configs, Moments) and where everything is in \
          the app, so you can guide the user. `daichi --help` lists the commands. Pushing, deploying and publishing \
          are the user's.\n{BLOCK_END}\n"
     )
@@ -159,90 +159,35 @@ pub fn install(
                 write_if_changed(root, &format!("{dir}/{}/{file}", skill.name), text)?;
             }
         }
-        if !options.game_files {
-            report.removed.extend(remove_legacy_skill(
-                root,
-                &skill.name,
-                &skill.text,
-                &skill.extras,
-            )?);
-        }
     }
-    report
-        .removed
-        .extend(remove_gone_directions(root, &skills)?);
+    report.removed.extend(remove_gone(root, &skills)?);
     write_block(root, &mut report)?;
+    // An agent that joins an engine reads the kit before the game's page has ever run.
+    if !project.local_dir().join("kit").exists() {
+        crate::kit_copy::ensure(project)?;
+    }
     if options.game_files {
         install_game_files(root, &mut report)?;
     }
     Ok(report)
 }
 
-/// A direction the game no longer has loses its skill in Daichi's folder (the game's own folders
-/// are the user's).
-fn remove_gone_directions(
-    root: &std::path::Path,
-    skills: &[crate::skills::Skill],
-) -> Result<Vec<String>> {
+/// A direction or an engine's guide the game no longer has loses its skill in Daichi's folder (the
+/// game's own folders are the user's).
+fn remove_gone(root: &std::path::Path, skills: &[crate::skills::Skill]) -> Result<Vec<String>> {
     let mut removed = Vec::new();
     let Ok(entries) = std::fs::read_dir(root.join(SKILLS_DIR)) else {
         return Ok(removed);
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with(crate::skills::DIRECTION_PREFIX)
+        if crate::skills::comes_and_goes(&name)
             && entry.path().is_dir()
             && !skills.iter().any(|s| s.name == name)
         {
             std::fs::remove_dir_all(entry.path())
                 .map_err(|e| daichi_project::Error::io(entry.path(), e))?;
             removed.push(format!("{SKILLS_DIR}/{name}"));
-        }
-    }
-    Ok(removed)
-}
-
-/// Older installs copied each skill into the game's `.claude/skills/` and `.agents/skills/`.
-/// Removes a copy only while it is exactly what Daichi wrote (the current text), so a skill the
-/// user installed there on purpose, or edited, stays.
-fn remove_legacy_skill(
-    root: &std::path::Path,
-    name: &str,
-    skill: &str,
-    extras: &[(String, String)],
-) -> Result<Vec<String>> {
-    let mut removed = Vec::new();
-    for dir in GAME_SKILL_DIRS {
-        let rel = format!("{dir}/{name}");
-        let folder = root.join(&rel);
-        let ours = |file: &str, text: &str| {
-            std::fs::read_to_string(folder.join(file)).ok().as_deref() == Some(text)
-        };
-        if !ours("SKILL.md", skill) {
-            continue;
-        }
-        let known: Vec<&str> = std::iter::once("SKILL.md")
-            .chain(extras.iter().map(|(f, _)| f.as_str()))
-            .collect();
-        let io = |e| daichi_project::Error::io(&folder, e);
-        let only_ours = std::fs::read_dir(&folder).map_err(io)?.flatten().all(|e| {
-            let file = e.file_name().to_string_lossy().into_owned();
-            let text = extras
-                .iter()
-                .find(|(f, _)| *f == file)
-                .map_or(skill, |(_, t)| t.as_str());
-            known.contains(&file.as_str()) && ours(&file, text)
-        });
-        if only_ours {
-            std::fs::remove_dir_all(&folder).map_err(io)?;
-            removed.push(rel);
-            // Leave no empty `.claude/skills/` (or `.claude/`) behind.
-            for parent in [
-                root.join(dir),
-                root.join(dir.split('/').next().unwrap_or(dir)),
-            ] {
-                let _ = std::fs::remove_dir(parent);
-            }
         }
     }
     Ok(removed)
@@ -307,8 +252,10 @@ mod tests {
                 .unwrap();
         let registry = Registry::builtin();
         let first = install(&project, &registry, InstallOptions::default()).unwrap();
-        // Every section's skill, and the guide, content, board, mockups and testing skills, once.
-        assert_eq!(first.skills.len(), 24);
+        // Every section's skill, and the guide, content, board, mockups, testing and engine
+        // skills, once.
+        assert_eq!(first.skills.len(), 25);
+        assert!(project.local_dir().join("kit/kit/hooks.ts").is_file());
         // The Daichi block, so an agent the user opens finds the guide.
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(!first.permissions);
@@ -345,7 +292,7 @@ mod tests {
         let game = InstallOptions { game_files: true };
         let first = install(&project, &registry, game).unwrap();
         // Every skill in `.daichi/`, then for Claude Code and for Codex.
-        assert_eq!(first.skills.len(), 72);
+        assert_eq!(first.skills.len(), 75);
         assert_eq!(first.instructions, ["CLAUDE.md"]);
         assert!(first.permissions);
         assert!(!install(&project, &registry, game).unwrap().changed());

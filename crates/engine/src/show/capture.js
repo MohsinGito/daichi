@@ -1,10 +1,10 @@
 // The one browser helper behind every picture Daichi takes (`show/capture.rs`): opens pages in
 // headless Chrome over the DevTools protocol, each in its own browser context (fresh storage), and
 // for each one waits as asked, runs what it is told, shoots, and reads what the game reports.
-// A page with `frames` holds the page's clock (`clock.js`) and shoots at exact times.
+// A page with `frames` holds the page's clock (`kit/src/clock.ts`) and shoots at exact times.
 // Run under node 22+ (global WebSocket, fetch), after `chrome.js`.
 //
-// stdin:  { chrome, clock, concurrency, deadlineMs, pages: [{ url, width, height, dpr, offline,
+// stdin:  { chrome, head, concurrency, deadlineMs, pages: [{ url, width, height, dpr, offline,
 //           ready, readyMs, start, settle, waitMs, fallbackMs, poll, timeoutMs, expect, shot,
 //           frames: { dir, times, after, afterMs } }] }
 // stdout: { pages: [{ ok, value, error, console, issues, frames: [{ file, t, numbers }], played }] }
@@ -43,6 +43,8 @@ function trackNetwork(cdp, session) {
     async quiet(capMs) {
       const start = Date.now();
       while (inflight.size > 0 && Date.now() - start < capMs) await sleep(5);
+      // What never ends (a stream of events, a worker's file) is waited for once.
+      inflight.clear();
     },
   };
 }
@@ -73,7 +75,7 @@ async function checkState(cdp, session, expect) {
 
 // Shoots as soon as the stage is built (`__daichiStage`, set by the runtime), no file has loaded
 // for a moment and two frames have drawn; `waitMs` is only the upper bound. A page that never sets
-// the flag (an older runtime, a mockup) shoots after `fallbackMs`.
+// the flag (a mockup) shoots after `fallbackMs`.
 async function settle(cdp, session, net, page) {
   const start = Date.now();
   const cap = page.waitMs ?? 1500;
@@ -106,21 +108,16 @@ async function shoot(cdp, session, file) {
 // at the same game time on every run.
 async function step(cdp, session, net, ms) {
   await net.quiet(3000);
-  return evaluate(cdp, session, `globalThis.__daichiClock.step(${ms})`);
+  return evaluate(cdp, session, `__daichiHead.clock.step(${ms})`);
 }
 
 const PLAYED = "globalThis.__daichiCheck?.played?.() ?? []";
 
 // Shoots `frames.times` (ms after `start`, or after the moment `frames.after` first plays).
 async function film(cdp, session, net, frames) {
-  let now = await evaluate(cdp, session, "globalThis.__daichiClock.now()");
+  let now = await evaluate(cdp, session, "__daichiHead.clock.now()");
   let origin = now;
   if (frames.after) {
-    if (!(await evaluate(cdp, session, "typeof globalThis.__daichiCheck?.played === 'function'"))) {
-      throw new Error(
-        "this game's copy of Daichi's runtime is too old to report moments; restart the game from Daichi (that updates it)",
-      );
-    }
     const limit = now + (frames.afterMs ?? 20_000);
     const find = `(${PLAYED}).find((p) => p.kind === "moment" && p.id === ${JSON.stringify(frames.after)})?.t ?? null`;
     for (;;) {
@@ -137,6 +134,8 @@ async function film(cdp, session, net, frames) {
       now = await step(cdp, session, net, FRAME_MS);
     }
   }
+  // The page's time doesn't begin at a round number, so only this much of it means anything.
+  const since = (t) => Math.round((t - origin) * 1000) / 1000;
   const shots = [];
   for (const [i, t] of frames.times.entries()) {
     const at = origin + t;
@@ -148,15 +147,15 @@ async function film(cdp, session, net, frames) {
       session,
       "globalThis.__daichiCheck?.frame?.() ?? null",
     ).catch(() => null);
-    shots.push({ file, t: now - origin, ...(numbers ? { numbers } : {}) });
+    shots.push({ file, t: since(now), ...(numbers ? { numbers } : {}) });
   }
   const played = (await evaluate(cdp, session, PLAYED).catch(() => []))
     .filter((p) => p.t >= origin - 0.5)
-    .map((p) => ({ ...p, t: p.t - origin }));
+    .map((p) => ({ ...p, t: since(p.t) }));
   return { frames: shots, played };
 }
 
-async function runPage(cdp, clock, page) {
+async function runPage(cdp, head, page) {
   const consoleErrors = [];
   const { browserContextId } = await cdp.send("Target.createBrowserContext", {
     disposeOnDetach: true,
@@ -206,7 +205,10 @@ async function runPage(cdp, clock, page) {
     );
     // Keep timers and frames running at full speed in a page that isn't in front.
     await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }, s).catch(() => {});
-    if (held) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: clock }, s);
+    if (held) {
+      const source = `${head}\n__daichiHead.clock.hold(true);`;
+      await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source }, s);
+    }
     const loaded = new Promise((resolve) => {
       const stop = cdp.on((msg) => {
         if (msg.sessionId === s && msg.method === "Page.loadEventFired") {
@@ -242,7 +244,7 @@ async function runPage(cdp, clock, page) {
     } else if (page.settle) await settle(cdp, s, net, page);
     else await sleep(page.waitMs ?? 1500);
     if (page.shot) await shoot(cdp, s, page.shot);
-    // What the game's Daichi runtime reported (dev builds): missing data, dead binds…
+    // What Daichi's link noted: missing data, dead binds…
     const issues = await evaluate(cdp, s, "JSON.stringify(globalThis.__daichiIssues?.() ?? [])")
       .then((v) => JSON.parse(v ?? "[]"))
       .catch(() => []);
@@ -267,13 +269,9 @@ async function runPage(cdp, clock, page) {
 
 async function main() {
   const input = JSON.parse(await readStdin());
-  const browser = launchChrome(input.chrome, "capture", [
-    "--hide-scrollbars",
-    "--autoplay-policy=no-user-gesture-required",
-    ...FULL_SPEED,
-  ]);
+  const browser = await openChrome(input.chrome, "capture");
+  const { cdp } = browser;
   const results = new Array(input.pages.length);
-  let cdp;
   // Never outlive the core's timeout.
   const deadline = setTimeout(() => {
     browser.chrome.kill("SIGKILL");
@@ -282,8 +280,6 @@ async function main() {
     process.exit(1);
   }, input.deadlineMs ?? 600_000);
   try {
-    const { port, path: wsPath } = await waitForPort(browser, 20_000);
-    cdp = await connect(`ws://127.0.0.1:${port}${wsPath}`);
     const cores = Math.max(1, Math.floor(os.cpus().length / 2));
     const n = Math.max(1, Math.min(input.concurrency ?? 1, cores, input.pages.length));
     // Each worker takes the next page until none are left; results keep the pages' order.
@@ -291,13 +287,13 @@ async function main() {
     const worker = async () => {
       while (next < input.pages.length) {
         const i = next++;
-        results[i] = await runPage(cdp, input.clock, input.pages[i]);
+        results[i] = await runPage(cdp, input.head, input.pages[i]);
       }
     };
     await Promise.all(Array.from({ length: n }, worker));
   } finally {
     clearTimeout(deadline);
-    cdp?.close();
+    cdp.close();
     await closeChrome(browser);
   }
   process.stdout.write(JSON.stringify({ pages: results }));

@@ -17,7 +17,7 @@ function show(v: unknown): string {
 /** What was set by hand, where: `dino x` / `hero.actor.json /root/transform/pos`. */
 export function handWhat(e: HandEdit): string {
   if (e.prop && e.call) {
-    const who = e.call.var?.replace(/^this\./, "") ?? e.call.factory;
+    const who = e.call.var?.replace(/^this\./, "") ?? e.call.name.split(/[. ]/).pop();
     return `${who} ${e.prop}`;
   }
   return `${e.file.split("/").pop() ?? e.file} ${e.pointer ?? ""}`;

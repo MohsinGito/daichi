@@ -32,8 +32,8 @@ async function pixelsOf(engine: PictureEngine): Promise<ImageData> {
 /**
  * The picture editor's 9-slice mode (plan `studio-content`, embedded in UI kit › Slices, doc 08):
  * the slice's picture with four guides to drag, Daichi's detected insets, and the picture
- * stretched to three sizes so a bad slice is obvious. Saves the theme's `slices` (or
- * `kit/slices.json` in a runtime game).
+ * stretched to three sizes so a bad slice is obvious. Saves the slice's own file, or
+ * the theme's `slices`.
  */
 export function NineSlice({
   project,
@@ -48,8 +48,8 @@ export function NineSlice({
   project: string;
   name: string;
   /**
-   * The file the slice is in: its own `<id>.slice.json` (`own`), the game's `theme.json` (under
-   * `slices`) or `kit/slices.json`.
+   * The file the slice is in: its own `<id>.slice.json` (`own`), or the game's `theme.json`
+   * (under `slices`).
    */
   file: string;
   /** The file holds this one slice. */
@@ -90,7 +90,7 @@ export function NineSlice({
             op: "add",
             path: own
               ? "/insets"
-              : `${file.startsWith("/") ? "/slices" : ""}/${name.replace(/~/g, "~0").replace(/\//g, "~1")}/insets`,
+              : `/slices/${name.replace(/~/g, "~0").replace(/\//g, "~1")}/insets`,
             value: sent,
           },
         ],

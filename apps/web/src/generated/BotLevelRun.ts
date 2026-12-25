@@ -3,4 +3,4 @@
 /**
  * One level as one run played it.
  */
-export type BotLevelRun = { attempts: number, passes: number, fails: number, deadEnds: number, timeouts: number, attemptMs: number, timed: number, reached: boolean, driver: boolean, scenario: boolean, };
+export type BotLevelRun = { attempts: number, passes: number, fails: number, deadEnds: number, timeouts: number, attemptMs: number, timed: number, reached: boolean, playable: boolean, scenario: boolean, };

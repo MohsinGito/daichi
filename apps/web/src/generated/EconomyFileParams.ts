@@ -2,6 +2,6 @@
 
 export type EconomyFileParams = { project: string, 
 /**
- * Content-relative.
+ * The name edits use.
  */
 file: string, };

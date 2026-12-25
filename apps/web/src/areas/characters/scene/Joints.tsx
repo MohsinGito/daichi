@@ -1,15 +1,13 @@
 import {
   applyClip,
-  type BakedMove,
   type BodyFile,
   type BuiltBody,
-  bakeMove,
   buildBody,
   type Inherit,
-  type MoveFile,
   type Pt,
   Rig,
 } from "@daichi/runtime/rig";
+import { type BakedMove, bakeMove, type MoveFile } from "@daichi/runtime/tools/anim";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef, spotRef } from "@/data/attach";
 import {

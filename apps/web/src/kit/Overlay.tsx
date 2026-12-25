@@ -2,6 +2,7 @@ import { ContextMenu as C, Dialog as D, DropdownMenu as M, Popover as P } from "
 import type { ReactNode } from "react";
 import { Check, Copy, Trash2, X } from "@/kit/icons";
 import { cn } from "@/lib/utils";
+import { formatShortcut } from "./Kbd";
 
 export function Dialog({
   open,
@@ -64,6 +65,7 @@ export interface MenuItem {
   icon?: React.ComponentType<{ className?: string }>;
   danger?: boolean;
   disabled?: boolean;
+  /** `Mod+O`: ⌘O on macOS, Ctrl O elsewhere. */
   shortcut?: string;
   /** A switch row: shows a tick when on, and the menu stays open when it flips. */
   checked?: boolean;
@@ -218,7 +220,9 @@ function MenuRow({ item, as: Item = M.Item }: { item: MenuItem; as?: typeof M.It
         </M.ItemIndicator>
         <span className="truncate">{item.label}</span>
         {item.shortcut ? (
-          <span className="ml-auto pl-4 font-mono text-2xs text-faint">{item.shortcut}</span>
+          <span className="ml-auto pl-4 font-mono text-2xs text-faint">
+            {formatShortcut(item.shortcut)}
+          </span>
         ) : null}
       </M.CheckboxItem>
     );
@@ -236,7 +240,9 @@ function MenuRow({ item, as: Item = M.Item }: { item: MenuItem; as?: typeof M.It
       ) : null}
       <span className="truncate">{item.label}</span>
       {item.shortcut ? (
-        <span className="ml-auto pl-4 font-mono text-2xs text-faint">{item.shortcut}</span>
+        <span className="ml-auto pl-4 font-mono text-2xs text-faint">
+          {formatShortcut(item.shortcut)}
+        </span>
       ) : null}
       {item.onCopy ? (
         <button

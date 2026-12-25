@@ -7,9 +7,8 @@ import {
   type Rig,
   RigRenderer,
   type View,
-  type XrayLine,
-  xrayList,
 } from "@daichi/runtime/rig";
+import { type XrayLine, xrayList } from "@daichi/runtime/tools/anim";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 

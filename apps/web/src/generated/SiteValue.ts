@@ -14,18 +14,6 @@ text: string,
  */
 value?: unknown, 
 /**
- * Where it is: `argument 1`, `setScale(…)`, `dino.x =`, `const JUMP`.
- */
-at: string, 
-/**
- * 1-based line of the value.
- */
-line: number, 
-/**
- * Other places that read the same constant.
- */
-uses?: number, 
-/**
  * The same argument also sets another property (`setScale(2)` sets x and y).
  */
 shared: boolean, };

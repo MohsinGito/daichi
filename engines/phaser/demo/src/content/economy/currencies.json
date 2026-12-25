@@ -1,0 +1,4 @@
+{
+  "$schema": "https://daichi.dev/schema/economy.json",
+  "currencies": [{ "id": "coins", "name": "Coins", "kind": "soft", "start": 0 }]
+}

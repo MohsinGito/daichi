@@ -1,6 +1,7 @@
 import type { JsonObject } from "@daichi/runtime";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
+import type { ContentPlaces } from "@/generated/ContentPlaces";
 import type { FileVersions } from "@/generated/FileVersions";
 import { fileUrl, parseFileUrl, setFileVersions } from "@/lib/core";
 import { rpc, useSocketStatus } from "./core";
@@ -22,6 +23,12 @@ export function useJsonFile<T = JsonObject>(
       return { data: undefined, error: `Invalid JSON: ${(e as Error).message}`, loading: false };
     }
   }, [file.data, file.error, file.isLoading]);
+}
+
+/** Where the files a tab edits are, or go when the game has none yet, by the name edits use. */
+export function useContentPlaces(): ContentPlaces | undefined {
+  const project = useProjectId();
+  return useRpc("content.places", project ? { project } : null).data;
 }
 
 /** Reads several JSON files at once (kit components). */
@@ -62,6 +69,7 @@ export function useFileRefresh() {
     void client.invalidateQueries({ queryKey: ["file.read"] });
     void client.invalidateQueries({ queryKey: ["economy.files"] });
     void client.invalidateQueries({ queryKey: ["economy.reference"] });
+    void client.invalidateQueries({ queryKey: ["content.places"] });
     void client.invalidateQueries({ queryKey: ["index.where"] });
     void client.invalidateQueries({ queryKey: ["kit.affects"] });
     // Cards on boards are drawn from the files they show.

@@ -1,0 +1,473 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "garden  The garden  link ok · play not checked"
+    ],
+    "action list": [
+      "no actions yet (`.daichi/actions/<group>/<id>.action.ts`)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "playcanvas",
+      "version": "2.25.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "garden",
+        "name": "The garden"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "garden": {
+      "things": [
+        "camera | Camera |  | no outline",
+        "sun | Light |  | no outline",
+        "flower | Entity |  | 213,171 47x81",
+        "  stem | Render |  | 234,188 10x63",
+        "  petals | Render |  | 213,171 47x24",
+        "flower | Entity |  | 313,171 40x81",
+        "  stem | Render |  | 330,188 6x63",
+        "  petals | Render |  | 313,171 40x24",
+        "flower | Entity |  | 407,171 47x81",
+        "  stem | Render |  | 424,188 10x63",
+        "  petals | Render |  | 407,171 47x24",
+        "bee | Render |  | 100,109 45x58"
+      ],
+      "lint": [],
+      "clicking on": {
+        "stem": {
+          "gives": "stem",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows"
+          ]
+        },
+        "petals": {
+          "gives": "petals",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "bee": {
+          "gives": "bee",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "script.Bee.speed"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "garden": {
+      "name": "The garden",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "flowers"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "garden"
+        },
+        "things": {
+          "Camera from code": 1,
+          "Entity from code": 3,
+          "Light from code": 1,
+          "Render from code": 7
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 3,
+      "set": {
+        "flowers": 2
+      },
+      "the game has": 2
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "garden.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "garden",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 12,
+      "things it has now": 12
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 12,
+    "things it has": 12,
+    "a click gives": "stem",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "camera | Camera |  | no outline",
+        "sun | Light |  | no outline",
+        "flower | Entity |  | 213,171 47x81",
+        "  stem | Render |  | 234,188 10x63",
+        "  petals | Render |  | 213,171 47x24",
+        "flower | Entity |  | 313,171 40x81",
+        "  stem | Render |  | 330,188 6x63",
+        "  petals | Render |  | 313,171 40x24",
+        "flower | Entity |  | 407,171 47x81",
+        "  stem | Render |  | 424,188 10x63",
+        "  petals | Render |  | 407,171 47x24",
+        "bee | Render |  | 100,109 45x58"
+      ]
+    },
+    "picked in the running game": {
+      "selects": "bee",
+      "the Inspector shows": {
+        "boxes": [],
+        "text": [
+          "Enabled: Yes",
+          "X: -3",
+          "Y: 1.8",
+          "Z: 0.5",
+          "X: 0°",
+          "Y: 0°",
+          "Z: 0°",
+          "X: 0.4",
+          "Y: 0.4",
+          "Z: 0.4",
+          "Enabled: Yes",
+          "Type: capsule",
+          "Cast shadows: Yes",
+          "Receive shadows: Yes",
+          "Speed: 2"
+        ]
+      }
+    }
+  },
+  "pictures": [
+    "play",
+    "scene"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": "Daichi doesn't know mystery yet",
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": false,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "playcanvas",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 12,
+      "outlines": 10,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

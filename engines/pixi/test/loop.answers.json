@@ -1,0 +1,582 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "loop  Three lives  link ok · play not checked"
+    ],
+    "action list": [
+      "no actions yet (`.daichi/actions/<group>/<id>.action.ts`)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "pixi",
+      "version": "8.24.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "loop",
+        "name": "Three lives"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "loop": {
+      "things": [
+        "World | Container | src/main.js:23:15 | 78,91 404x240",
+        "  Back | Sprite | src/main.js:25:14 | 130,130 188x187",
+        "  Front | Sprite | src/main.js:26:15 | 156,143 188x187",
+        "  Pane | Graphics | src/main.js:28:14 | 378,91 104x104",
+        "    Graphics | Graphics | src/main.js:27:14 | no outline",
+        "  Hero | Sprite | src/main.js:31:14 | 78,260 63x63",
+        "RenderLayer | RenderLayer | src/main.js:35:15 | no outline",
+        "Lives 3 | Text | src/main.js:37:15 | 10,10 79x28"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Lives": {
+          "gives": "Lives 3",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "anchorX",
+            "anchorY",
+            "text",
+            "fontSize",
+            "fontFamily",
+            "fill",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        },
+        "Back": {
+          "gives": "Back",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "anchorX",
+            "anchorY",
+            "picture",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        },
+        "Front": {
+          "gives": "Back",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "anchorX",
+            "anchorY",
+            "picture",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        },
+        "Pane": {
+          "gives": "Pane",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        },
+        "Hero": {
+          "gives": "Hero",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "anchorX",
+            "anchorY",
+            "picture",
+            "visible",
+            "alpha",
+            "tint",
+            "zIndex"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "loop": {
+      "name": "Three lives",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "lives"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "loop"
+        },
+        "things": {
+          "Container from code": 1,
+          "Graphics from code": 2,
+          "RenderLayer from code": 1,
+          "Sprite from code": 3,
+          "Text from code": 1
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 3,
+      "set": {
+        "lives": 1
+      },
+      "the game has": 1
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 640x360",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 640x360",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "loop.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": []
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "loop",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 8,
+      "things it has now": 8
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 8,
+    "things it has": 8,
+    "a click gives": "Lives 3",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "World | Container | src/main.js:23:15 | 78,91 404x240",
+        "  Back | Sprite | src/main.js:25:14 | 130,130 188x187",
+        "  Front | Sprite | src/main.js:26:15 | 156,143 188x187",
+        "  Pane | Graphics | src/main.js:28:14 | 378,91 104x104",
+        "    Graphics | Graphics | src/main.js:27:14 | no outline",
+        "  Hero | Sprite | src/main.js:31:14 | 78,260 63x63",
+        "RenderLayer | RenderLayer | src/main.js:35:15 | no outline",
+        "Lives 3 | Text | src/main.js:37:15 | 10,10 79x28"
+      ]
+    },
+    "made by code": {
+      "Lives": {
+        "selected": "Lives 3",
+        "shows": {
+          "boxes": [
+            "X: 10",
+            "Y: 10",
+            "Angle: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0",
+            "Y: 0",
+            "Text: Lives 3",
+            "Font size: 24",
+            "Font: Arial",
+            "Color: white",
+            "Visible: true",
+            "Alpha: 1",
+            "Tint: #ffffff",
+            "Order: 0"
+          ],
+          "text": []
+        },
+        "X set to 200": {
+          "code": [
+            "- const lives = new Text({ text: \"Lives 3\", style: { fill: \"white\", fontSize: 24 }, x: 10, y: 10 });",
+            "+ const lives = new Text({ text: \"Lives 3\", style: { fill: \"white\", fontSize: 24 }, x: 200, y: 10 });"
+          ],
+          "outline": [
+            "10,10 79x28",
+            "208,10 79x28"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "10,10 79x28"
+        },
+        "dragged": {
+          "code": [
+            "- const lives = new Text({ text: \"Lives 3\", style: { fill: \"white\", fontSize: 24 }, x: 10, y: 10 });",
+            "+ const lives = new Text({ text: \"Lives 3\", style: { fill: \"white\", fontSize: 24 }, x: 56, y: 40 });"
+          ],
+          "outline": [
+            "10,10 79x28",
+            "58,42 79x28"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "10,10 79x28"
+        }
+      },
+      "Pane": {
+        "selected": "Pane",
+        "shows": {
+          "boxes": [
+            "X: 280",
+            "Y: 60",
+            "Angle: 0",
+            "X: 1",
+            "Y: 1",
+            "Visible: true",
+            "Alpha: 1",
+            "Tint: #ffffff",
+            "Order: 0"
+          ],
+          "text": []
+        },
+        "X set to 200": {
+          "code": [
+            "- const pane = new Graphics({ label: \"Pane\", x: 280, y: 60 }).rect(0, 0, 100, 100).fill(0x00ff88);",
+            "+ const pane = new Graphics({ label: \"Pane\", x: 200, y: 60 }).rect(0, 0, 100, 100).fill(0x00ff88);"
+          ],
+          "outline": [
+            "378,91 104x104",
+            "273,91 104x104"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "378,91 104x104"
+        },
+        "dragged": {
+          "code": [
+            "- const pane = new Graphics({ label: \"Pane\", x: 280, y: 60 }).rect(0, 0, 100, 100).fill(0x00ff88);",
+            "+ const pane = new Graphics({ label: \"Pane\", x: 312, y: 80 }).rect(0, 0, 100, 100).fill(0x00ff88);"
+          ],
+          "outline": [
+            "378,91 104x104",
+            "419,117 104x104"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "378,91 104x104"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "Back",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 100",
+          "Y: 100",
+          "Angle: 0",
+          "X: 3",
+          "Y: 3",
+          "X: 0",
+          "Y: 0",
+          "Visible: true",
+          "Alpha: 1",
+          "Tint: #ffffff",
+          "Order: 0"
+        ],
+        "text": [
+          "Picture: ball.png"
+        ]
+      },
+      "X set to 200": [
+        "- const back = new Sprite({ label: \"Back\", texture: ball, x: 100, y: 100, scale: 3 });",
+        "+ const back = new Sprite({ label: \"Back\", texture: ball, x: 200, y: 100, scale: 3 });"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "scene-code-made"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": "Daichi doesn't know mystery yet",
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "pixi",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 8,
+      "outlines": 6,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

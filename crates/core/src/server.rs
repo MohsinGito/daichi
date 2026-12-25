@@ -311,25 +311,17 @@ async fn link_upgrade(
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Response {
-    let token = TokenQuery {
-        token: query.token.clone(),
-    };
     if !ws_origin_allowed(&headers) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let Ok(handle) = daemon.project(&query.project) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    // A device build's link carries the project's device token: it opens this socket for this
-    // project and nothing else (doc 16).
-    let device_token = || {
-        let expected = daichi_build::devices::link_token(&handle.project());
-        query
-            .token
-            .as_deref()
-            .is_some_and(|t| token_matches(&expected, t))
-    };
-    if !authorized(&daemon, &token) && !device_token() {
+    // The project's own key opens this socket for this project and nothing else: the page's address
+    // has it, where the game's code and its engine's pack can read it (doc 16).
+    let known =
+        |token: &str| token_matches(&daichi_build::devices::link_token(&handle.project()), token);
+    if daemon.config.token.is_some() && !query.token.as_deref().is_some_and(known) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let session = query

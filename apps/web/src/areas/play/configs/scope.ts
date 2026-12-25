@@ -7,15 +7,13 @@ import { isCell, knobsForReads } from "./model";
 
 /** What Configs shows knobs for: the actor, scene or screen open, or an object in the game. */
 export interface Scope {
-  /** Stable key: the content ref or the code site. */
+  /** Stable key: the content ref (`actor:player`) or the code site. */
   key: string;
   label: string;
   kind: "actor" | "scene" | "screen" | "object";
-  /** The content file (`actors/player.actor.json`), for actors, scenes and screens. */
-  file?: string;
   /** The code site that builds a code-made object. */
   code?: string;
-  /** The content id, matched against config file ids (`actor:player` ↔ `config/player.json`). */
+  /** The content id, matched against config file ids (`actor:player` ↔ `player.tuning.json`). */
   id?: string;
 }
 
@@ -24,7 +22,7 @@ const KIND: Record<string, Scope["kind"]> = { actor: "actor", scene: "scene", la
 export function scopeOfRef(ref: string | undefined, title?: string): Scope | undefined {
   const t = targetOf(ref);
   if (!t || !ref || t.mode === "scenario") return undefined;
-  return { key: ref, label: title ?? t.id, kind: KIND[t.mode] ?? "scene", file: t.file, id: t.id };
+  return { key: ref, label: title ?? t.id, kind: KIND[t.mode] ?? "scene", id: t.id };
 }
 
 /**
@@ -59,16 +57,15 @@ export function pickScope({
 
 /**
  * The knobs a scope reads: what the code that builds it reads (`config.knobsFor`), and the
- * config file named like it. `null` while asking.
+ * config file named like it. `null` while asking; `undefined` when nobody knows its code.
  */
 export function useScopeKnobs(
   projectId: string | null,
   scope: Scope | undefined,
   files: readonly ConfigFile[],
-): Knob[] | null {
-  const [reads, setReads] = useState<{ key: string; reads: string[] } | null>(null);
+): Knob[] | null | undefined {
+  const [reads, setReads] = useState<{ key: string; reads: string[]; code: string[] } | null>(null);
   const key = scope?.key;
-  const file = scope?.file;
   const code = scope?.code;
   // Asked again when knobs come or go (an agent made one), not on every value change.
   const shape = files.map((f) => `${f.id}:${f.knobs.length}`).join(",");
@@ -78,18 +75,18 @@ export function useScopeKnobs(
     let live = true;
     rpc("config.knobsFor", {
       project: projectId,
-      ...(file ? { file } : {}),
-      ...(code ? { code } : {}),
+      ...(code ? { code } : { item: key }),
     })
-      .then((res) => live && setReads({ key, reads: res.reads }))
-      .catch(() => live && setReads({ key, reads: [] }));
+      .then((res) => live && setReads({ key, ...res }))
+      .catch(() => live && setReads({ key, reads: [], code: [] }));
     return () => {
       live = false;
     };
-  }, [projectId, key, file, code, shape]);
-  if (!scope) return [];
+  }, [projectId, key, code, shape]);
+  if (!scope) return undefined;
   if (reads?.key !== scope.key) return null;
   const named = scope.id ? files.filter((f) => f.id === scope.id).map((f) => f.id) : [];
+  if (reads.code.length === 0 && named.length === 0) return undefined;
   return knobsForReads(files, [...reads.reads, ...named]).filter((k) => !isCell(k));
 }
 

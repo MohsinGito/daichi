@@ -2,6 +2,7 @@ import { type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { useEntries } from "@/areas/assets/entries";
 import { fullPath, isCell } from "@/areas/play/configs/model";
 import { openKnob } from "@/areas/play/configs/store";
+import { pathOf } from "@/areas/play/link";
 import { scenarioPicture, useScenariosState } from "@/areas/play/ScenarioTiles";
 import {
   topics,
@@ -9,7 +10,6 @@ import {
   useConfigs,
   useDocs,
   usePlayables,
-  useProject,
   useProjectId,
   useSessionLinks,
   useSkins,
@@ -152,7 +152,6 @@ const SOURCES: Source[] = [
     icon: FileCog,
     useThings: () => {
       const files = useConfigs()?.files;
-      const content = useProject()?.config.content;
       return useMemo(
         () =>
           files?.flatMap((f) =>
@@ -162,10 +161,10 @@ const SOURCES: Source[] = [
                 id: fullPath(k),
                 name: k.name,
                 stamp: stampOf([k.name, k.says, k.min, k.max, k.step, k.unit, k.options, k.value]),
-                at: content ? `${content}/${f.file}` : undefined,
+                at: pathOf(f.file),
               })),
           ),
-        [files, content],
+        [files],
       );
     },
     open: (id) => openKnob(id),

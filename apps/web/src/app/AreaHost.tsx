@@ -1,5 +1,7 @@
 import { Component, type ReactNode, Suspense, useState } from "react";
 import { SharedScene } from "@/areas/play/SharedScene";
+import { Elsewhere } from "@/areas/shared/engine/Elsewhere";
+import { useElsewhere } from "@/data/engine";
 import { Button, EmptyState, Skeleton } from "@/kit";
 import { cn } from "@/lib/utils";
 import { type AreaId, useApp } from "@/stores/app";
@@ -19,6 +21,7 @@ const KEEP_ALIVE: readonly AreaId[] = ["play"];
  */
 export function AreaHost() {
   const active = useApp((s) => s.route.area);
+  const elsewhere = useElsewhere();
   const [visited, setVisited] = useState<readonly AreaId[]>(
     KEEP_ALIVE.includes(active) ? [active] : [],
   );
@@ -43,7 +46,11 @@ export function AreaHost() {
           >
             <AreaBoundary area={a.label}>
               <Suspense fallback={<Skeleton lines={4} className="p-6" />}>
-                <a.Component />
+                {elsewhere && a.needsGame ? (
+                  <Elsewhere engine={elsewhere} tab={a.label} />
+                ) : (
+                  <a.Component />
+                )}
               </Suspense>
             </AreaBoundary>
           </section>

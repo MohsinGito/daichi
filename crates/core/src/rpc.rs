@@ -15,24 +15,24 @@ use crate::api::{
     CharacterSaveParams, ChecksRunParams, ChecksState, CodeDirParams, CodeEntry, CodeFiles,
     ContentDoc, ContentFileParams, ContentPatchParams, ContentSee, DeviceActionParams,
     DeviceActionResult, DeviceConnectParams, DeviceLogsParams, DevicePairParams, DocPicture,
-    DocPictureParams, DocSaveParams, DocsSearchParams, EditStepResult, Empty, FeatureAddParams,
-    FeatureCommentParams, FeatureIdParams, FileParams, FileSaveParams, FileText, FsEntry,
-    FsListParams, FsListing, FsMkdirParams, GenModelsParams, GenParams, GenProvider, GenResult,
-    GoldenRemoveParams, HereSetParams, IntakeAddParams, IntakeCopyParams, IntakeGameParams,
-    IntakeInstallParams, IntakePickParams, IntakeScanParams, IntakeStudyParams, IntakeTable,
-    IntakeTableParams, ItemIdParams, KeySetParams, LicenceAcceptParams, LinkSendParams, LinkSent,
-    LinkSessionParams, OpsApplyParams, OpsCallParams, PathParams, ProcParams, ProjectConfigParams,
-    ProjectInitParams, ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState,
-    ProposalParams, PtyIdParams, PtyOpenParams, PtyResizeParams, PtyTypeParams, RefsParams,
-    ReleaseCreateParams, ReleaseIdParams, ReleaseUpdateParams, RepairParams, RepairResult,
-    RoadmapPlanParams, SectionNewParams, SessionCommentParams, SessionContext, SessionIdParams,
-    SessionReplyParams, SessionStartParams, SessionUndoParams, SettingsSetParams, ShowRenderParams,
-    StudioDeleteParams, StudioDerivedParams, StudioEditApplyParams, StudioEditCreateParams,
-    StudioEditParams, StudioEditUndoParams, StudioRecordSettingsParams, StudioRenameParams,
-    StudioSaveReplayParams, TaskAccepted, TaskChecklistParams, TaskCommentParams, TaskCreateParams,
-    TaskIdParams, TaskItemParams, TaskRunParams, TaskUnblockParams, TaskUpdateParams,
-    ThumbsRenderParams, TickParams, TokenSetParams, ToolInfo, ToolLocateParams, ToolParams,
-    ToolUpdate, UsesParams, WhereParams,
+    DocPictureParams, DocSaveParams, DocsSearchParams, EditStepResult, Empty, EngineUseParams,
+    FeatureAddParams, FeatureCommentParams, FeatureIdParams, FileParams, FileSaveParams, FileText,
+    FsEntry, FsListParams, FsListing, FsMkdirParams, GenModelsParams, GenParams, GenProvider,
+    GenResult, GoldenRemoveParams, HereSetParams, IntakeAddParams, IntakeCopyParams,
+    IntakeGameParams, IntakeInstallParams, IntakePickParams, IntakeScanParams, IntakeStudyParams,
+    IntakeTable, IntakeTableParams, ItemIdParams, KeySetParams, LicenceAcceptParams,
+    LinkSendParams, LinkSent, LinkSessionParams, OpsApplyParams, OpsCallParams, PathParams,
+    ProcParams, ProjectConfigParams, ProjectInitParams, ProjectInstallParams, ProjectRef,
+    ProjectSummary, ProjectsState, ProposalParams, PtyIdParams, PtyOpenParams, PtyResizeParams,
+    PtyTypeParams, RefsParams, ReleaseCreateParams, ReleaseIdParams, ReleaseUpdateParams,
+    RepairParams, RepairResult, RoadmapPlanParams, SectionNewParams, SessionCommentParams,
+    SessionContext, SessionIdParams, SessionReplyParams, SessionStartParams, SessionUndoParams,
+    SettingsSetParams, ShowRenderParams, StudioDeleteParams, StudioDerivedParams,
+    StudioEditApplyParams, StudioEditCreateParams, StudioEditParams, StudioEditUndoParams,
+    StudioRecordSettingsParams, StudioRenameParams, StudioSaveReplayParams, TaskAccepted,
+    TaskChecklistParams, TaskCommentParams, TaskCreateParams, TaskIdParams, TaskItemParams,
+    TaskRunParams, TaskUnblockParams, TaskUpdateParams, ThumbsRenderParams, TickParams,
+    TokenSetParams, ToolInfo, ToolLocateParams, ToolParams, ToolUpdate, UsesParams, WhereParams,
 };
 use crate::daemon::anim::{
     AnimBodySaveParams, AnimCreateParams, AnimFromArtParams, AnimIdParams, AnimMoveParams,
@@ -214,6 +214,9 @@ rpc_table! {
     "project.close" => project_close(ProjectRef) -> Ack;
     "project.config.save" => project_config_save(ProjectConfigParams) -> ProjectSummary;
     "project.install" => project_install(ProjectInstallParams) -> daichi_engine::install::InstallReport;
+    "engine.list" => engine_list(PathParams) -> daichi_engine::engine_pack::EngineList;
+    "engine.use" => engine_use(EngineUseParams) -> ProjectSummary;
+    "engine.back" => engine_back(ProjectRef) -> ProjectSummary;
     "index.rebuild" => index_rebuild(ProjectRef) -> daichi_index::IndexStats;
     "index.where" => index_where(WhereParams) -> daichi_index::WhereResult;
     "index.uses" => index_uses(UsesParams) -> Vec<daichi_index::Usage>;
@@ -270,11 +273,14 @@ rpc_table! {
     "settings.get" => settings_get(Empty) -> daichi_engine::settings::Settings;
     "settings.set" => settings_set(SettingsSetParams) -> daichi_engine::settings::Settings;
     "link.send" => link_send(LinkSendParams) -> LinkSent;
+    "link.state" => link_state(ProjectRef) -> crate::daemon::link::LinkState;
+    "link.page" => link_page(crate::daemon::peek::PeekParams) -> crate::daemon::peek::PeekDone;
     "here.set" => here_set(HereSetParams) -> Ack;
     "link.clear" => link_clear(LinkSessionParams) -> Ack;
     "content.get" => content_get(ContentFileParams) -> ContentDoc;
     "stage.content" => stage_content(ProjectRef) -> daichi_engine::stage::StageContent;
     "content.patch" => content_patch(ContentPatchParams) -> ContentDoc;
+    "content.places" => content_places(ProjectRef) -> daichi_engine::content_files::ContentPlaces;
     "content.see" => content_see(ContentFileParams) -> ContentSee;
     "content.undo" => content_undo(ProjectRef) -> EditStepResult;
     "content.redo" => content_redo(ProjectRef) -> EditStepResult;
@@ -282,7 +288,6 @@ rpc_table! {
     "edits.reset" => edits_reset(ProjectRef) -> crate::daemon::drafts::ResetResult;
     "code.site" => code_site(crate::daemon::code::CodeSiteParams) -> crate::daemon::code::CodeSiteResult;
     "code.edit" => code_edit(crate::daemon::code::CodeEditParams) -> crate::daemon::code::CodeEditResult;
-    "code.behavior" => code_behavior(crate::daemon::code::CodeBehaviorParams) -> crate::daemon::code::CodeBehaviorResult;
     "trace.measure" => trace_measure(crate::daemon::code::TraceMeasureParams) -> Option<daichi_engine::releases::trace::TraceReport>;
     "code.rewrite" => code_rewrite(crate::daemon::code::CodeRewriteParams) -> crate::daemon::code::CodeRewriteResult;
     "hand.resolve" => hand_resolve(crate::daemon::hand::HandResolveParams) -> Ack;

@@ -6,12 +6,12 @@
 //! - Which folders make which sheet: `<images>/sheets.json` when there is one
 //!   (`{ "padding": 2, "max": 2048, "sheets": [{ "name": "ui", "dirs": ["ui"], "trim": false }] }`),
 //!   otherwise one sheet per top-level folder. Files outside those folders stay loose.
-//! - Each sheet is a Phaser multi-atlas: `<name>.json` with one or more pages (`<name>.webp`,
-//!   `<name>-2.webp`, …; `"format": "png"` in the manifest for lossless pages), so the game loads it with one key whatever its size. A frame's name is
-//!   its path under the images folder without `.png` (`ui/gem`).
-//! - `.daichi/content/sheets.json` says which image is in which sheet, so Daichi's runtime draws
-//!   layouts and actors from the sheet, and keeps a hash of each sheet's sources so a stale sheet
-//!   is found without packing.
+//! - Each sheet is an atlas of several pages: `<name>.json` with one or more pages (`<name>.webp`,
+//!   `<name>-2.webp`, …; `"format": "png"` in the manifest for lossless pages), so the game loads
+//!   it with one key whatever its size. A frame's name is its path under the images folder without
+//!   `.png` (`ui/gem`).
+//! - `.daichi/sheets.json` says which image is in which sheet, and keeps a hash of each sheet's
+//!   sources so a stale sheet is found without packing.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -38,8 +38,6 @@ use crate::rig::png::{self, Bitmap};
 
 /// The manifest's file name, inside the images folder.
 pub const MANIFEST: &str = "sheets.json";
-/// The index's file name, inside the content folder.
-pub const INDEX: &str = "sheets.json";
 /// The sheets folder when `project.json` names none: beside the images folder.
 const DEFAULT_SHEETS: &str = "SpriteSheets";
 const DEFAULT_PADDING: u32 = 2;
@@ -118,7 +116,7 @@ pub struct Plan {
     pub loose: Vec<String>,
 }
 
-/// `.daichi/content/sheets.json`.
+/// `.daichi/sheets.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Index {
     /// The sheets folder, relative to the project root.
@@ -425,10 +423,15 @@ fn hash_files(plan: &Plan, sheet: &SheetPlan) -> Result<String> {
     }))
 }
 
+/// Where the [`Index`] is.
+fn index_path(project: &Project) -> PathBuf {
+    project.meta_dir().join("sheets.json")
+}
+
 /// The index as written, or empty.
 #[must_use]
 pub fn read_index(project: &Project) -> Index {
-    fsutil::read_json(&project.content_dir().join(INDEX)).unwrap_or_default()
+    fsutil::read_json(&index_path(project)).unwrap_or_default()
 }
 
 /// Each planned sheet against what was packed: frames, pages, fill and whether it is stale.
@@ -486,7 +489,7 @@ pub fn findings(project: &Project) -> Vec<Issue> {
             message: format!(
                 "sprite sheet {name} is out of date with its PNGs: run `daichi art pack`"
             ),
-            path: project.relative(&project.content_dir().join(INDEX)),
+            path: project.relative(&index_path(project)),
             r#ref: Some(format!("sheet:{name}")),
             ..Issue::default()
         })
@@ -590,7 +593,7 @@ pub fn pack(project: &Project, only: Option<&str>, force: bool) -> Result<(Plan,
             let _ = std::fs::remove_file(plan.sheets_dir.join(format!("{name}.json")));
         }
     }
-    let path = project.content_dir().join(INDEX);
+    let path = index_path(project);
     if index.sheets.is_empty() {
         let _ = std::fs::remove_file(&path);
     } else if old != index {

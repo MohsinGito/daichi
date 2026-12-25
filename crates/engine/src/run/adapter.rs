@@ -246,11 +246,11 @@ pub fn run(
             cmd.arg("--allow-net");
         }
     }
+    crate::util::game_env(&mut cmd);
     cmd.arg(&runner)
         .arg(&file)
         .arg(func)
         .current_dir(project.root())
-        .env_remove("DAICHI_TOKEN")
         .env("DAICHI_ADAPTER", "1")
         .env(
             "DAICHI_DRY_RUN",

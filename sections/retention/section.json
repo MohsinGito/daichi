@@ -3,11 +3,11 @@
   "id": "retention",
   "name": "Retention",
   "description": "Where players are lost and who: steps and levels the game marks, player types as numbers, a 0-token simulation.",
-  "makes": "first-session steps, level marks, bot drivers and scenarios, player types, the real-players adapter, fixes for a measured leak",
+  "makes": "first-session steps, level marks, scenarios bots can play, player types, the real-players adapter, fixes for a measured leak",
   "shows": "Retention tab",
   "icon": "users",
   "group": "run",
-  "owns": [".daichi/content/retention/**", ".daichi/adapters/retention.ts"],
+  "owns": [".daichi/retention/**", ".daichi/adapters/retention.ts"],
   "direction": ["pitch", "done"],
   "jobs": {
     "tweak": {
@@ -17,7 +17,7 @@
     },
     "mark": {
       "name": "Mark steps",
-      "description": "Add step and level marks (and drivers) to the existing game; behaviour unchanged.",
+      "description": "Add step and level marks to the existing game, and Scenarios a bot can play its levels in; behaviour unchanged.",
       "brief": ["target", "usages", "docs"]
     },
     "fix": {

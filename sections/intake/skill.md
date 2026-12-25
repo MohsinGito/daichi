@@ -14,7 +14,7 @@ ours](#copy-a-game-as-ours)).
 A study leaves what was learned about the games the user pointed at (or asked to find) in
 `.daichi/reference/<id>/`: what each game is, system by system, with numbers, tables, shots and feel.
 
-A study decides nothing about our game and writes nothing in `docs/`, `.daichi/direction/` or `.daichi/content/`. What to
+A study decides nothing about our game and writes nothing in `docs/`, `.daichi/direction/` or the game's own files. What to
 take from a reference (copy it, twist it, or do our own) is the next step, Design, where the user sees
 the game drawn as a board and approves it. The study's notes are what Design draws from.
 
@@ -220,15 +220,14 @@ Scene and Play, its docs, Direction, roadmap and releases read, its content open
 - **What Daichi knew about it comes too.** A source with its own `.daichi/` may be from an older Daichi with
   another layout (`daichi.json`, `game/`, `ui/`, `art/`…). Read what is there and put each thing where
   this Daichi keeps it, in the format of that section's skill: `daichi-game` for docs, Direction and the
-  roadmap, `daichi-release` for releases. The game's content stays the game's: a game on `@daichi/runtime`
-  keeps its `.daichi/content/` and the runtime; anything else keeps its own files (the `daichi-content` skill
+  roadmap, `daichi-release` for releases. The game's content stays the game's own files (the `daichi-content` skill
   has the formats Daichi opens on their own). The game was decided already: its docs are `status: decided`. Its references go to
   `.daichi/reference/` whole.
 - **`.daichi/project.json`** says how Daichi runs and checks it: `engine`, `run` (`client`: the command and
   port that serve the game, so Scene and Play open it; a backend it needs gets its own entry), `gate`
   (its typecheck, tests, build), `design`, `assets` folders, `docs`.
 - **It runs here.** Daichi adds its own link when it runs the game,
-  so nothing goes into the game for that; fonts or sheets the game loads in its own boot go in `daichi.boot.ts` too.
+  so nothing goes into the game for that. Fonts its screens use are named in the kit (`kit/fonts.json`), so a screen opened alone has them.
 - `daichi check` passes, or you tell the user what is left.
 
 A copy ends with `daichi done` when the game runs in Daichi.

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCan, useCopies, useJoins } from "@/data/engine";
 import { useProject, useProjectId } from "@/data/project";
 import { activeSlot, type GameSession, type GameSlot as Slot, useGame } from "@/stores/game";
 import { usePlay } from "@/stores/play";
 import { activeSceneSlot, useScene } from "@/stores/scene";
+import { useTeacher } from "../shared/engine/Teach";
 import { useCaptureNotes } from "./Capture";
 import { ServerLog } from "./DevServer";
 import { GameFrame, screenRadius, type Zoom } from "./GameFrame";
@@ -15,7 +17,14 @@ import {
   useSession,
 } from "./link";
 import { PanZoom } from "./PanZoom";
-import { RunProgress, useAutoServer, useRunState, useStartServer } from "./RunState";
+import {
+  BeforePlay,
+  RunProgress,
+  useAutoServer,
+  usePageLoad,
+  useRunState,
+  useStartServer,
+} from "./RunState";
 
 export interface Box {
   left: number;
@@ -105,12 +114,26 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const slot = activeSlot(slots, name);
   const device = deviceFromParams(project?.devices ?? [], params);
   // A reload opens on its Scenario (`?scenario=`); a quick jump happens in the running game.
-  const src = sharedGameSrc(devUrl, projectId, device, params, name, opened.on, opened.inputs);
+  const src = sharedGameSrc(devUrl, project, device, params, name, opened.on, opened.inputs);
   // Play's Game view loads the game on Play and unloads it on Stop, like an engine's play mode.
   const wants = !!slot && (!slot.waitForPlay || playing);
   if (wants && !started) setStarted(true);
   if (started && !playing && slot?.waitForPlay) setStarted(false);
-  const run = useRunState(session, started);
+  const sceneShown = useScene((s) => !!activeSceneSlot(s.slots));
+  // A game that can be open only once makes room for the Scene view's copy.
+  const away = !useCopies() && sceneShown;
+  // Before Play the device shows already, and so it does for a game with nothing to run yet.
+  const address = started && !away && src ? src : null;
+  const run = useRunState(name, started);
+  const onLoad = usePageLoad(name, `${nonce} ${address}`);
+  // A page that loaded before Daichi knew the game's engine has nothing of it: load it again once
+  // it does, and once more when the agent that taught it is done.
+  const joins = useJoins();
+  const taught = useTeacher()?.status === "done";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when what Daichi knows changes
+  useEffect(() => {
+    if (joins && run.phase === "alone") useGame.getState().reload(name, opened.on);
+  }, [joins, taught]);
   // Wherever the game shows (Play, a board's live game), its server starts the same way.
   useAutoServer(started);
   const [log, setLog] = useState(false);
@@ -123,6 +146,12 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   const pausedHere = useRef(false);
   const connected = session?.connected ?? false;
   const paused = session?.status?.paused ?? false;
+  const joined = session?.joined;
+  const timescale = usePlay((s) => s.timescale);
+  useEffect(() => {
+    if (joined && projectId)
+      void sendLink(projectId, name, { type: "timescale", scale: timescale });
+  }, [joined, projectId, name, timescale]);
   useEffect(() => {
     if (!connected || !projectId) return;
     if (!slot && pauseHidden && !paused) {
@@ -135,36 +164,47 @@ export function SharedGame({ session: name }: { session: GameSession }) {
   }, [slot, pauseHidden, connected, paused, projectId, name]);
   // Mute is the whole game's, whichever tab changed it. A game left behind the Scene view is quiet
   // while that shows.
-  const sceneShown = useScene((s) => !!activeSceneSlot(s.slots));
   const muted = usePlay((s) => s.muted) || (!slot && sceneShown);
+  // What a click with Pick on (or an agent) selected in the picture.
+  const picked = slot ? session?.selected : undefined;
+  useEffect(() => {
+    if (picked !== undefined) usePlay.getState().setSelected(picked);
+  }, [picked]);
+  const picking = usePlay((s) => s.picking);
+  const can = useCan();
 
   if (!device || (!started && !slot)) return <div ref={host} hidden />;
-  // Before Play the device still shows, with a blank screen; so does a game with nothing to run yet.
-  const blank = !started || !src;
   const shown = slot && box;
   const perf = session?.perf;
   const frame = (scale: number) => (
     <GameFrame
       title="Game view"
-      src={blank ? "about:blank" : src}
+      src={address ?? "about:blank"}
       width={device.width}
       height={device.height}
       scale={scale}
       bezel={!slot?.bare && device.kind !== "desktop"}
       flat={!!slot?.bare}
       {...(slot?.bare ? { radius: screenRadius(device.kind) } : {})}
-      session={blank ? undefined : session}
+      session={address ? session : undefined}
       selected={slot?.selected ?? null}
       nonce={nonce}
       muted={muted}
+      onLoad={onLoad}
+      onPick={
+        picking && connected && !slot?.bare && projectId
+          ? (x, y) => {
+              usePlay.getState().setPicking(false);
+              void sendLink(projectId, name, { type: "pick", x, y });
+            }
+          : undefined
+      }
     >
-      {shown && !src ? (
-        <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">
-          Nothing to play yet
-        </p>
-      ) : shown && !blank && run.phase !== "running" ? (
-        <div className="absolute inset-0 grid place-items-center p-3">
-          <RunProgress state={run} what="game" onRetry={start} onLog={() => setLog(true)} />
+      {shown && !(src && started) ? (
+        <BeforePlay session={name} />
+      ) : shown && address ? (
+        <div className="pointer-events-none absolute inset-0 grid place-items-center p-3">
+          <RunProgress state={run} onRetry={start} onLog={() => setLog(true)} />
         </div>
       ) : null}
     </GameFrame>
@@ -190,7 +230,7 @@ export function SharedGame({ session: name }: { session: GameSession }) {
       >
         {frame}
       </PanZoom>
-      {shown && !blank && slot.stats && perf ? (
+      {shown && address && slot.stats && perf ? (
         // Only what the runtime reports: fps, frame time, objects in its tree, draws, memory.
         <div className="absolute bottom-3 left-3 z-10 grid grid-cols-[auto_auto] gap-x-3.5 gap-y-0.5 rounded-[var(--radius-card)] border border-line-2 bg-surface/85 px-2.5 py-2 font-mono text-2xs shadow-float backdrop-blur-md">
           <span className="text-faint">FPS</span>
@@ -199,8 +239,12 @@ export function SharedGame({ session: name }: { session: GameSession }) {
           </span>
           <span className="text-faint">Frame</span>
           <span className="text-fg">{perf.ms} ms</span>
-          <span className="text-faint">Objects</span>
-          <span className="text-fg">{session?.tree.length ?? 0}</span>
+          {can("tree") ? (
+            <>
+              <span className="text-faint">Objects</span>
+              <span className="text-fg">{session?.tree.length ?? 0}</span>
+            </>
+          ) : null}
           {perf.draws !== undefined ? (
             <>
               <span className="text-faint">Draw calls</span>

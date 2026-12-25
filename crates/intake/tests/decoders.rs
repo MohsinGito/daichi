@@ -6,7 +6,7 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use daichi_intake::sources::{self, SourceKind, StepStatus};
+use daichi_intake::sources::{self, SourceKind, SourceStepStatus};
 use daichi_intake::{datalock, tables};
 use serde_json::json;
 
@@ -109,7 +109,7 @@ fn cocos_pack_decodes_with_column_names_and_text() {
     let failed: Vec<_> = s
         .steps
         .iter()
-        .filter(|x| x.status == StepStatus::Failed)
+        .filter(|x| x.status == SourceStepStatus::Failed)
         .collect();
     assert!(failed.is_empty(), "{failed:?}");
     let dir = sources::reference_dir(&project).join(&s.id);
@@ -173,21 +173,19 @@ fn web_game_tables_digest_and_data_lock_copy_cell_for_cell() {
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(written.len(), 3);
     let cur: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(project.content_dir().join("economy/currencies.json")).unwrap(),
+        &std::fs::read_to_string(project.root().join("src/economy/currencies.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(
         cur["currencies"][2],
         json!({ "id": "energy", "name": "Energy", "cap": 120 })
     );
-    let skus = std::fs::read_to_string(project.content_dir().join("economy/skus.csv")).unwrap();
+    let skus = std::fs::read_to_string(project.root().join("src/economy/skus.csv")).unwrap();
     assert!(skus.contains("starter,600,1.99"), "{skus}");
     assert_eq!(datalock::verify(&project), [] as [std::string::String; 0]);
     // A hand edit to generated data is caught.
     std::fs::write(
-        project
-            .content_dir()
-            .join("economy/curves/player-level.csv"),
+        project.root().join("src/economy/curves/player-level.csv"),
         "level,exp\n1,0\n2,999\n",
     )
     .unwrap();
@@ -197,10 +195,9 @@ fn web_game_tables_digest_and_data_lock_copy_cell_for_cell() {
         "{drift:?}"
     );
     // Generated files pass the content checks (schema for JSON, shape for CSV).
-    for f in ["economy/currencies.json", "economy/skus.csv"] {
-        let rel = format!("{}/{f}", project.config.content);
+    for rel in ["src/economy/currencies.json", "src/economy/skus.csv"] {
         assert!(
-            daichi_engine::checks::schema::check_file(&project, &rel).is_empty(),
+            daichi_engine::checks::schema::check_file(&project, rel).is_empty(),
             "{rel}"
         );
     }
@@ -212,11 +209,11 @@ fn write_frost_mapping(dir: &std::path::Path) {
         dir.join("mapping.json"),
         json!([
             { "area": "economy", "outputs": [
-                { "file": "economy/currencies.json", "sql": "select id, name, cap from currencies" } ] },
+                { "file": "src/economy/currencies.json", "sql": "select id, name, cap from currencies" } ] },
             { "area": "progression", "outputs": [
-                { "file": "economy/curves/player-level.csv", "sql": "select level, exp from player_level order by level" } ] },
+                { "file": "src/economy/curves/player-level.csv", "sql": "select level, exp from player_level order by level" } ] },
             { "area": "monetization", "outputs": [
-                { "file": "economy/skus.csv", "sql": "select id, gems, price from shop",
+                { "file": "src/economy/skus.csv", "sql": "select id, gems, price from shop",
                   "transforms": [ { "op": "mul", "field": "gems", "value": 2, "where": { "id": "starter" } } ] } ] }
         ])
         .to_string(),
@@ -266,7 +263,7 @@ fn video_becomes_sheets_and_timed_changes_then_is_deleted() {
     assert_eq!(added.kind, SourceKind::Video);
     let s = sources::scan(&project, &added.id).unwrap();
     assert!(
-        s.steps.iter().all(|x| x.status != StepStatus::Failed),
+        s.steps.iter().all(|x| x.status != SourceStepStatus::Failed),
         "{:?}",
         s.steps
     );
@@ -317,8 +314,8 @@ fn web_game_url_fills_economy_and_ui() {
     assert!(s.digests.iter().any(|d| d.areas.iter().any(|a| a == "ui")));
 }
 
-/// Feel from a reference (doc 15, I5): a measured clip becomes `feel/reference.json` and our feel
-/// file with the same timing;
+/// Feel from a reference (doc 15, I5): a measured clip becomes the source's `feel.json` and our feel
+/// file with the same timing.
 #[test]
 fn feel_reference_from_measured_clips() {
     let (tmp, project) = project();
@@ -355,7 +352,7 @@ fn a_missing_tool_is_offered_not_installed() {
     std::fs::write(&pdf, b"%PDF-1.4\n%%EOF\n").unwrap();
     let added = sources::add_path(&project, &pdf).unwrap();
     let s = sources::scan(&project, &added.id).unwrap();
-    assert_eq!(s.steps[0].status, StepStatus::Skipped);
+    assert_eq!(s.steps[0].status, SourceStepStatus::Skipped);
     assert_eq!(s.steps[0].needs, ["pdftotext"]);
     assert_eq!(s.findings[0].group, "Not read");
 
@@ -382,7 +379,7 @@ fn dropped_game_folder_scans_like_an_unpacked_app() {
     assert_eq!(added.kind, SourceKind::Folder);
     let s = sources::scan(&project, &added.id).unwrap();
     let unpack = s.steps.iter().find(|st| st.name == "unpack").unwrap();
-    assert_eq!(unpack.status, StepStatus::Ok);
+    assert_eq!(unpack.status, SourceStepStatus::Ok);
     assert!(
         unpack
             .detail

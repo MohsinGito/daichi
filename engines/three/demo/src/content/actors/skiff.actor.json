@@ -1,0 +1,66 @@
+{
+  "see": "fresh-round",
+  "root": {
+    "name": "Skiff",
+    "type": "group",
+    "children": [
+      {
+        "name": "Shadow",
+        "type": "shape",
+        "shape": "circle",
+        "fill": "shade",
+        "size": [1.5, 2.3],
+        "transform": { "pos": [0, 0.03, 0.1], "rot": [-90, 0, 0] }
+      },
+      {
+        "name": "Skirt",
+        "type": "mesh",
+        "primitive": "capsule",
+        "material": { "color": "night" },
+        "transform": { "pos": [0, 0.24, 0], "rot": [90, 0, 0], "scale": [2.3, 1.9, 0.75] }
+      },
+      {
+        "name": "Hull",
+        "type": "mesh",
+        "primitive": "capsule",
+        "material": { "color": "coral", "roughness": 0.5 },
+        "transform": { "pos": [0, 0.46, -0.04], "rot": [90, 0, 0], "scale": [1.8, 1.65, 0.8] }
+      },
+      {
+        "name": "Deck",
+        "type": "mesh",
+        "primitive": "box",
+        "material": { "color": "cream" },
+        "transform": { "pos": [0, 0.64, 0.24], "scale": [0.62, 0.14, 0.8] }
+      },
+      {
+        "name": "Cabin",
+        "type": "mesh",
+        "primitive": "sphere",
+        "material": { "color": "crystal", "roughness": 0.2, "emissive": "night" },
+        "transform": { "pos": [0, 0.72, -0.26], "scale": [0.52, 0.5, 0.66] }
+      },
+      {
+        "name": "Fan",
+        "type": "mesh",
+        "primitive": "cylinder",
+        "material": { "color": "night" },
+        "transform": { "pos": [0, 0.92, 0.72], "rot": [90, 0, 0], "scale": [0.74, 0.16, 0.74] }
+      },
+      {
+        "name": "Hub",
+        "type": "mesh",
+        "primitive": "cylinder",
+        "material": { "color": "sun", "emissive": "coral" },
+        "transform": { "pos": [0, 0.92, 0.74], "rot": [90, 0, 0], "scale": [0.44, 0.18, 0.44] }
+      },
+      {
+        "name": "Flame",
+        "type": "mesh",
+        "primitive": "sphere",
+        "material": { "color": "sun", "type": "basic" },
+        "transform": { "pos": [0, 0.8, 1.3], "scale": [0.34, 0.34, 1.1] }
+      }
+    ]
+  }
+}

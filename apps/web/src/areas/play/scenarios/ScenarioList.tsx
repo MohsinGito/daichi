@@ -40,11 +40,18 @@ export function scenarioTone(s: Scenario): Tone {
   return "neutral";
 }
 
-const STATUS: Record<Scenario["play"], string> = {
-  works: "Works",
-  broken: "Broken",
-  "looks-different": "Looks different",
-  "not-checked": "Not checked",
+/** How Daichi's own try of a Scenario went: when a task ends, or with Check it. */
+export const TRIED: Record<Scenario["play"], { word: string; says: string }> = {
+  works: { word: "Works", says: "Daichi played this by itself, and it works." },
+  broken: { word: "Broken", says: "Daichi played this by itself, and something went wrong." },
+  "looks-different": {
+    word: "Looks different",
+    says: "Daichi played this by itself, and it looks different from before. Right as it is? Press … › Approve this look.",
+  },
+  "not-checked": {
+    word: "Not checked yet",
+    says: "Daichi hasn't played this by itself since it last changed. You can play it all the same. Press … › Check it to have Daichi try it now.",
+  },
 };
 
 const DOT: Record<Tone, string> = {
@@ -210,6 +217,7 @@ function ScenarioRow({
   const broken = s.link === "broken" || s.play === "broken";
   const picture = projectId ? scenarioPicture(projectId, s) : undefined;
   const problems = [...s.problems.map((p) => p.message), ...s.playProblems];
+  const { word, says } = TRIED[s.link === "broken" ? "broken" : s.play];
   const check = () => {
     if (!projectId) return;
     void rpc("scenario.check", { project: projectId, ids: [s.id] }).catch((e: Error) =>
@@ -232,7 +240,7 @@ function ScenarioRow({
       onKeyDown={(e) => {
         if (e.key === "Enter") onPick();
       }}
-      title={[s.path, ...problems.slice(0, 4)].join(" · ")}
+      title={[...(s.link === "broken" ? [] : [says]), ...problems.slice(0, 4), s.path].join("\n")}
       aria-pressed={chosen}
       className={cn(
         "group flex w-full cursor-default items-center gap-2.5 rounded-[var(--radius-control)] px-1.5 py-1.5 text-left hover:bg-surface focus-visible:outline-1 focus-visible:outline-accent",
@@ -264,7 +272,7 @@ function ScenarioRow({
         </span>
         <span className="flex items-center gap-1.5 text-xs text-faint">
           <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
-          {s.link === "broken" ? "Broken" : STATUS[s.play]}
+          {word}
         </span>
       </span>
       {chosen ? null : <NewDot kind="scenario" id={[s.id, ...chapters.map((c) => c.id)]} />}

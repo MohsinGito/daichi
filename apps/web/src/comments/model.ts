@@ -232,7 +232,7 @@ export function sourceWords(n: Node): string {
   return `\`${n.source.file}\`${n.source.pointer ? ` at \`${n.source.pointer}\`` : ""}`;
 }
 
-/** What a box is most likely on, a line each: `- Buy (button): \`ui/shop.layout.json\` at …`. */
+/** What a box is most likely on, a line each: `- Buy (button): /src/ui/shop.screen.json …`. */
 export function likelyLines(found: readonly Likely[]): string[] {
   const lines = found.slice(0, MAX_LIKELY).map(({ node, count }) => {
     const many = count > 1 ? ` ×${count}` : "";

@@ -5,8 +5,8 @@
  */
 export type EditEntry = { 
 /**
- * Content files: relative to the content folder (`ui/shop.layout.json`). Code files:
- * relative to the project root (`src/scenes/Level.ts`).
+ * Content files: `/` and the path from the game's root (`/src/ui/shop.screen.json`). Code
+ * files: relative to the project root (`src/scenes/Level.ts`).
  */
 file: string, 
 /**

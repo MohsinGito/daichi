@@ -1,13 +1,17 @@
-//! Game code: runtime calls (`ui.open('shop')`), exported symbols, imports and the file's role,
-//! read with tree-sitter so strings in comments and look-alike text never count.
+//! Game code: calls on the content loader (`content.screen(this, "shop")`), exported symbols,
+//! imports and the file's role, read with tree-sitter so strings in comments and look-alike text
+//! never count.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 
 use tree_sitter::{Language, Node, Parser};
 
-use crate::facts::{CapFact, FileFacts, RefFact, SymbolFact};
+use daichi_project::code_rules::{CodeRules, Line};
+
+use crate::facts::{CapFact, FileFacts, ItemFact, RefFact, SuperFact, SymbolFact};
 use crate::model::RefSource;
+use crate::rules::{Call, args_of, name_of, named, values_in};
 
 /// Source languages the scanner understands, by file extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,7 +63,7 @@ pub(crate) fn parse(lang: Lang, text: &str) -> Option<tree_sitter::Tree> {
 
 /// Analyzes one source file. Files that fail to parse still yield what could be read.
 #[must_use]
-pub fn analyze(lang: Lang, text: &str) -> FileFacts {
+pub fn analyze(rules: &CodeRules, lang: Lang, text: &str) -> FileFacts {
     let tree = parse(lang, text);
     let mut facts = FileFacts {
         role: file_role(text),
@@ -72,8 +76,12 @@ pub fn analyze(lang: Lang, text: &str) -> FileFacts {
     let root = tree.root_node();
     facts.parse_error = first_error(root);
     collect_top_level(root, src, &mut facts);
-    let names = constants(root, src);
-    walk_calls(root, src, text, &names, &mut facts);
+    let reader = Names {
+        rules,
+        text,
+        constants: constants(root, src),
+    };
+    walk_calls(root, src, &reader, &mut facts);
     facts
 }
 
@@ -131,8 +139,8 @@ fn constants(root: Node<'_>, src: &[u8]) -> HashMap<String, String> {
 /// `scenario:<id>` (doc 29), grouped by its folder, and a game's `<id>.scene.ts` file defines
 /// `scene:<id>`. Both are titled by their `export const name = "…"`.
 #[must_use]
-pub fn analyze_file(path: &str, lang: Lang, text: &str) -> FileFacts {
-    let mut facts = analyze(lang, text);
+pub fn analyze_file(rules: &CodeRules, path: &str, lang: Lang, text: &str) -> FileFacts {
+    let mut facts = analyze(rules, lang, text);
     let item = scenario_id(path)
         .map(|id| ("scenario", id, scenario_group(path)))
         .or_else(|| scene_file_id(path).map(|id| ("scene", id, None)));
@@ -147,7 +155,7 @@ pub fn analyze_file(path: &str, lang: Lang, text: &str) -> FileFacts {
         };
         let chapters: Vec<_> = chapters
             .into_iter()
-            .map(|(key, name, line)| crate::facts::ItemFact {
+            .map(|(key, name, line)| ItemFact {
                 kind,
                 id: format!("{id}.{key}"),
                 line: Some(line),
@@ -155,7 +163,7 @@ pub fn analyze_file(path: &str, lang: Lang, text: &str) -> FileFacts {
                 title: Some(name.unwrap_or(key)),
             })
             .collect();
-        facts.items.push(crate::facts::ItemFact {
+        facts.items.push(ItemFact {
             kind,
             id,
             line: Some(1),
@@ -633,33 +641,9 @@ fn id_pattern(node: Node<'_>, src: &[u8]) -> String {
     out
 }
 
-/// `this.daichi.ui.open` → `["this", "daichi", "ui", "open"]`, innermost last.
-fn callee_chain<'a>(node: Node<'_>, src: &'a [u8]) -> Vec<&'a str> {
-    let mut chain = Vec::new();
-    let mut current = Some(node);
-    while let Some(n) = current {
-        match n.kind() {
-            "member_expression" => {
-                if let Some(prop) = n.child_by_field_name("property") {
-                    chain.push(text_of(prop, src));
-                }
-                current = n.child_by_field_name("object");
-            }
-            "identifier" | "this" | "property_identifier" => {
-                chain.push(text_of(n, src));
-                current = None;
-            }
-            "call_expression" => current = n.child_by_field_name("function"),
-            "non_null_expression" | "parenthesized_expression" => current = n.named_child(0),
-            _ => current = None,
-        }
-    }
-    chain.reverse();
-    chain
-}
-
 /// Which call on the game's content loader a callee chain is (`content.screen(scene, "shop")`,
-/// `content.actor`, `content.feel`, `content.config`), as the reference kind it produces.
+/// `content.actor`, `content.feel`, `content.config`, `content.preset`), as the reference kind it
+/// produces.
 fn loader_kind(chain: &[&str]) -> Option<&'static str> {
     let [.., parent, last] = chain else {
         return None;
@@ -670,28 +654,26 @@ fn loader_kind(chain: &[&str]) -> Option<&'static str> {
     Some(match *last {
         "screen" => "ui",
         "actor" => "actor",
+        "scene" => "scene",
         "feel" => "moment",
-        "config" => "config",
+        "config" | "preset" => "config",
         _ => return None,
     })
 }
 
-/// Which runtime call a callee chain is, as the reference kind it produces.
-fn runtime_kind(chain: &[&str]) -> Option<&'static str> {
-    let (last, parent) = match chain {
-        [.., parent, last] => (*last, Some(*parent)),
-        [last] => (*last, None),
-        [] => return None,
+/// Which call on a part of the content loader a callee chain is (`economy.reward("level.complete")`,
+/// `catalog.product`, `retention.step`), as the reference kind it produces.
+fn part_kind(chain: &[&str]) -> Option<&'static str> {
+    let [.., parent, last] = chain else {
+        return None;
     };
-    Some(match (parent, last) {
-        (Some("ui"), "open" | "close" | "show" | "get") => "ui",
-        (Some("scene"), "load") => "scene",
-        (Some("catalog"), "product") => "product",
-        (Some("catalog"), "placement") => "placement",
-        (Some(p), "use" | "get" | "onChange" | "preset") if p.ends_with("config") => "config",
-        (Some(p), "step") if p.ends_with("retention") => "step",
-        (Some(p), "level" | "driver") if p.ends_with("retention") => "level",
-        (Some(p), _) if p.ends_with("economy") => match last {
+    Some(match (*parent, *last) {
+        ("catalog", "product") => "product",
+        ("catalog", "placement") => "placement",
+        ("sound", "play" | "playMusic") => "sound",
+        (p, "step") if p.ends_with("retention") => "step",
+        (p, "level") if p.ends_with("retention") => "level",
+        (p, _) if p.ends_with("economy") => match *last {
             "currency" => "currency",
             "reward" => "source",
             "cost" | "afford" => "sink",
@@ -700,30 +682,36 @@ fn runtime_kind(chain: &[&str]) -> Option<&'static str> {
             "tune" => "tune",
             _ => return None,
         },
-        (_, "moment") => "moment",
-        (_, "sound" | "music") => "sound",
-        (_, "actor") => "actor",
         _ => return None,
     })
 }
 
-fn walk_calls(
-    root: Node<'_>,
-    src: &[u8],
-    text: &str,
-    names: &HashMap<String, String>,
-    facts: &mut FileFacts,
-) {
-    let lines: Vec<&str> = text.lines().collect();
+fn walk_calls(root: Node<'_>, src: &[u8], names: &Names<'_>, facts: &mut FileFacts) {
+    let lines: Vec<&str> = names.text.lines().collect();
     let mut cursor = root.walk();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         match node.kind() {
             "call_expression" => {
                 record_call(node, src, &lines, names, facts);
-                record_caps(node, src, &lines, facts);
+                record_caps(node, names.text, &lines, facts);
             }
-            "new_expression" => record_caps(node, src, &lines, facts),
+            "new_expression" => {
+                names.record(node, &lines, facts);
+                record_caps(node, names.text, &lines, facts);
+            }
+            "assignment_expression" => {
+                names.record(node, &lines, facts);
+            }
+            "class_declaration" | "abstract_class_declaration" => {
+                if let (Some(name), Some(base)) =
+                    (node.child_by_field_name("name"), base_of(node, names.text))
+                {
+                    facts
+                        .classes
+                        .push((text_of(name, src).to_owned(), base.to_owned()));
+                }
+            }
             _ => {}
         }
         cursor.reset(node);
@@ -800,16 +788,16 @@ fn capabilities(chain: &[&str], args: &str, is_new: bool) -> Vec<&'static str> {
     Vec::new()
 }
 
-fn record_caps(node: Node<'_>, src: &[u8], lines: &[&str], facts: &mut FileFacts) {
+fn record_caps(node: Node<'_>, text: &str, lines: &[&str], facts: &mut FileFacts) {
     let is_new = node.kind() == "new_expression";
     let field = if is_new { "constructor" } else { "function" };
     let Some(function) = node.child_by_field_name(field) else {
         return;
     };
-    let chain = callee_chain(function, src);
+    let chain = name_of(function, text);
     let args = node
         .child_by_field_name("arguments")
-        .map_or("", |a| text_of(a, src));
+        .map_or("", |a| text_of(a, text.as_bytes()));
     let row = node.start_position().row;
     for cap in capabilities(&chain, args, is_new) {
         facts.caps.push(CapFact {
@@ -824,28 +812,24 @@ fn record_call(
     node: Node<'_>,
     src: &[u8],
     lines: &[&str],
-    names: &HashMap<String, String>,
+    names: &Names<'_>,
     facts: &mut FileFacts,
 ) {
     let Some(function) = node.child_by_field_name("function") else {
         return;
     };
     if function.kind() == "super" {
-        record_scene_key(node, src, names, facts);
+        names.record_super(node, facts);
         return;
     }
-    let chain = callee_chain(function, src);
-    if chain.last() == Some(&"scenario") && chain.len() >= 2 {
-        record_scenario(node, src, facts);
+    if names.record(node, lines, facts) {
         return;
     }
-    if record_phaser(node, &chain, src, lines, facts) {
-        return;
-    }
-    // The game's content loader takes the id first (Three.js) or after the scene (Phaser).
+    let chain = name_of(function, names.text);
+    // The game's content loader takes the id first, or after the scene.
     let (kind, loader) = match loader_kind(&chain) {
         Some(kind) => (kind, true),
-        None => match runtime_kind(&chain) {
+        None => match part_kind(&chain) {
             Some(kind) => (kind, false),
             None => return,
         },
@@ -875,180 +859,151 @@ fn record_call(
     });
 }
 
-/// What a plain Phaser call does with a key (doc 29): `(defines, kind, argument)`.
-/// `this.load.image("dino", …)` defines `texture:dino`; `this.add.image(x, y, "dino")` uses it.
-fn phaser_key(chain: &[&str]) -> Option<(bool, &'static str, u32)> {
-    let [.., parent, last] = chain else {
-        return None;
-    };
-    Some(match (*parent, *last) {
-        (
-            "load",
-            "image" | "spritesheet" | "atlas" | "multiatlas" | "aseprite" | "svg" | "atlasXML"
-            | "unityAtlas" | "bitmapFont" | "texture",
-        )
-        | ("textures", "addImage" | "addBase64" | "addCanvas" | "addSpriteSheet" | "addAtlas")
-        | (_, "generateTexture") => (true, "texture", 0),
-        ("load", "audio" | "audioSprite") => (true, "sound", 0),
-        ("load", "pack") => (true, "pack", 0),
-        (
-            "scene",
-            "start" | "launch" | "switch" | "run" | "get" | "stop" | "pause" | "resume" | "wake"
-            | "sleep" | "isActive" | "bringToTop",
-        ) => (false, "scene", 0),
-        ("sound", "play" | "add") => (false, "sound", 0),
-        ("add" | "make", "image" | "sprite" | "nineslice" | "particles" | "plane") => {
-            (false, "texture", 2)
-        }
-        ("add", "tileSprite") => (false, "texture", 4),
-        (_, "setTexture") => (false, "texture", 0),
-        _ => return None,
-    })
+/// What the engine loads by name, and the game defines and uses that way (doc 29).
+const NAMED: [&str; 3] = ["texture", "sound", "scene"];
+
+/// Finds the names of pictures, sounds and scenes, where the engine's `code.json` says they stand.
+struct Names<'a> {
+    rules: &'a CodeRules,
+    text: &'a str,
+    /// See [`constants`].
+    constants: HashMap<String, String>,
 }
 
-/// Records a plain Phaser key definition or use; true when the call was one.
-fn record_phaser(
-    node: Node<'_>,
-    chain: &[&str],
-    src: &[u8],
-    lines: &[&str],
-    facts: &mut FileFacts,
-) -> bool {
-    let Some((defines, kind, at)) = phaser_key(chain) else {
-        return false;
-    };
-    let Some(arg) = node
-        .child_by_field_name("arguments")
-        .and_then(|args| args.named_child(at))
-    else {
-        return true;
-    };
-    let row = node.start_position().row;
-    let line = u32::try_from(row + 1).ok();
-    if defines {
-        // A pack or a key built at run time may define any key of its kind: a `*` definition.
-        let (kinds, id): (&[&'static str], String) = if kind == "pack" {
-            (&["texture", "sound"], "*".to_owned())
-        } else {
-            let id = string_value(arg, src).unwrap_or_else(|| id_pattern(arg, src));
-            (std::slice::from_ref(&kind), id)
-        };
-        for kind in kinds {
-            facts.items.push(crate::facts::ItemFact {
-                kind,
-                id: id.clone(),
-                line,
-                category: None,
-                title: None,
-            });
-        }
-        return true;
-    }
-    let Some(id) = string_value(arg, src).or_else(|| {
-        // `scene.get(this)` and the like aren't keys.
-        matches!(arg.kind(), "template_string" | "binary_expression").then(|| id_pattern(arg, src))
-    }) else {
-        return true;
-    };
-    if id.is_empty() {
-        return true;
-    }
-    facts.refs.push(RefFact {
-        kind,
-        id,
-        from_ref: None,
-        line,
-        col: u32::try_from(node.start_position().column + 1).ok(),
-        source: RefSource::Key,
-        snippet: lines.get(row).map(|l| truncate(l.trim(), 160)),
-    });
-    true
-}
-
-/// `super("Level")`, `super({ key: "Level" })` or `super(Level.KEY)` (a static string in the
-/// same file) in a scene class defines `scene:Level`.
-fn record_scene_key(
-    node: Node<'_>,
-    src: &[u8],
-    names: &HashMap<String, String>,
-    facts: &mut FileFacts,
-) {
-    let Some(arg) = node
-        .child_by_field_name("arguments")
-        .and_then(|args| args.named_child(0))
-    else {
-        return;
-    };
-    let resolve_key = |v: Node<'_>| {
-        string_value(v, src).or_else(|| {
-            matches!(v.kind(), "identifier" | "member_expression")
-                .then(|| names.get(text_of(v, src)).cloned())
-                .flatten()
-        })
-    };
-    let key = if arg.kind() == "object" {
-        let mut cursor = arg.walk();
-        arg.named_children(&mut cursor)
-            .filter(|p| p.kind() == "pair")
-            .find(|p| {
-                p.child_by_field_name("key")
-                    .is_some_and(|k| text_of(k, src).trim_matches(['"', '\'']) == "key")
+impl Names<'_> {
+    /// A name written out, or a constant of this file that holds one.
+    fn name(&self, node: Node<'_>) -> Option<String> {
+        let src = self.text.as_bytes();
+        string_value(node, src)
+            .or_else(|| {
+                matches!(node.kind(), "identifier" | "member_expression")
+                    .then(|| self.constants.get(text_of(node, src)).cloned())
+                    .flatten()
             })
-            .and_then(|p| p.child_by_field_name("value"))
-            .and_then(resolve_key)
-    } else {
-        resolve_key(arg)
-    };
-    let Some(key) = key.filter(|k| !k.is_empty()) else {
-        return;
-    };
-    facts.items.push(crate::facts::ItemFact {
-        kind: "scene",
-        id: key,
-        line: Some(line_of(node)),
-        category: None,
-        title: None,
-    });
+            .filter(|name| !name.is_empty())
+    }
+
+    fn values<'t>(&self, call: &Call<'t, '_>, line: &Line) -> Vec<(&'static str, Node<'t>)> {
+        of_kind(values_in(call, line, self.text))
+    }
+
+    /// Records what a call, a `new` or an assignment defines or uses; true when a line of `loads`
+    /// or `uses` is about it.
+    fn record(&self, node: Node<'_>, lines: &[&str], facts: &mut FileFacts) -> bool {
+        let src = self.text.as_bytes();
+        let row = node.start_position().row;
+        let line = u32::try_from(row + 1).ok();
+        let call = Call::at(node, self.text);
+        if let Some(call) = &call
+            && let Some(rule) = call.line(&self.rules.loads, self.text)
+        {
+            let mut define = |kind, id| {
+                facts.items.push(ItemFact {
+                    kind,
+                    id,
+                    line,
+                    category: None,
+                    title: None,
+                });
+            };
+            for (kind, value) in self.values(call, rule) {
+                match self.name(value) {
+                    Some(id) => define(kind, id),
+                    // Built at run time: it may be any name of its kind.
+                    None if kind != "scene" => define(kind, id_pattern(value, src)),
+                    None => {}
+                }
+            }
+            // It doesn't say what it loads: that may be any picture and sound.
+            if rule.names().is_empty() {
+                define("texture", "*".to_owned());
+                define("sound", "*".to_owned());
+            }
+            return true;
+        }
+        let uses = call
+            .as_ref()
+            .and_then(|call| Some(self.values(call, call.line(&self.rules.uses, self.text)?)));
+        let known = uses.is_some();
+        for (kind, value) in uses.unwrap_or_else(|| of_kind(named(self.rules, node, self.text))) {
+            // `scene.get(this)` and the like name nothing.
+            let id = self.name(value).or_else(|| {
+                matches!(value.kind(), "template_string" | "binary_expression")
+                    .then(|| id_pattern(value, src))
+            });
+            facts.refs.extend(id.map(|id| RefFact {
+                kind,
+                id,
+                from_ref: None,
+                line,
+                col: u32::try_from(node.start_position().column + 1).ok(),
+                source: RefSource::Key,
+                snippet: lines.get(row).map(|l| truncate(l.trim(), 160)),
+            }));
+        }
+        known
+    }
+
+    /// `super("Level")` is the `new Scene("Level")` of a class that extends the engine's `Scene`.
+    /// Whether it does is only known with every file read ([`crate::store::settle`]).
+    fn record_super(&self, node: Node<'_>, facts: &mut FileFacts) {
+        let mut around = std::iter::successors(node.parent(), Node::parent);
+        let Some(base) = around.find_map(|class| base_of(class, self.text)) else {
+            return;
+        };
+        let call = Call {
+            new: true,
+            name: Vec::new(),
+            node,
+            args: args_of(node),
+        };
+        for rule in self.rules.loads.iter().filter(|line| line.new) {
+            let Some(names) = rule.name.last() else {
+                continue;
+            };
+            for (kind, value) in self.values(&call, rule) {
+                facts.supers.extend(self.name(value).map(|id| SuperFact {
+                    kind,
+                    id,
+                    line: line_of(node),
+                    base: base.to_owned(),
+                    of: names.join("|"),
+                }));
+            }
+        }
+    }
 }
 
-/// `daichi.scenario('jump-pit', { name: "Jump over the pit" }, fn)`: a situation the game can jump to,
-/// defined in code (doc 18). Its `name` becomes the item's title.
-fn record_scenario(node: Node<'_>, src: &[u8], facts: &mut FileFacts) {
-    let Some(args) = node.child_by_field_name("arguments") else {
-        return;
-    };
-    let Some(id) = args.named_child(0).and_then(|a| string_value(a, src)) else {
-        return;
-    };
-    if id.is_empty() {
-        return;
+fn of_kind(values: Vec<(String, Node<'_>)>) -> Vec<(&'static str, Node<'_>)> {
+    values
+        .into_iter()
+        .filter_map(|(name, node)| Some((*NAMED.iter().find(|k| **k == name)?, node)))
+        .collect()
+}
+
+/// `Scene` for `class Level extends engine.Scene`.
+fn base_of<'a>(class: Node<'_>, text: &'a str) -> Option<&'a str> {
+    let mut cursor = class.walk();
+    let heritage = class
+        .named_children(&mut cursor)
+        .find(|n| n.kind() == "class_heritage")?;
+    let mut base = heritage.named_child(0)?;
+    if base.kind() == "extends_clause" {
+        base = base.child_by_field_name("value")?;
     }
-    let title = args
-        .named_child(1)
-        .filter(|o| o.kind() == "object")
-        .and_then(|o| {
-            let mut cursor = o.walk();
-            o.named_children(&mut cursor)
-                .filter(|p| p.kind() == "pair")
-                .find(|p| {
-                    p.child_by_field_name("key")
-                        .is_some_and(|k| text_of(k, src).trim_matches(['"', '\'']) == "name")
-                })
-                .and_then(|p| p.child_by_field_name("value"))
-                .and_then(|v| string_value(v, src))
-        });
-    facts.items.push(crate::facts::ItemFact {
-        kind: "scenario",
-        id,
-        line: Some(line_of(node)),
-        category: None,
-        title,
-    });
+    name_of(base, text).pop()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rules() -> CodeRules {
+        daichi_project::EnginePack::known("phaser")
+            .unwrap()
+            .rules
+            .clone()
+    }
 
     const SRC: &str = r#"// Shop popup: opening it and buying gems. More text.
 import Phaser from "phaser";
@@ -1056,17 +1011,16 @@ import { economy } from "../systems/economy";
 
 export class ShopScene extends Phaser.Scene {
   open() {
-    this.daichi.ui.open('shop', { title: "Shop" });
-    this.daichi.moment(`chest.open`, { at: this.chest });
-    this.daichi.sound("ui.tap");
-    m.scene.load('frost-1');
-    const p = this.daichi.catalog.product('gems_100');
-    const eco = this.daichi.economy;
-    this.daichi.economy.reward('level.complete', { level }); economy.cost("sword.upgrade");
-    this.daichi.economy.curve('player-xp').at(3); eco.tune('enemy.hp', 100); d3.curve('linear');
-    // this.daichi.moment('commented.out')
-    console.log("moment('not-a-call')");
-    this.daichi.moment(`dynamic.${x}`);
+    content.screen(this, 'shop', { title: "Shop" });
+    content.feel(this, `chest.open`, this.chest);
+    this.sound.play("ui.tap");
+    content.scene(this, 'frost-1');
+    const p = catalog.product('gems_100');
+    economy.reward('level.complete', { level }); economy.cost("sword.upgrade");
+    economy.curve('player-xp').at(3); eco.tune('enemy.hp', 100); d3.curve('linear');
+    // content.feel(this, 'commented.out')
+    console.log("feel('not-a-call')");
+    content.feel(this, `dynamic.${x}`); retention.step('first-kill');
     other.open('nope'); this.scene.start('Game');
   }
 }
@@ -1077,8 +1031,8 @@ export { economy as eco };
 "#;
 
     #[test]
-    fn finds_runtime_calls_exports_imports_and_role() {
-        let facts = analyze(Lang::TypeScript, SRC);
+    fn finds_loader_calls_exports_imports_and_role() {
+        let facts = analyze(&rules(), Lang::TypeScript, SRC);
         assert_eq!(
             facts.role.as_deref(),
             Some("Shop popup: opening it and buying gems")
@@ -1097,24 +1051,28 @@ export { economy as eco };
                 "sound:ui.tap@9",
                 "scene:frost-1@10",
                 "product:gems_100@11",
-                "source:level.complete@13",
-                "sink:sword.upgrade@13",
-                "curve:player-xp@14",
-                "moment:dynamic.*@17",
-                "scene:Game@18"
+                "source:level.complete@12",
+                "sink:sword.upgrade@12",
+                "curve:player-xp@13",
+                "moment:dynamic.*@16",
+                "step:first-kill@16",
+                "scene:Game@17"
             ]
         );
         let pattern = |code: &str| {
-            let facts = analyze(Lang::TypeScript, code);
+            let facts = analyze(&rules(), Lang::TypeScript, code);
             facts.refs.first().map(|r| r.id.clone()).unwrap_or_default()
         };
-        assert_eq!(pattern("m.moment('hit.' + kind + '.big');"), "hit.*.big");
-        assert_eq!(pattern("m.sound(`${bus}.${name}`);"), "*.*");
-        assert_eq!(pattern("m.ui.open(screen);"), "*");
-        assert_eq!(pattern("m.moment(`a.${f({ x: 1 })}`);"), "a.*");
+        assert_eq!(
+            pattern("content.feel(s, 'hit.' + kind + '.big');"),
+            "hit.*.big"
+        );
+        assert_eq!(pattern("economy.tune(`${bus}.${name}`);"), "*.*");
+        assert_eq!(pattern("content.screen(s, screen);"), "*");
+        assert_eq!(pattern("content.feel(s, `a.${f({ x: 1 })}`);"), "a.*");
         assert_eq!(
             facts.refs[0].snippet.as_deref(),
-            Some("this.daichi.ui.open('shop', { title: \"Shop\" });")
+            Some("content.screen(this, 'shop', { title: \"Shop\" });")
         );
         let symbols: Vec<_> = facts
             .symbols
@@ -1154,6 +1112,7 @@ export { economy as eco };
         );
         assert_eq!(scenario_group(".daichi/scenarios/boss.scenario.ts"), None);
         let facts = analyze_file(
+            &rules(),
             ".daichi/scenarios/fights/boss.scenario.ts",
             Lang::TypeScript,
             "export const name = \"Boss fight, full health\";\nexport function run(game) {}\n",
@@ -1164,6 +1123,7 @@ export { economy as eco };
         assert_eq!(item.category.as_deref(), Some("fights"));
         // Chapters: one jump point per moment, each a Scenario of its own.
         let facts = analyze_file(
+            &rules(),
             ".daichi/scenarios/fights/boss.scenario.ts",
             Lang::TypeScript,
             "export const name = \"Boss fight\";\nexport async function run(game) {}\n\
@@ -1212,6 +1172,7 @@ export { economy as eco };
         );
         assert_eq!(scene_file_id("src/scenes/GameScene.ts"), None);
         let facts = analyze_file(
+            &rules(),
             "src/scenes/forest.scene.ts",
             Lang::TypeScript,
             "export const name = \"Forest\";\nexport function create(scene) { return {}; }\n",
@@ -1221,7 +1182,11 @@ export { economy as eco };
             (item.id.as_str(), item.title.as_deref()),
             ("forest", Some("Forest"))
         );
-        let broken = analyze(Lang::TypeScript, "const a = 1;\nfunction run( {\n");
+        let broken = analyze(
+            &rules(),
+            Lang::TypeScript,
+            "const a = 1;\nfunction run( {\n",
+        );
         assert!(broken.parse_error.is_some());
     }
 }

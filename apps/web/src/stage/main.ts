@@ -1,25 +1,35 @@
 /**
- * Daichi's own stage: a scene, actor or screen drawn from the game's files with the same runtime
- * the game uses, so it opens at once without the game's dev server. The query is the one the
- * game's page would get (`?daichi=scene&scene=…&daichiLink=…`) plus where the core is.
+ * Daichi's own stage: a scene, actor or screen drawn from the game's files with the same code the
+ * game uses, so it opens at once without the game's dev server. The query is the one the game's
+ * page would get (`?daichi=scene&scene=…&daichiLink=…`) plus where the core is.
  *
- * Only files and the kit draw here; the game's code never runs. What a file looks like on this
- * stage is what it looks like when the game opens it.
+ * This page has the files and the fonts; the engine's own `stage.ts` (`engines/<id>/stage.ts`)
+ * draws. The game's code never runs.
  */
-import { contentFromFiles, kitFontFiles, readMode } from "@daichi/runtime";
-import { daichi } from "@daichi/runtime/phaser";
-import Phaser from "phaser";
+import { joinGame } from "@daichi/kit/join";
+import { type DrawStage, drawIn } from "@daichi/kit/stage";
+import { contentFromFiles, kitFontFiles } from "@daichi/runtime";
 import type { StageContent } from "@/generated/StageContent";
+
+/** The engines that can draw a file without the game, each loaded when a game needs it. */
+const stages = import.meta.glob<{ draw: DrawStage; version: string }>(
+  "../../../../engines/*/stage.ts",
+);
 
 const q = new URLSearchParams(location.search);
 const project = q.get("project") ?? "";
 const core = (q.get("core") ?? location.origin).replace(/\/+$/, "");
 const token = q.get("token") ?? "";
-const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
-function fail(message: string): void {
+function note(message: string): void {
   const el = document.getElementById("error");
   if (el) el.textContent = message;
+}
+
+/** Nothing will be drawn: Scene view says why. */
+function fail(message: string): void {
+  note(message);
+  window.parent.postMessage({ type: "daichi-stage", failed: message }, "*");
 }
 
 async function rpc<T>(method: string, params: unknown): Promise<T> {
@@ -43,7 +53,7 @@ async function loadFonts(list: { family: string; file: string }[]): Promise<void
     list.map(({ family, file }) =>
       new FontFace(family, `url(${files}${file.replace(/^\/+/, "")})`).load().then(
         (f) => document.fonts.add(f),
-        () => fail(`Font ${family} didn't load (${file})`),
+        () => note(`Font ${family} didn't load (${file})`),
       ),
     ),
   );
@@ -51,49 +61,22 @@ async function loadFonts(list: { family: string; file: string }[]): Promise<void
 
 async function start(): Promise<void> {
   if (!project) return fail("No project");
-  const mode = readMode(location.search);
-  if (mode.mode === "off" || mode.mode === "game")
-    return fail("The stage shows a scene, actor or screen");
   const got = await rpc<StageContent>("stage.content", { project });
-  if (got.engine !== "phaser") return fail("Daichi's stage draws Phaser games for now");
-  const content = contentFromFiles(got.files as Parameters<typeof contentFromFiles>[0], {
-    design: got.design,
-    assets: {
-      images: `${files}${got.assets.images}`,
-      audio: `${files}${got.assets.audio}`,
-      models: `${files}${got.assets.models}`,
-      files,
-    },
-  });
+  const stage = stages[`../../../../engines/${got.engine}/stage.ts`];
+  if (!stage) return fail("This engine shows its files only in the running game");
+  const content = contentFromFiles(
+    got.files as Parameters<typeof contentFromFiles>[0],
+    files + got.served,
+  );
   await loadFonts(kitFontFiles(content));
-  const parent = document.getElementById("stage") as HTMLElement;
-  const size = () => [parent.clientWidth * DPR, parent.clientHeight * DPR] as const;
-  const game = new Phaser.Game({
-    type: Phaser.WEBGL,
-    parent,
-    backgroundColor: "#1b1d24",
-    render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
-    scale: { mode: Phaser.Scale.NONE, width: size()[0], height: size()[1], zoom: 1 / DPR },
-    plugins: { global: [daichi.plugin(content, { dev: true, mode })] },
-    scene: [],
-    banner: false,
-    audio: { noAudio: true },
-  });
-  new ResizeObserver(() => {
-    const [w, h] = size();
-    if (w && h && (w !== game.scale.width || h !== game.scale.height)) game.scale.resize(w, h);
-  }).observe(parent);
-  // A dev build's runtime connects the link on its own; a packaged Daichi connects it here.
-  if (!import.meta.env.DEV && mode.link) {
-    game.events.once(Phaser.Core.Events.READY, () => {
-      void Promise.all([import("@daichi/runtime/phaser"), import("@daichi/runtime/stage")]).then(
-        ([p, s]) => {
-          const g = p.DaichiGame.of(game);
-          if (g) s.connect(g);
-        },
-      );
-    });
-  }
+  const { draw, version } = await stage();
+  const none = { imported: {}, scenarios: {}, actions: {}, side: Promise.resolve() };
+  const daichi = joinGame({ id: got.engine, version }, { content, ...none });
+  if (!daichi.page.alone) return fail("The stage shows a scene, actor or screen");
+  const rigs = Object.fromEntries(
+    got.rigs.map((path) => [path, () => fetch(files + path).then((res) => res.json())]),
+  );
+  drawIn(document.getElementById("stage") as HTMLElement, draw, { daichi, rigs });
 }
 
 start().catch((err: unknown) => fail(err instanceof Error ? err.message : String(err)));

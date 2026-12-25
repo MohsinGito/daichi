@@ -35,20 +35,23 @@ export function useOpenProject() {
   };
 }
 
-/** Makes a folder a Daichi project (starter kit, Direction cards, agent files) and opens it. */
+/**
+ * Makes a folder a Daichi project (Direction cards, agent files) and opens it. `engine` is what the
+ * user picked where the folder doesn't show one (`engine.use` takes the same).
+ */
 export function useInitProject() {
   const setProject = useApp((s) => s.setProject);
   const setOpenDialog = useApp((s) => s.setOpenProjectDialog);
   const setOpening = useApp((s) => s.setOpening);
-  return async (path: string, name?: string) => {
+  return async (path: string, engine: string | null) => {
     if (useApp.getState().opening) return undefined;
     setOpening(path);
     try {
-      const summary = await rpc("project.init", { path, name: name ?? null, engine: null });
+      const summary = await rpc("project.init", { path, name: null, engine });
       setOpenDialog(false);
       if (await claimWindow(summary.root)) setProject(summary.id, summary.root);
       toast.success(`${summary.config.name} is ready`, {
-        description: "Direction cards, a starter kit and agent skills were added.",
+        description: "Direction cards and agent skills were added.",
       });
       return summary;
     } catch (error) {

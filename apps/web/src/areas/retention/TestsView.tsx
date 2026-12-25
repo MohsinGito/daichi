@@ -1,12 +1,14 @@
-import { type Row, shareText, splitResults } from "@daichi/runtime/retention";
+import { type Row, shareText, splitResults } from "@daichi/runtime/tools/retention";
 import { useMemo, useState } from "react";
 import { dragRef, spotRef } from "@/data/attach";
-import { useProjectId } from "@/data/project";
+import { useContentPlaces } from "@/data/files";
+import { useConfigs, useProjectId } from "@/data/project";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Button, Card, CardHead, EmptyState, Input, Select, Table, Td, Tr } from "@/kit";
 import { useApp } from "@/stores/app";
+import { pathOf } from "../play/link";
 import { escapePointer } from "../run/model";
-import { inputOf, splitTest, useContentDir } from "./data";
+import { inputOf, splitTest } from "./data";
 
 /** Pick a config with presets and two of its values (or its own values, `base`) to test. */
 function NewTest({ state }: { state: RetentionState }) {
@@ -65,7 +67,7 @@ function NewTest({ state }: { state: RetentionState }) {
         </Button>
       </div>
       <p className="px-3.5 pt-2 pb-3 text-xs text-faint">
-        Players are put in a variant by a stable hash; the runtime applies that preset. Builds made
+        Players are put in a variant by a stable hash; the game applies that preset. Builds made
         from now on carry the test.
       </p>
     </Card>
@@ -78,7 +80,8 @@ function NewTest({ state }: { state: RetentionState }) {
  */
 export function TestsView({ state }: { state: RetentionState }) {
   const projectId = useProjectId() ?? "";
-  const content = useContentDir();
+  const tests = useContentPlaces()?.splitTests.slice(1);
+  const configs = useConfigs()?.files;
   const navigate = useApp((s) => s.navigate);
   const results = useMemo(
     () => splitResults(inputOf(state), state.tests as Row[], Date.now()),
@@ -108,7 +111,7 @@ export function TestsView({ state }: { state: RetentionState }) {
             key={r.id}
             {...dragRef(
               spotRef(
-                `${content}/ops/split-tests.json`,
+                tests ?? "split-tests.json",
                 `/tests/${state.tests.findIndex((t) => t.id === r.id)}`,
               ),
               `Test ${r.id}`,
@@ -179,7 +182,7 @@ export function TestsView({ state }: { state: RetentionState }) {
                           v.name === "base"
                             ? `config:${r.config}`
                             : spotRef(
-                                `${content}/config/${r.config}.json`,
+                                pathOf(configs?.find((c) => c.id === r.config)?.file ?? ""),
                                 `/presets/${escapePointer(v.name)}`,
                               ),
                           `${r.config}: ${v.name}`,

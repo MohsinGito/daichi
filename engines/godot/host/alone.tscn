@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://.daichi/local/kit/engine/host/alone.gd" id="1"]
+
+[node name="Alone" type="Control"]
+mouse_filter = 2
+script = ExtResource("1")
+metadata/daichi = true

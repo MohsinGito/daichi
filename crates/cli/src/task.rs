@@ -73,17 +73,6 @@ pub enum TaskCommand {
         #[arg(long)]
         suggest: Option<String>,
     },
-    /// Print the doc 25 A9 measurement row for a task (sessions, retries, tokens, cost, trace
-    /// report) as Markdown, for PROGRESS.md.
-    Measure {
-        id: String,
-        /// Which arm it was built in: `plain` or `plugin-first` (Settings › authoring).
-        #[arg(long, default_value = "plain")]
-        arm: String,
-        /// Print the table header too.
-        #[arg(long)]
-        header: bool,
-    },
     /// Have agents build these tasks now, or go on where they stopped: any task, whatever the
     /// queue is doing.
     Run {
@@ -476,13 +465,6 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
                 },
             )?;
             println!("{} → {}", task.id, task.status.as_str());
-        }
-        TaskCommand::Measure { id, arm, header } => {
-            let task = releases::load_task(&project, &id)?;
-            if header {
-                println!("{}", releases::trace::MEASURE_HEADER);
-            }
-            println!("{}", releases::trace::measure_row(&project, &task, &arm));
         }
         TaskCommand::Run { ids } => {
             let at = daemon_client::open_project(project.root())?;

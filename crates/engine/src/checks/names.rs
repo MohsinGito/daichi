@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use daichi_project::Project;
-use daichi_project::content::{ContentKind, classify_owned};
+use daichi_project::content::{ContentKind, classify};
 
 use super::{Issue, Severity};
 
@@ -18,6 +18,7 @@ fn noun(kind: ContentKind) -> &'static str {
         ContentKind::Feel => "effects",
         ContentKind::Config => "settings files",
         ContentKind::Rig => "characters",
+        ContentKind::Sheet => "character sheets",
         ContentKind::Tokens => "colour and font files",
         ContentKind::Slice => "slices",
         ContentKind::Scene => "scenes",
@@ -25,14 +26,14 @@ fn noun(kind: ContentKind) -> &'static str {
     }
 }
 
-/// Same-name files among the game's own content files, scene files and Scenarios. `owned` is the
-/// game's own content files and `code` its code files, project-relative.
+/// Same-name files among the game's content files, scene files and Scenarios. `content` is its
+/// content files and `code` its code files, project-relative.
 #[must_use]
-pub fn findings(owned: &[String], code: &[String]) -> Vec<Issue> {
+pub fn findings(content: &[String], code: &[String]) -> Vec<Issue> {
     let mut seen: BTreeMap<(&'static str, String), Vec<&str>> = BTreeMap::new();
-    for rel in owned {
-        if let Some(file) = classify_owned(rel) {
-            // `theme.json` and the kit's own files have no id: there is one of each per game.
+    for rel in content {
+        if let Some(file) = classify(rel) {
+            // `theme.json` and the kit's files have no id: there is one of each per game.
             let id = file.id.unwrap_or_else(|| format!("{:?}", file.kind));
             seen.entry((noun(file.kind), id)).or_default().push(rel);
         }
@@ -70,5 +71,5 @@ pub fn findings(owned: &[String], code: &[String]) -> Vec<Issue> {
 /// [`findings`] for a project, walking its files.
 #[must_use]
 pub fn findings_for(project: &Project, code: &[String]) -> Vec<Issue> {
-    findings(&crate::content_files::owned(project), code)
+    findings(&crate::content_files::files(project), code)
 }

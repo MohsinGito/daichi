@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useElsewhere } from "@/data/engine";
 import { IconButton, Menu, Spinner } from "@/kit";
 import {
   ArrowUpRight,
@@ -155,6 +156,7 @@ export function Tools() {
   const width = useUi(plan, (s) => s.width);
   const noteColor = useUi(plan, (s) => s.noteColor);
   const live = useUi(plan, (s) => s.live);
+  const elsewhere = useElsewhere();
   const uploading = useUi(plan, (s) => s.uploads.length > 0);
   const fileInput = useRef<HTMLInputElement>(null);
   const [carding, setCarding] = useState<string | null>(null);
@@ -258,13 +260,17 @@ export function Tools() {
               icon: recording ? Square : Mic,
               onSelect: () => void talk(),
             },
-            {
-              label: "Live game",
-              icon: Gamepad2,
-              shortcut: "G",
-              checked: live,
-              onSelect: () => act.setLive(!live),
-            },
+            ...(elsewhere
+              ? []
+              : [
+                  {
+                    label: "Live game",
+                    icon: Gamepad2,
+                    shortcut: "G",
+                    checked: live,
+                    onSelect: () => act.setLive(!live),
+                  },
+                ]),
             "separator",
             {
               label: "Storyboard",

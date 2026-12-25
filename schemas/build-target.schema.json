@@ -172,16 +172,11 @@
           "title": "Source maps",
           "description": "strip keeps them with the build's symbols (for readable errors) and out of what players download."
         },
-        "playtest": {
-          "type": "boolean",
-          "title": "Playtest build",
-          "description": "Records real players for Retention (steps, levels, sessions, quit strips). Events go to collect, or to whatever the game sends them to; Daichi reads them back through .daichi/adapters/retention.ts."
-        },
         "collect": {
           "type": "string",
-          "title": "Collect URL",
+          "title": "Playtest collector",
           "pattern": "^https?://",
-          "description": "Playtest builds post { player, events } and { player, strip } here as JSON (the game's own backend or a collector its publish pipeline deploys). Daichi hosts nothing."
+          "description": "Makes this a playtest build: it records its players for Retention (steps, levels, sessions, the last seconds before they left) and posts { player, events } and { player, strip } to this URL as JSON (the game's own backend, or a collector its publish pipeline deploys). Daichi reads them back through .daichi/adapters/retention.ts and hosts nothing."
         }
       }
     },

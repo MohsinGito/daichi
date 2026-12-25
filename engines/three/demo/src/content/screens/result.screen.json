@@ -1,0 +1,126 @@
+{
+  "see": "result",
+  "states": {
+    "default": {
+      "title": "Lagoon cleared",
+      "line": "Every crystal is safe aboard.",
+      "crystals": "12 / 12",
+      "bonus": "310",
+      "score": "3510"
+    },
+    "lost": {
+      "title": "Out of light",
+      "line": "3 crystals are still out there.",
+      "crystals": "9 / 12",
+      "bonus": "0",
+      "score": "1400"
+    },
+    "long": {
+      "title": "The skiff is sunk",
+      "line": "The drones got you. Watch their red rings.",
+      "crystals": "11 / 12",
+      "bonus": "99999",
+      "score": "999999"
+    }
+  },
+  "root": {
+    "name": "Result",
+    "type": "group",
+    "rect": { "anchor": "stretch" },
+    "children": [
+      { "name": "Dim", "type": "shape", "fill": "dim", "rect": { "anchor": "stretch" } },
+      {
+        "name": "Panel",
+        "type": "shape",
+        "shape": "rounded",
+        "radius": "l",
+        "fill": "panel",
+        "stroke": "rock",
+        "strokeWidth": 3,
+        "rect": { "anchor": "center", "size": [600, 560] },
+        "children": [
+          {
+            "name": "Title",
+            "type": "text",
+            "style": "heading",
+            "text": "@title",
+            "fit": "shrink",
+            "rect": { "anchor": "top", "offset": [0, 40], "size": [520, 68] }
+          },
+          {
+            "name": "Line",
+            "type": "text",
+            "style": "body",
+            "text": "@line",
+            "fit": "shrink",
+            "rect": { "anchor": "top", "offset": [0, 112], "size": [520, 38] }
+          },
+          {
+            "name": "CrystalsLabel",
+            "type": "text",
+            "style": "body",
+            "align": "left",
+            "text": "Crystals",
+            "rect": { "anchor": "top-left", "offset": [60, 186], "size": [240, 40] }
+          },
+          {
+            "name": "CrystalsValue",
+            "type": "text",
+            "style": "count",
+            "align": "right",
+            "text": "@crystals",
+            "fit": "shrink",
+            "rect": { "anchor": "top-right", "offset": [-60, 186], "size": [220, 40] }
+          },
+          {
+            "name": "BonusLabel",
+            "type": "text",
+            "style": "body",
+            "align": "left",
+            "text": "Light and hull bonus",
+            "rect": { "anchor": "top-left", "offset": [60, 238], "size": [280, 40] }
+          },
+          {
+            "name": "BonusValue",
+            "type": "text",
+            "style": "count",
+            "align": "right",
+            "text": "@bonus",
+            "fit": "shrink",
+            "rect": { "anchor": "top-right", "offset": [-60, 238], "size": [180, 40] }
+          },
+          {
+            "name": "Rule",
+            "type": "shape",
+            "fill": "rock",
+            "rect": { "anchor": "top", "offset": [0, 294], "size": [480, 3] }
+          },
+          {
+            "name": "ScoreLabel",
+            "type": "text",
+            "style": "count",
+            "align": "left",
+            "text": "Score",
+            "rect": { "anchor": "top-left", "offset": [60, 312], "size": [200, 60] }
+          },
+          {
+            "name": "ScoreValue",
+            "type": "text",
+            "style": "chain",
+            "align": "right",
+            "text": "@score",
+            "fit": "shrink",
+            "rect": { "anchor": "top-right", "offset": [-60, 312], "size": [260, 60] }
+          },
+          {
+            "name": "Again",
+            "actor": "button",
+            "bind": "again",
+            "props": { "label": "Go again" },
+            "rect": { "anchor": "bottom", "offset": [0, -48] }
+          }
+        ]
+      }
+    ]
+  }
+}

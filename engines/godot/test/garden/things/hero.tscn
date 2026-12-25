@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://things/hero.gd" id="1"]
+
+[sub_resource type="CapsuleMesh" id="body"]
+radius = 0.35
+height = 1.4
+
+[sub_resource type="StandardMaterial3D" id="coat"]
+albedo_color = Color(0.86, 0.42, 0.34, 1)
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.35
+height = 1.4
+
+[node name="Hero" type="CharacterBody3D"]
+script = ExtResource("1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+material_override = SubResource("coat")
+mesh = SubResource("body")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("shape")

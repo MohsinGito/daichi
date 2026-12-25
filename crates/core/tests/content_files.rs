@@ -1,5 +1,5 @@
-//! The game's own content files (doc 30) on a throwaway daemon: a screen in the game's source is
-//! listed, a hand edit is saved to that file (not Daichi's folder), and undo restores it.
+//! The game's content files (doc 30) on a throwaway daemon: a screen in the game's source is listed,
+//! a hand edit is saved to its file, and undo restores it.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -94,7 +94,7 @@ async fn a_screen_in_the_games_source_is_listed_edited_saved_and_undone() {
     .unwrap();
     assert!(feel.to_string().contains("src/Game.ts"), "{feel}");
 
-    // A drag in Scene view: the patch is applied and the game's own file is written.
+    // A drag in Scene view: the patch is applied and the game's file is written.
     let pointer = "/root/children/0/rect/offset";
     let doc = call(
         &daemon,
@@ -113,7 +113,6 @@ async fn a_screen_in_the_games_source_is_listed_edited_saved_and_undone() {
         tokio::time::sleep(Duration::from_millis(50)).await;
         waited += 1;
     }
-    assert!(!root.join(".daichi/content/src").exists());
 
     // Undo puts the value back, in memory and in the file.
     call(&daemon, "content.undo", json!({ "project": project }))

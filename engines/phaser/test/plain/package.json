@@ -1,0 +1,16 @@
+{
+  "name": "plain-yard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.6"
+  }
+}

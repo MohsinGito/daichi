@@ -50,7 +50,7 @@ overwrites a user's edit on another item, and a watcher reload is exact. Positio
 never fights the user's layout. Items without a position are placed by Daichi at the top edge, so the board
 grows upward.
 
-**Item format.** The format extends the design board item (`runtime/schemas/design-board.schema.json`) and
+**Item format.** The format extends the design board item (`schemas/design-board.schema.json`) and
 is not a new one. Fields are `id`, `type`, `title`, `text`, `src`, `by` (`user`/`agent`), `about` (for
 questions: the item it's about), `answers` and `answer`, `color`, and `size`. Types are:
 

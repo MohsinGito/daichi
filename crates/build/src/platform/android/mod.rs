@@ -231,10 +231,8 @@ impl Platform for AndroidPlatform {
         ));
         let dev_port = project
             .config
-            .run
-            .get("client")
-            .or_else(|| project.config.run.values().next())
-            .and_then(|r| r.port);
+            .client()
+            .and_then(daichi_project::RunCommand::port);
         rows.push(match dev_port {
             Some(port) => ReadyRow::new(
                 "dev-link",
@@ -417,10 +415,7 @@ impl Platform for AndroidPlatform {
             .capabilities
             .iter()
             .any(|u| matches!(u.cap.as_str(), "camera" | "microphone" | "location"));
-        let sells = project
-            .content_dir()
-            .join("catalog/monetization.json")
-            .is_file();
+        let sells = !crate::rules::catalog_products(project).1.is_empty();
         let policy = target
             .setting_str(Profile::Release, "privacyPolicy")
             .is_some();

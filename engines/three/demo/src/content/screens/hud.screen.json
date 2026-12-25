@@ -1,0 +1,132 @@
+{
+  "see": "fresh-round",
+  "states": {
+    "default": {
+      "crystals": "3 / 12",
+      "clock": "24",
+      "score": "450",
+      "chain": "",
+      "hull": [{ "on": true }, { "on": true }, { "on": false }],
+      "ready": false
+    },
+    "ready": {
+      "crystals": "0 / 12",
+      "clock": "35",
+      "score": "0",
+      "chain": "",
+      "hull": [{ "on": true }, { "on": true }, { "on": true }],
+      "ready": true
+    },
+    "long": {
+      "crystals": "12 / 12",
+      "clock": "120",
+      "score": "99999",
+      "chain": "Chain x5",
+      "hull": [{ "on": true }, { "on": true }, { "on": true }, { "on": true }, { "on": true }],
+      "ready": true
+    }
+  },
+  "root": {
+    "name": "HUD",
+    "type": "group",
+    "rect": { "anchor": "stretch", "safe": true },
+    "children": [
+      {
+        "name": "Crystals",
+        "type": "shape",
+        "shape": "rounded",
+        "radius": "l",
+        "fill": "chip",
+        "rect": { "anchor": "top-left", "offset": [20, 20], "size": [214, 64] },
+        "children": [
+          {
+            "name": "Gem",
+            "type": "shape",
+            "fill": "crystal",
+            "radius": 6,
+            "rect": { "anchor": "left", "offset": [24, 0], "size": [26, 26] }
+          },
+          {
+            "name": "Count",
+            "type": "text",
+            "style": "count",
+            "text": "@crystals",
+            "fit": "shrink",
+            "rect": { "anchor": "right", "offset": [-18, 0], "size": [132, 48] }
+          }
+        ]
+      },
+      {
+        "name": "Clock",
+        "type": "shape",
+        "shape": "rounded",
+        "radius": "l",
+        "fill": "chip",
+        "rect": { "anchor": "top", "offset": [0, 20], "size": [170, 116] },
+        "children": [
+          {
+            "name": "Seconds",
+            "type": "text",
+            "style": "clock",
+            "text": "@clock",
+            "fit": "shrink",
+            "rect": { "anchor": "top", "offset": [0, 6], "size": [150, 70] }
+          },
+          {
+            "name": "Score",
+            "type": "text",
+            "style": "label",
+            "text": "@score",
+            "fit": "shrink",
+            "rect": { "anchor": "bottom", "offset": [0, -10], "size": [150, 30] }
+          }
+        ]
+      },
+      {
+        "name": "Hull",
+        "type": "stack",
+        "dir": "row",
+        "gap": 1,
+        "align": "center",
+        "justify": "end",
+        "rect": { "anchor": "top-right", "offset": [-24, 20], "size": [214, 64] },
+        "repeat": { "each": "@hull", "actor": "hull-pip" }
+      },
+      {
+        "name": "Chain",
+        "type": "text",
+        "style": "chain",
+        "text": "@chain",
+        "fit": "shrink",
+        "rect": { "anchor": "top", "offset": [0, 148], "size": [400, 52] }
+      },
+      {
+        "name": "Ready",
+        "type": "shape",
+        "shape": "rounded",
+        "radius": "l",
+        "fill": "chip",
+        "visible": "@ready",
+        "rect": { "anchor": "bottom", "offset": [0, -20], "size": [600, 104] },
+        "children": [
+          {
+            "name": "Go",
+            "type": "text",
+            "style": "count",
+            "text": "Steer to start the clock",
+            "fit": "shrink",
+            "rect": { "anchor": "top", "offset": [0, 12], "size": [560, 44] }
+          },
+          {
+            "name": "Keys",
+            "type": "text",
+            "style": "label",
+            "text": "Arrows or a finger to steer · Space to boost",
+            "fit": "shrink",
+            "rect": { "anchor": "bottom", "offset": [0, -12], "size": [560, 32] }
+          }
+        ]
+      }
+    ]
+  }
+}

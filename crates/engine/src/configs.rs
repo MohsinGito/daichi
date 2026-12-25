@@ -1,19 +1,17 @@
-//! Configs (plan doc 18): the values a game is tuned by, in the game's own `<id>.tuning.json`
-//! files (read with `content.config("<id>")` from its loader, doc 30) or, in a game on the
-//! runtime, `.daichi/content/config/<id>.json`. Each file has
-//! free-shaped `values`, optional `knobs` metadata by path and named `presets`. This module turns
-//! a file into knobs (the metadata merged with what the value itself implies), searches them by
-//! words, sets one value with its range checked. The tab, the CLI (`daichi config list|find|set`) and the checks all
-//! read knobs from here.
+//! Configs (plan doc 18): the values a game is tuned by, in its `<id>.tuning.json` files (read
+//! with `content.config("<id>")` from its loader, doc 30). Each file has free-shaped `values`,
+//! optional `knobs` metadata by path and named `presets`. This module turns a file into knobs (the
+//! metadata merged with what the value itself implies), searches them by words, sets one value with
+//! its range checked. The tab, the CLI (`daichi config list|find|set`) and the checks all read
+//! knobs from here.
 
-use std::path::{Path, PathBuf};
-
+use daichi_project::content::{self, ContentKind};
 use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use crate::{Error, Result};
+use crate::{Error, Result, content_files};
 
 /// The control a knob shows as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -449,9 +447,9 @@ fn join(prefix: &str, key: &str) -> String {
     }
 }
 
-/// Reads one config file's JSON into knobs and presets.
+/// Reads the JSON of config `id` into knobs and presets. `file` is the name edits use for it.
 #[must_use]
-pub fn parse(id: &str, json: &Value) -> ConfigFile {
+pub fn parse(id: &str, file: String, json: &Value) -> ConfigFile {
     let str_of = |k: &str| {
         json.get(k)
             .and_then(Value::as_str)
@@ -493,7 +491,7 @@ pub fn parse(id: &str, json: &Value) -> ConfigFile {
         .collect();
     ConfigFile {
         id: id.to_owned(),
-        file: format!("config/{id}.json"),
+        file,
         name: str_of("name").unwrap_or_else(|| humanize(id)),
         says: str_of("says"),
         see,
@@ -503,65 +501,17 @@ pub fn parse(id: &str, json: &Value) -> ConfigFile {
     }
 }
 
-fn config_dir(project: &Project) -> PathBuf {
-    project.content_dir().join("config")
-}
-
-/// Every config file, by id: the game's own `<id>.tuning.json` files, then the content folder's.
+/// Every config of the game, by id.
 #[must_use]
 pub fn load_all(project: &Project) -> Vec<ConfigFile> {
-    let owned = crate::content_files::list(project, daichi_project::content::ContentKind::Config);
-    let mut out: Vec<ConfigFile> = owned
-        .iter()
+    content_files::list(project, ContentKind::Config)
+        .into_iter()
         .map(|(id, rel)| {
-            let file = crate::content_files::name(project, rel);
+            let file = content::name_of(&rel);
             match fsutil::read_json::<Value>(&project.root().join(rel)) {
-                Ok(json) => ConfigFile {
-                    file,
-                    ..parse(id, &json)
-                },
+                Ok(json) => parse(&id, file, &json),
                 Err(err) => ConfigFile {
                     file,
-                    name: humanize(id),
-                    id: id.clone(),
-                    says: None,
-                    see: None,
-                    knobs: Vec::new(),
-                    presets: Vec::new(),
-                    problem: Some(err.to_string()),
-                },
-            }
-        })
-        .collect();
-    out.extend(
-        load_legacy(project)
-            .into_iter()
-            .filter(|f| !owned.contains_key(&f.id)),
-    );
-    out.sort_by(|a, b| a.id.cmp(&b.id));
-    out
-}
-
-/// The content folder's `config/<id>.json` files (a game on the runtime).
-fn load_legacy(project: &Project) -> Vec<ConfigFile> {
-    let mut names: Vec<String> = std::fs::read_dir(config_dir(project))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.path().is_file())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| is_json(n) && !n.ends_with(".schema.json") && !n.starts_with('.'))
-        .collect();
-    names.sort();
-    names
-        .into_iter()
-        .map(|n| {
-            let id = n.trim_end_matches(".json").to_owned();
-            let path = config_dir(project).join(&n);
-            match fsutil::read_json::<Value>(&path) {
-                Ok(json) => parse(&id, &json),
-                Err(err) => ConfigFile {
-                    file: format!("config/{n}"),
                     name: humanize(&id),
                     id,
                     says: None,
@@ -660,7 +610,7 @@ fn fmt_num(n: Option<f64>) -> String {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SetOutcome {
-    /// Content-relative file.
+    /// The file, by the name edits use (`/src/tuning/player.tuning.json`).
     pub file: String,
     pub pointer: String,
     #[ts(type = "unknown")]
@@ -673,15 +623,11 @@ pub struct SetOutcome {
 /// with the value set, plus where it went. Nothing is written.
 pub fn prepare_set(project: &Project, full: &str, value: Value) -> Result<(Value, SetOutcome)> {
     let (id, path) = split_path(full)?;
-    let name = file_of(project, id);
-    let file = project.content_paths().file(&name)?;
-    if !file.is_file() {
-        return Err(Error::NotFound(format!(
-            "config {id} (no {id}.tuning.json in the game)"
-        )));
-    }
-    let mut json: Value = fsutil::read_json(&file)?;
-    let parsed = parse(id, &json);
+    let rel = content_files::find(project, ContentKind::Config, id)
+        .ok_or_else(|| Error::NotFound(format!("config {id} (no {id}.tuning.json in the game)")))?;
+    let mut json: Value = fsutil::read_json(&project.root().join(&rel))?;
+    let name = content::name_of(&rel);
+    let parsed = parse(id, name.clone(), &json);
     if let Some(knob) = parsed.knobs.iter().find(|k| k.path == path)
         && let Some(why) = reject(knob, &value)
     {
@@ -708,7 +654,7 @@ pub fn prepare_set(project: &Project, full: &str, value: Value) -> Result<(Value
 /// carries it to the tab and the running game.
 pub fn set(project: &Project, full: &str, value: Value) -> Result<SetOutcome> {
     let (json, outcome) = prepare_set(project, full, value)?;
-    let path = project.content_paths().file(&outcome.file)?;
+    let path = content::file_at(project.root(), &outcome.file)?;
     fsutil::write_atomic(&path, fsutil::format_json(&json).as_bytes())?;
     Ok(outcome)
 }
@@ -884,33 +830,6 @@ pub fn line(knob: &Knob) -> String {
     )
 }
 
-/// The name (as edits use it) of a config's file: the game's own `<id>.tuning.json` when it has
-/// one, the content folder's `config/<id>.json` when that exists, else where a new one goes (the
-/// content folder in a game on the runtime, `src/tuning/<id>.tuning.json` otherwise).
-#[must_use]
-pub fn file_of(project: &Project, id: &str) -> String {
-    use crate::content_files as files;
-    if let Some(rel) = files::find(project, daichi_project::content::ContentKind::Config, id) {
-        return files::name(project, &rel);
-    }
-    let legacy = format!("config/{id}.json");
-    if config_dir(project).join(format!("{id}.json")).is_file() || files::on_runtime(project) {
-        return legacy;
-    }
-    let dir = if project.root().join("src").is_dir() {
-        "src/tuning"
-    } else {
-        "tuning"
-    };
-    format!("/{dir}/{id}.tuning.json")
-}
-
-fn is_json(name: &str) -> bool {
-    Path::new(name)
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("json"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -940,17 +859,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir_all(root.join(".daichi")).unwrap();
-        std::fs::create_dir_all(root.join(".daichi/content/config")).unwrap();
-        std::fs::write(
-            root.join(".daichi/project.json"),
-            r#"{ "name": "T", "content": ".daichi/content" }"#,
-        )
-        .unwrap();
-        std::fs::write(
-            root.join(".daichi/content/config/player.json"),
-            serde_json::to_string(&player()).unwrap(),
-        )
-        .unwrap();
+        std::fs::write(root.join(".daichi/project.json"), r#"{ "name": "T" }"#).unwrap();
+        let file = root.join("src/tuning/player.tuning.json");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, serde_json::to_string(&player()).unwrap()).unwrap();
         let project = Project::open(root).unwrap();
         let err = set(&project, "player.jump.height", json!(900)).unwrap_err();
         assert!(err.to_string().contains("outside jump.height (200–800 px)"));
@@ -967,13 +879,13 @@ mod tests {
             .unwrap();
         assert_eq!(jump.value, json!(480));
 
-        let file = &load_all(&project)[0];
-        let json: Value =
-            fsutil::read_json(&root.join(".daichi/content/config/player.json")).unwrap();
+        let json: Value = fsutil::read_json(&file).unwrap();
+        let player = &files[0];
+        assert_eq!(player.file, "/src/tuning/player.tuning.json");
         assert_eq!(
-            preset_changes(file, &json, "Easy").unwrap(),
+            preset_changes(player, &json, "Easy").unwrap(),
             [("/values/maxHp".to_owned(), json!(8))]
         );
-        assert!(preset_changes(file, &json, "Hard").is_err());
+        assert!(preset_changes(player, &json, "Hard").is_err());
     }
 }

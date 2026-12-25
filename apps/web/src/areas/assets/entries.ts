@@ -20,7 +20,6 @@ export const USED_BY: Record<string, string> = {
   ui: "Screens",
   actor: "Actors",
   scene: "Scenes",
-  component: "Kit",
   moment: "Effects",
   character: "Characters",
 };
@@ -77,9 +76,7 @@ export function useEntries(): Entry[] | undefined {
   return useMemo(() => {
     if (!assets.data) return undefined;
     const labels = new Map((content ?? []).map((i) => [i.ref, i.title ?? i.id]));
-    const files = assets.data.filter(
-      (a) => !a.path.startsWith(".daichi/") || a.path.startsWith(".daichi/content/"),
-    );
+    const files = assets.data.filter((a) => !a.path.startsWith(".daichi/"));
     const byFile = usesByFile(files, assetRefs.data ?? []);
     const entries: Entry[] = files.map((a) => ({
       key: a.path,

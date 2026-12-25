@@ -235,9 +235,10 @@ impl Daemon {
     }
 
     fn publish_devices(&self) {
+        let seq = self.hub.next("devices");
         let mut state = self.devices.state.lock().expect("devices lock").clone();
         self.devices.mark_children(&mut state);
-        self.hub.publish("devices", json(&state));
+        self.hub.publish("devices", seq, json(&state));
     }
 
     /// Follows each platform's device watch while `devices` (or a device log) has listeners.
@@ -330,55 +331,18 @@ impl Daemon {
         target: &str,
         reach: Reach,
     ) -> RpcResult<(String, u16)> {
-        let config = handle.project().config;
-        let (name, run) = config
-            .run
-            .get_key_value("client")
-            .or_else(|| config.run.iter().next())
-            .ok_or_else(|| {
-                rpc_error(
-                    RpcErrorCode::Invalid,
-                    "no dev server in project.json (run.client with a port): dev builds load the game from it",
-                )
-            })?;
-        let port = run.port.ok_or_else(|| {
-            rpc_error(
-                RpcErrorCode::Invalid,
-                format!("run.{name} in project.json has no port"),
-            )
-        })?;
-        let running = self
-            .procs
-            .infos(&handle.id, &config)
-            .iter()
-            .any(|p| p.name == *name && (p.port_open || p.pid.is_some()));
-        if !running {
-            self.start_proc(&handle.id, name).await?;
-        }
-        let token = {
-            let project = handle.project();
-            blocking(move || Ok(dev::link_token(&project))).await?
-        };
         let link_port = if reach == Reach::Reverse {
             DEVICE_LINK_PORT
         } else {
             self.config.port
         };
-        let mut link = format!(
-            "ws://localhost:{link_port}/link?project={}&session=device-{target}",
-            handle.id
-        );
-        link.push_str("&token=");
-        link.push_str(&token);
-        let base = run
-            .url
-            .clone()
-            .unwrap_or_else(|| format!("http://localhost:{port}/"));
-        let sep = if base.contains('?') { '&' } else { '?' };
-        Ok((
-            format!("{base}{sep}daichi=game&daichiLink={}", encode(&link)),
-            port,
-        ))
+        self.game_page(
+            handle,
+            "daichi=game",
+            &format!("device-{target}"),
+            link_port,
+        )
+        .await
     }
 
     // -----------------------------------------------------------------------------------------
@@ -605,8 +569,9 @@ impl Daemon {
     }
 
     fn publish_toolchains(&self) {
+        let seq = self.hub.next("toolchains");
         let state = self.devices.tools.lock().expect("devices lock").clone();
-        self.hub.publish("toolchains", json(&state));
+        self.hub.publish("toolchains", seq, json(&state));
     }
 
     /// After tools change, every project's Ready rows may have too.
@@ -993,10 +958,8 @@ impl Daemon {
         let session = format!("device-{target_id}");
         let dev_origin = project
             .config
-            .run
-            .get("client")
-            .or_else(|| project.config.run.values().next())
-            .and_then(|r| r.port)
+            .client()
+            .and_then(daichi_project::RunCommand::port)
             .map(|p| format!("http://localhost:{p}"));
         let symbols = daichi_build::run::list(&project, target_id, 3)
             .into_iter()
@@ -1188,12 +1151,13 @@ impl Daemon {
             };
             if publish {
                 last_publish = Instant::now();
+                let seq = self.hub.next(topic);
                 let data = {
                     let mut g = f.lock().expect("follower lock");
                     g.dirty = false;
                     snapshot(&g)
                 };
-                self.hub.publish(topic, json(&data));
+                self.hub.publish(topic, seq, json(&data));
             }
             std::thread::sleep(Duration::from_millis(250));
         }
@@ -1315,7 +1279,7 @@ fn newest_installable(
 }
 
 /// Percent-encodes a URL for a query value.
-fn encode(s: &str) -> String {
+pub(super) fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {

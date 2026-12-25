@@ -1,0 +1,41 @@
+{
+  "design": { "width": 1280, "height": 720, "match": 0.5 },
+  "color": {
+    "ink": "#171632",
+    "night": "#2b2950",
+    "dim": "#0f0e24a6",
+    "panel": "#232145f2",
+    "chip": "#171632b3",
+    "cream": "#fff3dc",
+    "mist": "#cfcdf0",
+    "crystal": "#5ef0e6",
+    "sun": "#ffd166",
+    "coral": "#ff7a59",
+    "danger": "#ff4d6d",
+    "sand": "#e8c99a",
+    "grass": "#6fcf97",
+    "leaf": "#3fa27f",
+    "rock": "#7d729e",
+    "bark": "#8a5a44",
+    "foam": "#ffffff55",
+    "shade": "#0b0a2255",
+    "beam": "#ff4d6d38"
+  },
+  "font": {
+    "display": "'Trebuchet MS', 'Segoe UI', Ubuntu, Cantarell, sans-serif"
+  },
+  "text": {
+    "title": { "font": "display", "size": 84, "min": 40, "color": "cream" },
+    "heading": { "font": "display", "size": 52, "min": 30, "color": "cream" },
+    "body": { "font": "display", "size": 26, "min": 16, "color": "mist" },
+    "label": { "font": "display", "size": 22, "min": 14, "color": "mist" },
+    "count": { "font": "display", "size": 34, "min": 20, "color": "cream" },
+    "clock": { "font": "display", "size": 60, "min": 34, "color": "cream" },
+    "chain": { "font": "display", "size": 40, "min": 24, "color": "sun" },
+    "button": { "font": "display", "size": 34, "min": 22, "color": "ink" },
+    "points": { "font": "display", "size": 34, "min": 20, "color": "crystal" }
+  },
+  "space": [0, 8, 16, 24, 32, 48],
+  "radius": { "s": 10, "m": 18, "l": 32 },
+  "touch": { "min": 88 }
+}

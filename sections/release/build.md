@@ -5,7 +5,7 @@ For building or fixing one task.
 The task is the unit the user reviews and accepts. Items tagged `[art]`, `[animation]`… may already be made from their tabs: `daichi task show` prints their
 evidence (what was made), so build on that. `daichi task requests [<tab>]` lists every task's tagged items. One still open is part of this task like any other item; the tab's skill says how to make it. The checklist
 (`daichi task show <task-id>` numbers the items) is how the user sees progress: a finished item is ticked with `daichi task tick <task-id> <n> --evidence "<what you made or how you saw it work>"`. The Done card in the brief lists what the game expects every feature to ship with. The feature's economy
-(its currencies, rewards, costs, unlocks, curves) comes from the docs and lives where the game keeps its numbers (`.daichi/content/economy/` in a game on `@daichi/runtime`, where the Economy and Progression tabs show it).
+(its currencies, rewards, costs, unlocks, curves) comes from the docs and lives in the game's `economy/` files (the `daichi-economy` skill), where the Economy and Progression tabs show it.
 
 A task that changes a mechanic, a number or a screen flow updates the docs it changed, in the same task. A `decided` doc it changes shows in the task's review as a
 doc diff; accepting the task accepts it.

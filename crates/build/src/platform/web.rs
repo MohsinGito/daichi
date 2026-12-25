@@ -72,7 +72,7 @@ fn zip_tree(dir: &Path, files: &[FileSize], dest: &Path) -> Result<u64> {
 }
 
 pub(crate) fn package_version(project: &Project) -> Option<String> {
-    let text = std::fs::read_to_string(project.root().join("package.json")).ok()?;
+    let text = std::fs::read_to_string(project.package_dir().join("package.json")).ok()?;
     let value: Value = serde_json::from_str(&text).ok()?;
     value["version"]
         .as_str()
@@ -281,7 +281,7 @@ impl Platform for WebPlatform {
             .dev_url
             .ok_or_else(|| {
                 Error::Invalid(
-                    "browsers run the game from its dev server: set run.client.port in project.json"
+                    "browsers run the game from its own page: set run.client in project.json"
                         .into(),
                 )
             })?
@@ -304,7 +304,10 @@ impl Platform for WebPlatform {
         match action {
             DeviceAction::Launch | DeviceAction::Restart => {
                 let url = ctx.dev_url.ok_or_else(|| {
-                    Error::Invalid("no dev server: set run.client.port in project.json".into())
+                    Error::Invalid(
+                        "the game has no page Daichi can start: set run.client in project.json"
+                            .into(),
+                    )
                 })?;
                 crate::devices::open_in_browser(ctx.device.handle(), url)
                     .map_err(|e| Error::Invalid(format!("{}: {e}", ctx.device.name)))?;

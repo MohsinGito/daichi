@@ -98,6 +98,38 @@ pub fn own_group(c: &mut std::process::Command) {
     let _ = c;
 }
 
+/// How Daichi starts the game's own programs (its page, checks, actions, builds): without Daichi's
+/// key, and without opening a browser window by themselves.
+pub fn game_env(c: &mut std::process::Command) {
+    c.env_remove("DAICHI_TOKEN").env("BROWSER", "none");
+}
+
+/// What a command of an engine's prints in `dir` when it gets `text`, or the last line of why not.
+pub fn pipe(dir: &std::path::Path, cmd: &str, text: String) -> Result<String, String> {
+    use std::io::Write as _;
+    use std::process::Stdio;
+    let mut command = crate::checks::gate::shell(cmd);
+    game_env(&mut command);
+    let mut child = command
+        .current_dir(dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let mut to = child.stdin.take().ok_or("it takes no input")?;
+    // On its own, so neither waits for the other to read.
+    let write = std::thread::spawn(move || to.write_all(text.as_bytes()));
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    let _ = write.join();
+    if out.status.success() {
+        return String::from_utf8(out.stdout).map_err(|e| e.to_string());
+    }
+    let said = String::from_utf8_lossy(&out.stderr);
+    let last = said.lines().rev().find(|l| !l.trim().is_empty());
+    Err(last.unwrap_or("it can't be written").to_owned())
+}
+
 /// Kills a process and everything it started (the child must lead its own group, [`own_group`]).
 pub fn kill_tree(pid: u32) {
     use std::process::Stdio;

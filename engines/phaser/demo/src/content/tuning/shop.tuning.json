@@ -1,0 +1,14 @@
+{
+  "id": "shop",
+  "name": "Shop",
+  "says": "How much the two upgrades give. Their prices are in the Economy tab.",
+  "see": "shop-1000",
+  "values": {
+    "fork": { "damage": 6 },
+    "boots": { "hearts": 1 }
+  },
+  "knobs": {
+    "fork.damage": { "name": "Sharp Fork damage", "says": "Damage each Sharp Fork level adds.", "min": 1, "max": 30 },
+    "boots.hearts": { "advanced": true, "says": "Hearts each level adds." }
+  }
+}

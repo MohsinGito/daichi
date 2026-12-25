@@ -40,18 +40,34 @@ pub struct SymbolFact {
     pub line: u32,
 }
 
+/// What a class hands to the one it extends: `super("Level")`. It is the name of a `kind` when
+/// that one is `of`, a class of the engine, or a class of the game that extends it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SuperFact {
+    pub kind: &'static str,
+    pub id: String,
+    pub line: u32,
+    /// The class it extends.
+    pub base: String,
+    /// The engine's class; several are joined by `|`.
+    pub of: String,
+}
+
 /// Everything the index stores for one file.
 #[derive(Debug, Clone, Default)]
 pub struct FileFacts {
     pub role: Option<String>,
     pub items: Vec<ItemFact>,
     pub refs: Vec<RefFact>,
+    /// Classes, and what each extends.
+    pub classes: Vec<(String, String)>,
+    pub supers: Vec<SuperFact>,
     pub symbols: Vec<SymbolFact>,
     pub imports: Vec<String>,
     /// Device capabilities the code calls (stores ask for a permission per capability).
     pub caps: Vec<CapFact>,
     pub asset: Option<Asset>,
-    /// `(layout id, state names)` for `.states.json` files.
+    /// `(screen id, state names)` for a screen's sample states.
     pub states: Option<(String, Vec<String>)>,
     /// 1-based line of the first syntax error in a code file that doesn't parse.
     pub parse_error: Option<u32>,

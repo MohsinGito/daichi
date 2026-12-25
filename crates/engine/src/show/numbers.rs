@@ -49,20 +49,27 @@ fn played_item(p: &Value) -> String {
 /// A camera along the frames: (time s, distance from the first frame, zoom change).
 type Track = Vec<(f64, f64, f64)>;
 
-/// Where each camera looks at one frame: name → (x, y, zoom).
-fn cameras(n: &Value) -> Vec<(String, f64, f64, f64)> {
-    n.get("cameras")
-        .and_then(Value::as_array)
-        .map(|list| {
-            list.iter()
-                .map(|c| {
-                    let f = |k: &str| c.get(k).and_then(Value::as_f64).unwrap_or(0.0);
-                    let name = c.get("name").and_then(Value::as_str).unwrap_or("camera");
-                    (name.to_owned(), f("x"), f("y"), f("zoom"))
-                })
-                .collect()
+/// Where a camera is at one frame, and its zoom.
+struct Camera {
+    name: String,
+    at: [f64; 3],
+    zoom: f64,
+}
+
+fn cameras(n: &Value) -> Vec<Camera> {
+    let list = n.get("cameras").and_then(Value::as_array);
+    list.into_iter()
+        .flatten()
+        .map(|c| {
+            let f = |k: &str| c.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+            let name = c.get("name").and_then(Value::as_str).unwrap_or("camera");
+            Camera {
+                name: name.to_owned(),
+                at: [f("x"), f("y"), f("z")],
+                zoom: f("zoom"),
+            }
         })
-        .unwrap_or_default()
+        .collect()
 }
 
 /// The camera that moved most: how far, when it started, when it was back.
@@ -74,14 +81,15 @@ fn camera(read: &[(f64, &Value)], unit: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut best: Option<(String, Track)> = None;
     let mut best_move = 0.0;
-    for (name, x0, y0, z0) in &first {
+    for was in &first {
         // Distance and zoom change from the first frame, at each frame.
         let path: Track = read
             .iter()
             .map(|(t, n)| {
-                let c = cameras(n).into_iter().find(|c| &c.0 == name);
-                c.map_or((*t, 0.0, 0.0), |(_, x, y, z)| {
-                    (*t, ((x - x0).powi(2) + (y - y0).powi(2)).sqrt(), z - z0)
+                let now = cameras(n).into_iter().find(|c| c.name == was.name);
+                now.map_or((*t, 0.0, 0.0), |c| {
+                    let moved = (c.at.iter().zip(was.at)).map(|(a, b)| (a - b).powi(2));
+                    (*t, moved.sum::<f64>().sqrt(), c.zoom - was.zoom)
                 })
             })
             .collect();
@@ -89,7 +97,7 @@ fn camera(read: &[(f64, &Value)], unit: &str) -> Vec<String> {
             + path.iter().map(|p| p.2.abs() * 100.0).fold(0.0, f64::max);
         if best.is_none() || m > best_move {
             best_move = m;
-            best = Some((name.clone(), path));
+            best = Some((was.name.clone(), path));
         }
     }
     let Some((name, path)) = best else {
@@ -100,18 +108,20 @@ fn camera(read: &[(f64, &Value)], unit: &str) -> Vec<String> {
     } else {
         "camera".to_owned()
     };
+    // A pixel is little, a unit or a metre isn't.
+    let (still, digits) = if unit == "px" { (0.5, 0) } else { (0.005, 2) };
     out.push(change(
         &label,
         &path,
         |p| p.1,
-        0.5,
-        |v| format!("moved {v:.0} {unit}"),
+        still,
+        |v| format!("moved {v:.digits$} {unit}"),
     ));
     if path.iter().any(|p| p.2.abs() > 0.005) {
         let z0 = cameras(read[0].1)
             .into_iter()
-            .find(|c| c.0 == name)
-            .map_or(1.0, |c| c.3);
+            .find(|c| c.name == name)
+            .map_or(1.0, |c| c.zoom);
         out.push(change(
             &format!("{label} zoom"),
             &path,

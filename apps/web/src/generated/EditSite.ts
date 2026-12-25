@@ -9,13 +9,9 @@ export type EditSite = {
  */
 line: number, col: number, 
 /**
- * `add`, `make` or `new`.
+ * Its name: `add.image`, `new Image`.
  */
-form: string, 
-/**
- * `image`, `text`, … (for `new`, the class name: `Image`).
- */
-factory: string, 
+name: string, 
 /**
  * The variable it is stored in (`dino`, `this.dino`), if any.
  */

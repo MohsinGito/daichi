@@ -42,7 +42,7 @@ function FrontLeg({ color, rim = 0 }: { color: string; rim?: number }) {
   );
 }
 
-/** A leg that bends at the hip and knee, for running. The near leg is drawn over the body, the far one behind. */
+/** A leg bent at the hip and knee, for running. The near leg is drawn over the body, the far one behind. */
 function RunLeg({ side, color, rim = 0 }: { side: "near" | "far"; color: string; rim?: number }) {
   return (
     <g transform={side === "near" ? "translate(622 1008)" : "translate(668 990)"}>
@@ -101,12 +101,6 @@ export function Mascot({
           <circle cx="1240" cy="702" r="122" fill="#fcaa39" />
           <path d="M1240 580a122 122 0 0 1 0 244 156 156 0 0 0 0-244" fill="#f55b10" />
           <path d="M1211 645v114" stroke={INK} strokeWidth="34" />
-        </g>
-      ) : null}
-      {runs ? (
-        <g fill="var(--faint)">
-          <circle className="dust" cx="330" cy="1180" r="62" />
-          <circle className="dust" cx="330" cy="1180" r="46" />
         </g>
       ) : null}
       <g className="all">

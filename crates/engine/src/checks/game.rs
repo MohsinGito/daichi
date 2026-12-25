@@ -23,7 +23,7 @@ pub struct GameIssue {
     /// Node trail or name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node: Option<String>,
-    /// Content file it concerns, relative to the content folder (`ui/shop.layout.json`).
+    /// The content file it concerns, by the name the link uses (`/src/ui/shop.screen.json`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     /// Unix milliseconds when it was last seen.
@@ -43,9 +43,6 @@ const BREAKING: [&str; 5] = [
     "boot.failed",
 ];
 
-/// Most issues kept per run.
-pub const MAX_PER_RUN: usize = 100;
-
 fn path(project: &Project) -> std::path::PathBuf {
     project.local_dir().join("runtime").join("issues.json")
 }
@@ -59,7 +56,7 @@ pub fn save(project: &Project, issues: &GameIssues) -> crate::Result<()> {
     Ok(fsutil::write_json(&path(project), issues)?)
 }
 
-/// Replaces one run's issues (a new page load, a finished replay).
+/// Replaces one run's issues (as its page says them, or a finished replay's).
 pub fn replace_run(project: &Project, run: &str, issues: Vec<GameIssue>) -> crate::Result<()> {
     let mut all = load(project);
     if issues.is_empty() {
@@ -72,18 +69,6 @@ pub fn replace_run(project: &Project, run: &str, issues: Vec<GameIssue>) -> crat
     save(project, &all)
 }
 
-/// Adds one issue to a run, refreshing its time when it's already there.
-pub fn record(project: &Project, run: &str, issue: GameIssue) -> crate::Result<()> {
-    let mut all = load(project);
-    let list = all.entry(run.to_owned()).or_default();
-    if let Some(old) = list.iter_mut().find(|i| same(i, &issue)) {
-        old.at = issue.at;
-    } else if list.len() < MAX_PER_RUN {
-        list.push(issue);
-    }
-    save(project, &all)
-}
-
 fn same(a: &GameIssue, b: &GameIssue) -> bool {
     a.code == b.code && a.r#ref == b.r#ref && a.node == b.node && a.message == b.message
 }
@@ -92,7 +77,6 @@ fn same(a: &GameIssue, b: &GameIssue) -> bool {
 /// what was seen at or after that time (a session's start).
 #[must_use]
 pub fn findings(project: &Project, since: Option<u64>) -> Vec<Issue> {
-    let content = project.config.content.trim_end_matches('/');
     let mut seen: Vec<&GameIssue> = Vec::new();
     let all = load(project);
     for issue in all.values().flatten() {
@@ -116,7 +100,10 @@ pub fn findings(project: &Project, since: Option<u64>) -> Vec<Issue> {
             },
             code: format!("game.{}", i.code),
             message: format!("in the running game: {}", i.message),
-            path: i.file.as_ref().map(|f| format!("{content}/{f}")),
+            path: i
+                .file
+                .as_ref()
+                .map(|f| daichi_project::content::rel_of(f).to_owned()),
             line: None,
             r#ref: i.r#ref.clone(),
             device: None,

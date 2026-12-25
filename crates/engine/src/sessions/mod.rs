@@ -1318,24 +1318,24 @@ mod tests {
             "{logged}"
         );
 
-        let file = project.root().join(".daichi/content/ui/a.json");
+        let file = project.root().join("src/ui/a.json");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, "old").unwrap();
-        assert!(snapshot(&project, &id, 1, ".daichi/content/ui/a.json").unwrap());
-        assert!(!snapshot(&project, &id, 1, ".daichi/content/ui/a.json").unwrap());
-        assert!(snapshot(&project, &id, 1, ".daichi/content/ui/new.json").unwrap());
+        assert!(snapshot(&project, &id, 1, "src/ui/a.json").unwrap());
+        assert!(!snapshot(&project, &id, 1, "src/ui/a.json").unwrap());
+        assert!(snapshot(&project, &id, 1, "src/ui/new.json").unwrap());
         std::fs::write(&file, "new").unwrap();
-        std::fs::write(project.root().join(".daichi/content/ui/new.json"), "{}").unwrap();
+        std::fs::write(project.root().join("src/ui/new.json"), "{}").unwrap();
         // A second turn changes it again.
-        assert!(snapshot(&project, &id, 2, ".daichi/content/ui/a.json").unwrap());
+        assert!(snapshot(&project, &id, 2, "src/ui/a.json").unwrap());
         std::fs::write(&file, "newer").unwrap();
 
         let restored = undo(&project, &id, Some(2)).unwrap();
-        assert_eq!(restored, vec![".daichi/content/ui/a.json"]);
+        assert_eq!(restored, vec!["src/ui/a.json"]);
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
         undo(&project, &id, None).unwrap();
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "old");
-        assert!(!project.root().join(".daichi/content/ui/new.json").exists());
+        assert!(!project.root().join("src/ui/new.json").exists());
         assert_eq!(snapshot_turns(&project, &id), Vec::<u32>::new());
     }
 }

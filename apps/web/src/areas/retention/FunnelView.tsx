@@ -1,4 +1,4 @@
-import { type Analysis, type FunnelPoint, pct, shareText } from "@daichi/runtime/retention";
+import { type Analysis, type FunnelPoint, pct, shareText } from "@daichi/runtime/tools/retention";
 import { useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
@@ -23,11 +23,11 @@ import {
   type Origin,
   playsDir,
   pullReal,
+  RETENTION_DIR,
   removeRow,
   round2,
   setRowField,
   useAnalysis,
-  useContentDir,
 } from "./data";
 import { Panel } from "./Panel";
 
@@ -191,7 +191,6 @@ export function FunnelView({
   onMark: () => void;
 }) {
   const projectId = useProjectId() ?? "";
-  const content = useContentDir();
   const realCount = state.traces.filter((t) => t.origin === "real").length;
   const devCount = state.traces.length - realCount;
   const [picked, setPicked] = useState<Origin>(undefined);
@@ -266,7 +265,7 @@ export function FunnelView({
       <RealSourceRow state={state} />
 
       <Panel
-        drag={dragRef(`file:${content}/retention/steps.json`, "First session steps")}
+        drag={dragRef(`file:${RETENTION_DIR}/steps.json`, "First session steps")}
         title="First session"
         description="The steps a new player passes through, in order. The game marks them with retention.step(id)."
       >
@@ -309,7 +308,7 @@ export function FunnelView({
       </Panel>
 
       <Panel
-        drag={dragRef(`file:${content}/retention/levels.json`, "Levels")}
+        drag={dragRef(`file:${RETENTION_DIR}/levels.json`, "Levels")}
         title="Levels"
         description="Levels in play order. Pass rates and minutes come from plays; until then difficulty and minutes are your guess."
       >

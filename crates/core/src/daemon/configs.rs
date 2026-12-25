@@ -7,7 +7,9 @@ use std::sync::Arc;
 
 use daichi_engine::checks::{CheckKind, Issue};
 use daichi_engine::configs::{self, ConfigFile};
-use daichi_project::{Project, fsutil};
+use daichi_engine::content_files;
+use daichi_project::Project;
+use daichi_project::content::{self, ContentKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -88,10 +90,10 @@ pub struct ConfigPresetParams {
 #[ts(export)]
 pub struct ConfigKnobsForParams {
     pub project: String,
-    /// A content file (`actors/hero.actor.json`) a clicked node comes from.
+    /// The actor, scene or screen a clicked node comes from (`actor:hero`).
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub file: Option<String>,
+    pub item: Option<String>,
     /// A code site (`src/player.ts` or `src/player.ts:42`) a clicked object was made in.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -102,9 +104,9 @@ pub struct ConfigKnobsForParams {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct KnobsFor {
-    /// Config ids and paths the code reads (`player`, `player.jump.height`).
+    /// The configs the code reads, by id (`player`).
     pub reads: Vec<String>,
-    /// The code files followed.
+    /// The code files followed. None: nobody knows what it reads.
     pub code: Vec<String>,
 }
 
@@ -115,16 +117,20 @@ fn config_file(
     if !daichi_project::content::is_valid_id(id) || id.contains('.') {
         return Err(invalid(format!("{id:?} is not a config id")));
     }
-    Ok(configs::file_of(project, id))
+    Ok(content::name_of(&content_files::place(
+        project,
+        ContentKind::Config,
+        id,
+    )))
 }
 
 /// Economy tuning, the feel profile and bus volumes: headline values of other tabs.
 fn elsewhere(project: &Project) -> Vec<ElsewhereGroup> {
-    let content = project.content_dir();
-    let read = |rel: &str| fsutil::read_json::<Value>(&content.join(rel)).ok();
+    let read = |kind, id| content_files::read(project, &content_files::place(project, kind, id));
     let mut out = Vec::new();
-    if let Some(rows) =
-        read("economy/tuning.json").and_then(|j| j.get("tuning").and_then(Value::as_array).cloned())
+    if let Some(rows) = read(ContentKind::Economy, "tuning")
+        .get("tuning")
+        .and_then(Value::as_array)
     {
         let items: Vec<ElsewhereItem> = rows
             .iter()
@@ -159,7 +165,7 @@ fn elsewhere(project: &Project) -> Vec<ElsewhereGroup> {
             });
         }
     }
-    if let Some(Value::Object(profile)) = read("feel/profile.json") {
+    if let Value::Object(profile) = read(ContentKind::FeelProfile, "") {
         let words: [(&str, &str, &str); 4] = [
             (
                 "juice",
@@ -195,7 +201,7 @@ fn elsewhere(project: &Project) -> Vec<ElsewhereGroup> {
             });
         }
     }
-    if let Some(Value::Object(buses)) = read("audio/buses.json") {
+    if let Value::Object(buses) = read(ContentKind::AudioBuses, "") {
         let items: Vec<ElsewhereItem> = buses
             .iter()
             .filter(|(k, _)| !k.starts_with('$'))
@@ -225,15 +231,11 @@ impl ProjectHandle {
     /// Topic `project/<id>/configs` (blocking).
     pub fn configs_state(&self) -> ConfigsState {
         let project = self.project();
-        let content_dir = project.content_paths();
         // The tab shows values as they are in memory: a slider's change before it's saved.
         let files = configs::load_all(&project)
             .into_iter()
-            .map(|f| match self.edits.current(&content_dir, &f.file) {
-                Ok(json) if f.problem.is_none() => ConfigFile {
-                    file: f.file,
-                    ..configs::parse(&f.id, &json)
-                },
+            .map(|f| match self.edits.current(project.root(), &f.file) {
+                Ok(json) if f.problem.is_none() => configs::parse(&f.id, f.file, &json),
                 _ => f,
             })
             .collect();
@@ -288,11 +290,8 @@ impl Daemon {
         let h = Arc::clone(&handle);
         let (f, id, name) = (file.clone(), params.config.clone(), params.name.clone());
         let ops = blocking(move || {
-            let json = h
-                .edits
-                .current(&h.project().content_paths(), &f)
-                .map_err(invalid)?;
-            let parsed = configs::parse(&id, &json);
+            let json = h.edits.current(&h.root(), &f).map_err(invalid)?;
+            let parsed = configs::parse(&id, f, &json);
             Ok(configs::preset_changes(&parsed, &json, &name)?
                 .into_iter()
                 .map(|(pointer, value)| json!({ "op": "replace", "path": pointer, "value": value }))
@@ -314,7 +313,7 @@ impl Daemon {
     }
 
     /// "Knobs for this": the clicked node's actor or scene, the code that builds it, and the
-    /// config files and paths that code reads.
+    /// configs that code reads.
     pub(crate) async fn config_knobs_for(
         self: &Arc<Self>,
         params: ConfigKnobsForParams,
@@ -324,25 +323,15 @@ impl Daemon {
             let project = handle.project();
             let index = handle.index.lock().expect("index lock poisoned");
             let mut code: Vec<String> = Vec::new();
-            if let Some(site) = &params.code {
+            // A place in one of the engine's own files isn't code (`main.level#Player`).
+            if let Some(site) = params.code.as_ref().filter(|s| !s.contains('#')) {
                 let path = site.split(':').next().unwrap_or(site);
                 code.push(path.to_owned());
             }
-            if let Some(file) = &params.file
-                && let Some(c) = daichi_project::content::classify_file(file)
-            {
-                let kind = match c.kind {
-                    daichi_project::ContentKind::Actor => "actor",
-                    daichi_project::ContentKind::Scene => "scene",
-                    daichi_project::ContentKind::Layout => "ui",
-                    daichi_project::ContentKind::Component => "component",
-                    _ => "",
-                };
-                if let (false, Some(id)) = (kind.is_empty(), c.id) {
-                    for usage in index.uses(&format!("{kind}:{id}"))? {
-                        if usage.source == daichi_index::RefSource::Code {
-                            code.push(usage.path);
-                        }
+            if let Some(item) = &params.item {
+                for usage in index.uses(item)? {
+                    if usage.source == daichi_index::RefSource::Code {
+                        code.push(usage.path);
                     }
                 }
             }

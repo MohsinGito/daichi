@@ -1,5 +1,5 @@
-//! The Feel reference (doc 15, "Feel: from presets to a reference"): a reference game's moments
-//! with **measured** timings and its quality bar, in `.daichi/content/feel/reference.json`.
+//! The Feel reference: a reference game's moments with **measured** timings and its quality bar, in
+//! `.daichi/reference/<source>/feel.json`.
 //!
 //! Timings come from tools: decoded animation clips (`raw/report.json` clips) and the timed
 //! changes between video keyframes (`media/feel.csv`), named by the vision read
@@ -12,13 +12,16 @@
 //!   "bar": { "vfx_density": "high on skills, low on taps" } }
 //! ```
 //!
-//! Daichi looks every `ref` up in the measurements, writes `feel/reference.json`, and for moments
-//! with `ours` writes `feel/<ours>.feel.json` with the measured timing and curve (0 extra tokens).
-//! Decided feel files that already exist are left alone unless the area is "copy exactly".
+//! Daichi looks every `ref` up in the measurements, writes `feel.json` beside the mapping, and for
+//! moments with `ours` writes the game's `<ours>.feel.json` with the measured timing and curve (0
+//! extra tokens). Decided feel files that already exist are left alone unless the area is "copy
+//! exactly".
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use daichi_engine::content_files;
+use daichi_project::content::ContentKind;
 use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -48,7 +51,7 @@ pub struct FeelMap {
     pub bar: BTreeMap<String, String>,
 }
 
-/// A measured moment, as `feel/reference.json` stores it.
+/// A measured moment, as the source's `feel.json` stores it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Measured {
     pub duration: f64,
@@ -151,15 +154,12 @@ fn keys(curve: &str) -> Vec<f64> {
         .collect()
 }
 
-/// Writes `feel/reference.json` and the mapped feel files from every source's `feel-map.json`.
+/// Writes every source's `feel.json` and the mapped feel files from its `feel-map.json`.
 /// Returns `(files written, problems)`.
 #[must_use]
 pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
     let mut written = Vec::new();
     let mut problems = Vec::new();
-    let mut moments = Vec::new();
-    let mut bar = BTreeMap::new();
-    let mut from = Vec::new();
     for s in sources::list(project) {
         let dir = sources::reference_dir(project).join(&s.id);
         let path = dir.join("feel-map.json");
@@ -173,9 +173,8 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
                 continue;
             }
         };
-        from.push(s.id.clone());
         let measured = measurements(&dir, &s.id);
-        bar.extend(map.bar);
+        let mut moments = Vec::new();
         for m in map.moments {
             let Some(x) = lookup(&measured, &m.reference) else {
                 problems.push(format!(
@@ -206,10 +205,8 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
                     ));
                     continue;
                 }
-                let file = project
-                    .content_dir()
-                    .join("feel")
-                    .join(format!("{ours}.feel.json"));
+                let rel = content_files::place(project, ContentKind::Feel, ours);
+                let file = project.root().join(&rel);
                 if file.is_file() && !overwrite {
                     continue;
                 }
@@ -230,24 +227,20 @@ pub fn apply(project: &Project, overwrite: bool) -> (Vec<String>, Vec<String>) {
                     "layers": [layer],
                 });
                 if fsutil::write_json(&file, &feel).is_ok() {
-                    written.push(format!("{}/feel/{ours}.feel.json", project.config.content));
+                    written.push(rel);
                 }
             }
         }
-    }
-    if moments.is_empty() && from.is_empty() {
-        return (written, problems);
-    }
-    let reference = json!({
-        "$schema": daichi_project::schema::schema_url("feel-reference"),
-        "source": from.join(", "),
-        "moments": moments,
-        "bar": bar,
-    });
-    let path = project.content_dir().join("feel/reference.json");
-    match fsutil::write_json(&path, &reference) {
-        Ok(()) => written.insert(0, format!("{}/feel/reference.json", project.config.content)),
-        Err(e) => problems.push(e.to_string()),
+        let reference = json!({
+            "$schema": daichi_project::schema::schema_url("feel-reference"),
+            "source": s.id,
+            "moments": moments,
+            "bar": map.bar,
+        });
+        match fsutil::write_json(&dir.join("feel.json"), &reference) {
+            Ok(()) => written.push(format!(".daichi/reference/{}/feel.json", s.id)),
+            Err(e) => problems.push(e.to_string()),
+        }
     }
     (written, problems)
 }

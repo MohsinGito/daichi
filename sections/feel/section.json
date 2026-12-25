@@ -7,11 +7,7 @@
   "shows": "Play › Scenarios",
   "icon": "sparkles",
   "group": "make",
-  "owns": [
-    "**/*.feel.json",
-    ".daichi/content/feel/**/*.feel.json",
-    ".daichi/content/feel/textures/**"
-  ],
+  "owns": ["**/*.feel.json", "**/feel/profile.json"],
   "direction": ["feel", "look"],
   "jobs": {
     "tweak": {

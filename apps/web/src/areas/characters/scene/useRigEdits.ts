@@ -1,4 +1,5 @@
-import type { BodyFile, MoveFile } from "@daichi/runtime/rig";
+import type { BodyFile } from "@daichi/runtime/rig";
+import type { MoveFile } from "@daichi/runtime/tools/anim";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { typing } from "@/areas/shared/canvas/CanvasViewport";

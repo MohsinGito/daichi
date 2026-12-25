@@ -1,0 +1,46 @@
+{
+  "see": "last-seconds",
+  "root": {
+    "name": "Drone",
+    "type": "group",
+    "children": [
+      {
+        "name": "Beam",
+        "type": "shape",
+        "shape": "circle",
+        "fill": "beam",
+        "stroke": "danger",
+        "size": [2.2, 2.2],
+        "transform": { "pos": [0, 0.05, 0], "rot": [-90, 0, 0] }
+      },
+      {
+        "name": "Body",
+        "type": "mesh",
+        "primitive": "sphere",
+        "material": { "color": "night", "roughness": 0.4 },
+        "transform": { "pos": [0, 1.7, 0], "scale": [0.95, 0.72, 0.95] }
+      },
+      {
+        "name": "Ring",
+        "type": "mesh",
+        "primitive": "cylinder",
+        "material": { "color": "rock" },
+        "transform": { "pos": [0, 1.7, 0], "scale": [1.35, 0.1, 1.35] }
+      },
+      {
+        "name": "Eye",
+        "type": "mesh",
+        "primitive": "sphere",
+        "material": { "color": "danger", "type": "basic" },
+        "transform": { "pos": [0, 1.72, -0.4], "scale": [0.34, 0.26, 0.26] }
+      },
+      {
+        "name": "Lamp",
+        "type": "mesh",
+        "primitive": "sphere",
+        "material": { "color": "danger", "type": "basic" },
+        "transform": { "pos": [0, 2.12, 0], "scale": 0.16 }
+      }
+    ]
+  }
+}

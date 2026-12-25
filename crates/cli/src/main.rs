@@ -11,7 +11,9 @@ mod configs;
 mod content;
 mod daemon_client;
 mod device;
+mod engine;
 mod generate;
+mod link;
 mod model;
 mod ops;
 mod pic;
@@ -90,7 +92,7 @@ enum Command {
     },
 
     /// Show things as pictures: a character's move, a board item, a clip, a device. The game
-    /// itself you run and look at your own way. Prints the picture's path.
+    /// itself is in your own copy: `daichi link open`, `daichi link shot`. Prints the picture's path.
     Show {
         #[command(flatten)]
         args: show::ShowArgs,
@@ -103,7 +105,7 @@ enum Command {
         /// Project name (default: from the folder name).
         #[arg(long)]
         name: Option<String>,
-        /// Engine: phaser, three or other (default: detected from package.json).
+        /// Its engine, as `daichi engine use` takes it (default: the one the folder shows).
         #[arg(long)]
         engine: Option<String>,
         #[command(flatten)]
@@ -205,13 +207,6 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// The game player: copies `@daichi/runtime` into `.daichi/runtime/` (or updates it) and
-    /// says whether the game's package.json uses it yet.
-    Runtime {
-        #[command(flatten)]
-        project: ProjectArgs,
-    },
-
     /// Rigged characters (doc 19): body and moves in short text, contact sheets, a pose
     /// solver, the free move checks, timing numbers, the library and the bake.
     Anim {
@@ -238,7 +233,7 @@ enum Command {
         project: ProjectArgs,
     },
 
-    /// The game's own content files and its loader (doc 30): `<id>.screen.json`,
+    /// The game's content files and its loader (doc 30): `<id>.screen.json`,
     /// `<id>.actor.json`, `<id>.feel.json` and `theme.json` anywhere in the game's source.
     Content {
         #[command(subcommand)]
@@ -251,6 +246,22 @@ enum Command {
     Scenario {
         #[command(subcommand)]
         command: scenario::ScenarioCommand,
+        #[command(flatten)]
+        project: ProjectArgs,
+    },
+
+    /// The engine this game has and the others it can have; `use` gives it one, `back` the one before.
+    Engine {
+        #[command(subcommand)]
+        command: Option<engine::EngineCommand>,
+        #[command(flatten)]
+        project: ProjectArgs,
+    },
+
+    /// What the running game tells Daichi, and your own hidden copy of it to open, play and look at.
+    Link {
+        #[command(subcommand)]
+        command: Option<link::LinkCommand>,
         #[command(flatten)]
         project: ProjectArgs,
     },
@@ -429,6 +440,14 @@ struct ServeArgs {
 
 #[allow(clippy::too_many_lines)] // one arm per command
 fn main() -> Result<()> {
+    // `daichi … | head` closes our output early: then there is nobody left to tell.
+    let say = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        if panic.to_string().contains("Broken pipe") {
+            std::process::exit(0);
+        }
+        say(panic);
+    }));
     let cli = Cli::parse();
     // The sound decoder notes every MP4 box it skips; only its errors matter.
     let default_level = if matches!(cli.command, Command::Serve(_) | Command::Daemon(_)) {
@@ -471,7 +490,7 @@ fn main() -> Result<()> {
             name,
             engine,
             project,
-        } => init(&project, name, engine.as_deref())?,
+        } => init(&project, name, engine)?,
         Command::Install {
             game_files,
             project,
@@ -499,11 +518,12 @@ fn main() -> Result<()> {
         Command::Device { command, project } => device::cmd_device(&project, command)?,
         Command::Toolchain { project } => device::cmd_toolchain(&project)?,
         Command::Content { command, project } => content::cmd_content(&project, command)?,
-        Command::Runtime { project } => agent::cmd_runtime(&project).map(|()| true)?,
         Command::Anim { command, project } => anim::cmd_anim(&project, command)?,
         Command::Rig { command, project } => rig::cmd_rig(&project, command).map(|()| true)?,
         Command::Config { command, project } => configs::cmd_config(&project, command)?,
         Command::Scenario { command, project } => scenario::cmd_scenario(&project, &command)?,
+        Command::Engine { command, project } => engine::cmd_engine(&project, command)?,
+        Command::Link { command, project } => link::cmd_link(&project, command)?,
         Command::Run { command, project } => run::cmd_run(&project, command)?,
         Command::Action { command, project } => run::cmd_action(&project, command)?,
         Command::Board { command, project } => board::cmd_board(&project, &command)?,
@@ -539,32 +559,29 @@ fn parse_check(kind: &str) -> Result<CheckKind> {
     })
 }
 
-fn init(args: &ProjectArgs, name: Option<String>, engine: Option<&str>) -> Result<bool> {
+fn init(args: &ProjectArgs, name: Option<String>, engine: Option<String>) -> Result<bool> {
     let root = match &args.project {
         Some(path) => path.clone(),
         None => std::env::current_dir()?,
     };
-    let engine = match engine {
-        None => None,
-        Some("phaser") => Some(daichi_project::Engine::Phaser),
-        Some("three") => Some(daichi_project::Engine::Three),
-        Some("other") => Some(daichi_project::Engine::Other),
-        Some(other) => bail!("unknown engine {other:?} (phaser, three, other)"),
-    };
-    let project =
-        daichi_project::init::init(&root, daichi_project::init::InitOptions { name, engine })?;
+    let mut project =
+        daichi_project::init::init(&root, daichi_project::init::InitOptions { name })?;
     let cards = daichi_engine::direction::ensure_default_cards(&project)?;
-    let report = daichi_engine::install::install(
+    if let Some(pick) = engine {
+        daichi_engine::engine_pack::change(&mut project, &pick)?;
+    }
+    let sections = daichi_engine::sections::Registry::load(&project);
+    daichi_engine::install::install(
         &project,
-        &daichi_engine::sections::Registry::load(&project),
+        &sections,
         daichi_engine::install::InstallOptions::default(),
     )?;
     println!(
         "Created {} ({}) with {} Direction cards and {} agent skills.",
         project.config.name,
-        project.config.engine.label(),
+        project.engine().label,
         cards.len(),
-        report.skills.len()
+        daichi_engine::skills::all(&project, &sections).len()
     );
     println!("Next: `daichi serve` and open the folder.");
     Ok(true)
@@ -590,7 +607,7 @@ fn install(args: &ProjectArgs, game_files: bool) -> Result<bool> {
         println!("updated .claude/settings.json permissions");
     }
     for dir in &report.removed {
-        println!("removed {dir} (Daichi's skills now live in .daichi/)");
+        println!("removed {dir} (the game no longer has this direction)");
     }
     Ok(true)
 }

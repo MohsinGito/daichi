@@ -1,17 +1,19 @@
 //! The Daichi index (plan doc 02, part 1): what exists in a game and where, built by Daichi and
 //! never by agents.
 //!
-//! [`Index::refresh`] walks the project, re-analyzes only files whose size or mtime changed,
-//! and stores definitions (`ui:shop`), references with <file:line> (code calls like
-//! `ui.open('shop')` and content refs like `style: "title"`), exported symbols, imports, folder
-//! roles and assets in `.daichi/local/index.db`. The queries behind the editor's search, uses,
-//! `missing` and `map` read from it.
+//! [`Index::refresh`] walks the project, re-analyzes only files whose size or mtime changed, and
+//! stores definitions (`ui:shop`), references with <file:line> (code calls like
+//! `content.screen(this, "shop")` and content refs like `style: "title"`), exported symbols,
+//! imports, folder roles and assets in `.daichi/local/index.db`. The queries behind the editor's
+//! search, uses, `missing` and `map` read from it.
 
 mod code;
 mod content;
 mod facts;
+mod given;
 mod markdown;
 pub mod model;
+mod rules;
 mod scan;
 pub mod sites;
 pub mod skin;
@@ -20,8 +22,10 @@ mod studio;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
+use daichi_project::{EnginePack, Project};
 use rayon::prelude::*;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use thiserror::Error;
@@ -32,7 +36,7 @@ pub use code::{
 };
 pub use markdown::{frontmatter, inline_list};
 pub use model::*;
-pub use scan::{ScanConfig, owned_content, scene_files};
+pub use scan::{asset_kind, content_files, scene_files, scene_id};
 
 /// Errors from the index.
 #[derive(Debug, Error)]
@@ -50,15 +54,15 @@ pub enum Error {
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 /// Reference kinds whose missing definitions [`Index::missing`] reports.
-const MISSING_KINDS: &str = "'ui','actor','component','scene','moment','sound','texture','product','placement','slice','style','color','font','bus','config','scenario','step','level','player'";
+const MISSING_KINDS: &str = "'ui','actor','scene','moment','sound','texture','product','placement','slice','style','color','font','bus','config','scenario','step','level','player'";
 /// Definition kinds reported when nothing uses them.
-const UNUSED_KINDS: &str = "'ui','actor','component','scene','moment','sound','product'";
+const UNUSED_KINDS: &str = "'ui','actor','scene','moment','sound','product'";
 
 /// A project's index.
 pub struct Index {
     conn: Connection,
     root: PathBuf,
-    cfg: ScanConfig,
+    engine: Arc<EnginePack>,
 }
 
 impl std::fmt::Debug for Index {
@@ -71,13 +75,13 @@ impl std::fmt::Debug for Index {
 
 impl Index {
     /// Opens the index for `project`, at `.daichi/local/index.db`.
-    pub fn open(project: &daichi_project::Project) -> Result<Self> {
+    pub fn open(project: &Project) -> Result<Self> {
         let db = project.local_dir().join("index.db");
-        Self::open_at(project.root(), &project.config.content, &db)
+        Self::open_at(project.root(), &db, Arc::clone(project.engine()))
     }
 
     /// Opens (or creates) an index database at `db` for the game at `root`.
-    pub fn open_at(root: &Path, content: &str, db: &Path) -> Result<Self> {
+    pub fn open_at(root: &Path, db: &Path, engine: Arc<EnginePack>) -> Result<Self> {
         if let Some(dir) = db.parent() {
             std::fs::create_dir_all(dir).map_err(|source| Error::Io {
                 path: dir.to_owned(),
@@ -85,18 +89,25 @@ impl Index {
             })?;
         }
         let conn = Connection::open(db)?;
-        Self::with_connection(conn, root, content)
-    }
-
-    fn with_connection(conn: Connection, root: &Path, content: &str) -> Result<Self> {
         store::prepare(&conn)?;
-        Ok(Self {
+        let mut index = Self {
             conn,
             root: root.to_owned(),
-            cfg: ScanConfig {
-                content: content.trim_matches('/').to_owned(),
-            },
-        })
+            engine: Arc::clone(&engine),
+        };
+        index.set_engine(engine)?;
+        Ok(index)
+    }
+
+    /// Reads the game as one of this engine from now on. True when that changes which files count or
+    /// what their code says: the next [`Index::refresh`] then reads every file again.
+    pub fn set_engine(&mut self, engine: Arc<EnginePack>) -> Result<bool> {
+        let reads = format!(
+            "{:?} {:?} {:?} {:?}",
+            engine.skip, engine.code, engine.scenes, engine.rules
+        );
+        self.engine = engine;
+        Ok(store::read_as(&self.conn, &reads)?)
     }
 
     #[must_use]
@@ -104,27 +115,10 @@ impl Index {
         &self.root
     }
 
-    /// Whether the game's `package.json` lists `@daichi/runtime`, so its runtime calls are Daichi's.
-    fn on_runtime(&self) -> bool {
-        std::fs::read_to_string(self.root.join("package.json"))
-            .ok()
-            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-            .is_some_and(|pkg| {
-                ["dependencies", "devDependencies", "optionalDependencies"]
-                    .iter()
-                    .any(|g| pkg.get(g).and_then(|d| d.get("@daichi/runtime")).is_some())
-            })
-    }
-
-    /// Changes the content folder (after `project.json` changes) and rebuilds.
-    pub fn set_content_dir(&mut self, content: &str) -> Result<ChangeSet> {
-        content.trim_matches('/').clone_into(&mut self.cfg.content);
-        self.rebuild()
-    }
-
     /// Re-analyzes every file from scratch.
     pub fn rebuild(&mut self) -> Result<ChangeSet> {
-        self.conn.execute("DELETE FROM files", [])?;
+        store::clear(&self.conn)?;
+        self.set_engine(Arc::clone(&self.engine))?;
         self.refresh()
     }
 
@@ -133,7 +127,7 @@ impl Index {
     /// an ignore file, can change what the walk sees anywhere, so those take the full walk.
     pub fn refresh_paths(&mut self, rels: &[String]) -> Result<ChangeSet> {
         let started = Instant::now();
-        let Some(seen) = scan::stat_paths(&self.root, &self.cfg, rels) else {
+        let Some(seen) = scan::stat_paths(&self.root, &self.engine, rels) else {
             return self.refresh();
         };
         let mut changed = Vec::new();
@@ -170,7 +164,7 @@ impl Index {
     /// Brings the index up to date with the files on disk, analyzing only what changed.
     pub fn refresh(&mut self) -> Result<ChangeSet> {
         let started = Instant::now();
-        let entries = scan::walk(&self.root, &self.cfg);
+        let entries = scan::walk(&self.root, &self.engine);
         let known: HashMap<String, (i64, i64)> = {
             let mut stmt = self
                 .conn
@@ -201,10 +195,10 @@ impl Index {
         removed: Vec<String>,
         started: Instant,
     ) -> Result<ChangeSet> {
-        let (root, cfg) = (&self.root, &self.cfg);
+        let (root, engine) = (&self.root, &self.engine);
         let analyzed: Vec<_> = changed
             .par_iter()
-            .map(|entry| (entry, scan::analyze(root, entry, cfg)))
+            .map(|entry| (entry, scan::analyze(root, engine, entry)))
             .collect();
 
         let tx = self.conn.transaction()?;
@@ -213,6 +207,9 @@ impl Index {
         }
         for (entry, facts) in &analyzed {
             store::write_file(&tx, entry, facts)?;
+        }
+        if !changed.is_empty() || !removed.is_empty() {
+            store::settle(&tx)?;
         }
         let elapsed = u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX);
         tx.execute(
@@ -349,7 +346,7 @@ impl Index {
         let key = reference
             .parse::<daichi_project::ContentRef>()
             .map_or_else(|_| reference.to_owned(), |r| r.key());
-        // A config file is also read through its paths (`config.get('player.jump.height')`).
+        // A config file is also named through its paths (`config:player.jump.height`).
         let paths = if key.starts_with("config:") && !key.contains('.') {
             format!("{}.%", like_escape(&key))
         } else {
@@ -398,18 +395,20 @@ impl Index {
     /// References with no definition, definitions nothing uses, layouts with
     /// no states.
     pub fn missing(&self) -> Result<MissingReport> {
-        // Runtime calls (`moment('crit')`) only mean Daichi's content in a game on the runtime; a
-        // plain game's own `push.moment('arena')` is its code, not a missing ref (doc 29).
-        let skip = if self.on_runtime() {
-            "'doc', 'key'"
-        } else {
-            "'doc', 'key', 'code'"
-        };
+        // A call is Daichi's to answer for where the file imports that part of the game's content
+        // loader; `push.level('arena')` on something else is the game's own.
+        let unseen = self.unseen(&["texture", "sound"])?;
         let rows = self.collect(
             &format!(
                 "SELECT to_ref, from_path, line, col, source, from_ref, snippet, kind, id FROM refs r
-                 WHERE kind IN ({MISSING_KINDS})
-                   AND source NOT IN ({skip})
+                 WHERE kind IN ({MISSING_KINDS}) AND kind NOT IN ({unseen})
+                   AND source NOT IN ('doc', 'key')
+                   AND (source != 'code' OR EXISTS (
+                     SELECT 1 FROM imports m WHERE m.path = r.from_path
+                       AND m.spec LIKE '%content-loader/' || CASE
+                         WHEN r.kind IN ('step', 'level') THEN 'retention%'
+                         WHEN r.kind IN ('product', 'placement') THEN 'catalog%'
+                         WHEN r.kind = 'sound' THEN 'sound%' END))
                    AND instr(r.id, '*') = 0
                    AND NOT EXISTS (SELECT 1 FROM items i WHERE i.ref = r.to_ref
                                    OR (i.kind = r.kind AND instr(i.id, '*') > 0 AND r.id GLOB i.id))
@@ -456,44 +455,10 @@ impl Index {
             [],
             |r| r.get(0),
         )?;
-        // Ids built at run time: each pattern with the definitions it can reach.
-        let rows = self.collect(
-            "SELECT to_ref, from_path, line, col, source, from_ref, snippet, kind, id,
-                    (SELECT count(*) FROM items i
-                      WHERE (i.kind = r.kind OR (r.kind = 'moment' AND i.kind = 'sound'))
-                        AND i.id GLOB r.id) AS matches
-               FROM refs r
-              WHERE source = 'code' AND instr(r.id, '*') > 0 AND ?1
-              ORDER BY to_ref, from_path, line",
-            [self.on_runtime()],
-            |r| {
-                Ok((
-                    usage_from_row(r)?,
-                    r.get::<_, String>(7)?,
-                    r.get::<_, String>(8)?,
-                    r.get::<_, u32>(9)?,
-                ))
-            },
-        )?;
-        let mut dynamic: BTreeMap<String, DynamicRef> = BTreeMap::new();
-        for (usage, kind, pattern, matches) in rows {
-            dynamic
-                .entry(usage.to_ref.clone())
-                .or_insert_with(|| DynamicRef {
-                    r#ref: usage.to_ref.clone(),
-                    kind,
-                    pattern,
-                    matches,
-                    uses: Vec::new(),
-                })
-                .uses
-                .push(usage);
-        }
         Ok(MissingReport {
             missing: grouped.into_values().collect(),
             unused,
             layouts_without_states,
-            dynamic: dynamic.into_values().collect(),
         })
     }
 
@@ -645,24 +610,39 @@ impl Index {
             .is_some())
     }
 
-    /// The names a file exports.
-    pub fn exports(&self, path: &str) -> Result<Vec<String>> {
-        self.collect(
-            "SELECT name FROM symbols WHERE path = ?1 ORDER BY line",
-            params![path],
-            |r| r.get(0),
-        )
+    /// Whether Daichi can tell that a picture, a sound or a scene isn't there: the engine says
+    /// where they are loaded, or the game has some.
+    pub fn sees(&self, kind: &str) -> Result<bool> {
+        Ok(self.engine.rules.loads_any(kind)
+            || self
+                .conn
+                .prepare_cached("SELECT 1 FROM items WHERE kind = ?1 LIMIT 1")?
+                .exists([kind])?)
+    }
+
+    /// The kinds of `kinds` that [`Index::sees`] none of, as an SQL list.
+    fn unseen(&self, kinds: &[&str]) -> Result<String> {
+        let mut out = Vec::new();
+        for kind in kinds {
+            if !self.sees(kind)? {
+                out.push(format!("'{kind}'"));
+            }
+        }
+        Ok(out.join(","))
     }
 
     /// Scene, sound and image keys plain code uses that no code loads or defines (doc 29), one
     /// use each. Warnings: a key can be loaded in ways a scan can't see.
     pub fn missing_keys(&self) -> Result<Vec<Usage>> {
+        let unseen = self.unseen(&["texture", "sound", "scene"])?;
         self.collect(
-            "SELECT to_ref, from_path, line, col, source, from_ref, snippet FROM refs r
-             WHERE source = 'key' AND instr(r.id, '*') = 0
+            &format!(
+                "SELECT to_ref, from_path, line, col, source, from_ref, snippet FROM refs r
+             WHERE source = 'key' AND kind NOT IN ({unseen}) AND instr(r.id, '*') = 0
                AND NOT EXISTS (SELECT 1 FROM items i WHERE i.kind = r.kind
                                AND (i.id = r.id OR (instr(i.id, '*') > 0 AND r.id GLOB i.id)))
-             GROUP BY to_ref ORDER BY to_ref",
+             GROUP BY to_ref ORDER BY to_ref"
+            ),
             [],
             usage_from_row,
         )
@@ -737,29 +717,6 @@ impl Index {
         )
     }
 
-    /// Every behavior class in the game's code (doc 25 C3) with the file it is in, read from
-    /// the files as they are now. Files that never mention `Behavior` aren't parsed.
-    pub fn behaviors(&self) -> Result<Vec<(String, sites::BehaviorDef)>> {
-        let mut out = Vec::new();
-        for file in self.code_files()? {
-            let Some(lang) = Lang::from_path(&file) else {
-                continue;
-            };
-            let Ok(text) = std::fs::read_to_string(self.root.join(&file)) else {
-                continue;
-            };
-            if !text.contains("Behavior") {
-                continue;
-            }
-            out.extend(
-                sites::behaviors(lang, &text)
-                    .into_iter()
-                    .map(|b| (file.clone(), b)),
-            );
-        }
-        Ok(out)
-    }
-
     /// Colours and player-facing words written straight in the game's code (doc 28): what a
     /// reskin of the kit and layouts won't reach. Read from the files as they are now.
     pub fn hardcoded(&self) -> Result<Vec<skin::Hardcoded>> {
@@ -772,7 +729,7 @@ impl Index {
                 continue;
             };
             let lines: Vec<&str> = text.lines().collect();
-            for (kind, line, found) in skin::scan(lang, &text) {
+            for (kind, line, found) in skin::scan(&self.engine.rules, lang, &text) {
                 let snippet = lines
                     .get(line.saturating_sub(1) as usize)
                     .map(|l| l.trim().chars().take(160).collect())
@@ -929,7 +886,7 @@ fn match_score(text: &str, word: &str) -> u8 {
 
 /// The kinds people mention most come first when scores tie.
 fn kind_rank(kind: &str) -> usize {
-    const ORDER: [&str; 19] = [
+    const ORDER: [&str; 16] = [
         "request",
         "task",
         "feature",
@@ -940,15 +897,12 @@ fn kind_rank(kind: &str) -> usize {
         "moment",
         "scene",
         "actor",
-        "component",
-        "flow",
         "art",
         "direction",
         "doc",
         "sound",
         "config",
         "scenario",
-        "ops",
     ];
     ORDER.iter().position(|k| *k == kind).unwrap_or(ORDER.len())
 }

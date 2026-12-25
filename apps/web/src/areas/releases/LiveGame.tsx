@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { visibleRect } from "@/comments/pictures";
 import { dragRef } from "@/data/attach";
+import { useCan } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import type { Scenario } from "@/generated/Scenario";
 import { IconButton, SearchInput, Spinner } from "@/kit";
@@ -78,7 +79,8 @@ export function LiveGame({
   const { device } = useGameDevice();
   const devUrl = useDevUrl();
   const game = useSession("game");
-  const run = useRunState(game, true);
+  const run = useRunState("game", true);
+  const can = useCan();
 
   const scenarios = useScenariosState()?.scenarios;
   // The Scenario the shared game is on (or about to be): the Game tab starting over clears it.
@@ -91,6 +93,8 @@ export function LiveGame({
   const [listOpen, setListOpen] = useState(false);
   const [wanted, setWanted] = useState(() => Number(localStorage.getItem(SIZE_KEY)) || GAME_H);
   const live = run.phase === "running";
+  /** Its page is up, whether or not Daichi can see into it. */
+  const up = live || run.phase === "alone";
   const aspect = device ? device.width / device.height : 250 / 460;
   const kind = device?.kind ?? "phone";
   const landscape = usePlayParams().land === "1";
@@ -346,14 +350,16 @@ export function LiveGame({
               display={<Smartphone className="size-4" />}
               className="size-8 justify-center gap-0 rounded-full border-0 bg-transparent px-0 text-muted shadow-none hover:bg-surface-3 hover:text-fg [&>span:last-child]:hidden"
             />
-            <IconButton
-              tooltipSide="left"
-              icon={PanelLeft}
-              label={listOpen ? "Hide scenarios" : "Show scenarios"}
-              active={listOpen}
-              className={cn(tool, listOpen && "text-accent hover:text-accent")}
-              onClick={() => setListOpen(!listOpen)}
-            />
+            {can("scenario") ? (
+              <IconButton
+                tooltipSide="left"
+                icon={PanelLeft}
+                label={listOpen ? "Hide scenarios" : "Show scenarios"}
+                active={listOpen}
+                className={cn(tool, listOpen && "text-accent hover:text-accent")}
+                onClick={() => setListOpen(!listOpen)}
+              />
+            ) : null}
           </>
         ) : null}
         {CAN_MUTE ? (
@@ -366,21 +372,23 @@ export function LiveGame({
           />
         ) : null}
         <span className="my-1 h-px w-5 bg-line-2" />
-        <IconButton
-          tooltipSide="left"
-          icon={paused ? Play : Pause}
-          label={paused ? "Resume" : "Pause"}
-          disabled={!live}
-          className={tool}
-          onClick={() =>
-            projectId && void sendLink(projectId, "game", { type: paused ? "play" : "pause" })
-          }
-        />
+        {can("pause") ? (
+          <IconButton
+            tooltipSide="left"
+            icon={paused ? Play : Pause}
+            label={paused ? "Resume" : "Pause"}
+            disabled={!live}
+            className={tool}
+            onClick={() =>
+              projectId && void sendLink(projectId, "game", { type: paused ? "play" : "pause" })
+            }
+          />
+        ) : null}
         <IconButton
           tooltipSide="left"
           icon={RefreshCw}
           label="Restart"
-          disabled={!live}
+          disabled={!up}
           className={tool}
           onClick={() => playAt(current)}
         />
@@ -389,7 +397,7 @@ export function LiveGame({
             type="button"
             aria-label="Take a picture"
             title="Take a picture"
-            disabled={!live || shooting}
+            disabled={!up || shooting}
             onClick={() => void snap()}
             className="mt-0.5 grid size-8 place-items-center rounded-full bg-accent text-accent-fg transition-transform active:scale-95 disabled:opacity-45"
           >

@@ -1,4 +1,4 @@
-import { ease, SPACING_CURVES, type Spacing } from "@daichi/runtime/rig";
+import { ease, SPACING_CURVES, type Spacing } from "@daichi/runtime/tools/anim";
 import { cn } from "@/lib/utils";
 import { type PlainSpacing, SPACING_WORDS } from "./words";
 

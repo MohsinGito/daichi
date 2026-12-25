@@ -1,30 +1,45 @@
 ---
 name: daichi-play
-description: Load when creating or editing scenes (a game's `<id>.scene.json` places), characters and objects kept as actor files, transforms or layers.
+description: Load when making or changing a place (a level, a hall, a map), or a character or object that is placed or reused: scene and actor files, their nodes, transforms and layers.
 ---
 
 # Play
 
+<!-- no loader -->
+Daichi has no content loader for this game's engine, so places and characters are made the engine's own way (the
+`daichi-engine` skill) and the user sees them in the running game, and in Play › Scenes when the engine keeps scenes in
+files of its own. Three things keep them easy to change:
+
+- A Scenario for each place and each kind of character, so the user can stand in front of it in one click
+  (`daichi-test`).
+- The numbers that shape them (how far apart, how many, how big, how fast) in a tuning file (`daichi-config`).
+- A character or object that is reused is made in one place in the code, so a change to it is a change everywhere.
+<!-- end -->
+<!-- loader -->
 A character or object that is placed or reused is a content file in the game's own source, `<id>.actor.json`.
-Load `daichi-content` first: it says where the files go and how code builds them. A place laid out by hand is a
-scene file (below). Behaviour stays in code; placement and look live in the files. (A game on
-`@daichi/runtime` keeps the same formats under `.daichi/content/actors` and `scenes`.)
+Load `daichi-content` first: it says where the files go and how code builds them. A place is a scene file
+where this engine has them (below). Behaviour stays in code; placement and look live in the files.
 
 Daichi draws scenes and actors from their files on its own stage, without the game running; the game's code
 doesn't run there. What a scene or actor looks like when the game opens it should be what its file says.
+<!-- end -->
 
+<!-- engine -->
+<!-- loader -->
 ## Scene files
 
 A place laid out by hand (a level, a hall, a map, a background) is `<id>.scene.json`: `layers` (drawn in order),
 `camera` (`size`, `bg`) and a node tree under `root`, each node on a `layer`. It places actors
 (`"actor": "goblin"`), so the same unit in many places is one file, and rigged characters (`"character": "hero"`).
-Code builds it with `content.scene(this, "hall")` and gets placed things by name (`hall.get("Party/Hero")`) to
-add behaviour; anything code spawns later (bullets, pickups) is code's.
+Code builds it through the content loader and gets placed things by name (`hall.get("Party/Hero")`) to add behaviour; anything code spawns later (bullets, pickups) is code's.
 
 Names the code looks up are part of the file's contract: keep them when the layout changes.
 
-An older `<id>.scene.ts` (plain Phaser that builds the place) still opens, but only with the game running, so
-the user can't open it instantly or edit it by hand as easily.
+Whether this engine's loader has scene files shows in its `index.ts`: the kinds of file it reads are listed there. Where it
+has none, a place is laid out in code, from actors.
+<!-- end -->
+<!-- end -->
+<!-- loader -->
 
 ## Nodes
 
@@ -46,3 +61,4 @@ World nodes use `transform`, not `rect`. 2D: `{ "pos": [x, y], "rot": deg, "scal
 ## Reuse
 
 An actor used in many places is one file the user edits once.
+<!-- end -->

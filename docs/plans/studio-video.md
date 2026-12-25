@@ -9,7 +9,7 @@ the reference for tools that sit behind **More** in the simple editor.
 
 Studio makes trailers, store previews, social clips and ads from the game. Today a clip is recorded with
 `MediaRecorder` in the game page, cut into 1-second pieces, **base64-encoded into JSON**, sent over the live
-link, decoded in Rust and appended to a file (`runtime/src/core/capture.ts`, `crates/core/src/daemon/link.rs`
+link, decoded in Rust and appended to a file (`kit/src/capture.ts`, `crates/core/src/daemon/link.rs`
 `record-piece`). It is slow (≈33% bigger payload, JSON parsing of megabyte strings, one-at-a-time sends) and the
 clip only exists after the last piece arrives. There is no editor at all.
 
@@ -112,7 +112,7 @@ demand if deleted.
 
 Replaces `MediaRecorder` + base64 pieces. Matches `studio-record.html`.
 
-**Runtime (`runtime/src/core/capture.ts`)**
+**Runtime (`kit/src/capture.ts`)**
 - After each rendered frame (Phaser and Three devlinks already hook the loop), make a `VideoFrame` from the
   canvas (scaled with an `OffscreenCanvas` only when the chosen size differs) and `encode()` it with a
   hardware `VideoEncoder` (`avc1.640033`, keyframe every 1 s so editing seeks are cheap). Frame timestamps come
@@ -150,7 +150,7 @@ never drop a frame, sound tracks, countdown, replay length, new clip per scene, 
 a 10-minute recording uses flat memory; a killed game leaves a playable file up to the last fragment.
 
 **Built** (2026-11-25): `crates/media` (chunk frame, fragmented MP4 writer, replay ring, probe),
-`crates/core/src/daemon/recorder.rs` (one sink thread per game link), `runtime/src/core/recorder.ts`
+`crates/core/src/daemon/recorder.rs` (one sink thread per game link), `kit/src/recorder.ts`
 (WebCodecs encoder; Phaser hooks for frames, holding the loop, clean picture, focus, scenes, moments),
 `studio.recordSettings` / `studio.setRecordSettings` / `studio.saveReplay`, recording settings dialog (Play and
 Studio), Mark moment, Save last…, countdown. `MediaRecorder` stays as the fallback.

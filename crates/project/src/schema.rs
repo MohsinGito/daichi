@@ -23,11 +23,9 @@ schemas![
     "tokens",
     "slices",
     "actor",
-    "states",
     "scene",
     "feel",
     "feel-profile",
-    "flows",
     "character",
     "body",
     "move",
@@ -39,8 +37,6 @@ schemas![
     "roadmap",
     "section",
     "view",
-    "assets",
-    "sheets",
     "economy",
     "config",
     "feel-reference",
@@ -50,7 +46,6 @@ schemas![
     "retention",
     "retention-player",
     "plan-board",
-    "phaser-props",
 ];
 
 /// The public URL a schema is published under (and referenced by `$schema` in content files).

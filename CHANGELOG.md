@@ -3,6 +3,28 @@
 What changed in each version of Daichi, newest first. Downloads are on the
 [Releases page](https://github.com/MohsinGito/daichi/releases).
 
+## 0.6.0
+
+- Daichi now works with more engines. Beside Phaser and Three.js, open a game made with PixiJS, Babylon.js,
+  PlayCanvas or Godot 4 and you can play it, pause it, go step by step or in slow motion, jump to Scenarios,
+  drag Configs, take pictures and clips, and click a thing to see its values and move it by hand.
+- Open a folder and Daichi sees what the game is made with. When it can't tell, it asks.
+- Your engine isn't there? Press Teach it: your agent connects it in about 15 to 25 minutes, and your other
+  games can use it too. Settings › Project shows what works with your game's engine, with Change and Go back.
+- Godot games play right inside Daichi, with no export. What you move or type there goes into Godot's own files.
+  You need Godot 4.3 or newer on your computer.
+- Unity games open too: your agent works on the code, and the pictures, characters, design and releases are here.
+  Daichi can't run them yet, but a finished web build of one plays.
+- Every engine Daichi runs has its own demo game to open and try.
+- Your game is all yours: its screens, characters and numbers are files in its own folders, and it needs
+  nothing from Daichi to build or run.
+- **Games made with an older Daichi need their files moved** before everything shows in Play again. Your agent
+  can do it with [this list](docs/plans/engines/moving-a-game.md).
+- Clearer to look at: the list of things in your game shows names first, a waiting screen has a Play button, a
+  Scenario says what "Not checked yet" means, and Settings fits beside the agent panel.
+- Open a task an agent has started on and press **Open agent** to go straight to its terminal.
+- A release's big board no longer freezes while agents work: the running mascot is now very light.
+
 ## 0.5.0
 
 - Mosim is now Daichi, with a new name, a new logo and a little mascot who greets you, naps when no agent is

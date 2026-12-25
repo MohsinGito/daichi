@@ -1,0 +1,11 @@
+{
+  "id": "unity",
+  "label": "Unity",
+  "dimensions": ["2d", "3d"],
+  "files": ["ProjectSettings/ProjectVersion.txt"],
+  "version": { "file": "ProjectSettings/ProjectVersion.txt", "after": "m_EditorVersion:" },
+  "code": ["cs", "shader", "hlsl", "cginc", "compute", "uxml", "uss"],
+  "skip": ["Library", "Temp", "Logs", "UserSettings"],
+  "source": "Assets",
+  "can": []
+}

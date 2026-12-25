@@ -1,24 +1,26 @@
 import {
-  anchored,
-  type BakedMove,
   type BuiltBody,
   CH,
   CHANNELS,
   type CurveChannel,
   type CurveKey,
   type CurveSet,
-  feelTiming,
-  fineValue,
   inSlope,
   type KeyKind,
   kindOf,
-  type MoveFile,
   outSlope,
   sortKeys,
-  timeOfFrame,
   withKind,
   wrapDeg,
 } from "@daichi/runtime/rig";
+import {
+  anchored,
+  type BakedMove,
+  feelTiming,
+  fineValue,
+  type MoveFile,
+  timeOfFrame,
+} from "@daichi/runtime/tools/anim";
 
 /**
  * Keying a joint at a frame (doc 19, Animate): pick a part, turn, move, size or shear it, and the move

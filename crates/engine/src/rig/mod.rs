@@ -1,5 +1,5 @@
 //! The rig builder in Rust (doc 19, engine split): the work done before a character ships (geometry,
-//! weights, image work, checks). Posing stays in the TypeScript player (`runtime/src/core/rig/`);
+//! weights, image work, checks). Posing stays in the TypeScript player (`runtime/src/rig/`);
 //! when the builder needs a pose or a picture it asks the player through the node bridge
 //! (`anim_tool`). Each job moves here from TypeScript with a parity test (`anim_tool::parity`)
 //! and the TypeScript copy is deleted once nothing uses it.

@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use daichi_index::Index;
 
@@ -36,8 +37,8 @@ fn path_refresh_matches_full_refresh() {
     ] {
         write(root, rel, text);
     }
-    let mut fast = Index::open_at(root, "daichi", &dbs.path().join("a.db")).unwrap();
-    let mut full = Index::open_at(root, "daichi", &dbs.path().join("b.db")).unwrap();
+    let mut fast = Index::open_at(root, &dbs.path().join("a.db"), Arc::default()).unwrap();
+    let mut full = Index::open_at(root, &dbs.path().join("b.db"), Arc::default()).unwrap();
     fast.refresh().unwrap();
     full.refresh().unwrap();
 

@@ -15,7 +15,9 @@ Daichi is an AI game engine editor. Rust (Cargo) + TypeScript (npm) monorepo.
 - `crates/` — Rust: `core` (the background app/daemon), `cli` (`daichi` command), `engine`, `project`,
   `index`, `intake`, `build`.
 - `apps/web` — the editor UI (React). `apps/desktop` — the Electron app.
-- `runtime/` — game runtime, including the 2D rig.
+- `engines/` — one folder per game engine: everything Daichi knows about it.
+- `kit/` — runs in a game's page while Daichi has it open. Never ships.
+- `runtime/` — what a game ships: content files, the 2D rig, economy, sound.
 
 ## Commands
 
@@ -51,7 +53,7 @@ the way. We keep falling into the trap of adding checks; don't.
 - Make agents more capable, never more boxed in: give them tools that help them see and show their work
   (shots, status, boards), not guardrails, gates or extra checks on their work. A rule or check that makes the
   agent follow steps instead of thinking makes it dumber; leave it out.
-- Games are web only (Phaser, Three.js). Never build with Unity, Godot or Cocos.
+- Daichi's code names no engine. What it knows about one is in `engines/<id>/`, or in the game's `.daichi/engine/`.
 - `sections/daichi-skill.md` is the guide every agent in a game reads: what Daichi is, where each thing is in
   the app, and how the parts connect. When you add, rename, move or remove a tab, panel or concept, update it
   in the same change, so agents can guide users with what Daichi is today. Keep it short.

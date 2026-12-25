@@ -1,7 +1,7 @@
 /**
  * Proposes 9-slice insets from an image: the stretchable middle is the longest run of rows (and
- * columns) that don't change from one to the next, so corners and edges stay outside it (doc 03,
- * `slices.json`). Returns `[top, right, bottom, left]` in source pixels.
+ * columns) that don't change from one to the next, so corners and edges stay outside it (doc 03).
+ * Returns `[top, right, bottom, left]` in source pixels.
  */
 export function detectInsets(
   data: Uint8ClampedArray,

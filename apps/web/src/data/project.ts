@@ -121,21 +121,23 @@ export type SessionLink = Pick<
   | "forTask"
   | "spawnedBy"
   | "status"
+  | "question"
   | "started"
   | "removed"
 >;
 const toLinks = (all: SessionRecord[]): SessionLink[] =>
-  all.map(({ id, section, job, item, task, forTask, spawnedBy, status, started, removed }) => ({
-    id,
-    section,
-    job,
-    item,
-    task,
-    forTask,
-    spawnedBy,
-    status,
-    started,
-    removed,
+  all.map((s) => ({
+    id: s.id,
+    section: s.section,
+    job: s.job,
+    item: s.item,
+    task: s.task,
+    forTask: s.forTask,
+    spawnedBy: s.spawnedBy,
+    status: s.status,
+    question: s.question,
+    started: s.started,
+    removed: s.removed,
   }));
 /**
  * Every session, for a view that shows who works on what: it draws again when one starts, stops

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <title>Tipsy Cargo</title>
+    <link rel="icon" href="./art/heart.png" />
+    <style>
+      :root { --notch: env(safe-area-inset-top, 0px); }
+      @font-face { font-family: "Fredoka"; src: url("./fonts/fredoka-600.woff2") format("woff2"); font-weight: 600; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #f3b98a; touch-action: none; }
+      canvas { display: block; user-select: none; -webkit-user-select: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="application-canvas"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

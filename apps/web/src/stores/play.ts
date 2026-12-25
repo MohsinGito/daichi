@@ -10,13 +10,16 @@ export interface Overlays {
   lint: boolean;
 }
 
-/** Play's side panels, shown or hidden from the layout menu. */
 /**
  * The Game view's left side: the Scenarios it starts from, its Settings (configs), its Actions,
  * the Devices it's checked on.
  */
 export type PlaySide = "scenarios" | "settings" | "actions" | "devices";
 
+const SIDES: readonly PlaySide[] = ["scenarios", "settings", "actions", "devices"];
+const BOTTOMS = ["scenes", "actors", "screens", "kits", "console", "lint"] as const;
+
+/** Play's side panels, shown or hidden from the layout menu. */
 export interface Panels {
   hierarchy: boolean;
   inspector: boolean;
@@ -27,8 +30,8 @@ interface PlayState {
   tool: PlayTool;
   /** 3D gizmo axes: the object's own or the world's. */
   space: "local" | "world";
-  /** Grid snap in design or world pixels; 0 is off. */
-  snap: number;
+  /** The grid's step by the unit it is counted in (`px`: 8); 0 is off. */
+  snap: Record<string, number>;
   overlays: Overlays;
   /** The active node (an id from the link tree): the Inspector and canvas follow it. */
   selected: string | null;
@@ -41,13 +44,16 @@ interface PlayState {
   pauseHidden: boolean;
   /** The user pressed Play and not Pause since: the game keeps running while hidden. */
   playing: boolean;
+  /** Pick is on: the next click in the running game selects what is there. */
+  picking: boolean;
+  setPicking: (on: boolean) => void;
   /** The Game view's left side tab. */
   side: PlaySide;
   setSide: (side: PlaySide) => void;
   /**
    * Bottom panel tab: a content kind, the console or lint.
    */
-  bottom: "scenes" | "actors" | "screens" | "gameplay" | "kits" | "console" | "lint";
+  bottom: (typeof BOTTOMS)[number];
   /** The open folder of each Content section (a content kind, audio or art). */
   folders: Partial<Record<string, string[]>>;
   setFolder: (section: string, at: string[]) => void;
@@ -67,7 +73,7 @@ interface PlayState {
   frameSelection: () => void;
   setTool: (tool: PlayTool) => void;
   setSpace: (space: "local" | "world") => void;
-  setSnap: (snap: number) => void;
+  setSnap: (unit: string, step: number) => void;
   toggleOverlay: (key: keyof Overlays) => void;
   /** Select one node; kept inside a multi-selection that already holds it. */
   setSelected: (id: string | null) => void;
@@ -126,7 +132,7 @@ export const usePlay = create<PlayState>()((set, get) => {
   return {
     tool: "move",
     space: "world",
-    snap: stored.snap ?? 8,
+    snap: { ...stored.snap },
     overlays: { grid: true, safe: true, bounds: false, lint: true, ...stored.overlays },
     selected: null,
     selection: [],
@@ -135,21 +141,11 @@ export const usePlay = create<PlayState>()((set, get) => {
     stats: stored.stats ?? false,
     pauseHidden: true,
     playing: false,
-    side: (["settings", "actions", "devices"] as const).includes(stored.side as never)
-      ? (stored.side as PlaySide)
-      : "scenarios",
+    picking: false,
+    setPicking: (picking) => set({ picking }),
+    side: SIDES.find((side) => side === stored.side) ?? "scenarios",
     setSide: (side) => change({ side }),
-    // "content" (the old single tab) opens Scenes; "layouts" and "kit" are now Screens and Kits.
-    bottom:
-      (stored.bottom as string) === "layouts"
-        ? "screens"
-        : (stored.bottom as string) === "kit"
-          ? "kits"
-          : !stored.bottom || (stored.bottom as string) === "content"
-            ? "scenes"
-            : (stored.bottom as string) === "uses" || (stored.bottom as string) === "steps"
-              ? "console"
-              : stored.bottom,
+    bottom: BOTTOMS.find((tab) => tab === stored.bottom) ?? "scenes",
     folders: {},
     setFolder: (section, at) => set({ folders: { ...get().folders, [section]: at } }),
     tile: stored.tile ?? 132,
@@ -163,7 +159,7 @@ export const usePlay = create<PlayState>()((set, get) => {
     frameSelection: () => set({ frameTick: get().frameTick + 1 }),
     setTool: (tool) => set({ tool }),
     setSpace: (space) => set({ space }),
-    setSnap: (snap) => change({ snap }),
+    setSnap: (unit, step) => change({ snap: { ...get().snap, [unit]: step } }),
     toggleOverlay: (key) =>
       change({ overlays: { ...get().overlays, [key]: !get().overlays[key] } }),
     setSelected: (selected) =>

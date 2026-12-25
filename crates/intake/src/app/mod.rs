@@ -27,7 +27,7 @@ use daichi_project::fsutil;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::sources::{SourceStep, StepStatus};
+use crate::sources::{SourceStep, SourceStepStatus};
 use crate::stamp;
 
 /// The unpacked files of an app: the folder and every file in it, relative, with `/`.
@@ -342,7 +342,7 @@ pub fn decode(source: &Path, files: &Listing) -> AppScan {
             };
             let (status, detail, report) = if let Some(s) = stamped {
                 (
-                    StepStatus::Ok,
+                    SourceStepStatus::Ok,
                     s.detail,
                     fsutil::read_json::<Report>(&report_path).unwrap_or_default(),
                 )
@@ -365,10 +365,10 @@ pub fn decode(source: &Path, files: &Listing) -> AppScan {
                                 at: daichi_engine::sessions::now(),
                             },
                         );
-                        (StepStatus::Ok, detail, report)
+                        (SourceStepStatus::Ok, detail, report)
                     }
-                    Outcome::Skip(why, report) => (StepStatus::Skipped, why, report),
-                    Outcome::Failed(why) => (StepStatus::Failed, why, Report::default()),
+                    Outcome::Skip(why, report) => (SourceStepStatus::Skipped, why, report),
+                    Outcome::Failed(why) => (SourceStepStatus::Failed, why, Report::default()),
                 }
             };
             scan.steps.push(SourceStep {

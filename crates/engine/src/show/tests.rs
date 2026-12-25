@@ -55,7 +55,7 @@ fn times_are_one_frame_a_strip_or_the_whole_length() {
 #[test]
 fn a_moment_is_found_with_its_scenario_and_length() {
     let (_dir, project) = project();
-    let feel = project.content_dir().join("feel");
+    let feel = project.root().join("src/feel");
     std::fs::create_dir_all(&feel).unwrap();
     std::fs::write(
         feel.join("fight.hit.feel.json"),
@@ -68,13 +68,13 @@ fn a_moment_is_found_with_its_scenario_and_length() {
     .unwrap();
     std::fs::write(
         feel.join("pop.feel.json"),
-        json!({ "id": "pop", "moment": "chest.open", "layers": [] }).to_string(),
+        json!({ "id": "pop", "layers": [] }).to_string(),
     )
     .unwrap();
     let (see, ms) = moment(&project, "fight.hit").unwrap();
     assert_eq!(see, "fight.win");
     assert!((ms - 1020.0).abs() < 1e-9, "the last layer ends at 1.02 s");
-    let err = moment(&project, "chest.open").unwrap_err().to_string();
+    let err = moment(&project, "pop").unwrap_err().to_string();
     assert!(err.contains("no \"see\""), "{err}");
     assert!(moment(&project, "nope").is_err());
 }
@@ -146,6 +146,26 @@ fn numbers_say_what_played_and_how_the_camera_moved() {
             "camera: moved 5 px at 0.03 s, back by 0.10 s",
             "freeze: 0.03 to 0.07 s",
         ]
+    );
+}
+
+#[test]
+fn numbers_see_a_camera_come_closer_in_three_dimensions() {
+    let at = |t: f64, z: f64| Shot {
+        file: PathBuf::new(),
+        t,
+        numbers: Some(
+            json!({ "cameras": [{ "name": "camera", "x": 1, "y": 2, "z": z, "zoom": 1 }] }),
+        ),
+    };
+    let lines = numbers::lines(
+        &[],
+        &[at(0.0, 9.0), at(50.0, 8.75), at(100.0, 9.0)],
+        "units",
+    );
+    assert_eq!(
+        lines[0],
+        "camera: moved 0.25 units at 0.05 s, back by 0.10 s"
     );
 }
 

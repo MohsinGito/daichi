@@ -3,9 +3,9 @@
 //! beside the shortcuts Scenarios share. Only Daichi's dev link imports it, so the game's code and
 //! builds never contain it.
 //!
-//! - **Link check** (reading only, instant, every change): the file still exports `run`, the
-//!   scene, sound and image keys it names still exist in code, the code it reaches parses, and
-//!   takes point at Scenarios that exist, no other Scenario has its id. Result: ok or broken, with
+//! - **Link check** (reading only, instant, every change): the scene, sound and image keys
+//!   the file names still exist in code, the code it reaches parses, takes point at Scenarios that
+//!   exist, and no other Scenario has its id. Result: ok or broken, with
 //!   `file:line`.
 //! - **Play check** (headless Chrome, when a task ends or the user presses Replay): the real game
 //!   runs the Scenario (seeded, with its latest take's inputs when it has one). Result: works,
@@ -436,9 +436,6 @@ pub fn link_check(
         path: path.to_owned(),
         line,
     };
-    if !index.exports(path)?.iter().any(|n| n == "run") {
-        out.push(problem("doesn't export `run`".into(), path, Some(1)));
-    }
     for u in index.refs_in(path, None)? {
         let Some((kind, id)) = u.to_ref.split_once(':') else {
             continue;
@@ -446,7 +443,7 @@ pub fn link_check(
         if !matches!(kind, "scene" | "sound" | "texture") || id.contains('*') {
             continue;
         }
-        if !index.defined(kind, id)? {
+        if index.sees(kind)? && !index.defined(kind, id)? {
             let what = if kind == "texture" { "image" } else { kind };
             out.push(problem(
                 format!("uses {what} \"{id}\", which no code defines any more"),
@@ -638,11 +635,11 @@ pub fn reaching(index: &Index, touches: &[String]) -> Result<Vec<(String, String
     Ok(out)
 }
 
-/// Scenarios that show one of the game's own content files (`/src/ui/shop.screen.json`, doc 30):
-/// the one the file names in `see` first, then those whose code reaches a file that loads it,
-/// directly or through a screen or actor that uses it.
+/// Scenarios that show a content file (`/src/ui/shop.screen.json`, doc 30): the one the file names
+/// in `see` first, then those whose code reaches a file that loads it, directly or through a
+/// screen or actor that uses it.
 pub fn showing(project: &Project, index: &Index, file: &str) -> Result<Vec<String>> {
-    let rel = file.trim_start_matches('/');
+    let rel = daichi_project::content::rel_of(file);
     let mut out = Vec::new();
     let known: BTreeSet<String> = files(index)?.into_iter().map(|(id, ..)| id).collect();
     let see = fsutil::read_json::<Value>(&project.root().join(rel))
@@ -651,7 +648,7 @@ pub fn showing(project: &Project, index: &Index, file: &str) -> Result<Vec<Strin
     if let Some(see) = see.filter(|s| known.contains(s)) {
         out.push(see);
     }
-    let Some(key) = daichi_project::classify_owned(rel).and_then(|f| {
+    let Some(key) = daichi_project::content::classify(rel).and_then(|f| {
         let kind = match f.kind {
             daichi_project::ContentKind::Layout => "ui",
             daichi_project::ContentKind::Actor => "actor",
@@ -734,9 +731,7 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
         return Ok(Vec::new());
     }
     // The running dev server serves the link from this copy: keep it this Daichi's.
-    if !crate::runtime_pkg::state(project).wired {
-        crate::runtime_pkg::ensure_link(project)?;
-    }
+    crate::kit_copy::ensure(project)?;
     let device = capture::default_device(project);
     let base = capture::game_base(project)?;
     let dir = checked_dir(project);
@@ -754,7 +749,7 @@ pub fn play_check(project: &Project, index: &Index, ids: &[String]) -> Result<Ve
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let ms = take.map_or(SCENARIO_MS, |t| t.ms.max(0.0) as u64);
         pages.push(capture::Page {
-            url: capture::game_url(&base, "daichiCheck=1"),
+            url: capture::game_url(&base, "daichi=game"),
             width: take
                 .and_then(|t| t.width)
                 .or(device.as_ref().map(|d| d.width))
@@ -950,9 +945,9 @@ mod tests {
 
     fn game() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
-        let project =
-            daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
-                .unwrap();
+        let options = daichi_project::init::InitOptions::default();
+        let mut project = daichi_project::init::init(dir.path(), options).unwrap();
+        crate::engine_pack::change(&mut project, "phaser").unwrap();
         (dir, project)
     }
 
@@ -1018,13 +1013,10 @@ mod tests {
             .collect();
         assert_eq!(
             gone,
-            [
-                ("doesn't export `run`", Some(1)),
-                (
-                    "uses scene \"Castle\", which no code defines any more",
-                    Some(2)
-                )
-            ]
+            [(
+                "uses scene \"Castle\", which no code defines any more",
+                Some(2)
+            )]
         );
         assert_eq!(affected(&index, &["src/rules.ts".into()]).unwrap(), ["pit"]);
         assert_eq!(

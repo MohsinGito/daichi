@@ -1,14 +1,18 @@
 //! Every skill Daichi gives a game's agents, built in one place. [`crate::install`] writes them at
 //! the start of each session, so what an agent loads is never older than the files behind it.
 //!
-//! Three kinds:
+//! Four kinds:
 //!
-//! - **Daichi's guides** (`daichi`, `daichi-content`…): how Daichi works, the same in every game.
+//! - **Daichi's guides** (`daichi`, `daichi-content`…): how Daichi works.
+//! - **The engine's** (`daichi-engine`): how to build with the engine this game uses.
 //! - **Tab skills** (`daichi-<section>`): each tab's formats and tools. A tab with a direction of
 //!   its own id (Animation, UI, Feel, Sound) carries that direction inside, so an agent loads one
 //!   skill for the area and gets both how it works and what this game decided.
 //! - **Direction skills** (`direction-<card>`): the other directions (Look, VFX, Writing, and any
 //!   the game adds), one each.
+//!
+//! The guides and the tab skills say what holds in every engine; what the game's engine does its own
+//! way comes from its folder ([`for_engine`]).
 //!
 //! A direction's part is built from the card, its recipes and their dated decisions. Agents keep
 //! it current by changing those files (the card's `skill:` line, its body, a recipe and its
@@ -17,9 +21,10 @@
 
 use std::fmt::Write as _;
 
-use daichi_project::Project;
+use daichi_project::{EnginePack, Project};
 
 use crate::direction::{self, DirectionCard};
+use crate::loader;
 use crate::recipes::{self, RecipeInfo};
 use crate::sections::{Registry, Section};
 
@@ -38,48 +43,95 @@ pub const DIRECTION_PREFIX: &str = "direction-";
 /// How many of the latest decisions a direction skill lists; the recipes have the rest.
 const LATEST: usize = 6;
 
-/// Skills for any work, not one tab's: `(name, SKILL.md)`.
-const GUIDES: &[(&str, &str)] = &[
+/// How to build with this game's engine: its folder's `guide.md`, and `.daichi/game/guide.md`.
+const ENGINE: &str = "daichi-engine";
+
+macro_rules! text {
+    ($path:literal) => {
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../", $path))
+    };
+}
+
+/// A guide's name, its `SKILL.md`, and the files beside it.
+type Guide = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
+
+/// Skills for any work, not one tab's.
+const GUIDES: &[Guide] = &[
+    ("daichi", text!("sections/daichi-skill.md"), &[]),
+    ("daichi-content", text!("sections/content-skill.md"), &[]),
+    ("daichi-board", text!("sections/board-skill.md"), &[]),
+    ("daichi-mockups", text!("sections/mockup-skill.md"), &[]),
+    ("daichi-test", text!("sections/test-skill.md"), &[]),
     (
-        "daichi",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/daichi-skill.md"
-        )),
-    ),
-    (
-        "daichi-content",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/content-skill.md"
-        )),
-    ),
-    (
-        "daichi-board",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/board-skill.md"
-        )),
-    ),
-    (
-        "daichi-mockups",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/mockup-skill.md"
-        )),
-    ),
-    (
-        "daichi-test",
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../sections/test-skill.md"
-        )),
+        "daichi-bring-engine",
+        text!("sections/bring-engine-skill.md"),
+        &[
+            ("hooks.ts", text!("kit/src/hooks.ts")),
+            ("other-engines.md", text!("sections/bring-engine-other.md")),
+            ("code-json.md", text!("sections/bring-engine-code-json.md")),
+        ],
     ),
 ];
 
-/// Every skill for this game: the tabs', Daichi's guides, then one per direction no tab carries.
+/// A text of `sections/` as a game of this engine needs it. `name` is the skill's without
+/// `daichi-` (`test`), or `brief`. Marks on lines of their own say what isn't the same for all, each
+/// up to its `<!-- end -->`:
+///
+/// - `<!-- engine -->`: what the engine says itself, in `guide/<name>.md` of its folder. The words
+///   here are for an engine that doesn't. In a text without this mark the engine's words come last.
+/// - `<!-- loader -->`: only with a content loader. A game without an engine reads it too: it may get
+///   one that has a loader.
+/// - `<!-- no loader -->`: only without one.
+/// - `<!-- parts -->`, `<!-- no parts -->`: the same for what `daichi content add <part>` copies,
+///   which an engine without a content loader may have too.
+#[must_use]
+pub fn for_engine(text: &str, name: &str, engine: &EnginePack) -> String {
+    let own = engine.file(&format!("guide/{name}.md"));
+    let mut own = own.as_deref().map(str::trim);
+    let loader = engine.id.is_empty() || loader::is_for(engine);
+    let parts = loader || loader::has_parts(engine);
+    let mut out = String::with_capacity(text.len());
+    // Whether each mark that is open shows its words.
+    let mut open: Vec<bool> = Vec::new();
+    for line in text.lines() {
+        match line {
+            "<!-- engine -->" => {
+                let own = own.take();
+                open.push(own.is_none());
+                if let Some(own) = own {
+                    let _ = writeln!(out, "{own}");
+                }
+            }
+            "<!-- loader -->" => open.push(loader),
+            "<!-- no loader -->" => open.push(!loader),
+            "<!-- parts -->" => open.push(parts),
+            "<!-- no parts -->" => open.push(!parts),
+            "<!-- end -->" => {
+                open.pop();
+            }
+            // What is left out leaves no gap.
+            "" if out.ends_with("\n\n") => {}
+            _ if open.iter().all(|shown| *shown) => {
+                let _ = writeln!(out, "{line}");
+            }
+            _ => {}
+        }
+    }
+    if let Some(own) = own {
+        let _ = writeln!(out, "\n{own}");
+    }
+    out
+}
+
+/// Every skill for this game: the tabs', Daichi's guides, its engine's, then one per direction no
+/// tab carries.
 #[must_use]
 pub fn all(project: &Project, registry: &Registry) -> Vec<Skill> {
+    let engine = project.engine();
     let cards = cards(project);
     let book = recipes::load_all(project, None);
     let mut out: Vec<Skill> = registry
@@ -88,21 +140,28 @@ pub fn all(project: &Project, registry: &Registry) -> Vec<Skill> {
         .filter(|s| !s.skill.trim().is_empty())
         .map(|s| {
             let card = cards.iter().find(|c| c.id == s.manifest.id);
+            let skill = for_engine(&s.skill, &s.manifest.id, engine);
             Skill {
                 name: s.skill_name(),
-                text: card.map_or_else(
-                    || s.skill.clone(),
-                    |card| carry(&s.skill, card, &own(&book, card)),
-                ),
+                text: match card {
+                    Some(card) => carry(&skill, card, &own(&book, card)),
+                    None => skill,
+                },
                 extras: s.extras.clone(),
             }
         })
         .collect();
-    out.extend(GUIDES.iter().map(|(name, text)| Skill {
-        name: (*name).to_owned(),
-        text: (*text).to_owned(),
-        extras: Vec::new(),
+    out.extend(GUIDES.iter().map(|(name, text, extras)| {
+        Skill {
+            name: (*name).to_owned(),
+            text: for_engine(text, name.trim_start_matches("daichi-"), engine),
+            extras: extras
+                .iter()
+                .map(|(file, text)| ((*file).to_owned(), (*text).to_owned()))
+                .collect(),
+        }
     }));
+    out.extend(engine_skill(project));
     out.extend(
         cards
             .iter()
@@ -114,6 +173,39 @@ pub fn all(project: &Project, registry: &Registry) -> Vec<Skill> {
             }),
     );
     out
+}
+
+/// How to build with the game's engine, when its pack or the game says.
+fn engine_skill(project: &Project) -> Option<Skill> {
+    let engine = project.engine();
+    let of_game = std::fs::read_to_string(project.meta_dir().join("game/guide.md")).ok();
+    let guides: Vec<_> = engine
+        .file("guide.md")
+        .into_iter()
+        .chain(of_game.map(Into::into))
+        .collect();
+    if guides.is_empty() {
+        return None;
+    }
+    let label = &engine.label;
+    let about = format!(
+        "How to build this game with {label}: its files, numbers, Scenarios, sounds and pictures, and what goes wrong. Load before changing the game's code or files."
+    );
+    let about = serde_json::to_string(&about).unwrap_or_default();
+    Some(Skill {
+        name: ENGINE.to_owned(),
+        text: format!(
+            "---\nname: {ENGINE}\ndescription: {about}\n---\n\nWhere another of Daichi's skills says it another way, this page counts.\n\n{}",
+            guides.join("\n\n")
+        ),
+        extras: Vec::new(),
+    })
+}
+
+/// Whether a skill in Daichi's folder is one that a game has only sometimes.
+#[must_use]
+pub fn comes_and_goes(name: &str) -> bool {
+    name == ENGINE || name.starts_with(DIRECTION_PREFIX)
 }
 
 /// The direction cards that get a skill or a part of one (rules get none).
@@ -278,10 +370,11 @@ fn notes(card: &DirectionCard, recipes: &[&RecipeInfo], inside: bool) -> String 
          - A file built from a recipe names it (`\"recipe\": \"{id}/<recipe>\"`, a layer made for a step \
          `\"step\": \"<step id>\"`, steps done in plain code in `\"steps\"`), so Daichi can tell what was made from what.\n\
          - When the user decides something new about the {lower}, write it where it lives (the recipe and a line in \
-         its `log`, or this card), so the next agent starts from it. `recipes.md` in the `daichi-game` skill says how.\n\
-         - The long background: `{full}`.\n",
-        full = card.full_path,
+         its `log`, or this card), so the next agent starts from it. `recipes.md` in the `daichi-game` skill says how.\n",
     );
+    if card.full.is_some() {
+        let _ = writeln!(out, "- The long background: `{}`.", card.full_path);
+    }
     out
 }
 
@@ -376,6 +469,130 @@ mod tests {
             daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
                 .unwrap();
         (dir, project)
+    }
+
+    #[test]
+    fn the_engines_guide_is_a_skill_with_the_games_own_after_it() {
+        let (dir, project) = project();
+        assert!(engine_skill(&project).is_none());
+        let write = |file: &str, text: &str| {
+            let path = dir.path().join(".daichi").join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write(
+            "engine/engine.json",
+            r#"{ "id": "paper", "label": "Paper" }"#,
+        );
+        write("engine/guide.md", "# Paper\n");
+        write("game/guide.md", "# Yard\n");
+        let project = Project::open(dir.path()).unwrap();
+        let skill = engine_skill(&project).unwrap();
+        assert_eq!(skill.name, "daichi-engine");
+        assert!(skill.text.contains("How to build this game with Paper:"));
+        assert!(skill.text.ends_with("# Paper\n\n\n# Yard\n"));
+    }
+
+    /// An engine a game brought itself, with these files in its folder.
+    fn own_engine(files: &[(&str, &str)]) -> (tempfile::TempDir, EnginePack) {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join(".daichi/engine");
+        let facts = ("engine.json", r#"{ "id": "paper", "label": "Paper" }"#);
+        for (file, text) in files.iter().chain([&facts]) {
+            let path = folder.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let pack = EnginePack::load(dir.path(), None);
+        (dir, pack)
+    }
+
+    #[test]
+    fn a_shared_text_takes_in_what_the_engine_says_itself() {
+        const TEXT: &str = "# Test\n\n<!-- engine -->\nAny engine.\n<!-- loader -->\nWith files.\n<!-- end -->\n<!-- no loader -->\nWithout.\n<!-- end -->\n<!-- end -->\n\nThe end.\n";
+        let part = ("guide/test.md", "Paper's way.\n");
+
+        let (_dir, paper) = own_engine(&[]);
+        assert_eq!(
+            for_engine(TEXT, "test", &paper),
+            "# Test\n\nAny engine.\nWithout.\n\nThe end.\n"
+        );
+        let (_dir, paper) = own_engine(&[("loader/index.ts", "")]);
+        assert_eq!(
+            for_engine(TEXT, "test", &paper),
+            "# Test\n\nAny engine.\nWith files.\n\nThe end.\n"
+        );
+        let (_dir, paper) = own_engine(&[part]);
+        assert_eq!(
+            for_engine(TEXT, "test", &paper),
+            "# Test\n\nPaper's way.\n\nThe end.\n"
+        );
+        // Another text's part isn't taken, and one with no place for it gets it at the end.
+        assert!(!for_engine(TEXT, "feel", &paper).contains("Paper's way."));
+        assert_eq!(
+            for_engine("# Test\n", "test", &paper),
+            "# Test\n\nPaper's way.\n"
+        );
+        // A game that has no engine yet reads what one with a loader would.
+        let (_dir, project) = project();
+        assert!(for_engine(TEXT, "test", project.engine()).contains("With files."));
+
+        // An engine may have parts to copy in without a content loader.
+        let parts =
+            "<!-- parts -->\nCopied.\n<!-- end -->\n<!-- no parts -->\nBy hand.\n<!-- end -->\n";
+        let (_dir, paper) = own_engine(&[("loader/characters.ts", "")]);
+        assert_eq!(for_engine(parts, "audio", &paper), "Copied.\n");
+        let (_dir, paper) = own_engine(&[]);
+        assert_eq!(for_engine(parts, "audio", &paper), "By hand.\n");
+    }
+
+    #[test]
+    fn every_part_of_an_engines_guide_has_a_skill_to_go_in() {
+        let (_dir, project) = project();
+        let names: Vec<String> = all(&project, &Registry::builtin())
+            .into_iter()
+            .map(|s| s.name)
+            .collect();
+        let engines = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engines");
+        for engine in EnginePack::all() {
+            let Ok(parts) = std::fs::read_dir(engines.join(&engine.id).join("guide")) else {
+                continue;
+            };
+            for part in parts {
+                let part = part.unwrap().path();
+                let name = part.file_stem().unwrap().to_string_lossy();
+                assert!(
+                    name == "brief" || names.contains(&format!("daichi-{name}")),
+                    "{}: no skill daichi-{name}",
+                    engine.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn no_text_leaves_a_mark_behind() {
+        let (_dir, mut paper) = own_engine(&[]);
+        let registry = Registry::builtin();
+        let texts = GUIDES
+            .iter()
+            .map(|(name, text, _)| (*name, *text))
+            .chain(
+                registry
+                    .all()
+                    .iter()
+                    .map(|s| (s.manifest.id.as_str(), s.skill.as_str())),
+            )
+            .chain([("brief", crate::sections::MAKE_BRIEF)]);
+        for (name, text) in texts {
+            let marks = text.lines().filter(|l| l.starts_with("<!-- ")).count();
+            let ends = text.lines().filter(|l| *l == "<!-- end -->").count();
+            assert_eq!(marks, 2 * ends, "{name}");
+            for id in ["paper", ""] {
+                id.clone_into(&mut paper.id);
+                assert!(!for_engine(text, name, &paper).contains("<!--"), "{name}");
+            }
+        }
     }
 
     #[test]

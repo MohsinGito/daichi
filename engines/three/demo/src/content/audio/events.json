@@ -1,0 +1,9 @@
+{
+  "$schema": "https://daichi.dev/schema/audio-events.json",
+  "pickup": { "clips": ["sounds/pickup.wav"], "bus": "sfx", "pitch": [0.96, 1.06] },
+  "crash": { "clips": ["sounds/crash.wav"], "bus": "sfx" },
+  "boost": { "clips": ["sounds/boost.wav"], "bus": "sfx" },
+  "start": { "clips": ["sounds/start.wav"], "bus": "ui" },
+  "win": { "clips": ["sounds/win.wav"], "bus": "ui" },
+  "lose": { "clips": ["sounds/lose.wav"], "bus": "ui" }
+}

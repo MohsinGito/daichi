@@ -1,4 +1,4 @@
-//! Definitions and references in content files (`.daichi/content/**/*.json`).
+//! Definitions and references in the game's content files.
 
 use daichi_project::content::{ContentFile, ContentKind};
 use serde_json::Value;
@@ -36,22 +36,23 @@ pub fn analyze(file: &ContentFile, text: &str) -> FileFacts {
     };
     let id = file.id.clone().unwrap_or_default();
     match file.kind {
-        ContentKind::Layout => cx.node_file("ui", &id, &json),
-        ContentKind::Component => cx.node_file("component", &id, &json),
+        ContentKind::Layout => {
+            cx.node_file("ui", &id, &json);
+            if let Some(states) = json.get("states").and_then(Value::as_object) {
+                cx.facts.states = Some((id.clone(), states.keys().cloned().collect()));
+            }
+        }
         ContentKind::Actor => cx.node_file("actor", &id, &json),
         ContentKind::Scene => cx.node_file("scene", &id, &json),
-        ContentKind::States => {
-            let names = json
-                .as_object()
-                .map(|o| o.keys().filter(|k| !k.starts_with('$')).cloned().collect())
-                .unwrap_or_default();
-            cx.facts.states = Some((id.clone(), names));
-        }
         ContentKind::Feel => cx.feel(&id, &json),
-        ContentKind::Tokens => cx.tokens(&json),
-        ContentKind::Slices => cx.keyed("slice", &json, |cx, from, value| {
-            cx.asset_ref(from, value.get("image"));
-        }),
+        ContentKind::Tokens => {
+            cx.tokens(&json);
+            if let Some(slices) = json.get("slices") {
+                cx.keyed("slice", slices, |cx, from, value| {
+                    cx.asset_ref(from, value.get("image"));
+                });
+            }
+        }
         ContentKind::AudioEvents => cx.keyed("sound", &json, |cx, from, value| {
             if let Some(bus) = value.get("bus").and_then(Value::as_str) {
                 cx.reference("bus", bus, Some(from));
@@ -74,8 +75,6 @@ pub fn analyze(file: &ContentFile, text: &str) -> FileFacts {
             cx.asset_ref(&format!("slice:{id}"), json.get("image"));
         }
         ContentKind::Catalog => cx.catalog(&json),
-        ContentKind::Flows => cx.flows(&json),
-        ContentKind::Character => cx.character(&id, &json),
         ContentKind::Economy => cx.economy(&id, &json),
         ContentKind::Config => cx.config(&id, &json),
         ContentKind::Retention => cx.retention(&id, &json),
@@ -83,18 +82,12 @@ pub fn analyze(file: &ContentFile, text: &str) -> FileFacts {
             let title = json.get("name").and_then(Value::as_str);
             cx.define("player", &id, None, title);
         }
-        ContentKind::Ops => {
-            let title = json.get("name").and_then(Value::as_str);
-            cx.define("ops", &id, None, title);
-        }
-        ContentKind::OpsSchema
-        | ContentKind::AssetAliases
-        | ContentKind::SpriteSheets
-        | ContentKind::FeelProfile
+        ContentKind::FeelProfile
         | ContentKind::Curve
-        | ContentKind::FeelReference
+        | ContentKind::SplitTests
         | ContentKind::KitSizes
-        | ContentKind::Rig => {}
+        | ContentKind::Rig
+        | ContentKind::Sheet => {}
     }
     // A screen, actor, scene or moment may name the recipe it was made from
     // (`"recipe": "feel/run-attack"`).
@@ -114,35 +107,6 @@ pub fn analyze(file: &ContentFile, text: &str) -> FileFacts {
         {
             cx.reference(kind, to.trim_start_matches("recipe:"), Some(&from));
         }
-    }
-    facts
-}
-
-/// Analyzes one of the game's own content files (doc 30). It defines what the same file in the
-/// content folder would, and also: a screen carries its sample states (`states`), the theme its
-/// `slices`.
-#[must_use]
-pub fn analyze_owned(file: &ContentFile, text: &str) -> FileFacts {
-    let mut facts = analyze(file, text);
-    let Ok(json) = serde_json::from_str::<Value>(text) else {
-        return facts;
-    };
-    let mut cx = Cx {
-        text,
-        facts: &mut facts,
-    };
-    let id = file.id.clone().unwrap_or_default();
-    if file.kind == ContentKind::Tokens
-        && let Some(slices) = json.get("slices")
-    {
-        cx.keyed("slice", slices, |cx, from, value| {
-            cx.asset_ref(from, value.get("image"));
-        });
-    }
-    if file.kind == ContentKind::Layout
-        && let Some(states) = json.get("states").and_then(Value::as_object)
-    {
-        cx.facts.states = Some((id, states.keys().cloned().collect()));
     }
     facts
 }
@@ -191,7 +155,7 @@ impl Cx<'_> {
         }
     }
 
-    /// Layouts, actors, components and scenes: one item plus the refs in its node tree.
+    /// Screens, actors and scenes: one item plus the refs in its node tree.
     fn node_file(&mut self, kind: &'static str, id: &str, json: &Value) {
         let category = json.get("category").and_then(Value::as_str);
         let title = json
@@ -214,18 +178,17 @@ impl Cx<'_> {
             self.reference("slice", slice, Some(from));
         }
         if let Some(actor) = str_of("actor") {
-            self.actor_ref(from, actor);
+            self.reference("actor", actor, Some(from));
         }
         if let Some(actor) = node
             .get("repeat")
             .and_then(|r| r.get("actor"))
             .and_then(Value::as_str)
         {
-            self.actor_ref(from, actor);
+            self.reference("actor", actor, Some(from));
         }
-        if let Some(image) = str_of("image") {
-            self.reference("asset", image, Some(from));
-        }
+        self.asset_ref(from, node.get("image"));
+        self.asset_ref(from, node.get("model"));
         if let Some(character) = str_of("character") {
             self.reference("character", character, Some(from));
         }
@@ -244,13 +207,6 @@ impl Cx<'_> {
         }
     }
 
-    fn actor_ref(&mut self, from: &str, actor: &str) {
-        match actor.strip_prefix("kit/") {
-            Some(component) => self.reference("component", component, Some(from)),
-            None => self.reference("actor", actor, Some(from)),
-        }
-    }
-
     fn feel(&mut self, id: &str, json: &Value) {
         self.define(
             "moment",
@@ -266,6 +222,14 @@ impl Cx<'_> {
             .flatten()
         {
             if layer.get("type").and_then(Value::as_str) != Some("sound") {
+                self.asset_ref(&from, layer.get("image"));
+                for frame in ["image", "frames"]
+                    .iter()
+                    .filter_map(|k| layer.get(*k).and_then(Value::as_array))
+                    .flatten()
+                {
+                    self.asset_ref(&from, Some(frame));
+                }
                 continue;
             }
             let sound = ["sound", "event", "id"]
@@ -273,102 +237,6 @@ impl Cx<'_> {
                 .find_map(|k| layer.get(*k).and_then(Value::as_str));
             if let Some(sound) = sound {
                 self.reference("sound", sound, Some(&from));
-            }
-        }
-    }
-
-    /// `ui/flows.json`: one `flow` item per entry, referencing each screen it steps through.
-    fn flows(&mut self, json: &Value) {
-        for (id, flow) in json.as_object().into_iter().flatten() {
-            if id.starts_with('$') {
-                continue;
-            }
-            self.define(
-                "flow",
-                id,
-                Some("flow"),
-                flow.get("name").and_then(Value::as_str),
-            );
-            let from = format!("flow:{id}");
-            for step in flow
-                .get("steps")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                let screen = match step {
-                    Value::String(s) => s.split('@').next(),
-                    other => other.get("ui").and_then(Value::as_str),
-                };
-                if let Some(screen) = screen {
-                    self.reference("ui", screen, Some(&from));
-                }
-            }
-        }
-    }
-
-    /// A registered character: the item, its source file and the moments its clip events fire.
-    fn character(&mut self, id: &str, json: &Value) {
-        let dim = json.get("dim").and_then(Value::as_str);
-        self.define(
-            "character",
-            id,
-            dim,
-            json.get("name").and_then(Value::as_str),
-        );
-        let from = format!("character:{id}");
-        if dim == Some("rig") {
-            // The body lives beside character.json in `.daichi/characters/<id>/`, not in assets.
-            self.moves(id, json);
-        } else {
-            self.asset_ref(&from, json.get("source"));
-        }
-        for event in json
-            .get("clips")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|c| c.get("events").and_then(Value::as_array))
-            .flatten()
-        {
-            if let Some(moment) = event.get("moment").and_then(Value::as_str) {
-                self.reference("moment", moment, Some(&from));
-            }
-        }
-    }
-
-    /// Rig characters (doc 19): `move:<id>/<name>` per move, beats' moments and sounds as refs.
-    fn moves(&mut self, id: &str, json: &Value) {
-        for mv in json
-            .get("moves")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let Some(name) = mv.get("name").and_then(Value::as_str) else {
-                continue;
-            };
-            let move_id = format!("{id}/{name}");
-            self.facts.items.push(ItemFact {
-                kind: "move",
-                id: move_id.clone(),
-                line: line_of_json_string(self.text, name).or(Some(1)),
-                category: mv.get("kind").and_then(Value::as_str).map(str::to_owned),
-                title: None,
-            });
-            let from = format!("move:{move_id}");
-            for beat in mv
-                .get("beats")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                if let Some(moment) = beat.get("moment").and_then(Value::as_str) {
-                    self.reference("moment", moment, Some(&from));
-                }
-                if let Some(sound) = beat.get("sound").and_then(Value::as_str) {
-                    self.reference("sound", sound, Some(&from));
-                }
             }
         }
     }
@@ -481,9 +349,8 @@ impl Cx<'_> {
         }
     }
 
-    /// `config/<id>.json` (doc 18): the file is `config:<id>`, and every path in its values is
-    /// `config:<id>.<path>` (list rows by index), so `config.get('player.jump.height')` with a
-    /// wrong path shows in the missing-refs check. Knob and file `see`s reference scenarios.
+    /// `<id>.tuning.json` (doc 18): the file is `config:<id>`, and every path in its values is
+    /// `config:<id>.<path>` (list rows by index). Knob and file `see`s reference scenarios.
     fn config(&mut self, id: &str, json: &Value) {
         self.define(
             "config",
@@ -521,7 +388,7 @@ impl Cx<'_> {
         }
     }
 
-    /// `retention/<list>.json` (doc 22): steps and levels define ids (a step names its level);
+    /// `.daichi/retention/<list>.json`: steps and levels define ids (a step names its level);
     /// sets name player types.
     fn retention(&mut self, file: &str, json: &Value) {
         let rows = json
@@ -610,12 +477,15 @@ fn config_paths(value: &Value, prefix: &str, out: &mut Vec<String>) {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    fn run(path: &str, text: &str) -> FileFacts {
+        analyze(&daichi_project::content::classify(path).unwrap(), text)
+    }
+
     #[test]
-    fn the_games_own_files_define_the_same_items() {
-        let owned = |rel: &str, text: &str| {
-            analyze_owned(&daichi_project::classify_owned(rel).unwrap(), text)
-        };
-        let shop = owned(
+    fn screens_feel_and_the_theme() {
+        let shop = run(
             "src/ui/shop.screen.json",
             r#"{ "see": "shop-open", "states": { "default": {}, "broke": {} },
                  "root": { "name": "Shop", "type": "group", "children": [
@@ -636,26 +506,18 @@ mod tests {
         assert!(refs.contains(&("actor", "button")), "{refs:?}");
         assert!(refs.contains(&("scenario", "shop-open")), "{refs:?}");
 
-        let feel = owned("src/crit.feel.json", r#"{ "layers": [] }"#);
+        let feel = run("src/crit.feel.json", r#"{ "layers": [] }"#);
         assert_eq!(
             (feel.items[0].kind, feel.items[0].id.as_str()),
             ("moment", "crit")
         );
 
-        let theme = owned(
+        let theme = run(
             "src/theme.json",
             r##"{ "color": { "ink": "#111" }, "slices": { "panel": { "image": "ui/panel.png" } } }"##,
         );
         let kinds: Vec<_> = theme.items.iter().map(|i| i.kind).collect();
         assert_eq!(kinds, ["color", "slice"]);
-    }
-
-    use daichi_project::classify_content;
-
-    use super::*;
-
-    fn run(path: &str, text: &str) -> FileFacts {
-        analyze(&classify_content(path).unwrap(), text)
     }
 
     #[test]
@@ -717,8 +579,8 @@ mod tests {
             r#"{ "tuning": [ { "id": "enemy.hp", "value": 100, "group": "Combat" } ] }"#,
         );
         assert_eq!(tuning.items[0].kind, "tune");
-        let skus = run("economy/skus.json", r#"{ "skus": [ { "id": "a" } ] }"#);
-        assert!(matches!(skus.items.as_slice(), []));
+        let skus = run("economy/skus.csv", "id,gold\na,100\n");
+        assert_eq!(skus.items, [] as [ItemFact; 0]);
 
         let curve = run("economy/curves/player-xp.csv", "level,xp\n1,100\n2,180\n");
         assert_eq!(

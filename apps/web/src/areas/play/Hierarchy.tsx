@@ -1,8 +1,7 @@
-import type { TreeNode } from "@daichi/runtime";
+import type { TreeNode } from "@daichi/kit/messages";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef } from "@/data/attach";
-import { useDock } from "@/dock/store";
-import { Button, EmptyState, TreeRow, VirtualList } from "@/kit";
+import { EmptyState, TreeRow, VirtualList } from "@/kit";
 import {
   Box,
   Circle,
@@ -15,8 +14,8 @@ import {
   LayoutTemplate,
 } from "@/kit/icons";
 import { cn } from "@/lib/utils";
-import { useApp } from "@/stores/app";
 import { usePlay } from "@/stores/play";
+import { lineBeside, placeOf } from "./inspector/site";
 import { refOfNode } from "./refs";
 
 /** A node's icon by what it is: an actor, a picture, text, a screen, a group. */
@@ -27,7 +26,7 @@ function iconOf(n: TreeNode): IconType {
   if (/text|label|bitmap/.test(t)) return FileText;
   if (/layout|ui|screen|panel|stack/.test(t)) return LayoutTemplate;
   if (/container|group|scene|layer/.test(t)) return Layers;
-  return "code" in n.source ? Code2 : Circle;
+  return "code" in n.source && !placeOf(n) ? Code2 : Circle;
 }
 
 interface Line {
@@ -44,11 +43,16 @@ type Item = Line | "code";
  * The visible rows: top-level nodes, and the children of `expanded` ones only. A scene can hold
  * thousands of nodes, so nothing opens until asked.
  */
-function flatten(nodes: TreeNode[], expanded: Set<string>, fromFile: boolean): Line[] {
+function flatten(
+  nodes: TreeNode[],
+  expanded: Set<string>,
+  shows: (n: TreeNode) => boolean,
+  dim: (n: TreeNode) => boolean,
+): Line[] {
   const ids = new Set(nodes.map((n) => n.id));
   const kids = new Map<string | undefined, TreeNode[]>();
   for (const n of nodes) {
-    if ("file" in n.source !== fromFile) continue;
+    if (!shows(n)) continue;
     const parent = n.parent && ids.has(n.parent) ? n.parent : undefined;
     const list = kids.get(parent);
     if (list) list.push(n);
@@ -58,7 +62,7 @@ function flatten(nodes: TreeNode[], expanded: Set<string>, fromFile: boolean): L
   const walk = (parent: string | undefined, depth: number) => {
     for (const n of kids.get(parent) ?? []) {
       const has = (kids.get(n.id)?.length ?? 0) > 0;
-      out.push({ node: n, depth, hasKids: has, dim: !fromFile });
+      out.push({ node: n, depth, hasKids: has, dim: dim(n) });
       if (has && expanded.has(n.id)) walk(n.id, depth + 1);
     }
   };
@@ -74,10 +78,9 @@ interface Mods {
 }
 
 /**
- * The node tree a running game reports. Nodes from content files (the game's own, or `.daichi/content/`
- * in a runtime game) are editable; nodes made by
- * code are a separate dimmed group, grouped by the line that made them (doc 25), with their
- * file:line:col and "Ask to change".
+ * The node tree a running game reports. Nodes made by code have the line that made them behind their
+ * name (doc 25). Beside nodes from content files they are a separate dimmed group; an engine whose own
+ * files say what is where has one list, with what code made dimmed in it.
  *
  * Selection works like Unity's Hierarchy: click selects one row, ⌘/Ctrl-click toggles a row,
  * Shift-click selects the range from the last clicked row, a click on empty space clears.
@@ -92,8 +95,11 @@ export function Hierarchy({
   onSelect,
   onOpen,
   onDropActor,
+  empty,
 }: {
   tree: TreeNode[];
+  /** What it says with nothing to list. */
+  empty: string;
   /** The active row. */
   selected: string | null;
   /** Every selected row, the active one included. */
@@ -114,12 +120,24 @@ export function Hierarchy({
     setExpanded((e) => (up.every((id) => e.has(id)) ? e : new Set([...e, ...up])));
   }, [selected, tree]);
   const items = useMemo((): Item[] => {
-    const code = flatten(tree, expanded, false);
-    return [
-      ...flatten(tree, expanded, true),
-      ...(code.length > 0 ? ["code" as const] : []),
-      ...code,
-    ];
+    // One tree in the engine's own files: what code added stands where it is in it.
+    if (tree.some(placeOf))
+      return flatten(
+        tree,
+        expanded,
+        () => true,
+        (n) => "code" in n.source && !placeOf(n),
+      );
+    const isFile = (n: TreeNode) => "file" in n.source;
+    const files = flatten(tree, expanded, isFile, () => false);
+    const both = files.length > 0;
+    const code = flatten(
+      tree,
+      expanded,
+      (n) => !isFile(n),
+      () => both,
+    );
+    return [...files, ...(both && code.length > 0 ? ["code" as const] : []), ...code];
   }, [tree, expanded]);
   const lines = useMemo(() => items.filter((i): i is Line => i !== "code"), [items]);
   const codeCount = useMemo(() => tree.filter((n) => !("file" in n.source)).length, [tree]);
@@ -135,8 +153,6 @@ export function Hierarchy({
   const [scrollTo, setScrollTo] = useState<number>();
   const picked = useMemo(() => new Set(selection), [selection]);
   const dragging = usePlay((s) => s.dragging);
-  const setDraft = useDock((s) => s.setDraft);
-  const toggleDock = useApp((s) => s.toggleDock);
   const toggle = (id: string, deep = false) =>
     setExpanded((c) => {
       const n = new Set(c);
@@ -206,15 +222,22 @@ export function Hierarchy({
 
   if (tree.length === 0) {
     return (
-      <EmptyState compact title="Waiting for the game">
-        Fills in once the game runs.
+      <EmptyState compact title="Nothing to list yet">
+        {empty}
       </EmptyState>
     );
   }
   const line = (l: Line) => (
     <TreeRow
       icon={iconOf(l.node)}
-      name={l.node.name}
+      name={
+        <>
+          {l.node.name}
+          {l.node.parent?.startsWith("site:") ? null : (
+            <span className="pl-2 font-mono text-2xs text-faint">{lineBeside(l.node)}</span>
+          )}
+        </>
+      }
       depth={l.depth}
       open={l.hasKids ? expanded.has(l.node.id) : undefined}
       onToggle={() => toggle(l.node.id)}
@@ -239,7 +262,6 @@ export function Hierarchy({
       }
     />
   );
-  const sel = tree.find((n) => n.id === selected);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a drop zone for actors dragged from the content browser
     <div
@@ -284,26 +306,6 @@ export function Hierarchy({
           }
         />
       </div>
-      {sel && "code" in sel.source ? (
-        <div className="mt-2 grid gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface-2 p-2 text-xs">
-          <p className="text-muted">
-            Made by code at <code className="selectable font-mono text-fg">{sel.source.code}</code>.
-            Its literal numbers and text can be edited by hand; ask to change the rest.
-          </p>
-          <Button
-            size="sm"
-            variant="iris"
-            onClick={() => {
-              setDraft(
-                `Change ${sel.name} (${sel.type}, made in ${(sel.source as { code: string }).code}): `,
-              );
-              toggleDock(true);
-            }}
-          >
-            Ask to change
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }
