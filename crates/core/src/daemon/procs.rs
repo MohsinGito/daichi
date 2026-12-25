@@ -181,7 +181,8 @@ pub fn shell_command(cmd: &str) -> tokio::process::Command {
     #[cfg(windows)]
     let mut c = {
         let mut c = tokio::process::Command::new("cmd");
-        c.args(["/C", cmd]);
+        // As it is written: `arg` would put a \ before its quotes, which cmd doesn't take away.
+        c.raw_arg(format!("/S /C \"{cmd}\""));
         c
     };
     #[cfg(not(windows))]

@@ -28,15 +28,20 @@ pub struct GateStep {
 }
 
 pub(crate) fn shell(cmd: &str) -> Command {
-    if cfg!(windows) {
+    #[cfg(windows)]
+    let c = {
         let mut c = Command::new("cmd");
-        c.args(["/C", cmd]);
+        // As it is written: `arg` would put a \ before its quotes, which cmd doesn't take away.
+        std::os::windows::process::CommandExt::raw_arg(&mut c, format!("/S /C \"{cmd}\""));
         c
-    } else {
+    };
+    #[cfg(not(windows))]
+    let c = {
         let mut c = Command::new("sh");
         c.args(["-c", cmd]);
         c
-    }
+    };
+    c
 }
 
 /// Runs one command in the project root, killing it after `timeout`.
