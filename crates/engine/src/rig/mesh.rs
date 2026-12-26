@@ -1,5 +1,4 @@
-//! Meshes for bendy pieces (doc 19, engine split), the Rust home of `meshPart` and `remesh` from
-//! `runtime/src/core/rig/fit.ts`: an outline mesh with points along the bones and a grid inside,
+//! Meshes for bendy pieces (doc 19, engine split): an outline mesh with points along the bones and a grid inside,
 //! weighted by geodesic distance through the mesh, so a vertex only listens to bones it is
 //! connected to. Hidden ends tuck under the pieces drawn over them ([`geom::pin`]).
 //!

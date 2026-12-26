@@ -1,7 +1,7 @@
 import { type DragEvent, useEffect, useState } from "react";
 import { useSettings } from "@/areas/settings/common";
 import { setRef } from "@/data/attach";
-import { useProjectId, useReleases, useSessions } from "@/data/project";
+import { useProjectId, useReleases, useSessionLinks } from "@/data/project";
 import { releaseRef } from "@/dock/release";
 import type { Release } from "@/generated/Release";
 import type { ReleasesState } from "@/generated/ReleasesState";
@@ -10,6 +10,7 @@ import {
   Dot,
   EmptyState,
   IconButton,
+  NumberField,
   Resizable,
   Segmented,
   Select,
@@ -146,7 +147,7 @@ function ReleaseView({
   tab: ReleaseTab;
   onSelect: (s: Selection | null) => void;
 }) {
-  const sessions = useSessions() ?? [];
+  const sessions = useSessionLinks() ?? [];
   const planner = openSession(sessions, "release", "plan", release.id);
   const locked = release.status !== "planned" && release.status !== "planning";
   const task =
@@ -257,7 +258,7 @@ function ReleaseView({
 }
 
 /**
- * The header's right: Auto-run and the next step (Plan, Build, Run, Stop or Ship).
+ * The header's right: Auto-run, Parallel and the next step (Plan, Build, Run, Stop or Ship).
  */
 function RunControls({
   release,
@@ -269,6 +270,7 @@ function RunControls({
   return (
     <>
       <AutoRun />
+      <Parallel release={release} />
       <StepButton release={release} onSelect={onSelect} size="sm" />
     </>
   );
@@ -295,6 +297,40 @@ function AutoRun() {
           onChange={(v) => void save({ autoRun: v })}
         />
       </label>
+    </Tooltip>
+  );
+}
+
+/**
+ * Parallel: the most tasks built at once (1 is one by one). The release's plan may have room for
+ * fewer; how many it has room for shows beside it.
+ */
+function Parallel({ release }: { release: Release }) {
+  const [settings, save] = useSettings();
+  if (!settings) return null;
+  const most = settings.queueParallel;
+  const room = release.parallel;
+  const now =
+    room === 0
+      ? ""
+      : room < most
+        ? ` This release's plan has room for ${room} at once, so it runs ${room}.`
+        : ` This release's plan has room for ${room} at once.`;
+  return (
+    <Tooltip
+      content={`${most === 1 ? "Tasks build one by one." : `Up to ${most} tasks build at the same time, each with its own agent.`}${now}`}
+    >
+      <div className="flex h-7 items-center gap-1.5 text-xs text-faint">
+        <NumberField
+          label="Parallel"
+          value={most}
+          min={1}
+          max={255}
+          onCommit={(n) => void save({ queueParallel: Math.round(n) })}
+          className="h-7 w-[92px]"
+        />
+        {room > 0 ? <span className="whitespace-nowrap">max {room}</span> : null}
+      </div>
     </Tooltip>
   );
 }

@@ -454,10 +454,12 @@ fn unwrap_npm_cmd(command: &[String]) -> Vec<String> {
 
 impl Daemon {
     pub(crate) fn publish_terminals(&self) {
-        if self.hub.is_watched("terminals")
-            && let Ok(v) = serde_json::to_value(self.ptys.list())
-        {
-            self.hub.publish("terminals", v);
+        if !self.hub.is_watched("terminals") {
+            return;
+        }
+        let seq = self.hub.next("terminals");
+        if let Ok(v) = serde_json::to_value(self.ptys.list()) {
+            self.hub.publish("terminals", seq, v);
         }
     }
 

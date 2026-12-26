@@ -1,4 +1,4 @@
-//! Look sheets (doc 20, C2), the Rust home of `runtime/src/core/rig/looksheet.ts`: one image
+//! Look sheets (doc 20, C2): one image
 //! call draws a whole family of looks (every hand pose, the sleeve angles, the faces), so the
 //! style holds inside the family. The guide is a grid; each cell shows the piece it redraws,
 //! faint, exactly where it sits, so a look cut from a cell lands back on the canvas in place with

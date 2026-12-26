@@ -33,7 +33,11 @@ log: Array<string>,
 /**
  * Spend of its tasks, in US dollars.
  */
-cost: number, path: string, 
+cost: number, 
+/**
+ * The most of its tasks still to build that its plan lets run at once ([`dag::rounds`]).
+ */
+parallel: number, path: string, 
 /**
  * The plan board above its tasks (`plan/`): what the user and the agent drew and wrote.
  */

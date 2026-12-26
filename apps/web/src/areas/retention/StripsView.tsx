@@ -97,7 +97,7 @@ function StripCard({ strip, place }: { strip: StripInfo; place: (at?: string) =>
 
 /**
  * Replays (doc 22, strips): the last 30 s before a session ended without the player moving on, recorded by
- * the runtime in dev and playtest builds. Filtered by where they end; the evidence, not a verdict.
+ * the game in dev and playtest builds. Filtered by where they end; the evidence, not a verdict.
  */
 export function StripsView({ state }: { state: RetentionState }) {
   const projectId = useProjectId() ?? "";
@@ -129,8 +129,8 @@ export function StripsView({ state }: { state: RetentionState }) {
         }
       >
         When a player quits, Daichi keeps the last 30 seconds so you can watch what went wrong. Your
-        own plays in Play record them, and so do playtest builds (turn on "Playtest build" in a web
-        target's settings).
+        own plays in Play record them, and so do playtest builds (a web target with a playtest
+        collector in its settings).
       </EmptyState>
     );
   }

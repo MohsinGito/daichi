@@ -1,4 +1,3 @@
-import targetSchema from "@daichi/runtime/schemas/build-target.schema.json";
 import { useState } from "react";
 import { toast } from "sonner";
 import { dragRef, spotRef } from "@/data/attach";
@@ -9,6 +8,7 @@ import { Button, Card, Dialog, Section } from "@/kit";
 import { Trash2 } from "@/kit/icons";
 import { useApp } from "@/stores/app";
 import { draftKey, useBuildPrefs } from "@/stores/build";
+import targetSchema from "../../../../../schemas/build-target.schema.json";
 import type { Json, JsonSchema } from "../run/model";
 import { SchemaForm } from "../run/SchemaForm";
 import { AgentFilled } from "./Agents";

@@ -55,7 +55,7 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
     let summary = call(
         &daemon,
         "project.init",
-        json!({ "path": root.display().to_string(), "name": "Dino" }),
+        json!({ "path": root.display().to_string(), "name": "Dino", "engine": "phaser" }),
     )
     .await
     .unwrap();
@@ -110,7 +110,7 @@ async fn a_hand_edit_reaches_the_session_and_an_overwrite_lands_in_review() {
         json!({
             "project": project,
             "site": format!("{file}:3:{col}"),
-            "changes": [{ "prop": "x", "before": 640, "after": 700, "code": { "ctorArg": 0 } }],
+            "changes": [{ "prop": "x", "before": 640, "after": 700 }],
         }),
     )
     .await

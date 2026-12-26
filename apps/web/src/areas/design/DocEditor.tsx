@@ -202,6 +202,11 @@ export function DocEditor({
             return true;
           },
           handleDOMEvents: {
+            // Leaving the page saves it now, so Save as copies the last words typed.
+            blur: () => {
+              flush();
+              return false;
+            },
             click: (_view, e) => {
               const a = (e.target as HTMLElement | null)?.closest("a");
               const href = a?.getAttribute("href");

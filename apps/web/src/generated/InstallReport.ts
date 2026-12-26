@@ -17,6 +17,6 @@ instructions: Array<string>,
  */
 permissions: boolean, 
 /**
- * Skill folders older installs wrote outside `.daichi/` that were removed.
+ * Skill folders of directions the game no longer has, removed.
  */
 removed: Array<string>, };

@@ -1,4 +1,4 @@
-import type { Beat } from "@daichi/runtime/rig";
+import type { Beat } from "@daichi/runtime/tools/anim";
 import { useState } from "react";
 import { useItems } from "@/data/project";
 import { Badge, Button, IconButton, Input, Select } from "@/kit";

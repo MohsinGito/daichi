@@ -5,7 +5,9 @@
 
 use std::path::Path;
 
+use daichi_engine::content_files;
 use daichi_project::Project;
+use daichi_project::content::ContentKind;
 use serde_json::Value;
 
 use crate::capabilities::CodeFacts;
@@ -81,7 +83,19 @@ fn catalog_keys(store: &str) -> Option<&'static [&'static str]> {
     }
 }
 
-/// Products in `.daichi/content/catalog/monetization.json` with no id for this target's store.
+/// The game's catalog (`monetization.json`): its path in the project and its products.
+#[must_use]
+pub fn catalog_products(project: &Project) -> (String, Vec<Value>) {
+    let rel = content_files::place(project, ContentKind::Catalog, "");
+    let products = content_files::read(project, &rel)
+        .get("products")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    (rel, products)
+}
+
+/// Products in the catalog with no id for this target's store.
 #[must_use]
 pub fn catalog(project: &Project, target: &Target, profile: Profile) -> Vec<BuildCheck> {
     let Some(store) = target.store.as_deref() else {
@@ -90,18 +104,7 @@ pub fn catalog(project: &Project, target: &Target, profile: Profile) -> Vec<Buil
     let Some(keys) = catalog_keys(store) else {
         return Vec::new();
     };
-    let path = project.content_dir().join("catalog/monetization.json");
-    let Ok(catalog) = daichi_project::fsutil::read_json::<Value>(&path) else {
-        return Vec::new();
-    };
-    let rel = project
-        .relative(&path)
-        .unwrap_or_else(|| "catalog/monetization.json".into());
-    let products = catalog
-        .get("products")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+    let (rel, products) = catalog_products(project);
     let missing: Vec<&str> = products
         .iter()
         .filter(|p| {
@@ -150,13 +153,7 @@ pub fn catalog(project: &Project, target: &Target, profile: Profile) -> Vec<Buil
 #[must_use]
 pub fn catalog_row(project: &Project, target: &Target) -> Option<ReadyRow> {
     catalog_keys(target.store.as_deref()?)?;
-    let products = daichi_project::fsutil::read_json::<Value>(
-        &project.content_dir().join("catalog/monetization.json"),
-    )
-    .ok()?
-    .get("products")
-    .and_then(Value::as_array)
-    .map_or(0, Vec::len);
+    let products = catalog_products(project).1.len();
     if products == 0 {
         return None;
     }

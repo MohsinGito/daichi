@@ -40,7 +40,7 @@ import type { TestsState } from "@/generated/TestsState";
 import type { ThumbsState } from "@/generated/ThumbsState";
 import type { ToolchainsState } from "@/generated/ToolchainsState";
 import { useApp } from "@/stores/app";
-import { useTopic } from "./topics";
+import { useTopic, useTopicPick, useTopicPush } from "./topics";
 
 /** Topic names for the current project's data. */
 export const topics = {
@@ -67,6 +67,12 @@ export function useOpenProjectId(): string | null {
 function usePart<T>(part: string): T | undefined {
   const id = useOpenProjectId();
   return useTopic<T>(id ? topics.part(id, part) : null);
+}
+
+/** Runs `onPush` now and each time the core sends a part of the project (see {@link useTopicPush}). */
+export function usePartPush(part: string, onPush: () => void): void {
+  const id = useOpenProjectId();
+  useTopicPush(id ? topics.part(id, part) : null, onPush);
 }
 
 export const useProjects = () => useTopic<ProjectsState>(topics.projects);
@@ -104,6 +110,43 @@ export const useThumbs = () => usePart<ThumbsState>("thumbs");
 export const useRun = () => usePart<RunState>("run");
 /** Every agent session of the project, newest first (doc 10). */
 export const useSessions = () => usePart<SessionRecord[]>("sessions");
+/** A session without what moves while its agent works (cost, tokens, files, words). */
+export type SessionLink = Pick<
+  SessionRecord,
+  | "id"
+  | "section"
+  | "job"
+  | "item"
+  | "task"
+  | "forTask"
+  | "spawnedBy"
+  | "status"
+  | "question"
+  | "started"
+  | "removed"
+>;
+const toLinks = (all: SessionRecord[]): SessionLink[] =>
+  all.map((s) => ({
+    id: s.id,
+    section: s.section,
+    job: s.job,
+    item: s.item,
+    task: s.task,
+    forTask: s.forTask,
+    spawnedBy: s.spawnedBy,
+    status: s.status,
+    question: s.question,
+    started: s.started,
+    removed: s.removed,
+  }));
+/**
+ * Every session, for a view that shows who works on what: it draws again when one starts, stops
+ * or asks, not each second an agent works (as {@link useSessions} does).
+ */
+export function useSessionLinks(): SessionLink[] | undefined {
+  const id = useOpenProjectId();
+  return useTopicPick(id ? topics.part(id, "sessions") : null, toLinks);
+}
 /** A board by its key (a session id, a release id, `design`…); `null` subscribes to nothing. */
 export function useBoardOf(key: string | null | undefined): Board | undefined {
   const project = useOpenProjectId();

@@ -3,12 +3,12 @@
 
 use std::fmt::Write as _;
 
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension as _, Transaction, params};
 
 use crate::facts::{FileEntry, FileFacts};
 
 /// Bump when the schema or what analyzers extract changes; the index then rebuilds itself.
-pub const SCHEMA_VERSION: i32 = 24;
+pub const SCHEMA_VERSION: i32 = 28;
 
 const SCHEMA: &str = "
 CREATE TABLE files (
@@ -26,7 +26,8 @@ CREATE TABLE items (
   path     TEXT NOT NULL,
   line     INTEGER,
   category TEXT,
-  title    TEXT
+  title    TEXT,
+  inherited INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX items_ref ON items(ref);
 CREATE INDEX items_path ON items(path);
@@ -43,6 +44,22 @@ CREATE TABLE refs (
 );
 CREATE INDEX refs_to ON refs(to_ref);
 CREATE INDEX refs_path ON refs(from_path);
+CREATE INDEX refs_from ON refs(from_ref);
+CREATE TABLE classes (
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  base TEXT NOT NULL
+);
+CREATE INDEX classes_path ON classes(path);
+CREATE TABLE supers (
+  path TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  id   TEXT NOT NULL,
+  line INTEGER NOT NULL,
+  base TEXT NOT NULL,
+  engine TEXT NOT NULL
+);
+CREATE INDEX supers_path ON supers(path);
 CREATE TABLE symbols (
   path TEXT NOT NULL,
   name TEXT NOT NULL,
@@ -83,8 +100,9 @@ CREATE TABLE meta (
 );
 ";
 
-const TABLES: [&str; 9] = [
-    "files", "items", "refs", "symbols", "imports", "assets", "states", "caps", "meta",
+const TABLES: [&str; 11] = [
+    "files", "items", "refs", "classes", "supers", "symbols", "imports", "assets", "states",
+    "caps", "meta",
 ];
 
 /// Opens or creates the database, rebuilding the schema when its version is stale.
@@ -105,12 +123,39 @@ pub fn prepare(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Forgets every file, so the next refresh reads them all again.
+pub fn clear(conn: &Connection) -> rusqlite::Result<()> {
+    let sql: String = TABLES.map(|table| format!("DELETE FROM {table};")).concat();
+    conn.execute_batch(&sql)
+}
+
+/// Notes how the files are read (`reads`: the engine's part in it), and forgets them when they were
+/// read another way. True when it did.
+pub fn read_as(conn: &Connection, reads: &str) -> rusqlite::Result<bool> {
+    let known: Option<String> = conn
+        .query_row("SELECT value FROM meta WHERE key = 'reads'", [], |r| {
+            r.get(0)
+        })
+        .optional()?;
+    if known.as_deref() == Some(reads) {
+        return Ok(false);
+    }
+    clear(conn)?;
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('reads', ?1)",
+        [reads],
+    )?;
+    Ok(true)
+}
+
 /// Removes every row a file contributed.
 pub fn delete_file(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
     for sql in [
         "DELETE FROM files WHERE path = ?1",
         "DELETE FROM items WHERE path = ?1",
         "DELETE FROM refs WHERE from_path = ?1",
+        "DELETE FROM classes WHERE path = ?1",
+        "DELETE FROM supers WHERE path = ?1",
         "DELETE FROM symbols WHERE path = ?1",
         "DELETE FROM imports WHERE path = ?1",
         "DELETE FROM assets WHERE path = ?1",
@@ -171,6 +216,17 @@ pub fn write_file(
             r.snippet
         ])?;
     }
+    let mut classes =
+        tx.prepare_cached("INSERT INTO classes (path, name, base) VALUES (?1, ?2, ?3)")?;
+    for (name, base) in &facts.classes {
+        classes.execute(params![entry.path, name, base])?;
+    }
+    let mut supers = tx.prepare_cached(
+        "INSERT INTO supers (path, kind, id, line, base, engine) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+    )?;
+    for s in &facts.supers {
+        supers.execute(params![entry.path, s.kind, s.id, s.line, s.base, s.of])?;
+    }
     let mut symbols =
         tx.prepare_cached("INSERT INTO symbols (path, name, kind, line) VALUES (?1, ?2, ?3, ?4)")?;
     for s in &facts.symbols {
@@ -210,5 +266,25 @@ pub fn write_file(
             ])?;
         }
     }
+    Ok(())
+}
+
+/// Defines what classes hand to an engine's class through `super(…)`, now that every file is
+/// written: `class Shop extends BaseLevel` is a scene when `BaseLevel`, in whatever file, extends
+/// the engine's `Scene`.
+pub fn settle(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute("DELETE FROM items WHERE inherited", [])?;
+    // From each class of the game up to the last one it extends.
+    tx.execute(
+        "WITH RECURSIVE up (name, base) AS (
+           SELECT name, base FROM classes
+           UNION SELECT up.name, c.base FROM up JOIN classes c ON c.name = up.base)
+         INSERT INTO items (ref, kind, id, path, line, inherited)
+         SELECT DISTINCT kind || ':' || id, kind, id, path, line, 1 FROM supers s
+         WHERE instr('|' || engine || '|', '|' || base || '|')
+            OR EXISTS (SELECT 1 FROM up WHERE up.name = s.base
+                       AND instr('|' || s.engine || '|', '|' || up.base || '|'))",
+        [],
+    )?;
     Ok(())
 }

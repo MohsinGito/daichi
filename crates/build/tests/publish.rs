@@ -130,7 +130,6 @@ fn publish_to_play_internal_with_a_game_function() {
         dir.path(),
         InitOptions {
             name: Some("Wren Hollow".into()),
-            engine: None,
         },
     )
     .unwrap();

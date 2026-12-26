@@ -1,0 +1,12 @@
+{
+  "name": "Lamp Garden",
+  "run": {
+    "client": { "cmd": "node .daichi/local/kit/engine/page/serve.mjs $PORT", "port": 5190 }
+  },
+  "gate": [],
+  "design": { "width": 960, "height": 540, "match": 0.5 },
+  "devices": ["iphone-se", "desktop-1080"],
+  "assets": {},
+  "docs": [],
+  "engine": "godot"
+}

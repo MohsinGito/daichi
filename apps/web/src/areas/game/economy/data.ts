@@ -3,9 +3,10 @@ import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { rpc, useSocketStatus } from "@/data/core";
-import { useProject, useProjectId } from "@/data/project";
+import { useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import type { EconomyFile } from "@/generated/EconomyFile";
+import type { EconomyFileKind } from "@/generated/EconomyFileKind";
 import { type SimResult, simulate } from "./sim";
 
 /** The known lists, in the order the Economy tab shows them. */
@@ -13,7 +14,9 @@ export const LISTS = ["currencies", "sources", "sinks", "unlocks", "tuning"] as 
 export type ListName = (typeof LISTS)[number];
 
 export interface EconomyFiles {
-  /** Every file under `.daichi/content/economy/` with whether it's copied from a reference. */
+  /** The game's economy folder, or where it goes, by the name edits use (`/src/economy`). */
+  folder: string;
+  /** Every economy file of the game with whether it's copied from a reference. */
   files: EconomyFile[];
   /** `file id → JSON or CSV text`, as the runtime bundles them. */
   economyFiles: Record<string, Json>;
@@ -25,8 +28,6 @@ export interface EconomyData extends EconomyFiles {
   economy: Economy;
   curves: string[];
   sim: SimResult;
-  /** The project's content folder (`daichi`). */
-  content: string;
 }
 
 /** Builds the runtime's `Economy` and the simulation over a set of files. */
@@ -45,15 +46,13 @@ export function economyOf(files: Pick<EconomyFiles, "economyFiles" | "curveFiles
  */
 export function useEconomy(): EconomyData | undefined {
   const projectId = useProjectId();
-  const project = useProject();
   const status = useSocketStatus();
-  const content = project?.config.content ?? "daichi";
   const list = useRpc("economy.files", projectId ? { project: projectId } : null);
   const files = list.data?.files ?? [];
   const read = useQueries({
     queries: files.map((f) => ({
-      queryKey: ["file.read", { project: projectId, path: `${content}/${f.file}` }],
-      queryFn: () => rpc("file.read", { project: projectId ?? "", path: `${content}/${f.file}` }),
+      queryKey: ["file.read", { project: projectId, path: f.file.slice(1) }],
+      queryFn: () => rpc("file.read", { project: projectId ?? "", path: f.file.slice(1) }),
       enabled: Boolean(projectId) && status === "open",
       staleTime: 2_000,
     })),
@@ -81,8 +80,8 @@ export function useEconomy(): EconomyData | undefined {
       }
     });
     const built = economyOf({ economyFiles, curveFiles });
-    return { files, economyFiles, curveFiles, content, ...built };
-  }, [list.data, read.stamp, content]);
+    return { folder: list.data.folder, files, economyFiles, curveFiles, ...built };
+  }, [list.data, read.stamp]);
 }
 
 /** The raw rows of a list file (`sources`), as written (for patch pointers). */
@@ -93,8 +92,24 @@ export function rawRows(data: EconomyFiles, name: string): JsonObject[] {
   return Array.isArray(rows) ? (rows as JsonObject[]) : [];
 }
 
-export function fileOf(data: EconomyFiles, path: string): EconomyFile | undefined {
-  return data.files.find((f) => f.file === path);
+/** A list's or a curve's file, when the game has one. */
+export function fileOf(
+  data: EconomyFiles,
+  kind: EconomyFileKind,
+  id: string,
+): EconomyFile | undefined {
+  return data.files.find((f) => f.kind === kind && f.id === id);
+}
+
+/** The name edits use for a list's or a curve's file: the one there is, else where it goes. */
+export function nameOf(data: EconomyFiles, kind: "list" | "curve", id: string): string {
+  const inside = kind === "curve" ? `curves/${id}.csv` : `${id}.json`;
+  return fileOf(data, kind, id)?.file ?? `${data.folder}/${inside}`;
+}
+
+/** A list's or a curve's file as it drags into Ask Daichi (`file:src/economy/tuning.json`). */
+export function fileRef(data: EconomyFiles, kind: "list" | "curve", id: string): string {
+  return `file:${nameOf(data, kind, id).slice(1)}`;
 }
 
 async function call<T>(p: Promise<T>, ok?: string): Promise<T | null> {
@@ -120,9 +135,9 @@ export async function setField(
   path: string[],
   value: Json,
 ): Promise<void> {
-  const file = `economy/${list}.json`;
+  const file = nameOf(data, "list", list);
   const row = rawRows(data, list)[index];
-  const generated = fileOf(data, file)?.generated;
+  const generated = fileOf(data, "list", list)?.generated;
   if (generated) {
     if (path.length !== 1 || row?.id === undefined) {
       toast.error(
@@ -164,7 +179,7 @@ export async function addRow(
   list: ListName,
   row: JsonObject,
 ): Promise<void> {
-  const file = `economy/${list}.json`;
+  const file = nameOf(data, "list", list);
   const exists = data.economyFiles[list] !== undefined;
   const ops = exists
     ? [{ op: "add", path: `/${list}/-`, value: row }]
@@ -175,11 +190,17 @@ export async function addRow(
   await call(rpc("content.patch", { project, file, ops, label: `Add ${row.id ?? list}` }));
 }
 
-export async function removeRow(project: string, list: string, index: number, id: string) {
+export async function removeRow(
+  project: string,
+  data: EconomyFiles,
+  list: string,
+  index: number,
+  id: string,
+) {
   await call(
     rpc("content.patch", {
       project,
-      file: `economy/${list}.json`,
+      file: nameOf(data, "list", list),
       ops: [{ op: "remove", path: `/${list}/${index}` }],
       label: `Remove ${id}`,
     }),

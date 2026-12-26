@@ -1,7 +1,7 @@
 //! Move checks (doc 19, Free checks): advisory, 0 tokens, one line each in `daichi anim lint`.
 //! The TypeScript player bakes each move and hands over what it decided (solver notes, the key
 //! poses with their pins, every handle's path frame by frame, the joints the bake moves; see
-//! `lintFacts` in `runtime/src/core/rig/tool.ts`); the judging happens here, against the move
+//! `lintFacts` in `runtime/tools/anim/tool.ts`); the judging happens here, against the move
 //! file and the body.
 
 #![allow(clippy::cast_precision_loss)]

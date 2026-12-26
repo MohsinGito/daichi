@@ -1,18 +1,18 @@
 /**
- * UI layouts as DOM elements over any canvas (Three.js games, or any web game). Same layout
- * engine, same states and bindings as the Phaser UI layer: `ui.open(id, data)` gives a handle
+ * UI layouts as DOM elements over any canvas, for engines that draw only the world. The same
+ * layout engine, states and bindings as an engine's own UI layer: `ui.open(id, data)` gives a handle
  * with `on(bind, fn)`, `set(data)` and `close()`.
  *
  * The root element should cover the game canvas (`position: absolute; inset: 0`). Visible images
  * and shapes catch taps; empty space lets them through to the canvas.
  */
-import { affects, imageUrl } from "../core/content";
-import type { Json, JsonObject } from "../core/json";
-import { num, obj, quad, str } from "../core/json";
-import type { LaidNode } from "../core/layout";
-import { computeLayout, resolveBinding, uiScale } from "../core/layout";
-import { canvasMeasure, fontStack, readSafeArea } from "../core/measure";
-import type { ContentStore } from "../core/store";
+import { affects, assetUrl } from "../content/content";
+import type { Json, JsonObject } from "../content/json";
+import { num, obj, quad, str } from "../content/json";
+import type { LaidNode } from "../content/layout";
+import { bindNode, computeLayout, resolveBinding, uiScale } from "../content/layout";
+import { canvasMeasure, fontStack, readSafeArea } from "../content/measure";
+import type { ContentStore } from "../content/store";
 
 type Handler = (...args: unknown[]) => void;
 
@@ -115,7 +115,7 @@ export class DomLayout {
           root,
           state: this.state,
           tokens: runtime.content.tokens,
-          components: runtime.content.components,
+          actors: runtime.content.actors,
           screen: { w: box.width / s, h: box.height / s },
           safe,
           scale: s,
@@ -177,7 +177,7 @@ export class DomLayout {
   private paint(el: HTMLElement, n: LaidNode): void {
     const content = this.ui.runtime.content;
     const tokens = content.tokens;
-    const node = n.node;
+    const node = bindNode(n.node, this.state, n.props);
     const st = el.style;
     st.cssText = "";
     st.position = "absolute";
@@ -204,6 +204,8 @@ export class DomLayout {
         st.whiteSpace = "pre";
         st.fontFamily = fontStack(family);
         st.fontSize = `${n.fontSize ?? 24}px`;
+        if (style.weight !== undefined) st.fontWeight = String(style.weight);
+        st.letterSpacing = `${num(style.letterSpacing) ?? 0}px`;
         st.lineHeight = String(n.lineHeight ?? 1.2);
         st.color = cssColor(tokens, style.color) ?? cssColor(tokens, node.color) ?? "#fff";
         const stroke = num(style.stroke);
@@ -223,13 +225,13 @@ export class DomLayout {
         const k = num(slice.scale) ?? 1;
         st.borderStyle = "solid";
         st.borderWidth = `${t * k}px ${r * k}px ${b * k}px ${l * k}px`;
-        st.borderImage = `url("${imageUrl(content, image)}") ${t} ${r} ${b} ${l} fill / ${t * k}px ${r * k}px ${b * k}px ${l * k}px ${slice.fill === "tile" ? "round" : "stretch"}`;
+        st.borderImage = `url("${assetUrl(content, image)}") ${t} ${r} ${b} ${l} fill / ${t * k}px ${r * k}px ${b * k}px ${l * k}px ${slice.fill === "tile" ? "round" : "stretch"}`;
         break;
       }
       case "sprite": {
         const image = resolveBinding(node.image, this.state, n.props);
         if (typeof image === "string" && el instanceof HTMLImageElement) {
-          const url = imageUrl(content, image);
+          const url = assetUrl(content, image);
           if (el.getAttribute("src") !== url) el.src = url;
           el.draggable = false;
           st.objectFit =
@@ -259,20 +261,16 @@ export class DomLayout {
 
 export class DomUi {
   private open_ = new Map<string, DomLayout>();
-  private adopted = new Set<DomLayout>();
-  /** Dev hook: called after every layout pass (the live link and the loader listen). */
+  /** Dev hook: called after every layout pass. */
   onLayout?: (handle: DomLayout) => void;
   private resize: ResizeObserver | undefined;
   /** Trail of the bound node a press started on (a tap needs down and up on the same one). */
   pressed: string | undefined;
-  private safeOverride: [number, number, number, number] | undefined;
 
   constructor(
     readonly runtime: ContentStore,
     readonly root: HTMLElement,
   ) {
-    // Daichi's device emulation passes the safe area in the URL (`safe=t,r,b,l`).
-    this.safeOverride = this.runtime.mode.safe;
     if (getComputedStyle(root).position === "static") root.style.position = "relative";
     root.style.overflow = "hidden";
     this.resize = new ResizeObserver(() => this.relayoutAll());
@@ -301,34 +299,16 @@ export class DomUi {
   }
 
   get(id: string): DomLayout | undefined {
-    return this.open_.get(id) ?? [...this.adopted].find((h) => h.id === id && !h.isClosed);
-  }
-
-  /**
-   * Dev: counts a screen another copy of this layer opened (the game's own content loader) as
-   * open here, so the editor sees it. That copy keeps laying it out.
-   */
-  adopt(handle: DomLayout): void {
-    for (const h of this.adopted) if (h.isClosed) this.adopted.delete(h);
-    this.adopted.add(handle);
-  }
-
-  openLayouts(): DomLayout[] {
-    return [...this.open_.values(), ...this.adopted].filter((h) => !h.isClosed);
+    return this.open_.get(id);
   }
 
   relayoutAll(): void {
     for (const h of this.open_.values()) if (!h.isClosed) h.layout();
   }
 
-  /** Overrides the device safe area (CSS px), e.g. from Daichi's device emulation. */
-  setSafeArea(insets: [number, number, number, number] | undefined): void {
-    this.safeOverride = insets;
-    this.relayoutAll();
-  }
-
+  /** In CSS px. A page that stands in for a phone has the phone's in its address (`safe=t,r,b,l`). */
   safeArea(): [number, number, number, number] {
-    return this.safeOverride ?? readSafeArea();
+    return this.runtime.mode.safe ?? readSafeArea();
   }
 
   destroy(): void {

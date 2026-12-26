@@ -21,7 +21,7 @@ import {
   Tabs,
   Textarea,
 } from "@/kit";
-import { AlertTriangle, Check, Plus, Sparkles, StepForward, X } from "@/kit/icons";
+import { AlertTriangle, Check, Plus, Sparkles, SquareTerminal, StepForward, X } from "@/kit/icons";
 import { plural } from "@/lib/utils";
 import { BlockerList, useBlockerActions } from "./Blockers";
 import { CommentThread } from "./Comments";
@@ -224,6 +224,7 @@ function Actions({
       setBusy(false);
     }
   };
+  const agent = sessions.filter((s) => !s.removed).at(-1);
   // One button for the next step.
   let main: ReactNode = null;
   if (isBlocked(card)) {
@@ -276,7 +277,7 @@ function Actions({
     }
   }
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <span
         {...dragRef(`task:${card.id}`, card.title)}
         className="inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5"
@@ -290,7 +291,19 @@ function Actions({
         ) : null}
       </span>
       {needsYou(card, sessions) ? <Badge tone="warn">needs you</Badge> : null}
-      <span className="ml-auto flex items-center gap-1">{main}</span>
+      <span className="ml-auto flex items-center gap-1">
+        {projectId && agent ? (
+          <Button
+            size="sm"
+            icon={SquareTerminal}
+            title="Show this task's agent on the right"
+            onClick={() => showInDock(projectId, `session:${agent.id}`, agent)}
+          >
+            Open agent
+          </Button>
+        ) : null}
+        {main}
+      </span>
     </div>
   );
 }

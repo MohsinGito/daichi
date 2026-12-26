@@ -7,18 +7,7 @@
   "shows": "Play tab → Screens, Kits",
   "icon": "layout-panel-top",
   "group": "make",
-  "owns": [
-    "**/*.screen.json",
-    "**/theme.json",
-    "**/kit/*.json",
-    "**/kit/slices/**/*.slice.json",
-    ".daichi/content/ui/**/*.layout.json",
-    ".daichi/content/ui/**/*.states.json",
-    ".daichi/content/ui/flows.json",
-    ".daichi/content/kit/*.json",
-    ".daichi/content/kit/slices/**/*.slice.json",
-    ".daichi/content/kit/components/*.actor.json"
-  ],
+  "owns": ["**/*.screen.json", "**/theme.json", "**/kit/*.json", "**/kit/slices/**/*.slice.json"],
   "direction": ["ui", "look", "responsive", "writing"],
   "jobs": {
     "tweak": {

@@ -1,0 +1,41 @@
+{
+  "see": "title",
+  "states": { "default": {} },
+  "root": {
+    "name": "Title",
+    "type": "group",
+    "rect": { "anchor": "stretch", "safe": true },
+    "children": [
+      {
+        "name": "Name",
+        "type": "text",
+        "style": "title",
+        "text": "Glimmer Lagoon",
+        "fit": "shrink",
+        "rect": { "anchor": "top", "offset": [0, 28], "size": [680, 104] }
+      },
+      {
+        "name": "Pitch",
+        "type": "text",
+        "style": "body",
+        "text": "Gather every crystal before the light is gone.",
+        "fit": "shrink",
+        "rect": { "anchor": "top", "offset": [0, 126], "size": [640, 40] }
+      },
+      {
+        "name": "Play",
+        "actor": "button",
+        "bind": "play",
+        "props": { "label": "Set out" },
+        "rect": { "anchor": "bottom", "offset": [0, -88] }
+      },
+      {
+        "name": "Hint",
+        "type": "text",
+        "style": "label",
+        "text": "or press Enter",
+        "rect": { "anchor": "bottom", "offset": [0, -44], "size": [320, 32] }
+      }
+    ]
+  }
+}

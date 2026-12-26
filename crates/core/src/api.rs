@@ -7,7 +7,7 @@ use daichi_engine::checks::{CheckKind, CheckReport, CheckStatus};
 use daichi_engine::settings::Settings;
 use daichi_index::IndexStats;
 use daichi_project::devices::Device;
-use daichi_project::{Engine, ProjectConfig};
+use daichi_project::{EnginePack, ProjectConfig};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -134,7 +134,8 @@ pub struct RpcError {
 pub struct RecentProject {
     pub path: String,
     pub name: String,
-    pub engine: Engine,
+    /// The engine's name as people know it.
+    pub engine: String,
     /// Unix milliseconds.
     pub opened_at: f64,
     /// False when the folder no longer exists.
@@ -168,12 +169,16 @@ pub struct ProjectSummary {
     pub id: String,
     pub root: String,
     pub config: ProjectConfig,
+    /// What Daichi knows about its engine.
+    pub engine: EnginePack,
     pub devices: Vec<Device>,
     pub stats: IndexStats,
     pub health: ProjectHealth,
-    /// The game depends on `@daichi/runtime` (made before doc 29): its content is in the content
-    /// folder. Other games keep their own files (doc 30).
-    pub runtime: bool,
+    /// The folder the game is served from (`public/`): content files name pictures from it.
+    pub served: String,
+    /// The key a page of the game joins with (`/link`). It opens nothing else of Daichi, so the
+    /// game's own code may see it.
+    pub link_token: String,
 }
 
 /// Topic `projects`.
@@ -284,8 +289,17 @@ pub struct ProjectInitParams {
     pub path: String,
     #[serde(default)]
     pub name: Option<String>,
+    /// The engine to give it, as `engine.use` takes one. Unset: the one the folder shows.
     #[serde(default)]
-    pub engine: Option<Engine>,
+    pub engine: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EngineUseParams {
+    pub project: String,
+    /// A name, or the folder of an engine or of a game that has one.
+    pub pick: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -486,9 +500,8 @@ pub struct LinkSent {
 #[ts(export)]
 pub struct ContentPatchParams {
     pub project: String,
-    /// The content file, as in the link's `source`: a path relative to the content folder
-    /// (`ui/shop.layout.json`), or, led by `/`, one of the game's own content files by its path
-    /// from the game's root (`/src/ui/shop.screen.json`, doc 30).
+    /// The content file, as in the link's `source`: `/` and its path from the game's root
+    /// (`/src/ui/shop.screen.json`).
     pub file: String,
     /// RFC 6902 ops.
     pub ops: Vec<serde_json::Value>,
@@ -510,8 +523,7 @@ pub struct ContentPatchParams {
 #[ts(export)]
 pub struct ContentFileParams {
     pub project: String,
-    /// Path relative to the content folder, or `/` and the path from the game's root for one of
-    /// the game's own content files (doc 30).
+    /// `/` and its path from the game's root (`/src/ui/shop.screen.json`).
     pub file: String,
 }
 
@@ -571,6 +583,10 @@ pub struct TaskUnblockParams {
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// The agent session answering for the user (`daichi task answer`); unset is the user.
+    #[ts(optional)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// Ticks a checklist item (task), exit line (release) or gate line (phase `id`).
@@ -610,6 +626,10 @@ pub struct TaskCommentParams {
     pub project: String,
     pub id: String,
     pub text: String,
+    /// The agent session speaking for the user (`daichi task answer`); unset is the user.
+    #[ts(optional)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// The result of accepting a Review task.

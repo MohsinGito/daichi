@@ -1,22 +1,18 @@
+import { type CurveKey, colorHex, hexColor, keyValue, TINT_SUFFIX } from "@daichi/runtime/rig";
 import {
   type ColorKey,
-  type CurveKey,
   colorDark,
   colorHeld,
-  colorHex,
   colorKey,
   type DeformKey,
   feelTiming,
-  hexColor,
-  keyValue,
   type LookKey,
   type MoveFile,
   type OrderKey,
   orderChange,
   orderFor,
-  TINT_SUFFIX,
   timeOfFrame,
-} from "@daichi/runtime/rig";
+} from "@daichi/runtime/tools/anim";
 import { writtenFrame } from "./keying";
 
 /**

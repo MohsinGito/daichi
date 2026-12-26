@@ -1,0 +1,78 @@
+made
+  scene:Boot names.ts:11
+  scene:Hud names.ts:97
+  scene:Level names.ts:91
+  scene:Shop names.ts:103
+  sound:jump names.ts:27
+  sound:voices names.ts:28
+  texture:arcade names.ts:23
+  texture:coin names.ts:16
+  texture:dot names.ts:36
+  texture:drawn names.ts:32
+  texture:fx names.ts:22
+  texture:hero names.ts:15
+  texture:late names.ts:26
+  texture:logo names.ts:20
+  texture:more names.ts:34
+  texture:packed names.ts:24
+  texture:photo names.ts:30
+  texture:shadow names.ts:35
+  texture:sheet names.ts:33
+  texture:slime names.ts:19
+  texture:tile.* names.ts:25
+  texture:tiny names.ts:31
+  texture:trees names.ts:18
+  texture:ui names.ts:21
+  texture:world names.ts:17
+used
+  texture:hero 40
+  texture:tile.* 41
+  texture:panel 42
+  texture:spark 43
+  texture:flag 44
+  texture:sky 45
+  texture:shadow 47
+  texture:bat 48
+  texture:made 49
+  texture:newed 50
+  texture:hurt 51
+  texture:hero 51
+  sound:jump 52
+  sound:theme 53
+  sound:wind 54
+  scene:Level 56
+  scene:Hud 57
+  scene:Shop 58
+  scene:Map 59
+  scene:Level 60
+  scene:Hud 61
+  scene:Hud 62
+  scene:Hud 63
+  scene:Hud 64
+  scene:Hud 65
+  scene:Hud 66
+  scene:Hud 67
+  scene:Level* 69
+used and not made
+  scene:Map 59
+  sound:theme 53
+  sound:wind 54
+  texture:bat 48
+  texture:flag 44
+  texture:hurt 51
+  texture:made 49
+  texture:newed 50
+  texture:panel 42
+  texture:sky 45
+  texture:spark 43
+words and colours
+  73 Colour #fff
+  73 Word Gem shop
+  74 Word Buy gems
+  75 Word Sold out
+  77 Word Welcome
+  78 Word Close
+  79 Word Open
+  80 Word Sale!
+  81 Word Bye
+  84 Colour 0xffd27a

@@ -1,7 +1,7 @@
-//! UI gallery thumbnails (doc 08): real renders of every layout state on a device, captured from
+//! UI gallery thumbnails (doc 08): real renders of every screen state on a device, captured from
 //! the game's own `?daichi=layout` stage mode in headless Chrome, so a tile shows what the player
 //! sees. Saved under `.daichi/local/cache/thumbs/<id>@<state>.<device>.png`; the daemon re-renders
-//! the affected ones when a layout, states file, actor, scene or the kit changes. Actor tiles are
+//! the affected ones when a screen, actor, scene or the kit changes. Actor tiles are
 //! cropped to the actor and scene tiles to what the scene draws, so they fill the tile instead of
 //! sitting small (or cut off) in a whole screen.
 
@@ -10,6 +10,7 @@ use std::path::PathBuf;
 
 use daichi_index::Index;
 use daichi_project::Project;
+use daichi_project::content::ContentKind;
 use daichi_project::devices::resolve_devices;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -60,33 +61,17 @@ pub fn parse_key(key: &str) -> Option<(&str, &str, &str)> {
 pub const STAGE_STATE: &str = "cut";
 
 /// The files actor and scene tiles show, by tile id (`actor~chest`, `scene~forest`): the game's
-/// own `<id>.actor.json` and `<id>.scene.ts` files, then the content folder's.
+/// `<id>.actor.json`, `<id>.scene.json` and `<id>.scene.ts` files, and the engine's own scenes.
 fn stage_files(project: &Project) -> BTreeMap<String, PathBuf> {
     let mut out = BTreeMap::new();
-    for (id, path) in
-        crate::content_files::list(project, daichi_project::content::ContentKind::Actor)
-    {
-        out.insert(format!("actor~{id}"), project.root().join(path));
-    }
-    let cfg = daichi_index::ScanConfig {
-        content: project.config.content.clone(),
-    };
-    for path in daichi_index::scene_files(project.root(), &cfg) {
-        if let Some(id) = daichi_index::scene_file_id(&path) {
-            out.entry(format!("scene~{id}"))
-                .or_insert_with(|| project.root().join(path));
+    for (kind, tile) in [(ContentKind::Actor, "actor"), (ContentKind::Scene, "scene")] {
+        for (id, path) in crate::content_files::list(project, kind) {
+            out.insert(format!("{tile}~{id}"), project.root().join(path));
         }
     }
-    let scenes = project.content_dir().join("scenes");
-    for entry in std::fs::read_dir(&scenes).into_iter().flatten().flatten() {
-        if let Some(id) = entry
-            .file_name()
-            .to_str()
-            .and_then(|n| n.strip_suffix(".scene.json"))
-        {
-            out.entry(format!("scene~{id}"))
-                .or_insert_with(|| entry.path());
-        }
+    for (id, path) in daichi_index::scene_files(project) {
+        out.entry(format!("scene~{id}"))
+            .or_insert_with(|| project.root().join(path));
     }
     out
 }

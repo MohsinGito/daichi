@@ -368,6 +368,92 @@ async fn the_queue_waits_for_review_before_picking_the_next_task() {
     daemon.shutdown();
 }
 
+/// Parallel is the most at once: raised while the queue runs, what now fits starts right away,
+/// but never two tasks that touch the same content.
+#[tokio::test(flavor = "multi_thread")]
+async fn raising_parallel_starts_what_the_plan_has_room_for() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let root = dir.path().join("game");
+    std::fs::create_dir_all(&root).unwrap();
+    let config =
+        Config::from_lookup(|k| (k == "DAICHI_DATA_DIR").then(|| data.display().to_string()))
+            .unwrap();
+    let daemon = Daemon::new(config);
+    let fake = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-claude-release.sh");
+    let mut settings = call(&daemon, "settings.get", json!({})).await.unwrap();
+    assert_eq!(settings["queueParallel"], 1);
+    settings["harnessPaths"] = json!({ "claude-code": fake.display().to_string() });
+    call(&daemon, "settings.set", json!({ "settings": settings }))
+        .await
+        .unwrap();
+    let summary = call(
+        &daemon,
+        "project.init",
+        json!({ "path": root.display().to_string(), "name": "Frost" }),
+    )
+    .await
+    .unwrap();
+    let project = summary["id"].as_str().unwrap().to_owned();
+    call(
+        &daemon,
+        "release.create",
+        json!({ "project": project, "release": { "text": "v0.1 First hour" } }),
+    )
+    .await
+    .unwrap();
+    let tasks = root.join(".daichi/releases/v0-1/tasks");
+    std::fs::create_dir_all(&tasks).unwrap();
+    for (order, (id, touches)) in [
+        ("hold-shop", "ui:shop"),
+        ("hold-bag", "ui:bag"),
+        ("hold-prices", "ui:shop"),
+        ("hold-map", "ui:map"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        std::fs::write(
+            tasks.join(format!("{id}.md")),
+            format!(
+                "---\nid: {id}\ntitle: {id}\nkind: feature\norder: {order}\nstatus: todo\ntouches: [{touches}]\n---\n## Why\nIt matters.\n"
+            ),
+        )
+        .unwrap();
+    }
+    assert_eq!(release(&root)["parallel"], 3);
+    let started = |r: &Value| -> Vec<String> {
+        let tasks = r["tasks"].as_array().unwrap().iter();
+        tasks
+            .filter(|t| t["sessions"].as_array().is_some_and(|s| !s.is_empty()))
+            .map(|t| t["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    call(
+        &daemon,
+        "release.build",
+        json!({ "project": project, "id": "v0-1" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(started(&release(&root)), ["hold-shop"]);
+
+    settings["queueParallel"] = json!(9);
+    call(&daemon, "settings.set", json!({ "settings": settings }))
+        .await
+        .unwrap();
+    // hold-prices touches the shop too: it waits though the number has room.
+    assert_eq!(
+        started(&release(&root)),
+        ["hold-shop", "hold-bag", "hold-map"]
+    );
+    call(&daemon, "release.pause", json!({ "project": project }))
+        .await
+        .unwrap();
+    daemon.shutdown();
+}
+
 /// A task whose agent hits something only the user can fix doesn't hold the release: its
 /// blockers go under Blocked, the queue starts the next task, and "Fixed" resumes the session.
 #[tokio::test(flavor = "multi_thread")]
@@ -477,6 +563,28 @@ async fn a_blocked_task_is_listed_and_the_queue_goes_on() {
         log.contains("The user says they fixed what blocked this task"),
         "{log}"
     );
+
+    // An agent runs the release for the user: what it says stays on the task as the agent's, and
+    // the task's agent hears who is talking.
+    let sent = call(
+        &daemon,
+        "task.comment",
+        json!({ "project": project, "id": "jam", "text": "Make the hit louder.", "by": "s-driver" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(sent["comments"][0]["author"], "agent", "{sent:#}");
+    let started = Instant::now();
+    while !std::fs::read_to_string(root.join(".fake-log"))
+        .unwrap_or_default()
+        .contains("The agent running this release for the user says: Make the hit louder.")
+    {
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "the task's agent never heard the answer"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
     daemon.shutdown();
 }
 

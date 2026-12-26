@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { routeForRef } from "@/app/navigation";
 import { DAICHI_FILE, dragRef, fileLabel, setRef } from "@/data/attach";
 import { rpc } from "@/data/core";
-import { useArt, useProjectId, useReleases, useSessions } from "@/data/project";
+import { useArt, useProjectId, useReleases, useSessionLinks } from "@/data/project";
 import { chatKey, useDock } from "@/dock/store";
 import {
   Badge,
@@ -43,7 +43,7 @@ export function useMadeFor(ref: string): TaskAsk[] {
 
 /** Whether an agent works on the task from this tab now. */
 function useWorking(): (ask: TaskAsk) => boolean {
-  const sessions = useSessions();
+  const sessions = useSessionLinks();
   return (ask) =>
     (sessions ?? []).some(
       (s) =>

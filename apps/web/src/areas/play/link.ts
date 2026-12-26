@@ -2,25 +2,19 @@
  * Play's view of the live link (doc 04/05): the sessions games report on `project/<id>/link`,
  * the edit state on `project/<id>/edits`, and helpers to build the game URL and talk to a game.
  */
-import type {
-  CodeProps,
-  DaichiMessage,
-  Json,
-  JsonObject,
-  LintIssue,
-  PatchOp,
-  Rect,
-  Take,
-  TreeNode,
-} from "@daichi/runtime";
+import type { Field } from "@daichi/kit";
+import type { DaichiMessage, TreeNode } from "@daichi/kit/messages";
+import type { Take } from "@daichi/kit/take";
+import type { Json, JsonObject, LintIssue, PatchOp, Rect } from "@daichi/runtime";
 import { getPointer } from "@daichi/runtime";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { rpc } from "@/data/core";
 import {
   topics,
   useContent,
   useOpenProjectId,
+  usePartPush,
   useProcs,
   useProject,
   useProjectId,
@@ -31,17 +25,20 @@ import type { Device } from "@/generated/Device";
 import type { EditsState } from "@/generated/EditsState";
 import type { LinkLog } from "@/generated/LinkLog";
 import type { LinkState } from "@/generated/LinkState";
+import type { ProjectSummary } from "@/generated/ProjectSummary";
 import { coreUrls } from "@/lib/core";
 import { useApp } from "@/stores/app";
 
-export { isOwnedFile, newContentFile, refOfFile } from "./refs";
+export { nameOf, newContentFile, pathOf, refOfFile } from "./refs";
 
-import { newContentFile } from "./refs";
+import { type FileKind, nameOf, newContentFile } from "./refs";
 
 /** A session as Play reads it (the generated type keeps JSON values loose). */
 export interface Session {
   id: string;
   connected: boolean;
+  /** Another number is another page: what Daichi decides (speed, tool, grid) is told to it again. */
+  joined: number;
   engine: string | null;
   mode: string | null;
   tree: TreeNode[];
@@ -55,14 +52,12 @@ export interface Session {
   space: string | null;
   /** Situations the game can jump to (doc 18). */
   scenarios: { id: string; name: string }[];
-  /** The last Scenario Daichi asked for and whether it opened; `at` is when Daichi heard. */
-  opened: { id: string; ok: boolean; at: number } | null;
+  /** The last Scenario Daichi asked for, and why it isn't there when it isn't. */
+  opened: { id: string; ok: boolean; reason?: string; at: number } | null;
   /** Live numbers the game reports (doc 18). */
   watches: Record<string, { value: number | string | boolean | null; unit?: string }>;
-  /** The selected code-made object's properties (doc 25). */
-  props: { id: string; info: CodeProps } | null;
-  /** How the game took the last change (doc 25 Part E). */
-  applied: Applied | null;
+  /** The values of the selected thing, when code made it (doc 25). */
+  props: { id: string; fields: Field[] } | null;
   /** The last take the game sent (doc 18, side by side); `at` is when Daichi got it. */
   take: (Take & { at: number }) | null;
   /** The last screenshot or clip saved to Studio from this game, or why it wasn't. */
@@ -73,15 +68,6 @@ export interface Session {
     error?: string;
     at: number;
   } | null;
-}
-
-/** A game's report after it applied a batch of changes (doc 25 Part E). */
-export interface Applied {
-  level: "now" | "rebuild" | "restart" | "reload";
-  files: string[];
-  count: number;
-  /** When Daichi got it (Unix ms). */
-  at: number;
 }
 
 export function useLink(): Session[] {
@@ -108,28 +94,26 @@ export function sendLink(project: string, session: string | undefined, message: 
   }).catch(() => undefined);
 }
 
-/** The WebSocket URL a game connects back on (loopback only; the runtime refuses others). */
-export function linkUrl(project: string, session: string): string {
+/** The project a page belongs to, and the key it joins with. */
+type Joining = Pick<ProjectSummary, "id" | "link_token">;
+
+/** The WebSocket URL a game connects back on (loopback only; the page refuses others). */
+function linkUrl({ id, link_token }: Joining, session: string): string {
   const base = coreUrls.http.replace(/^http/, "ws").replace(/\/+$/, "");
-  const q = new URLSearchParams({ project, session });
-  if (coreUrls.token) q.set("token", coreUrls.token);
+  const q = new URLSearchParams({ project: id, session, token: link_token });
   return `${base}/link?${q.toString()}`;
 }
 
 /**
- * The game's dev server URL from `project.json` `run`, if any, on the port Daichi gave its run
+ * The address of the game's page (`run.client` in `project.json`), on the port Daichi gave its run
  * (another one when the project's was taken).
  */
 export function useDevUrl(): string | null {
-  const project = useProject();
+  const client = useProject()?.config.run.client;
   const procs = useProcs();
-  if (!project) return null;
-  const runs = project.config.run;
-  const name = runs.client ? "client" : Object.keys(runs)[0];
-  const run = name ? runs[name] : undefined;
-  if (!run) return null;
-  const port = procs?.find((p) => p.name === name)?.port ?? run.port;
-  return run.url ?? (port ? `http://localhost:${port}` : null);
+  if (!client) return null;
+  const port = procs?.find((p) => p.name === "client")?.port ?? client.port;
+  return client.url ?? (port ? `http://localhost:${port}` : null);
 }
 
 export interface GameParams {
@@ -146,11 +130,11 @@ export interface GameParams {
   scenario?: string;
   /** What the Scenario starts with ("Start with"). */
   inputs?: Record<string, unknown>;
-  /** Scene view of a Scenario: silent, paused with the editor on once it has run. */
+  /** Scene view of the game: silent, stopped with the editor on once it is there. */
   edit?: boolean;
 }
 
-export function gameUrl(base: string, project: string, p: GameParams): string {
+export function gameUrl(base: string, project: Joining, p: GameParams): string {
   const q = new URLSearchParams({ daichi: p.mode });
   if (p.scene) q.set("scene", p.scene);
   if (p.id) q.set("id", p.id);
@@ -169,9 +153,9 @@ export function gameUrl(base: string, project: string, p: GameParams): string {
  * Daichi's own stage (`stage.html`) showing a scene, actor or screen from its files: the same
  * query the game's page would get, without the game's dev server.
  */
-export function stageUrl(project: string, p: GameParams): string {
+export function stageUrl(project: Joining, p: GameParams): string {
   const page = gameUrl(`${location.origin}/stage.html`, project, p);
-  const q = new URLSearchParams({ project, core: coreUrls.http });
+  const q = new URLSearchParams({ project: project.id, core: coreUrls.http });
   if (coreUrls.token) q.set("token", coreUrls.token);
   return `${page}&${q.toString()}`;
 }
@@ -212,7 +196,7 @@ export function deviceFromParams(
 /** A shared game's URL (session `game` or `scenario`) for a device, or null when there's nothing to run. */
 export function sharedGameSrc(
   devUrl: string | null,
-  project: string | null,
+  project: Joining | undefined,
   device: Device | undefined,
   params: Record<string, string>,
   session = "game",
@@ -239,14 +223,10 @@ export function orient(d: Device, landscape: boolean): Device {
 /** A content file's JSON through the daemon (in-memory edits included), kept current. */
 export function useContentFile(file: string | null): JsonObject | undefined {
   const project = useProjectId();
-  const edits = useEdits();
   const client = useQueryClient();
   const q = useRpc("content.get", project && file ? { project, file } : null);
   // Every edit (ours, the canvas's, an agent's) bumps the edits topic.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the topic is the trigger
-  useEffect(() => {
-    void client.invalidateQueries({ queryKey: ["content.get"] });
-  }, [client, edits]);
+  usePartPush("edits", () => void client.invalidateQueries({ queryKey: ["content.get"] }));
   return q.data?.value as JsonObject | undefined;
 }
 
@@ -277,64 +257,41 @@ export function patchContent(
   });
 }
 
+/** Scene view's target for the game itself, standing still at its start. */
+export const THE_GAME = "scenario:";
+
 /**
  * What a scene-view target is, from a ref (`scene:frost-1`, `actor:chest`, `ui:shop`, or
- * `scenario:boss`: the game paused on a Scenario).
+ * `scenario:boss`: the game paused on a Scenario; `scenario:` alone is the game's own start).
  */
 export function targetOf(
   ref: string | undefined,
-):
-  | { mode: "scene"; id: string; file: string }
-  | { mode: "actor"; id: string; file: string }
-  | { mode: "layout"; id: string; file: string }
-  | { mode: "scenario"; id: string }
-  | undefined {
+): { mode: "scene" | "actor" | "layout" | "scenario"; id: string } | undefined {
   if (!ref) return undefined;
+  if (ref === THE_GAME) return { mode: "scenario", id: "" };
   const [kind, id] = ref.split(":");
   if (!id) return undefined;
-  if (kind === "scene") return { mode: "scene", id, file: `scenes/${id}.scene.json` };
-  if (kind === "actor") return { mode: "actor", id, file: `actors/${id}.actor.json` };
-  if (kind === "ui") return { mode: "layout", id, file: `ui/${id}.layout.json` };
-  if (kind === "scenario") return { mode: "scenario", id };
+  if (kind === "ui") return { mode: "layout", id };
+  if (kind === "scene" || kind === "actor" || kind === "scenario") return { mode: kind, id };
   return undefined;
-}
-
-/**
- * The name edits and the live link use for a content file, from its path in the project: its
- * path inside the content folder, or, for one of the game's own content files (doc 30), `/` and
- * its path from the game's root.
- */
-export function contentFile(path: string, contentDir: string): string {
-  return path.startsWith(`${contentDir}/`) ? path.slice(contentDir.length + 1) : `/${path}`;
-}
-
-/** A content file's path in the project (`contentFile` back), for a drag into Ask Daichi. */
-export function useProjectPath(): (file: string) => string {
-  const contentDir = useProject()?.config.content ?? "daichi";
-  return useCallback(
-    (file) => (file.startsWith("/") ? file.slice(1) : `${contentDir}/${file}`),
-    [contentDir],
-  );
 }
 
 /**
  * How to name an item's file for edits: where the index found it, else (not made yet) where a
  * new one goes ([`newContentFile`]).
  */
-export function useFileOf(): (kind: "ui" | "actor" | "component" | "moment", id: string) => string {
+export function useFileOf(): (kind: FileKind, id: string) => string {
   const items = useContent();
-  const project = useProject();
-  const contentDir = project?.config.content ?? "daichi";
-  const runtime = project?.runtime ?? false;
   return useCallback(
     (kind, id) => {
       const found = items?.find((i) => i.kind === kind && i.id === id);
-      if (found) return contentFile(found.path, contentDir);
-      const paths = (items ?? [])
-        .filter((i) => !i.path.startsWith(`${contentDir}/`))
-        .map((i) => i.path);
-      return newContentFile(kind, id, { runtime, paths });
+      if (found) return nameOf(found.path);
+      return newContentFile(
+        kind,
+        id,
+        (items ?? []).map((i) => i.path),
+      );
     },
-    [items, contentDir, runtime],
+    [items],
   );
 }

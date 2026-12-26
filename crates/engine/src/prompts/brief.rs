@@ -12,12 +12,10 @@ use crate::checks::{Severity, lint};
 use crate::direction;
 use crate::error::Result;
 use crate::recipes;
-use crate::sections::{
-    AUTHORING_PLUGIN_FIRST_BRIEF, BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, PLAY_BRIEF,
-    Registry,
-};
+use crate::sections::{BriefPart, CORE_BRIEF, DRAW_BRIEF, MAKE_BRIEF, PLAY_BRIEF, Registry};
 use crate::sessions::harness::{self, Role};
-use crate::settings::{AuthoringStyle, MediaWay, Settings};
+use crate::settings::{MediaWay, Settings};
+use crate::skills::for_engine;
 use crate::util::estimate_tokens;
 
 /// A coding job either draws in this session or delegates to a separate drawing job.
@@ -268,20 +266,18 @@ fn lean(cx: &BriefContext<'_>, request: &BriefRequest, agent: Role, skill: Strin
 /// one guide: scenes, actors, screens, feel, theme, Scenarios).
 fn game_card(cx: &BriefContext<'_>, content: bool) -> String {
     let c = &cx.project.config;
+    let engine = cx.project.engine();
     let mut out = format!(
         "# This game: {} ({})\n`docs/` says what it is, `.daichi/releases/` what's planned.\n",
-        c.name,
-        c.engine.label()
+        c.name, engine.label
     );
+    if engine.id.is_empty() {
+        out.push_str("Pick the engine with the user before you build in one: `daichi engine` lists what is ready here. Daichi sees one that it knows once the game has it, and any other after `daichi engine use <name>`.\n");
+    }
     if content {
         out.push('\n');
-        out.push_str(MAKE_BRIEF.trim());
+        out.push_str(for_engine(MAKE_BRIEF, "brief", cx.project.engine()).trim());
         out.push('\n');
-        if cx.settings.authoring == AuthoringStyle::PluginFirst {
-            out.push('\n');
-            out.push_str(AUTHORING_PLUGIN_FIRST_BRIEF.trim());
-            out.push('\n');
-        }
     }
     out
 }

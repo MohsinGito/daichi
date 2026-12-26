@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use daichi_project::Project;
+use daichi_project::content::RETENTION_DIR;
 use serde_json::Value;
 
 use super::{Issue, Severity};
@@ -30,14 +31,13 @@ fn issue(
     }
 }
 
-/// Everything the retention checks find; nothing when the game has no `retention/` folder.
+/// Everything the retention checks find; nothing when the project has no retention folder.
 #[must_use]
 pub fn findings(project: &Project) -> Vec<Issue> {
-    if !project.content_dir().join("retention").is_dir() {
+    if !retention::present(project) {
         return Vec::new();
     }
     let files = retention::load_files(project);
-    let content = &project.config.content;
     let mut issues = Vec::new();
     for (list, kind) in [("steps", "step"), ("levels", "level")] {
         let rows = match list {
@@ -54,16 +54,13 @@ pub fn findings(project: &Project) -> Vec<Issue> {
                     Severity::Warning,
                     "retention.duplicate",
                     format!("{kind} \"{id}\" is listed twice"),
-                    format!("{content}/retention/{list}.json"),
+                    format!("{RETENTION_DIR}/{list}.json"),
                     Some(format!("{kind}:{id}")),
                 ));
             }
         }
     }
-    issues.extend(set_findings(
-        &files,
-        &format!("{content}/retention/sets.json"),
-    ));
+    issues.extend(set_findings(&files, &format!("{RETENTION_DIR}/sets.json")));
     issues
 }
 

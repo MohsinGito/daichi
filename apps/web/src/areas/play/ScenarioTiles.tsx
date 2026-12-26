@@ -2,15 +2,7 @@ import { topics, useProjectId } from "@/data/project";
 import { useTopic } from "@/data/topics";
 import type { Scenario } from "@/generated/Scenario";
 import type { ScenariosState } from "@/generated/ScenariosState";
-import type { Tone } from "@/kit/Status";
 import { fileUrl } from "@/lib/core";
-
-const _PLAY: Record<Scenario["play"], { label: string; tone: Tone }> = {
-  works: { label: "works", tone: "ok" },
-  broken: { label: "broken", tone: "bad" },
-  "looks-different": { label: "looks different", tone: "warn" },
-  "not-checked": { label: "not checked", tone: "neutral" },
-};
 
 const withQuery = (url: string, q: string) => `${url}${url.includes("?") ? "&" : "?"}${q}`;
 

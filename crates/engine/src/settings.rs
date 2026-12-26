@@ -41,7 +41,8 @@ pub struct Settings {
     /// Run keeps starting a release's next tasks until it's built; off, Run starts what's next
     /// and nothing else starts when it finishes.
     pub auto_run: bool,
-    /// Tasks the Board builds side by side (1-4); above 1 only when their `touches` don't overlap.
+    /// The most tasks a release runs at once (Releases · Parallel). Fewer run when its plan has no
+    /// room for more: a task waits for its `after:`, and two that share `touches` never overlap.
     pub queue_parallel: u8,
     /// A custom executable per harness id (`claude-code` → `/opt/claude/bin/claude`).
     pub harness_paths: BTreeMap<String, String>,
@@ -56,9 +57,6 @@ pub struct Settings {
     /// provider's default: `elevenlabs.credit` (per credit, from the user's plan),
     /// `seedance.<model>` (per million tokens).
     pub gen_rates: BTreeMap<String, f64>,
-    /// How content briefs ask agents to write game code (plan doc 25): `plain` Phaser (the
-    /// default) or `plugin-first`, kept only for the A9 measurement that compares the two.
-    pub authoring: AuthoringStyle,
 }
 
 /// The coding agent's harness id (Settings · Agent). Who draws is `media.image`.
@@ -182,16 +180,6 @@ pub struct Play {
     pub family: String,
 }
 
-/// How content briefs ask agents to write game code.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "kebab-case")]
-#[ts(export)]
-pub enum AuthoringStyle {
-    #[default]
-    Plain,
-    PluginFirst,
-}
-
 /// What happens when the daily budget is spent.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -218,7 +206,6 @@ impl Default for Settings {
             budget_action: BudgetAction::Pause,
             handoff_tokens: 150_000,
             gen_rates: BTreeMap::new(),
-            authoring: AuthoringStyle::Plain,
         }
     }
 }
@@ -243,7 +230,7 @@ impl Settings {
     /// Clamps values into their allowed ranges.
     #[must_use]
     pub fn normalized(mut self) -> Self {
-        self.queue_parallel = self.queue_parallel.clamp(1, 4);
+        self.queue_parallel = self.queue_parallel.max(1);
         self.handoff_tokens = self.handoff_tokens.clamp(20_000, 900_000);
         self
     }

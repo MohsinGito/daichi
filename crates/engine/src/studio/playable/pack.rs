@@ -391,16 +391,20 @@ fn checks(net: &Network, bytes: u64, files: u32, remote_notes: &[String]) -> Vec
 /// into `out/.build`. Answers the folder to inline from.
 fn build(project: &Project, src: &Path, out: &Path) -> Result<PathBuf> {
     let index = std::fs::read_to_string(src.join("index.html")).unwrap_or_default();
-    let vite = project.root().join("node_modules/vite/bin/vite.js");
+    let vite = project
+        .page_dir()
+        .ancestors()
+        .map(|dir| dir.join("node_modules/vite/bin/vite.js"))
+        .find(|vite| vite.is_file());
     if !index.contains("type=\"module\"") && !index.contains("type='module'") {
         return Ok(src.to_path_buf());
     }
-    if !vite.is_file() {
-        return Err(Error::Invalid(
+    let vite = vite.ok_or_else(|| {
+        Error::Invalid(
             "the playable's page uses module scripts: install the game's packages (with Vite) first"
                 .into(),
-        ));
-    }
+        )
+    })?;
     let node = which::which("node").map_err(|_| Error::Invalid("node isn't installed".into()))?;
     let dist = out.join(BUILD);
     let config = out.join(".vite.config.mjs");
@@ -427,7 +431,7 @@ export default mergeConfig(own?.config ?? {{}}, defineConfig({{
         .arg("build")
         .arg("--config")
         .arg(&config)
-        .current_dir(project.root())
+        .current_dir(project.page_dir())
         .env("NODE_ENV", "production")
         .output()
         .map_err(|e| Error::Invalid(format!("couldn't run Vite: {e}")))?;

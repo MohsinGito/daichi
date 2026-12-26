@@ -68,7 +68,7 @@ pub enum RefCommand {
     /// Generates the data files every `mapping.json` names from the source's tables, then
     /// checks them cell for cell.
     Data,
-    /// Writes `feel/reference.json` and the mapped feel files from every `feel-map.json`.
+    /// Writes the measured moments and the mapped feel files from every `feel-map.json`.
     Feel {
         /// Replace feel files that already exist.
         #[arg(long)]
@@ -970,7 +970,7 @@ fn status_of(project: &daichi_project::Project, s: &sources::Source, out: &mut S
         for st in s
             .steps
             .iter()
-            .filter(|st| st.status != sources::StepStatus::Ok)
+            .filter(|st| st.status != sources::SourceStepStatus::Ok)
         {
             let _ = writeln!(
                 out,

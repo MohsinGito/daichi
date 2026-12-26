@@ -53,7 +53,8 @@ pub fn open_project(args: &ProjectArgs) -> Result<Project> {
             start.display()
         )
     })?;
-    let project = Project::open(root)?;
+    let mut project = Project::open(root)?;
+    daichi_project::recognise::recognise(&mut project)?;
     Ok(project)
 }
 
@@ -65,23 +66,6 @@ pub fn open_index(project: &Project) -> Result<Index> {
 
 pub fn print_json(value: &impl serde::Serialize) -> Result<()> {
     println!("{}", serde_json::to_string_pretty(value)?);
-    Ok(())
-}
-
-/// Copies (or updates) the game player into `.daichi/runtime/` and says what the game still needs.
-pub fn cmd_runtime(args: &ProjectArgs) -> Result<()> {
-    use daichi_engine::runtime_pkg::{self, PACKAGE, SPEC};
-    let project = open_project(args)?;
-    let state = runtime_pkg::ensure(&project)?;
-    if args.json {
-        return print_json(&state);
-    }
-    println!("{}/ is current", state.path);
-    if state.wired {
-        println!("package.json uses {PACKAGE}");
-    } else {
-        println!("next: add \"{PACKAGE}\": \"{SPEC}\" to package.json dependencies, then install");
-    }
     Ok(())
 }
 

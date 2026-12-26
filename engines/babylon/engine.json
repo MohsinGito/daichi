@@ -1,0 +1,22 @@
+{
+  "id": "babylon",
+  "label": "Babylon.js",
+  "dimensions": ["3d"],
+  "packages": ["@babylonjs/core", "babylonjs"],
+  "unit": "units",
+  "can": [
+    "pause",
+    "step",
+    "speed",
+    "scenario",
+    "action",
+    "config",
+    "watch",
+    "capture",
+    "record",
+    "tree",
+    "pick",
+    "props",
+    "edit"
+  ]
+}

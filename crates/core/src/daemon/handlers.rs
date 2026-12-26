@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use daichi_engine::checks::CheckKind;
 use daichi_engine::direction::{self, DirectionCard, Golden, Proposal};
+use daichi_engine::engine_pack::{self, EngineList};
 use daichi_engine::install::{self, InstallReport};
 use daichi_engine::kit::{self, Affects};
 use daichi_engine::sessions;
@@ -16,13 +17,13 @@ use daichi_project::init::{InitOptions, init};
 use serde_json::Value;
 
 use super::project::ProjectHandle;
-use super::{Daemon, RpcResult, internal, rpc_error};
+use super::{Daemon, RpcResult, internal, recent_projects, rpc_error};
 use crate::api::{
     Ack, ActionRan, ActionRunParams, AffectsParams, AppInfo, CardSaveParams, ChecksRunParams,
     ChecksState, CodeDirParams, CodeEntry, CodeFiles, ContentDoc, ContentFileParams,
-    ContentPatchParams, ContentSee, EditStepResult, Empty, FileParams, FileSaveParams, FileText,
-    FsEntry, FsListParams, FsListing, FsMkdirParams, GoldenRemoveParams, HereSetParams,
-    LinkSendParams, LinkSent, LinkSessionParams, PathParams, ProjectConfigParams,
+    ContentPatchParams, ContentSee, EditStepResult, Empty, EngineUseParams, FileParams,
+    FileSaveParams, FileText, FsEntry, FsListParams, FsListing, FsMkdirParams, GoldenRemoveParams,
+    HereSetParams, LinkSendParams, LinkSent, LinkSessionParams, PathParams, ProjectConfigParams,
     ProjectInitParams, ProjectInstallParams, ProjectRef, ProjectSummary, ProjectsState,
     ProposalParams, RecentProject, RefsParams, RpcErrorCode, SettingsSetParams, TokenSetParams,
     Tool, UsesParams, WhereParams,
@@ -161,12 +162,13 @@ impl Daemon {
         self: &Arc<Self>,
         params: PathParams,
     ) -> RpcResult<ProjectsState> {
-        let mut recent = self.load_recent();
+        let mut recent = recent_projects(&self.config.data_dir);
         recent.retain(|r| r.path != params.path);
         self.save_recent(&recent);
+        let seq = self.hub.next("projects");
         let state = self.projects_state().await;
         if let Ok(data) = serde_json::to_value(&state) {
-            self.hub.publish("projects", data);
+            self.hub.publish("projects", seq, data);
         }
         Ok(state)
     }
@@ -215,13 +217,9 @@ impl Daemon {
             .expect("projects lock poisoned")
             .insert(handle.id.clone(), Arc::clone(&handle));
         self.keep_tidy(&handle);
-        // Content files upgraded to the current version on load are saved now (doc 25 C4).
-        if !handle.edits.state().dirty.is_empty() {
-            self.flush_edits(&handle).await;
-        }
 
         let project = handle.project();
-        let mut recent = self.load_recent();
+        let mut recent = recent_projects(&self.config.data_dir);
         let path = project.root().display().to_string();
         recent.retain(|r| r.path != path);
         recent.insert(
@@ -229,7 +227,7 @@ impl Daemon {
             RecentProject {
                 path,
                 name: project.config.name.clone(),
-                engine: project.config.engine,
+                engine: project.engine().label.clone(),
                 opened_at: unix_ms(),
                 exists: true,
             },
@@ -271,14 +269,16 @@ impl Daemon {
                     format!("{} is not a folder", root.display()),
                 ));
             }
-            let project = init(
+            let mut project = init(
                 &root,
                 InitOptions {
                     name: params.name.filter(|n| !n.trim().is_empty()),
-                    engine: params.engine,
                 },
             )?;
             direction::ensure_default_cards(&project)?;
+            if let Some(pick) = &params.engine {
+                engine_pack::change(&mut project, pick)?;
+            }
             install::install(
                 &project,
                 &daichi_engine::sections::Registry::load(&project),
@@ -302,9 +302,10 @@ impl Daemon {
             self.procs.stop_all(Some(&params.project));
             self.ptys.close_project(&params.project);
             self.publish_terminals();
+            let seq = self.hub.next("projects");
             let state = self.projects_state().await;
             if let Ok(data) = serde_json::to_value(state) {
-                self.hub.publish("projects", data);
+                self.hub.publish("projects", seq, data);
             }
         }
         Ok(Ack {
@@ -329,29 +330,64 @@ impl Daemon {
         }
         let h = Arc::clone(&handle);
         let settings = self.settings();
-        let (summary, moved) = blocking(move || {
-            let before = h.project().config.content;
+        let summary = blocking(move || {
             h.project
                 .write()
                 .expect("project lock poisoned")
                 .save_config(params.config)?;
-            let content = h.project().config.content;
-            let moved = content != before;
-            if moved {
-                h.index
-                    .lock()
-                    .expect("index lock poisoned")
-                    .set_content_dir(&content)?;
-            }
-            Ok((h.summary(&settings)?, moved))
+            h.summary(&settings)
         })
         .await?;
-        let parts: &[&str] = if moved {
-            &["", "content", "missing"]
-        } else {
-            &[""]
-        };
-        self.publish_parts(&handle, parts).await;
+        self.publish_parts(&handle, &[""]).await;
+        Ok(summary)
+    }
+
+    /// The engine a folder has, and the others it can have: Daichi's, and those of the user's games.
+    pub(crate) async fn engine_list(self: &Arc<Self>, params: PathParams) -> RpcResult<EngineList> {
+        let games = self.config.data_dir.clone();
+        blocking(move || {
+            let games: Vec<PathBuf> = recent_projects(&games)
+                .into_iter()
+                .map(|game| game.path.into())
+                .collect();
+            Ok(engine_pack::list(&expand_home(&params.path), &games))
+        })
+        .await
+    }
+
+    pub(crate) async fn engine_use(
+        self: &Arc<Self>,
+        params: EngineUseParams,
+    ) -> RpcResult<ProjectSummary> {
+        self.give_engine(&params.project, move |project| {
+            engine_pack::change(project, &params.pick)
+        })
+        .await
+    }
+
+    pub(crate) async fn engine_back(
+        self: &Arc<Self>,
+        params: ProjectRef,
+    ) -> RpcResult<ProjectSummary> {
+        self.give_engine(&params.project, engine_pack::back).await
+    }
+
+    /// Changes the engine of an open project. The watcher sees the files and does the rest, as when
+    /// an agent changes them.
+    async fn give_engine(
+        self: &Arc<Self>,
+        project: &str,
+        give: impl FnOnce(&mut Project) -> daichi_engine::Result<()> + Send + 'static,
+    ) -> RpcResult<ProjectSummary> {
+        let handle = self.project(project)?;
+        let h = Arc::clone(&handle);
+        let settings = self.settings();
+        let summary = blocking(move || {
+            give(&mut h.project.write().expect("project lock poisoned"))?;
+            h.summary(&settings)
+        })
+        .await?;
+        self.publish_parts(&handle, &[""]).await;
         Ok(summary)
     }
 
@@ -690,10 +726,15 @@ impl Daemon {
         let path = self.config.data_dir.join("settings.json");
         let to_save = settings.clone();
         blocking(move || Ok(to_save.save(&path)?)).await?;
-        let auto_run_on = settings.auto_run && !self.settings().auto_run;
+        let before = self.settings();
+        let auto_run_on = settings.auto_run && !before.auto_run;
+        let parallel_raised = settings.queue_parallel > before.queue_parallel;
         *self.settings.write().expect("settings lock poisoned") = settings.clone();
         if auto_run_on {
             self.on_auto_run().await;
+        }
+        if parallel_raised {
+            self.on_parallel_raised().await;
         }
         Ok(settings)
     }
@@ -706,9 +747,10 @@ impl Daemon {
                 "a link message needs a \"type\"",
             ));
         }
-        if params.message.get("type").and_then(Value::as_str) == Some("pick") {
+        if params.message.get("type").and_then(Value::as_str) == Some("select") {
             if let Some(session) = params.session.as_deref() {
-                handle.links.clear_selected(session);
+                let id = params.message.get("id").and_then(Value::as_str);
+                handle.links.select(session, id.map(str::to_owned));
                 self.publish_parts(&handle, &["link"]).await;
             }
         }
@@ -765,7 +807,7 @@ impl Daemon {
         blocking(move || {
             let value = handle
                 .edits
-                .current(&handle.project().content_paths(), &params.file)
+                .current(&handle.root(), &params.file)
                 .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))?;
             Ok(ContentDoc {
                 file: params.file,
@@ -773,6 +815,14 @@ impl Daemon {
             })
         })
         .await
+    }
+
+    pub(crate) async fn content_places(
+        self: &Arc<Self>,
+        params: ProjectRef,
+    ) -> RpcResult<daichi_engine::content_files::ContentPlaces> {
+        let handle = self.project(&params.project)?;
+        blocking(move || Ok(daichi_engine::content_files::places(&handle.project()))).await
     }
 
     pub(crate) async fn content_see(
@@ -840,12 +890,14 @@ impl Daemon {
             let h = Arc::clone(handle);
             let step = blocking(move || {
                 let write = |r: &super::edits::Restored| super::code::restore(&h, r);
-                if back {
+                let step = if back {
                     h.edits.undo(write)
                 } else {
                     h.edits.redo(write)
                 }
-                .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))
+                .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))?;
+                super::drafts::persist(&h);
+                Ok(step)
             })
             .await?;
             let done = self.after_step(handle, step).await?;
@@ -876,7 +928,6 @@ impl Daemon {
                             "type": "code-set",
                             "site": live.site,
                             "values": live.values,
-                            "behavior": live.behavior,
                         }),
                     );
                 }
@@ -974,14 +1025,16 @@ impl Daemon {
         origin: Option<&str>,
         draft: bool,
     ) -> RpcResult<Value> {
-        let content_dir = handle.project().content_dir();
-        let paths = handle.project().content_paths();
+        let project = handle.project();
+        let root = project.root();
         // Nested actors may not loop (doc 25 C2): refuse the save and name the loop.
-        if daichi_engine::checks::nesting::actor_key(file).is_some()
-            && let Ok(current) = handle.edits.current(&paths, file)
+        if daichi_engine::checks::nesting::actor_id(file).is_some()
+            && let Ok(current) = handle.edits.current(root, file)
             && let Ok(candidate) = super::edits::apply_patch(&current, &ops)
+            && daichi_engine::checks::nesting::refs_in(&candidate)
+                != daichi_engine::checks::nesting::refs_in(&current)
             && let Some(path) =
-                daichi_engine::checks::nesting::would_loop(&content_dir, file, &candidate)
+                daichi_engine::checks::nesting::would_loop(&project, file, &candidate)
         {
             return Err(rpc_error(
                 RpcErrorCode::Invalid,
@@ -991,13 +1044,21 @@ impl Daemon {
                 ),
             ));
         }
-        let before = handle.edits.current(&paths, file).ok();
+        let before = handle.edits.current(root, file).ok();
         let value = handle
             .edits
-            .patch(&paths, file, &ops, group.as_deref(), label)
+            .patch(
+                root,
+                file,
+                &ops,
+                super::edits::Note {
+                    label,
+                    group: group.as_deref(),
+                    draft,
+                },
+            )
             .map_err(|m| rpc_error(RpcErrorCode::Invalid, m))?;
-        if draft && let Some(before) = before.clone() {
-            handle.edits.draft_json(file, before, value.clone());
+        if draft {
             let h = Arc::clone(handle);
             let _ = blocking(move || {
                 super::drafts::persist(&h);
@@ -1047,11 +1108,7 @@ impl Daemon {
         if changes.is_empty() {
             return;
         }
-        // The game's own files are named by their path from the root already.
-        let rel = file.strip_prefix('/').map_or_else(
-            || format!("{}/{file}", handle.project().config.content),
-            str::to_owned,
-        );
+        let rel = daichi_project::content::rel_of(file).to_owned();
         let root = handle.root();
         let noted = {
             let rel = rel.clone();
@@ -1081,10 +1138,10 @@ impl Daemon {
     pub(crate) async fn flush_edits(self: &Arc<Self>, handle: &Arc<ProjectHandle>) {
         let h = Arc::clone(handle);
         let result = tokio::task::spawn_blocking(move || {
-            let paths = h.project().content_paths();
+            let root = h.root();
             let mut errors = Vec::new();
             for pending in h.edits.take_dirty() {
-                let path = match paths.file(&pending.file) {
+                let path = match daichi_project::content::file_at(&root, &pending.file) {
                     Ok(p) => p,
                     Err(e) => {
                         errors.push(e.to_string());

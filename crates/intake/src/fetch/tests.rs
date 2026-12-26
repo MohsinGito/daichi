@@ -135,7 +135,7 @@ echo "$GOOPDL_CONFIG_DIR" > "$out/../config-dir.txt""#,
         .iter()
         .find(|s| s.name == "download app")
         .unwrap();
-    assert_eq!(step.status, StepStatus::Ok);
+    assert_eq!(step.status, SourceStepStatus::Ok);
     assert_eq!(step.needs, vec!["ipatool".to_owned()]);
     // The fetch folder is gone; goopdl used Daichi's own cache folder.
     let link_dir = sources::reference_dir(&project).join(&link.id);

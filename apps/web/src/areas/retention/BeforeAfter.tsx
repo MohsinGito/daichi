@@ -1,4 +1,4 @@
-import { analyze, compare, fingerprint, labelText } from "@daichi/runtime/retention";
+import { analyze, compare, fingerprint, labelText } from "@daichi/runtime/tools/retention";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";

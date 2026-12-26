@@ -8,7 +8,7 @@ use ts_rs::TS;
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum FileClass {
-    /// A JSON file under the content folder.
+    /// A content file (doc 30).
     Content,
     /// Game source code (TS/JS).
     Code,
@@ -16,7 +16,7 @@ pub enum FileClass {
     Asset,
     /// Markdown Daichi reads: cards, docs, direction, folder READMEs.
     Doc,
-    /// Daichi's own JSON outside the content folder: characters being made and their moves.
+    /// Daichi's own JSON: characters being made and their moves.
     Studio,
 }
 
@@ -70,7 +70,7 @@ pub struct ItemSummary {
     pub uses: u32,
     pub code_uses: u32,
     pub states: Vec<String>,
-    /// The Scenario a game's own content file names to show it in the game (`see`).
+    /// The Scenario its file names to show it in the game (`see`).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub see: Option<String>,
@@ -81,7 +81,7 @@ pub struct ItemSummary {
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum RefSource {
-    /// A runtime call in game code: `ui.open('shop')`.
+    /// A call on the game's content loader or a part of it: `content.screen(this, "shop")`.
     Code,
     /// A content file pointing at another (`style: "title"`).
     Content,
@@ -231,19 +231,6 @@ pub struct MissingRef {
     pub uses: Vec<Usage>,
 }
 
-/// A runtime call whose id is built at run time (`` moment(`hit.${kind}`) ``), as a glob
-/// (`hit.*`; `*` alone when nothing about it is literal).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct DynamicRef {
-    pub r#ref: String,
-    pub kind: String,
-    pub pattern: String,
-    /// Definitions the pattern matches: these count as used; 0 means it can't play anything.
-    pub matches: u32,
-    pub uses: Vec<Usage>,
-}
-
 /// References with no definition, definitions nothing uses, layouts with no states.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -253,11 +240,8 @@ pub struct MissingReport {
     pub missing: Vec<MissingRef>,
     /// Defined but never referenced.
     pub unused: Vec<Item>,
-    /// Layouts with no `.states.json` (every layout needs at least `default`).
+    /// Screens with no sample states (every screen needs at least `default`).
     pub layouts_without_states: Vec<String>,
-    /// Calls whose id is built at run time.
-    #[serde(default)]
-    pub dynamic: Vec<DynamicRef>,
 }
 
 impl MissingReport {

@@ -38,7 +38,7 @@ use daichi_project::Project;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::sources::{self, Source, SourceKind, SourceStep, StepStatus};
+use crate::sources::{self, Source, SourceKind, SourceStep, SourceStepStatus};
 
 pub use health::{Health, WayHealth};
 pub use resolve::{AppRef, Got, Http, IosApp};
@@ -441,16 +441,16 @@ impl FetchReport {
         }
         if parts.is_empty() {
             return sources_step(
-                StepStatus::Skipped,
+                SourceStepStatus::Skipped,
                 "No Play or App Store app found from this link, and it isn't a web game. Upload the file instead (.apk, .xapk, .ipa), or paste the store link.".to_owned(),
                 Vec::new(),
             );
         }
         sources_step(
             if any_ok {
-                StepStatus::Ok
+                SourceStepStatus::Ok
             } else {
-                StepStatus::Failed
+                SourceStepStatus::Failed
             },
             parts.join(" · "),
             self.needs.clone(),
@@ -458,7 +458,7 @@ impl FetchReport {
     }
 }
 
-fn sources_step(status: StepStatus, detail: String, needs: Vec<String>) -> SourceStep {
+fn sources_step(status: SourceStepStatus, detail: String, needs: Vec<String>) -> SourceStep {
     SourceStep {
         name: "download app".to_owned(),
         status,

@@ -1,5 +1,5 @@
 //! Outline, triangulation and pinning geometry for bendy pieces (doc 19, engine split), the Rust
-//! home of `runtime/src/core/rig/geom.ts`. Results match the TypeScript version exactly (same
+//! home of `runtime/src/rig/geom.ts`. Results match the TypeScript version exactly (same
 //! steps, same float order; `hypot` rounds like JavaScript's) so meshes don't change when the
 //! builder moves.
 

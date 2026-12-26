@@ -1,0 +1,631 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "# Yard (/src/yard.tuning.json)",
+      "yard.hero.speed = 160 (40–400 px/s) · How fast the hero walks  → no Scenario",
+      "yard.coin.fall = 60 · needs words  → no Scenario",
+      "yard.coin.every = 1.5 (0.2–5 s) · Seconds from one coin to the next  → no Scenario"
+    ],
+    "scenario list": [
+      "coin  A coin within reach  link ok · play not checked",
+      "rain  Coins on their way down  link ok · play not checked"
+    ],
+    "action list": [
+      "give-coins  \"Give coins\"  needs the game, no picture  (.daichi/actions/give-coins.action.ts)",
+      "  inputs: amount"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve-folder.js . <port>",
+    "joined": true,
+    "hello": {
+      "engine": "paper",
+      "version": "1",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": false,
+    "Scenarios it lists": [
+      {
+        "id": "coin",
+        "name": "A coin within reach"
+      },
+      {
+        "id": "rain",
+        "name": "Coins on their way down"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "coin": {
+      "things": [
+        "Hero | Box | src/yard.js:14:22 | 314,253 39x50",
+        "Fence | Box | src/yard.js:15:9 | 28,33 611x17",
+        "Coin | Box | src/yard.js:17:43 | 434,267 22x22"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Hero": {
+          "gives": "Hero",
+          "its values": [
+            "x",
+            "y",
+            "w",
+            "h",
+            "color"
+          ]
+        },
+        "Coin": {
+          "gives": "Coin",
+          "its values": [
+            "x",
+            "y",
+            "w",
+            "h",
+            "color"
+          ]
+        },
+        "Fence": {
+          "gives": "Fence",
+          "its values": [
+            "x",
+            "y",
+            "w",
+            "h",
+            "color"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "coin": {
+      "name": "A coin within reach",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "score"
+      ],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "coin"
+        },
+        "things": {
+          "Box from code": 3
+        }
+      },
+      "live numbers": [
+        "score",
+        "coins"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "rain": {
+      "name": "Coins on their way down",
+      "link": "ok",
+      "problems": [],
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "rain"
+        },
+        "things": {
+          "Box from code": 3
+        }
+      },
+      "live numbers": [
+        "score",
+        "coins"
+      ],
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 3,
+      "set": {
+        "score": 9
+      },
+      "the game has": 9
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "give-coins": {
+      "name": "Give coins",
+      "with its boxes filled in": "8 coins",
+      "with nothing filled in": "8 coins"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {
+      "yard": [
+        "hero.speed",
+        "coin.fall",
+        "coin.every"
+      ]
+    },
+    "knob": {
+      "path": "hero.speed",
+      "pointer": "/values/hero/speed",
+      "name": "Hero speed",
+      "says": "How fast the hero walks",
+      "min": 40,
+      "max": 400,
+      "step": 1,
+      "unit": "px/s",
+      "view": "slider",
+      "options": [],
+      "key": false,
+      "advanced": false,
+      "apply": "live",
+      "tags": [],
+      "ranged": true,
+      "needsWords": false,
+      "columns": []
+    },
+    "at first": 160,
+    "dragged": {
+      "the game uses": 320,
+      "on disk": 320,
+      "unsaved": [
+        "/src/yard.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Reset": {
+      "the game uses": 160,
+      "on disk": 160,
+      "unsaved": [],
+      "same page": true
+    },
+    "dragged again": {
+      "the game uses": 320,
+      "on disk": 320,
+      "unsaved": [
+        "/src/yard.tuning.json"
+      ],
+      "same page": true
+    },
+    "after Save": {
+      "the game uses": 320,
+      "on disk": 320,
+      "unsaved": [],
+      "same page": true
+    },
+    "after undo": {
+      "the game uses": 160,
+      "on disk": 160,
+      "unsaved": [
+        "/src/yard.tuning.json"
+      ],
+      "same page": true
+    },
+    "after redo": {
+      "the game uses": 320,
+      "on disk": 320,
+      "unsaved": [],
+      "same page": true
+    },
+    "its file changed on disk": {
+      "the game uses": 160,
+      "on disk": 160,
+      "unsaved": [],
+      "same page": true
+    }
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 480x270",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 480x270",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "coin.live.png",
+      "rain.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": []
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "coin",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 3,
+      "things it has now": 3
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 3,
+    "things it has": 3,
+    "a click gives": "Hero",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "Hero | Box | src/yard.js:14:22 | 314,253 39x50",
+        "Fence | Box | src/yard.js:15:9 | 28,33 611x17"
+      ]
+    },
+    "picked in the running game": {
+      "selects": "Hero",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 240",
+          "Y: 200",
+          "W: 28",
+          "H: 36",
+          "Color: #f2c14e"
+        ],
+        "text": []
+      },
+      "X set to 100": [
+        "- const hero = stage.add(\"Hero\", { x: 240, y: 200, w: 28, h: 36, color: \"#f2c14e\" });",
+        "+ const hero = stage.add(\"Hero\", { x: 100, y: 200, w: 28, h: 36, color: \"#f2c14e\" });"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-scenario"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    }
+  },
+  "Teach it": {
+    "Settings before": [
+      "Engine",
+      "paper",
+      "Change",
+      "Daichi doesn't know paper yet",
+      "Teach it"
+    ],
+    "Play before": {
+      "says": "Daichi doesn't know paper yet",
+      "tabs": []
+    },
+    "while it works": "Your agent is teaching Daichi paper",
+    "the first moment": {
+      "says": "The first moment is ready",
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Play it brings its Scenario": true,
+    "when it is done": "Daichi knows Paper now",
+    "Settings after": [
+      "Engine",
+      "Paper",
+      "2D",
+      "Set up by your agent, kept in this game's folder",
+      "Change",
+      "Play",
+      "Pause",
+      "One step at a time",
+      "Slow motion",
+      "Scenarios",
+      "Configs",
+      "Actions",
+      "Live values",
+      "Pictures",
+      "Clips",
+      "Scene",
+      "Click a thing",
+      "See its values",
+      "Not yet: move things by hand",
+      "Add more"
+    ],
+    "another engine": [
+      "Engine",
+      "mystery",
+      "Go back to Paper",
+      "Change",
+      "Daichi doesn't know mystery yet",
+      "Teach it"
+    ],
+    "and back": [
+      "Engine",
+      "Paper",
+      "2D",
+      "Set up by your agent, kept in this game's folder",
+      "Go back to mystery",
+      "Change",
+      "Play",
+      "Pause",
+      "One step at a time",
+      "Slow motion",
+      "Scenarios",
+      "Configs",
+      "Actions",
+      "Live values",
+      "Pictures",
+      "Clips",
+      "Scene",
+      "Click a thing",
+      "See its values",
+      "Not yet: move things by hand",
+      "Add more"
+    ],
+    "its folder is there": true,
+    "it starts again": true
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "paper",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 3,
+      "outlines": 3,
+      "scenarios": 2,
+      "live numbers": [
+        "score",
+        "coins"
+      ]
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

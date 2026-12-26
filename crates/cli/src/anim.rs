@@ -6,7 +6,7 @@
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 use daichi_engine::anim_tool::{self, ReferenceMove};
-use daichi_engine::{anim, anim_text};
+use daichi_engine::{anim, anim_sheet, anim_text};
 use serde_json::{Map, Value, json};
 
 use crate::agent::{ProjectArgs, open_project, print_json};
@@ -85,9 +85,30 @@ pub enum AnimCommand {
         #[arg(long, requires = "keep")]
         to: Option<String>,
     },
-    /// Bakes the shipped rig the game plays (`<content>/characters/<id>.rig.json`). Use in game
+    /// Bakes the rig the game plays (`<id>.rig.json`, beside its other characters). Use in game
     /// does this too.
     Bake { character: String },
+    /// Every move as pictures, for an engine that can't play the rig: `<id>.sheet.json` and its
+    /// sheet `<id>.png`, where the game keeps them or in `characters/`. Use in game does this too in
+    /// such a game, and every change to the character makes them again the way they were made last.
+    Export {
+        character: String,
+        /// Pictures a second (24 the first time).
+        #[arg(long)]
+        fps: Option<f64>,
+        /// Size as a share of the painted one (the first time: as painted, at most 256 px tall).
+        #[arg(long)]
+        scale: Option<f64>,
+        /// Only these moves (`all`: every move again).
+        #[arg(long, value_delimiter = ',')]
+        moves: Option<Vec<String>>,
+        /// Only these outfits beside the base (`all`, `none`): each one is every move once more.
+        #[arg(long, value_delimiter = ',')]
+        outfits: Option<Vec<String>>,
+        /// The folder in the game.
+        #[arg(long, value_name = "FOLDER")]
+        to: Option<String>,
+    },
     /// The guide to draw parts from: a canvas-sized PNG of where every piece sits (or the
     /// template's stance when there are no parts yet) and its key. `--outfit knight` adds where
     /// that outfit's parts go.
@@ -528,6 +549,43 @@ pub fn cmd_anim(args: &ProjectArgs, command: AnimCommand) -> Result<bool> {
                 println!("failed {}: {}", f.r#move, f.error);
             }
             Ok(b.failed.is_empty())
+        }
+        AnimCommand::Export {
+            character,
+            fps,
+            scale,
+            moves,
+            outfits,
+            to,
+        } => {
+            let options = anim_sheet::Options {
+                fps,
+                scale,
+                moves,
+                outfits,
+                to,
+            };
+            let e = anim_sheet::export(&project, &character, &options)?;
+            if args.json {
+                print_json(&e)?;
+                return Ok(e.failed.is_empty());
+            }
+            let pages: Vec<String> = e.pages.iter().map(|[w, h]| format!("{w}×{h}")).collect();
+            println!(
+                "{} · {} px tall (scale {}) · {} moves, {} outfits, {} pictures on {} ({})",
+                e.path,
+                e.height,
+                e.scale,
+                e.moves.len(),
+                e.outfits.len(),
+                e.pictures,
+                pages.join(" + "),
+                size(e.bytes as u64)
+            );
+            for f in &e.failed {
+                println!("failed {}: {}", f.r#move, f.error);
+            }
+            Ok(e.failed.is_empty())
         }
         AnimCommand::Scene { character } => {
             if args.json {

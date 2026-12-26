@@ -21,14 +21,9 @@ async fn retention_topic_plays_mode_and_checks() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let root = dir.path().join("game");
-    let retention = root.join(".daichi/content/retention");
+    let retention = root.join(".daichi/retention");
     std::fs::create_dir_all(retention.join("players")).unwrap();
     std::fs::create_dir_all(root.join("src")).unwrap();
-    std::fs::write(
-        root.join("package.json"),
-        r#"{ "dependencies": { "@daichi/runtime": "file:.daichi/runtime" } }"#,
-    )
-    .unwrap();
     std::fs::write(
         retention.join("steps.json"),
         r#"{ "steps": [ { "id": "move", "says": "Moves the hero" } ] }"#,
@@ -47,7 +42,7 @@ async fn retention_topic_plays_mode_and_checks() {
     std::fs::write(retention.join("players/casual.json"), r#"{ "skill": 0.4 }"#).unwrap();
     std::fs::write(
         root.join("src/hero.ts"),
-        "const retention = this.daichi.retention;\nretention.step('first-kill');\nretention.level('forest-1').start();\n",
+        "import { retention } from \"./content-loader/retention\";\nretention.step('first-kill');\nretention.level('forest-1').start();\n",
     )
     .unwrap();
     let config =

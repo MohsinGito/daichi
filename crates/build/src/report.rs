@@ -149,25 +149,13 @@ pub struct RigSize {
 /// One rig over this many bytes downloaded gets a warning.
 pub const RIG_BUDGET: u64 = 1536 * 1024;
 
-/// Sizes of the baked rigs (doc 19, A5): in `<content>/characters/` for a game on
-/// `@daichi/runtime`, else the game's own `<id>.rig.json` files.
+/// Sizes of the baked rigs (doc 19, A5): the game's `<id>.rig.json` files.
 #[must_use]
 pub fn rig_sizes(project: &daichi_project::Project) -> Vec<RigSize> {
-    let dir = project.content_dir().join("characters");
-    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.ends_with(".rig.json"))
-        })
+    let mut files: Vec<_> = daichi_engine::game_rig::game_files(project)
+        .into_values()
         .collect();
-    files.extend(daichi_engine::game_rig::game_files(project).into_values());
     files.sort();
-    files.dedup();
     files
         .into_iter()
         .filter_map(|path| {

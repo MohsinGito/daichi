@@ -24,7 +24,7 @@ import { openKnob, useTune, useTuning } from "./store";
  */
 export function ConfigsPanel({
   tabs,
-  scope,
+  scope: openScope,
   session,
   selected,
 }: {
@@ -65,7 +65,10 @@ export function ConfigsPanel({
   const navigate = useApp((s) => s.navigate);
   const toggleDock = useApp((s) => s.toggleDock);
   const setDraft = useDock((s) => s.setDraft);
-  const inScope = useScopeKnobs(projectId, scope, files);
+  const known = useScopeKnobs(projectId, openScope, files);
+  // Where nobody knows which numbers the open thing reads, every one shows.
+  const scope = known === undefined ? undefined : openScope;
+  const inScope = known ?? null;
   const all = showAll || !scope;
   const shown = all ? files : inScope ? scopedFiles(files, inScope) : [];
 

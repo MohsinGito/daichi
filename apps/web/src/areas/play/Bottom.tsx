@@ -1,8 +1,10 @@
-import type { LintIssue, TreeNode } from "@daichi/runtime";
+import type { TreeNode } from "@daichi/kit/messages";
+import type { LintIssue } from "@daichi/runtime";
 import { fontStack } from "@daichi/runtime";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { dragRef, setRef, spotRef } from "@/data/attach";
 import { rpc } from "@/data/core";
+import { useCan, useStage } from "@/data/engine";
 import { useChecks, useContent, useKit, useProject, useThumbs } from "@/data/project";
 import { useDock } from "@/dock/store";
 import type { Device } from "@/generated/Device";
@@ -43,7 +45,7 @@ import { commonParts, dirParts, folderExists, openFolder, relativeDirs } from ".
 import { type KitStart, SliceShelf, useKitSlices } from "../ui/KitView";
 import { type TileData, TileImage, useTileData } from "../ui/Tiles";
 import { DevServer } from "./DevServer";
-import { type Session, useProjectPath } from "./link";
+import { pathOf, type Session } from "./link";
 import { refOfNode } from "./refs";
 import { useScenariosState } from "./ScenarioTiles";
 
@@ -59,11 +61,32 @@ export const KINDS: Record<Tab, string[]> = {
 };
 
 /**
- * Whether Play lists an item: a scene only when it is a file Scene view can open (a content
- * scene, or a game's `<id>.scene.ts`, doc 29), not every scene key the game's code starts.
+ * The game's items Play lists: a scene only when it is a file Scene view can open (a content scene,
+ * a game's `<id>.scene.ts`, doc 29, or a file of the engine's own), not every scene key the game's
+ * code starts.
  */
-export function inPlay(i: { kind: string; path: string }): boolean {
-  return i.kind !== "scene" || /\.scene\.(json|ts|tsx|js|mjs)$/.test(i.path);
+export function usePlayItems(): ItemSummary[] {
+  const items = useContent();
+  const endings = useProject()?.engine.scenes;
+  return useMemo(() => {
+    const isFile = (path: string) =>
+      /\.scene\.(json|ts|tsx|js|mjs)$/.test(path) ||
+      !!endings?.includes(path.split(".").at(-1) ?? "");
+    return (items ?? []).filter((i) => i.kind !== "scene" || isFile(i.path));
+  }, [items, endings]);
+}
+
+/** The kinds a game can have: a game without content files has its engine's own scenes at most. */
+export function useContentKinds(): ContentTab[] {
+  const project = useProject();
+  const can = useCan();
+  const stage = useStage();
+  if (can("content") || stage) {
+    // A scene file lies flat: in a 3D engine a place is laid out in code, from actors.
+    const flat = project?.engine.dimensions.includes("2d");
+    return [...(flat ? (["scenes"] as const) : []), "actors", "screens", "kits"];
+  }
+  return project?.engine.scenes.length ? ["scenes"] : [];
 }
 
 export function isContentTab(t: string): t is ContentTab {
@@ -80,12 +103,12 @@ export function useScenarios(): Scenario[] {
  * (the game played to a moment) are in the Game view's list.
  */
 export function useContentTabs(): { value: ContentTab; label: string; count: number }[] {
-  const items = useContent() ?? [];
+  const items = usePlayItems();
   // Kits counts its groups: Slices, Colors, Text, Fonts.
   const kit = useKit() as Record<string, unknown> | undefined;
   const parts = kitGroups(kit).length + (useKitSlices().length > 0 ? 1 : 0);
   const count = (t: Tab) =>
-    items.filter((i) => KINDS[t].includes(i.kind) && inPlay(i)).length + (t === "kits" ? parts : 0);
+    items.filter((i) => KINDS[t].includes(i.kind)).length + (t === "kits" ? parts : 0);
   return [
     { value: "scenes", label: "Scenes", count: count("scenes") },
     { value: "actors", label: "Actors", count: count("actors") },
@@ -145,17 +168,14 @@ function ItemBrowser({
   onOpen: (ref: string) => void;
   onOpenKit: (start?: KitStart) => void;
 }) {
-  const content = useContent();
+  const content = usePlayItems();
   const project = useProject();
   // The tile clicked last (one click selects, a double-click opens); else the open item.
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked ?? current;
   const setDragging = usePlay((s) => s.setDragging);
   // Every item of the tab, and the folder each sits in below the folder they all share.
-  const all = useMemo(
-    () => (content ?? []).filter((i) => KINDS[tab].includes(i.kind) && inPlay(i)),
-    [content, tab],
-  );
+  const all = useMemo(() => content.filter((i) => KINDS[tab].includes(i.kind)), [content, tab]);
   const dirs = useMemo(() => relativeDirs(all, (i) => i.path), [all]);
   // The folder they all share, so a folder tile drags as its real folder.
   const shared = useMemo(() => commonParts(all.map((i) => dirParts(i.path))), [all]);
@@ -240,7 +260,7 @@ function ItemBrowser({
           />
         ) : list.length === 0 && view.folders.length === 0 && groups.length === 0 && !slicesTile ? (
           <EmptyState compact title={`No ${tab} yet`}>
-            Ask the dock to make one.
+            Ask the agent to make one.
           </EmptyState>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--tile,132px),1fr))] gap-3">
@@ -350,13 +370,12 @@ function KitTile({
   const open = () => onOpen({ tab: group.tab });
   const Icon = group.key === "color" ? Palette : group.key === "text" ? FileText : Type;
   // Drags as the group's own kit file, else its key in the one-file theme.
-  const toPath = useProjectPath();
   const part = (kit?.$parts as Record<string, string> | undefined)?.[group.key];
   const theme = typeof kit?.$file === "string" ? kit.$file : undefined;
   const ref = part
-    ? `file:${toPath(part)}`
+    ? `file:${pathOf(part)}`
     : theme
-      ? spotRef(toPath(theme), `/${group.key}`)
+      ? spotRef(pathOf(theme), `/${group.key}`)
       : undefined;
   return (
     <button
@@ -427,7 +446,6 @@ const KIND_ICON: Record<string, typeof Box> = {
   scene: Clapperboard,
   actor: Box,
   ui: LayoutTemplate,
-  component: Puzzle,
 };
 
 /**
@@ -587,9 +605,9 @@ export function Console({
   );
   if (!session) {
     return (
-      <EmptyState compact title="No game connected">
+      <EmptyState compact title="The game isn't running">
         <span className="grid justify-items-center gap-2">
-          Press Play to see the game's console.
+          What it says while it plays shows here.
           <DevServer />
         </span>
       </EmptyState>

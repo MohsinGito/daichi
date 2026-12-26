@@ -1,9 +1,8 @@
 //! The runtime's own layout engine and geometry lint, run headless under `node` (doc 04), so
 //! Daichi's lint sees what the game sees: stacks, `repeat`, text fit and off-screen nodes.
 //!
-//! `layout-lint.js` is the runtime's `src/lint` bundled into one file by
-//! `npm run build:lint -w @daichi/runtime` (a runtime test fails when it is stale). Without `node`,
-//! or when it fails, the lint stays Rust-only and says so once in the log.
+//! `bundles/layout-lint.js` is `runtime/tools/lint/` in one file (`npm run gen:bundles`; `npm test`
+//! fails when it is stale). Without `node`, or when it fails, the lint stays Rust-only and says so once in the log.
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -16,7 +15,7 @@ use serde_json::Value;
 
 use super::Severity;
 
-const BUNDLE: &str = include_str!("layout-lint.js");
+const BUNDLE: &str = include_str!("../../bundles/layout-lint.js");
 const TIMEOUT: Duration = Duration::from_secs(30);
 
 static WARNED: AtomicBool = AtomicBool::new(false);
@@ -55,7 +54,7 @@ pub fn available() -> bool {
     which::which("node").is_ok()
 }
 
-/// Runs the bundled lint on `input` (`HeadlessInput` in `runtime/src/lint/headless.ts`) in one
+/// Runs the bundled lint on `input` (`HeadlessInput` in `runtime/tools/lint/headless.ts`) in one
 /// node process. `None` when node is missing or the run fails.
 #[must_use]
 pub fn run(input: &Value) -> Option<Vec<RuntimeIssue>> {
@@ -76,6 +75,15 @@ fn try_run(input: &Value) -> Result<Vec<RuntimeIssue>, String> {
     serde_json::from_slice(&out).map_err(|e| format!("bad output from node: {e}"))
 }
 
+/// `node` with a bundled script.
+pub fn node_command(name: &str, source: &str) -> Result<Command, String> {
+    let node = which::which("node").map_err(|_| "node is not on PATH".to_owned())?;
+    let script = script_file(name, source).map_err(|e| format!("can't write {name}: {e}"))?;
+    let mut cmd = Command::new(node);
+    cmd.arg(script);
+    Ok(cmd)
+}
+
 /// Runs a bundled script under `node` with `payload` on stdin and returns its stdout.
 pub fn run_node(
     name: &str,
@@ -83,12 +91,9 @@ pub fn run_node(
     payload: &[u8],
     timeout: Duration,
 ) -> Result<Vec<u8>, String> {
-    let node = which::which("node").map_err(|_| "node is not on PATH".to_owned())?;
-    let script = script_file(name, source).map_err(|e| format!("can't write {name}: {e}"))?;
     let payload = payload.to_vec();
-    let mut cmd = Command::new(node);
-    cmd.arg(&script)
-        .stdin(Stdio::piped())
+    let mut cmd = node_command(name, source)?;
+    cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Its own group: a script that starts Chrome is stopped with Chrome on a timeout.

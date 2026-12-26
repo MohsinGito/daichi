@@ -1,10 +1,5 @@
-import {
-  type BodyMesh,
-  brushVertices,
-  type PaintMode,
-  type Pt,
-  paintWeights,
-} from "@daichi/runtime/rig";
+import type { BodyMesh, Pt } from "@daichi/runtime/rig";
+import { brushVertices, type PaintMode, paintWeights } from "@daichi/runtime/tools/anim";
 import { useMemo, useRef, useState } from "react";
 import { Button, NumberField, Popover, Segmented, SliderField } from "@/kit";
 import { cn } from "@/lib/utils";

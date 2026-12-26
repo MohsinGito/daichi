@@ -5,29 +5,58 @@ description: Load when adding or changing sounds, music or the mix. Also holds t
 
 # Audio
 
-Most games play sound the plain way: `this.load.audio("coin", …)`, then `this.sound.play("coin", { volume: 0.6 })`.
-Volume and rate as literals let the user mix by hand. Generating (below) works the same for every game.
-The files, events and buses below are for a game on `@daichi/runtime` (its `package.json` lists it).
+A few sounds are fine the plain way, played by the engine itself (below). For several clips for one event, ducking, or
+music that fades over, the sounds go in two files the user can tune, and the game plays them by event.
+<!-- parts -->
+`daichi content add sound` copies the small player that does it into the game (`src/content-loader/`).
+<!-- end -->
+<!-- no parts -->
+Daichi has no player to copy in for this game's engine: write the files the same way and read them in one small module of
+the game's own.
+<!-- end -->
+Generating (below) works the same either way.
 
 ## Files
 
-- `.daichi/content/audio/events.json`: event id → `{ clips, bus, volume, pitch, cooldown, loop, fade }`.
-- `.daichi/content/audio/buses.json`: bus → `{ volume, duck: { by, amount } }`.
-- Clip files live in the game's audio folder (`project.json` `assets.audio`); events reference them by relative path.
+In a folder named `audio` anywhere in the game's source:
 
-## Events
+- `audio/events.json`: event id → `{ clips, bus, volume, pitch, cooldown, loop, fade }`. A clip is a path in the
+  folder the game is served from (`public/sounds/tap.mp3` is `"sounds/tap.mp3"`).
+- `audio/buses.json`: bus → `{ volume, duck: { by, amount } }`.
 
 ```json
-"ui.tap": { "clips": ["ui/tap1.mp3", "ui/tap2.mp3"], "bus": "ui", "volume": 0.6, "pitch": [0.95, 1.05], "cooldown": 40 }
+"ui.tap": { "clips": ["sounds/tap1.mp3", "sounds/tap2.mp3"], "bus": "ui", "volume": 0.6, "pitch": [0.95, 1.05], "cooldown": 40 }
 ```
 
-Event ids match moments (`chest.open`, `crit`) so `moment(id)` plays feel and sound together. Plain sounds use
-`this.daichi.sound('ui.tap')`; music uses `this.daichi.music('music.frost')` with `loop: true` and a `fade`. `cooldown` (ms) stops rapid repeats.
+`cooldown` (ms) stops rapid repeats.
+
+## Code
+
+<!-- no parts -->
+With these names, so Daichi sees in JavaScript and TypeScript code which event is played where:
+<!-- end -->
+
+```ts
+import { sound } from "./content-loader/sound";
+sound.play("ui.tap");               // a clip of the event, picked at random
+const stop = sound.play("engine");  // one with `loop` goes on until stop()
+sound.playMusic("music.frost");     // loops, and fades over from the track that plays
+sound.volume("music", 0.5);         // a settings slider; "master" is everything
+```
+
+<!-- loader -->
+Effects name these events in their `sound` layers (`"type": "sound", "sound": "crit"`), so an effect plays its look and its
+sound together. Tell the loader once who plays them: `(id) => sound.play(id)`.
+<!-- end -->
+
+<!-- engine -->
+Loading and playing a sound the plain way is as this engine does it: the `daichi-engine` skill, when the game has it.
+<!-- end -->
 
 ## Buses
 
 `music`, `sfx`, `ui`, `voice`, with default volumes. Duck music under voice or big sfx (`"duck": { "by": ["voice"],
-"amount": 0.5 }`).
+"amount": 0.5 }`: half as loud meanwhile).
 
 ## Generating
 

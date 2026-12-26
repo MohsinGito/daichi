@@ -7,7 +7,7 @@
   "shows": "Live ops tab",
   "icon": "activity",
   "group": "run",
-  "owns": [".daichi/sections/liveops/**", ".daichi/adapters/liveops.ts", ".daichi/content/ops/**"],
+  "owns": [".daichi/sections/liveops/**", ".daichi/adapters/liveops.ts"],
   "direction": ["code", "done"],
   "jobs": {
     "setup": {

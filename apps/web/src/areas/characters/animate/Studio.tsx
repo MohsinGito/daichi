@@ -1,4 +1,4 @@
-import type { MoveFile } from "@daichi/runtime/rig";
+import type { MoveFile } from "@daichi/runtime/tools/anim";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { typing } from "@/areas/shared/canvas/CanvasViewport";

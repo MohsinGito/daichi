@@ -1,61 +1,25 @@
-import type { JsonObject, TreeNode } from "@daichi/runtime";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { TreeNode } from "@daichi/kit/messages";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
-import { useContent, useKit, useProject, useProjectId } from "@/data/project";
+import { useCan } from "@/data/engine";
+import { useProjectId } from "@/data/project";
 import type { Device } from "@/generated/Device";
-import {
-  Badge,
-  Button,
-  confirmDelete,
-  EmptyState,
-  Handle,
-  Pane,
-  Resizable,
-  Split,
-  Tabs,
-} from "@/kit";
+import { Badge, Button, confirmDelete, EmptyState } from "@/kit";
 import { Check, RotateCcw } from "@/kit/icons";
 import { cn } from "@/lib/utils";
 import { usePlay } from "@/stores/play";
 import { activeSceneSlot, useScene } from "@/stores/scene";
-import { countBadge, LintList } from "./Bottom";
-import { CodeInspector } from "./CodeInspector";
 import type { Zoom } from "./GameFrame";
 import { Hierarchy } from "./Hierarchy";
-import { Inspector } from "./Inspector";
-import {
-  patchContent,
-  refOfFile,
-  sendLink,
-  targetOf,
-  useContentFile,
-  useEdits,
-  useSession,
-} from "./link";
+import { patchContent, refOfFile, sendLink, useEdits, useSession } from "./link";
+import { ALONE, RUN_SAYS, useRunState } from "./RunState";
 import { TOOLS } from "./SharedScene";
 
 /*
- * The standard Scene editor (doc 05): the canvas (`SharedScene`, placed over a `SceneSlot`), its
- * options bar, the hierarchy, the inspector and the lint list. Play composes these with its Game
- * view; every other tab that opens a scene, actor or layout uses `SceneEditor`, so a change to the
- * editor shows everywhere and a layout looks and edits the same wherever it is opened.
+ * The parts of the Scene editor (doc 05): the canvas (`SharedScene`, placed over a `SceneSlot`),
+ * Save and Reset, the hierarchy and the inspector. Play puts them together with its Game view.
  */
-
-/** A view's top bar: its tab (or name), then its own options. */
-export function ViewBar({ lead, children }: { lead: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b border-line px-3">
-      {lead}
-      {children ? (
-        <>
-          <span className="mx-2 h-4 w-px shrink-0 bg-line" />
-          {children}
-        </>
-      ) : null}
-    </div>
-  );
-}
 
 /** Selects nodes in a session's canvas and in the Play store together. */
 export function useSelectNode(session: "scene" | "game" | "scenario") {
@@ -74,6 +38,7 @@ export function useSelectNode(session: "scene" | "game" | "scenario") {
  */
 export function useSceneKeys(active: boolean, tools: boolean) {
   const projectId = useProjectId();
+  const edits = useCan()("edit");
   const tree = useRef<TreeNode[]>([]);
   tree.current = useSession("scene")?.tree ?? [];
   useEffect(() => {
@@ -109,7 +74,7 @@ export function useSceneKeys(active: boolean, tools: boolean) {
         return;
       }
       const t = TOOLS.find((x) => x.key.toLowerCase() === key);
-      if (t) play.setTool(t.tool);
+      if (t && edits) play.setTool(t.tool);
       if (key === "f" && play.selected) {
         // A Scenario's stage frames it in Daichi; a scene's editor camera does in the game.
         if (activeSceneSlot(useScene.getState().slots)?.target.startsWith("scenario:"))
@@ -119,7 +84,7 @@ export function useSceneKeys(active: boolean, tools: boolean) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, tools, projectId]);
+  }, [active, tools, projectId, edits]);
 }
 
 function typing(e: KeyboardEvent): boolean {
@@ -178,7 +143,10 @@ export function SceneOptions() {
     );
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      <Badge tone="warn" title={edits?.unsaved.join("\n") ?? ""}>
+      <Badge
+        tone="warn"
+        title={`Already in the game's files. Save keeps them, Reset puts everything back to your last save.\n\n${edits?.unsaved.join("\n") ?? ""}`}
+      >
         Unsaved changes
       </Badge>
       <Button
@@ -245,21 +213,19 @@ function SceneSlotBox({ owner, active, ...at }: SceneTarget & { owner: string; a
   return <div ref={ref} className="relative min-h-0 min-w-0 flex-1 bg-bg" />;
 }
 
-/** The Scene view: its bar (with a `lead`: tab or name, then the save state) over the shared canvas. */
+/** The Scene view: the shared canvas shows over it. */
 export function SceneView({
   owner,
   active,
-  lead,
   className,
   ...at
-}: SceneTarget & { owner: string; active: boolean; lead?: ReactNode; className?: string }) {
+}: SceneTarget & { owner: string; active: boolean; className?: string }) {
   return (
     <div className={cn("flex min-w-0 flex-1 flex-col", className)}>
-      {lead ? <ViewBar lead={lead}>{at.target ? <SceneOptions /> : null}</ViewBar> : null}
       {at.target ? (
         <SceneSlotBox owner={owner} active={active} {...at} />
       ) : (
-        <EmptyState title="Nothing to edit yet">Ask the dock to make a scene.</EmptyState>
+        <EmptyState title="Nothing to edit yet">Ask the agent to make a scene.</EmptyState>
       )}
     </div>
   );
@@ -283,9 +249,21 @@ export function SceneHierarchy({
   const select = useSelectNode(name);
   // A stopped game's outliner is empty; the scene view keeps its tree.
   const live = name === "scene" || session?.connected;
+  const { phase } = useRunState(name, true);
+  // What the page has then is not what was asked for.
+  const failed = name === "scene" && session?.opened?.ok === false;
   return (
     <Hierarchy
-      tree={live ? (session?.tree ?? []) : []}
+      empty={
+        failed
+          ? "It couldn't be opened, so there is nothing in it."
+          : session?.connected
+            ? "What is in the game shows here."
+            : phase === "alone"
+              ? `${ALONE}, so its things can't be listed.`
+              : (RUN_SAYS[phase] ?? "Fills in once the game runs.")
+      }
+      tree={live && !failed ? (session?.tree ?? []) : []}
       selected={selected}
       selection={selection}
       onSelect={select}
@@ -300,155 +278,5 @@ export function SceneHierarchy({
         if (projectId) void sendLink(projectId, "scene", { type: "drop", actor, x: 160, y: 160 });
       }}
     />
-  );
-}
-
-/** The inspector for the Scene view's selection: a file node, a code-made object, or a hint. */
-export function SceneInspector({
-  target: ref,
-  device,
-  onOpenRef,
-}: {
-  target: string | undefined;
-  device: Device | undefined;
-  onOpenRef: (ref: string) => void;
-}) {
-  const project = useProject();
-  const projectId = useProjectId();
-  const items = useContent() ?? [];
-  const kit = useKit() as JsonObject | undefined;
-  const scene = useSession("scene");
-  const selected = usePlay((s) => s.selected);
-  const target = targetOf(ref);
-  const sceneFile = useContentFile(target?.mode === "scene" ? target.file : null);
-  const layers = Array.isArray(sceneFile?.layers) ? sceneFile.layers.map(String) : [];
-  const node = scene?.tree.find((n) => n.id === selected);
-  const source = node && "file" in node.source ? node.source : undefined;
-  if (!project || !projectId) return null;
-  if (node && source)
-    return (
-      <Inspector
-        key={node.id}
-        project={projectId}
-        file={source.file}
-        pointer={source.pointer}
-        id={node.id}
-        name={node.name}
-        tokens={kit}
-        slices={kit?.slices as JsonObject | undefined}
-        moments={items.filter((i) => i.kind === "moment").map((i) => i.id)}
-        rect={scene?.rects[node.id]}
-        parentRect={node.parent ? scene?.rects[node.parent] : undefined}
-        canvas={{ w: device?.width ?? 390, h: device?.height ?? 844 }}
-        design={project.config.design}
-        layers={layers}
-        onPreviewMoment={(m) =>
-          void sendLink(projectId, "scene", { type: "moment", id: m, at: { node: node.id } })
-        }
-        onOpenActor={onOpenRef}
-      />
-    );
-  if (node?.id.startsWith("code:"))
-    return <CodeInspector key={node.id} project={projectId} session={scene} node={node} />;
-  if (node)
-    return (
-      <p className="text-xs text-muted">
-        <span className="font-medium text-fg">{node.name}</span> is made by code. Ask the dock to
-        change it, or move it into a screen or actor file.
-      </p>
-    );
-  return (
-    <EmptyState compact title="Select a node">
-      Click something to edit it.
-    </EmptyState>
-  );
-}
-
-export interface EditorTab {
-  value: string;
-  label: string;
-  badge?: ReactNode;
-  body: ReactNode;
-}
-
-/**
- * The whole Scene editor for one target: hierarchy, Scene view, inspector, and a bottom panel
- * with the live lint plus any `tabs` the host adds. Panels follow Play's (Layout menu).
- */
-export function SceneEditor({
-  owner,
-  active,
-  lead,
-  tabs = [],
-  onOpenRef,
-  ...at
-}: SceneTarget & {
-  owner: string;
-  active: boolean;
-  lead: ReactNode;
-  tabs?: EditorTab[];
-  onOpenRef: (ref: string) => void;
-}) {
-  const panels = usePlay((s) => s.panels);
-  const scene = useSession("scene");
-  const select = useSelectNode("scene");
-  const lint = scene?.lint ?? [];
-  const all: EditorTab[] = [
-    ...tabs,
-    {
-      value: "lint",
-      label: "Lint",
-      badge: countBadge(lint.length, "warn"),
-      body: <LintList issues={lint} tree={scene?.tree} onSelect={(id) => select(id)} />,
-    },
-  ];
-  const [tab, setTab] = useState(all[0]?.value ?? "lint");
-  const shown = all.find((t) => t.value === tab) ?? all[0];
-  useSceneKeys(active, true);
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <Split className="min-h-0 flex-1">
-        {panels.hierarchy ? (
-          <>
-            <Pane defaultSize={220} minSize={160} className="overflow-hidden p-2">
-              <SceneHierarchy session="scene" current={at.target} onOpenRef={onOpenRef} />
-            </Pane>
-            <Handle />
-          </>
-        ) : null}
-        <Pane minSize={320} className="min-w-0">
-          <div className="flex h-full min-h-0 min-w-0">
-            <SceneView owner={owner} active={active} lead={lead} {...at} />
-          </div>
-        </Pane>
-        {panels.inspector && at.target ? (
-          <>
-            <Handle />
-            <Pane defaultSize={320} minSize={260} className="overflow-auto bg-surface p-4">
-              <SceneInspector target={at.target} device={at.device} onOpenRef={onOpenRef} />
-            </Pane>
-          </>
-        ) : null}
-      </Split>
-      {panels.bottom ? (
-        <Resizable
-          id={`${owner}.bottom`}
-          edge="top"
-          size={200}
-          min={120}
-          max={640}
-          className="flex flex-col border-t border-line"
-        >
-          <div className="flex items-center gap-2 px-3 pt-1">
-            <Tabs
-              value={shown?.value ?? "lint"}
-              onChange={setTab}
-              tabs={all.map(({ value, label, badge }) => ({ value, label, badge }))}
-            />
-          </div>
-          {shown?.body}
-        </Resizable>
-      ) : null}
-    </div>
   );
 }

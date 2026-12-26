@@ -1,63 +1,29 @@
 //! Edit sites (plan doc 25 Part B): places in game code where a hand edit can safely change a
-//! value. A site is the call that made an object (`this.add.image(640, 288, "dino")`,
-//! `this.make.image({ … })`, `new Phaser.GameObjects.Image(this, …)`), plus the setters chained on
-//! it or called later on its variable (`.setScale(2)`, `dino.setDepth(3)`) and assignments
-//! (`dino.x = 640`).
+//! value. A site is the call that made an object (`this.add.image(640, 288, "dino")`), plus the
+//! setters chained on it or called later on its variable (`.setScale(2)`, `dino.setDepth(3)`) and
+//! assignments (`dino.x = 640`).
 //!
 //! Each value is a **literal** (editable), a **constant** (`const JUMP = 300` in the same file,
-//! edited at the constant) or **computed** (read-only). Which argument or setter holds a property
-//! comes from the runtime's property table ([`CodeMap`]), so Rust never repeats it.
+//! edited at the constant) or **computed** (read-only). Which calls make objects and where they
+//! hold a value is the engine's to say ([`CodeRules`]).
 //!
 //! Sites are found again from the current text on every edit (by position, then by kind), and an
 //! edit only ever replaces a literal's bytes. A result that doesn't parse is refused.
-//!
-//! Behaviors (doc 25 C3) are sites too: `new Bob(dino, { height: 12 })` is found by its class
-//! name ([`Kind::Behavior`]) and its settings are keys of the object argument. The class's
-//! `static settings = { … }` is read here as well ([`behaviors`]), so the inspector shows them
-//! without running the game.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+use daichi_project::code_rules::{Arg, CodeRules, Gives, Line, What, filled, starred};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tree_sitter::{Node, Point, Tree};
 use ts_rs::TS;
 
 use crate::code::{Lang, parse};
-
-/// A setter call that sets a property (`setScale(2, 3)` sets `scaleY` from argument 1).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SetterRef {
-    pub name: String,
-    pub arg: u32,
-    /// The argument that sets it when `arg` is left out (`setScale(2)` sets both from 0).
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shared: Option<u32>,
-}
-
-/// Where a property's value is written in code: the property table's `code` entry.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export, optional_fields)]
-pub struct CodeMap {
-    /// Position in `this.add.<factory>(…)` (the scene argument of `new X(scene, …)` not counted).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ctor_arg: Option<u32>,
-    /// A key inside that argument when it is an object literal.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ctor_key: Option<String>,
-    /// The key in `this.make.<factory>({ … })`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub config: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub setters: Vec<SetterRef>,
-    /// A plain assignment: `dino.x = 640`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub assign: Option<String>,
-}
+use crate::given::{assigns, field_name, given, is_block, is_function};
+use crate::rules::{
+    Call, Options, Place, Read, Room, Says, bare, each, pairs, text_of, words, wraps,
+};
 
 /// How a property's value is written in code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -70,7 +36,7 @@ pub enum ValueKind {
     Constant,
     /// Anything else: read-only.
     Computed,
-    /// Not set at this site (the object keeps its default).
+    /// Not set at this site (the object keeps its default); an edit adds the call that sets it.
     Absent,
 }
 
@@ -85,14 +51,6 @@ pub struct SiteValue {
     #[ts(optional, type = "unknown")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<Value>,
-    /// Where it is: `argument 1`, `setScale(…)`, `dino.x =`, `const JUMP`.
-    pub at: String,
-    /// 1-based line of the value.
-    pub line: u32,
-    /// Other places that read the same constant.
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uses: Option<u32>,
     /// The same argument also sets another property (`setScale(2)` sets x and y).
     pub shared: bool,
 }
@@ -104,10 +62,8 @@ pub struct EditSite {
     /// 1-based line and column of the call.
     pub line: u32,
     pub col: u32,
-    /// `add`, `make` or `new`.
-    pub form: String,
-    /// `image`, `text`, … (for `new`, the class name: `Image`).
-    pub factory: String,
+    /// Its name: `add.image`, `new Image`.
+    pub name: String,
     /// The variable it is stored in (`dino`, `this.dino`), if any.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -116,42 +72,13 @@ pub struct EditSite {
     pub text: String,
 }
 
-/// Which calls count as sites.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind<'a> {
-    /// Calls that make Phaser objects.
-    Object,
-    /// `new <class>(target, { … })` for a behavior class.
-    Behavior(&'a str),
-}
-
-impl<'a> Kind<'a> {
-    /// The kind a site was found as (`form` is `behavior` for behaviors).
-    #[must_use]
-    pub fn of(site: &'a EditSite) -> Self {
-        if site.form == "behavior" {
-            Self::Behavior(&site.factory)
-        } else {
-            Self::Object
-        }
-    }
-}
-
-/// Where a behavior's setting is written: the key in the settings object.
-#[must_use]
-pub fn setting_code(name: &str) -> CodeMap {
-    CodeMap {
-        ctor_arg: Some(0),
-        ctor_key: Some(name.to_owned()),
-        ..CodeMap::default()
-    }
-}
+/// A thing's values by name.
+pub type Values = serde_json::Map<String, Value>;
 
 /// One property change to write.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Change {
     pub prop: String,
-    pub code: CodeMap,
     pub value: Value,
 }
 
@@ -168,10 +95,6 @@ pub struct EditOutcome {
 
 // --- finding sites -----------------------------------------------------------------------------
 
-fn text_of<'a>(node: Node<'_>, src: &'a str) -> &'a str {
-    &src[node.byte_range()]
-}
-
 fn line_of(node: Node<'_>) -> u32 {
     u32::try_from(node.start_position().row + 1).unwrap_or(u32::MAX)
 }
@@ -180,240 +103,392 @@ fn col_of(node: Node<'_>) -> u32 {
     u32::try_from(node.start_position().column + 1).unwrap_or(u32::MAX)
 }
 
-/// `this.add.image` → `["this", "add", "image"]`; empty when the callee isn't a plain chain.
-fn chain<'a>(node: Node<'_>, src: &'a str) -> Vec<&'a str> {
-    match node.kind() {
-        "identifier" | "this" | "property_identifier" => vec![text_of(node, src)],
-        "member_expression" => {
-            let (Some(object), Some(property)) = (
-                node.child_by_field_name("object"),
-                node.child_by_field_name("property"),
-            ) else {
-                return Vec::new();
-            };
-            let mut out = chain(object, src);
-            if out.is_empty() {
-                return out;
-            }
-            out.push(text_of(property, src));
-            out
-        }
-        _ => Vec::new(),
-    }
-}
-
-/// The Phaser types `new X(scene, …)` is recognised for without a `GameObjects.` prefix.
-const PHASER_TYPES: &[&str] = &[
-    "Image",
-    "Sprite",
-    "Text",
-    "BitmapText",
-    "Container",
-    "NineSlice",
-    "TileSprite",
-    "Rectangle",
-    "Ellipse",
-];
-
-/// `(form, factory)` when `node` is a call that makes an object (or uses the behavior `kind`
-/// names).
-fn classify<'a>(node: Node<'_>, src: &'a str, kind: Kind<'_>) -> Option<(&'static str, &'a str)> {
-    if let Kind::Behavior(class) = kind {
-        if node.kind() != "new_expression" {
-            return None;
-        }
-        let names = chain(node.child_by_field_name("constructor")?, src);
-        let last = *names.last()?;
-        return (last == class).then_some(("behavior", last));
-    }
-    match node.kind() {
-        "call_expression" => {
-            let names = chain(node.child_by_field_name("function")?, src);
-            let [.., owner, factory] = names.as_slice() else {
-                return None;
-            };
-            match *owner {
-                "add" if *factory != "existing" => Some(("add", factory)),
-                "make" => Some(("make", factory)),
-                _ => None,
-            }
-        }
-        "new_expression" => {
-            let names = chain(node.child_by_field_name("constructor")?, src);
-            let last = *names.last()?;
-            let phaser = names.contains(&"GameObjects")
-                || (names.len() == 1 && PHASER_TYPES.contains(&last));
-            phaser.then_some(("new", last))
-        }
-        _ => None,
-    }
-}
-
-fn args_of(node: Node<'_>) -> Vec<Node<'_>> {
-    let Some(args) = node.child_by_field_name("arguments") else {
-        return Vec::new();
-    };
-    let mut cursor = args.walk();
-    args.named_children(&mut cursor)
-        .filter(|n| n.kind() != "comment")
-        .collect()
-}
-
-/// Every node of a kind, depth first.
-fn each<'t>(root: Node<'t>, f: &mut impl FnMut(Node<'t>)) {
-    f(root);
-    let mut cursor = root.walk();
-    for child in root.children(&mut cursor) {
-        each(child, f);
-    }
-}
-
-/// A call site as found in the tree.
-struct Call<'t> {
+/// A call that made an object, as found in the tree.
+struct Site<'t, 'r> {
     node: Node<'t>,
-    form: &'static str,
-    factory: String,
-    args: Vec<Node<'t>>,
-    /// The argument taken off the front: the scene of `new X(scene, …)`, a behavior's target.
-    first: Option<Node<'t>>,
+    /// `add.image`, `new Image`.
+    name: String,
+    /// The lines that say what stands between the brackets, the one that fits best first.
+    lines: Vec<&'r Line>,
+    call: Call<'t, 'r>,
     var: Option<String>,
-    /// Setters and assignments after the call, in source order.
-    later: Vec<Later<'t>>,
+    /// What is called and assigned on the object after that, in the order it runs.
+    later: Vec<Later<'t, 'r>>,
     /// Where the call and its chained setters end: a missing setter is added here.
     chain_end: usize,
+    /// The statement that makes it, or the first that is about it.
+    made_by: Option<Node<'t>>,
 }
 
-enum Later<'t> {
-    Setter(String, Vec<Node<'t>>),
-    Assign(String, Node<'t>),
+/// `position.set(1, 2)`, `x = 5`: the name from the object on, and what it gets.
+struct Later<'t, 'r> {
+    name: Vec<String>,
+    gets: Gets<'t, 'r>,
+    /// The statement it is in; none for a call chained on the one that makes the object.
+    statement: Option<Node<'t>>,
 }
 
-fn call_at<'t>(node: Node<'t>, src: &str, kind: Kind<'_>) -> Option<Call<'t>> {
-    let (form, factory) = classify(node, src, kind)?;
-    let mut args = args_of(node);
-    let mut first = None;
-    if matches!(form, "new" | "behavior") && !args.is_empty() {
-        first = Some(args.remove(0)); // the scene, or the behavior's target
-    }
-    let mut later = Vec::new();
-    // Setters chained on the call: `.setScale(2).setOrigin(0.5, 1)`.
-    let mut top = node;
-    while let Some(member) = top.parent().filter(|p| p.kind() == "member_expression") {
-        if member.child_by_field_name("object") != Some(top) {
-            break;
+enum Gets<'t, 'r> {
+    Call(Call<'t, 'r>),
+    Value(Node<'t>),
+}
+
+impl<'t, 'r> Later<'t, 'r> {
+    /// What the lines of `set` say about it.
+    fn read(&self, rules: &'r CodeRules, src: &str) -> Read<'t, 'r> {
+        let name: Vec<&str> = self.name.iter().map(String::as_str).collect();
+        let mut read = Read::default();
+        for line in rules.set.iter().filter(|line| line.is(&name)) {
+            match (&self.gets, &line.gives) {
+                (Gets::Call(call), Gives::Args(_)) => read.call(line, line.words(&name), call, src),
+                (Gets::Value(node), Gives::Assigned(what)) => {
+                    read.assigned(what, line.words(&name), *node, src);
+                }
+                _ => {}
+            }
         }
-        let Some(call) = member.parent().filter(|p| {
-            p.kind() == "call_expression" && p.child_by_field_name("function") == Some(member)
-        }) else {
-            break;
-        };
-        let name = member
-            .child_by_field_name("property")
-            .map(|p| text_of(p, src).to_owned())
-            .unwrap_or_default();
-        later.push(Later::Setter(name, args_of(call)));
-        top = call;
+        read
     }
-    // The variable it lands in: `const dino = …` or `this.dino = …`.
-    let mut var = None;
-    let mut statement = None;
-    if let Some(parent) = top.parent() {
-        match parent.kind() {
-            "variable_declarator" if parent.child_by_field_name("value") == Some(top) => {
-                var = parent
-                    .child_by_field_name("name")
-                    .filter(|n| n.kind() == "identifier")
-                    .map(|n| text_of(n, src).to_owned());
-                statement = parent.parent();
+}
+
+/// `seen`: where the code speaks of the object, when that isn't the call that makes it.
+fn site_at<'t, 'r>(
+    node: Node<'t>,
+    rules: &'r CodeRules,
+    src: &'r str,
+    seen: Option<Node<'t>>,
+) -> Option<Site<'t, 'r>> {
+    let call = Call::at(node, src)?;
+    let line = call.line(&rules.make, src)?;
+    let Gives::Args(args) = &line.gives else {
+        return None;
+    };
+    let handed = if line.on_made {
+        node.child_by_field_name("function")?
+            .child_by_field_name("object")
+    } else {
+        (args.iter().position(|a| a.what == What::Made)).and_then(|i| call.args.get(i).copied())
+    };
+    if line.on_made || handed.is_some() {
+        // An object made in the brackets stands for itself; what a line hands on doesn't.
+        return match seen {
+            None => site_at(maker(handed?, rules, src)?, rules, src, Some(node)),
+            Some(_) => None,
+        };
+    }
+    let mut site = Site {
+        node,
+        name: String::new(),
+        lines: vec![line],
+        var: None,
+        later: Vec::new(),
+        chain_end: node.end_byte(),
+        made_by: None,
+        call,
+    };
+    let alike = |other: &&Line| *other != line && other.new == line.new && other.name == line.name;
+    site.lines.extend(rules.make.iter().filter(alike));
+    let name = &site.call.name[site.call.name.len() - line.name.len()..];
+    site.name = format!("{}{}", if line.new { "new " } else { "" }, name.join("."));
+
+    // Setters chained on the call: `.setScale(2).setOrigin(0.5, 1)`.
+    let mut top = out_of(node);
+    while let Some((name, call)) = behind(top, src).filter(|(name, _)| rules.gives_back(name)) {
+        site.later.push(Later {
+            name,
+            gets: Gets::Call(Call::at(call, src)?),
+            statement: None,
+        });
+        site.chain_end = call.end_byte();
+        top = out_of(call);
+    }
+    follow(&mut site, top, rules, src, seen);
+    let mut owned = Vec::new();
+    for later in std::mem::take(&mut site.later) {
+        let more = belongings(&later, rules, src);
+        owned.push(later);
+        owned.extend(more);
+    }
+    site.later = owned;
+    Some(site)
+}
+
+/// The `new …` or the call that made what the code hands over at `handed`, without the setters
+/// chained on it: `new Graphics()` in `new Graphics().rect(0, 0, 5, 5)`.
+fn maker<'t>(handed: Node<'t>, rules: &CodeRules, src: &str) -> Option<Node<'t>> {
+    let mut made = given(handed, src)?;
+    loop {
+        let on = (made.child_by_field_name("function"))
+            .filter(|f| f.kind() == "member_expression")
+            .and_then(|f| {
+                Some((
+                    f.child_by_field_name("object")?,
+                    f.child_by_field_name("property")?,
+                ))
+            });
+        match on.map(|(object, name)| (bare(object), text_of(name, src))) {
+            Some((object, name))
+                if matches!(object.kind(), "call_expression" | "new_expression")
+                    && rules.gives_back(&[name.to_owned()])
+                    && rules.set.iter().any(|line| line.is(&[name])) =>
+            {
+                made = object;
             }
-            "assignment_expression" if parent.child_by_field_name("right") == Some(top) => {
-                var = parent
-                    .child_by_field_name("left")
-                    .map(|n| text_of(n, src).to_owned());
-                statement = parent.parent();
+            _ => return Some(made),
+        }
+    }
+}
+
+/// The largest expression that is still this very thing: `(new Mesh() as Crate)`.
+fn out_of(mut node: Node<'_>) -> Node<'_> {
+    while let Some(around) = node.parent().filter(|p| wraps(*p)) {
+        node = around;
+    }
+    node
+}
+
+/// The call right behind an expression: `.setScale(2)`.
+fn behind<'t>(top: Node<'t>, src: &str) -> Option<(Vec<String>, Node<'t>)> {
+    let member = top.parent().filter(|p| {
+        p.kind() == "member_expression" && p.child_by_field_name("object") == Some(top)
+    })?;
+    let call = member.parent().filter(|p| {
+        p.kind() == "call_expression" && p.child_by_field_name("function") == Some(member)
+    })?;
+    let name = text_of(member.child_by_field_name("property")?, src);
+    Some((vec![name.to_owned()], call))
+}
+
+/// The call that gives back the object it is handed here: `world.addChild(…)`.
+fn passed<'t>(top: Node<'t>, rules: &CodeRules, src: &str) -> Option<Node<'t>> {
+    let given = top.parent().filter(|p| p.kind() == "arguments")?;
+    let call = given.parent()?;
+    let name = (call.child_by_field_name("function")?).child_by_field_name("property")?;
+    let named = rules.passes.iter().any(|pass| pass == text_of(name, src));
+    (named && given.named_child(0) == Some(top)).then_some(call)
+}
+
+/// Finds the variable or field the object lands in (`const dino = …`, `this.dino = …`), and what
+/// the code does with it from there on.
+fn follow<'t, 'r>(
+    site: &mut Site<'t, 'r>,
+    top: Node<'t>,
+    rules: &'r CodeRules,
+    src: &'r str,
+    seen: Option<Node<'t>>,
+) {
+    let mut top = top;
+    while let Some(call) = passed(top, rules, src) {
+        top = out_of(call);
+    }
+    let Some(parent) = top.parent() else { return };
+    let (var, statement) = match parent.kind() {
+        "variable_declarator" => {
+            let name = parent
+                .child_by_field_name("name")
+                .filter(|n| n.kind() == "identifier");
+            (name.map(|n| text_of(n, src).to_owned()), parent.parent())
+        }
+        "assignment_expression" if parent.child_by_field_name("right") == Some(top) => {
+            let left = parent.child_by_field_name("left");
+            let statement = parent
+                .parent()
+                .filter(|s| s.kind() == "expression_statement");
+            (left.map(|n| text_of(n, src).to_owned()), statement)
+        }
+        _ => {
+            let field = field_name(parent).map(|n| format!("this.{}", text_of(n, src)));
+            (field, None)
+        }
+    };
+    let Some(var) = var else { return };
+    // `export const dino = …`.
+    let statement = statement.map(|s| {
+        s.parent()
+            .filter(|p| p.kind() == "export_statement")
+            .unwrap_or(s)
+    });
+    let statement = statement.filter(|s| s.parent().is_some_and(is_block));
+    let after = std::iter::successors(statement, Node::next_named_sibling).skip(1);
+    uses(after, &var, rules, src, &mut site.later);
+    // Another function, where the code spoke of it: `this.dino.setX(5)` in the constructor.
+    let elsewhere = seen
+        .and_then(|seen| std::iter::successors(seen.parent(), Node::parent).find(|n| is_block(*n)))
+        .filter(|block| Some(*block) != statement.and_then(|s| s.parent()));
+    if let Some(block) = elsewhere {
+        let mut cursor = block.walk();
+        let all: Vec<_> = block.named_children(&mut cursor).collect();
+        uses(all.into_iter(), &var, rules, src, &mut site.later);
+    }
+    site.made_by = statement.or_else(|| site.later.iter().find_map(|later| later.statement));
+    site.var = Some(var);
+}
+
+/// What these statements call and assign on `var`, until it holds something else.
+fn uses<'t, 'r>(
+    statements: impl Iterator<Item = Node<'t>>,
+    var: &str,
+    rules: &CodeRules,
+    src: &'r str,
+    out: &mut Vec<Later<'t, 'r>>,
+) {
+    for statement in statements {
+        if assigns(statement, var, true, src) {
+            return;
+        }
+        let mut cursor = statement.walk();
+        for part in statement.named_children(&mut cursor) {
+            let expr = match (statement.kind(), part.kind()) {
+                ("expression_statement", _) => Some(part),
+                // `const lamp = dino.addComponent("light", { … });`
+                ("lexical_declaration" | "variable_declaration", "variable_declarator") => {
+                    part.child_by_field_name("value")
+                }
+                _ => None,
+            };
+            if let Some(expr) = expr {
+                later_uses(bare(expr), var, rules, src, statement, out);
             }
+        }
+    }
+}
+
+/// What the code sets on an object that belongs to this one (`material: made`, `.material = made`),
+/// each under the name it has here: `material.color`.
+fn belongings<'t, 'r>(
+    later: &Later<'t, 'r>,
+    rules: &'r CodeRules,
+    src: &'r str,
+) -> Vec<Later<'t, 'r>> {
+    fn held<'t>(what: &What, node: Node<'t>, src: &str, out: &mut Vec<(String, Node<'t>)>) {
+        let What::Keys(keys) = what else { return };
+        for (key, value) in pairs(bare(node), src) {
+            for (_, what) in keys.iter().filter(|(k, _)| k == key) {
+                if *what == What::Made {
+                    out.push((key.to_owned(), value));
+                } else {
+                    held(what, value, src, out);
+                }
+            }
+        }
+    }
+    let name: Vec<&str> = later.name.iter().map(String::as_str).collect();
+    let mut found = Vec::new();
+    for line in rules.set.iter().filter(|line| line.is(&name)) {
+        match (&later.gets, &line.gives) {
+            (Gets::Call(call), Gives::Args(given)) => {
+                for (arg, node) in given.iter().zip(&call.args) {
+                    held(&arg.what, *node, src, &mut found);
+                }
+            }
+            (Gets::Value(node), Gives::Assigned(What::Made)) => {
+                found.extend(name.last().map(|key| ((*key).to_owned(), *node)));
+            }
+            (Gets::Value(node), Gives::Assigned(what)) => held(what, *node, src, &mut found),
             _ => {}
         }
     }
-    if let (Some(var), Some(statement)) = (var.as_deref(), statement) {
-        let mut next = statement.next_named_sibling();
-        while let Some(s) = next {
-            if s.kind() == "expression_statement" {
-                if let Some(expr) = s.named_child(0) {
-                    later_uses(expr, var, src, &mut later);
-                }
-            }
-            next = s.next_named_sibling();
+    let mut out = Vec::new();
+    for (key, node) in found {
+        let Some(value) = maker(node, rules, src) else {
+            continue;
+        };
+        let mut own = Site {
+            node: value,
+            name: String::new(),
+            lines: Vec::new(),
+            call: Call {
+                node: value,
+                new: false,
+                name: Vec::new(),
+                args: Vec::new(),
+            },
+            var: None,
+            later: Vec::new(),
+            chain_end: value.end_byte(),
+            made_by: None,
+        };
+        follow(&mut own, out_of(value), rules, src, Some(node));
+        out.push(Later {
+            name: vec![key.clone()],
+            gets: Gets::Value(value),
+            statement: later.statement,
+        });
+        // It is the thing's from the statement on that gives it to the thing.
+        out.extend(own.later.into_iter().map(|mut own| {
+            own.name.insert(0, key.clone());
+            own.statement = later.statement;
+            own
+        }));
+    }
+    out
+}
+
+/// The name from an object on (`position.x` in `mesh.position.x`), and the object.
+fn from_object<'t>(member: Node<'t>, var: &str, src: &str) -> Option<(Vec<String>, Node<'t>)> {
+    let mut name = Vec::new();
+    let mut node = bare(member);
+    while node.kind() == "member_expression" {
+        let property = node.child_by_field_name("property")?;
+        name.insert(0, text_of(property, src).to_owned());
+        node = bare(node.child_by_field_name("object")?);
+        if text_of(node, src) == var {
+            break;
         }
     }
-    Some(Call {
-        node,
-        form,
-        factory: factory.to_owned(),
-        args,
-        first,
-        var,
-        later,
-        chain_end: top.end_byte(),
-    })
+    (!name.is_empty()).then_some((name, node))
 }
 
 /// `dino.setScale(2).setDepth(1)` and `dino.x = 640` on the site's variable.
-fn later_uses<'t>(expr: Node<'t>, var: &str, src: &str, out: &mut Vec<Later<'t>>) {
-    match expr.kind() {
+fn later_uses<'t, 'r>(
+    expr: Node<'t>,
+    var: &str,
+    rules: &CodeRules,
+    src: &'r str,
+    statement: Node<'t>,
+    out: &mut Vec<Later<'t, 'r>>,
+) {
+    let statement = Some(statement);
+    let read = || match expr.kind() {
         "assignment_expression" => {
-            let (Some(left), Some(right)) = (
-                expr.child_by_field_name("left"),
-                expr.child_by_field_name("right"),
-            ) else {
-                return;
-            };
-            if left.kind() != "member_expression" {
-                return;
-            }
-            let (Some(object), Some(property)) = (
-                left.child_by_field_name("object"),
-                left.child_by_field_name("property"),
-            ) else {
-                return;
-            };
-            if text_of(object, src) == var {
-                out.push(Later::Assign(text_of(property, src).to_owned(), right));
-            }
+            let (name, on) = from_object(expr.child_by_field_name("left")?, var, src)?;
+            let gets = Gets::Value(expr.child_by_field_name("right")?);
+            (text_of(on, src) == var).then(|| {
+                vec![Later {
+                    name,
+                    gets,
+                    statement,
+                }]
+            })
         }
         "call_expression" => {
             // Unwind the chain from the outside in, then keep it in source order.
             let mut calls = Vec::new();
             let mut node = expr;
-            loop {
-                let Some(member) = node
-                    .child_by_field_name("function")
-                    .filter(|f| f.kind() == "member_expression")
-                else {
-                    return;
-                };
-                let (Some(object), Some(property)) = (
-                    member.child_by_field_name("object"),
-                    member.child_by_field_name("property"),
-                ) else {
-                    return;
-                };
-                calls.push((text_of(property, src).to_owned(), args_of(node)));
-                if object.kind() == "call_expression" {
-                    node = object;
-                    continue;
-                }
-                if text_of(object, src) != var {
-                    return;
-                }
-                break;
+            while node.kind() == "call_expression" {
+                let (name, on) = from_object(node.child_by_field_name("function")?, var, src)?;
+                let gets = Gets::Call(Call::at(node, src)?);
+                calls.insert(
+                    0,
+                    Later {
+                        name,
+                        gets,
+                        statement,
+                    },
+                );
+                node = on;
             }
-            for (name, args) in calls.into_iter().rev() {
-                out.push(Later::Setter(name, args));
-            }
+            // Behind a call that gives something else, the code goes on with that.
+            let own = calls
+                .iter()
+                .take_while(|c| rules.gives_back(&c.name))
+                .count();
+            calls.truncate(own + 1);
+            (text_of(node, src) == var).then_some(calls)
         }
-        _ => {}
-    }
+        _ => None,
+    };
+    out.extend(read().into_iter().flatten());
 }
 
 /// The byte offset of a 1-based line and column (columns count UTF-16 units, as in stacks).
@@ -438,70 +513,56 @@ fn contains(node: Node<'_>, p: Point) -> bool {
 }
 
 /// The site whose call holds `line:col` (the position a stack frame reports).
-fn find_call<'t>(
+fn find<'t, 'r>(
     tree: &'t Tree,
-    src: &str,
+    rules: &'r CodeRules,
+    src: &'r str,
     line: u32,
     col: u32,
-    kind: Kind<'_>,
-) -> Option<Call<'t>> {
+) -> Option<Site<'t, 'r>> {
     let point = point_at(src, line, col)?;
     let mut hits: Vec<Node<'t>> = Vec::new();
     each(tree.root_node(), &mut |n| {
-        if matches!(n.kind(), "call_expression" | "new_expression") && contains(n, point) {
+        if !contains(n, point) {
+            return;
+        }
+        // The function that ran there: a call around it made something else.
+        if is_function(n)
+            && n.child_by_field_name("body")
+                .is_some_and(|b| contains(b, point))
+        {
+            hits.clear();
+        }
+        if matches!(n.kind(), "call_expression" | "new_expression") {
             hits.push(n);
         }
     });
     // Innermost first.
     hits.sort_by_key(|n| n.byte_range().len());
-    for node in hits {
-        if let Some(call) = call_at(node, src, kind) {
-            return Some(call);
-        }
-        // `this.add.existing(img)`: the object was made by `const img = new …` earlier.
-        if kind == Kind::Object {
-            if let Some(made) = existing_target(node, src) {
-                return call_at(made, src, kind);
-            }
+    let making =
+        |n: &Node<'t>| Call::at(*n, src).is_some_and(|c| c.line(&rules.make, src).is_some());
+    let call = hits.into_iter().find(making)?;
+    if !starts_at(call, point) {
+        // An edit may have moved what stands behind it on the line, and the game still says where
+        // it stood before. With several calls there, only the very place is sure.
+        let mut others = false;
+        each(tree.root_node(), &mut |n| {
+            others |=
+                n != call && n.start_position().row == call.start_position().row && making(&n);
+        });
+        if others {
+            return None;
         }
     }
-    None
+    site_at(call, rules, src, None)
 }
 
-/// For `….add.existing(name)`, the `new` expression `name` was declared with in this file.
-fn existing_target<'t>(node: Node<'t>, src: &str) -> Option<Node<'t>> {
-    if node.kind() != "call_expression" {
-        return None;
-    }
-    let names = chain(node.child_by_field_name("function")?, src);
-    if !names.ends_with(&["add", "existing"]) {
-        return None;
-    }
-    let arg = *args_of(node).first()?;
-    if arg.kind() != "identifier" {
-        return None;
-    }
-    let name = text_of(arg, src);
-    let mut root = node;
-    while let Some(p) = root.parent() {
-        root = p;
-    }
-    let mut found = None;
-    each(root, &mut |n| {
-        if n.kind() == "variable_declarator"
-            && n.start_byte() < node.start_byte()
-            && n.child_by_field_name("name")
-                .is_some_and(|i| text_of(i, src) == name)
-        {
-            if let Some(v) = n
-                .child_by_field_name("value")
-                .filter(|v| v.kind() == "new_expression")
-            {
-                found = Some(v);
-            }
-        }
-    });
-    found
+/// Whether a stack frame gives this place for the call: its start, or the last part of its name.
+fn starts_at(call: Node<'_>, point: Point) -> bool {
+    let name = call
+        .child_by_field_name("function")
+        .and_then(|f| f.child_by_field_name("property"));
+    call.start_position() == point || name.is_some_and(|n| n.start_position() == point)
 }
 
 fn short(text: &str) -> String {
@@ -514,130 +575,170 @@ fn short(text: &str) -> String {
     out
 }
 
-fn site_of(call: &Call<'_>, src: &str) -> EditSite {
-    EditSite {
-        line: line_of(call.node),
-        col: col_of(call.node),
-        form: call.form.to_owned(),
-        factory: call.factory.clone(),
-        var: call.var.clone(),
-        text: short(text_of(call.node, src)),
+impl<'t, 'r> Site<'t, 'r> {
+    /// What the call that makes it says.
+    fn read(&self, src: &str) -> Read<'t, 'r> {
+        let mut read = Read::default();
+        for line in &self.lines {
+            read.call(line, words(line, &self.call.name), &self.call, src);
+        }
+        read
+    }
+
+    fn describe(&self, src: &str) -> EditSite {
+        EditSite {
+            line: line_of(self.node),
+            col: col_of(self.node),
+            name: self.name.clone(),
+            var: self.var.clone(),
+            text: short(text_of(self.node, src)),
+        }
     }
 }
 
 /// Every object-making call in a file.
 #[must_use]
-pub fn scan(lang: Lang, src: &str) -> Vec<EditSite> {
-    scan_kind(lang, src, Kind::Object)
-}
-
-/// Every call of one kind in a file (`Kind::Behavior("Bob")`: every `new Bob(…)`).
-#[must_use]
-pub fn scan_kind(lang: Lang, src: &str, kind: Kind<'_>) -> Vec<EditSite> {
+pub fn scan(rules: &CodeRules, lang: Lang, src: &str) -> Vec<EditSite> {
     let Some(tree) = parse(lang, src) else {
         return Vec::new();
     };
     let mut out = Vec::new();
     each(tree.root_node(), &mut |n| {
-        if let Some(call) = call_at(n, src, kind) {
-            out.push(site_of(&call, src));
-        }
+        let site = site_at(n, rules, src, None).map(|site| site.describe(src));
+        // Several lines may be about one object.
+        out.extend(site.filter(|site| !out.contains(site)));
     });
     out
 }
 
 // --- values ------------------------------------------------------------------------------------
 
-/// Where a property's value lives at a site.
-struct Slot<'t> {
-    node: Node<'t>,
-    at: String,
-    shared: bool,
+/// A value as the code has it.
+#[derive(Debug, Clone, Copy)]
+enum Written<'t> {
+    At(Place<'t>),
+    /// A colour in its three parts, and the text they stand in.
+    Colour([Node<'t>; 3], Node<'t>),
 }
 
-fn object_field<'t>(obj: Node<'t>, key: &str, src: &str) -> Option<Node<'t>> {
-    if obj.kind() != "object" {
-        return None;
-    }
-    let mut cursor = obj.walk();
-    for pair in obj.named_children(&mut cursor) {
-        if pair.kind() != "pair" {
-            continue;
+const PARTS: [&str; 3] = ["r", "g", "b"];
+
+/// Where a property's value stands: what is said last counts, the call that made it first. When
+/// nothing sets it: which of `later` leaves it as the engine has it (`new Vector3()`), if one does.
+fn written<'t>(
+    site: &Site<'t, '_>,
+    rules: &CodeRules,
+    prop: &str,
+    src: &str,
+) -> Result<Written<'t>, Option<usize>> {
+    for (i, later) in site.later.iter().enumerate().rev() {
+        match said(&later.read(rules, src), prop, src) {
+            Some(Says::At(found)) => return Ok(found),
+            Some(Says::Nothing) => return Err(Some(i)),
+            None => {}
         }
-        let k = pair.child_by_field_name("key")?;
-        let name = text_of(k, src).trim_matches(|c| c == '"' || c == '\'');
-        if name == key {
-            return pair.child_by_field_name("value");
-        }
     }
-    None
+    match said(&site.read(src), prop, src) {
+        Some(Says::At(found)) => Ok(found),
+        _ => Err(None),
+    }
 }
 
-fn slot<'t>(call: &Call<'t>, code: &CodeMap, src: &str) -> Option<Slot<'t>> {
-    let mut last = None;
-    for l in &call.later {
-        match l {
-            Later::Setter(name, args) => {
-                for s in code.setters.iter().filter(|s| &s.name == name) {
-                    let own = usize::try_from(s.arg).ok().and_then(|i| args.get(i));
-                    let shared = s
-                        .shared
-                        .and_then(|i| usize::try_from(i).ok())
-                        .and_then(|i| args.get(i));
-                    if let Some(&node) = own {
-                        last = Some(Slot {
-                            node,
-                            at: format!("{name}(…)"),
-                            shared: false,
-                        });
-                    } else if let Some(&node) = shared {
-                        last = Some(Slot {
-                            node,
-                            at: format!("{name}(…)"),
-                            shared: true,
-                        });
-                    }
+/// What a call or an assignment says about a property, a colour's three parts put together.
+fn said<'t>(read: &Read<'t, '_>, prop: &str, src: &str) -> Option<Says<Written<'t>>> {
+    let parts = PARTS.map(|part| match read.find(&format!("{prop}.{part}")) {
+        Some(Says::At(place)) if !place.whole => Some(place.node),
+        _ => None,
+    });
+    if let [Some(r), Some(g), Some(b)] = parts {
+        let mut around = r;
+        while around.end_byte() < b.end_byte() || around.kind() == "arguments" {
+            around = around.parent()?;
+        }
+        return Some(Says::At(Written::Colour([r, g, b], around)));
+    }
+    let part = format!("{prop}.r");
+    let part = read
+        .names()
+        .find(|name| *name == part)
+        .and_then(|name| read.find(name));
+    match read.find(prop).or(part)? {
+        Says::Nothing => Some(Says::Nothing),
+        Says::At(mut place) => {
+            // It may stand for a whole colour, which no plain value can take the place of.
+            let sum = matches!(
+                bare(place.node).kind(),
+                "binary_expression" | "unary_expression"
+            );
+            if part.is_some() && !sum && plain(place.node, src).is_none() {
+                place.whole = true;
+            }
+            Some(Says::At(Written::At(place)))
+        }
+    }
+}
+
+/// The literal a value is, or the one its constant has.
+fn plain<'t>(node: Node<'t>, src: &str) -> Option<(ValueKind, Node<'t>)> {
+    let node = bare(node);
+    if literal(node, src).is_some() {
+        return Some((ValueKind::Literal, node));
+    }
+    matches!(node.kind(), "identifier" | "shorthand_property_identifier")
+        .then(|| constant(node, src))?
+        .map(|at| (ValueKind::Constant, at))
+}
+
+impl Written<'_> {
+    fn describe(&self, src: &str) -> SiteValue {
+        match self {
+            Self::At(place) => {
+                let found = plain(place.node, src).filter(|_| !place.whole);
+                SiteValue {
+                    kind: found.map_or(ValueKind::Computed, |(kind, _)| kind),
+                    text: short(text_of(place.node, src)),
+                    value: found.and_then(|(_, at)| literal(at, src)),
+                    shared: place.shared || place.whole,
                 }
             }
-            Later::Assign(prop, node) => {
-                if code.assign.as_deref() == Some(prop.as_str()) {
-                    let var = call.var.as_deref().unwrap_or("it");
-                    last = Some(Slot {
-                        node: *node,
-                        at: format!("{var}.{prop} ="),
-                        shared: false,
-                    });
+            Self::Colour(parts, around) => {
+                let value = parts.map(|part| {
+                    let part = literal(bare(part), src).and_then(|v| v.as_f64());
+                    part.filter(|v| (0.0..=1.0).contains(v))
+                });
+                let value = match value {
+                    [Some(r), Some(g), Some(b)] => Some(Value::String(hex([r, g, b]))),
+                    _ => None,
+                };
+                SiteValue {
+                    kind: match value {
+                        Some(_) => ValueKind::Literal,
+                        None => ValueKind::Computed,
+                    },
+                    text: short(text_of(*around, src)),
+                    value,
+                    shared: true,
                 }
             }
         }
     }
-    if last.is_some() {
-        return last;
-    }
-    if call.form == "make" {
-        let key = code.config.as_deref()?;
-        let node = object_field(*call.args.first()?, key, src)?;
-        return Some(Slot {
-            node,
-            at: format!("{{ {key} }}"),
-            shared: false,
-        });
-    }
-    let i = usize::try_from(code.ctor_arg?).ok()?;
-    let arg = *call.args.get(i)?;
-    if let Some(key) = code.ctor_key.as_deref() {
-        let node = object_field(arg, key, src)?;
-        return Some(Slot {
-            node,
-            at: format!("argument {} {{ {key} }}", i + 1),
-            shared: false,
-        });
-    }
-    Some(Slot {
-        node: arg,
-        at: format!("argument {}", i + 1),
-        shared: false,
-    })
+}
+
+/// `#ff8800` for parts from 0 to 1.
+fn hex(parts: [f64; 3]) -> String {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let [r, g, b] = parts.map(|v| (v * 255.0).round() as u8);
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// The parts of `#ff8800`, as short as they still give that colour.
+fn parts_of(value: &Value) -> Option<[Value; 3]> {
+    let digits = value.as_str()?.strip_prefix('#').filter(|d| d.len() == 6)?;
+    let all = u32::from_str_radix(digits, 16).ok()?;
+    Some([16, 8, 0].map(|shift| {
+        let part = f64::from((all >> shift) & 0xff) / 255.0;
+        Value::from((part * 1000.0).round() / 1000.0)
+    }))
 }
 
 fn number_value(raw: &str) -> Option<f64> {
@@ -681,24 +782,40 @@ fn unquote(raw: &str) -> Option<String> {
     Some(out)
 }
 
+/// What plain numbers and `Math.PI` come to: `-Math.PI / 2`.
+fn sum(node: Node<'_>, src: &str) -> Option<f64> {
+    let node = bare(node);
+    let side = |field: &str| sum(node.child_by_field_name(field)?, src);
+    let sign = || Some(text_of(node.child_by_field_name("operator")?, src));
+    match node.kind() {
+        "number" => number_value(text_of(node, src)),
+        "member_expression" if text_of(node, src) == "Math.PI" => Some(std::f64::consts::PI),
+        "unary_expression" => match sign()? {
+            "-" => Some(-side("argument")?),
+            "+" => side("argument"),
+            _ => None,
+        },
+        "binary_expression" => {
+            let (left, right) = (side("left")?, side("right")?);
+            match sign()? {
+                "+" => Some(left + right),
+                "-" => Some(left - right),
+                "*" => Some(left * right),
+                "/" => Some(left / right),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
 /// The value of a literal node, if it is one.
 fn literal(node: Node<'_>, src: &str) -> Option<Value> {
     let raw = text_of(node, src);
     match node.kind() {
         "number" => number_value(raw).and_then(|v| serde_json::Number::from_f64(v).map(json_num)),
-        "unary_expression" => {
-            let op = node.child_by_field_name("operator")?;
-            let arg = node.child_by_field_name("argument")?;
-            if arg.kind() != "number" {
-                return None;
-            }
-            let v = number_value(text_of(arg, src))?;
-            let v = match text_of(op, src) {
-                "-" => -v,
-                "+" => v,
-                _ => return None,
-            };
-            serde_json::Number::from_f64(v).map(json_num)
+        "unary_expression" | "binary_expression" => {
+            serde_json::Number::from_f64(sum(node, src)?).map(json_num)
         }
         "string" => unquote(raw).map(Value::String),
         "template_string" => {
@@ -765,8 +882,8 @@ fn json_num(n: serde_json::Number) -> Value {
     }
 }
 
-/// A `const` bound to a literal: its literal node and how many other places read it.
-fn constant<'t>(ident: Node<'t>, src: &str) -> Option<(Node<'t>, u32)> {
+/// The literal of a `const` bound to one.
+fn constant<'t>(ident: Node<'t>, src: &str) -> Option<Node<'t>> {
     let name = text_of(ident, src);
     let mut root = ident;
     while let Some(p) = root.parent() {
@@ -774,7 +891,6 @@ fn constant<'t>(ident: Node<'t>, src: &str) -> Option<(Node<'t>, u32)> {
     }
     let mut decls = 0;
     let mut value = None;
-    let mut reads = 0u32;
     each(root, &mut |n| match n.kind() {
         "variable_declarator" => {
             if n.child_by_field_name("name")
@@ -790,136 +906,81 @@ fn constant<'t>(ident: Node<'t>, src: &str) -> Option<(Node<'t>, u32)> {
                     .filter(|v| is_const && literal(*v, src).is_some());
             }
         }
-        "required_parameter" | "optional_parameter" | "formal_parameters" => {
-            if n.kind() != "formal_parameters"
-                && n.child_by_field_name("pattern")
-                    .is_some_and(|p| text_of(p, src) == name)
-            {
-                decls += 1;
-            }
-        }
-        "identifier" | "shorthand_property_identifier" if text_of(n, src) == name => {
-            reads += 1;
+        "required_parameter" | "optional_parameter"
+            if n.child_by_field_name("pattern")
+                .is_some_and(|p| text_of(p, src) == name) =>
+        {
+            decls += 1;
         }
         _ => {}
     });
-    // The declaration's own name is one of the identifiers.
-    (decls == 1).then_some(())?;
-    Some((value?, reads.saturating_sub(1)))
+    value.filter(|_| decls == 1)
 }
 
-fn describe(slot: &Slot<'_>, src: &str) -> SiteValue {
-    let node = slot.node;
-    let base = |kind, value, at: String, line, uses| SiteValue {
-        kind,
-        text: short(text_of(node, src)),
-        value,
-        at,
-        line,
-        uses,
-        shared: slot.shared,
-    };
-    if let Some(v) = literal(node, src) {
-        return base(
-            ValueKind::Literal,
-            Some(v),
-            slot.at.clone(),
-            line_of(node),
-            None,
-        );
-    }
-    if node.kind() == "identifier" {
-        if let Some((lit, uses)) = constant(node, src) {
-            return base(
-                ValueKind::Constant,
-                literal(lit, src),
-                format!("const {}", text_of(node, src)),
-                line_of(lit),
-                Some(uses),
-            );
-        }
-    }
-    base(
-        ValueKind::Computed,
-        None,
-        slot.at.clone(),
-        line_of(node),
-        None,
-    )
-}
-
-/// A site found at `line:col`, with each requested property's value.
+/// A site found at `line:col`, with the value of each property.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SiteInfo {
     pub site: EditSite,
+    /// Only what a hand edit could be told about: set here, or not yet and can be added. `light.*`
+    /// stands for all of `light` that isn't named.
     pub props: BTreeMap<String, SiteValue>,
 }
 
-/// The site at `line:col` and how each property in `props` is written there.
+/// The site at `line:col` and how each property is written there.
 #[must_use]
 pub fn describe_site(
+    rules: &CodeRules,
     lang: Lang,
     src: &str,
     line: u32,
     col: u32,
-    props: &BTreeMap<String, CodeMap>,
-) -> Option<SiteInfo> {
-    describe_kind(lang, src, line, col, props, Kind::Object)
-}
-
-/// [`describe_site`] for a call of any kind (a behavior: `props` are its settings).
-#[must_use]
-pub fn describe_kind(
-    lang: Lang,
-    src: &str,
-    line: u32,
-    col: u32,
-    props: &BTreeMap<String, CodeMap>,
-    kind: Kind<'_>,
 ) -> Option<SiteInfo> {
     let tree = parse(lang, src)?;
-    let call = find_call(&tree, src, line, col, kind)?;
-    let props = props
-        .iter()
-        .map(|(name, code)| {
-            let value = slot(&call, code, src).map_or_else(
-                || SiteValue {
-                    kind: ValueKind::Absent,
-                    text: String::new(),
-                    value: None,
-                    at: String::new(),
-                    line: line_of(call.node),
-                    uses: None,
-                    shared: false,
-                },
-                |s| describe(&s, src),
-            );
-            (name.clone(), value)
+    let site = find(&tree, rules, src, line, col)?;
+    let absent = SiteValue {
+        kind: ValueKind::Absent,
+        text: String::new(),
+        value: None,
+        shared: false,
+    };
+    let props = site
+        .names(rules, src)
+        .into_iter()
+        .filter_map(|name| {
+            let value = match written(&site, rules, &name, src) {
+                Ok(found) => found.describe(src),
+                Err(after) => site
+                    .adder(rules, &name, false, after, src)
+                    .map(|_| absent.clone())?,
+            };
+            Some((name, value))
         })
         .collect();
     Some(SiteInfo {
-        site: site_of(&call, src),
+        site: site.describe(src),
         props,
     })
 }
 
 /// Finds a site again after the file changed (lines added above it, the call reformatted): the
 /// call at `line:col` when it is still the same kind of call, else the nearest call of the same
-/// form, factory and variable. `None` when no such call is left; nothing is guessed across
-/// variables.
+/// name and variable. `None` when no such call is left; nothing is guessed across variables.
 #[must_use]
-pub fn locate(lang: Lang, src: &str, line: u32, col: u32, was: &EditSite) -> Option<(u32, u32)> {
+pub fn locate(
+    rules: &CodeRules,
+    lang: Lang,
+    src: &str,
+    line: u32,
+    col: u32,
+    was: &EditSite,
+) -> Option<(u32, u32)> {
     let tree = parse(lang, src)?;
-    let kind = Kind::of(was);
-    let same = |s: &EditSite| s.form == was.form && s.factory == was.factory && s.var == was.var;
-    if let Some(call) = find_call(&tree, src, line, col, kind) {
-        let here = site_of(&call, src);
-        if same(&here) {
-            return Some((line, col));
-        }
+    let same = |s: &EditSite| s.name == was.name && s.var == was.var;
+    if find(&tree, rules, src, line, col).is_some_and(|site| same(&site.describe(src))) {
+        return Some((line, col));
     }
-    scan_kind(lang, src, kind)
+    scan(rules, lang, src)
         .into_iter()
         .filter(same)
         .min_by_key(|s| s.line.abs_diff(was.line))
@@ -1000,158 +1061,466 @@ fn format_value(value: &Value, old: &str) -> Result<String, String> {
     }
 }
 
-/// A setter to chain on a call: argument → (text, prop, the argument it can share).
-type SetterArgs = BTreeMap<u32, (String, String, Option<u32>)>;
-
-/// `.setAngle(45).setScale(1.5)` for values the call doesn't set yet; a setter missing an
-/// earlier argument is refused instead.
-fn chain_setters(
-    added: &[(String, SetterArgs)],
-    written: &mut Vec<String>,
-    refused: &mut Vec<(String, String)>,
-) -> String {
-    let mut chained = String::new();
-    for (name, args) in added {
-        let props = || args.values().map(|(_, p, _)| p.clone());
-        // Every argument up to the last one is needed (`setScale(x, y)`, not `setScale(, y)`).
-        if args
-            .keys()
-            .copied()
-            .ne(0..u32::try_from(args.len()).unwrap_or(u32::MAX))
-        {
-            for prop in props() {
-                refused.push((prop.clone(), format!("{prop} isn't set in this call")));
-            }
-            continue;
-        }
-        let mut texts: Vec<&str> = args.values().map(|(t, _, _)| t.as_str()).collect();
-        // `setScale(2, 2)` reads as `setScale(2)` when the second can share the first.
-        let last = args
-            .values()
-            .last()
-            .map(|(t, _, shared)| (t.as_str(), *shared));
-        if let Some((t, Some(from))) = last {
-            if texts.len() == 2 && from == 0 && texts[0] == t {
-                texts.truncate(1);
-            }
-        }
-        let _ = write!(chained, ".{name}({})", texts.join(", "));
-        written.extend(props());
-    }
-    chained
+/// How a value nobody sets yet can be added.
+enum Adder<'t, 'r> {
+    /// `.setAngle(45)`, behind the call that makes the object or as a statement behind `after`;
+    /// `arg` is which of its arguments the value is.
+    Call {
+        line: &'r Line,
+        given: &'r [Arg],
+        arg: usize,
+        after: Option<Node<'t>>,
+    },
+    /// `dino.angle = 45` as a statement behind `after`.
+    Assign { line: &'r Line, after: Node<'t> },
+    /// A key in the options of a call: `{ angle: 45 }`, or `{ color: [1, 0.5, 0] }`.
+    Key {
+        at: Options<'t>,
+        key: String,
+        colour: bool,
+    },
 }
 
-/// Writes literal values at the site at `line:col`. A value the object call doesn't set yet gets
-/// its setter chained on the call (`.setAngle(30)`); computed values are refused with a reason. Errs when the site can't be found or the result wouldn't parse.
+/// The line's arguments, and which of them is this property.
+fn argument<'r>(line: &'r Line, prop: &str) -> Option<(&'r Line, &'r [Arg], usize)> {
+    let Gives::Args(given) = &line.gives else {
+        return None;
+    };
+    let is = |arg: &Arg| matches!(&arg.what, What::Value(name) if name == prop);
+    Some((line, given, given.iter().position(is)?))
+}
+
+/// What the `*` of a line stand for when it says this property there, plainly: `x`, or
+/// `[color.r, color.g, color.b]`.
+fn sets(what: &What, words: &[String], prop: &str) -> Option<Vec<String>> {
+    match what {
+        What::Value(name) => starred(&filled(name, words), prop),
+        What::List(items) if items.len() == PARTS.len() => {
+            let part = |(item, part): (&Arg, &str)| match &item.what {
+                What::Value(name) => starred(&filled(name, words), &format!("{prop}.{part}")),
+                _ => None,
+            };
+            let found: Option<Vec<_>> = items.iter().zip(PARTS).map(part).collect();
+            found?.into_iter().next()
+        }
+        _ => None,
+    }
+}
+
+impl<'t, 'r> Site<'t, 'r> {
+    /// The values the code sets here, and those a line of the rules could add.
+    fn names(&self, rules: &'r CodeRules, src: &str) -> BTreeSet<String> {
+        let whole = |name: &str| name.strip_suffix(".r").unwrap_or(name).to_owned();
+        let mut out: BTreeSet<String> = (rules.set.iter().flat_map(Line::names))
+            .filter(|name| !name.contains('*'))
+            .map(whole)
+            .collect();
+        let later = self.later.iter().map(|later| later.read(rules, src));
+        for read in later.chain([self.read(src)]) {
+            out.extend(read.names().map(whole));
+        }
+        for room in self.rooms(rules, src) {
+            let name = match room.what {
+                What::Value(name) => Some(name),
+                What::List(items) => items.first().and_then(|item| match &item.what {
+                    What::Value(name) => Some(name),
+                    _ => None,
+                }),
+                _ => None,
+            };
+            out.extend(name.map(|name| whole(&filled(name, &room.words))));
+        }
+        out.retain(|name| {
+            name.strip_suffix(".g")
+                .or(name.strip_suffix(".b"))
+                .is_none()
+        });
+        out
+    }
+
+    /// The keys that could be written into the options the code has.
+    fn rooms(&self, rules: &'r CodeRules, src: &str) -> Vec<Room<'t, 'r>> {
+        // What a call gives may be kept (`const lamp = dino.addComponent("light")`), and what the
+        // code does with that isn't read.
+        let kept = |later: &&Later<'_, '_>| {
+            (later.statement).is_some_and(|s| s.kind() != "expression_statement")
+        };
+        let later = self.later.iter().filter(|later| !kept(later));
+        std::iter::once(self.read(src))
+            .chain(later.map(|later| later.read(rules, src)))
+            .flat_map(|read| read.rooms)
+            .collect()
+    }
+
+    /// How a property nothing sets can be added, with a line whose value is plain. `after`: which
+    /// of `later` leaves it unset. `colour`: the value is one like `#ff8800`.
+    fn adder(
+        &self,
+        rules: &'r CodeRules,
+        prop: &str,
+        colour: bool,
+        after: Option<usize>,
+        src: &str,
+    ) -> Option<Adder<'t, 'r>> {
+        let mut rooms = Vec::new();
+        if after.is_none() {
+            if rules.adds_calls()
+                && let Some((line, given, arg)) = rules.set.iter().find_map(|l| argument(l, prop))
+            {
+                return Some(Adder::Call {
+                    line,
+                    given,
+                    arg,
+                    after: None,
+                });
+            }
+            rooms = self.rooms(rules, src);
+            let is_colour = |what: &What| matches!(what, What::List(_));
+            rooms.sort_by_key(|room| is_colour(room.what) != colour);
+            let part = format!("{prop}.r");
+            let made = rooms.iter().any(|room| {
+                let says = |name: &str| starred(&filled(name, &room.words), &part).is_some();
+                matches!(room.what, What::Call(line) if line.names().into_iter().any(says))
+            });
+            // Where a colour is made (`new Color(…)`), `#ff8800` isn't one.
+            rooms.retain(|room| is_colour(room.what) || !(colour && made));
+        }
+        let key = |room: &Room<'t, 'r>| {
+            let word = sets(room.what, &room.words, prop)?.pop();
+            Some(Adder::Key {
+                at: room.at,
+                key: word
+                    .filter(|_| room.key == "*")
+                    .unwrap_or(room.key.to_owned()),
+                colour: matches!(room.what, What::List(_)),
+            })
+        };
+        // Options the call doesn't have yet come last: not every class of a game takes them.
+        let (there, new): (Vec<_>, Vec<_>) =
+            (rooms.into_iter()).partition(|room| matches!(room.at, Options::Object(_)));
+        (there.iter().find_map(key))
+            .or_else(|| self.statement(rules, prop, after))
+            .or_else(|| new.iter().find_map(key))
+    }
+
+    /// How a property is set in a statement on the variable, behind the last one about it.
+    fn statement(
+        &self,
+        rules: &'r CodeRules,
+        prop: &str,
+        after: Option<usize>,
+    ) -> Option<Adder<'t, 'r>> {
+        self.var.as_ref()?;
+        let own = |line: &&Line| line.on && !line.written().contains('*');
+        let assigned =
+            rules.set.iter().filter(own).find(
+                |line| matches!(&line.gives, Gives::Assigned(What::Value(name)) if name == prop),
+            );
+        if let Some(line) = assigned {
+            let after = self.last_about(&line.name[0], after)?;
+            return Some(Adder::Assign { line, after });
+        }
+        let (line, given, arg) = (rules
+            .set
+            .iter()
+            .filter(own)
+            .filter_map(|l| argument(l, prop)))
+        .find(
+            // The others need a number to start with.
+            |(_, given, arg)| {
+                (given.iter().enumerate()).all(|(i, a)| i == *arg || a.starts_as().is_some())
+            },
+        )?;
+        Some(Adder::Call {
+            line,
+            given,
+            arg,
+            after: Some(self.last_about(&line.name[0], after)?),
+        })
+    }
+
+    /// The last statement about `position` or whatever the name begins with, `from` the one of
+    /// `later` on; else that one, else the one that makes the object.
+    fn last_about(&self, first: &[String], from: Option<usize>) -> Option<Node<'t>> {
+        let later = &self.later[from.unwrap_or(0)..];
+        let last = later
+            .iter()
+            .rev()
+            .find(|later| first.contains(&later.name[0]));
+        last.or(from.map(|_| &later[0]))
+            .and_then(|later| later.statement)
+            .or(self.made_by)
+    }
+}
+
+/// What an edit adds to the code.
+#[derive(Default)]
+struct Additions<'t, 'r> {
+    calls: Vec<AddedCall<'t, 'r>>,
+    /// Statements behind another: `dino.angle = 45`.
+    statements: Vec<(Node<'t>, String)>,
+    /// Keys for the options of a call: `angle: 45`.
+    keys: Vec<(Options<'t>, String)>,
+}
+
+/// A call that sets values: what each of its arguments gets, by place.
+struct AddedCall<'t, 'r> {
+    line: &'r Line,
+    given: &'r [Arg],
+    after: Option<Node<'t>>,
+    /// Place → (text, prop).
+    args: BTreeMap<usize, (String, String)>,
+}
+
+impl AddedCall<'_, '_> {
+    /// `setScale(1.5)`; nothing when an argument before the last one has no value.
+    fn text(&self, now: &Values) -> Option<String> {
+        let mut texts: Vec<Option<String>> = (self.given.iter().enumerate())
+            .map(|(i, arg)| {
+                if let Some((text, _)) = self.args.get(&i) {
+                    return Some(text.clone());
+                }
+                let start = arg.starts_as()?;
+                let shown = match &arg.what {
+                    What::Value(name) => now.get(name).and_then(Value::as_f64),
+                    _ => None,
+                };
+                // Where the game has it now, without the digits only a computer counts in.
+                let short = |v: f64| format_number((v * 1e4).round() / 1e4, "0");
+                Some(shown.map_or_else(|| start.to_owned(), short))
+            })
+            .collect();
+        while texts.last() == Some(&None) {
+            texts.pop();
+        }
+        let mut texts: Vec<String> = texts.into_iter().collect::<Option<_>>()?;
+        // `setScale(2, 2)` reads as `setScale(2)` when the second can share the first.
+        while let Some(shares) = self.given[texts.len() - 1].or.as_deref()
+            && let Some((text, _)) = self.args.values().find(|(_, prop)| prop == shares)
+            && texts.last() == Some(text)
+        {
+            texts.pop();
+        }
+        Some(format!("{}({})", self.line.written(), texts.join(", ")))
+    }
+}
+
+impl<'t, 'r> Additions<'t, 'r> {
+    fn add(
+        &mut self,
+        how: Adder<'t, 'r>,
+        var: Option<&str>,
+        change: &Change,
+    ) -> Result<(), String> {
+        let text = if matches!(how, Adder::Key { colour: true, .. }) {
+            let parts = parts_of(&change.value).ok_or(NOT_A_COLOUR)?;
+            let parts: Result<Vec<_>, _> = parts.iter().map(|v| format_value(v, "0")).collect();
+            format!("[{}]", parts?.join(", "))
+        } else {
+            format_value(&change.value, "0")?
+        };
+        match how {
+            Adder::Call {
+                line,
+                given,
+                arg,
+                after,
+            } => {
+                let same = |c: &AddedCall<'_, '_>| c.line == line && c.after == after;
+                let at = self.calls.iter().position(same).unwrap_or_else(|| {
+                    self.calls.push(AddedCall {
+                        line,
+                        given,
+                        after,
+                        args: BTreeMap::new(),
+                    });
+                    self.calls.len() - 1
+                });
+                self.calls[at].args.insert(arg, (text, change.prop.clone()));
+            }
+            Adder::Assign { line, after } => {
+                let var = var.unwrap_or_default();
+                let statement = format!("{var}.{} = {text}", line.written());
+                self.statements.push((after, statement));
+            }
+            Adder::Key { at, key, .. } => {
+                let key = if is_ident(&key) {
+                    key
+                } else {
+                    format_string(&key, "\"")
+                };
+                self.keys.push((at, format!("{key}: {text}")));
+            }
+        }
+        Ok(())
+    }
+
+    /// Every addition as (where, text). All go on a line that is there: the running game still
+    /// names its things by the lines it was made on.
+    fn texts(
+        mut self,
+        site: &Site<'t, '_>,
+        now: &Values,
+        src: &str,
+        written: &mut Vec<String>,
+        refused: &mut Vec<(String, String)>,
+    ) -> Vec<(usize, String)> {
+        let mut chained = String::new();
+        for call in &self.calls {
+            let props = call.args.values().map(|(_, prop)| prop.clone());
+            let Some(text) = call.text(now) else {
+                refused.extend(props.map(|p| (p.clone(), not_set(&p))));
+                continue;
+            };
+            match call.after {
+                None => {
+                    let _ = write!(chained, ".{text}");
+                }
+                Some(after) => {
+                    let var = site.var.as_deref().unwrap_or_default();
+                    self.statements.push((after, format!("{var}.{text}")));
+                }
+            }
+            written.extend(props);
+        }
+        let mut out: BTreeMap<usize, String> = BTreeMap::new();
+        if !chained.is_empty() {
+            out.insert(site.chain_end, chained);
+        }
+        for (after, statement) in self.statements {
+            let text = out.entry(after.end_byte()).or_default();
+            let _ = if text_of(after, src).ends_with(';') {
+                write!(text, " {statement};")
+            } else {
+                write!(text, "; {statement}")
+            };
+        }
+        while let Some((at, _)) = self.keys.first().cloned() {
+            let (here, rest) = self
+                .keys
+                .into_iter()
+                .partition(|(options, _)| *options == at);
+            self.keys = rest;
+            let keys: Vec<String> = Vec::into_iter(here).map(|(_, key)| key).collect();
+            let keys = keys.join(", ");
+            let (at, text) = match at {
+                Options::Object(object) => {
+                    let mut cursor = object.walk();
+                    let last = (object.named_children(&mut cursor))
+                        .filter(|n| n.kind() != "comment")
+                        .last();
+                    match last {
+                        Some(last) => (last.end_byte(), format!(", {keys}")),
+                        None => (object.start_byte() + 1, format!(" {keys} ")),
+                    }
+                }
+                Options::Behind(last) => (last.end_byte(), format!(", {{ {keys} }}")),
+                Options::Brackets(brackets) => (brackets.start_byte() + 1, format!("{{ {keys} }}")),
+            };
+            out.entry(at).or_default().push_str(&text);
+        }
+        out.into_iter().collect()
+    }
+}
+
+const NOT_A_COLOUR: &str = "not a colour like #ff8800";
+
+fn not_set(prop: &str) -> String {
+    format!("{prop} isn't set in this call")
+}
+
+/// Writes literal values at the site at `line:col`. A value the code doesn't set yet is added
+/// where the rules have a line for it: a call behind the one that makes the object
+/// (`.setAngle(30)`), a key in its options, or a statement on the line of the last one about it.
+/// Computed values are refused with a reason. `now`: what the thing shows in the game, for the
+/// other values of a call that is added (`setLocalPosition(x, y, z)`).
 ///
 /// # Errors
 /// The site isn't in the text any more, or the edited text doesn't parse.
 pub fn edit(
+    rules: &CodeRules,
     lang: Lang,
     src: &str,
     line: u32,
     col: u32,
     changes: &[Change],
-) -> Result<EditOutcome, String> {
-    edit_kind(lang, src, line, col, changes, Kind::Object)
-}
-
-/// [`edit`] for a call of any kind.
-///
-/// # Errors
-/// The site isn't in the text any more, or the edited text doesn't parse.
-pub fn edit_kind(
-    lang: Lang,
-    src: &str,
-    line: u32,
-    col: u32,
-    changes: &[Change],
-    kind: Kind<'_>,
+    now: &Values,
 ) -> Result<EditOutcome, String> {
     let tree = parse(lang, src).ok_or("the file doesn't parse")?;
-    let call = find_call(&tree, src, line, col, kind).ok_or_else(|| missing_call(line, kind))?;
+    let site = find(&tree, rules, src, line, col).ok_or_else(|| missing_call(line))?;
     let mut refused = Vec::new();
-    let mut written = Vec::new();
+    let mut done = Vec::new();
     // (start, end, text, prop)
     let mut writes: Vec<(usize, usize, String, String)> = Vec::new();
-    let mut added: Vec<(String, SetterArgs)> = Vec::new();
+    let mut added = Additions::default();
     for change in changes {
-        let Some(slot) = slot(&call, &change.code, src) else {
-            if let (Kind::Object, Some(setter)) = (kind, change.code.setters.first()) {
-                match format_value(&change.value, "0") {
-                    Ok(text) => {
-                        let at = if let Some(i) = added.iter().position(|(n, _)| n == &setter.name)
-                        {
-                            i
-                        } else {
-                            added.push((setter.name.clone(), BTreeMap::new()));
-                            added.len() - 1
-                        };
-                        added[at]
-                            .1
-                            .insert(setter.arg, (text, change.prop.clone(), setter.shared));
-                    }
-                    Err(e) => refused.push((change.prop.clone(), e)),
+        let prop = &change.prop;
+        let found = match written(&site, rules, prop, src) {
+            Ok(found) => found,
+            Err(after) => {
+                let colour = parts_of(&change.value).is_some();
+                let how = site.adder(rules, prop, colour, after, src);
+                let is_call = matches!(how, Some(Adder::Call { .. }));
+                let add = how
+                    .ok_or_else(|| not_set(prop))
+                    .and_then(|how| added.add(how, site.var.as_deref(), change));
+                match add {
+                    // Whether a call has all it needs is known with the last change.
+                    Ok(()) if is_call => {}
+                    Ok(()) => done.push(prop.clone()),
+                    Err(why) => refused.push((prop.clone(), why)),
                 }
                 continue;
             }
+        };
+        let info = found.describe(src);
+        if info.kind == ValueKind::Computed {
             refused.push((
-                change.prop.clone(),
-                format!("{} isn't set in this call", change.prop),
+                prop.clone(),
+                format!("{prop} is computed here ({})", info.text),
             ));
             continue;
-        };
-        let info = describe(&slot, src);
-        let target = match info.kind {
-            ValueKind::Literal => slot.node,
-            ValueKind::Constant => {
-                let Some((lit, _)) = constant(slot.node, src) else {
+        }
+        let targets: Vec<(Node<'_>, Value)> = match found {
+            Written::At(place) => (plain(place.node, src).into_iter())
+                .map(|(_, at)| (at, change.value.clone()))
+                .collect(),
+            Written::Colour(nodes, _) => {
+                let Some(parts) = parts_of(&change.value) else {
+                    refused.push((prop.clone(), NOT_A_COLOUR.to_owned()));
                     continue;
                 };
-                lit
-            }
-            ValueKind::Computed | ValueKind::Absent => {
-                refused.push((
-                    change.prop.clone(),
-                    format!("{} is computed here ({})", change.prop, info.text),
-                ));
-                continue;
+                nodes.map(bare).into_iter().zip(parts).collect()
             }
         };
-        let text = match format_value(&change.value, text_of(target, src)) {
-            Ok(t) => t,
-            Err(e) => {
-                refused.push((change.prop.clone(), e));
-                continue;
+        let mut texts = Vec::new();
+        let mut why = None;
+        for (target, value) in &targets {
+            // A sum has no style of its own.
+            let sum = target.kind() == "binary_expression";
+            let old = if sum { "" } else { text_of(*target, src) };
+            let text = format_value(value, old);
+            let range = target.byte_range();
+            let other = (writes.iter()).find(|w| w.0 == range.start && w.1 == range.end);
+            match (text, other) {
+                (Err(e), _) => why = Some(e),
+                (Ok(text), Some(other)) if other.2 != text => {
+                    let old = text_of(*target, src);
+                    why = Some(format!("{prop} shares {old} with {}", other.3));
+                }
+                (Ok(_), Some(_)) => {}
+                (Ok(text), None) => texts.push((range.start, range.end, text, prop.clone())),
             }
-        };
-        let range = target.byte_range();
-        if let Some(other) = writes
-            .iter()
-            .find(|w| w.0 == range.start && w.1 == range.end)
-        {
-            if other.2 == text {
-                written.push(change.prop.clone());
-            } else {
-                refused.push((
-                    change.prop.clone(),
-                    format!(
-                        "{} shares {} with {}",
-                        change.prop,
-                        text_of(target, src),
-                        other.3
-                    ),
-                ));
-            }
-            continue;
         }
-        writes.push((range.start, range.end, text, change.prop.clone()));
-        written.push(change.prop.clone());
+        if let Some(why) = why {
+            refused.push((prop.clone(), why));
+        } else {
+            writes.extend(texts);
+            done.push(prop.clone());
+        }
     }
-    let chained = chain_setters(&added, &mut written, &mut refused);
-    if !chained.is_empty() {
-        writes.push((call.chain_end, call.chain_end, chained, String::new()));
-    }
+    let more = added.texts(&site, now, src, &mut done, &mut refused);
+    writes.extend((more.into_iter()).map(|(at, text)| (at, at, text, String::new())));
     writes.sort_by_key(|w| std::cmp::Reverse(w.0));
     let mut out = src.to_owned();
     for (start, end, text, _) in &writes {
@@ -1166,16 +1535,13 @@ pub fn edit_kind(
     }
     Ok(EditOutcome {
         text: out,
-        written,
+        written: done,
         refused,
     })
 }
 
-fn missing_call(line: u32, kind: Kind<'_>) -> String {
-    match kind {
-        Kind::Object => format!("no object-making call at line {line} any more"),
-        Kind::Behavior(class) => format!("no `new {class}(…)` at line {line} any more"),
-    }
+fn missing_call(line: u32) -> String {
+    format!("no object-making call at line {line} any more")
 }
 
 // --- rewriting a value -------------------------------------------------------------------------
@@ -1185,15 +1551,22 @@ fn missing_call(line: u32, kind: Kind<'_>) -> String {
 pub enum Rewrite {
     /// A literal holding this value.
     Number(Value),
-    /// A config knob. With `loader` (the import path of the game's own content loader, doc 30),
-    /// `content.config("<id>").<path>`, importing `content` when the file doesn't yet; without,
-    /// `<scene>.daichi.config.use("<id>").<path>` for a game on `@daichi/runtime` (the scene
-    /// expression is found from the call).
+    /// A config knob: the number at `path` in the tuning file `id`.
     Config {
         id: String,
         path: Vec<String>,
-        loader: Option<String>,
+        from: Numbers,
     },
+}
+
+/// Where the game's code has a tuning file's numbers from; each holds the path it imports.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Numbers {
+    /// The game's own content loader (doc 30): `content.config("level").hero.x`.
+    Content(String),
+    /// The file itself, `import { values as levelTuning } from "./level.tuning.json"`:
+    /// `levelTuning.hero.x`.
+    File(String),
 }
 
 /// What a rewrite did.
@@ -1214,42 +1587,10 @@ fn is_ident(s: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
 }
 
-/// The expression for the scene a call runs in: `this` in `this.add.image`, `scene` in
-/// `scene.physics.add.sprite`, the first argument of `new Phaser.GameObjects.Image(scene, …)`,
-/// `dino.scene` for a behavior on `dino`.
-fn scene_expr(call: &Call<'_>, src: &str) -> Option<String> {
-    match call.form {
-        "add" | "make" => {
-            let callee = call.node.child_by_field_name("function")?;
-            let names = chain(callee, src);
-            let at = names.iter().rposition(|n| *n == "add" || *n == "make")?;
-            let mut owner = &names[..at];
-            if owner.last() == Some(&"physics") {
-                owner = &owner[..owner.len() - 1];
-            }
-            (!owner.is_empty()).then(|| owner.join("."))
-        }
-        "new" => call.first.map(|n| text_of(n, src).to_owned()),
-        "behavior" => {
-            let target = text_of(call.first?, src);
-            let plain = target.split('.').all(|p| is_ident(p) || p == "this");
-            Some(if plain {
-                format!("{target}.scene")
-            } else {
-                format!("({target}).scene")
-            })
-        }
-        _ => None,
-    }
-}
-
-/// `this.daichi.config.use("level").dino.x`, or `content.config("level").dino.x` from the game's
-/// own loader (non-identifier keys as `["…"]`).
-fn config_expr(scene: Option<&str>, id: &str, path: &[String]) -> String {
-    let mut out = match scene {
-        Some(scene) => format!("{scene}.daichi.config.use({})", format_string(id, "\"")),
-        None => format!("content.config({})", format_string(id, "\"")),
-    };
+/// `content.config("level").dino.x` for `values` that is `content.config("level")`
+/// (non-identifier keys as `["…"]`).
+fn config_expr(values: &str, path: &[String]) -> String {
+    let mut out = values.to_owned();
     for seg in path {
         if is_ident(seg) {
             out.push('.');
@@ -1270,48 +1611,41 @@ fn config_expr(scene: Option<&str>, id: &str, path: &[String]) -> String {
 /// # Errors
 /// The site or the value isn't there, or the result wouldn't parse.
 pub fn rewrite(
+    rules: &CodeRules,
     lang: Lang,
     src: &str,
     line: u32,
     col: u32,
-    code: &CodeMap,
+    prop: &str,
     to: &Rewrite,
-    kind: Kind<'_>,
 ) -> Result<Rewritten, String> {
     let tree = parse(lang, src).ok_or("the file doesn't parse")?;
-    let call = find_call(&tree, src, line, col, kind).ok_or_else(|| missing_call(line, kind))?;
-    let slot = slot(&call, code, src).ok_or("that value isn't set in this call")?;
-    if slot.shared {
-        return Err(format!(
-            "{} also sets another value; split it first",
-            text_of(slot.node, src)
-        ));
-    }
-    let was = text_of(slot.node, src).to_owned();
-    let wrote = match to {
-        Rewrite::Number(v) => format_value(v, "")?,
-        Rewrite::Config {
-            id,
-            path,
-            loader: Some(_),
-        } => config_expr(None, id, path),
-        Rewrite::Config {
-            id,
-            path,
-            loader: None,
-        } => {
-            let scene =
-                scene_expr(&call, src).ok_or("Daichi can't tell which scene this call runs in")?;
-            config_expr(Some(&scene), id, path)
+    let site = find(&tree, rules, src, line, col).ok_or_else(|| missing_call(line))?;
+    let found = written(&site, rules, prop, src).map_err(|_| not_set(prop))?;
+    let place = match found {
+        Written::At(place) if !found.describe(src).shared => place,
+        _ => {
+            let text = found.describe(src).text;
+            return Err(format!("{text} also sets another value; split it first"));
+        }
+    };
+    let was = text_of(place.node, src).to_owned();
+    let (wrote, import) = match to {
+        Rewrite::Number(v) => (format_value(v, "")?, None),
+        Rewrite::Config { id, path, from } => {
+            let (values, import) = numbers(tree.root_node(), src, id, from);
+            (config_expr(&values, path), import)
         }
     };
     let mut text = src.to_owned();
-    text.replace_range(slot.node.byte_range(), &wrote);
-    if let Rewrite::Config {
-        loader: Some(from), ..
-    } = to
-    {
-        text = with_content_import(&text, from);
+    let new = match place.node.kind() {
+        "shorthand_property_identifier" => format!("{was}: {wrote}"),
+        _ => wrote.clone(),
+    };
+    text.replace_range(place.node.byte_range(), &new);
+    if let Some((at, line)) = import {
+        // Above the value: every import is.
+        text.insert_str(at, &line);
     }
     let had_errors = tree.root_node().has_error();
     let reparsed = parse(lang, &text).ok_or("the edited file doesn't parse")?;
@@ -1321,256 +1655,107 @@ pub fn rewrite(
     Ok(Rewritten { text, was, wrote })
 }
 
-/// `text` importing `content` from the game's loader, unless something already brings in a
-/// `content`. The import goes after the file's last import.
-fn with_content_import(text: &str, from: &str) -> String {
-    // Whole import statements, as (start, end) byte offsets (they may span lines).
-    let mut imports = Vec::new();
-    let mut open: Option<usize> = None;
-    let mut at = 0;
-    for line in text.split_inclusive('\n') {
-        let trimmed = line.trim();
-        if open.is_none() && trimmed.starts_with("import ") {
-            open = Some(at);
-        }
-        if let Some(start) = open
-            && (trimmed.contains(" from ") || trimmed.contains("from\"") || trimmed.ends_with(';'))
-            && !trimmed.ends_with('{')
-            && !trimmed.ends_with(',')
-        {
-            imports.push((start, at + line.len()));
-            open = None;
-        }
-        at += line.len();
-    }
-    let brings_content = imports.iter().any(|&(a, b)| {
-        let stmt = &text[a..b];
-        stmt.split_once('{')
-            .and_then(|(_, rest)| rest.split_once('}'))
-            .is_some_and(|(names, _)| {
-                names
-                    .split(',')
-                    .any(|n| n.trim().trim_start_matches("type ").trim() == "content")
-            })
+/// How the code of a file names the numbers of a tuning file, and the import it needs for that,
+/// with the place it goes, when the file doesn't have it yet.
+fn numbers(
+    root: Node<'_>,
+    src: &str,
+    id: &str,
+    from: &Numbers,
+) -> (String, Option<(usize, String)>) {
+    let mut cursor = root.walk();
+    let imports: Vec<_> = root
+        .children(&mut cursor)
+        .filter(|n| n.kind() == "import_statement")
+        .collect();
+    // Behind the last import, on a line of its own.
+    let at = imports.last().map_or(0, |last| {
+        let end = last.end_byte();
+        src[end..].find('\n').map_or(src.len(), |i| end + i + 1)
     });
-    if brings_content {
-        return text.to_owned();
-    }
-    let line = format!("import {{ content }} from {};\n", format_string(from, "\""));
-    let last = imports.last().map_or(0, |&(_, end)| end);
-    let mut out = text.to_owned();
-    out.insert_str(last, &line);
-    out
-}
-
-// --- behaviors (doc 25 C3) ---------------------------------------------------------------------
-
-/// One entry of a behavior's `static settings`, as written (literal fields only).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct SettingDef {
-    pub name: String,
-    /// `number`, `string`, `boolean` or `color`.
-    #[serde(rename = "type")]
-    pub kind: String,
-    #[ts(optional, type = "unknown")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default: Option<Value>,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub min: Option<f64>,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max: Option<f64>,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub step: Option<f64>,
-    /// `now`, `rebuild` or `restart` (default `now`).
-    pub applies: String,
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub doc: Option<String>,
-    /// The scenario that shows it (doc 18).
-    #[ts(optional)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scenario: Option<String>,
-    /// Moments it fires.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub moments: Vec<String>,
-}
-
-/// A behavior class: `class Bob extends Behavior<…> { static settings = { … } }`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BehaviorDef {
-    pub class: String,
-    pub line: u32,
-    pub settings: Vec<SettingDef>,
-}
-
-impl SettingDef {
-    /// Why `value` can't be this setting's value, if it can't.
-    #[must_use]
-    pub fn reject(&self, value: &Value) -> Option<String> {
-        let ok = match self.kind.as_str() {
-            "number" | "color" => value.is_number(),
-            "boolean" => value.is_boolean(),
-            "string" => value.is_string(),
-            _ => true,
+    let line = |names: &str, path: &str| {
+        let start = if at > 0 && !src[..at].ends_with('\n') {
+            "\n"
+        } else {
+            ""
         };
-        if !ok {
-            return Some(format!("{} takes a {}", self.name, self.kind));
-        }
-        let v = value.as_f64()?;
-        if let Some(min) = self.min.filter(|m| v < *m) {
-            return Some(format!("{} is at least {min}", self.name));
-        }
-        if let Some(max) = self.max.filter(|m| v > *m) {
-            return Some(format!("{} is at most {max}", self.name));
-        }
-        None
-    }
-}
-
-/// A literal, or an array or object of literals, as JSON.
-fn literal_json(node: Node<'_>, src: &str) -> Option<Value> {
-    if let Some(v) = literal(node, src) {
-        return Some(v);
-    }
-    let mut cursor = node.walk();
-    match node.kind() {
-        "array" => node
-            .named_children(&mut cursor)
-            .filter(|c| c.kind() != "comment")
-            .map(|c| literal_json(c, src))
-            .collect::<Option<Vec<_>>>()
-            .map(Value::Array),
-        "object" => {
-            let mut out = serde_json::Map::new();
-            for pair in node.named_children(&mut cursor) {
-                if pair.kind() != "pair" {
-                    continue;
-                }
-                let key = text_of(pair.child_by_field_name("key")?, src)
-                    .trim_matches(|c| c == '"' || c == '\'');
-                if let Some(v) = pair
-                    .child_by_field_name("value")
-                    .and_then(|v| literal_json(v, src))
-                {
-                    out.insert(key.to_owned(), v);
-                }
-            }
-            Some(Value::Object(out))
-        }
-        "as_expression" | "satisfies_expression" | "parenthesized_expression" => {
-            literal_json(node.named_child(0)?, src)
-        }
-        _ => None,
-    }
-}
-
-/// `Behavior` or `Behavior<…>` after `extends`.
-fn extends_behavior(class: Node<'_>, src: &str) -> bool {
-    let mut cursor = class.walk();
-    class
-        .named_children(&mut cursor)
-        .find(|c| c.kind() == "class_heritage")
-        .is_some_and(|h| {
-            let text = text_of(h, src).trim_start();
-            let rest = text.strip_prefix("extends").unwrap_or(text).trim_start();
-            rest.strip_prefix("Behavior").is_some_and(|after| {
-                after
-                    .chars()
-                    .next()
-                    .is_none_or(|c| c == '<' || c == '{' || c.is_whitespace())
-            })
-        })
-}
-
-fn setting(name: &str, value: &Value) -> SettingDef {
-    let get_num = |k: &str| value.get(k).and_then(Value::as_f64);
-    let get_str = |k: &str| value.get(k).and_then(Value::as_str).map(str::to_owned);
-    let default = value.get("default").cloned();
-    let kind = get_str("type").unwrap_or_else(|| {
-        match &default {
-            Some(Value::Bool(_)) => "boolean",
-            Some(Value::String(_)) => "string",
-            _ => "number",
-        }
-        .to_owned()
-    });
-    SettingDef {
-        name: name.to_owned(),
-        kind,
-        default,
-        min: get_num("min"),
-        max: get_num("max"),
-        step: get_num("step"),
-        applies: get_str("applies").unwrap_or_else(|| "now".to_owned()),
-        doc: get_str("doc"),
-        scenario: get_str("scenario"),
-        moments: value
-            .get("moments")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(|m| m.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default(),
-    }
-}
-
-/// Every behavior class in a file and its `static settings`.
-#[must_use]
-pub fn behaviors(lang: Lang, src: &str) -> Vec<BehaviorDef> {
-    let Some(tree) = parse(lang, src) else {
-        return Vec::new();
+        let from = format_string(path, "\"");
+        Some((at, format!("{start}import {{ {names} }} from {from};\n")))
     };
-    let mut out = Vec::new();
-    each(tree.root_node(), &mut |n| {
-        if !matches!(
-            n.kind(),
-            "class_declaration" | "class" | "abstract_class_declaration"
-        ) || !extends_behavior(n, src)
-        {
-            return;
+    match from {
+        Numbers::Content(path) => {
+            let has = |n: &Node<'_>| imported(*n, "content", src) == Some("content");
+            let import = (!imports.iter().any(has))
+                .then(|| line("content", path))
+                .flatten();
+            let id = format_string(id, "\"");
+            (format!("content.config({id})"), import)
         }
-        let Some(name) = n.child_by_field_name("name") else {
-            return;
-        };
-        let mut settings = Vec::new();
-        if let Some(body) = n.child_by_field_name("body") {
-            let mut cursor = body.walk();
-            for field in body.named_children(&mut cursor) {
-                if !matches!(field.kind(), "public_field_definition" | "field_definition")
-                    || !text_of(field, src).trim_start().starts_with("static")
-                {
-                    continue;
-                }
-                let key = field
-                    .child_by_field_name("name")
-                    .or_else(|| field.child_by_field_name("property"));
-                if key.is_none_or(|k| text_of(k, src) != "settings") {
-                    continue;
-                }
-                let Some(Value::Object(map)) = field
-                    .child_by_field_name("value")
-                    .and_then(|v| literal_json(v, src))
-                else {
-                    continue;
-                };
-                settings = map.iter().map(|(k, v)| setting(k, v)).collect();
+        Numbers::File(path) => {
+            let is_file = |n: &&Node<'_>| {
+                let source = n.child_by_field_name("source");
+                source.and_then(|s| unquote(text_of(s, src))).as_ref() == Some(path)
+            };
+            let mut there = imports.iter().filter(is_file);
+            if let Some(name) = there.find_map(|n| imported(*n, "values", src)) {
+                return (name.to_owned(), None);
             }
+            let name = free_name(root, src, &format!("{}Tuning", camel(id)));
+            let import = line(&format!("values as {name}"), path);
+            (name, import)
         }
-        out.push(BehaviorDef {
-            class: text_of(name, src).to_owned(),
-            line: line_of(n),
-            settings,
-        });
+    }
+}
+
+/// What an import statement calls `name` in this file (`hero` for `{ values as hero }`), when it
+/// brings that in.
+fn imported<'s>(statement: Node<'_>, name: &str, src: &'s str) -> Option<&'s str> {
+    let mut found = None;
+    each(statement, &mut |n| {
+        if n.kind() != "import_specifier" {
+            return;
+        }
+        let field = |field| n.child_by_field_name(field).map(|n| text_of(n, src));
+        if field("name") == Some(name) {
+            found = found.or(field("alias").or(field("name")));
+        }
     });
+    found
+}
+
+/// `heroSpeed` for the config id `hero-speed`.
+fn camel(id: &str) -> String {
+    let mut out = String::new();
+    for word in id.split(['-', '_']).filter(|w| !w.is_empty()) {
+        let mut chars = word.chars();
+        match chars.next() {
+            Some(first) if !out.is_empty() => out.push(first.to_ascii_uppercase()),
+            // A name can't start with a digit.
+            Some(first) if first.is_ascii_digit() => out.extend(['_', first]),
+            Some(first) => out.push(first),
+            None => {}
+        }
+        out.push_str(chars.as_str());
+    }
     out
+}
+
+/// `name`, or with a number behind it when the file has one like it.
+fn free_name(root: Node<'_>, src: &str, name: &str) -> String {
+    let mut taken = BTreeSet::new();
+    each(root, &mut |n| {
+        if n.kind().ends_with("identifier") {
+            taken.insert(text_of(n, src));
+        }
+    });
+    // One more than there are names taken: one of them is free.
+    (1..=taken.len() + 1)
+        .map(|i| match i {
+            1 => name.to_owned(),
+            i => format!("{name}{i}"),
+        })
+        .find(|name| !taken.contains(name.as_str()))
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -1579,26 +1764,16 @@ mod tests {
 
     use super::*;
 
-    fn map(json: Value) -> CodeMap {
-        serde_json::from_value(json).unwrap()
+    fn rules() -> CodeRules {
+        daichi_project::EnginePack::known("phaser")
+            .unwrap()
+            .rules
+            .clone()
     }
 
-    fn x() -> CodeMap {
-        map(json!({ "ctorArg": 0, "config": "x",
-            "setters": [{ "name": "setX", "arg": 0 }, { "name": "setPosition", "arg": 0 }],
-            "assign": "x" }))
-    }
-
-    fn y() -> CodeMap {
-        map(json!({ "ctorArg": 1, "config": "y",
-            "setters": [{ "name": "setY", "arg": 0 }, { "name": "setPosition", "arg": 1, "shared": 0 }],
-            "assign": "y" }))
-    }
-
-    fn change(prop: &str, code: CodeMap, value: Value) -> Change {
+    fn change(prop: &str, value: Value) -> Change {
         Change {
             prop: prop.to_owned(),
-            code,
             value,
         }
     }
@@ -1607,7 +1782,7 @@ mod tests {
     fn locates_a_site_after_lines_move() {
         let src = "function a(s) {\n  const dino = s.add.image(640, 288, \"dino\");\n  const coin = s.add.image(1, 2, \"coin\");\n}\n";
         let tree_site = |text: &str, line: u32| {
-            scan(Lang::TypeScript, text)
+            scan(&rules(), Lang::TypeScript, text)
                 .into_iter()
                 .find(|s| s.line == line)
                 .unwrap()
@@ -1618,17 +1793,20 @@ mod tests {
             "function a(s) {\n  // a comment\n  // two\n",
         );
         assert_eq!(
-            locate(Lang::TypeScript, &moved, 2, dino.col, &dino),
+            locate(&rules(), Lang::TypeScript, &moved, 2, dino.col, &dino),
             Some((4, dino.col))
         );
         // The same line still holds the call: kept as reported.
         assert_eq!(
-            locate(Lang::TypeScript, src, 2, dino.col + 6, &dino),
+            locate(&rules(), Lang::TypeScript, src, 2, dino.col + 6, &dino),
             Some((2, dino.col + 6))
         );
         // Gone: not guessed from another variable.
         let gone = src.replace("const dino = s.add.image(640, 288, \"dino\");", "");
-        assert_eq!(locate(Lang::TypeScript, &gone, 2, dino.col, &dino), None);
+        assert_eq!(
+            locate(&rules(), Lang::TypeScript, &gone, 2, dino.col, &dino),
+            None
+        );
     }
 
     #[test]
@@ -1636,19 +1814,17 @@ mod tests {
         let src =
             "function f(s, w) {\n  s.add.rectangle(w / 2, 10, 4, 4, 0xFF00aa).setPosition(5);\n}\n";
         let out = edit(
+            &rules(),
             Lang::JavaScript,
             src,
             2,
             9,
             &[
-                change("x", x(), json!(7)),
-                change("y", y(), json!(9)),
-                change(
-                    "fillColor",
-                    map(json!({ "ctorArg": 4 })),
-                    json!(0x0011_22ff),
-                ),
+                change("x", json!(7)),
+                change("y", json!(9)),
+                change("fillColor", json!(0x0011_22ff)),
             ],
+            &Values::new(),
         )
         .unwrap();
         assert_eq!(out.written, vec!["x", "fillColor"]);
@@ -1659,76 +1835,47 @@ mod tests {
 
         let computed = "function f(s, w) {\n  s.add.image(w / 2, 1, 'a');\n}\n";
         let out = edit(
+            &rules(),
             Lang::JavaScript,
             computed,
             2,
             9,
-            &[change("x", x(), json!(3))],
+            &[change("x", json!(3))],
+            &Values::new(),
         )
         .unwrap();
         assert_eq!(out.written, Vec::<String>::new());
         assert_eq!(out.text, computed);
         assert!(out.refused[0].1.contains("computed here (w / 2)"));
 
-        assert!(edit(Lang::JavaScript, computed, 1, 1, &[]).is_err());
+        assert!(
+            edit(
+                &rules(),
+                Lang::JavaScript,
+                computed,
+                1,
+                1,
+                &[],
+                &Values::new()
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn utf16_columns() {
         let src = "const s = \"é😀\"; this.add.image(1, 2, 'a');\n";
         // `this` is at UTF-16 column 18 (the emoji is 2 units, 4 bytes).
-        let out = edit(Lang::JavaScript, src, 1, 18, &[change("x", x(), json!(5))]).unwrap();
-        assert!(out.text.contains("image(5, 2"));
-    }
-
-    const BOB: &str = r#"
-import { Behavior } from "@daichi/runtime/phaser";
-export class Bob extends Behavior<Phaser.GameObjects.Image> {
-  static settings = {
-    height: { type: "number", default: 10, min: 0, max: 100, applies: "now", doc: "Bob height in px" },
-    speed: { type: "number", default: 1, min: 0.1, max: 5, scenario: "bob-pit", moments: ["bob.top"] },
-    label: { default: "hi" },
-  };
-  update(time: number) {}
-}
-class Plain { static settings = { a: { default: 1 } }; }
-export function make(scene: Phaser.Scene, w: number) {
-  const dino = scene.add.image(w / 2, 288, "dino");
-  new Bob(dino, { height: 12, speed: w / 100 });
-}
-"#;
-
-    #[test]
-    fn edits_behavior_settings() {
-        let line = 14;
-        let col = u32::try_from(BOB.lines().nth(13).unwrap().find("new").unwrap() + 1).unwrap();
-        let kind = Kind::Behavior("Bob");
-        let mut props = BTreeMap::new();
-        props.insert("height".to_owned(), setting_code("height"));
-        props.insert("speed".to_owned(), setting_code("speed"));
-        let info = describe_kind(Lang::TypeScript, BOB, line, col, &props, kind).unwrap();
-        assert_eq!(info.site.form, "behavior");
-        assert_eq!(info.props["height"].value, Some(json!(12)));
-        assert_eq!(info.props["speed"].kind, ValueKind::Computed);
-        // Not an object site.
-        assert!(describe_site(Lang::TypeScript, BOB, line, col, &props).is_none());
-        let out = edit_kind(
-            Lang::TypeScript,
-            BOB,
-            line,
-            col,
-            &[Change {
-                prop: "height".into(),
-                code: setting_code("height"),
-                value: json!(20),
-            }],
-            kind,
+        let out = edit(
+            &rules(),
+            Lang::JavaScript,
+            src,
+            1,
+            18,
+            &[change("x", json!(5))],
+            &Values::new(),
         )
         .unwrap();
-        assert!(out.text.contains("new Bob(dino, { height: 20,"));
-        assert_eq!(
-            locate(Lang::TypeScript, &format!("\n{BOB}"), line, col, &info.site),
-            Some((line + 1, col))
-        );
+        assert!(out.text.contains("image(5, 2"));
     }
 }

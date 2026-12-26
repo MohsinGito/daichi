@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRpc, useToolUpdates } from "@/data/queries";
-import { Badge, Kbd, Resizable, TreeRow } from "@/kit";
+import { Badge, Button, Kbd, Menu, Resizable, TreeRow } from "@/kit";
 import {
   Camera,
   Cpu,
@@ -119,8 +119,8 @@ const GROUPS: { label: string; pages: Page[] }[] = [
         id: "project",
         label: "Project",
         icon: Folder,
-        says: "This game's project file and the files agents read.",
-        finds: "project.json agent files claude.md agents.md",
+        says: "What this game is made with, its project file and the files agents read.",
+        finds: "engine teach change what works project.json agent files claude.md agents.md",
         Body: ProjectSettings,
       },
       {
@@ -209,10 +209,11 @@ export default function SettingsArea() {
   if (!current) return null;
   const { Body } = current;
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className="@container flex min-h-0 min-w-0 flex-1">
       <Resizable
         as="nav"
         id="settings.nav"
+        outerClassName="hidden @2xl:flex"
         edge="right"
         size={240}
         min={180}
@@ -249,10 +250,29 @@ export default function SettingsArea() {
           {info ? `Daichi ${info.version}` : "Daichi"}
         </div>
       </Resizable>
-      <section className="min-h-0 flex-1 overflow-auto">
+      <section className="min-h-0 min-w-0 flex-1 overflow-auto">
+        {/* Without room for the list beside a page, it opens from above it. */}
+        <div className="px-4 pt-3 @2xl:hidden">
+          <Menu
+            align="start"
+            trigger={
+              <Button size="sm" icon={PanelLeft}>
+                All settings
+              </Button>
+            }
+            items={GROUPS.flatMap((g, i) => [
+              ...(i > 0 ? (["separator"] as const) : []),
+              ...g.pages.map((p) => ({
+                label: p.label,
+                icon: p.icon,
+                onSelect: () => navigate("settings", [p.id]),
+              })),
+            ])}
+          />
+        </div>
         <div
           className={cn(
-            "mx-auto grid gap-7 px-8 pt-7 pb-16",
+            "mx-auto grid grid-cols-[minmax(0,1fr)] gap-7 px-4 pt-5 pb-16 @2xl:px-8 @2xl:pt-7",
             current.wide ? "max-w-[1180px]" : "max-w-[820px]",
           )}
         >

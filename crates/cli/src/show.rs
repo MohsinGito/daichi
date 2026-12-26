@@ -1,6 +1,6 @@
 //! `daichi show <what>`: pictures of a move, a board item, a clip or a device. Prints the picture's
-//! path, then anything else the page said. The game itself agents run and look at their own way;
-//! the app's own views (Frame by frame, board Show cards) still picture it through `show.render`.
+//! path, then anything else the page said. The running game itself is `daichi link`'s; the app's own
+//! views (Frame by frame, board Show cards) picture it through `show.render`.
 
 use std::fmt::Write as _;
 
@@ -14,7 +14,8 @@ use crate::agent::{ProjectArgs, open_project, print_json};
 #[allow(clippy::struct_excessive_bools)] // one per flag
 #[derive(Debug, Args)]
 pub struct ShowArgs {
-    /// What to show: `move:hero/slash`, `board:v0-3/pic-1`, `clip:<file>`, `device:pixel-8`.
+    /// What to show: `move:hero/slash`, `board:v0-3/pic-1`, `clip:<file>`, `device:pixel-8`, and alone,
+    /// `scene:levels.first` when the engine keeps its scenes in files of its own.
     pub what: String,
     /// One frame this many seconds in.
     #[arg(long, conflicts_with_all = ["from", "to"])]
@@ -60,13 +61,12 @@ pub struct ShowArgs {
 pub fn cmd_show(args: &ProjectArgs, a: &ShowArgs) -> Result<bool> {
     let project = open_project(args)?;
     if let Some((kind, _)) = a.what.split_once(':')
-        && matches!(
-            kind,
-            "ui" | "actor" | "component" | "scene" | "scenario" | "moment"
-        )
+        && matches!(kind, "ui" | "actor" | "scene" | "scenario" | "moment")
+        && (kind != "scene" || project.engine().scenes.is_empty())
     {
         anyhow::bail!(
-            "Daichi doesn't play the game for agents: run it and look your own way (`daichi run list` has its port)"
+            "that is in the running game: open your own copy with `daichi link open` (`--scenario <id>`), \
+             then `daichi link shot`; or look your own way (`daichi run list` has its port)"
         );
     }
     let shown = match a.what.strip_prefix("device:") {

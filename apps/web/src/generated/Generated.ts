@@ -6,7 +6,7 @@
  */
 export type Generated = { 
 /**
- * Content-relative (`economy/currencies.json`).
+ * The game's file, from its root (`src/economy/currencies.json`).
  */
 file: string, source: string, area: string, 
 /**

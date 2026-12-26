@@ -4,7 +4,7 @@ For a release with new things to look at: planning its Pre-production task, and 
 
 A release with new things to look at starts by settling their look with the user, once, for the whole release: a
 task with `kind: preproduction` (`feature: preproduction`; add `### preproduction · Pre-production` under
-`## Features` when it's missing). Its items are `[art]` pictures the user approves one at a time in the Art tab:
+`## Features` when it's missing). Its items are `[art]` pictures the user approves one at a time in the Assets tab:
 
 - a mockup of each new screen, the whole screen as it will look in the game (screens one feature shows can share
   an item), painted in one request, `art:mockups/<release>` with one `<screen>.png` per screen;

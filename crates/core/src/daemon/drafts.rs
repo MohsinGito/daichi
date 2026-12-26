@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
-use super::edits::Draft;
+use super::edits::{Draft, Note};
 use super::handlers::blocking;
 use super::{Daemon, ProjectHandle, RpcResult, rpc_error};
 use crate::api::{ProjectRef, RpcErrorCode};
@@ -56,12 +56,14 @@ pub struct ResetResult {
     pub skipped: Vec<String>,
 }
 
-/// The project-relative path of a content file (`ui/shop.layout.json` or `/src/a.json`).
-fn content_rel(handle: &ProjectHandle, file: &str) -> String {
-    file.strip_prefix('/').map_or_else(
-        || format!("{}/{file}", handle.project().config.content),
-        str::to_owned,
-    )
+/// Every file a Reset puts back is one undo step. It is a Play edit itself: it takes the file back
+/// to its last Save, and undoing it makes the file unsaved again.
+fn reset_note(group: &str) -> Note<'_> {
+    Note {
+        label: "Reset unsaved edits",
+        group: Some(group),
+        draft: true,
+    }
 }
 
 impl Daemon {
@@ -87,35 +89,32 @@ impl Daemon {
         params: ProjectRef,
     ) -> RpcResult<ResetResult> {
         let handle = self.project(&params.project)?;
-        let drafts = handle.edits.take_drafts();
+        let drafts = handle.edits.drafts();
         let group = format!("reset-{}", daichi_engine::util::now_ms());
-        let paths = handle.project().content_paths();
+        let root = handle.root();
         let mut out = ResetResult {
             reset: Vec::new(),
             skipped: Vec::new(),
         };
         let mut reload = serde_json::Map::new();
+        let project = handle.project();
+        let rules = &project.engine().rules;
         for (file, draft) in drafts {
             match draft {
                 Draft::Json { before, after } => {
-                    if handle.edits.current(&paths, &file).ok().as_ref() != Some(&after) {
+                    if handle.edits.current(&root, &file).ok().as_ref() != Some(&after) {
                         out.skipped.push(file);
                         continue;
                     }
                     let ops = [json!({ "op": "add", "path": "", "value": before })];
-                    if let Err(err) =
-                        handle
-                            .edits
-                            .patch(&paths, &file, &ops, Some(&group), "Reset unsaved edits")
-                    {
+                    if let Err(err) = handle.edits.patch(&root, &file, &ops, reset_note(&group)) {
                         tracing::warn!(%err, file, "could not reset");
                         out.skipped.push(file);
                         continue;
                     }
-                    let rel = content_rel(&handle, &file);
                     let text = fsutil::format_json(&before);
-                    let root = handle.root();
-                    let _ = super::hand::observe(&root, &rel, Some(&text), None);
+                    let rel = daichi_project::content::rel_of(&file);
+                    let _ = super::hand::observe(&root, rules, rel, Some(&text), None);
                     reload.insert(file.clone(), before);
                     out.reset.push(file);
                 }
@@ -131,6 +130,9 @@ impl Daemon {
                     }
                 }
             }
+        }
+        for file in &out.skipped {
+            handle.edits.forget_draft(file);
         }
         if !reload.is_empty() {
             handle.links.send(
@@ -179,38 +181,15 @@ fn reset_code(
         tracing::warn!(%err, file, "could not reset");
         return false;
     }
-    let _ = super::hand::observe(&root, file, Some(&before), None);
+    let _ = super::hand::observe(
+        &root,
+        &handle.project().engine().rules,
+        file,
+        Some(&before),
+        None,
+    );
     handle
         .edits
-        .record_code(file, now, before, "Reset unsaved edits", Some(group), None);
+        .record_code(file, now, before, reset_note(group), None);
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::super::edits::Edits;
-    use serde_json::json;
-
-    #[test]
-    fn drafts_keep_the_saved_state_and_forget_a_return_to_it() {
-        let e = Edits::default();
-        e.draft_json("a.json", json!({ "x": 1 }), json!({ "x": 2 }));
-        e.draft_json("a.json", json!({ "x": 2 }), json!({ "x": 3 }));
-        assert_eq!(e.state().unsaved, vec!["a.json"]);
-        let d = e.drafts();
-        assert_eq!(
-            d["a.json"],
-            super::Draft::Json {
-                before: json!({ "x": 1 }),
-                after: json!({ "x": 3 })
-            }
-        );
-        // Moved back to how it was: nothing unsaved.
-        e.draft_json("a.json", json!({ "x": 3 }), json!({ "x": 1 }));
-        assert_eq!(e.state().unsaved, Vec::<String>::new());
-
-        e.draft_code("src/a.ts", "a".into(), "b".into());
-        e.keep_drafts();
-        assert_eq!(e.state().unsaved, Vec::<String>::new());
-    }
 }

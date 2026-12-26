@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://daichi.dev/schema/audio-events.json",
   "title": "Daichi audio events",
-  "description": "daichi/audio/events.json: sound events keyed by moment or event id. moment(id), sound(id) and music(id) play them.",
+  "description": "audio/events.json: sound events by id. The content loader's `sound` part plays them (`sound.play(id)`, `sound.playMusic(id)`, a feel file's `sound` layer).",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" }
@@ -18,7 +18,7 @@
       "properties": {
         "clips": {
           "type": "array",
-          "description": "Audio files relative to the audio folder. One is picked at random.",
+          "description": "Audio files, by their path in the folder the game is served from (`sounds/coin.wav` for `public/sounds/coin.wav`). One is picked at random.",
           "items": { "type": "string", "minLength": 1 },
           "minItems": 1
         },

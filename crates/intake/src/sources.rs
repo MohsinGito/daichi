@@ -55,7 +55,7 @@ pub enum LinkKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
-pub enum StepStatus {
+pub enum SourceStepStatus {
     Pending,
     Running,
     Ok,
@@ -69,7 +69,7 @@ pub enum StepStatus {
 #[ts(export)]
 pub struct SourceStep {
     pub name: String,
-    pub status: StepStatus,
+    pub status: SourceStepStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub detail: Option<String>,
@@ -847,7 +847,7 @@ fn folder_files(dir: &Path) -> Vec<PathBuf> {
 // ---------------------------------------------------------------------------------------------
 // Scan
 
-pub(crate) fn step(name: &str, status: StepStatus, detail: impl Into<String>) -> SourceStep {
+pub(crate) fn step(name: &str, status: SourceStepStatus, detail: impl Into<String>) -> SourceStep {
     let detail = detail.into();
     SourceStep {
         name: name.to_owned(),
@@ -861,7 +861,7 @@ pub(crate) fn step(name: &str, status: StepStatus, detail: impl Into<String>) ->
 pub(crate) fn needs_tool(name: &str, tool: &str, detail: impl Into<String>) -> SourceStep {
     SourceStep {
         needs: vec![tool.to_owned()],
-        ..step(name, StepStatus::Skipped, detail)
+        ..step(name, SourceStepStatus::Skipped, detail)
     }
 }
 
@@ -869,8 +869,8 @@ pub(crate) fn needs_tool(name: &str, tool: &str, detail: impl Into<String>) -> S
 pub fn mark_running(project: &Project, id: &str) -> Result<Source> {
     let mut source = load(project, id)?;
     for s in &mut source.steps {
-        if s.status == StepStatus::Pending {
-            s.status = StepStatus::Running;
+        if s.status == SourceStepStatus::Pending {
+            s.status = SourceStepStatus::Running;
         }
     }
     save(project, &source)?;
@@ -917,7 +917,7 @@ pub fn decode(project: &Project, id: &str, opts: Decode) -> Result<Source> {
                     "a folder: {files} files · {}, read as is",
                     human_bytes(source.bytes.unwrap_or_default())
                 );
-                let steps = vec![step("unpack", StepStatus::Ok, detail)];
+                let steps = vec![step("unpack", SourceStepStatus::Ok, detail)];
                 crate::teardown::scan_files(project, &mut source, &input, steps);
             } else {
                 not_read(&mut source);
@@ -959,7 +959,7 @@ fn scan_folder(project: &Project, source: &mut Source) -> Result<()> {
         not_read_finding(source, "The folder is gone");
         source.steps = vec![step(
             "read",
-            StepStatus::Failed,
+            SourceStepStatus::Failed,
             format!("{} is gone", dir.display()),
         )];
         return Ok(());
@@ -980,14 +980,14 @@ fn scan_folder(project: &Project, source: &mut Source) -> Result<()> {
         });
     if app {
         let detail = format!("a folder: {}, read in place", plural(files.len(), "file"));
-        let steps = vec![step("unpack", StepStatus::Ok, detail)];
+        let steps = vec![step("unpack", SourceStepStatus::Ok, detail)];
         crate::teardown::scan_files(project, source, &dir, steps);
         return Ok(());
     }
     if count == 0 {
         source.steps = vec![step(
             "read docs",
-            StepStatus::Skipped,
+            SourceStepStatus::Skipped,
             "no .md or .txt files",
         )];
         not_read_finding(source, "No docs in it");
@@ -1000,12 +1000,12 @@ fn scan_folder(project: &Project, source: &mut Source) -> Result<()> {
     source.steps = vec![
         step(
             "read docs",
-            StepStatus::Ok,
+            SourceStepStatus::Ok,
             format!("{} · {words} words", plural(count, "doc")),
         ),
         step(
             "split by heading",
-            StepStatus::Ok,
+            SourceStepStatus::Ok,
             plural(source.digests.len(), "section"),
         ),
     ];
@@ -1031,7 +1031,7 @@ fn scan_idea(project: &Project, source: &mut Source) -> Result<()> {
     write_text(project, source, &text, "Idea")?;
     let words = text.split_whitespace().count();
     let areas = covered(source);
-    source.steps = vec![step("save", StepStatus::Ok, format!("{words} words"))];
+    source.steps = vec![step("save", SourceStepStatus::Ok, format!("{words} words"))];
     source.findings = vec![Finding {
         group: "Idea".to_owned(),
         title: "Your idea".to_owned(),
@@ -1057,7 +1057,7 @@ fn scan_doc(project: &Project, source: &mut Source) -> Result<()> {
                 "pdftotext",
                 "Reading PDFs needs pdftotext. Install it from Start, or upload the doc as .md or .txt.",
             ),
-            step("split by heading", StepStatus::Skipped, ""),
+            step("split by heading", SourceStepStatus::Skipped, ""),
         ];
         not_read_finding(source, "Waiting for pdftotext");
         return Ok(());
@@ -1075,18 +1075,18 @@ fn scan_doc(project: &Project, source: &mut Source) -> Result<()> {
             source.steps = vec![
                 step(
                     "extract text",
-                    StepStatus::Failed,
+                    SourceStepStatus::Failed,
                     "no text in it (a scan? export it with text)",
                 ),
-                step("split by heading", StepStatus::Skipped, ""),
+                step("split by heading", SourceStepStatus::Skipped, ""),
             ];
             not_read_finding(source, "No text found");
             return Ok(());
         }
         Err(why) => {
             source.steps = vec![
-                step("extract text", StepStatus::Failed, why),
-                step("split by heading", StepStatus::Skipped, ""),
+                step("extract text", SourceStepStatus::Failed, why),
+                step("split by heading", SourceStepStatus::Skipped, ""),
             ];
             not_read_finding(source, "Text could not be read");
             return Ok(());
@@ -1101,10 +1101,14 @@ fn scan_doc(project: &Project, source: &mut Source) -> Result<()> {
     let words = text.split_whitespace().count();
     let areas = covered(source);
     source.steps = vec![
-        step("extract text", StepStatus::Ok, format!("{words} words")),
+        step(
+            "extract text",
+            SourceStepStatus::Ok,
+            format!("{words} words"),
+        ),
         step(
             "split by heading",
-            StepStatus::Ok,
+            SourceStepStatus::Ok,
             format!("{} sections", source.digests.len()),
         ),
     ];
@@ -1145,7 +1149,7 @@ fn scan_image(project: &Project, source: &mut Source) {
             };
             source.steps = vec![step(
                 "measure",
-                StepStatus::Ok,
+                SourceStepStatus::Ok,
                 format!("{}×{} {orient}", size.width, size.height),
             )];
             source.findings = vec![Finding {
@@ -1157,7 +1161,7 @@ fn scan_image(project: &Project, source: &mut Source) {
             }];
         }
         Err(err) => {
-            source.steps = vec![step("measure", StepStatus::Failed, err.to_string())];
+            source.steps = vec![step("measure", SourceStepStatus::Failed, err.to_string())];
             not_read_finding(source, "Not an image Daichi can read");
         }
     }
@@ -1189,9 +1193,13 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
                     if let Some(author) = v["author_name"].as_str() {
                         lines.push(format!("by {author}"));
                     }
-                    steps.push(step("fetch page", StepStatus::Ok, "title and channel"));
+                    steps.push(step(
+                        "fetch page",
+                        SourceStepStatus::Ok,
+                        "title and channel",
+                    ));
                 }
-                Err(why) => steps.push(step("fetch page", StepStatus::Failed, why)),
+                Err(why) => steps.push(step("fetch page", SourceStepStatus::Failed, why)),
             }
         }
         if let Some(t) = &title {
@@ -1222,7 +1230,7 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
             Ok(path) => {
                 steps.push(step(
                     "download video",
-                    StepStatus::Ok,
+                    SourceStepStatus::Ok,
                     std::fs::metadata(&path)
                         .map(|m| human_bytes(m.len()))
                         .unwrap_or_default(),
@@ -1245,7 +1253,7 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
                 steps.push(needs_tool("download video", "yt-dlp", why));
             }
             Err(why) => {
-                steps.push(step("download video", StepStatus::Skipped, why));
+                steps.push(step("download video", SourceStepStatus::Skipped, why));
             }
         }
     } else {
@@ -1263,11 +1271,11 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
                 let words = text.split_whitespace().count();
                 steps.push(step(
                     "fetch page",
-                    StepStatus::Ok,
+                    SourceStepStatus::Ok,
                     format!("{} · {words} words", human_bytes(body.len() as u64)),
                 ));
             }
-            Err(why) => steps.push(step("fetch page", StepStatus::Failed, why)),
+            Err(why) => steps.push(step("fetch page", SourceStepStatus::Failed, why)),
         }
         if kind == LinkKind::Wiki && !html.is_empty() {
             let (pages, more, left) = crawl_wiki(&url, &html, &dir, opts.wiki_pages);
@@ -1281,7 +1289,7 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
             };
             steps.push(step(
                 "follow links",
-                StepStatus::Ok,
+                SourceStepStatus::Ok,
                 format!("{pages} more pages (same site, depth 2){rest}"),
             ));
             text.push_str(&more);
@@ -1333,7 +1341,7 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
                     }
                     steps.push(step(
                         "trailer",
-                        StepStatus::Ok,
+                        SourceStepStatus::Ok,
                         format!("added as {}", v.id),
                     ));
                 }
@@ -1352,7 +1360,7 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
                 Ok(f) => {
                     let mut fetched = step(
                         "fetch game files",
-                        StepStatus::Ok,
+                        SourceStepStatus::Ok,
                         format!("{} files ({})", f.files, f.how),
                     );
                     // Without a headless Chrome only the files the page links are seen, not
@@ -1374,7 +1382,7 @@ fn scan_link(project: &Project, source: &mut Source, opts: Decode) -> Result<()>
                     source.findings.insert(0, page_finding);
                     return Ok(());
                 }
-                Err(why) => steps.push(step("fetch game files", StepStatus::Failed, why)),
+                Err(why) => steps.push(step("fetch game files", SourceStepStatus::Failed, why)),
             }
         }
         _ => {}
@@ -1458,7 +1466,7 @@ fn store_download(project: &Project, source: &mut Source) -> SourceStep {
     };
     match crate::fetch::fetch_into(project, source, &req, &cx) {
         Ok(report) => report.step(),
-        Err(e) => step("download app", StepStatus::Failed, e.to_string()),
+        Err(e) => step("download app", SourceStepStatus::Failed, e.to_string()),
     }
 }
 
@@ -1486,7 +1494,7 @@ fn not_read(source: &mut Source) {
         SourceKind::Video => "The video file is missing. Upload it again.",
         _ => "Daichi doesn't know this file type. Export it as .md, .txt, .pdf or an image.",
     };
-    source.steps = vec![step("unpack", StepStatus::Skipped, why)];
+    source.steps = vec![step("unpack", SourceStepStatus::Skipped, why)];
     not_read_finding(source, why);
 }
 
@@ -1801,7 +1809,7 @@ mod tests {
         // Decoded: a study with docs is read as docs, beside its data, never `raw/`.
         let s = scan(&project, &s.id).unwrap();
         assert_eq!(s.steps[0].name, "read docs");
-        assert_eq!(s.steps[0].status, StepStatus::Ok);
+        assert_eq!(s.steps[0].status, SourceStepStatus::Ok);
         let text = std::fs::read_to_string(source_dir(&project, &s.id).join("text.md")).unwrap();
         assert!(text.starts_with("# game/brief.md\n\n## Brief"), "{text}");
         assert!(text.contains("# game/gdd/part-9.md") && !text.contains("never read"));

@@ -6,6 +6,6 @@ export type CodeRewriteResult = { file: string,
  */
 was: string, wrote: string, 
 /**
- * The config file the knob went into (content-relative), for "Make it a config".
+ * The config file the knob went into, by the name edits use, for "Make it a config".
  */
 config: string | null, };

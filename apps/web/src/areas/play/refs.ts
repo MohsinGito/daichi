@@ -1,19 +1,19 @@
 /** Content refs from the files the game reports (pure, so tests and comments can use them). */
 
-/** Whether a content file name is one of the game's own (`/src/ui/shop.screen.json`). */
-export function isOwnedFile(file: string): boolean {
-  return file.startsWith("/");
+/** A content file's name for edits and the live link, from its path in the project. */
+export function nameOf(path: string): string {
+  return `/${path}`;
+}
+
+/** A content file's path in the project, from its name. */
+export function pathOf(name: string): string {
+  return name.slice(1);
 }
 
 /** The content ref for a node's file, for opening it in Scene view. */
 export function refOfFile(file: string): string | undefined {
-  if (isOwnedFile(file)) {
-    const own = /([^/]+)\.(screen|actor)\.json$/.exec(file);
-    return own ? `${own[2] === "screen" ? "ui" : "actor"}:${own[1]}` : undefined;
-  }
-  const m = /^(scenes|actors|ui)\/(.+?)\.(scene|actor|layout)\.json$/.exec(file);
-  if (!m) return undefined;
-  return m[1] === "scenes" ? `scene:${m[2]}` : m[1] === "actors" ? `actor:${m[2]}` : `ui:${m[2]}`;
+  const m = /([^/]+)\.(screen|actor|scene)\.json$/.exec(file);
+  return m ? `${m[2] === "screen" ? "ui" : m[2]}:${m[1]}` : undefined;
 }
 
 /**
@@ -27,24 +27,23 @@ export function refOfNode(source: { file: string; pointer: string } | { code: st
   return (whole && refOfFile(source.file)) || `node:${source.file}#${source.pointer}`;
 }
 
+/** The files Scene view and the moment editor open, by the kind the index gives their items. */
+const FILES = {
+  ui: { folder: "ui", suffix: "screen" },
+  scene: { folder: "scenes", suffix: "scene" },
+  actor: { folder: "actors", suffix: "actor" },
+  moment: { folder: "feel", suffix: "feel" },
+} as const;
+
+export type FileKind = keyof typeof FILES;
+
 /**
  * Where a new content file goes when the game has none of that id yet: beside the game's other
- * files of the kind (doc 30), else in `src/<folder>/`; in a game on the runtime, its place in
- * the content folder.
+ * files of the kind, else in `src/<folder>/`. `paths` are the game's content files.
  */
-export function newContentFile(
-  kind: "ui" | "actor" | "component" | "moment",
-  id: string,
-  options: { runtime: boolean; paths: readonly string[] },
-): string {
-  if (options.runtime) {
-    if (kind === "ui") return `ui/${id}.layout.json`;
-    if (kind === "component") return `kit/components/${id}.actor.json`;
-    return kind === "actor" ? `actors/${id}.actor.json` : `feel/${id}.feel.json`;
-  }
-  const suffix = kind === "ui" ? "screen" : kind === "moment" ? "feel" : "actor";
-  const folder = kind === "ui" ? "ui" : kind === "moment" ? "feel" : "actors";
-  const sibling = options.paths.find((p) => p.endsWith(`.${suffix}.json`));
+export function newContentFile(kind: FileKind, id: string, paths: readonly string[]): string {
+  const { folder, suffix } = FILES[kind];
+  const sibling = paths.find((p) => p.endsWith(`.${suffix}.json`));
   const dir = sibling ? sibling.slice(0, sibling.lastIndexOf("/")) : `src/${folder}`;
-  return `/${dir}/${id}.${suffix}.json`;
+  return nameOf(`${dir}/${id}.${suffix}.json`);
 }

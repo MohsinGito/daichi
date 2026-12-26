@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
-import { useProjectId, useSession, useTerminals } from "@/data/project";
+import { useProjectId, useTerminals } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import type { SessionRecord } from "@/generated/SessionRecord";
 import type { SessionStartParams } from "@/generated/SessionStartParams";
@@ -65,8 +65,6 @@ export function SessionTerminal({
   className?: string;
 }) {
   const project = useProjectId();
-  // Subscribes to the session, so its record and transcript stay live while shown.
-  useSession(record.id);
   const terminals = useTerminals();
   const pty = terminals?.find((t) => t.id === sessionPty(record.id));
   const saved = useRpc(

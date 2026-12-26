@@ -1,0 +1,4 @@
+{
+  "make": ["add(_, { x, y, w, h, color })"],
+  "set": [".x = x", ".y = y"]
+}

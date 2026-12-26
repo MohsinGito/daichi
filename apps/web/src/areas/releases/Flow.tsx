@@ -2,9 +2,8 @@ import { type CSSProperties, type DragEvent, type ReactNode, useMemo, useState }
 import { toast } from "sonner";
 import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
-import { useArt, useProjectId } from "@/data/project";
+import { type SessionLink, useArt, useProjectId } from "@/data/project";
 import type { Release } from "@/generated/Release";
-import type { SessionRecord } from "@/generated/SessionRecord";
 import type { Task } from "@/generated/Task";
 import { Dot, type Tone, toneOf, toneText } from "@/kit";
 import {
@@ -70,7 +69,7 @@ export function Flow({
   show: ReleaseTab;
   release: Release;
   current: boolean;
-  sessions: SessionRecord[];
+  sessions: SessionLink[];
   /** The release's planning session runs now. */
   planning: boolean;
   canAdd: boolean;
@@ -332,7 +331,7 @@ function NodeBody({
   node: FlowNode;
   release: Release;
   current: boolean;
-  sessions: SessionRecord[];
+  sessions: SessionLink[];
   planning: boolean;
   picture: string | null;
   selected: boolean;
@@ -549,7 +548,7 @@ function FeatureNode({
 /** A task card's one line about where it is, and its colour. */
 function taskWord(
   task: Task,
-  sessions: SessionRecord[],
+  sessions: SessionLink[],
   all: Task[],
 ): { text: string; tone: Tone; title?: string } {
   if (isBlocked(task)) return { text: "Your turn: answer", tone: "bad" };
@@ -582,7 +581,7 @@ function TaskNode({
   task: Task;
   /** The newest picture it made, as a URL. */
   picture: string | null;
-  sessions: SessionRecord[];
+  sessions: SessionLink[];
   all: Task[];
   selected: boolean;
   onSelect: () => void;

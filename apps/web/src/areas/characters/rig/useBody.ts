@@ -4,11 +4,11 @@ import {
   type BuiltBody,
   bodyImages,
   buildBody,
-  Poser,
   type Region,
   type ResolveRegion,
   type Template,
 } from "@daichi/runtime/rig";
+import { Poser } from "@daichi/runtime/tools/anim";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";

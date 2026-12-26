@@ -15,7 +15,7 @@ fn doc_path(doc: &str) -> String {
 /// The task of a build session: the task, its feature's why and docs, the release goal, and how
 /// Daichi follows the work (the checklist, blockers).
 #[must_use]
-pub fn task_message(task: &Task, release: Option<&Release>) -> String {
+pub fn task_message(task: &Task, release: Option<&Release>, beside: &[Task]) -> String {
     let mut out = format!("Task {}: {}", task.id, task.title);
     if let Some(r) = release {
         let _ = write!(out, "\nRelease v{} \"{}\"", r.version, r.name);
@@ -87,6 +87,7 @@ pub fn task_message(task: &Task, release: Option<&Release>) -> String {
             "\n\nPart of the reskin `{skin}` (`.daichi/skins/{skin}/`); `daichi skin check {skin}` lists what's left in it."
         );
     }
+    out.push_str(&beside_note(beside));
     let mut guides = vec!["`build.md`"];
     if task.kind == "preproduction" {
         guides.push("`preproduction.md`");
@@ -105,6 +106,27 @@ pub fn task_message(task: &Task, release: Option<&Release>) -> String {
         id = task.id
     );
     out
+}
+
+/// The other tasks being built in the same folder now, so the agent keeps out of their way.
+fn beside_note(beside: &[Task]) -> String {
+    if beside.is_empty() {
+        return String::new();
+    }
+    let list: Vec<String> = beside
+        .iter()
+        .map(|t| {
+            if t.touches.is_empty() {
+                format!("- {}", t.title)
+            } else {
+                format!("- {} ({})", t.title, t.touches.join(", "))
+            }
+        })
+        .collect();
+    format!(
+        "\n\nOther agents are building in this same game folder right now (`daichi task list --status building` names them as they change):\n{}\nTheir half-done files are theirs: don't fix, undo or tidy them. In a file you both need, read it again right before you write and change only your part.",
+        list.join("\n")
+    )
 }
 
 /// A task's checklist lines, `[x] ` when done, with what another tab made for it.
@@ -208,7 +230,7 @@ pub fn release_plan_message(release: &Release, before: Option<&Release>, notes: 
     });
     let _ = write!(
         out,
-        "\n\nThen load the skill of every area the plan touches (characters and animation, screens, feel, sound, the directions; `plan.md`, Read the skills the plan touches), write its exit lines in `release.md` (## Exit lines) and one task file per session of work in `.daichi/releases/{}/tasks/` (`plan.md` beside the `daichi-release` skill has the format), starting with a Pre-production task when the release has new things to look at (screens, characters, effects; `preproduction.md`) and ending with a Tidy task. Put what the user should see or decide on the plan board too (the ideas, mockups of new screens, questions for their choices; the `daichi-board` skill). Every task with something to see gets its group of pictures there and its plan page (`tasks/<task>/page.md`; `plan.md`, Task sub-plans). Run `daichi board check {}`. Then run `daichi done`; the user reviews the tasks and may ask for changes here.",
+        "\n\nThen load the skill of every area the plan touches (characters and animation, screens, feel, sound, the directions; `plan.md`, Read the skills the plan touches), write its exit lines in `release.md` (## Exit lines) and one task file per session of work in `.daichi/releases/{}/tasks/` (`plan.md` beside the `daichi-release` skill has the format), split so as many as make sense can build at the same time (`plan.md`, Side by side), starting with a Pre-production task when the release has new things to look at (screens, characters, effects; `preproduction.md`) and ending with a Tidy task. Put what the user should see or decide on the plan board too (the ideas, mockups of new screens, questions for their choices; the `daichi-board` skill). Every task with something to see gets its group of pictures there and its plan page (`tasks/<task>/page.md`; `plan.md`, Task sub-plans). Run `daichi board check {}`. Then run `daichi done`; the user reviews the tasks and may ask for changes here.",
         release.id, release.id
     );
     if release.skin.is_some() && !notes.trim().is_empty() {
@@ -332,7 +354,13 @@ mod tests {
             ".daichi/releases/v0-3/release.md".into(),
         );
         r.log = (0..12).map(|i| format!("line {i}")).collect();
-        let m = task_message(&t, Some(&r));
+        let mut shop = releases::parse_task("shop", "v0-3", "", String::new());
+        shop.title = "Shop screen".into();
+        shop.touches = vec!["ui:shop".into()];
+        let beside = task_message(&t, Some(&r), &[shop]);
+        assert!(beside.contains("- Shop screen (ui:shop)"), "{beside}");
+        let m = task_message(&t, Some(&r), &[]);
+        assert!(!m.contains("Other agents"), "{m}");
         assert!(
             m.contains("Release v0.3 \"Come back tomorrow\": Day 2?"),
             "{m}"

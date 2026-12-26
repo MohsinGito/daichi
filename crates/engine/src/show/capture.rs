@@ -16,7 +16,6 @@ use crate::checks::game::GameIssue;
 use crate::error::{Error, Result};
 
 const SCRIPT: &str = concat!(include_str!("../chrome.js"), include_str!("capture.js"));
-const CLOCK: &str = include_str!("clock.js");
 
 /// One page to open and shoot.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -96,7 +95,7 @@ pub struct Got {
     /// Errors the page logged.
     #[serde(default)]
     pub console: Vec<String>,
-    /// What the game's Daichi runtime reported on the page (see [`crate::checks::game`]).
+    /// What Daichi's link noted on the page (see [`crate::checks::game`]).
     #[serde(default)]
     pub issues: Vec<GameIssue>,
     #[serde(default)]
@@ -160,7 +159,7 @@ pub fn run(pages: &[Page], concurrency: usize) -> Result<Vec<Got>> {
     }
     let payload = serde_json::to_vec(&serde_json::json!({
         "chrome": chrome,
-        "clock": CLOCK,
+        "head": crate::kit_copy::HEAD_JS,
         "concurrency": concurrency,
         "deadlineMs": deadline_ms,
         "pages": list,
@@ -204,14 +203,26 @@ pub fn find_chrome() -> Option<PathBuf> {
     .find(|p| p.is_file())
 }
 
-/// The game's dev server URL (`run.client`, else the first run command with a port or URL).
+/// In `.daichi/local/`: the port of the game's page, which isn't the project's when another game
+/// has that one.
+const PAGE_PORT: &str = "page.port";
+
+/// Writes down where the game's page is served now.
+pub fn page_is_at(project: &Project, port: u16) -> std::io::Result<()> {
+    std::fs::create_dir_all(project.local_dir())?;
+    std::fs::write(project.local_dir().join(PAGE_PORT), port.to_string())
+}
+
+/// The address of the game's page.
 #[must_use]
 pub fn dev_url(project: &Project) -> Option<String> {
-    let run = &project.config.run;
-    let cmd = run.get("client").or_else(|| run.values().next())?;
-    cmd.url
+    let client = project.config.client()?;
+    let now = std::fs::read_to_string(project.local_dir().join(PAGE_PORT));
+    let port = now.ok().and_then(|p| p.parse().ok()).or(client.port());
+    client
+        .url
         .clone()
-        .or_else(|| cmd.port.map(|p| format!("http://localhost:{p}/")))
+        .or_else(|| port.map(|p| format!("http://localhost:{p}/")))
 }
 
 /// Whether the game's dev server answers.
@@ -228,14 +239,8 @@ pub fn game_base(project: &Project) -> Result<String> {
         )
     })?;
     if !reachable(&base) {
-        let cmd = project
-            .config
-            .run
-            .get("client")
-            .map_or("npm run dev", |c| c.cmd.as_str())
-            .to_owned();
         return Err(Error::Invalid(format!(
-            "the game's dev server isn't running at {base}; start it (`{cmd}`) and try again"
+            "the game's dev server isn't running at {base}; start it (`daichi run restart client`) and try again"
         )));
     }
     Ok(base)
@@ -303,4 +308,24 @@ fn reachable(url: &str) -> bool {
 #[must_use]
 pub fn is_loopback(url: &str) -> bool {
     host_port(url).is_some_and(|(h, _)| matches!(h.as_str(), "localhost" | "127.0.0.1" | "::1"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_is_where_it_was_started() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".daichi")).unwrap();
+        std::fs::write(
+            dir.path().join(".daichi/project.json"),
+            r#"{ "name": "A", "run": { "client": { "cmd": "serve $PORT", "port": 5190 } } }"#,
+        )
+        .unwrap();
+        let project = Project::open(dir.path()).unwrap();
+        assert_eq!(dev_url(&project).unwrap(), "http://localhost:5190/");
+        page_is_at(&project, 5191).unwrap();
+        assert_eq!(dev_url(&project).unwrap(), "http://localhost:5191/");
+    }
 }

@@ -40,7 +40,7 @@ Daichi hands AI agents the right tools and information, then gets out of their w
 - **Tools, not rules.** Give agents a way to see and show their work. Don't add checks, gates or
   validators on what agents make.
 - **Fix the real cause**, once, in the place it lives.
-- **Games are web only** (Phaser, Three.js).
+- **Daichi's code names no engine.** What it knows about one is in `engines/<id>/`, or in the game's `.daichi/engine/`.
 - **Plugins stay plugins.** A new agent CLI, decoder, builder, platform or provider is one file plus one
   line in its `all()` list.
 - **Rust:** no `unsafe`, `tracing` for logs, clippy must pass.

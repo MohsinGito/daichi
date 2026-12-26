@@ -25,6 +25,12 @@ Everything you build gets a **Scenario** so the user can jump to it, and inside 
 | **Screen** | a screen, popup or HUD piece | a screen file (`daichi-ui`) |
 | **Action** | a button that changes the running game ("give 1000 coins") | `.daichi/actions/<group>/<id>.action.ts` (`daichi-test`) |
 
+<!-- no loader -->
+Daichi has no content loader for this game's engine, so scenes, actors, screens and moments are made the engine's own way
+(`daichi-engine`), not in Daichi's files; the user sees them in the running game. Scene files the engine has itself are in
+Play › Scenes too, where the user opens each one alone and changes it by hand.
+
+<!-- end -->
 `daichi-content` has the file formats; each tab's skill (`daichi-<tab>`) has the details. This game's own look
 and feel are its directions: the user's decisions, the recipes for its moments and things, and the latest
 changes. Animation, UI, Feel and Sound are at the end of their tab's skill (`daichi-animation`, `daichi-ui`…); the
@@ -32,10 +38,21 @@ others (Look, VFX, Writing…) are their own skills, `direction-<card>`. Load th
 a chat; when the user decides something new, write it into the recipe or card so the next agent has it. `daichi --help` lists
 the commands; `daichi scenario list`, `daichi config list` and `daichi action list` show what exists now.
 
+**The engine.** Is there a skill `daichi-engine`? Read it before you change the game: how things are done with this game's engine, and it counts where
+another skill shows them another way. `daichi engine` says which one this game has, what works with it, and the others it can have: Daichi's, and
+those of the user's other games. `daichi engine use <name or folder>` gives it another, `daichi engine back` the one before; `.daichi/game/` stays.
+Does Daichi not know it, `daichi-bring-engine` says how to join it, from inside this game (`.daichi/engine/`, and `.daichi/game/` for what is only
+about this one). The user has the same without a command. A folder that doesn't show its engine is asked for it when Daichi is set up there ("Not sure
+yet" is fine: pick it with them when you start building). Play says when Daichi doesn't know the engine, with **Teach it**: an agent does that, and
+Play says when the first moment can be played. Some engines Daichi knows and can't run the games of yet: Play, Build, Testing and Retention say so, the user
+plays in the engine itself, and `daichi-engine` says what there is here for such a game. Settings › Project › **Engine**: what works, **Add more**, **Change** and **Go back**.
+
 ## The game Daichi runs
 
 Play runs every program in `.daichi/project.json` `run` together: the game's dev server and anything else it
-needs (a local backend, an auth server), each `{ "cmd": "…", "port": 8791 }` with its own name. Put every
+needs (a local backend, an auth server), each `{ "cmd": "…", "port": 8791 }` with its own name. The game's own page is `client`;
+on Vite that is `{ "vite": ".", "port": 5173 }` with the folder it is in, because Daichi starts Vite itself to look into the game: a `cmd` that
+starts Vite shows the game and nothing in it. Put every
 program the game needs there, so Daichi starts, stops and restarts them as one; a program the game starts on
 its own is out of Daichi's sight and goes stale. Daichi sets `PORT` for each one.
 
@@ -44,10 +61,12 @@ its own is out of Daichi's sight and goes stale. Daichi sets `PORT` for each one
   or config (a stray copy holding its port is stopped first).
 - `daichi action run <id> [--input key=value]`: press an action's button in the game Play shows and see what it
   said back, as the user would.
-- The game itself you run and look at your own way (a browser tool, a short Playwright script in
-  `$DAICHI_SCRATCH`); `daichi run list` has its port. Daichi doesn't play it for you.
-- `daichi show <what>`: pictures of `move:<char>/<move>`, `board:<board>/<item>`, `clip:<file>` and
-  `device:<id>` (a real phone); `--board <board>` puts the picture on a board.
+- `daichi link open [--scenario <id>]`: your own hidden copy of the running game, as the app opens it. Then `daichi link shot` for a
+  picture, `click`, `move`, `drag`, `key`, `send` (pause, an action…), `things`, `set`, `eval`; `daichi link` says what the game tells Daichi. The
+  user's game isn't touched. Another way of your own is fine too: `daichi run list` has the game's port.
+- `daichi show <what>`: pictures of `move:<char>/<move>`, `board:<board>/<item>`, `clip:<file>`,
+  `device:<id>` (a real phone), and `scene:<id>` alone where the engine keeps its scenes in files of its own; `--board <board>`
+  puts the picture on a board.
 
 ## What a user expects after you build something
 
@@ -69,15 +88,21 @@ its own is out of Daichi's sight and goes stale. Daichi sets `PORT` for each one
 The rail on the left, top to bottom:
 
 - **Play**: the game itself.
-  - **Game view**: the running game. Left side tabs: **Scenarios** (jump anywhere; the VFX group plays each effect alone), **Configs** (tune
-    numbers live), **Actions** (buttons that change the game), **Devices** (the game on several screen
+  - **Game view**: the running game. Over it: Play, Pause, one frame on, speed, Restart, **Pick** (press it, then click
+    a thing in the game: the Inspector shows its values), Stats, pictures and clips. Only what the game's engine can do
+    is there. Left side tabs: **Scenarios** (jump anywhere; the VFX group plays each effect alone; "Not checked yet" means only that
+    Daichi hasn't played it by itself since it changed: … › Check it), **Configs** (tune
+    numbers live: in the game's files once the user presses Save), **Actions** (buttons that change the game), **Devices** (the game on several screen
     sizes side by side; Add device picks a phone, tablet or own size). Bottom: Content, Console, Problems.
     A picked Scenario's right side: Jump to (its chapters), **Start with** (values it starts from),
     **Events** (buttons that fire while it runs), Moments (each opens its effects and **Frame by frame**, a
     strip of the moment the user can step through) and its Settings.
   - **Scene view**: opens a Scene, Actor or Screen on its own, Photoshop-like: Outliner, move/rotate/scale
-    tools, Inspector on the right (its **Moments** section previews effects). The library at the bottom lists
-    **Scenes, Actors, Screens, Kits** (Slices, Colors, Text, Fonts: each opens its own panel).
+    tools, Inspector on the right (its **Moments** section previews effects). A game without such files shows
+    here too: the game itself, standing still at its start or at a Scenario, with its things in the list. The
+    library at the bottom lists **Scenes, Actors, Screens, Kits** (Slices, Colors, Text, Fonts: each opens its
+    own panel). Scene files of the engine's own, if it has them, are Scenes. What the user moves or types in
+    the Scene or the Inspector is in the game's files at once, before they press Save: Save keeps it, Reset puts it back.
 - **Assets**: every picture, video, 3D model, sound and font the game has, in one grid with a big preview and
   where each is used, biggest first (or A–Z). Effects are in Play › Scenarios › VFX instead. A tile's
   pencil opens a picture or video in Studio on its copy there (the game's file stays as it is). Any tile drags
@@ -102,7 +127,9 @@ The rail on the left, top to bottom:
   **New doc** (write it, ask an agent, or sketch it on the board first). Each card shows where the doc stands:
   **Draft**, **Decided** (`status: decided`; the user's **This is it** sets it) or **In the game** (a done
   feature of a release names it in `docs:`). A doc opens in its own tab as a page with its pictures in it,
-  typed on like a Google Doc; its **Page / Board** switch shows it on the game's one design board instead,
+  typed on like a Google Doc; **Save as** (top right, or a right-click on its card) saves a copy anywhere on the
+  PC as PDF, Word, a web page, plain text or Markdown (directions, release plans and Study's docs have it too);
+  its **Page / Board** switch shows it on the game's one design board instead,
   zoomed in on the items its `**Board:**` line names (the main design's is the whole board, with **Draw my
   game**, **This is my game** and **Update the docs**). A new rule is `.daichi/direction/<id>.md` with
   `rule: true` in its frontmatter and a `# Title`; the user can add one there too.
@@ -118,6 +145,11 @@ The rail on the left, top to bottom:
   thought; a fresh session sorts it into the right recipe or doc and asks on its board when it can't tell.
   Study's takes a game to study.
 - **Releases**: the plan, one release at a time: Release → Feature → Task → Build, with a board per release.
+  Top right: **Auto-run** (Run keeps starting the next tasks) and **Parallel**, the most tasks to build at once (1 is one
+  by one); beside it, the most this release's plan has room for, so a release may run fewer. The user can also ask any
+  agent to run a task, or to run the whole release for them: it starts the tasks, answers their agents, checks and
+  accepts them (`drive.md` beside the `daichi-release` skill). What it answered shows in each task's comments.
+  Once an agent has started on a task, **Open agent** at the top of its panel shows that agent's terminal on the right.
   A task opens in a side panel with three tabs (four when blocked: Questions comes first, one answer box per
   blocker; "Fixed, continue" sends them once all are answered): Plan (a page to scroll, never a board: the
   task's `page.md` its agent writes, with its pictures from that board drawn in place; without one, a page
@@ -208,7 +240,7 @@ The rail on the left, top to bottom:
   Beats row), and any beat can carry a Value the game reads (`data`). Playback (beside Play) has speed, poses only, and playing into
   another move to see the blend; Ghosts has options on right-click; **Build pose** shows the character as Build made it, to match a move's first and last frames to it; Shift-drag the ruler to loop a part; on a loop move, right-click the
   timeline › **Shift loop by…** slides every key N frames, wrapping round (a second walker out of step). One Save writes every
-  edit, and every save rebakes the game's copy (`<id>.rig.json`) by itself, so never edit or post-process that file: the user's next
+  edit, and every save rebakes the game's copy (`<id>.rig.json`, or the pictures of `<id>.sheet.json`) by itself, so never edit or post-process that file: the user's next
   edit replaces it. Size goes in `atlasScale` (`character.json`).
 - **Studio**: videos, ads and screenshots. **Reskin**: a new look, story or pace for the game.
 - **The game's tabs** (below Daichi's fixed ones): **Economy** and **Progression** (currencies, prices, curves,
@@ -216,7 +248,7 @@ The rail on the left, top to bottom:
   Each has Daichi's own pages; when the user asks, an agent can add a custom page (`views/<id>.html`) in
   Daichi's look unless the user wants another. Retention opens on where most players quit; its **More** menu
   holds Try a change, Player types, Replays, A/B tests, Steps and levels, Agent help and custom pages.
-- **Settings** (top right): agents, budgets, project, appearance, and **Tabs**: which tabs show on the left
+- **Settings** (top right): agents, budgets, project (its engine too), appearance, and **Tabs**: which tabs show on the left
   (only Play, Assets, Releases and Animation start on; Play is always there; **Add tab** at the bottom of the left opens it),
   and **New tab**, where the user names a tab and says what it should show, and an agent builds it (a game
   section, below). Most screens have the agent chat dock; the user can drag almost anything on screen into it, and

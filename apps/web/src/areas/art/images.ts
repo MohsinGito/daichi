@@ -9,7 +9,7 @@ import { useApp } from "@/stores/app";
 export type GameImage = {
   /** Project-relative file. */
   path: string;
-  /** Relative to the game's images folder (what content refers to as `asset:<rel>`). */
+  /** Relative to the game's images folder. */
   rel: string;
   width: number | null;
   height: number | null;

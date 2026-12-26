@@ -2,7 +2,7 @@
 //! is a timeline with a key on every pose that names it and on every curve key (fine curves and
 //! layers); colours and draw order count too. Printed by `daichi anim measure`, used by the move
 //! checks (`anim.coverage`) and `daichi anim target`. The browser's Reference panel keeps the
-//! TypeScript copy (`runtime/src/core/rig/measure.ts`, it runs live); the parity test keeps both
+//! TypeScript copy (`runtime/tools/anim/measure.ts`, it runs live); the parity test keeps both
 //! the same.
 
 #![allow(clippy::cast_precision_loss)]

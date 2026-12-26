@@ -99,7 +99,7 @@ function Thumb({ entry }: { entry: Entry }) {
         src={previewUrl(project, entry.path)}
         alt=""
         loading="lazy"
-        className="size-full object-contain p-2"
+        className="absolute inset-0 size-full object-contain p-2"
       />
     );
   if (entry.kind === "video")

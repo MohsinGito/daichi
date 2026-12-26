@@ -1,0 +1,37 @@
+{
+  "see": "fresh-round",
+  "root": {
+    "name": "Crystal",
+    "type": "group",
+    "children": [
+      {
+        "name": "Gem",
+        "type": "group",
+        "transform": { "pos": [0, 0.85, 0], "scale": [0.75, 1.35, 0.75] },
+        "children": [
+          {
+            "name": "Stone",
+            "type": "mesh",
+            "primitive": "box",
+            "material": { "color": "crystal", "roughness": 0.25, "emissive": "#1c8f8a" },
+            "transform": { "rot": [-35.264, 0, 45], "scale": 0.62 }
+          }
+        ]
+      },
+      {
+        "name": "Chip",
+        "type": "group",
+        "transform": { "pos": [0.42, 0.4, 0.2], "scale": [0.32, 0.6, 0.32] },
+        "children": [
+          {
+            "name": "ChipStone",
+            "type": "mesh",
+            "primitive": "box",
+            "material": { "color": "cream", "emissive": "#1c8f8a" },
+            "transform": { "rot": [-35.264, 0, 45], "scale": 0.62 }
+          }
+        ]
+      }
+    ]
+  }
+}

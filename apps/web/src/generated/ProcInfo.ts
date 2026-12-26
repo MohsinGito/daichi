@@ -18,4 +18,9 @@ portOpen: boolean,
 /**
  * The last lines of output.
  */
-lines: Array<string>, };
+lines: Array<string>, 
+/**
+ * What isn't on this PC and must be, in words, when that ended it: an engine's own page
+ * server says so in a line that starts with [`MISSING`].
+ */
+missing: string | null, };

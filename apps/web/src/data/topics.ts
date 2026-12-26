@@ -1,8 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { replaceEqualDeep } from "@tanstack/react-query";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { core } from "./core";
 
 interface TopicEntry {
   data: unknown;
+  /** What {@link useTopicPick} takes out of the data, by its `pick`, and the data it was taken from. */
+  picked: Map<unknown, { from: unknown; value: unknown }>;
   error: string | undefined;
   /** Components reading this topic. */
   refs: number;
@@ -25,6 +28,7 @@ function entry(topic: string): TopicEntry {
   if (!e) {
     e = {
       data: undefined,
+      picked: new Map(),
       error: undefined,
       refs: 0,
       unsubscribe: undefined,
@@ -36,7 +40,8 @@ function entry(topic: string): TopicEntry {
   return e;
 }
 
-function retain(topic: string, listener: () => void): () => void {
+/** Keeps a topic subscribed, `listener` called on every push; the returned function lets go. */
+export function retain(topic: string, listener: () => void): () => void {
   const e = entry(topic);
   e.listeners.add(listener);
   e.refs += 1;
@@ -45,7 +50,9 @@ function retain(topic: string, listener: () => void): () => void {
   e.release = undefined;
   if (!e.unsubscribe) {
     e.unsubscribe = core.subscribe(topic, (data, error) => {
-      e.data = error ? e.data : data;
+      // Each push is the topic's whole state: the parts that didn't change stay the same objects,
+      // so only what shows a change draws again.
+      e.data = error ? e.data : replaceEqualDeep(e.data, data);
       e.error = error;
       if (error) {
         // The core ends a subscription that fails; drop ours too, or a later reader would wait
@@ -82,12 +89,50 @@ function retain(topic: string, listener: () => void): () => void {
 
 const noop = () => () => {};
 
+/** A topic's latest state. */
+export const stateOf = (topic: string): unknown => entries.get(topic)?.data;
+
+/** What `pick` takes out of a topic's latest state: the same object until that changes. */
+export function pickedOf<T, P>(topic: string, pick: (data: T) => P): P | undefined {
+  const e = entries.get(topic);
+  if (!e || e.data === undefined) return undefined;
+  const last = e.picked.get(pick);
+  if (last && last.from === e.data) return last.value as P;
+  const value = replaceEqualDeep(last?.value, pick(e.data as T));
+  e.picked.set(pick, { from: e.data, value });
+  return value;
+}
+
 /**
  * Reads a topic's latest state and re-renders when it changes. Two components reading the same
  * topic share one subscription. Pass `null` to read nothing.
  */
 export function useTopic<T>(topic: string | null): T | undefined {
   return useSyncExternalStore(topic ? (notify) => retain(topic, notify) : noop, () =>
-    topic ? (entries.get(topic)?.data as T | undefined) : undefined,
+    topic ? (stateOf(topic) as T | undefined) : undefined,
   );
+}
+
+/**
+ * Reads only what `pick` takes out of a topic, and re-renders only when that changes: for a
+ * view that shows a little of a topic that changes all the time. `pick` is a fixed function
+ * (not made in the render): what it took is kept by it.
+ */
+export function useTopicPick<T, P>(topic: string | null, pick: (data: T) => P): P | undefined {
+  return useSyncExternalStore(topic ? (notify) => retain(topic, notify) : noop, () =>
+    topic ? pickedOf(topic, pick) : undefined,
+  );
+}
+
+/**
+ * Runs `onPush` now and on every push of a topic, one that changed nothing in it too: for asking
+ * again about what the topic only stands for (a content file's text isn't in `content`). It draws
+ * nothing itself.
+ */
+export function useTopicPush(topic: string | null, onPush: () => void): void {
+  const push = useEffectEvent(onPush);
+  useEffect(() => {
+    push();
+    return topic ? retain(topic, () => push()) : undefined;
+  }, [topic]);
 }

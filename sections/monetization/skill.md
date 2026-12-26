@@ -5,13 +5,23 @@ description: Load when adding or changing products, ad placements, offer trigger
 
 # Monetization
 
-The catalog file and `this.daichi.catalog` are for a game on `@daichi/runtime`; other games keep products and ads
-in their own files.
+What the game sells and which ads it shows is one file in its own source, and code asks for each by id, so the
+user sees and changes prices, contents and caps in the Monetization tab. A game that keeps its shop on a
+backend or in files of its own shows it with views instead (below).
 
-## Files
+<!-- parts -->
+`daichi content add catalog` copies the small part that reads it into the game (`src/content-loader/`).
+<!-- end -->
+<!-- no parts -->
+Daichi has no part to copy in for this game's engine: write the file the same way and read it in one small module of the
+game's own, named `catalog`, with the calls you need of those below.
+<!-- end -->
 
-`.daichi/content/catalog/monetization.json`: `products`, `placements`, `triggers`, `rules`, and `extra` for game-specific
-needs (battle pass, VIP) with a schema in `.daichi/sections/monetization/schema/`.
+## File
+
+`catalog/monetization.json`, in a folder named `catalog` anywhere in the game's source: `products`, `placements`,
+`triggers`, `rules`, and `extra` for game-specific needs (battle pass, VIP) with a schema in
+`.daichi/sections/monetization/schema/`.
 
 ## Products
 
@@ -36,9 +46,15 @@ object of conditions. `rules` holds global caps and first-buy logic.
 
 ## Code
 
-The game reads the catalog through `this.daichi.catalog.product('gems_100')`, `catalog.placement(id)` and
-`catalog.offerFor(context)`; prices and contents live in the catalog. A `catalog.product('x')` call with no `x`
-is a missing ref.
+```ts
+import { catalog } from "./content-loader/catalog";   // keep the name: Daichi reads `catalog.product("id")` calls
+catalog.product("gems_100")                           // price, contents, store ids
+catalog.placement("double-coins")                     // an ad and its reward
+catalog.offerFor({ on: "level.fail", level })         // the offer to show now, if any
+```
+
+Prices and contents live in the file; buying is the game's own code with its store's or ad network's kit. A product
+code asks for that isn't in the file is reported as missing.
 
 ## Extra views
 
@@ -50,7 +66,6 @@ them as forms. Revenue or A/B views go in `.daichi/sections/monetization/views/`
 
 The Overview shows the catalog at a glance and, when `.daichi/adapters/monetization.ts` exports `overview()`,
 the headline numbers it returns: `[{ label, value, format?: "int" | "money" | "percent", hint? }]` (measured
-values only). Views (`.daichi/sections/monetization/views/<id>.json`) show as tabs beside it in Daichi's look; for a game not
-on `@daichi/runtime` they are how this tab shows its purchases and ads. A page you design (`views/<id>.html`,
+values only). Views (`.daichi/sections/monetization/views/<id>.json`) show as tabs beside it in Daichi's look; for a game
+without the catalog file they are how this tab shows its purchases and ads. A page you design (`views/<id>.html`,
 see the `daichi-liveops` skill, Pages) is for when the user asks for one.
-

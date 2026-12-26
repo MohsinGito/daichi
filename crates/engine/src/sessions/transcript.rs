@@ -351,7 +351,7 @@ mod tests {
     fn builds_entries() {
         let log = vec![
             json!({"t": 1.0, "k": "brief", "system": "sys", "message": "make it bigger"}),
-            json!({"t": 2.0, "k": "agent", "line": r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"/g/.daichi/content/ui/shop.layout.json","old_string":"28","new_string":"34"}}]}}"#}),
+            json!({"t": 2.0, "k": "agent", "line": r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"/g/src/content/ui/shop.screen.json","old_string":"28","new_string":"34"}}]}}"#}),
             json!({"t": 3.0, "k": "agent", "line": r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"ok"}]}}"#}),
             json!({"t": 4.0, "k": "daichi", "tone": "warn", "text": "blocked: listed on the Board"}),
         ];
@@ -367,7 +367,7 @@ mod tests {
         else {
             panic!("{entries:?}")
         };
-        assert_eq!(summary, "edited …/content/ui/shop.layout.json");
+        assert_eq!(summary, "edited …/content/ui/shop.screen.json");
         assert_eq!(diff.as_ref().unwrap().after, "34");
         assert_eq!(*ok, Some(true));
     }

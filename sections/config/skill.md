@@ -1,6 +1,6 @@
 ---
 name: daichi-config
-description: Load when a number shapes how the game plays (speed, jump, health, damage, spawn rate, wave size, camera lag, timers), when asked to make something feel different, or when adding scenarios and watches.
+description: Load when a number shapes how the game plays (speed, jump, health, damage, spawn rate, wave size, camera lag, timers), or when asked to make something feel different.
 ---
 
 # Configs
@@ -10,7 +10,7 @@ description: Load when a number shapes how the game plays (speed, jump, health, 
 Numbers a player would feel change can be tried at other values. Put the few worth trying (a jump height,
 an enemy's speed, a wave size) in a **tuning file** with words for each, as you build the system that uses
 them. Few means the ones a designer would really reach for: one "Run speed" that scales four speeds beats four
-rows, and data (ids, option lists, names, art paths) stays in code or content. The user can ask for more. A literal in code can still be nudged by hand; it just has no words, range or presets.
+rows, and data (ids, option lists, names, art paths) stays in code or content. The user can ask for more.
 
 ## What the user sees
 
@@ -25,19 +25,38 @@ words are what make it usable.
 ## Tuning files: `<id>.tuning.json`
 
 Anywhere in the game's source; the file name is the id. One file per system, named in player words
-(`player`, `camera`, `waves`). The game reads it through its content loader (`daichi content add` copies it
-in the first time; the `daichi-content` skill):
+(`player`, `camera`, `waves`). The code gets the file's `values`, and Daichi changes both the file and the running game's
+object in place: a value read at the time of use is always current, one copied into a field at boot (a pool size, a
+tilemap) misses changes unless it is read again or the knob is marked `apply`.
+
+<!-- engine -->
+A literal in code can often still be nudged by hand; it just has no words, range or presets.
+
+<!-- loader -->
+The game reads it through its content loader (`daichi content add` copies it in the first time; the `daichi-content`
+skill):
 
 ```ts
 import { content } from "./content-loader";
-const player = content.config("player");          // player.tuning.json's values: the same object all run
-body.setVelocityX(dir * player.run.speed);         // read at the time of use, so it's always current
-content.onConfigChange(() => this.rebuildPool());   // re-read what you copied at boot
+const player = content.config("player");           // player.tuning.json's values: the same object all run
+hero.x += dir * player.run.speed * dt;             // read at the time of use, so it's always current
+content.onConfigChange(() => rebuildPool());       // re-read what you copied at boot
 ```
 
-Daichi changes the file and the running game's object in place, so a value read at the time of use is
-always current; one copied into a field at boot (a pool size, a tilemap) misses changes unless it is re-read
-in `onConfigChange` or the knob is marked `apply`.
+Strict TypeScript wants to know its shape: `content.config<{ run: { speed: number } }>("player")`.
+<!-- end -->
+<!-- no loader -->
+A game that is built with Vite imports the file:
+
+```ts
+import { values as player } from "./player.tuning.json"; // the same object all run
+hero.x += dir * player.run.speed * dt;                   // read at the time of use, so it's always current
+```
+
+A game that can't import a file (another language, no Vite) reads it at its start and gets every change from its
+engine's side of Daichi: the `daichi-engine` skill says how.
+<!-- end -->
+<!-- end -->
 
 ```json
 { "id": "player", "name": "Player", "says": "How the hero moves, jumps and takes hits.",
@@ -67,26 +86,17 @@ in `onConfigChange` or the knob is marked `apply`.
   knob and jumps straight there, and old and new play side by side from it. `daichi config list` shows every
   knob with the Scenario it names, `no Scenario`, or `no such Scenario`.
 
-## A game on `@daichi/runtime`
-
-It keeps the same files as `.daichi/content/config/<id>.json` and reads them with
-`this.daichi.config.use("player")` (Three: `game.config`), `config.get("player.jump.height", 400)` and
-`config.onChange`. It can also show live numbers beside the knobs:
-`this.daichi.watch("air-time", () => this.player.airTime, { unit: "s" })`, each as its own statement
-(production builds remove them). Three games restarting a scene for `apply: "scene"` knobs register how:
-`game.onSceneRestart(() => …)`.
-
 ## Old and new, side by side
 
 When someone changes a knob and presses Play, Daichi opens two fresh copies of the game, one with the
 old values and one with the new, and replays what they just did in both: it jumps to the last scenario,
-seeds `Math.random` (and Phaser's `Math.RND`) the same, and plays back their keys and pointer on the
+seeds `Math.random` (and the engine's own random numbers) the same, and plays back their keys and pointer on the
 same timing. So the only difference on screen should be the change. That holds when:
 
 - a scenario starts the situation over from scratch (positions, health, enemies, timers, score), not
   from whatever state the game was in;
 - the game takes input from normal page keyboard and pointer events, and its randomness comes from
-  `Math.random` or `Math.RND`, not its own unseeded generator;
+  `Math.random` or the engine's, not its own unseeded generator;
 - gameplay moves with the game's clock, so both copies run alike.
 
 ## Tuning

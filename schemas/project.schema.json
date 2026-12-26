@@ -9,18 +9,13 @@
     "$schema": { "type": "string" },
     "name": { "type": "string", "minLength": 1, "description": "The game's display name." },
     "engine": {
-      "enum": ["phaser", "three", "other"],
-      "default": "phaser",
-      "description": "Which runtime adapter the game uses."
-    },
-    "content": {
       "type": "string",
-      "default": "daichi",
-      "description": "Folder (relative to the game root) holding shipped content."
+      "minLength": 1,
+      "description": "The id of the engine the game is made with: one Daichi has a folder for (phaser, three) or any other. Left out while the game has none; Daichi writes it when one is installed."
     },
     "run": {
       "type": "object",
-      "description": "Processes Daichi starts to run the game, by name (client, server, ...).",
+      "description": "Programs Daichi starts to run the game, by name. `client` is the one with the game's page.",
       "additionalProperties": { "$ref": "#/$defs/runTarget" }
     },
     "gate": {
@@ -74,13 +69,30 @@
   "$defs": {
     "runTarget": {
       "type": "object",
-      "required": ["cmd"],
       "properties": {
-        "cmd": { "type": "string", "minLength": 1 },
-        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "url": { "type": "string" },
-        "cwd": { "type": "string" }
+        "vite": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The page is on Vite, in this folder of the project (\".\", \"client\"). Daichi starts it, with its link to the running game."
+        },
+        "cmd": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Any other command. $PORT in it is the port Daichi gives it."
+        },
+        "cwd": { "type": "string", "description": "The folder of the project `cmd` runs in." },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The port it answers on (Vite: 5173 when left out)."
+        },
+        "url": {
+          "type": "string",
+          "description": "The page's address, when it isn't http://localhost:<port>."
+        }
       },
+      "oneOf": [{ "required": ["vite"] }, { "required": ["cmd"] }],
       "additionalProperties": false
     }
   }

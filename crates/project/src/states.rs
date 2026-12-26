@@ -1,4 +1,4 @@
-//! Layout states (`ui/<id>.states.json`) and the `@repeat(n, path)` shorthand.
+//! Screen states (`states` in `<id>.screen.json`) and the `@repeat(n, path)` shorthand.
 //!
 //! A state value `"@repeat(8, default.items[0])"` stands for a list of 8 copies of the value at
 //! `default.items[0]`, so a `long` state can fill a list without pasting the same item 8 times.

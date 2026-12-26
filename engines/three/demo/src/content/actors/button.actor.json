@@ -1,0 +1,22 @@
+{
+  "see": "title",
+  "props": { "label": { "type": "string", "default": "Play" } },
+  "root": {
+    "name": "Button",
+    "type": "shape",
+    "shape": "rounded",
+    "radius": "l",
+    "fill": "sun",
+    "rect": { "anchor": "center", "size": [320, 92] },
+    "children": [
+      {
+        "name": "Label",
+        "type": "text",
+        "style": "button",
+        "text": "@label",
+        "fit": "shrink",
+        "rect": { "anchor": "center", "size": [280, 52] }
+      }
+    ]
+  }
+}

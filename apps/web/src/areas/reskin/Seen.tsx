@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
-import { useContent, useProjectId } from "@/data/project";
+import { usePartPush, useProjectId } from "@/data/project";
 import { useRpc } from "@/data/queries";
 import { runJob } from "@/dock/ask";
 import type { SeenItem } from "@/generated/SeenItem";
@@ -78,12 +78,10 @@ export function getReady(sorted: boolean) {
 /** What the player sees, refreshed when the game's content changes. */
 export function useSeen() {
   const projectId = useProjectId();
-  const content = useContent();
   const seen = useRpc("skin.seen", projectId ? { project: projectId } : null);
   const { refetch } = seen;
   // Content changed (the agent sorted the game, art was added): the tiles did too.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the content list is the trigger
-  useEffect(() => void refetch(), [content, refetch]);
+  usePartPush("content", () => void refetch());
   return seen;
 }
 

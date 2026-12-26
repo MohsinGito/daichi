@@ -6,8 +6,11 @@ use anyhow::{Result, bail};
 use clap::Subcommand;
 use daichi_engine::releases::edit::{self, NewTask, TaskPatch};
 use daichi_engine::releases::{self, Release, Task, TaskStatus};
+use daichi_engine::sessions::{self, SessionRecord};
+use serde_json::json;
 
 use crate::agent::{ProjectArgs, open_project, print_json};
+use crate::daemon_client;
 
 #[derive(Debug, Subcommand)]
 pub enum TaskCommand {
@@ -70,16 +73,30 @@ pub enum TaskCommand {
         #[arg(long)]
         suggest: Option<String>,
     },
-    /// Print the doc 25 A9 measurement row for a task (sessions, retries, tokens, cost, trace
-    /// report) as Markdown, for PROGRESS.md.
-    Measure {
+    /// Have agents build these tasks now, or go on where they stopped: any task, whatever the
+    /// queue is doing.
+    Run {
+        #[arg(required = true)]
+        ids: Vec<String>,
+    },
+    /// Stop the agents on these tasks. What they made stays; `run` goes on from there.
+    Stop {
+        #[arg(required = true)]
+        ids: Vec<String>,
+    },
+    /// Answer a task's agent for the user: its question, what it's blocked on, or what to change
+    /// in what it built. It goes on with your answer, which stays on the task as a comment.
+    Answer {
         id: String,
-        /// Which arm it was built in: `plain` or `plugin-first` (Settings › authoring).
-        #[arg(long, default_value = "plain")]
-        arm: String,
-        /// Print the table header too.
-        #[arg(long)]
-        header: bool,
+        #[arg(required = true, num_args = 1..)]
+        text: Vec<String>,
+    },
+    /// Approve what item N made (a Pre-production picture, a request) for the user.
+    Approve { id: String, item: u32 },
+    /// Accept built tasks (in review) for the user: they're done.
+    Accept {
+        #[arg(required = true)]
+        ids: Vec<String>,
     },
     /// Leave a comment on a task.
     Comment {
@@ -110,7 +127,7 @@ fn line(task: &Task) -> String {
 }
 
 /// The release `id`, or the current one.
-fn pick_release(project: &daichi_project::Project, id: Option<&str>) -> Result<Release> {
+pub(crate) fn pick_release(project: &daichi_project::Project, id: Option<&str>) -> Result<Release> {
     if let Some(id) = id {
         return Ok(releases::load_release(project, id)?);
     }
@@ -164,6 +181,9 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
                 for t in mine {
                     println!("  {}", line(t));
                 }
+            }
+            if status.is_none() {
+                print_rounds(&release);
             }
         }
         TaskCommand::Show { id, item: Some(n) } => {
@@ -446,12 +466,61 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
             )?;
             println!("{} → {}", task.id, task.status.as_str());
         }
-        TaskCommand::Measure { id, arm, header } => {
-            let task = releases::load_task(&project, &id)?;
-            if header {
-                println!("{}", releases::trace::MEASURE_HEADER);
+        TaskCommand::Run { ids } => {
+            let at = daemon_client::open_project(project.root())?;
+            for id in ids {
+                daemon_client::call("task.resume", &json!({ "project": at, "id": id }))?;
+                println!("{id}: an agent is on it");
             }
-            println!("{}", releases::trace::measure_row(&project, &task, &arm));
+        }
+        TaskCommand::Stop { ids } => {
+            let at = daemon_client::open_project(project.root())?;
+            for id in ids {
+                let task = releases::load_task(&project, &id)?;
+                let Some(session) = working(&project, &task) else {
+                    println!("{id}: no agent is on it");
+                    continue;
+                };
+                daemon_client::call(
+                    "session.stop",
+                    &json!({ "project": at, "id": session.id, "by": me() }),
+                )?;
+                println!("{id}: stopped");
+            }
+        }
+        TaskCommand::Answer { id, text } => {
+            let task = releases::load_task(&project, &id)?;
+            if !matches!(task.status, TaskStatus::Building | TaskStatus::Review) {
+                bail!(
+                    "{id} is in {}: no agent waits for an answer there (`daichi task run {id}` starts one)",
+                    task.status.as_str()
+                );
+            }
+            let at = daemon_client::open_project(project.root())?;
+            let text = text.join(" ");
+            if task.blocked.is_empty() {
+                let params = json!({ "project": at, "id": id, "text": text, "by": me() });
+                daemon_client::call("task.comment", &params)?;
+            } else {
+                let params = json!({ "project": at, "id": id, "note": text, "by": me() });
+                daemon_client::call("task.unblock", &params)?;
+            }
+            println!("{id}: its agent goes on with your answer");
+        }
+        TaskCommand::Approve { id, item } => {
+            let at = daemon_client::open_project(project.root())?;
+            daemon_client::call(
+                "task.approve",
+                &json!({ "project": at, "id": id, "item": item }),
+            )?;
+            println!("{id}: item {item} approved");
+        }
+        TaskCommand::Accept { ids } => {
+            let at = daemon_client::open_project(project.root())?;
+            for id in ids {
+                daemon_client::call("task.accept", &json!({ "project": at, "id": id }))?;
+                println!("{id}: accepted");
+            }
         }
         TaskCommand::Comment { id, text } => {
             edit::comment(&project, &id, "you", &text.join(" "))?;
@@ -461,8 +530,36 @@ pub fn cmd_task(args: &ProjectArgs, command: TaskCommand) -> Result<bool> {
     Ok(true)
 }
 
+/// The agent session running this command; `None` is the user in their own terminal.
+fn me() -> Option<String> {
+    std::env::var("DAICHI_SESSION").ok()
+}
+
+/// The session of the agent working on `task` now.
+pub(crate) fn working(project: &daichi_project::Project, task: &Task) -> Option<SessionRecord> {
+    let record = sessions::load(project, task.sessions.last()?).ok()?;
+    record.status.is_active().then_some(record)
+}
+
+/// How the tasks still to build line up: each round can build at the same time.
+fn print_rounds(release: &Release) {
+    let rounds = releases::dag::rounds(&release.tasks);
+    if rounds.len() < 2 {
+        return;
+    }
+    println!(
+        "builds in {} rounds, at most {} at once (from `after:` and `touches`)",
+        rounds.len(),
+        release.parallel
+    );
+    for (i, round) in rounds.iter().enumerate() {
+        let ids: Vec<&str> = round.iter().map(|t| t.id.as_str()).collect();
+        println!("  {}. {}", i + 1, ids.join(", "));
+    }
+}
+
 /// The first `max` characters of `s`, with `…` when cut.
-fn clip(s: &str, max: usize) -> String {
+pub(crate) fn clip(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         return s.to_owned();
     }

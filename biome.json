@@ -16,13 +16,15 @@
       "!target",
       "!docs/mocks",
       "!.mockups",
-      "!demo",
-      "!crates/engine/src/checks/layout-lint.js",
-      "!crates/engine/src/anim-tool.js",
-      "!crates/engine/src/retention-tool.js",
-      "!crates/engine/src/design-tool.js",
-      "!crates/engine/src/runtime-vite.js",
-      "!crates/*/tests/fixtures"
+      "!engines/phaser/demo",
+      "!engines/*/demo/public",
+      "!**/content-loader",
+      "!**/.daichi/characters",
+      "!**/*.rig.json",
+      "!crates/engine/bundles",
+      "!crates/*/tests/fixtures",
+      "!engines/*/test/*.answers.json",
+      "!tests/engines/own/*.answers.json"
     ]
   },
   "formatter": {
@@ -57,6 +59,16 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["engines/*/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["apps/web/src/index.css"],
       "linter": {

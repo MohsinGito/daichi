@@ -8,7 +8,7 @@ turn() {
   for f in currencies sources-sinks items; do
     printf -- '---\nstatus: decided\n---\n# %s\n\nAs the reference.\n\n**Ref:** table:%s/currencies\n' "$f" "$src" > "docs/economy/$f.md"
   done
-  printf '{"area":"economy","outputs":[{"file":"economy/currencies.json","sql":"select id, name, cap from currencies"}]}\n' > ".daichi/reference/$src/mapping.json"
+  printf '{"area":"economy","outputs":[{"file":"src/economy/currencies.json","sql":"select id, name, cap from currencies"}]}\n' > ".daichi/reference/$src/mapping.json"
 }
 STOP='{"kind":"stop","payload":{"last_assistant_message":"Done."}}'
 

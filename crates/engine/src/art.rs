@@ -644,7 +644,7 @@ pub fn add_references(
 pub fn draw_task(req: &ArtRequest) -> (String, Vec<String>) {
     let mut task = format!(
         "Draw art request `{id}` v{v}: {title}. Read `{path}`. Save the images to `.daichi/art/{id}/results/v{v}/` (PNG, transparent background unless it says otherwise; the file names it lists). \
-         That folder is what Daichi's Art tab shows: the user and the agent that wrote the request review it there, so put nothing anywhere else. \
+         That folder is what Daichi's Assets tab shows: the user and the agent that wrote the request review it there, so put nothing anywhere else. \
          Use your image generation; don't draw with SVG or scripts, and don't resize or fix images with code. Make every file it lists before you finish, unless it says to stop after some first. If you can't make one, say which and why.",
         id = req.id,
         v = req.version,
@@ -734,7 +734,7 @@ pub fn change(project: &Project, id: &str, image: Option<&str>, change: &str) ->
          Start from that image (it is attached; look at it again if you can't see it) and change only what is asked: \
          keep its subject, framing, size, style and background as they are. `{path}` says what it is for. \
          Save the changed picture as `.daichi/art/{id}/results/v{next}/{stem}.png` (PNG, same size; real transparency where the original has it). \
-         That folder is what Daichi's Art tab shows, so put nothing anywhere else. \
+         That folder is what Daichi's Assets tab shows, so put nothing anywhere else. \
          Use your image generation with the image as the base; don't draw with SVG or scripts. \
          Say in a line what you changed, or what you couldn't and why.",
         from = source.version,

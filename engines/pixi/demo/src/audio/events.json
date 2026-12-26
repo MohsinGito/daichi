@@ -1,0 +1,18 @@
+{
+  "$schema": "https://daichi.dev/schema/audio-events.json",
+  "glowcap": {
+    "clips": ["sounds/glowcap.wav"],
+    "bus": "sfx",
+    "volume": 0.7,
+    "pitch": [0.96, 1.08]
+  },
+  "heart": { "clips": ["sounds/heart.wav"], "bus": "sfx" },
+  "jump": { "clips": ["sounds/jump.wav"], "bus": "sfx", "volume": 0.6, "pitch": [0.95, 1.05] },
+  "stomp": { "clips": ["sounds/stomp.wav"], "bus": "sfx" },
+  "crunch": { "clips": ["sounds/crunch.wav"], "bus": "sfx" },
+  "bump": { "clips": ["sounds/bump.wav"], "bus": "sfx" },
+  "start": { "clips": ["sounds/start.wav"], "bus": "ui" },
+  "home": { "clips": ["sounds/home.wav"], "bus": "ui" },
+  "tired": { "clips": ["sounds/tired.wav"], "bus": "ui" },
+  "night": { "clips": ["sounds/night.wav"], "bus": "music", "fade": 600 }
+}

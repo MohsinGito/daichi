@@ -11,10 +11,10 @@ function typing(el: Element | null): el is HTMLElement {
 }
 
 /**
- * Games focus their own window when they boot (Phaser's `autoFocus`), which pulls the keyboard
- * out of the terminal on every reload the agent's edits cause. While the game in `frame` is
- * (re)loading, a grab like that is undone: the keyboard goes back to where the user was typing.
- * A click on the game still gives it the keyboard.
+ * Many games focus their own window when they start, which pulls the keyboard out of the terminal
+ * on every reload the agent's edits cause. While the game in `frame` is (re)loading, a grab like
+ * that is undone: the keyboard goes back to where the user was typing. A click on the game still
+ * gives it the keyboard.
  */
 export function useKeepTypingFocus(frame: () => HTMLElement | null, key: string) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new key is a new frame element

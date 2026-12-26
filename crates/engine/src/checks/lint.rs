@@ -1,9 +1,8 @@
-//! Static UI lint: every screen × state × device, from the screen files alone (0 tokens). A
-//! screen is the game's own `<id>.screen.json` (doc 30) or, in a game on the runtime, the content
-//! folder's `ui/<id>.layout.json` with its `.states.json`.
+//! Static UI lint: every screen × state × device, from the screen files alone (`<id>.screen.json`,
+//! doc 30; 0 tokens).
 //!
-//! It checks what can be decided without rendering: known styles, slices, components and
-//! colours, and states and their bindings (references that resolve to nothing).
+//! It checks what can be decided without rendering: known styles, slices, actors and colours, and
+//! states and their bindings (references that resolve to nothing).
 //!
 //! Geometry comes from the runtime's own layout engine when `node` is available
 //! (`runtime_lint`): stacks and `repeat` on every device, exactly as the game lays them out.
@@ -54,8 +53,8 @@ impl LayoutLint {
 pub struct LintContext {
     tokens: Value,
     slices: HashSet<String>,
-    components: HashMap<String, Value>,
-    actors: HashSet<String>,
+    /// Every actor of the game by id: a screen may place any of them.
+    actors: HashMap<String, Value>,
     design: Design,
     devices: Vec<Device>,
     /// Every screen: id → project-relative path.
@@ -63,43 +62,26 @@ pub struct LintContext {
 }
 
 impl LintContext {
-    /// Reads the theme, actors and screens: the game's own files, then the content folder's.
+    /// Reads the game's kit, actors and screens.
     #[must_use]
     pub fn load(project: &Project) -> Self {
-        use crate::content_files as files;
+        use crate::content_files as content;
         use daichi_project::content::ContentKind;
-        let owned = files::owned(project);
-        // The split kit files over the one-file theme, slices included.
-        let tokens = files::kit_in(project, &owned).tokens;
+        let files = content::files(project);
+        let tokens = content::kit_in(project, &files).tokens;
         let slices: HashSet<String> = tokens
             .get("slices")
             .and_then(Value::as_object)
             .map(|o| o.keys().cloned().collect())
             .unwrap_or_default();
-        let actor_files = files::list_in(project, &owned, ContentKind::Actor);
-        // A screen places any actor the game has; the content folder keeps the ones screens
-        // share in `kit/components`.
-        let mut components = HashMap::new();
-        for (id, path) in files::list_in(project, &owned, ContentKind::Component)
+        let actors = content::list_in(&files, ContentKind::Actor)
             .into_iter()
-            .chain(
-                actor_files
-                    .iter()
-                    .filter(|(_, p)| files::is_owned(project, p))
-                    .map(|(i, p)| (i.clone(), p.clone())),
-            )
-        {
-            let value = files::read(project, &path);
-            if !value.is_null() {
-                components.entry(id).or_insert(value);
-            }
-        }
-        let actors = actor_files.into_keys().collect();
-        let screens = files::list_in(project, &owned, ContentKind::Layout);
+            .map(|(id, path)| (id, content::read(project, &path)))
+            .collect();
+        let screens = content::list_in(&files, ContentKind::Layout);
         Self {
             tokens,
             slices,
-            components,
             actors,
             design: project.config.design,
             devices: resolve_devices(&project.config.devices),
@@ -168,7 +150,7 @@ fn merge_runtime(project: &Project, ctx: &LintContext, out: &mut [LayoutLint]) {
             obj.remove("states");
         }
         layouts.insert(lint.id.clone(), layout);
-        if let (Some(s), _) = crate::content_files::screen_states(project, path) {
+        if let Some(s) = crate::content_files::screen_states(project, path) {
             states.insert(lint.id.clone(), Value::Object(s));
         }
     }
@@ -178,7 +160,7 @@ fn merge_runtime(project: &Project, ctx: &LintContext, out: &mut [LayoutLint]) {
     let input = serde_json::json!({
         "design": ctx.design,
         "tokens": ctx.tokens,
-        "components": ctx.components,
+        "actors": ctx.actors,
         "layouts": layouts,
         "states": states,
         "devices": ctx.devices,
@@ -311,7 +293,7 @@ fn lint_layout_with(project: &Project, ctx: &LintContext, id: &str) -> LayoutLin
         .screens
         .get(id)
         .cloned()
-        .unwrap_or_else(|| format!("{}/ui/{id}.layout.json", project.config.content));
+        .unwrap_or_else(|| format!("{id}.screen.json"));
     let mut out = LayoutLint {
         id: id.to_owned(),
         path: rel.clone(),
@@ -330,8 +312,8 @@ fn lint_layout_with(project: &Project, ctx: &LintContext, id: &str) -> LayoutLin
             return out;
         }
     };
-    let (state_map, states_rel) = crate::content_files::screen_states(project, &rel);
-    let states = load_states(state_map.as_ref(), id, &states_rel, &mut out.issues);
+    let state_map = crate::content_files::screen_states(project, &rel);
+    let states = load_states(state_map.as_ref(), id, &rel, &mut out.issues);
     out.states = states.iter().map(|(n, _)| n.clone()).collect();
 
     let Some(root) = layout.get("root") else {
@@ -378,7 +360,7 @@ fn lint_layout_with(project: &Project, ctx: &LintContext, id: &str) -> LayoutLin
 struct Frame {
     width: f64,
     height: f64,
-    /// Props of the component instance being expanded.
+    /// Props of the actor being expanded.
     props: Map<String, Value>,
     trail: String,
     depth: usize,
@@ -431,7 +413,7 @@ impl Walk<'_> {
         });
     }
 
-    /// Resolves `@path` against the component props first, then the state.
+    /// Resolves `@path` against the actor's props first, then the state.
     fn resolve<'v>(&'v self, value: &'v Value, frame: &'v Frame) -> Option<&'v Value> {
         let Some(key) = value.as_str().and_then(|s| s.strip_prefix('@')) else {
             return Some(value);
@@ -474,14 +456,13 @@ impl Walk<'_> {
             self.text(node, &trail);
         }
 
-        if let Some(component) = node
+        if let Some(actor) = node
             .get("actor")
             .and_then(Value::as_str)
-            .and_then(|p| p.strip_prefix("kit/"))
-            .and_then(|id| self.ctx.components.get(id))
+            .and_then(|id| self.ctx.actors.get(id))
         {
             let mut props = Map::new();
-            if let Some(Value::Object(declared)) = component.get("props") {
+            if let Some(Value::Object(declared)) = actor.get("props") {
                 for (k, decl) in declared {
                     if let Some(default) = decl.get("default") {
                         props.insert(k.clone(), default.clone());
@@ -494,7 +475,7 @@ impl Walk<'_> {
                     props.insert(k.clone(), resolved);
                 }
             }
-            if let Some(root) = component.get("root") {
+            if let Some(root) = actor.get("root") {
                 let (cw, ch) =
                     if node.pointer("/rect/size").is_some() || is_stretch(node.get("rect")) {
                         (width, height)
@@ -509,7 +490,7 @@ impl Walk<'_> {
                     depth: frame.depth + 1,
                     visible,
                 };
-                // The component root fills the instance.
+                // The actor's root fills the node that places it.
                 let mut root = root.clone();
                 if let Some(obj) = root.as_object_mut() {
                     obj.insert("rect".into(), serde_json::json!({ "anchor": "stretch" }));
@@ -551,11 +532,7 @@ impl Walk<'_> {
         }
         let actors = [node.get("actor"), node.pointer("/repeat/actor")];
         for actor in actors.into_iter().flatten().filter_map(Value::as_str) {
-            let known = match actor.strip_prefix("kit/") {
-                Some(c) => self.ctx.components.contains_key(c),
-                None => self.ctx.actors.contains(actor),
-            };
-            if !known {
+            if !self.ctx.actors.contains_key(actor) {
                 self.push(
                     Severity::Error,
                     "ref.unknown-actor",

@@ -1,11 +1,5 @@
-import {
-  type CurveKey,
-  feelTiming,
-  type MoveFile,
-  type PoseFile,
-  sortKeys,
-  timeOfFrame,
-} from "@daichi/runtime/rig";
+import { type CurveKey, sortKeys } from "@daichi/runtime/rig";
+import { feelTiming, type MoveFile, type PoseFile, timeOfFrame } from "@daichi/runtime/tools/anim";
 import {
   copyKeys,
   deleteKeys,

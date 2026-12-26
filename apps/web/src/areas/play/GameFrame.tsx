@@ -1,6 +1,6 @@
 import type { Rect } from "@daichi/runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Commentable } from "@/comments";
+import { Commentable, useComments } from "@/comments";
 import { useProjectId } from "@/data/project";
 import { cn } from "@/lib/utils";
 import { usePlay } from "@/stores/play";
@@ -64,6 +64,10 @@ interface FrameProps {
   showLint?: boolean;
   /** Called with an actor and canvas point when one is dropped on the canvas. */
   onDrop?: (actor: string, x: number, y: number) => void;
+  /** Set, the next click goes here (a canvas point) and not to the game. */
+  onPick?: ((x: number, y: number) => void) | undefined;
+  /** The page has loaded. */
+  onLoad?: () => void;
   /** Bumped to reload the iframe. */
   nonce?: number;
   /** The size follows the pane: resize the running game in place instead of reloading it. */
@@ -103,6 +107,8 @@ export function GameFrame(props: FrameProps) {
   useEffect(() => {
     if (ready.current) view.current?.setAudioMuted(!!muted);
   }, [muted]);
+  const loaded = useRef(props.onLoad);
+  loaded.current = props.onLoad;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new key is a new <webview>
   useEffect(() => {
     const el = view.current;
@@ -112,14 +118,27 @@ export function GameFrame(props: FrameProps) {
       ready.current = true;
       el.setAudioMuted(mutedNow.current);
     };
+    const onLoad = () => loaded.current?.();
     el.addEventListener("dom-ready", onReady);
-    return () => el.removeEventListener("dom-ready", onReady);
+    el.addEventListener("did-stop-loading", onLoad);
+    return () => {
+      el.removeEventListener("dom-ready", onReady);
+      el.removeEventListener("did-stop-loading", onLoad);
+    };
   }, [key, webview, waiting]);
   const point = (e: { clientX: number; clientY: number }) => {
     const r = overlay.current?.getBoundingClientRect();
     if (!r) return { x: 0, y: 0 };
     return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
   };
+  // The game says where everything is only while somebody looks at all of it.
+  const { showBounds = false } = props;
+  const commenting = useComments((s) => s.on);
+  const all = showBounds || commenting;
+  const { id: name, joined } = session ?? {};
+  useEffect(() => {
+    if (projectId && name && joined) void sendLink(projectId, name, { type: "outlines", all });
+  }, [projectId, name, joined, all]);
   const rects = session?.rects ?? {};
   const lint = props.showLint ? (session?.lint ?? []) : [];
   const byNode = new Map<string, string[]>();
@@ -133,7 +152,8 @@ export function GameFrame(props: FrameProps) {
   });
   const sel = selected ? rects[selected] : undefined;
   const [st, sr, sb, sl] = props.safe ?? [0, 0, 0, 0];
-  const interactive = dragging && props.onDrop;
+  const { onPick } = props;
+  const interactive = (dragging && props.onDrop) || onPick;
 
   return (
     <div
@@ -165,13 +185,19 @@ export function GameFrame(props: FrameProps) {
           src={props.src}
           className="origin-top-left border-0 bg-black"
           style={{ width, height, transform: `scale(${scale})` }}
-          allow="autoplay; fullscreen; gamepad"
+          allow="autoplay; fullscreen; gamepad; xr-spatial-tracking"
+          onLoad={props.onLoad}
         />
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer overlay over the canvas for drops; the keyboard path is the hierarchy */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer overlay over the canvas for drops and Pick; the keyboard path is the hierarchy */}
       <div
         ref={overlay}
         className={cn("absolute inset-0", interactive ? "cursor-crosshair" : "pointer-events-none")}
+        onPointerDown={(e) => {
+          if (!onPick) return;
+          const p = point(e);
+          onPick(p.x, p.y);
+        }}
         onDragOver={(e) => {
           if (dragging) e.preventDefault();
         }}
@@ -192,7 +218,7 @@ export function GameFrame(props: FrameProps) {
             <div className="absolute inset-y-0 right-0 bg-bad/10" style={{ width: sr * scale }} />
           </>
         ) : null}
-        {props.showBounds
+        {showBounds
           ? Object.entries(rects).map(([id, r]) => (
               <div key={id} className="absolute border border-line-2/60" style={box(r)} />
             ))
@@ -208,9 +234,13 @@ export function GameFrame(props: FrameProps) {
             />
           ) : null;
         })}
-        {sel && selected && !selected.startsWith("code:") ? (
-          // The editor draws handles inside the canvas; this outline is for the Game view.
-          <div className="absolute border-2 border-accent/70" style={box(sel)} />
+        {sel ? (
+          // An engine's editor marks it in the picture itself; this is for where there is none. The
+          // dark line between keeps it apart from a thing of the same colour.
+          <div
+            className="absolute ring-1 ring-bg outline-2 outline-offset-1 outline-accent"
+            style={box(sel)}
+          />
         ) : null}
       </div>
       {props.children}

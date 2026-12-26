@@ -40,7 +40,6 @@ async fn builds_on_another_daemon_and_downloads_the_artifact() {
         &game,
         InitOptions {
             name: Some("Wren Hollow".into()),
-            engine: None,
         },
     )
     .unwrap();

@@ -1,0 +1,913 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "yard  The yard  link ok · play not checked"
+    ],
+    "action list": [
+      "add-score  \"Add score\"  needs the game, no picture  (.daichi/actions/add-score.action.ts)",
+      "  inputs: points"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "phaser",
+      "version": "4.3.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "scene": "yard",
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "yard",
+        "name": "The yard"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "yard": {
+      "things": [
+        "Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
+        "Score | Text | src/yard.ts:18:14 | 25,21 105x26",
+        "Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
+        "Ball ×3 | site | src/yard.ts:20:42 | no outline",
+        "  Ball #1 | Image | src/yard.ts:20:42 | 100,236 50x50",
+        "  Ball #2 | Image | src/yard.ts:20:42 | 183,236 50x50",
+        "  Ball #3 | Image | src/yard.ts:20:42 | 267,236 50x50",
+        "Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
+        "Star | Star | src/yard.ts:23:14 | 233,67 54x54",
+        "Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Score": {
+          "gives": "Score",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "originX",
+            "originY",
+            "text",
+            "fontSize",
+            "fontFamily",
+            "color",
+            "visible",
+            "alpha",
+            "depth",
+            "flipX",
+            "flipY"
+          ]
+        },
+        "Hero": {
+          "gives": "Hero",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "originX",
+            "originY",
+            "texture",
+            "frame",
+            "visible",
+            "alpha",
+            "depth",
+            "flipX",
+            "flipY",
+            "tint"
+          ]
+        },
+        "Ball": {
+          "gives": "Ball #1",
+          "its values": [
+            "x",
+            "y",
+            "angle",
+            "scaleX",
+            "scaleY",
+            "originX",
+            "originY",
+            "texture",
+            "frame",
+            "visible",
+            "alpha",
+            "depth",
+            "flipX",
+            "flipY",
+            "tint"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "yard": {
+      "name": "The yard",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "score"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "scene": "yard",
+          "layouts": [],
+          "paused": true,
+          "scenario": "yard"
+        },
+        "things": {
+          "Arc from code": 1,
+          "Image from code": 4,
+          "Rectangle from code": 1,
+          "site from code": 1,
+          "Sprite from code": 1,
+          "Star from code": 1,
+          "Text from code": 1
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 5,
+      "set": {
+        "score": 42
+      },
+      "the game has": 42
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "add-score": {
+      "name": "Add score",
+      "with its boxes filled in": "Score: 15",
+      "with nothing filled in": "Score: 15"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 640x360",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 640x360",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "yard.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "yard",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 10,
+      "things it has now": 10
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 10,
+    "things it has": 10,
+    "a click gives": "Score",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "Ground | Rectangle | src/yard.ts:17:14 | 0,313 667x63",
+        "Score | Text | src/yard.ts:18:14 | 25,21 105x26",
+        "Sun | Arc | src/yard.ts:19:14 | 548,38 71x71",
+        "Ball ×3 | site | src/yard.ts:20:42 | no outline",
+        "  Ball #1 | Image | src/yard.ts:20:42 | 100,236 50x50",
+        "  Ball #2 | Image | src/yard.ts:20:42 | 183,236 50x50",
+        "  Ball #3 | Image | src/yard.ts:20:42 | 267,236 50x50",
+        "Kite | Sprite | src/yard.ts:21:15 | 413,100 50x50",
+        "Star | Star | src/yard.ts:23:14 | 233,67 54x54",
+        "Hero | Image | src/yard.ts:43:15 | 463,254 75x75"
+      ]
+    },
+    "made by code": {
+      "Score": {
+        "selected": "Score",
+        "shows": {
+          "boxes": [
+            "X: 24",
+            "Y: 20",
+            "Rotation: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0",
+            "Y: 0",
+            "Text: Score 5",
+            "Font size: 24px",
+            "Font: Courier",
+            "Color: #ffffff",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: false",
+            "Y: false"
+          ],
+          "text": []
+        },
+        "X set to 200": {
+          "code": [
+            "- this.add.text(24, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");",
+            "+ this.add.text(200, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");"
+          ],
+          "outline": [
+            "25,21 105x26",
+            "208,21 105x26"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "25,21 105x26"
+        },
+        "dragged": {
+          "code": [
+            "- this.add.text(24, 20, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");",
+            "+ this.add.text(72, 48, \"Score 0\", { fontSize: \"24px\", color: \"#ffffff\" }).setName(\"Score\");"
+          ],
+          "outline": [
+            "25,21 105x26",
+            "75,50 105x26"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "25,21 105x26"
+        }
+      },
+      "Sun": {
+        "selected": "Sun",
+        "shows": {
+          "boxes": [
+            "X: 560",
+            "Y: 70",
+            "Rotation: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "Radius: 34",
+            "Fill color: #ffd34d",
+            "Fill alpha: 1",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0"
+          ],
+          "text": []
+        },
+        "X set to 200": {
+          "code": [
+            "- this.add.circle(560, 70, 34, 0xffd34d).setName(\"Sun\");",
+            "+ this.add.circle(200, 70, 34, 0xffd34d).setName(\"Sun\");"
+          ],
+          "outline": [
+            "548,38 71x71",
+            "173,38 71x71"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "548,38 71x71"
+        },
+        "dragged": {
+          "code": [
+            "- this.add.circle(560, 70, 34, 0xffd34d).setName(\"Sun\");",
+            "+ this.add.circle(608, 96, 34, 0xffd34d).setName(\"Sun\");"
+          ],
+          "outline": [
+            "548,38 71x71",
+            "598,65 71x71"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "548,38 71x71"
+        }
+      },
+      "Ball": {
+        "selected": "Ball #1",
+        "shows": {
+          "boxes": [
+            "Y: 250",
+            "Rotation: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "Texture: ball",
+            "Frame: __BASE",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: false",
+            "Y: false",
+            "Tint: #ffffff"
+          ],
+          "text": [
+            "X: 120"
+          ]
+        },
+        "over the picture": "The game's code works out its X; only Y can be dragged",
+        "dragged": {
+          "code": [
+            "- for (let i = 0; i < 3; i++) this.add.image(120 + i * 80, 250, \"ball\").setName(\"Ball\");",
+            "+ for (let i = 0; i < 3; i++) this.add.image(120 + i * 80, 280, \"ball\").setName(\"Ball\");"
+          ],
+          "outline": [
+            "100,236 50x50",
+            "100,267 50x50"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "100,236 50x50"
+        }
+      },
+      "Kite": {
+        "selected": "Kite",
+        "shows": {
+          "boxes": [
+            "X: 420",
+            "Y: 120",
+            "Rotation: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "Texture: ball",
+            "Frame: __BASE",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: false",
+            "Y: false",
+            "Tint: #ffffff"
+          ],
+          "text": []
+        },
+        "X set to 200": {
+          "code": [
+            "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+            "+ this.make.sprite({ x: 200, y: 120, key: \"ball\", add: true }).setName(\"Kite\");"
+          ],
+          "outline": [
+            "413,100 50x50",
+            "183,100 50x50"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "413,100 50x50"
+        },
+        "dragged": {
+          "code": [
+            "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+            "+ this.make.sprite({ x: 464, y: 144, key: \"ball\", add: true }).setName(\"Kite\");"
+          ],
+          "outline": [
+            "413,100 50x50",
+            "459,125 50x50"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "413,100 50x50"
+        }
+      },
+      "Star": {
+        "selected": "Star",
+        "shows": {
+          "boxes": [
+            "X: 250",
+            "Y: 90",
+            "Rotation: 0",
+            "X: 1",
+            "Y: 1",
+            "X: 0.5",
+            "Y: 0.5",
+            "Fill color: #ffffff",
+            "Fill alpha: 1",
+            "Visible: true",
+            "Alpha: 1",
+            "Depth: 0"
+          ],
+          "text": []
+        },
+        "X set to 200": {
+          "code": [
+            "- const star = new Phaser.GameObjects.Star(this, 250, 90, 5, 12, 26, 0xffffff);",
+            "+ const star = new Phaser.GameObjects.Star(this, 200, 90, 5, 12, 26, 0xffffff);"
+          ],
+          "outline": [
+            "233,67 54x54",
+            "181,67 54x54"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "233,67 54x54"
+        },
+        "dragged": {
+          "code": [
+            "- const star = new Phaser.GameObjects.Star(this, 250, 90, 5, 12, 26, 0xffffff);",
+            "+ const star = new Phaser.GameObjects.Star(this, 296, 120, 5, 12, 26, 0xffffff);"
+          ],
+          "outline": [
+            "233,67 54x54",
+            "281,98 54x54"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "233,67 54x54"
+        }
+      },
+      "Hero": {
+        "selected": "Hero",
+        "shows": {
+          "boxes": [],
+          "text": [
+            "X: 480",
+            "Y: 280",
+            "Rotation: 0°",
+            "X: 1.5",
+            "Y: 1.5",
+            "X: 0.5",
+            "Y: 0.5",
+            "Texture: ball",
+            "Frame: __BASE",
+            "Visible: Yes",
+            "Alpha: 1",
+            "Depth: 0",
+            "X: No",
+            "Y: No",
+            "Tint: #ff8866"
+          ]
+        },
+        "over the picture": "The game's code works out where this is, so it can't be dragged",
+        "dragged": {
+          "code": [],
+          "outline": [
+            "463,254 75x75",
+            "463,254 75x75"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "463,254 75x75"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "Kite",
+      "the Inspector shows": {
+        "boxes": [
+          "X: 420",
+          "Y: 120",
+          "Rotation: 0",
+          "X: 1",
+          "Y: 1",
+          "X: 0.5",
+          "Y: 0.5",
+          "Texture: ball",
+          "Frame: __BASE",
+          "Visible: true",
+          "Alpha: 1",
+          "Depth: 0",
+          "X: false",
+          "Y: false",
+          "Tint: #ffffff"
+        ],
+        "text": []
+      },
+      "X set to 200": [
+        "- this.make.sprite({ x: 420, y: 120, key: \"ball\", add: true }).setName(\"Kite\");",
+        "+ this.make.sprite({ x: 200, y: 120, key: \"ball\", add: true }).setName(\"Kite\");"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-code-made"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Content",
+        "Console",
+        "Problems"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Content",
+        "Console",
+        "Problems"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": "Daichi doesn't know mystery yet",
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "parts": {
+    "the command says": [
+      "src/content-loader · phaser · added",
+      "  wrote    catalog.ts",
+      "  wrote    content/actorOverrides.ts",
+      "  wrote    content/beats.ts",
+      "  wrote    content/config.ts",
+      "  wrote    content/content.ts",
+      "  wrote    content/dev.ts",
+      "  wrote    content/feelArt.ts",
+      "  wrote    content/feelProfile.ts",
+      "  wrote    content/feelTargets.ts",
+      "  wrote    content/ids.ts",
+      "  wrote    content/json.ts",
+      "  wrote    content/layout.ts",
+      "  wrote    content/measure.ts",
+      "  wrote    content/patch.ts",
+      "  wrote    content/store.ts",
+      "  wrote    economy.ts",
+      "  wrote    index.ts",
+      "  wrote    parts/catalog/catalog.ts",
+      "  wrote    parts/economy/economy.ts",
+      "  wrote    parts/retention/playtest.ts",
+      "  wrote    parts/retention/retention.ts",
+      "  wrote    parts/retention/splitTests.ts",
+      "  wrote    parts/retention/strip.ts",
+      "  wrote    parts/sound/audio.ts",
+      "  wrote    parts/sound/sound.ts",
+      "  wrote    phaser/assets.ts",
+      "  wrote    phaser/feel.ts",
+      "  wrote    phaser/loader.ts",
+      "  wrote    phaser/ui.ts",
+      "  wrote    phaser/visuals.ts",
+      "  wrote    phaser/world.ts",
+      "  wrote    retention.ts",
+      "  wrote    sound.ts",
+      "the game imports it: import { content } from \"<path to>/src/content-loader\"",
+      "and the part: import { economy } from \"<path to>/src/content-loader/economy\"",
+      "and the part: import { catalog } from \"<path to>/src/content-loader/catalog\"",
+      "and the part: import { sound } from \"<path to>/src/content-loader/sound\"",
+      "and the part: import { retention } from \"<path to>/src/content-loader/retention\"",
+      "the `daichi-content` skill says what the files are and how code uses them"
+    ],
+    "Add a currency": {
+      "src/economy/currencies.json": {
+        "$schema": "https://daichi.dev/schema/economy.json",
+        "currencies": [
+          {
+            "id": "gold",
+            "name": "Gold",
+            "kind": "soft",
+            "start": 100
+          }
+        ]
+      }
+    },
+    "Create the catalog": {
+      "src/catalog/monetization.json": {
+        "$schema": "https://daichi.dev/schema/monetization.json",
+        "products": [],
+        "placements": [],
+        "triggers": [],
+        "rules": {}
+      }
+    },
+    "a step added by hand": {
+      ".daichi/retention/steps.json": {
+        "$schema": "https://daichi.dev/schema/retention.json",
+        "steps": [
+          {
+            "id": "start",
+            "says": "Opens the game"
+          }
+        ]
+      }
+    },
+    "prices and products": {
+      "first": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      },
+      "dragged": {
+        "to start with": {
+          "gold": 25
+        },
+        "products": 0
+      },
+      "in the same page": true,
+      "after Reset": {
+        "to start with": {
+          "gold": 100
+        },
+        "products": 0
+      }
+    },
+    "how strong every moment is": {
+      "first": {
+        "shake": 2
+      },
+      "dragged": {
+        "shake": 0.5
+      },
+      "in the same page": true,
+      "after Reset": {
+        "shake": 2
+      }
+    },
+    "marks reach Daichi": {
+      "steps": [
+        {
+          "id": "start",
+          "says": "Opens the game"
+        }
+      ],
+      "levels": [
+        {
+          "id": "one",
+          "name": "One"
+        }
+      ],
+      "player": {
+        "steps": [
+          "start"
+        ],
+        "one": {
+          "starts": 2,
+          "fails": 1,
+          "dones": 1
+        },
+        "origin": "dev"
+      }
+    },
+    "a sound event": {
+      "heard": 1,
+      "with its bus at a half": 0.5
+    },
+    "page errors": [],
+    "the game's build": {
+      "for players": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": false,
+        "sends what players do": false
+      },
+      "as a playtest": {
+        "its economy": true,
+        "listens to an editor": false,
+        "names .daichi": false,
+        "sends what players do": true
+      }
+    }
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "phaser",
+      "status": {
+        "up": true,
+        "scene": "yard",
+        "layouts": [],
+        "paused": true
+      },
+      "things": 10,
+      "outlines": 9,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

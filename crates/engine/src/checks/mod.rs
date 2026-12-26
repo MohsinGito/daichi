@@ -170,9 +170,8 @@ pub fn run_schema(project: &Project) -> CheckReport {
     )
 }
 
-/// Refs check: references with no definition, layouts with no states, calls whose id is built at
-/// run time, what code makes outside Daichi (see [`outside`]) and what the running game reported
-/// (see [`game`]).
+/// Refs check: references with no definition, content nothing uses, what code makes outside Daichi
+/// (see [`outside`]) and what the running game reported (see [`game`]).
 pub fn run_refs(index: &Index, project: &Project) -> crate::Result<CheckReport> {
     let started = Instant::now();
     let report = index.missing()?;
@@ -218,40 +217,6 @@ pub fn run_refs(index: &Index, project: &Project) -> crate::Result<CheckReport> 
             ..Issue::default()
         });
     }
-    for dynamic in &report.dynamic {
-        // A pattern with literal parts that reaches nothing can't play anything; a bare `*`
-        // is only something Daichi can't follow (the runtime still reports what's missing).
-        let (severity, message) = if dynamic.pattern == "*" {
-            (
-                Severity::Info,
-                format!(
-                    "the {} id is a variable here, so Daichi can't tell which one plays",
-                    dynamic.kind
-                ),
-            )
-        } else if dynamic.matches == 0 {
-            (
-                Severity::Warning,
-                format!(
-                    "{} is built at run time, but no {} matches it",
-                    dynamic.r#ref, dynamic.kind
-                ),
-            )
-        } else {
-            continue;
-        };
-        for usage in &dynamic.uses {
-            issues.push(Issue {
-                severity,
-                code: "ref.dynamic".into(),
-                message: message.clone(),
-                path: Some(usage.path.clone()),
-                line: usage.line,
-                r#ref: Some(dynamic.r#ref.clone()),
-                ..Issue::default()
-            });
-        }
-    }
     issues.extend(game::findings(project, None));
     let code_files = index.code_files()?;
     issues.extend(names::findings_for(project, &code_files));
@@ -259,7 +224,6 @@ pub fn run_refs(index: &Index, project: &Project) -> crate::Result<CheckReport> 
     issues.extend(anim::findings(project));
     issues.extend(nesting::findings(project));
     issues.extend(crate::releases::dag::findings(project));
-    issues.extend(crate::runtime_pkg::findings(project));
     issues.extend(crate::game_rig::findings(project));
     issues.extend(retention::findings(project));
     issues.extend(crate::sheets::findings(project));

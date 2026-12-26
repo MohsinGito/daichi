@@ -1,4 +1,4 @@
-import { contentFromFiles, Economy, type Json } from "@daichi/runtime";
+import { Economy, type Json } from "@daichi/runtime";
 import { describe, expect, it } from "vitest";
 import {
   currencySentence,
@@ -9,45 +9,45 @@ import {
   unlockSentence,
 } from "./sim";
 
-function economy(files: Record<string, Json>) {
-  const c = contentFromFiles(files);
+/** The game's `Economy` over its lists (`economy/<id>.json`) and curves (`curves/<id>.csv`). */
+function economy(lists: Record<string, Json>, curves: Record<string, string> = {}) {
   return {
     eco: new Economy(
-      () => c.economy,
-      () => c.curves,
+      () => lists,
+      () => curves,
     ),
-    curves: Object.keys(c.curves),
+    curves: Object.keys(curves),
   };
 }
 
 const base: Record<string, Json> = {
-  "economy/currencies.json": {
+  currencies: {
     currencies: [
       { id: "gold", name: "Gold", start: 100 },
       { id: "gems", name: "Gems", start: 20 },
       { id: "xp", kind: "xp" },
     ],
   },
-  "economy/sources.json": {
+  sources: {
     sources: [
       { id: "level.complete", gives: { gold: 50, xp: 100 }, per: "level" },
       { id: "daily.login", currency: "gems", amount: 5, per: "day" },
       { id: "mystery", gold: 999 },
     ],
   },
-  "economy/sinks.json": {
+  sinks: {
     sinks: [
       { id: "sword.upgrade", name: "Sword upgrade", curve: "upgrade-cost", currency: "gold" },
       { id: "castle", name: "Castle", costs: { gems: 1000 } },
     ],
   },
-  "economy/unlocks.json": {
+  unlocks: {
     unlocks: [
       { id: "arena", name: "Arena", track: "level", at: 5 },
       { id: "raids", name: "Raids", track: "level", at: 500 },
     ],
   },
-  "economy/tuning.json": {
+  tuning: {
     tuning: [
       { id: "sim.days", value: 7 },
       { id: "sim.sessionsPerDay", value: 2 },
@@ -55,13 +55,16 @@ const base: Record<string, Json> = {
       { id: "sim.minutesPerSession", value: 10 },
     ],
   },
-  "economy/curves/player-xp.csv": "level,xp\n1,200\n2,300\n3,400\n4,500\n5,600\n6,700\n",
-  "economy/curves/upgrade-cost.csv": "level,cost\n1,100\n2,200\n3,400\n",
+};
+
+const baseCurves: Record<string, string> = {
+  "player-xp": "level,xp\n1,200\n2,300\n3,400\n4,500\n5,600\n6,700\n",
+  "upgrade-cost": "level,cost\n1,100\n2,200\n3,400\n",
 };
 
 describe("simulate", () => {
   it("plays sessions, levels by the XP curve and buys tiers in order", () => {
-    const { eco, curves } = economy(base);
+    const { eco, curves } = economy(base, baseCurves);
     const r = simulate(eco, curves);
     expect(r.settings).toMatchObject({ days: 7, sessionsPerDay: 2, levelsPerSession: 2 });
     expect(r.xpCurve).toBe("player-xp");
@@ -78,7 +81,7 @@ describe("simulate", () => {
   });
 
   it("warns about piles, out-of-reach sinks and unlocks, and skipped sources", () => {
-    const { eco, curves } = economy(base);
+    const { eco, curves } = economy(base, baseCurves);
     const kinds = simulate(eco, curves).warnings.map((w) => `${w.kind} ${w.ref ?? ""}`.trim());
     expect(kinds).toContain("inflation currency:gold");
     expect(kinds).toContain("unaffordable sink:castle");
@@ -88,8 +91,8 @@ describe("simulate", () => {
 
   it("counts levels played when there is no XP curve, and caps balances", () => {
     const { eco, curves } = economy({
-      "economy/currencies.json": { currencies: [{ id: "energy", start: 5, cap: 10 }] },
-      "economy/sources.json": {
+      currencies: { currencies: [{ id: "energy", start: 5, cap: 10 }] },
+      sources: {
         sources: [{ id: "tick", currency: "energy", amount: 4, per: "session" }],
       },
     });
@@ -109,7 +112,7 @@ describe("simulate", () => {
 
 describe("sentences", () => {
   it("say what happens in plain words", () => {
-    const { eco, curves } = economy(base);
+    const { eco, curves } = economy(base, baseCurves);
     const r = simulate(eco, curves);
     expect(currencySentence(eco, r, "gems")).toBe("20 to start, players earn about 5 a day.");
     expect(currencySentence(eco, r, "gold")).toMatch(
@@ -138,9 +141,9 @@ describe("big economies", () => {
       amount: 1_000_000 + i,
     }));
     const { eco, curves } = economy({
-      "economy/currencies.json": { currencies: [{ id: "gold", start: 0 }] },
-      "economy/sources.json": { sources },
-      "economy/sinks.json": { sinks },
+      currencies: { currencies: [{ id: "gold", start: 0 }] },
+      sources: { sources },
+      sinks: { sinks },
     });
     const t = performance.now();
     const r = simulate(eco, curves);

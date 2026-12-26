@@ -20,6 +20,7 @@ import {
   X,
 } from "@/kit/icons";
 import { fileUrl } from "@/lib/core";
+import { SaveAs } from "@/saveas";
 import {
   BoardProvider,
   ItemBody,
@@ -31,6 +32,7 @@ import {
 } from "./board";
 import { useUi } from "./board/state";
 import { itemSize } from "./plan";
+import { planText } from "./planText";
 import { gameVisual, type PlanStep, planStory, STEP_TYPES, writtenParts } from "./visuals";
 
 /** What a step is called when its item has no title. */
@@ -188,6 +190,18 @@ export function PlanPage({
     </div>
   );
 
+  const saveAs = plan.projectId ? (
+    <SaveAs
+      doc={{
+        project: plan.projectId,
+        path: planFile(task),
+        title: task.title,
+        read: () =>
+          planText(task.title, board, file.data && stripFrontmatter(file.data.text), story),
+      }}
+    />
+  ) : null;
+
   return (
     <BoardProvider value={ctx}>
       {area ? (
@@ -198,6 +212,7 @@ export function PlanPage({
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-muted">
                   {task.title} · Plan
                 </span>
+                {saveAs}
                 <IconButton
                   icon={X}
                   label="Close full screen"
@@ -212,7 +227,8 @@ export function PlanPage({
         )
       ) : (
         <div className="grid gap-2">
-          <span className="justify-self-end">
+          <span className="flex items-center gap-1.5 justify-self-end">
+            {saveAs}
             <Button size="sm" variant="ghost" icon={MaximizeIcon} onClick={() => setFull(true)}>
               Expand
             </Button>

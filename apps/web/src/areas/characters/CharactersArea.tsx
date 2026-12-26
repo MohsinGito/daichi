@@ -99,15 +99,18 @@ function RigSummary({ id }: { id: string }) {
   );
 }
 
-/** The URL of a character's source file (2D in the images folder, 3D in the models folder). */
-function useSourceUrl(entry: CharacterEntry | undefined): string | null {
-  const projectId = useProjectId();
+/** A 2D or 3D character's source file in the project; the file names it from the served folder. */
+function useSourcePath(entry: CharacterEntry | undefined): string | null {
   const project = useProject();
   const data = entry?.data as JsonObject | null | undefined;
-  const source = typeof data?.source === "string" ? data.source : null;
-  if (!projectId || !project || !source) return null;
-  const dir = data?.dim === "3d" ? project.config.assets.models : project.config.assets.images;
-  return fileUrl(projectId, `${dir}/${source}`);
+  return project && typeof data?.source === "string" ? project.served + data.source : null;
+}
+
+/** The URL of a character's source file. */
+function useSourceUrl(entry: CharacterEntry | undefined): string | null {
+  const projectId = useProjectId();
+  const path = useSourcePath(entry);
+  return projectId && path ? fileUrl(projectId, path) : null;
 }
 
 /** A list page tab: every group, then study rigs and demos. */
@@ -707,9 +710,8 @@ function CharacterDetail({ entry }: { entry: CharacterEntry }) {
   const url = useSourceUrl(entry);
   const data = (entry.data ?? {}) as JsonObject;
   const is3d = data.dim === "3d";
-  const models = useProject()?.config.assets.models;
   // The model file, where clips not yet listed live.
-  const sourcePath = models && typeof data.source === "string" ? `${models}/${data.source}` : null;
+  const sourcePath = useSourcePath(entry);
   const clips = clipsOf(data);
   const [clipIndex, setClipIndex] = useState(0);
   const clip = clips[clipIndex];
@@ -1286,11 +1288,11 @@ function NewCharacterDialog({
   const library = useLibrary();
   const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
-  const dir = dim === "3d" ? project?.config.assets.models : project?.config.assets.images;
+  const served = project?.served ?? "";
   const options = (assets.data ?? [])
     .filter((a) => (dim === "3d" ? /\.(glb|gltf)$/i.test(a.path) : /\.(png|webp)$/i.test(a.path)))
-    .filter((a) => dir && a.path.startsWith(`${dir}/`))
-    .map((a) => a.path.slice((dir?.length ?? 0) + 1));
+    .filter((a) => a.path.startsWith(served))
+    .map((a) => a.path.slice(served.length));
   useEffect(() => {
     if (open) {
       setId("");
@@ -1418,12 +1420,12 @@ function NewCharacterDialog({
           />
         </Field>
         {dim === "rig" ? null : (
-          <Field label={`Source (in ${dir ?? "the asset folder"})`}>
+          <Field label={served ? `Source (in ${served})` : "Source"}>
             <Input
               value={source}
               list="character-sources"
               onChange={(e) => setSource(e.target.value)}
-              placeholder={dim === "3d" ? "hero.glb" : "chars/hero.png"}
+              placeholder={dim === "3d" ? "assets/hero.glb" : "assets/hero.png"}
               className="font-mono"
             />
             <datalist id="character-sources">

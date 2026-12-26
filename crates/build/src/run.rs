@@ -216,7 +216,8 @@ fn shell(cmd: &str) -> Command {
     #[cfg(windows)]
     let c = {
         let mut c = Command::new("cmd");
-        c.args(["/C", cmd]);
+        // As it is written: `arg` would put a \ before its quotes, which cmd doesn't take away.
+        std::os::windows::process::CommandExt::raw_arg(&mut c, format!("/S /C \"{cmd}\""));
         c
     };
     #[cfg(not(windows))]
@@ -295,8 +296,8 @@ fn run_step(
         });
     }
     let mut cmd = shell(&step.cmd);
+    daichi_engine::util::game_env(&mut cmd);
     cmd.current_dir(&step.cwd)
-        .env_remove("DAICHI_TOKEN")
         .env("FORCE_COLOR", "0")
         .env("CI", "1")
         .stdin(Stdio::null())

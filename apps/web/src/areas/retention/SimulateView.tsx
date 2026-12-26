@@ -6,14 +6,14 @@ import {
   type Overrides,
   pct,
   type Row,
-} from "@daichi/runtime/retention";
+} from "@daichi/runtime/tools/retention";
 import { useMemo, useState } from "react";
 import { dragRef } from "@/data/attach";
 import type { RetentionState } from "@/generated/RetentionState";
 import { Badge, Button, Card, EmptyState, Section, Select, Slider } from "@/kit";
 import { useApp } from "@/stores/app";
 import { Chart } from "../run/Chart";
-import { useAnalysis, useContentDir } from "./data";
+import { RETENTION_DIR, useAnalysis } from "./data";
 import { Panel } from "./Panel";
 
 /**
@@ -33,7 +33,7 @@ export function SimulateView({
   onSet: (set: string | undefined) => void;
 }) {
   const navigate = useApp((s) => s.navigate);
-  const folder = `file:${useContentDir()}/retention`;
+  const folder = `file:${RETENTION_DIR}`;
   const [asTable, setAsTable] = useState(false);
   const [tried, setTried] = useState<Record<string, number>>({});
   const [other, setOther] = useState<string>("");

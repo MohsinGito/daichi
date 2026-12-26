@@ -1,0 +1,606 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "bubbles  The bubbles  link ok · play not checked"
+    ],
+    "action list": [
+      "no actions yet (`.daichi/actions/<group>/<id>.action.ts`)"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "playcanvas",
+      "version": "2.25.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "bubbles",
+        "name": "The bubbles"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "bubbles": {
+      "things": [
+        "camera | Camera |  | no outline",
+        "sun | Light |  | no outline",
+        "ground | Render |  | 0,187 667x145",
+        "tower | Entity |  | 165,103 67x139",
+        "  wall | Render |  | 170,146 63x96",
+        "  roof | Render |  | 165,103 61x52",
+        "hero | Render |  | 308,186 51x61",
+        "bubble ×2 | site | src/main.ts:19:14 | no outline",
+        "  bubble #1 | Render | src/main.ts:19:14 | 414,201 30x30",
+        "  bubble #2 | Render | src/main.ts:19:14 | 506,201 36x30"
+      ],
+      "lint": [],
+      "clicking on": {
+        "ground": {
+          "gives": "ground",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.metalness",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "wall": {
+          "gives": "wall",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.metalness",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "roof": {
+          "gives": "roof",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows"
+          ]
+        },
+        "hero": {
+          "gives": "hero",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "sound.enabled",
+            "sound.volume",
+            "sound.pitch",
+            "sound.positional",
+            "sound.refDistance",
+            "sound.maxDistance",
+            "sound.rollOffFactor",
+            "script.Hero.speed",
+            "script.Hero.ms",
+            "script.Hero.popped"
+          ]
+        },
+        "bubble": {
+          "gives": "bubble #1",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "bubbles": {
+      "name": "The bubbles",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "popped"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "bubbles"
+        },
+        "things": {
+          "Camera from code": 1,
+          "Entity from code": 1,
+          "Light from code": 1,
+          "Render from code": 6,
+          "site from code": 1
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 0,
+      "set": {
+        "popped": 1
+      },
+      "the game has": 1
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 1334x750",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "bubbles.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "camera: didn't move",
+        "freeze: none",
+        "not measured: what played (the game reported nothing; effects in its own code aren't reported)"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "bubbles",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 10,
+      "things it has now": 10
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 10,
+    "things it has": 10,
+    "a click gives": "ground",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": [
+      "TypeError: Cannot read properties of null (reading 'deleteBuffer')\n    at WebglUniformBuffer.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:28413:14)\n    at UniformBuffer.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:14704:14)\n    at StandardMaterial.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:50578:24)\n    at StandardMaterial.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:68461:9)\n    at MaterialElement.disconnectedCallback (http://localhost:<port>/node_modules/.vite/deps/@playcanvas_web-components.js:6913:18)\n    at <anonymous>:5:9\n    at <anonymous>:6:5",
+      "TypeError: Cannot read properties of null (reading 'deleteBuffer')\n    at WebglUniformBuffer.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:28413:14)\n    at UniformBuffer.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:14704:14)\n    at StandardMaterial.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:50578:24)\n    at StandardMaterial.destroy (http://localhost:<port>/node_modules/.vite/deps/src-Chx5KoTI.js:68461:9)\n    at MaterialElement.disconnectedCallback (http://localhost:<port>/node_modules/.vite/deps/@playcanvas_web-components.js:6913:18)\n    at <anonymous>:5:9\n    at <anonymous>:6:5"
+    ]
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "camera | Camera |  | no outline",
+        "sun | Light |  | no outline",
+        "ground | Render |  | 0,187 667x145",
+        "tower | Entity |  | 165,103 67x139",
+        "  wall | Render |  | 170,146 63x96",
+        "  roof | Render |  | 165,103 61x52",
+        "hero | Render |  | 308,186 51x61",
+        "bubble ×2 | site | src/main.ts:19:14 | no outline",
+        "  bubble #1 | Render | src/main.ts:19:14 | 414,201 30x30",
+        "  bubble #2 | Render | src/main.ts:19:14 | 506,201 36x30"
+      ]
+    },
+    "made by code": {
+      "wall": {
+        "selected": "wall",
+        "shows": {
+          "boxes": [],
+          "text": [
+            "Enabled: Yes",
+            "X: 0",
+            "Y: 1",
+            "Z: 0",
+            "X: 0°",
+            "Y: 0°",
+            "Z: 0°",
+            "X: 1",
+            "Y: 2",
+            "Z: 1",
+            "Enabled: Yes",
+            "Type: box",
+            "Cast shadows: Yes",
+            "Receive shadows: Yes",
+            "Diffuse: #8b8f99",
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Metalness: 0",
+            "Gloss: 0.25",
+            "Opacity: 1"
+          ]
+        },
+        "over the picture": "Daichi doesn't know which line of the code made this, so it can't be dragged",
+        "dragged": {
+          "code": [],
+          "outline": [
+            "170,146 63x96",
+            "170,146 63x96"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "170,146 63x96"
+        }
+      },
+      "bubble": {
+        "selected": "bubble #1",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "Y: 0.8",
+            "Z: 1",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 0.5",
+            "Y: 0.5",
+            "Z: 0.5",
+            "Enabled: true",
+            "Type: sphere",
+            "Cast shadows: false",
+            "Receive shadows: true"
+          ],
+          "text": [
+            "X: 2"
+          ]
+        },
+        "over the picture": "The game's code works out its X; only Y and Z can be dragged",
+        "dragged": {
+          "code": [
+            "- bubble.setLocalPosition(x, 0.8, 1);",
+            "+ bubble.setLocalPosition(x, 0.8, 3);"
+          ],
+          "outline": [
+            "414,201 30x30",
+            "434,236 39x40"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "414,201 30x30"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "bubble #1",
+      "the Inspector shows": {
+        "boxes": [
+          "Enabled: true",
+          "Y: 0.8",
+          "Z: 1",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 0.5",
+          "Y: 0.5",
+          "Z: 0.5",
+          "Enabled: true",
+          "Type: sphere",
+          "Cast shadows: false",
+          "Receive shadows: true"
+        ],
+        "text": [
+          "X: 2"
+        ]
+      }
+    }
+  },
+  "pictures": [
+    "play",
+    "scene"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": "Daichi doesn't know mystery yet",
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "playcanvas",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 10,
+      "outlines": 7,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

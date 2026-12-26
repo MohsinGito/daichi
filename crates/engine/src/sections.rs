@@ -229,6 +229,14 @@ const BUILTIN_EXTRAS: &[(&str, &str, &str)] = &[
         )),
     ),
     (
+        "release",
+        "drive.md",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../sections/release/drive.md"
+        )),
+    ),
+    (
         "game",
         "recipes.md",
         include_str!(concat!(
@@ -302,13 +310,6 @@ pub const PLAY_BRIEF: &str = include_str!(concat!(
 pub const MAKE_BRIEF: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../sections/make-brief.md"
-));
-
-/// The plugin-first authoring note, the A9 measurement's other arm (plan doc 25): agents create
-/// everything through the plugin.
-pub const AUTHORING_PLUGIN_FIRST_BRIEF: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../sections/authoring-plugin-first.md"
 ));
 
 fn section(manifest: SectionManifest, skill: String, builtin: bool) -> Section {

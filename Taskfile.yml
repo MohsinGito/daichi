@@ -23,17 +23,18 @@ tasks:
     cmds:
       - npm run dev:web
 
-  gen:lint:
-    desc: Rebuild crates/engine/src/checks/layout-lint.js when the runtime's layout engine or lint changes
+  gen:bundles:
+    desc: Rebuild crates/engine/bundles when what the core runs under Node changes
     cmds:
-      - npm run build:lint -w @daichi/runtime
+      - npm run gen:bundles
     sources:
+      - kit/src/vite.ts
       - runtime/src/**/*.ts
-      - exclude: runtime/src/**/*.test.ts
-      - runtime/scripts/build-lint.ts
-      - runtime/package.json
+      - runtime/tools/**/*.ts
+      - exclude: runtime/**/*.test.ts
+      - scripts/bundles.mts
     generates:
-      - crates/engine/src/checks/layout-lint.js
+      - crates/engine/bundles/*.js
 
   gen:types:
     desc: Regenerate apps/web/src/generated when Rust types change
@@ -47,10 +48,10 @@ tasks:
 
   gen:
     desc: Bring every generated file up to date
-    deps: [gen:lint, gen:types]
+    deps: [gen:bundles, gen:types]
 
   build:web:
-    desc: Build the web UI when its sources (or the runtime it imports) change
+    desc: Build the web UI when its sources (or what it imports of the kit, runtime and engines) change
     cmds:
       - npm run build -w @daichi/web
     sources:
@@ -60,7 +61,11 @@ tasks:
       - apps/web/vite.config.ts
       - apps/web/tsconfig*.json
       - apps/web/package.json
+      - kit/src/**/*
       - runtime/src/**/*
+      - runtime/tools/**/*
+      - engines/*/stage.ts
+      - engines/*/{link,loader,editor}/**/*
       - exclude: "**/*.test.ts"
     generates:
       - apps/web/dist/index.html

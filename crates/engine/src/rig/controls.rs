@@ -1,7 +1,7 @@
 //! Rig controls (doc 19, engine split): what a body adds beyond joints and pieces. Shape keys
 //! (offsets worked out from a description), handles, follows, points, hit shapes (traced from
 //! piece pictures), masks and mix times, plus the checks that judge them. The player
-//! (`runtime/src/core/rig/body.ts`) turns them into rig data; nothing here poses a rig.
+//! (`runtime/src/rig/body.ts`) turns them into rig data; nothing here poses a rig.
 //!
 //! Bodies are edited as JSON so fields this file doesn't know survive.
 

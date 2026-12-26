@@ -112,7 +112,7 @@ export function gameAsk(
       job: "balance",
       targets: [],
       attachments: [],
-      note: `Where: Economy › ${view} (\`.daichi/content/economy/\`).`,
+      note: `Where: Economy › ${view}.`,
     };
   }
   if (tab === "progression") {
@@ -129,7 +129,7 @@ export function gameAsk(
       job: "balance",
       targets: curve ? [`curve:${curve}`] : [],
       attachments: [],
-      note: `Where: Progression${curve ? ` › curve \`${curve}\` (\`.daichi/content/economy/curves/${curve}.csv\`)` : open === "unlocks" ? " › Unlocks (`.daichi/content/economy/unlocks.json`)" : ""}.`,
+      note: `Where: Progression${curve ? ` › curve \`${curve}\`` : open === "unlocks" ? " › Unlocks" : ""}.`,
     };
   }
   return roadmap();

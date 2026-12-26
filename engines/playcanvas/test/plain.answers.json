@@ -1,0 +1,1165 @@
+{
+  "files": {
+    "content list": [
+      "no content files yet (the `daichi-content` skill has the formats)"
+    ],
+    "config list": [
+      "no configs yet (the game's own <system>.tuning.json files)"
+    ],
+    "scenario list": [
+      "yard  The yard  link ok · play not checked"
+    ],
+    "action list": [
+      "add-score  \"Add score\"  needs the game, no picture  (.daichi/actions/add-score.action.ts)",
+      "  inputs: points"
+    ],
+    "check": [
+      "ok   Schema   No schema issues",
+      "ok   Refs     No reference issues",
+      "ok   UI lint  No lint issues"
+    ]
+  },
+  "joins": {
+    "Daichi starts it with": "$ node .daichi/local/kit/serve.js <port>",
+    "joined": true,
+    "hello": {
+      "engine": "playcanvas",
+      "version": "2.25.0",
+      "mode": "game"
+    },
+    "status": {
+      "type": "status",
+      "up": true,
+      "layouts": [],
+      "paused": false
+    },
+    "says its frames a second": true,
+    "Scenarios it lists": [
+      {
+        "id": "yard",
+        "name": "The yard"
+      }
+    ],
+    "page errors": [],
+    "opened without Daichi": {
+      "game": true,
+      "link": false
+    },
+    "page errors without Daichi": []
+  },
+  "console": [
+    {
+      "level": "log",
+      "message": "a line {\"a\":1} [2]",
+      "has a stack": false
+    },
+    {
+      "level": "info",
+      "message": "info",
+      "has a stack": false
+    },
+    {
+      "level": "warn",
+      "message": "careful",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "wrong Error: inside",
+      "has a stack": false
+    },
+    {
+      "level": "error",
+      "message": "a promise",
+      "has a stack": true
+    },
+    {
+      "level": "error",
+      "message": "Uncaught Error: a crash",
+      "has a stack": true
+    }
+  ],
+  "transport": {
+    "playing": 1,
+    "paused": {
+      "says": true,
+      "pace": 0
+    },
+    "three steps": {
+      "ms": 50,
+      "then stands still": true
+    },
+    "playing again": 1,
+    "speed 0.25": 0.25,
+    "speed 2": 2,
+    "speed 1": 1
+  },
+  "look": {
+    "yard": {
+      "things": [
+        "Camera | Camera | src/yard.ts:42:12 | no outline",
+        "Sun | Light | src/yard.ts:48:9 | no outline",
+        "Lamp | Light | src/yard.ts:60:10 | no outline",
+        "Floor | Render | src/yard.ts:68:11 | 0,182 667x144",
+        "Crate | Render | src/yard.ts:77:11 | 125,161 94x65",
+        "Twin | Render | src/yard.ts:84:10 | 64,187 129x87",
+        "Ball ×3 | site | src/yard.ts:89:12 | no outline",
+        "  Ball #1 | Render | src/yard.ts:89:12 | 219,215 58x62",
+        "  Ball #2 | Render | src/yard.ts:89:12 | 281,215 51x62",
+        "  Ball #3 | Render | src/yard.ts:89:12 | 341,215 51x62",
+        "Pillar | Render | src/yard.ts:101:14 | 466,131 43x81",
+        "Toy | Entity | src/yard.ts:108:9 | moves",
+        "  Body | Render | src/yard.ts:113:10 | moves",
+        "  Head | Render | src/yard.ts:118:10 | moves",
+        "Kite | Render | src/yard.ts:131:10 | moves",
+        "Smoke | Particle System | src/yard.ts:140:11 | 472,118 38x24",
+        "Sign | Screen | src/yard.ts:156:10 | 262,127 71x29",
+        "  Price | Text | src/yard.ts:161:11 | 262,127 71x29",
+        "Hud | Screen | src/yard.ts:173:9 | 0,0 667x375",
+        "  Score | Text | src/yard.ts:181:16 | 21,15 86x29",
+        "  More | Button | src/yard.ts:192:10 | 287,321 94x38",
+        "    Label | Text | src/yard.ts:206:11 | 312,329 43x21",
+        "Hero | Render | src/yard.ts:217:15 | 433,170 53x100"
+      ],
+      "lint": [],
+      "clicking on": {
+        "Crate": {
+          "gives": "Crate",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "Twin": {
+          "gives": "Twin",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "Ball": {
+          "gives": "Ball #1",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows"
+          ]
+        },
+        "Pillar": {
+          "gives": "Pillar",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.metalness",
+            "material.gloss",
+            "material.opacity"
+          ]
+        },
+        "Head": {
+          "gives": "Head",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows"
+          ]
+        },
+        "Kite": {
+          "gives": "Kite",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "render.enabled",
+            "render.type",
+            "render.castShadows",
+            "render.receiveShadows",
+            "material.diffuse",
+            "material.emissive",
+            "material.emissiveIntensity",
+            "material.specular",
+            "material.gloss",
+            "material.opacity",
+            "script.sway.height"
+          ]
+        },
+        "Smoke": {
+          "gives": null,
+          "its values": null
+        },
+        "Price": {
+          "gives": "Price",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "element.enabled",
+            "text",
+            "element.fontSize",
+            "element.lineHeight",
+            "element.spacing",
+            "element.wrapLines",
+            "element.autoWidth",
+            "element.autoHeight",
+            "element.color",
+            "element.opacity",
+            "element.width",
+            "element.height",
+            "element.anchor.x",
+            "element.anchor.y",
+            "element.anchor.z",
+            "element.anchor.w",
+            "element.pivot.x",
+            "element.pivot.y",
+            "element.alignment.x",
+            "element.alignment.y",
+            "element.outlineThickness",
+            "element.useInput"
+          ]
+        },
+        "Score": {
+          "gives": "Score",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "element.enabled",
+            "text",
+            "element.fontSize",
+            "element.lineHeight",
+            "element.spacing",
+            "element.wrapLines",
+            "element.autoWidth",
+            "element.autoHeight",
+            "element.color",
+            "element.opacity",
+            "element.width",
+            "element.height",
+            "element.anchor.x",
+            "element.anchor.y",
+            "element.anchor.z",
+            "element.anchor.w",
+            "element.pivot.x",
+            "element.pivot.y",
+            "element.alignment.x",
+            "element.alignment.y",
+            "element.outlineThickness",
+            "element.useInput"
+          ]
+        },
+        "More": {
+          "gives": "Label",
+          "its values": [
+            "enabled",
+            "x",
+            "y",
+            "z",
+            "rotationX",
+            "rotationY",
+            "rotationZ",
+            "scaleX",
+            "scaleY",
+            "scaleZ",
+            "element.enabled",
+            "text",
+            "element.fontSize",
+            "element.lineHeight",
+            "element.spacing",
+            "element.wrapLines",
+            "element.autoWidth",
+            "element.autoHeight",
+            "element.color",
+            "element.opacity",
+            "element.width",
+            "element.height",
+            "element.anchor.x",
+            "element.anchor.y",
+            "element.anchor.z",
+            "element.anchor.w",
+            "element.pivot.x",
+            "element.pivot.y",
+            "element.alignment.x",
+            "element.alignment.y",
+            "element.outlineThickness",
+            "element.useInput"
+          ]
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "yard": {
+      "name": "The yard",
+      "link": "ok",
+      "problems": [],
+      "inputs": [
+        "score"
+      ],
+      "quickJump": true,
+      "on a fresh page": {
+        "ok": true,
+        "status": {
+          "up": true,
+          "layouts": [],
+          "paused": true,
+          "scenario": "yard"
+        },
+        "things": {
+          "Button from code": 1,
+          "Camera from code": 1,
+          "Entity from code": 1,
+          "Light from code": 2,
+          "Particle System from code": 1,
+          "Render from code": 11,
+          "Screen from code": 2,
+          "site from code": 1,
+          "Text from code": 3
+        }
+      },
+      "as a jump": {
+        "ok": true,
+        "screens": []
+      }
+    },
+    "with inputs": {
+      "nothing filled in": 5,
+      "set": {
+        "score": 42
+      },
+      "the game has": 42
+    },
+    "one that isn't there": {
+      "ok": false,
+      "reason": "The game has no Scenario \"no-such-scenario\""
+    }
+  },
+  "actions": {
+    "add-score": {
+      "name": "Add score",
+      "with its boxes filled in": "Score: 15",
+      "with nothing filled in": "Score: 15"
+    },
+    "one that isn't there": {
+      "ok": false,
+      "message": "No action \"no-such-action\" in the game."
+    }
+  },
+  "configs": {
+    "list": {}
+  },
+  "captures": {
+    "picture": {
+      "name": "shot",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/shot.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "clip": {
+      "name": "clip",
+      "kind": "clip",
+      "path": ".daichi/studio/captures/clip.mp4",
+      "file": "MP4",
+      "not empty": true
+    },
+    "picture while paused": {
+      "name": "paused",
+      "kind": "shot",
+      "path": ".daichi/studio/captures/paused.png",
+      "file": "PNG 667x375",
+      "not empty": true
+    },
+    "Scenario pictures it sent": [
+      "yard.live.png"
+    ]
+  },
+  "films": {
+    "the play check": {
+      "play": "works",
+      "problems": []
+    },
+    "a Scenario": {
+      "frames": [
+        {
+          "t": 0.5,
+          "not empty": true
+        },
+        {
+          "t": 0.75,
+          "not empty": true
+        },
+        {
+          "t": 1,
+          "not empty": true
+        }
+      ],
+      "numbers": [
+        "played: sound pop 0.00",
+        "camera: didn't move",
+        "freeze: none"
+      ]
+    },
+    "files": {}
+  },
+  "more": {
+    "take": {
+      "scenario": "yard",
+      "has events": true
+    },
+    "replay presses": "ArrowRight",
+    "the Scenario again": {
+      "in the same page": true,
+      "things it had before": 23,
+      "things it has now": 23
+    },
+    "page errors": []
+  },
+  "sounds": {
+    "playing": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "paused": {
+      "Web Audio": false,
+      "an <audio>": false
+    },
+    "playing again": {
+      "Web Audio": true,
+      "an <audio>": true
+    },
+    "in Scene view": {
+      "Web Audio": false,
+      "an <audio>": false
+    }
+  },
+  "another game in the same page": {
+    "opens a Scenario": true,
+    "things the first had": 23,
+    "things it has": 23,
+    "a click gives": "Crate",
+    "pauses": {
+      "pace": 0
+    },
+    "page errors": []
+  },
+  "scene view": {
+    "without a file to open": {
+      "stands still": true,
+      "things": [
+        "Camera | Camera | src/yard.ts:42:12 | no outline",
+        "Sun | Light | src/yard.ts:48:9 | no outline",
+        "Lamp | Light | src/yard.ts:60:10 | no outline",
+        "Floor | Render | src/yard.ts:68:11 | 0,182 667x144",
+        "Crate | Render | src/yard.ts:77:11 | 125,161 94x65",
+        "Twin | Render | src/yard.ts:84:10 | 64,187 129x87",
+        "Ball ×3 | site | src/yard.ts:89:12 | no outline",
+        "  Ball #1 | Render | src/yard.ts:89:12 | 219,215 58x62",
+        "  Ball #2 | Render | src/yard.ts:89:12 | 281,215 51x62",
+        "  Ball #3 | Render | src/yard.ts:89:12 | 341,215 51x62",
+        "Pillar | Render | src/yard.ts:101:14 | 466,131 43x81",
+        "Toy | Entity | src/yard.ts:108:9 | 370,154 42x57",
+        "  Body | Render | src/yard.ts:113:10 | 370,175 42x36",
+        "  Head | Render | src/yard.ts:118:10 | 378,154 27x28",
+        "Kite | Render | src/yard.ts:131:10 | 229,98 43x41",
+        "Smoke | Particle System | src/yard.ts:140:11 | 472,118 38x24",
+        "Sign | Screen | src/yard.ts:156:10 | 262,127 71x29",
+        "  Price | Text | src/yard.ts:161:11 | 262,127 71x29",
+        "Hud | Screen | src/yard.ts:173:9 | 0,0 667x375",
+        "  Score | Text | src/yard.ts:181:16 | 21,15 86x29",
+        "  More | Button | src/yard.ts:192:10 | 287,321 94x38",
+        "    Label | Text | src/yard.ts:206:11 | 312,329 43x21",
+        "Hero | Render | src/yard.ts:217:15 | 433,170 53x100"
+      ]
+    },
+    "made by code": {
+      "Crate": {
+        "selected": "Crate",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: -4",
+            "Y: 0.6",
+            "Z: -1",
+            "X: 0",
+            "Y: 135",
+            "Z: 0",
+            "X: 1.2",
+            "Y: 1.2",
+            "Z: 1.2",
+            "Enabled: true",
+            "Type: box",
+            "Cast shadows: true",
+            "Receive shadows: true",
+            "Diffuse: #d95240",
+            "Gloss: 0.6"
+          ],
+          "text": [
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Specular: #000000",
+            "Opacity: 1"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- crate.setLocalPosition(-4, 0.6, -1);",
+            "+ crate.setLocalPosition(1, 0.6, -1);"
+          ],
+          "outline": [
+            "125,161 94x65",
+            "339,161 74x65"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "125,161 94x65"
+        },
+        "dragged": {
+          "code": [
+            "- crate.setLocalPosition(-4, 0.6, -1);",
+            "+ crate.setLocalPosition(-4, 0.6, -1.8);"
+          ],
+          "outline": [
+            "125,161 94x65",
+            "139,154 87x60"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "125,161 94x65"
+        }
+      },
+      "Twin": {
+        "selected": "Twin",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: -4",
+            "Y: 0.6",
+            "Z: 1.5",
+            "X: 0",
+            "Y: 135",
+            "Z: 0",
+            "X: 1.2",
+            "Y: 1.2",
+            "Z: 1.2"
+          ],
+          "text": [
+            "Enabled: Yes",
+            "Type: box",
+            "Cast shadows: Yes",
+            "Receive shadows: Yes",
+            "Diffuse: #d95240",
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Specular: #000000",
+            "Gloss: 0.6",
+            "Opacity: 1"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- twin.setLocalPosition(-4, 0.6, 1.5);",
+            "+ twin.setLocalPosition(1, 0.6, 1.5);"
+          ],
+          "outline": [
+            "64,187 129x87",
+            "340,187 96x87"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "64,187 129x87"
+        },
+        "dragged": {
+          "code": [
+            "- twin.setLocalPosition(-4, 0.6, 1.5);",
+            "+ twin.setLocalPosition(-4, 0.6, 1.1);"
+          ],
+          "outline": [
+            "64,187 129x87",
+            "76,182 122x83"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "64,187 129x87"
+        }
+      },
+      "Ball": {
+        "selected": "Ball #1",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "Y: 0.45",
+            "Z: 2",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 0.9",
+            "Y: 0.9",
+            "Z: 0.9",
+            "Enabled: true",
+            "Type: sphere",
+            "Cast shadows: true",
+            "Receive shadows: true"
+          ],
+          "text": [
+            "X: -1.6"
+          ]
+        },
+        "over the picture": "The game's code works out its X; only Y and Z can be dragged",
+        "dragged": {
+          "code": [
+            "- ball.setLocalPosition(-1.6 + i * 1.1, 0.45, 2);",
+            "+ ball.setLocalPosition(-1.6 + i * 1.1, 0.45, 2.3);"
+          ],
+          "outline": [
+            "219,215 58x62",
+            "215,220 60x65"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "219,215 58x62"
+        }
+      },
+      "Pillar": {
+        "selected": "Pillar",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 4",
+            "Y: 1",
+            "Z: -1.5",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 0.7",
+            "Y: 2",
+            "Z: 0.7",
+            "Enabled: true",
+            "Type: cylinder",
+            "Cast shadows: true",
+            "Receive shadows: true",
+            "Diffuse: #ffc457",
+            "Metalness: 0.2"
+          ],
+          "text": [
+            "Emissive: #000000",
+            "Emissive intensity: 1",
+            "Gloss: 0.25",
+            "Opacity: 1"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- pillar.setPosition(new Vec3(4, 1, -1.5));",
+            "+ pillar.setPosition(new Vec3(1, 1, -1.5));"
+          ],
+          "outline": [
+            "466,131 43x81",
+            "357,131 31x81"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "466,131 43x81"
+        },
+        "dragged": {
+          "code": [
+            "- pillar.setPosition(new Vec3(4, 1, -1.5));",
+            "+ pillar.setPosition(new Vec3(5.2, 0.3, -1.3));"
+          ],
+          "outline": [
+            "466,131 43x81",
+            "509,159 48x81"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "466,131 43x81"
+        }
+      },
+      "Head": {
+        "selected": "Head",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 1.5",
+            "Y: 1.1",
+            "Z: -1.5",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 0.6",
+            "Y: 0.6",
+            "Z: 0.6",
+            "Enabled: true",
+            "Type: cone",
+            "Cast shadows: true",
+            "Receive shadows: true"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- head.setPosition(1.5, 1.1, -1.5);",
+            "+ head.setPosition(1, 1.1, -1.5);"
+          ],
+          "outline": [
+            "378,154 27x28",
+            "359,154 26x28"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "378,154 27x28"
+        },
+        "dragged": {
+          "code": [
+            "- head.setPosition(1.5, 1.1, -1.5);",
+            "+ head.setPosition(2.7, 0.4, -1.3);"
+          ],
+          "outline": [
+            "378,154 27x28",
+            "422,181 30x29"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "378,154 27x28"
+        }
+      },
+      "Price": {
+        "selected": "Price",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Enabled: true",
+            "Text: TOYS",
+            "Font size: 60",
+            "Line height: 60",
+            "Spacing: 1",
+            "Wrap lines: false",
+            "Auto width: true",
+            "Auto height: true",
+            "Color: #ffd44d",
+            "Opacity: 1",
+            "Width: 163.359",
+            "Height: 68.438",
+            "Left: 0.5",
+            "Bottom: 0.5",
+            "Right: 0.5",
+            "Top: 0.5",
+            "X: 0.5",
+            "Y: 0.5",
+            "Outline thickness: 0",
+            "Hears clicks: false"
+          ],
+          "text": [
+            "X: 0.5",
+            "Y: 0.5"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- const price = new Entity(\"Price\");",
+            "+ const price = new Entity(\"Price\"); price.setLocalPosition(1, 0, 0);"
+          ],
+          "outline": [
+            "262,127 71x29",
+            "262,127 71x29"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "262,127 71x29"
+        },
+        "dragged": {
+          "code": [
+            "- const price = new Entity(\"Price\");",
+            "+ const price = new Entity(\"Price\"); price.setLocalPosition(108.33, -66.67, 16.67);"
+          ],
+          "outline": [
+            "262,127 71x29",
+            "309,156 71x28"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "262,127 71x29"
+        }
+      },
+      "Hero": {
+        "selected": "Hero",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 2.4",
+            "Y: 0.9",
+            "Z: 1.8",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 0.7",
+            "Y: 0.9",
+            "Z: 0.7",
+            "Enabled: true",
+            "Type: capsule",
+            "Cast shadows: true",
+            "Receive shadows: true",
+            "Enabled: true",
+            "Volume: 1",
+            "Pitch: 1",
+            "Positional: false",
+            "Volume: 0.5",
+            "Pitch: 1",
+            "Loop: false",
+            "Auto play: false"
+          ],
+          "text": []
+        },
+        "X set to 1": {
+          "code": [
+            "- this.hero.setLocalPosition(2.4, 0.9, 1.8);",
+            "+ this.hero.setLocalPosition(1, 0.9, 1.8);"
+          ],
+          "outline": [
+            "433,170 53x100",
+            "365,170 43x100"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "433,170 53x100"
+        },
+        "dragged": {
+          "code": [
+            "- this.hero.setLocalPosition(2.4, 0.9, 1.8);",
+            "+ this.hero.setLocalPosition(3.3, 0.4, 2);"
+          ],
+          "outline": [
+            "433,170 53x100",
+            "477,197 60x101"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "433,170 53x100"
+        }
+      },
+      "Score": {
+        "selected": "Score",
+        "shows": {
+          "boxes": [
+            "Enabled: true",
+            "X: 20",
+            "Y: -14",
+            "Z: 0",
+            "X: 0",
+            "Y: 0",
+            "Z: 0",
+            "X: 1",
+            "Y: 1",
+            "Z: 1",
+            "Enabled: true",
+            "Text: Score 5",
+            "Font size: 24",
+            "Line height: 24",
+            "Spacing: 1",
+            "Wrap lines: false",
+            "Auto width: true",
+            "Auto height: true",
+            "Color: #ffffff",
+            "Opacity: 1",
+            "Width: 82.711",
+            "Height: 27.375",
+            "Left: 0",
+            "Bottom: 1",
+            "Right: 0",
+            "Top: 1",
+            "X: 0",
+            "Y: 1",
+            "Outline thickness: 0",
+            "Hears clicks: false"
+          ],
+          "text": [
+            "X: 0.5",
+            "Y: 0.5"
+          ]
+        },
+        "X set to 1": {
+          "code": [
+            "- this.words.setLocalPosition(20, -14, 0);",
+            "+ this.words.setLocalPosition(1, -14, 0);"
+          ],
+          "outline": [
+            "21,15 86x29",
+            "1,15 86x29"
+          ]
+        },
+        "after undo": {
+          "code": [],
+          "outline": "21,15 86x29"
+        },
+        "dragged": {
+          "code": [
+            "- this.words.setLocalPosition(20, -14, 0);",
+            "+ this.words.setLocalPosition(65, -41, 0);"
+          ],
+          "outline": [
+            "21,15 86x29",
+            "68,43 86x29"
+          ]
+        },
+        "after Reset": {
+          "code": [],
+          "outline": "21,15 86x29"
+        }
+      }
+    },
+    "picked in the running game": {
+      "selects": "Hero",
+      "the Inspector shows": {
+        "boxes": [
+          "Enabled: true",
+          "X: 2.4",
+          "Y: 0.9",
+          "Z: 1.8",
+          "X: 0",
+          "Y: 0",
+          "Z: 0",
+          "X: 0.7",
+          "Y: 0.9",
+          "Z: 0.7",
+          "Enabled: true",
+          "Type: capsule",
+          "Cast shadows: true",
+          "Receive shadows: true",
+          "Enabled: true",
+          "Volume: 1",
+          "Pitch: 1",
+          "Positional: false",
+          "Volume: 0.5",
+          "Pitch: 1",
+          "Loop: false",
+          "Auto play: false"
+        ],
+        "text": []
+      },
+      "X set to 1": [
+        "- this.hero.setLocalPosition(2.4, 0.9, 1.8);",
+        "+ this.hero.setLocalPosition(1, 0.9, 1.8);"
+      ],
+      "after Reset": []
+    }
+  },
+  "pictures": [
+    "play",
+    "scene-code-made"
+  ],
+  "broken Scenarios": {
+    "one that throws": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "the level is gone",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "the level is gone"
+      ]
+    },
+    "one that never ends": {
+      "Scene view says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s",
+        "Try again"
+      ],
+      "Play says": [
+        "Couldn't open Broken",
+        "it wasn't there within 40 s"
+      ]
+    }
+  },
+  "a server that can't start": {
+    "Scene view says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Play says": [
+      "The game's server stopped",
+      "Try again",
+      "Show the log"
+    ],
+    "Try again brings the game": true
+  },
+  "a page without Daichi": {
+    "its server answers": true,
+    "Play": {
+      "says": "Daichi can't see into this game",
+      "the game can be clicked": true,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Scenarios",
+        "Configs",
+        "Actions",
+        "Devices",
+        "All",
+        "Gameplay",
+        "Screens",
+        "VFX",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "Scene view": {
+      "says": "Daichi can't see into this game\n\nIts page starts with a command of its own, so Daichi isn't in it. The game plays, but Scenarios, Pick and Scene need Daichi to start the page.\n\nAsk the agent to fix it",
+      "the game can be clicked": false,
+      "tabs": [
+        "Scene",
+        "Game",
+        "Console",
+        "All",
+        "Info"
+      ]
+    },
+    "with an engine Daichi has no folder for": {
+      "says": "Daichi doesn't know mystery yet",
+      "the game can be clicked": true,
+      "tabs": []
+    }
+  },
+  "changes": {
+    "code changed": {
+      "the page reloads": true,
+      "it joins again": true
+    },
+    "the game's own build holds Daichi's link": false,
+    "the game's own build names .daichi": false
+  },
+  "Daichi restarts": {
+    "before": {
+      "connected": true,
+      "engine": "playcanvas",
+      "status": {
+        "up": true,
+        "layouts": [],
+        "paused": true
+      },
+      "things": 23,
+      "outlines": 19,
+      "scenarios": 1,
+      "live numbers": []
+    },
+    "after": "the same",
+    "in the same page": true,
+    "opens after its server started again": true
+  }
+}

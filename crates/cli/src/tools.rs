@@ -15,7 +15,7 @@ use crate::{daemon_client, session};
 pub enum ArtCommand {
     /// Write a new request: `.daichi/art/<id>/request.md`, references copied beside it.
     New {
-        /// `icons/gem`, `characters/wren/master` (folders group the Art tab).
+        /// `icons/gem`, `characters/wren/master` (folders group the Assets tab).
         id: String,
         /// What it is, in a few words.
         #[arg(long)]
@@ -377,9 +377,10 @@ fn print_sheets(
     project: &daichi_project::Project,
     (plan, states): &(sheets::Plan, Vec<sheets::SheetState>),
 ) {
-    // The URL the game loads them from: `public/` is served at the root.
+    // The URL the game loads them from.
     let rel = project.relative(&plan.sheets_dir).unwrap_or_default();
-    let url = rel.strip_prefix("public/").unwrap_or(&rel);
+    let served = daichi_engine::content_files::served(project);
+    let url = rel.strip_prefix(&served).unwrap_or(&rel);
     if states.is_empty() {
         println!(
             "no sheets: put PNGs in folders by kind under {} (ui/, icons/, …)",
@@ -414,7 +415,7 @@ fn print_sheets(
     if !states.is_empty() {
         let name = &states[0].name;
         println!(
-            "sheets in {rel}; the game loads one with this.load.multiatlas(\"{name}\", \"{url}/{name}.json\", \"{url}/\") and draws this.add.image(x, y, \"{name}\", \"<path without .png>\")"
+            "sheets in {rel}; the game loads {url}/{name}.json, its pages are beside it, and a frame's name is its path without .png"
         );
     }
 }

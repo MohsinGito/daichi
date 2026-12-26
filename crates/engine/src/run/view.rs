@@ -194,8 +194,8 @@ pub struct Widget {
     /// `list` / `timeline`: item field names when they differ (`{ "title": "name" }`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fields: BTreeMap<String, String>,
-    /// `form`: a JSON Schema (inline or a project path). Default for `.daichi/content/ops/<id>.json`:
-    /// the `<id>.schema.json` beside it.
+    /// `form`: a JSON Schema (inline or a project path). Default: the one beside its `file`,
+    /// `events.tuning.schema.json` for `events.tuning.json`.
     #[ts(optional, type = "Record<string, unknown> | string")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schema: Option<Value>,

@@ -206,20 +206,9 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** The knobs a "Knobs for this" answer covers: whole files, or the paths read and under them. */
+/** The knobs a "Knobs for this" answer covers: those of the configs `reads` names. */
 export function knobsForReads(files: readonly ConfigFile[], reads: readonly string[]): Knob[] {
-  const out: Knob[] = [];
-  for (const file of files)
-    for (const knob of file.knobs) {
-      if (isCell(knob)) continue;
-      const full = fullPath(knob);
-      if (
-        reads.some((r) => r === knob.config || full === r || full.startsWith(`${r}.`)) &&
-        !out.includes(knob)
-      )
-        out.push(knob);
-    }
-  return out;
+  return files.flatMap((f) => f.knobs).filter((k) => !isCell(k) && reads.includes(k.config));
 }
 
 /** Every listed knob's value now, by full path: what a Tune turn is compared against later. */
@@ -242,7 +231,7 @@ export interface KnobChange {
 /** A knob changed and not saved yet: what it was and what it is now. */
 export interface Change {
   knob: Pick<Knob, "pointer" | "name" | "step" | "unit" | "view">;
-  /** The config file, relative to the content folder. */
+  /** The config file, by the name edits use. */
   file: string;
   was: unknown;
   now: unknown;

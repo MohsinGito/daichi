@@ -26,6 +26,7 @@ import {
   addRow,
   type EconomyData,
   fileOf,
+  fileRef,
   type ListName,
   rawRows,
   removeRow,
@@ -177,7 +178,7 @@ export function EconomyView() {
                   openJob({
                     job: "balance",
                     title: "Describe the economy",
-                    task: "Write the economy the built game uses into .daichi/content/economy (currencies, sources, sinks, unlocks, curves) from the user's description and the docs; what isn't built yet stays in the docs. Set `per` on every source.",
+                    task: `Write the economy the built game uses into ${data.folder.slice(1)} (currencies, sources, sinks, unlocks, curves) from the user's description and the docs; what isn't built yet stays in the docs. Set "per" on every source. The game reads them with its economy part (daichi content add economy).`,
                     ask: "What do players earn and spend? e.g. “gold from levels, gems from daily login, upgrades cost gold”",
                   })
                 }
@@ -409,7 +410,7 @@ function Overview({
       ) : null}
       <div className="grid gap-3 md:grid-cols-2">
         <Card className="overflow-hidden">
-          <div {...dragRef(economyFile(data, "sources.json"), "Earn")}>
+          <div {...dragRef(fileRef(data, "list", "sources"), "Earn")}>
             <CardHead
               title="Earn"
               description="Where currencies come from"
@@ -439,7 +440,7 @@ function Overview({
           )}
         </Card>
         <Card className="overflow-hidden">
-          <div {...dragRef(economyFile(data, "sinks.json"), "Spend")}>
+          <div {...dragRef(fileRef(data, "list", "sinks"), "Spend")}>
             <CardHead
               title="Spend"
               description="Where it goes, and when the simulated player first buys it"
@@ -555,9 +556,6 @@ function AllLink({ count, onClick }: { count: number; onClick: () => void }) {
   );
 }
 
-/** An economy file as it drags into Ask Daichi (`file:<content>/economy/tuning.json`). */
-const economyFile = (data: EconomyData, name: string) => `file:${data.content}/economy/${name}`;
-
 /** Rows shown per list on the Overview; the full lists are virtualized grids in their own views. */
 const PREVIEW = 8;
 
@@ -658,7 +656,7 @@ function SimulatedPlayer({ data, onEdit }: { data: EconomyData; onEdit: () => vo
   return (
     <div className="flex flex-col gap-3.5 border-l border-line p-3.5">
       <div
-        {...dragRef(economyFile(data, "tuning.json"), "Simulated player")}
+        {...dragRef(fileRef(data, "list", "tuning"), "Simulated player")}
         className="flex items-center"
       >
         <span className="text-2xs font-semibold tracking-wide text-faint uppercase">
@@ -711,7 +709,7 @@ const REF_KIND: Record<ListName, string> = {
 function ListEditor({ data, list }: { data: EconomyData; list: ListName }) {
   const projectId = useProjectId();
   const rows = rawRows(data, list);
-  const file = fileOf(data, `economy/${list}.json`);
+  const file = fileOf(data, "list", list);
   const columns = columnsOf(rows.length > 0 ? rows : [NEW_ROW[list](0)]);
   const note =
     list === "currencies"
@@ -736,7 +734,7 @@ function ListEditor({ data, list }: { data: EconomyData; list: ListName }) {
         onRemove={
           file?.generated || !projectId
             ? undefined
-            : (i) => void removeRow(projectId, list, i, String(rows[i]?.id ?? ""))
+            : (i) => void removeRow(projectId, data, list, i, String(rows[i]?.id ?? ""))
         }
       />
       {!file?.generated && projectId ? (
@@ -822,7 +820,7 @@ function useKnobCommit(data: EconomyData) {
 function Knobs({ data }: { data: EconomyData }) {
   const rows = rawRows(data, "tuning");
   const [drafts, setDrafts] = useState<Record<string, number>>({});
-  const file = fileOf(data, "economy/tuning.json");
+  const file = fileOf(data, "list", "tuning");
   const commit = useKnobCommit(data);
   const game = rows.filter((r) => typeof r.id === "string" && !r.id.startsWith("sim."));
   const groups = [...new Set(game.map((r) => (typeof r.group === "string" ? r.group : "General")))];
@@ -868,7 +866,7 @@ function Knobs({ data }: { data: EconomyData }) {
       ) : (
         groups.map((g) => (
           <Card key={g} className="overflow-hidden">
-            <div {...dragRef(economyFile(data, "tuning.json"), `${g} knobs`)}>
+            <div {...dragRef(fileRef(data, "list", "tuning"), `${g} knobs`)}>
               <CardHead title={g} />
             </div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4 p-3.5">
@@ -894,7 +892,7 @@ function Knobs({ data }: { data: EconomyData }) {
         ))
       )}
       <Card className="overflow-hidden">
-        <div {...dragRef(economyFile(data, "tuning.json"), "Simulated player")}>
+        <div {...dragRef(fileRef(data, "list", "tuning"), "Simulated player")}>
           <CardHead
             title="Simulated player"
             badge={<Badge tone="info">Simulated</Badge>}
@@ -921,9 +919,8 @@ function Tables({ data }: { data: EconomyData }) {
   if (!file) {
     return (
       <Card className="p-4 text-sm text-muted">
-        No other tables. Any <code className="font-mono">economy/&lt;name&gt;.csv</code> or{" "}
-        <code className="font-mono">.json</code> list shows here, and the game reads it with{" "}
-        <code className="font-mono">economy.rows("name")</code>.
+        No other tables. Any <code className="font-mono">economy/&lt;name&gt;.csv</code> shows here,
+        and the game reads it with <code className="font-mono">economy.rows("name")</code>.
       </Card>
     );
   }
@@ -934,12 +931,12 @@ function Tables({ data }: { data: EconomyData }) {
         <Select
           value={file.id}
           onChange={setPick}
-          options={tables.map((t) => ({ value: t.id, label: t.file.replace("economy/", "") }))}
+          options={tables.map((t) => ({ value: t.id, label: `${t.id}.csv` }))}
           label="Table"
           size="sm"
         />
         <span
-          {...dragRef(`file:${data.content}/${file.file}`, file.file.replace("economy/", ""))}
+          {...dragRef(`file:${file.file.slice(1)}`, `${file.id}.csv`)}
           className={cn("text-xs text-faint")}
         >
           {rows.length} rows · <code className="font-mono">economy.rows("{file.id}")</code>

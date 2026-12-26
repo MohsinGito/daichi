@@ -5,6 +5,7 @@ import { rpc } from "@/data/core";
 import { useProjectId } from "@/data/project";
 import type { DirectionCard } from "@/generated/DirectionCard";
 import { Button, Dialog, Field, Input, Markdown, stripFrontmatter, Textarea } from "@/kit";
+import { SaveAs } from "@/saveas";
 import { cardWords, withBody, withSkill } from "./cardText";
 
 /**
@@ -85,9 +86,24 @@ export function DirectionDoc({
             </Button>
           </>
         ) : (
-          <Button size="sm" onClick={edit}>
-            Edit
-          </Button>
+          <>
+            {project ? (
+              <SaveAs
+                doc={{
+                  project,
+                  path: card.fullPath,
+                  title: `${card.title} direction`,
+                  read: () =>
+                    [skill ? stripFrontmatter(skill) : card.body, stripFrontmatter(card.full ?? "")]
+                      .filter((t) => t.trim())
+                      .join("\n\n---\n\n"),
+                }}
+              />
+            ) : null}
+            <Button size="sm" onClick={edit}>
+              Edit
+            </Button>
+          </>
         )
       }
     >

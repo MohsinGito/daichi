@@ -1,12 +1,14 @@
-//! Economy and Progression tabs (doc 17): which files exist and which are copied from a
+//! Economy and Progression tabs: which files exist and which are copied from a
 //! reference, the reference's own values for the "ghost", CSV writes, and the two ways to edit a
 //! copied file (a change on the copy, or "make it ours"). JSON edits go through `content.patch`
 //! like every other content file, so they are live patches with undo.
 
 use std::sync::Arc;
 
+use daichi_engine::content_files;
 use daichi_intake::datalock::{self, Generated, Transform};
-use daichi_project::{ContentKind, classify_content, fsutil};
+use daichi_project::content::{self, ContentKind, ECONOMY_LISTS};
+use daichi_project::{Project, fsutil};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -42,7 +44,7 @@ pub enum EconomyFileKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EconomyFile {
-    /// Content-relative (`economy/curves/player-xp.csv`).
+    /// The name edits use (`/src/economy/curves/player-xp.csv`).
     pub file: String,
     /// The list name or curve id (`sources`, `player-xp`).
     pub id: String,
@@ -54,6 +56,8 @@ pub struct EconomyFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EconomyFiles {
+    /// The game's economy folder, or where it goes (`/src/economy`): new files are made there.
+    pub folder: String,
     pub files: Vec<EconomyFile>,
 }
 
@@ -61,7 +65,7 @@ pub struct EconomyFiles {
 #[ts(export)]
 pub struct EconomyFileParams {
     pub project: String,
-    /// Content-relative.
+    /// The name edits use.
     pub file: String,
 }
 
@@ -79,7 +83,7 @@ pub struct EconomyReference {
 #[ts(export)]
 pub struct EconomyWriteParams {
     pub project: String,
-    /// Content-relative CSV (`economy/curves/player-xp.csv`).
+    /// A CSV by the name edits use (`/src/economy/curves/player-xp.csv`).
     pub file: String,
     pub text: String,
 }
@@ -100,19 +104,44 @@ pub struct EconomyChangeParams {
     pub filter: Map<String, Value>,
 }
 
-const LISTS: [&str; 5] = ["currencies", "sources", "sinks", "unlocks", "tuning"];
+/// The economy file's path from the game's root, for the name edits use.
+fn economy_file(file: &str) -> Result<&str, crate::api::RpcError> {
+    content::classify_name(file)
+        .filter(|c| matches!(c.kind, ContentKind::Economy | ContentKind::Curve))
+        .map(|_| content::rel_of(file))
+        .ok_or_else(|| {
+            invalid(format!(
+                "{file}: not an economy file (/…/economy/*.json|csv, /…/economy/curves/*.csv)"
+            ))
+        })
+}
 
-fn economy_file(file: &str) -> Result<ContentKind, crate::api::RpcError> {
-    if file.contains("..") || file.starts_with('/') {
-        return Err(invalid(format!(
-            "{file}: must be inside the content folder"
-        )));
-    }
-    match classify_content(file).map(|c| c.kind) {
-        Some(k @ (ContentKind::Economy | ContentKind::Curve)) => Ok(k),
-        _ => Err(invalid(format!(
-            "{file}: not an economy file (economy/*.json|csv, economy/curves/*.csv)"
-        ))),
+fn list_files(project: &Project) -> EconomyFiles {
+    let generated = datalock::generated(project);
+    let files = content_files::files(project)
+        .into_iter()
+        .filter_map(|rel| {
+            let c = content::classify(&rel)?;
+            let id = c.id?;
+            let kind = match c.kind {
+                ContentKind::Curve => EconomyFileKind::Curve,
+                ContentKind::Economy if has_ext(&rel, "csv") => EconomyFileKind::Table,
+                ContentKind::Economy => EconomyFileKind::List,
+                _ => return None,
+            };
+            Some(EconomyFile {
+                generated: generated.iter().find(|g| g.file == rel).cloned(),
+                file: content::name_of(&rel),
+                id,
+                kind,
+            })
+        })
+        .collect();
+    let list = content_files::place(project, ContentKind::Economy, ECONOMY_LISTS[0]);
+    let folder = list.rsplit_once('/').map_or("", |(folder, _)| folder);
+    EconomyFiles {
+        folder: content::name_of(folder),
+        files,
     }
 }
 
@@ -122,53 +151,7 @@ impl Daemon {
         params: ProjectRef,
     ) -> RpcResult<EconomyFiles> {
         let handle = self.project(&params.project)?;
-        let project = handle.project();
-        blocking(move || {
-            let generated = datalock::generated(&project);
-            let dir = project.content_dir().join("economy");
-            let mut files = Vec::new();
-            let mut push = |rel: String| {
-                let Some(c) = classify_content(&rel) else {
-                    return;
-                };
-                let id = c.id.unwrap_or_default();
-                let kind = match c.kind {
-                    ContentKind::Curve => EconomyFileKind::Curve,
-                    ContentKind::Economy
-                        if LISTS.contains(&id.as_str()) && has_ext(&rel, "json") =>
-                    {
-                        EconomyFileKind::List
-                    }
-                    ContentKind::Economy => EconomyFileKind::Table,
-                    _ => return,
-                };
-                files.push(EconomyFile {
-                    generated: generated.iter().find(|g| g.file == rel).cloned(),
-                    file: rel,
-                    id,
-                    kind,
-                });
-            };
-            for (sub, prefix) in [
-                (dir.clone(), "economy"),
-                (dir.join("curves"), "economy/curves"),
-            ] {
-                let mut names: Vec<String> = std::fs::read_dir(&sub)
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                    .filter(|e| e.path().is_file())
-                    .map(|e| e.file_name().to_string_lossy().into_owned())
-                    .filter(|n| !n.ends_with(".schema.json"))
-                    .collect();
-                names.sort();
-                for n in names {
-                    push(format!("{prefix}/{n}"));
-                }
-            }
-            Ok(EconomyFiles { files })
-        })
-        .await
+        blocking(move || Ok(list_files(&handle.project()))).await
     }
 
     pub(crate) async fn economy_reference(
@@ -178,11 +161,9 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let project = handle.project();
         blocking(move || {
-            economy_file(&params.file)?;
+            let file = economy_file(&params.file)?;
             Ok(
-                match datalock::reference_rows(&project, &params.file, GHOST_ROWS)
-                    .map_err(invalid)?
-                {
+                match datalock::reference_rows(&project, file, GHOST_ROWS).map_err(invalid)? {
                     Some((source, (columns, rows))) => EconomyReference {
                         source: Some(source),
                         columns,
@@ -208,20 +189,16 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let project = handle.project();
         blocking(move || {
-            economy_file(&params.file)?;
-            if !has_ext(&params.file, "csv") {
+            let file = economy_file(&params.file)?;
+            if !has_ext(file, "csv") {
                 return Err(invalid("JSON economy files change through content.patch"));
             }
-            if datalock::generated(&project)
-                .iter()
-                .any(|g| g.file == params.file)
-            {
+            if datalock::generated(&project).iter().any(|g| g.file == file) {
                 return Err(invalid(format!(
-                    "{} is copied from a reference; make it ours before changing its shape",
-                    params.file
+                    "{file} is copied from a reference; make it ours before changing its shape"
                 )));
             }
-            let path = project.content_dir().join(&params.file);
+            let path = project.resolve(file)?;
             fsutil::write_atomic(&path, params.text.as_bytes())?;
             Ok(Ack { ok: true })
         })
@@ -235,7 +212,7 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let project = handle.project();
         blocking(move || {
-            economy_file(&params.file)?;
+            let file = economy_file(&params.file)?;
             if !matches!(params.op.as_str(), "set" | "mul") {
                 return Err(invalid("op is set or mul"));
             }
@@ -245,7 +222,7 @@ impl Daemon {
                 value: params.value,
                 filter: params.filter,
             };
-            datalock::add_transform(&project, &params.file, t).map_err(invalid)?;
+            datalock::add_transform(&project, file, t).map_err(invalid)?;
             Ok(Ack { ok: true })
         })
         .await
@@ -258,8 +235,8 @@ impl Daemon {
         let handle = self.project(&params.project)?;
         let project = handle.project();
         blocking(move || {
-            economy_file(&params.file)?;
-            datalock::detach(&project, &params.file).map_err(invalid)?;
+            let file = economy_file(&params.file)?;
+            datalock::detach(&project, file).map_err(invalid)?;
             Ok(Ack { ok: true })
         })
         .await

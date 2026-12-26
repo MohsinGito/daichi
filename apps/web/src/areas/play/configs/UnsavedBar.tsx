@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/data/core";
+import { useCopies } from "@/data/engine";
 import { useProjectId } from "@/data/project";
 import { Button } from "@/kit";
 import { Play } from "@/kit/icons";
@@ -17,6 +18,7 @@ import { sideBySide, useTune, useTuning } from "./store";
 export function UnsavedBar({ session }: { session: Session | undefined }) {
   const projectId = useProjectId();
   const { changes, save, reset } = useTuning(session);
+  const copies = useCopies();
   // Effect edits (and any other unsaved edit) wait in the project's drafts.
   const drafts = useEdits()?.unsaved ?? [];
   const run = useTune((s) => s.run);
@@ -68,11 +70,18 @@ export function UnsavedBar({ session }: { session: Session | undefined }) {
     <div className="flex shrink-0 items-center gap-1.5 border-t border-line bg-bg-2 px-2.5 py-2">
       <span
         className="min-w-0 flex-1 truncate text-xs text-muted"
-        title={[...changes.map((c) => c.knob.name), ...drafts].join("\n")}
+        title={[
+          ...(changes.length > 0
+            ? ["Only in the game you have open until you save:", ...changes.map((c) => c.knob.name)]
+            : []),
+          ...(drafts.length > 0
+            ? ["Already in the game's files; Reset puts them back:", ...drafts]
+            : []),
+        ].join("\n")}
       >
         <span className="font-semibold text-fg">{count}</span> not saved
       </span>
-      {run || changes.length === 0 ? null : (
+      {run || changes.length === 0 || !copies ? null : (
         <Button
           size="sm"
           variant="ghost"

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { dragRef } from "@/data/attach";
 import { rpc } from "@/data/core";
-import { useArt, useProjectId, useSessions } from "@/data/project";
+import { useArt, useProjectId, useSessionLinks } from "@/data/project";
 import type { Task } from "@/generated/Task";
 import { Badge, Button, Spinner } from "@/kit";
 import { Check } from "@/kit/icons";
@@ -23,7 +23,7 @@ export function TaskPictures({ task }: { task: Task }) {
   useArtStamps();
   const pictures = useMemo(() => taskPictures(task.checklist, arts ?? []), [task, arts]);
   const [busy, setBusy] = useState(false);
-  const sessions = useSessions();
+  const sessions = useSessionLinks();
   // An art agent drawing for it now (started by the task's session, or one made for it).
   const working = agentOnTask(task.id, task.checklist, sessions ?? []);
   const hasArt = task.checklist.some((i) => artIds(i).length > 0);

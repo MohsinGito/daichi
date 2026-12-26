@@ -6,12 +6,12 @@
 //! - Which folders make which sheet: `<images>/sheets.json` when there is one
 //!   (`{ "padding": 2, "max": 2048, "sheets": [{ "name": "ui", "dirs": ["ui"], "trim": false }] }`),
 //!   otherwise one sheet per top-level folder. Files outside those folders stay loose.
-//! - Each sheet is a Phaser multi-atlas: `<name>.json` with one or more pages (`<name>.webp`,
-//!   `<name>-2.webp`, …; `"format": "png"` in the manifest for lossless pages), so the game loads it with one key whatever its size. A frame's name is
-//!   its path under the images folder without `.png` (`ui/gem`).
-//! - `.daichi/content/sheets.json` says which image is in which sheet, so Daichi's runtime draws
-//!   layouts and actors from the sheet, and keeps a hash of each sheet's sources so a stale sheet
-//!   is found without packing.
+//! - Each sheet is an atlas of several pages: `<name>.json` with one or more pages (`<name>.webp`,
+//!   `<name>-2.webp`, …; `"format": "png"` in the manifest for lossless pages), so the game loads
+//!   it with one key whatever its size. A frame's name is its path under the images folder without
+//!   `.png` (`ui/gem`).
+//! - `.daichi/sheets.json` says which image is in which sheet, and keeps a hash of each sheet's
+//!   sources so a stale sheet is found without packing.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -38,14 +38,12 @@ use crate::rig::png::{self, Bitmap};
 
 /// The manifest's file name, inside the images folder.
 pub const MANIFEST: &str = "sheets.json";
-/// The index's file name, inside the content folder.
-pub const INDEX: &str = "sheets.json";
 /// The sheets folder when `project.json` names none: beside the images folder.
 const DEFAULT_SHEETS: &str = "SpriteSheets";
 const DEFAULT_PADDING: u32 = 2;
 /// Every WebGL phone takes 2048; 4096 is where older ones stop.
 const DEFAULT_MAX: u32 = 2048;
-/// WebP quality: close to the PNG by eye at a fraction of its bytes.
+/// WebP quality of a page that would be bigger exact: close to the PNG by eye at a fraction of its bytes.
 const DEFAULT_QUALITY: u32 = 90;
 
 /// `<images>/sheets.json`.
@@ -118,7 +116,7 @@ pub struct Plan {
     pub loose: Vec<String>,
 }
 
-/// `.daichi/content/sheets.json`.
+/// `.daichi/sheets.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Index {
     /// The sheets folder, relative to the project root.
@@ -425,10 +423,15 @@ fn hash_files(plan: &Plan, sheet: &SheetPlan) -> Result<String> {
     }))
 }
 
+/// Where the [`Index`] is.
+fn index_path(project: &Project) -> PathBuf {
+    project.meta_dir().join("sheets.json")
+}
+
 /// The index as written, or empty.
 #[must_use]
 pub fn read_index(project: &Project) -> Index {
-    fsutil::read_json(&project.content_dir().join(INDEX)).unwrap_or_default()
+    fsutil::read_json(&index_path(project)).unwrap_or_default()
 }
 
 /// Each planned sheet against what was packed: frames, pages, fill and whether it is stale.
@@ -486,7 +489,7 @@ pub fn findings(project: &Project) -> Vec<Issue> {
             message: format!(
                 "sprite sheet {name} is out of date with its PNGs: run `daichi art pack`"
             ),
-            path: project.relative(&project.content_dir().join(INDEX)),
+            path: project.relative(&index_path(project)),
             r#ref: Some(format!("sheet:{name}")),
             ..Issue::default()
         })
@@ -590,7 +593,7 @@ pub fn pack(project: &Project, only: Option<&str>, force: bool) -> Result<(Plan,
             let _ = std::fs::remove_file(plan.sheets_dir.join(format!("{name}.json")));
         }
     }
-    let path = project.content_dir().join(INDEX);
+    let path = index_path(project);
     if index.sheets.is_empty() {
         let _ = std::fs::remove_file(&path);
     } else if old != index {
@@ -743,10 +746,20 @@ fn write_page(path: &Path, img: &Bitmap, plan: &Plan) -> Result<()> {
     match plan.format {
         PageFormat::Png => png::write(path, img).map(|_| ()),
         PageFormat::Webp => {
-            let bytes = webp::Encoder::from_rgba(&img.data, img.width, img.height)
-                .encode(plan.quality as f32);
-            fsutil::write_atomic(path, &bytes).map_err(Error::from)
+            fsutil::write_atomic(path, &page_webp(img, plan.quality as f32)).map_err(Error::from)
         }
+    }
+}
+
+/// A page as WebP: its exact pixels unless that takes more room than `quality` does. Lossy WebP
+/// smears the colours of pixel art, which is also smaller exact; painted art is not.
+pub(crate) fn page_webp(img: &Bitmap, quality: f32) -> Vec<u8> {
+    let encoder = webp::Encoder::from_rgba(&img.data, img.width, img.height);
+    let (exact, lossy) = (encoder.encode_lossless(), encoder.encode(quality));
+    if exact.len() <= lossy.len() {
+        exact.to_vec()
+    } else {
+        lossy.to_vec()
     }
 }
 
@@ -990,6 +1003,41 @@ mod tests {
 
     fn put(project: &Project, rel: &str, img: &Bitmap) {
         png::write(&project.root().join("public/assets/PNG").join(rel), img).unwrap();
+    }
+
+    #[test]
+    fn a_webp_page_keeps_pixel_art_exact_and_painted_art_small() {
+        let picture = |colour: &dyn Fn(u32, u32) -> [u8; 3]| {
+            let mut b = Bitmap::blank(128, 128);
+            for (i, p) in (0..).zip(b.data.chunks_exact_mut(4)) {
+                p[..3].copy_from_slice(&colour(i % 128, i / 128));
+                p[3] = 255;
+            }
+            b
+        };
+        let back = |img: &Bitmap| {
+            let page = page_webp(img, 90.0);
+            webp::Decoder::new(&page).decode().unwrap().to_vec()
+        };
+        let pixels = picture(&|x, y| match (x / 3 + y / 2) % 3 {
+            0 => [239, 106, 31],
+            1 => [39, 6, 36],
+            _ => [84, 179, 211],
+        });
+        // No alpha to keep, so it comes back as RGB.
+        let rgb: Vec<u8> = pixels
+            .data
+            .chunks_exact(4)
+            .flat_map(|p| &p[..3])
+            .copied()
+            .collect();
+        assert_eq!(back(&pixels), rgb);
+        let painted = picture(&|x, y| {
+            let grain = (x * 31 + y * 17 + x * y * 7) % 5;
+            [x + grain, y + grain, x.midpoint(y) + grain].map(|v| u8::try_from(v).unwrap())
+        });
+        let exact = webp::Encoder::from_rgba(&painted.data, 128, 128).encode_lossless();
+        assert!(page_webp(&painted, 90.0).len() < exact.len());
     }
 
     #[test]

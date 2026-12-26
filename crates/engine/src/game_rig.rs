@@ -1,7 +1,6 @@
 //! The game's copy of a rigged character (doc 19, doc 29). Its sources stay in Daichi's folder
 //! (`.daichi/characters/<id>/`: body, moves, parts); the bake writes one file the game plays,
-//! `<id>.rig.json`. A game on `@daichi/runtime` reads it from `<content>/characters/`; any other
-//! game keeps it among its own files, wherever it already is, else in [`GAME_DIR`].
+//! `<id>.rig.json`, wherever the game keeps it already, else in [`GAME_DIR`] of its page's folder.
 //!
 //! The file names its sources and carries their fingerprint (`"daichi": { "from", "source" }`),
 //! so Daichi can tell a copy that is current from one behind its sources. The file is Daichi's
@@ -12,20 +11,20 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use daichi_project::Project;
 use daichi_project::content::ContentKind;
+use daichi_project::{EnginePack, Project};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-/// Where a game not on `@daichi/runtime` gets a character it doesn't have yet.
+/// Where a game gets a character it doesn't have yet.
 pub const GAME_DIR: &str = "src/characters";
 /// The sources a bake reads, in the character's folder. Renders and films stay out: they don't
 /// change what the game plays.
 const SOURCES: [&str; 3] = ["mixes.json", "moves", "parts"];
 
 /// How the game's copy compares with the character's sources.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum GameCopy {
@@ -47,43 +46,57 @@ fn character_dir(project: &Project, id: &str) -> PathBuf {
     project.meta_dir().join("characters").join(id)
 }
 
-fn on_runtime(project: &Project) -> bool {
-    daichi_project::init::uses_runtime(project.root())
-}
-
-/// The rig files among the game's own files, by character id (absolute paths). Empty for a game
-/// on `@daichi/runtime`, which reads its rigs from the content folder.
+/// The game's rig files by character id (absolute paths).
 #[must_use]
 pub fn game_files(project: &Project) -> BTreeMap<String, PathBuf> {
-    if on_runtime(project) {
-        return BTreeMap::new();
-    }
-    crate::content_files::list(project, ContentKind::Rig)
-        .into_iter()
-        .map(|(id, rel)| (id, project.root().join(rel)))
-        .collect()
+    GameFiles::of(project).rigs
 }
 
-/// Where the game's copy of `id` is, or goes: `game` is [`game_files`], walked once by callers
-/// that ask for many characters.
-#[must_use]
-pub fn path_in(project: &Project, game: &BTreeMap<String, PathBuf>, id: &str) -> PathBuf {
-    let name = format!("{id}.rig.json");
-    if on_runtime(project) {
-        return project.content_dir().join("characters").join(name);
+/// What the game has of its characters, by id (absolute paths): the rigs its player plays, and
+/// the pictures it shows without one ([`crate::anim_sheet`]).
+#[derive(Debug)]
+pub struct GameFiles {
+    rigs: BTreeMap<String, PathBuf>,
+    sheets: BTreeMap<String, PathBuf>,
+}
+
+impl GameFiles {
+    #[must_use]
+    pub fn of(project: &Project) -> Self {
+        let files = crate::content_files::files(project);
+        let of_kind = |kind| {
+            crate::content_files::list_in(&files, kind)
+                .into_iter()
+                .map(|(id, rel)| (id, project.root().join(rel)))
+                .collect()
+        };
+        Self {
+            rigs: of_kind(ContentKind::Rig),
+            sheets: of_kind(ContentKind::Sheet),
+        }
     }
-    game.get(id)
-        .cloned()
-        .unwrap_or_else(|| project.root().join(GAME_DIR).join(name))
+
+    /// One character's files, the rig first.
+    pub fn get(&self, id: &str) -> impl Iterator<Item = &PathBuf> + use<'_> {
+        self.rigs.get(id).into_iter().chain(self.sheets.get(id))
+    }
 }
 
 /// Where the game's copy of `id` is, or goes.
 #[must_use]
 pub fn path(project: &Project, id: &str) -> PathBuf {
-    if on_runtime(project) {
-        return path_in(project, &BTreeMap::new(), id);
-    }
-    path_in(project, &game_files(project), id)
+    game_files(project).remove(id).unwrap_or_else(|| {
+        project
+            .page_dir()
+            .join(GAME_DIR)
+            .join(format!("{id}.rig.json"))
+    })
+}
+
+/// Whether the engine's part of the content loader plays rigs. The others show pictures.
+#[must_use]
+pub fn plays(engine: &EnginePack) -> bool {
+    crate::loader::parts_for(engine).any(|p| p.id == "characters")
 }
 
 /// Publication and removal share a stable per-character lock across GUI and CLI processes.
@@ -162,7 +175,7 @@ pub fn source_fingerprint(project: &Project, id: &str) -> String {
 }
 
 /// Only read image references. Mesh weights in a large body can be millions of numbers.
-/// Match bodyImages in runtime/src/core/rig/body.ts, including masks outside parts/.
+/// Match bodyImages in runtime/src/rig/body.ts, including masks outside parts/.
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct BodyImages {
@@ -350,8 +363,8 @@ fn stamped_source(bytes: &[u8]) -> Option<String> {
     Some(value[..value.find('"')?].to_owned())
 }
 
-/// Character files a game not on `@daichi/runtime` can't play yet: it has no character player
-/// beside its content loader.
+/// Character files the game can't play yet: its engine has a character player, and it isn't beside
+/// the game's content loader.
 #[must_use]
 pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
     use crate::checks::{Issue, Severity};
@@ -360,15 +373,13 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let player =
-        crate::loader::find(project).is_some_and(|dir| dir.join("characters.ts").is_file());
-    if !player {
+    if plays(project.engine()) && !crate::loader::parts(project).contains(&"characters") {
         out.push(Issue {
             severity: Severity::Error,
             code: "character.no-player".into(),
-            message: "the game has character files but no player for them: `daichi content add` \
-                      (or `daichi content update` for an older loader) brings it, then play them \
-                      with `characters` from the loader's `characters.ts`"
+            message: "the game has character files but no player for them: `daichi content add \
+                      characters` brings it, then play them with `characters` from the loader's \
+                      `characters.ts`"
                 .into(),
             r#ref: Some(format!("character:{first}")),
             ..Issue::default()
@@ -381,7 +392,7 @@ pub fn findings(project: &Project) -> Vec<crate::checks::Issue> {
 mod tests {
     use super::*;
 
-    fn plain_game() -> (tempfile::TempDir, Project) {
+    fn game() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
         let project =
             daichi_project::init::init(dir.path(), daichi_project::init::InitOptions::default())
@@ -398,7 +409,7 @@ mod tests {
     fn snapshots_linked_folders_and_rejects_loops() {
         use std::os::unix::fs::symlink;
 
-        let (root, project) = plain_game();
+        let (root, project) = game();
         let dir = character_dir(&project, "wren");
         let shared = root.path().join("art");
         std::fs::create_dir(&shared).unwrap();
@@ -417,7 +428,7 @@ mod tests {
 
     #[test]
     fn the_stamp_tells_current_from_behind() {
-        let (_dir, project) = plain_game();
+        let (_dir, project) = game();
         let file = path(&project, "wren");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         let text = stamp(&project, "wren", "{\"joints\":[],\"moves\":{}}");
@@ -450,13 +461,22 @@ mod tests {
         .unwrap();
         assert_eq!(compare(&project, "wren", &file), Some(GameCopy::Behind));
 
-        // No character player beside a content loader yet: said, with the fix.
+        // No character player beside a content loader yet: said, with the fix, when its engine has
+        // one.
         let codes = |p: &Project| findings(p).into_iter().map(|i| i.code).collect::<Vec<_>>();
+        assert_eq!(codes(&project), Vec::<String>::new());
+        let mut project = project;
+        let mut config = project.config.clone();
+        config.engine = Some("phaser".into());
+        project.save_config(config).unwrap();
         assert_eq!(codes(&project), ["character.no-player"]);
         let loader = project.root().join("src/content-loader");
         std::fs::create_dir_all(&loader).unwrap();
-        std::fs::write(loader.join(crate::loader::MANIFEST), "{}").unwrap();
-        std::fs::write(loader.join("characters.ts"), "").unwrap();
+        std::fs::write(
+            loader.join(crate::loader::MANIFEST),
+            r#"{ "engine": "phaser", "files": { "characters.ts": "" } }"#,
+        )
+        .unwrap();
         assert_eq!(codes(&project), Vec::<String>::new());
     }
 }

@@ -1,0 +1,18 @@
+{
+  "name": "React Garden",
+  "engine": "playcanvas",
+  "run": {
+    "client": {
+      "vite": ".",
+      "port": 5184
+    }
+  },
+  "design": {
+    "width": 640.0,
+    "height": 360.0,
+    "match": 0.5
+  },
+  "devices": ["iphone-se"],
+  "assets": {},
+  "docs": []
+}

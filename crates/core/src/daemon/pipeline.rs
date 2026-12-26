@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use daichi_engine::brief::BriefRequest;
 use daichi_engine::prompts;
+use daichi_engine::releases::dag::overlaps;
 use daichi_engine::releases::edit::{self, ReleasePatch, TaskPatch};
 use daichi_engine::releases::{self, Release, ReleaseStatus, Task, TaskStatus};
 use daichi_engine::sessions::{self, SessionRecord, SessionStatus};
@@ -25,6 +26,9 @@ use crate::api::{
     SessionIdParams, TaskIdParams, TaskRunParams, TaskUnblockParams,
 };
 
+/// Who a comment is by when an agent answers a task for the user (`daichi task answer`).
+pub(crate) const AGENT: &str = "agent";
+
 /// The Board's run queue of one project (topic part `queue`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -32,7 +36,7 @@ pub struct QueueState {
     pub running: bool,
     /// Why it paused itself (budget, a task waiting on another).
     pub paused: Option<String>,
-    /// Build feature: only this feature's tasks start, all that can at once (no parallel cap,
+    /// Build feature: only this feature's tasks start, all that can at once (whatever Parallel says,
     /// Auto-run or not), still in `after:` order and never two touching the same content.
     pub feature: Option<QueueFeature>,
 }
@@ -110,11 +114,6 @@ fn hand_set_values(handle: &ProjectHandle, task: &Task) -> String {
     files.sort();
     files.dedup();
     super::hand::brief_lines(&handle.root(), &files)
-}
-
-/// Two tasks may run side by side when neither's `touches` is empty and they share none.
-fn overlaps(a: &Task, b: &Task) -> bool {
-    a.touches.is_empty() || b.touches.is_empty() || a.touches.iter().any(|t| b.touches.contains(t))
 }
 
 /// Whether a task's `after:` tasks are built (in Review or Done). Unknown ids don't block.
@@ -514,6 +513,20 @@ impl Daemon {
         self.publish_parts(handle, &["releases"]).await;
     }
 
+    /// The other tasks agents are building in this game right now.
+    pub(crate) fn building_beside(
+        &self,
+        project_id: &str,
+        project: &Project,
+        task: &str,
+    ) -> Vec<Task> {
+        let active = self.sessions.active(project_id);
+        releases::load_tasks(project)
+            .into_iter()
+            .filter(|t| t.id != task && t.sessions.last().is_some_and(|s| active.contains(s)))
+            .collect()
+    }
+
     /// Starts the session that builds a task (or the given job: `fix`, `review`).
     pub(crate) async fn run_task(
         self: &Arc<Self>,
@@ -560,7 +573,8 @@ impl Daemon {
                 targets,
                 mentions: Vec::new(),
                 task: {
-                    let message = prompts::task::task_message(&task, release.as_ref());
+                    let beside = self.building_beside(project_id, &project, &task.id);
+                    let message = prompts::task::task_message(&task, release.as_ref(), &beside);
                     let hand = hand_set_values(&handle, &task);
                     let message = prompts::start::task_with(&message, Some(&hand));
                     prompts::start::task_with(&message, note)
@@ -660,6 +674,13 @@ impl Daemon {
                 );
                 self.publish_queue(&project_id).await;
             }
+        }
+    }
+
+    /// Parallel was raised: every queue that runs starts what now fits.
+    pub(crate) async fn on_parallel_raised(self: &Arc<Self>) {
+        for project_id in self.project_ids() {
+            self.queue_step(&project_id, false).await;
         }
     }
 
@@ -1067,12 +1088,21 @@ impl Daemon {
         let (h, id) = (Arc::clone(&handle), params.id.clone());
         let before = blocking(move || Ok(releases::load_task(&h.project(), &id)?)).await?;
         let (h, id) = (Arc::clone(&handle), params.id.clone());
-        let task = blocking(move || Ok(edit::unblock(&h.project(), &id)?)).await?;
+        let for_user = params.by.is_some();
+        let answer = params.note.clone().filter(|_| for_user);
+        let task = blocking(move || {
+            // Answered for the user: kept on the task, so they see what was decided.
+            if let Some(answer) = answer {
+                edit::comment(&h.project(), &id, AGENT, &answer)?;
+            }
+            Ok(edit::unblock(&h.project(), &id)?)
+        })
+        .await?;
         self.publish_parts(&handle, &["releases"]).await;
         if task.status == TaskStatus::Building && !before.blocked.is_empty() {
             let blockers: Vec<String> = before.blocked.iter().map(|b| b.text.clone()).collect();
             let note = params.note.as_deref().unwrap_or_default();
-            let text = prompts::task_reply::unblocked(&blockers, note);
+            let text = prompts::task_reply::unblocked(&blockers, note, for_user);
             let params = TaskIdParams {
                 project: params.project,
                 id: params.id,
@@ -1087,8 +1117,9 @@ impl Daemon {
         self: &Arc<Self>,
         params: &TaskIdParams,
         text: &str,
+        for_user: bool,
     ) {
-        self.resume_task_with(params, prompts::task_reply::task_comment(text))
+        self.resume_task_with(params, prompts::task_reply::task_comment(text, for_user))
             .await;
     }
 

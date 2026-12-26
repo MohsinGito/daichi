@@ -1,5 +1,5 @@
-import type { Analysis } from "@daichi/runtime/retention";
-import { shareText } from "@daichi/runtime/retention";
+import type { Analysis } from "@daichi/runtime/tools/retention";
+import { shareText } from "@daichi/runtime/tools/retention";
 import { useEffect, useState } from "react";
 import { dragRef } from "@/data/attach";
 import { useProjectId } from "@/data/project";
@@ -18,7 +18,7 @@ function duration(s: number): string {
 
 /**
  * Bot runs (doc 22, R4): scripted bots play the real build headless, one per player type and seed,
- * through scenarios and drivers. They measure pass rates, minutes, dead ends and time to steps; the
+ * through the levels' Scenarios. They measure pass rates, minutes, dead ends and time to steps; the
  * model uses them where real plays don't measure a level. 0 tokens; the CPU time shows first.
  */
 export function BotsPanel({ state, analysis }: { state: RetentionState; analysis: Analysis }) {
@@ -38,7 +38,7 @@ export function BotsPanel({ state, analysis }: { state: RetentionState; analysis
   return (
     <Panel
       title={<span {...dragRef("file:.daichi/local/retention/bots", "Bot runs")}>Bot runs</span>}
-      description="Scripted bots play the real build headless as each player type (mistakes, reaction time), through scenarios and drivers. They measure; they never guess. 0 tokens, CPU time only."
+      description="Scripted bots play the real build headless as each player type (mistakes, reaction time), through the levels' Scenarios. They measure; they never guess. 0 tokens, CPU time only."
       actions={
         running ? (
           <Button size="sm" icon={Square} onClick={() => void stopBots(projectId)}>

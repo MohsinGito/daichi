@@ -2,8 +2,8 @@
 
 For each tab: a real example of what you ask, what the helper (agent) gets, and what Daichi does behind the scenes.
 
-> Some examples predate doc 29/30: `daichi where` and `daichi uses` are gone (the brief says where things live),
-> screens are `<id>.screen.json` in the game (not `.layout.json`), and Scenarios are their own test files.
+> Some examples predate doc 29: `daichi where` and `daichi uses` are gone (the brief says where things live), and
+> Scenarios are their own test files.
 
 New to Daichi? Read [daichi-explained.md](daichi-explained.md) first.
 
@@ -62,7 +62,7 @@ flowchart LR
 ```
 
 - **Helper:** none. **Cost:** $0.
-- **Behind the scenes:** the drag becomes a tiny change to `shop.layout.json`. Daichi sends it to the running
+- **Behind the scenes:** the drag becomes a tiny change to `shop.screen.json`. Daichi sends it to the running
   game right away, and **Undo** works.
 
 ### Scenario: "The game crashed"

@@ -1,4 +1,5 @@
-import type { Json, PatchOp, Take } from "@daichi/runtime";
+import type { Take } from "@daichi/kit/take";
+import type { Json, PatchOp } from "@daichi/runtime";
 import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";

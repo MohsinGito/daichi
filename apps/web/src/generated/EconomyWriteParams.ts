@@ -2,6 +2,6 @@
 
 export type EconomyWriteParams = { project: string, 
 /**
- * Content-relative CSV (`economy/curves/player-xp.csv`).
+ * A CSV by the name edits use (`/src/economy/curves/player-xp.csv`).
  */
 file: string, text: string, };

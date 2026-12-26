@@ -1,12 +1,12 @@
+import type { BodyFile } from "@daichi/runtime/rig";
 import {
-  type BodyFile,
   deleteJoint,
   pieceJoint,
   type Remap,
   type Rigging as RigNames,
   remapBody,
   renameJoint,
-} from "@daichi/runtime/rig";
+} from "@daichi/runtime/tools/anim";
 import { duplicatePieces, partName, type Scene, withChange } from "./scene";
 
 /**

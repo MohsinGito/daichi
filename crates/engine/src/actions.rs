@@ -120,7 +120,9 @@ pub fn run(project: &Project, id: &str, inputs: &Value) -> Result<String> {
         .find(|a| a.id == id)
         .ok_or_else(|| Error::NotFound(format!("action {id:?}")))?;
     let node = which::which("node").map_err(|_| Error::Invalid("node isn't installed".into()))?;
-    let out = Command::new(node)
+    let mut cmd = Command::new(node);
+    crate::util::game_env(&mut cmd);
+    let out = cmd
         .args(["--input-type=module", "-e", RUNNER])
         .arg(project.root().join(&action.path))
         .arg(inputs.to_string())

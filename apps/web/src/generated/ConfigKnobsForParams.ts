@@ -2,9 +2,9 @@
 
 export type ConfigKnobsForParams = { project: string, 
 /**
- * A content file (`actors/hero.actor.json`) a clicked node comes from.
+ * The actor, scene or screen a clicked node comes from (`actor:hero`).
  */
-file?: string, 
+item?: string, 
 /**
  * A code site (`src/player.ts` or `src/player.ts:42`) a clicked object was made in.
  */

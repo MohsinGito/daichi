@@ -31,7 +31,8 @@ pub enum ActionCommand {
     /// Every action file, as Play › Actions shows it.
     List,
     /// Run one as the user's button does (in the game Play shows, unless it says
-    /// `needsGame = false`) and print what it said back. `--input key=value`, repeatable.
+    /// `needsGame = false`) and print what it said back. `--input key=value`, repeatable. In your
+    /// own copy of the game: `daichi link send '{"type":"action","id":"…","inputs":{}}'`.
     Run {
         id: String,
         #[arg(long = "input", value_name = "KEY=VALUE")]
@@ -72,7 +73,7 @@ pub fn cmd_run(args: &ProjectArgs, command: RunCommand) -> Result<bool> {
                 println!("{}  {status}{port}{since}  ({})", text("name"), text("cmd"));
                 if status != "running" && p["portOpen"].as_bool() == Some(true) {
                     println!(
-                        "  its port is held by a program Daichi didn't start (`daichi run restart {}` replaces it)",
+                        "  its port is held by a program Daichi didn't start (`daichi run restart {}` replaces only a copy of this game)",
                         text("name")
                     );
                 }
@@ -102,7 +103,7 @@ pub fn cmd_run(args: &ProjectArgs, command: RunCommand) -> Result<bool> {
             Ok(true)
         }
         RunCommand::Restart { name } => {
-            daemon_client::call("proc.free", &json!({ "project": id, "name": name }))?;
+            daemon_client::call("proc.restart", &json!({ "project": id, "name": name }))?;
             println!("{name} started");
             Ok(true)
         }
@@ -154,11 +155,16 @@ pub fn cmd_action(args: &ProjectArgs, command: ActionCommand) -> Result<bool> {
                     .unwrap_or_else(|| Value::String(v.to_owned()));
                 values.insert(k.to_owned(), value);
             }
+            let state = daichi_engine::actions::list(&open_project(args)?);
             let project = project_id(args)?;
-            let ran = daemon_client::call_long(
-                "action.run",
-                &json!({ "project": project, "id": id, "inputs": values }),
-            )?;
+            let params = json!({ "project": project, "id": id, "inputs": values });
+            let ran = match daemon_client::call_long("action.run", &params) {
+                Err(error) if state.actions.iter().any(|a| a.id == id && a.needs_game) => {
+                    let message = json!({ "type": "action", "id": id, "inputs": values });
+                    bail!("{error}\nin your own copy of the game: `daichi link send '{message}'`");
+                }
+                ran => ran?,
+            };
             let message = ran["message"].as_str().unwrap_or_default();
             println!("{}", if message.is_empty() { "done" } else { message });
             Ok(true)

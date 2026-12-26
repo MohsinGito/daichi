@@ -1,6 +1,6 @@
 import { type ComponentProps, useEffect, useState } from "react";
 import { useComments } from "@/comments";
-import { useProject, useProjectId, useProjects, useSessions } from "@/data/project";
+import { useProject, useProjectId, useProjects, useSessionLinks } from "@/data/project";
 import { useToolUpdates } from "@/data/queries";
 import { Kbd, Mascot, Menu, type MenuItem, Popover, Spinner, Tooltip } from "@/kit";
 import {
@@ -9,8 +9,8 @@ import {
   ChevronDown,
   FolderOpen,
   type IconType,
-  LogoMark,
   MessageSquare,
+  PanelLeft,
   Plus,
   Search,
   Settings,
@@ -28,7 +28,7 @@ import { UpdateButton } from "./UpdateButton";
 const MAC_DESKTOP = window.daichi?.platform === "darwin";
 
 /**
- * Logo, project switcher, command palette, then Comment, Ask, Agents and Settings (doc 01,
+ * Side bar toggle, project switcher, command palette, then Comment, Ask, Agents and Settings (doc 01,
  * doc 28). With no project open it keeps only the recent-projects menu. Ask shows only where the
  * dock can open; it toggles the dock and stays highlighted while it is open.
  */
@@ -60,7 +60,7 @@ export function TitleBar() {
     {
       label: "Open folder…",
       icon: FolderOpen,
-      shortcut: "⌘O",
+      shortcut: "Mod+O",
       onSelect: () => setOpenDialog(true),
     },
     { label: "New game in a folder…", icon: Plus, onSelect: () => setOpenDialog(true) },
@@ -85,14 +85,12 @@ export function TitleBar() {
             aria-label={railCollapsed ? "Show side bar labels" : "Icons only side bar"}
             aria-pressed={railCollapsed}
             onClick={toggleRail}
-            className="grid size-[30px] shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors hover:bg-surface-2"
+            className="grid size-[30px] shrink-0 place-items-center rounded-[var(--radius-control)] text-muted transition-colors hover:bg-surface-2 hover:text-fg"
           >
-            <LogoMark size={28} />
+            <PanelLeft className="size-4" aria-hidden />
           </button>
         </Tooltip>
-      ) : (
-        <LogoMark size={28} />
-      )}
+      ) : null}
       <AppMenus />
       <Menu
         align="start"
@@ -151,7 +149,7 @@ function ProjectTools({
   const setCommenting = useComments((s) => s.setOn);
   const area = useApp((s) => s.route.area);
   const navigate = useApp((s) => s.navigate);
-  const sessions = useSessions();
+  const sessions = useSessionLinks();
   const toolUpdates = useToolUpdates();
   const working = sessions?.filter((r) => r.status === "running" || r.status === "checking");
   const count = working?.length ?? 0;
